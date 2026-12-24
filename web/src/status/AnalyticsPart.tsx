@@ -74,10 +74,15 @@ function Memory(p: AnalyticsProps) {
       <Card kind="anthero" id="antNow">
         <div class="anthead"><h2>Now</h2><span class="muted">{ram ? ramText(ram) : ''}</span></div>
         {r.read ? <><Figure n={f.n} unit={f.unit} words="in use" />
-          {!!ram && <Split label={`${Math.round(of(r.inUse))}% of memory in use`} parts={[{ kind: 'mem', name: 'Apps', part: of(r.totalMem), text: usedText(r.totalMem) },
-            ...(r.inUse > r.totalMem ? [{ kind: 'other', name: 'Everything else', part: of(r.inUse - r.totalMem), text: usedText(r.inUse - r.totalMem) }] : []),
+          {!!ram && <Split label={`${Math.round(of(r.inUse))}% of memory in use`} parts={[{ kind: 'mem', name: r.mineName, part: of(r.mineShare), text: usedText(r.mine ? r.mine.total : r.totalMem) },
+            ...(r.inUse > r.mineShare ? [{ kind: 'other', name: 'Everything else', part: of(r.inUse - r.mineShare), text: usedText(r.inUse - r.mineShare) }] : []),
             { kind: 'free', name: 'Free', part: of(ram - r.inUse), text: usedText(Math.max(0, ram - r.inUse)) }]} />}</> : <div class="antfig">—</div>}
       </Card>
+      {r.mine && <Card kind="antapps" id="antMineParts">
+        <div class="anthead"><h2>Your whole homelab</h2><span class="muted">{r.mineText}</span></div>
+        <ul class="antlist">{r.mine.parts.map((x) => <li key={x.kind + x.name}><span class="antrow"><span class="antappname">{x.name}</span><span class="antbar" aria-hidden="true"><span style={{ width: `${Math.max(2, Math.round((x.bytes / r.mine!.parts[0].bytes) * 100))}%` }} /></span><span class="antuse">{usedText(x.bytes)}</span></span></li>)}</ul>
+        {r.mine.unread.length > 0 && <p class="antsub muted" id="antUnread">Not read: {r.mine.unread.join(', ')}</p>}
+      </Card>}
       {totals.mem.length > 2 && <Card kind="antweek" id="antTime"><Chart values={totals.mem} at={totals.at} kind="mem" label={`Your apps, ${spanOf(totals).toLowerCase()}`} mark={(v) => formatMem(v)} /></Card>}
       <Heaviest p={p} title="Biggest apps" use={r.mem} text={formatMem} />
     </Page>

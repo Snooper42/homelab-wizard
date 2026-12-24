@@ -304,6 +304,8 @@ html nav button.sideunder:hover { color:var(--text); }
 .antlist { list-style:none; margin:0 -8px; padding:0; }
 .antrow { box-sizing:border-box; display:grid; grid-template-columns:28px minmax(0, 1fr) minmax(60px, 34%) 84px; align-items:center; gap:12px; width:100%; min-height:44px; padding:6px 8px; border:0; border-radius:10px; background:none; box-shadow:none; color:var(--text); font:inherit; font-size:14px; text-align:left; cursor:default; }
 button.antrow:hover { background:var(--sunken); }
+/* The homelab's own parts have no logo: the names take its room. */
+#antMineParts .antrow { grid-template-columns:minmax(0, 1fr) minmax(60px, 34%) 84px; }
 .antrow .antappname { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-weight:500; }
 .antrow .antbar { height:6px; }
 .antpart.mem .antrow .antbar > span { background:var(--cyan); }
@@ -315,4 +317,4 @@ button.antrow:hover { background:var(--sunken); }
 .antdrive .storagebar { margin:14px 0 12px; }
 .antdrive .antline { min-height:0; }
 .antdrive .antline .bad { color:var(--bad); } .antdrive .antline .warn { color:var(--warn); }
-@media (max-width: 700px) { .antdrives.two { grid-template-columns:minmax(0, 1fr); } .antrow { grid-template-columns:28px minmax(0, 1fr) 24% 72px; gap:10px; } }
+@media (max-width: 700px) { .antdrives.two { grid-template-columns:minmax(0, 1fr); } .antrow { grid-template-columns:28px minmax(0, 1fr) 24% 72px; gap:10px; } #antMineParts .antrow { grid-template-columns:minmax(0, 1fr) 24% 72px; } }

@@ -5,6 +5,10 @@ import { fillingDisks, host, memoryHigh, redDot, usageSeries, watchdog } from '.
 import { homeRows, openAppPage, toStatusPart } from '../fixtures/steps.mjs';
 
 const fullMachine = { free: 412e9, total: 994e9, low: false, power: 'plugged', keptAwake: true, memory: 16 * 2 ** 30, memoryUsed: 12.5 * 2 ** 30, cpuUsed: 61, cores: 10 };
+const gb = 2 ** 30;
+const wholeNames = async (page) => { const cut = await page.$$eval('#antMineParts .antappname', (l) => l.filter((x) => x.scrollWidth > x.clientWidth).map((x) => x.textContent)); if (cut.length) throw new Error('names cut short: ' + cut); };
+const homelabMachine = { ...fullMachine, memoryUsed: 14.6 * gb, homelab: { engine: { kind: 'engine', name: 'OrbStack', bytes: 10 * gb },
+  parts: [{ kind: 'job', name: 'Library jobs', bytes: 0.9 * gb }, { kind: 'app', name: 'Jellyfin', bytes: 0.6 * gb }, { kind: 'self', name: 'Homelab Wizard', bytes: 0.2 * gb }] } };
 const twoDrives = [host.disks[0], { label: 'TV', space: '', low: false, name: 'Media', free: 1.9e12, total: 4e12, fullIn: 24, parts: [{ kind: 'movies', name: 'Movies', bytes: 1.1e12 }, { kind: 'tv', name: 'TV', bytes: 0.7e12 }] }];
 
 export const homeAnalyticsSmokes = [
@@ -744,6 +748,38 @@ export const homeAnalyticsSmokes = [
     await toStatusPart(page, 'analytics');
     await page.waitForSelector('#antCpu .antmeter > .cpu', { timeout: 8000 });
     if (await page.locator('#antCpu .antmeter > .other').count()) throw new Error('an Everything else part with no machine figure');
+  } },
+  // All that the homelab runs is one figure (the owner, Dec 24: "one simple Homelab Wizard line instead of a billion"): the
+  // engine as the Mac counts it, never the containers on top of it; Jellyfin; the app; its jobs. The parts are a click away.
+  { name: "Analytics: the homelab's memory is one figure, and Memory's screen says of what", screen: 'status', mock: { usageSeries, machine: homelabMachine }, run: async (page) => {
+    await toStatusPart(page, 'analytics');
+    await page.waitForSelector('#antMine', { timeout: 8000 });
+    const line = (await page.textContent('#antMem .antline')).trim();
+    if (line !== 'Your whole homelab · 11.7 GB') throw new Error('the card: ' + line);
+    if (/Top app|Jellyfin|OrbStack/.test(await page.textContent('#antMem'))) throw new Error('the card says more than the one figure');
+    if (!/^Your whole homelab · 11\.7 GB$/.test(await page.getAttribute('#antMem .antmeter > .mem', 'title') || '')) throw new Error('its bar');
+    await page.click('#antMem .antopen');
+    await page.waitForSelector('#antMineParts .antrow', { timeout: 5000 });
+    const rows = await page.$$eval('#antMineParts .antrow', (l) => l.map((x) => [x.querySelector('.antappname').textContent, parseFloat(x.querySelector('.antuse').textContent)]));
+    const names = rows.map((r) => r[0]);
+    for (const n of ['Your apps', 'OrbStack', 'Jellyfin', 'The app itself', 'Jobs running now']) if (!names.includes(n)) throw new Error('missing ' + n + ' of ' + names);
+    const sum = rows.reduce((s, r) => s + r[1], 0);
+    if (Math.abs(sum - 11.7) > 0.3) throw new Error(`the parts come to ${sum}, not 11.7`);
+    await wholeNames(page);
+    if (await page.$('#antUnread')) throw new Error('says something was not read');
+    const split = (await page.textContent('#antNow .antkeys')).replace(/\s+/g, ' ');
+    if (!/^Your whole homelab11\.7 GBEverything else/.test(split)) throw new Error('the split: ' + split);
+    for (const [w, h] of [[1280, 800], [1024, 720]]) { await page.setViewportSize({ width: w, height: h }); await assertCleanLayout(page); }
+  } },
+  { name: "Analytics: a part of the homelab's memory that can't be read is said, never a 0", screen: 'status', phone: ['companion', 'can-change'], mock: { usageSeries, machine: { ...homelabMachine, homelab: { parts: homelabMachine.homelab.parts, unread: ['OrbStack'] } } }, run: async (page) => {
+    await toStatusPart(page, 'analytics');
+    await page.click('#antMem .antopen', { timeout: 8000 });
+    await page.waitForSelector('#antUnread', { timeout: 8000 });
+    if ((await page.textContent('#antUnread')) !== 'Not read: OrbStack') throw new Error(await page.textContent('#antUnread'));
+    const names = await page.$$eval('#antMineParts .antappname', (l) => l.map((x) => x.textContent));
+    if (names.includes('OrbStack') || !names.includes('Your apps')) throw new Error('its rows: ' + names);
+    await wholeNames(page);
+    await assertCleanLayout(page);
   } },
   // A screen each for Processor, Memory and Drives (the owner, Dec 24): folded under Analytics until its arrow is pressed,
   // or a tap on the card. Every figure is of the homelab's own machine, on an iPad too: it said "225.5% of a core" there.
