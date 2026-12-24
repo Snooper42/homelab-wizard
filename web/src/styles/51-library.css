@@ -172,6 +172,13 @@
 @media (max-width: 700px) {
   html.companion #tidy .tidytable .tidytr.opens { height:52px; }
   #tidy .tidytr > .wide { display:none; }
+  /* A heading sorts: its whole cell takes the tap. */
+  #tidy .tidythead { height:38px; }
+  #tidy .tidythead > .tidyth { align-self:stretch; display:flex; align-items:center; }
+  #tidy .tidythead > .tidyth.r { justify-content:flex-end; }
+  #tidy .tidyth > button { display:flex; align-items:center; width:100%; height:100%; }
+  #tidy .tidyth.r > button { justify-content:flex-end; }
+  #tidy .tidythead > .wide { display:none; }
   /* Its menus side by side, the search under them. */
   #tidy .tidyalbumsbar:has(.tidygenre, .tidyshow) { flex-wrap:wrap; }
   #tidy .tidyalbumsbar :is(.tidygenre, .tidyshow) { flex:1 1 40%; max-width:none; min-height:40px; }

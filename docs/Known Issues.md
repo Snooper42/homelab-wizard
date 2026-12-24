@@ -229,7 +229,8 @@ Library and Finances from Dec 21, 2026 (Lane B, ISSUE-0200 to 0299); the table a
 | ISSUE-0284 | Budgets edited on a phone weren't saved | High | READY FOR MAC VERIFICATION |
 | ISSUE-0285 | Finances moved from page to page | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0286 | Transactions added on two devices at once were refused | Medium | READY FOR MAC VERIFICATION |
-| ISSUE-0287 | Library and Accounts moved as their parts came in | Low | MERGED |
+| ISSUE-0287 | Library and Accounts moved as their parts came in | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0288 | A list's headings were hard to tap on a phone | Low | MERGED |
 | ISSUE-0214 | The redrawn logos (Royal Caribbean, Fidelity, American Express, Truly Nolen), not yet seen on the owner's own accounts | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0212 | The logos of subscriptions and payees, not yet seen on the owner's own transactions | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0208 | Filing games already on the drive for RomM, and its Undo, not yet run on the real games | Medium | READY FOR MAC VERIFICATION |
@@ -1238,6 +1239,19 @@ Measured on all 12 pages at four window sizes in Chromium, not in Safari on an i
 Measured in Chromium with slow, made-up answers, not in Safari on an iPad.
 
 **Receipt:** `ISSUE-0287: Library and Accounts hold still when I come back: yes/no`
+
+## ISSUE-0288: A list's headings were hard to tap on a phone
+
+**What happened:** on a phone, the headings that sort a library's list were a line of small print, easy to miss with a finger. *Send a book* came in a moment after Books opened, and pushed the list down.
+
+**What changed:** a heading's whole cell takes the tap. *Send a book* keeps its place on a device that has shown it before, and goes if books can't be sent any more.
+
+**On the iPhone:**
+
+1. Library › Books: tap **Size** over the list. Expect the list sorted by size on the first tap.
+2. Close the app, open it again, then Library › Books: expect the list to stay where it is.
+
+**Receipt:** `ISSUE-0288: Size sorts on the first tap: yes/no; the list stays put: yes/no`
 
 ## ISSUE-0214: The redrawn logos, not yet seen on the owner's own accounts
 

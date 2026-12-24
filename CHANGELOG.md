@@ -77,6 +77,7 @@ Notes are grouped as **New**, **Improved**, and **Fixed**, one line each, in pla
 - **Warned weeks before a disk fills:** the watchdog keeps each disk's free space once a day, and when one is filling fast enough to be full within two weeks, an alert says which, how fast, and about when, before a full disk can stop the apps or damage their databases.
 - **Gold Tier apps:** `homelab apps` marks the household's core apps (Immich, Vaultwarden, Paperless-ngx, Jellyfin, Navidrome, Seerr, Sonarr, Radarr, Prowlarr, AdGuard Home, Tailscale, Duplicati) as *gold* and every other as *experimental*, and `homelab apps --gold` lists only the core; `--json` gives each app's `tier`. Nothing is removed.
 <!-- Lane B (Library, Finances): add a line just below this one. -->
+- Library's list headings are easy to tap on a phone, and Books no longer moves as *Send a book* comes in.
 - Library's front page, Books and Accounts no longer slide down as their last parts come in.
 - **Transactions added on two devices** both go in, and the same one is never counted twice.
 - Library: an item with no cover shows its kind's icon, not a blank square, and on a phone Folders stays beside the title.

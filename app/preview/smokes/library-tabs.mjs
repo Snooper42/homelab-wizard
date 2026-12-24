@@ -325,6 +325,18 @@ export const libraryTabsSmokes = [
       await box.locator(':text-is("In Calibre-Web")').waitFor({ timeout: 12000 });
       if ((await page.evaluate(() => window.__MOCK.sentPieces.at(-1).to)) !== '') throw new Error('Library only went to someone');
     } })),
+  // A list's headings sort, and on a phone take a finger.
+  { name: 'Library on a phone: a list’s headings are big enough to tap', screen: 'tidy', phone: ['companion', 'can-change'], run: async (page) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await tidyTab(page, 'Books');
+    await page.waitForSelector('#tidy .tidybooktable .tidyopen', { timeout: 5000 });
+    const heads = page.locator('#tidy .tidybooktable .tidyth button:visible');
+    if ((await heads.count()) < 2) throw new Error('no headings to sort by');
+    for (const q of await heads.evaluateAll((l) => l.map((e) => { const r = e.getBoundingClientRect(); return [e.textContent, r.width, r.height]; }))) if (q[2] < 32 || q[1] < 32) throw new Error('too small to tap: ' + q);
+    const q = await heads.last().boundingBox();
+    await page.mouse.click(q.x + q.width / 2, q.y + 3);
+    await page.waitForSelector('#tidy .tidybooktable .tidyth.on:has-text("Size")', { timeout: 3000 });
+  } },
   // What can't be sent is said before anything goes; what fails keeps the book, to try again.
   { name: 'Library › Books: Send a book says why not, and keeps the book', screen: 'tidy', mock: { sendFails: ["The disk is full"] }, run: async (page) => {
     await tidyTab(page, 'Books');
@@ -341,6 +353,22 @@ export const libraryTabsSmokes = [
     await box.locator(':text("In Calibre-Web, for Alex")').waitFor({ timeout: 12000 });
     if (await box.locator('[role=alert]').count()) throw new Error('still says it failed');
   } },
+  // Opened for the first time since the app started, on a device that could send one before: its place is kept, so the
+  // list under it stays put; and it goes if books can't be sent any more.
+  ...[true, false].map((still) => ({ name: `Library › Books: Send a book keeps its place${still ? '' : ', and goes once it can’t'}`, screen: 'tidy', run: async (page) => {
+    await page.evaluate(() => { localStorage.setItem('homelab.sendBook', '1'); window.go.main.App.TidyReaders = () => new Promise((yes, no) => { window.__yes = yes; window.__no = no; }); });
+    await tidyTab(page, 'Books');
+    await page.waitForSelector('#tidy .tidybooktable .tidyopen', { timeout: 5000 });
+    await page.waitForFunction(() => window.__yes, null, { timeout: 3000 });
+    const box = page.locator('#tidySendBook'), list = page.locator('#tidy .tidybooktable');
+    if (!(await box.locator('button:text-is("Choose…")').isDisabled())) throw new Error('can be pressed before it is known');
+    const was = (await list.boundingBox()).y;
+    await page.evaluate((ok) => (ok ? window.__yes([{ name: 'Alex', ready: true }]) : window.__no(new Error('not set up'))), still);
+    if (!still) { await box.waitFor({ state: 'detached', timeout: 3000 }); return; }
+    await box.locator('button:text-is("Choose…"):not([disabled])').waitFor({ timeout: 3000 });
+    const now = (await list.boundingBox()).y;
+    if (Math.abs(now - was) > 1) throw new Error(`the list moved ${Math.round(now - was)}`);
+  } })),
   // Not there until Calibre-Web can take a book.
   { name: 'Library › Books: no Send a book with no Calibre-Web for it', screen: 'tidy', mock: { noReaders: true }, run: async (page) => {
     await tidyTab(page, 'Books');
