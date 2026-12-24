@@ -27,9 +27,14 @@ export function healthLines(): string[] {
 
 /** The same, for its number's one click (clearNumbers.tsx). */
 export const healthItems = (): { key: string; name: string; why: string; app?: string }[] => [
+<<<<<<< HEAD
   ...apps.map((a) => ({ key: `app:${a.id}:${a.mark}`, name: a.name, why: a.words, app: a.id })),
   ...checks.map((c) => ({ key: `check:${c}`, name: c, why: 'Check failing' }))];
 const keysNow = () => healthItems().map((x) => x.key);
+=======
+  ...apps.map((a) => ({ key: `app:${a.id}:${a.words}`, name: a.name, why: a.words, app: a.id })),
+  ...checks.map((c) => (c === 'website certificate' ? { key: `check:${c}`, name: 'Website certificate', why: 'Runs out soon' } : { key: `check:${c}`, name: c, why: 'Check failing' }))];
+>>>>>>> 06a0ce5a7 (Renew a certificate the proxy can't, and say so weeks before it runs out)
 
 /** Home's count in the sidebar (and the phone's tab bar) is the one place a problem shows off Home (the owner, Dec 10:
  * the line across every screen's top went). It counts the apps that need a look and the watchdog's failing checks
