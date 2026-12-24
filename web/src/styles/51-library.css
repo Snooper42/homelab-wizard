@@ -34,8 +34,8 @@
 #tidy .tidyfoldshow { color:var(--link); font-size:13px; }
 #tidy .tidyfold.open .tidyfoldhead { border-bottom:1px solid var(--line); }
 #tidy .tidyfolds { display:flex; flex-direction:column; }
-#tidy .tidyshrinkline { display:inline-flex; align-items:center; gap:4px; flex-wrap:wrap; }
-#tidy .tidyshrinkline .dot { width:7px; height:7px; border-radius:50%; background:var(--cat-7); margin-right:6px; }
+#tidy .tidyshrinkline { display:block; }
+#tidy .tidyshrinkline .dot { display:inline-block; vertical-align:middle; width:7px; height:7px; border-radius:50%; background:var(--cat-7); margin-right:6px; }
 #tidy .tidyshrinkline strong { color:var(--text); }
 @media (prefers-reduced-motion: reduce) { #tidy .tidyfoldarrow { transition:none; } }
 @media (max-width: 480px) { #tidy .tidyfoldersbtn .tidyandwhen { display:none; } }
@@ -357,3 +357,8 @@ html:is(.os-mac, .os-windows, .os-linux) :is(.tidynavdrives, .fx-baltotal) { bor
   #tidy .tidyalike:has(button + button) .tidyneedsgo { margin-left:-9px; }
   #tidy .tidyalike button.small { padding-inline:9px; font-size:13px; }
 }
+/* No cover: the kind's own icon, quietly. */
+#tidy .tidythumb.none { display:grid; place-items:center; }
+.tidythumb.none svg { width:60%; height:auto; aspect-ratio:1; fill:none; stroke:var(--muted); stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
+/* On a phone the title gives way, not the button beside it. */
+@media (max-width: 700px) { #tidy .row.header { flex-wrap:nowrap; align-items:flex-start; } #tidy .row.header > div:first-child { min-width:0; } #tidy .row.header > .tidytools { flex:none; } }
