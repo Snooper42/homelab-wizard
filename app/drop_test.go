@@ -5,6 +5,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"runtime"
 	"slices"
 	"strings"
 	"testing"
@@ -86,7 +87,7 @@ func TestDropAnything(t *testing.T) {
 	}
 	env, _ := os.ReadFile(filepath.Join(a.root, ".env"))
 	info, err := os.Stat(filepath.Join(a.root, ".env"))
-	if err != nil || info.Mode().Perm() != 0o600 || !strings.Contains(string(env), "IMMICH_API_KEY="+key) {
+	if err != nil || (runtime.GOOS != "windows" && info.Mode().Perm() != 0o600) || !strings.Contains(string(env), "IMMICH_API_KEY="+key) {
 		t.Fatalf("%v %v", info, err)
 	}
 	if sent, err := a.DropSend(box.Files[1].ID, dropin.Immich); err != nil || sent.Added != 1 || uploads != 1 {

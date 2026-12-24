@@ -596,7 +596,8 @@ export const financesTransactionsSmokes = [
     await page.waitForSelector(alike, { timeout: 5000 });
     const names = await page.$$eval(alike + ' > span:last-child', (l) => l.map((b) => b.textContent.trim()));
     if (names.length !== 4 || names[0] !== 'Costco' || names.includes('Ace Hardware')) throw new Error('offered ' + names.join(', '));
-    // More details, pressed while they show, is still under the finger.
+    // More details, pressed while they show, is still under the finger (once the sheet has come up: a slow machine typed first).
+    await page.waitForFunction(() => !document.querySelector('#finSheet').getAnimations().some((a) => a.playState === 'running'), null, { timeout: 3000 });
     const more = await page.locator('.txform button:text-is("More details")').boundingBox();
     await page.mouse.move(more.x + more.width / 2, more.y + more.height / 2); await page.mouse.down(); await page.waitForTimeout(80); await page.mouse.up();
     await page.waitForSelector('.txform label:has-text("Category") input', { timeout: 3000 });
@@ -1293,7 +1294,9 @@ export const financesTransactionsSmokes = [
         await page.waitForSelector('#finSheet:not([hidden]) .finform', { timeout: 5000 });
         await page.waitForTimeout(250);
         const r = await page.evaluate(() => { const s = document.querySelector('#finSheet'), b = s.getBoundingClientRect(); return { l: b.left, r: innerWidth - b.right, t: b.top, b: innerHeight - b.bottom, w: b.width, over: s.scrollWidth - s.clientWidth }; });
-        if (r.l < 8 || r.r < 8 || r.t < 8 || r.b < 8 || Math.abs(r.l - r.r) > 2 || r.over > 0) throw new Error(`${what}: not whole and centred: ${JSON.stringify(r)}`);
+        // On a phone it comes up from the bottom edge, as wide as the screen (Dec 24); anywhere else it is a card with room around it.
+        const sits = w <= 700 ? Math.abs(r.l) <= 1 && Math.abs(r.r) <= 1 && Math.abs(r.b) <= 1 && r.t >= 8 : r.l >= 8 && r.r >= 8 && r.t >= 8 && r.b >= 8 && Math.abs(r.l - r.r) <= 2;
+        if (!sits || r.over > 0) throw new Error(`${what}: not whole, in its place: ${JSON.stringify(r)}`);
         if (w > 700 && r.w > 520 * zoom) throw new Error(`${what}: ${Math.round(r.w)}px wide`);
         const row = await page.$eval('#finSheet label.field:has-text("Amount"), #finSheet label.field:has-text("Take-home")', (e) => { const a = e.getBoundingClientRect(), c = e.querySelector('.moneyfield').getBoundingClientRect(); return { h: a.height, beside: c.left - a.left }; });
         if (row.h > 62 * zoom || row.beside < 60) throw new Error(`${what}: a detail is not on one line: ${JSON.stringify(row)}`);
@@ -1337,10 +1340,12 @@ export const financesTransactionsSmokes = [
         const c = b.getBoundingClientRect(), x = c.left + c.width / 2, y = c.top + c.height / 2;
         if (y > r.top && y < r.bottom && !s.contains(document.elementFromPoint(x, y))) out.push(`something is over ${b.textContent || b.getAttribute('aria-label')}`);
       }
-      // Its own colours and edge, not the browser's for a popover.
+      // Its own colours, not the browser's for a popover, whose border and margin would keep it off the screen's edges
+      // (every pop-up on a phone reaches both, Dec 24).
       const c = getComputedStyle(s);
       if (c.color !== getComputedStyle(document.body).color) out.push(`its text is ${c.color}`);
-      if (c.borderTopWidth !== '1px' || c.marginTop !== '0px') out.push(`its edge is ${c.borderTopWidth}, its margin ${c.marginTop}`);
+      if (c.borderTopWidth !== '0px' || c.marginTop !== '0px') out.push(`its edge is ${c.borderTopWidth}, its margin ${c.marginTop}`);
+      if (Math.round(r.left) !== 0 || Math.round(r.right) !== innerWidth || Math.round(r.bottom) !== innerHeight) out.push(`it stops short of an edge (${[r.left, r.right, r.bottom].map(Math.round)} of ${innerWidth}x${innerHeight})`);
       return out;
     }, sheet);
     if (found.length) throw new Error(found.join('; '));
