@@ -1698,9 +1698,9 @@ Paste back: `ISSUE-0141: the row says why and what to do: yes/no; gone after a g
 
 ## ISSUE-0157: Languages to keep took codes only, and a change never reached Tdarr
 
-**What was wrong:** *Languages to keep* was a box for codes. A name or a short code typed there (*English*, *fr*) matches no track in a film, so Tdarr would have removed every subtitle, those to keep with them; *fra* missed the many files that say *fre*. And a change to it, or to *Shrink video to*, never reached Tdarr once it was set up.
+**What was wrong:** *Languages to keep* was a box for codes. A name or a short code typed there (*English*, *fr*) matches no track in a film, so Tdarr would have removed every subtitle, those to keep with them; *fra* missed the many files that say *fre*. And a change to it, or to *Shrink video to*, never reached Tdarr once it was set up. *ProtonVPN server countries* and Paperless's language were typed too: one Gluetun or Paperless doesn't know stops downloads, or reading documents.
 
-**What changed:** languages are picked by name, and the last one can't be taken out. What was typed before is read right too. The next *Shrink*, or the next time Library collects from Tdarr, gives Tdarr the new choice; plugins someone changed in Tdarr itself are left alone. Tested against a stand-in for Tdarr.
+**What changed:** languages are picked by name, and the last one can't be taken out. What was typed before is read right too. The VPN's countries (those with servers for torrents) and Paperless's languages (the five it comes with) are picked the same way. The next *Shrink*, or the next time Library collects from Tdarr, gives Tdarr the new choice; plugins someone changed in Tdarr itself are left alone. Tested against a stand-in for Tdarr.
 
 **On the Mac:** *Settings › Library*: add a language and save. Press *Shrink* on Movies (or wait, with films already queued). The job's lines say *Tdarr has the languages and video codec from Settings now*. In Tdarr, *Libraries › Tidy Up · Movies › Transcode options* lists the language in both *Clean* plugins. Take it out again after.
 

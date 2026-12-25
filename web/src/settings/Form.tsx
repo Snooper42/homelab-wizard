@@ -5,7 +5,7 @@ import { Hover } from '../parts/Hover';
 import { copiedFor } from '../page/controls';
 import { onPhone, thisMachine } from '../core';
 import { clockText } from '../format';
-import { Languages } from './Languages';
+import { Picked, isPicked } from './Picked';
 
 /** A box's heading; on the web page the computer's own notifications are said to be the computer's, not this screen's. */
 const headed = (head: string) => (head === 'On this screen' && onPhone() ? `On the ${thisMachine.replace('This ', '')}` : head);
@@ -174,8 +174,8 @@ function Row({ s, page, p, value, hidden, edit }: RowProps) {
   const unit = !s.secret && !toggle && !choices ? p.unit?.(s.key) || '' : '';
   const field = s.key === 'QUIET_HOURS'
     ? <QuietHours value={current} label={label} disabled={p.readOnly} edit={(v) => edit(s.key, v)} />
-    : s.key === 'TIDY_KEEP_LANGUAGES'
-    ? <Languages value={current} label={label} disabled={p.readOnly || p.fixed?.has(s.key)} edit={(v) => edit(s.key, v)} />
+    : isPicked(s.key)
+    ? <Picked id={s.key} value={current} label={label} disabled={p.readOnly || p.fixed?.has(s.key)} edit={(v) => edit(s.key, v)} />
     : toggle
     ? <input type="checkbox" class="switch" role="switch" aria-label={label} disabled={p.readOnly} checked={/^true$/i.test(value ?? kept ?? s.value)} onChange={(e) => edit(s.key, e.currentTarget.checked ? 'true' : 'false')} />
     : choices
@@ -186,7 +186,7 @@ function Row({ s, page, p, value, hidden, edit }: RowProps) {
       : textField(s.secret, { autocomplete: 'off', spellcheck: false, 'aria-label': label, disabled: p.readOnly,
         value: value ?? kept ?? (s.secret ? '' : s.value || ''), placeholder: s.secret ? (s.set ? '••••••••••' : 'Not set') : '', title: s.secret && s.set ? 'Saved. Type to replace it' : undefined,
         onInput: (e: TargetedInputEvent<HTMLInputElement>) => edit(s.key, e.currentTarget.value) });
-  const input = p.fixed?.has(s.key) && s.key !== 'TIDY_KEEP_LANGUAGES' ? <span class="fixedvalue">{toggle ? (/^true$/i.test(s.value) ? 'On' : 'Off') : (choices && choices.find(([v]) => v === s.value)?.[1]) || s.value || 'Not set'}{s.value && unit ? ` ${unit}` : ''}</span> : unit ? <span class="unitfield">{field}<span class="unit">{unit}</span></span> : field;
+  const input = p.fixed?.has(s.key) && !isPicked(s.key) ? <span class="fixedvalue">{toggle ? (/^true$/i.test(s.value) ? 'On' : 'Off') : (choices && choices.find(([v]) => v === s.value)?.[1]) || s.value || 'Not set'}{s.value && unit ? ` ${unit}` : ''}</span> : unit ? <span class="unitfield">{field}<span class="unit">{unit}</span></span> : field;
   const test = async () => {
     setTesting(true);
     setResult({ tone: 'muted', text: 'Testing…' });

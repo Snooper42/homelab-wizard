@@ -166,7 +166,7 @@ Each app's port on this machine is a variable named `<APP>_PORT` (for example `V
 | `IMMICH_VERSION` | `v3`. Immich image tag; a major upgrade means reading Immich's release notes first |
 | `IMMICH_DB_PASSWORD` | Secret |
 | `PAPERLESS_DB_PASSWORD`, `PAPERLESS_SECRET_KEY` | Secrets |
-| `PAPERLESS_OCR_LANGUAGE` | `eng` |
+| `PAPERLESS_OCR_LANGUAGE` | `eng`. The languages Paperless reads, joined with `+`: `eng`, `fra`, `deu`, `ita`, `spa` |
 | `PAPERLESS_DB_VERSION`, `ROMM_DB_VERSION`, `GHOSTFOLIO_DB_VERSION`, `DOCMOST_DB_VERSION`, `MONEYMATTER_DB_VERSION`, `FIREFLY_DB_VERSION`, `LINKWARDEN_DB_VERSION`, `NEXTCLOUD_DB_VERSION`, `TANDOOR_DB_VERSION` | Each database's PostgreSQL major version (18, 17, 17, 17, 16, 18, 18, 18, 18). Change them only with `homelab db upgrade` |
 | `VIKUNJA_SECRET` | Secret |
 | `POCKET_ID_ENCRYPTION_KEY` | Secret. Pocket ID encrypts its keys with it; losing it means registering the passkeys again |
@@ -202,7 +202,7 @@ Each app's port on this machine is a variable named `<APP>_PORT` (for example `V
 | `OPEN_WEBUI_SECRET_KEY` | Secret |
 | `KARAKEEP_NEXTAUTH_SECRET`, `KARAKEEP_MEILI_MASTER_KEY` | Secrets |
 | `PROTONVPN_WIREGUARD_PRIVATE_KEY` | Secret. Gluetun and qBittorrent stay off until it is set |
-| `PROTONVPN_SERVER_COUNTRIES` | Optional, for example `Netherlands` |
+| `PROTONVPN_SERVER_COUNTRIES` | Optional, for example `Netherlands,Switzerland`. Gluetun won't start when it knows none of them |
 | `TORBOX_API_KEY` | Secret, from TorBox (Settings, API Key). Decypharr stays off until it is set |
 | `DECYPHARR_API_TOKEN` | Secret. Decypharr's sign-in, and how Sonarr and Radarr reach it |
 | `SOULSEEK_USER`, `SOULSEEK_PASSWORD` | Secret password. slskd's Soulseek login: any name and password, made on its first sign-in. slskd stays off until they are set |

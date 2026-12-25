@@ -578,7 +578,7 @@ export const settingsGeneralSmokes = [
     for (const app of ['Immich', 'Jellyfin', 'Paperless-ngx', 'Vaultwarden']) if (!names.includes(app)) throw new Error(`Apps leaves out ${app}: ${names.join(', ')}`);
     // What this device may change keeps its field.
     await page.click('#appsListCard .boxrow:has(.boxname:text-is("Paperless-ngx"))');
-    await page.waitForSelector('#setting-PAPERLESS_OCR_LANGUAGE input', { state: 'visible' });
+    await page.waitForSelector('#setting-PAPERLESS_OCR_LANGUAGE select', { state: 'visible' });
     await page.waitForSelector('#setting-PAPERLESS_PORT .fixedvalue', { state: 'visible' });
     await page.click(width > 700 ? '#shellNav .back:has-text("Apps")' : '#shellNav .back:has-text("Apps"), .appspagehead button:has-text("Apps")');
     await page.click('#appsListCard .boxrow:has(.boxname:text-is("Immich"))');

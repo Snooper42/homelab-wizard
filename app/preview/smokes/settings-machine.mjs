@@ -25,6 +25,27 @@ export const settingsMachineSmokes = [
     const saved = await page.evaluate(() => window.__MOCK.saved.TIDY_KEEP_LANGUAGES);
     if (saved !== 'fre,jpn') throw new Error(`saved: ${saved}`);
   } })),
+  // Gluetun won't start on a country it doesn't know, and Paperless stops at a language it hasn't got.
+  { name: 'VPN countries and Paperless’ languages are picked from a list, written as each app reads them', screen: 'settings', run: async (page) => {
+    await settingsPage(page, 'Apps');
+    const open = async (key) => {
+      const box = page.locator(`#setting-${key}`);
+      await page.evaluate((k) => { const row = document.getElementById(`setting-${k}`); row?.closest('details:not([open])')?.setAttribute('open', ''); }, key);
+      if (!(await box.isVisible())) { await page.fill('#settingsSearch', key === 'PAPERLESS_OCR_LANGUAGE' ? 'Paperless' : 'ProtonVPN server'); await box.waitFor({ timeout: 5000 }); }
+      if (await box.locator('input').count()) throw new Error(`${key} is still typed`);
+      return box;
+    };
+    const vpn = await open('PROTONVPN_SERVER_COUNTRIES');
+    if (!/Any country/.test(await vpn.textContent())) throw new Error('nothing says any country will do');
+    await vpn.locator('select').selectOption({ label: 'Netherlands' });
+    await vpn.locator('select').selectOption({ label: 'United States' });
+    const paper = await open('PAPERLESS_OCR_LANGUAGE');
+    await paper.locator('select').selectOption({ label: 'German' });
+    await page.click('#saveSettings', { timeout: 5000 });
+    await page.waitForFunction(() => window.__MOCK.saved?.PAPERLESS_OCR_LANGUAGE, null, { timeout: 5000 });
+    const saved = await page.evaluate(() => window.__MOCK.saved);
+    if (saved.PROTONVPN_SERVER_COUNTRIES !== 'Netherlands,United States' || saved.PAPERLESS_OCR_LANGUAGE !== 'eng+deu') throw new Error(JSON.stringify(saved));
+  } },
   // In the app's smallest window (app/window.go): a device's Remove was alone on a line of its own at the left, the last
   // accent dropped under the others, and a name's ⓘ went on to a line by itself.
   { name: 'Settings in the smallest window: a device’s controls, the accents, and a name with its ⓘ each stay together', screen: 'settings', run: async (page) => {
