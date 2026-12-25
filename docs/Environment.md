@@ -211,6 +211,9 @@ Each app's port on this machine is a variable named `<APP>_PORT` (for example `V
 | `DROPPEDNEEDLE_USER`, `DROPPEDNEEDLE_PASSWORD` | `admin`, made at install. DroppedNeedle's admin; Connect apps makes the account |
 | `READMEABOOK_USER`, `READMEABOOK_PASSWORD` | `admin`, made at install. ReadMeABook's admin; Connect apps makes the account |
 | `READMEABOOK_DB_PASSWORD`, `READMEABOOK_DB_VERSION` | Made at install, `18`. ReadMeABook's own PostgreSQL |
+| `PINCHFLAT_USER`, `PINCHFLAT_PASSWORD` | `admin`, made at install. Pinchflat's sign-in |
+| `DISPATCHARR_DB_PASSWORD` | Made at install. Dispatcharr's PostgreSQL password |
+| `DISPATCHARR_DB_VERSION` | `17`. PostgreSQL major version for Dispatcharr; `./homelab db upgrade` changes it, never by hand |
 
 ## Adding a variable
 

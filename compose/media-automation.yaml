@@ -465,6 +465,42 @@ services:
       requires: [SOULSEEK_USER, SOULSEEK_PASSWORD]
       releases: slskd/slskd
 
+  pinchflat:
+    <<: *service
+    # The community's fork: the original's last release was in September 2025.
+    image: ghcr.io/thebadfella/pinchflat-ngx:latest
+    # Background work, like qBittorrent: it yields the CPU.
+    cpu_shares: 256
+    profiles: [optional]
+    environment:
+      TZ: ${TZ:-UTC}
+      BASIC_AUTH_USERNAME: ${PINCHFLAT_USER:-admin}
+      BASIC_AUTH_PASSWORD: ${PINCHFLAT_PASSWORD:-}
+    ports:
+      - ${BIND_IP:-127.0.0.1}:${PINCHFLAT_PORT:-8945}:8945
+    volumes:
+      - ${APPDATA_ROOT:-./data/appdata}/pinchflat:/config
+      # A folder of its own on the drive, for a Jellyfin library of its own:
+      # it sees no other folder there, and Library leaves this one alone.
+      - type: bind
+        source: ${MEDIA_ROOT:-/Volumes/Media}/youtube
+        target: /downloads
+        bind:
+          create_host_path: false
+    x-homelab:
+      goes_with:
+        jellyfin: "New videos from the channels you follow, in Jellyfin."
+        jellyfin-container: "New videos from the channels you follow, in Jellyfin."
+      memory: 300
+      name: Pinchflat
+      login: [PINCHFLAT_USER, PINCHFLAT_PASSWORD]
+      dump: sqlite:/config/db/pinchflat.db
+      category: media-automation
+      description: YouTube channels and playlists, saved for Jellyfin
+      subdomain: pinchflat
+      web: 8945
+      releases: TheBadFella/pinchflat-ngx
+
   decypharr:
     <<: *service
     image: cy01/blackhole:latest

@@ -111,6 +111,8 @@ Open issues, risks, and items to verify on the Mac. Close an issue by moving it 
 | ISSUE-0098 | Diagonal two-finger strokes no longer going Back or Forward not yet tried on the Mac's trackpad | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0099 | The battery saver's 20 minutes on battery before it pauses anything not yet tried on the real Mac | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0138 | Renewing the certificate and rerunning a backup from Home's number, not yet tried against the real Mac | High | READY FOR MAC VERIFICATION |
+| ISSUE-0144 | Pinchflat: YouTube channels saved for Jellyfin | Low | MERGED |
+| ISSUE-0145 | Dispatcharr: live TV in Jellyfin | Low | MERGED |
 | ISSUE-0139 | A failed off-site job showed Duplicati's own error, six lines of it | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0140 | Safari's tab showed a grey letter, not the shield | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0141 | Home's Needs you says why a backup failed, and what to do | Low | READY FOR MAC VERIFICATION |
@@ -1572,6 +1574,14 @@ Paste back: `ISSUE-0141: the row says why and what to do: yes/no; gone after a g
 
 **Receipt:** `ISSUE-0143: the categories always there: yes/no`
 
+## ISSUE-0144: Pinchflat: YouTube channels saved for Jellyfin
+
+**What changed:** Pinchflat is in the Store. It saves new videos from the YouTube channels and playlists you add into a folder of their own on the media drive, for a Jellyfin library. It can't reach any other folder.
+
+**On the Mac:** install Pinchflat, add one channel with a cutoff date of last week (its note has the steps), and add the `youtube` folder to Jellyfin as Shows.
+
+**Receipt:** `ISSUE-0144: a video saved by itself: yes/no; it plays in Jellyfin with its picture: yes/no`
+
 ## ISSUE-0146: An off-site backup that failed could only be tried again, with nothing to say how far it was
 
 **What was wrong:** *Back up now* on a failed off-site backup only ran it again, so one that couldn't read a file the cloud drive keeps online failed again. The backups ran one by one from the page, so closing it stopped the rest. Nothing said how far one was. One that took longer than 15 minutes was called failed, because Duplicati's sign-in had run out. On an iPhone, any command that was hidden went out of sight altogether.
@@ -1633,6 +1643,13 @@ Paste back: `ISSUE-0141: the row says why and what to do: yes/no; gone after a g
 **On the Mac:** turn on Stirling-PDF, leave it alone for three hours, then `./homelab status | grep -i stirling` says it is stopped and Home says *Asleep*. Press Open: a small sheet says *Waking Stirling-PDF…*, then its page opens.
 
 **Receipt:** ISSUE-0151: asleep after … hours: yes/no; Open woke it in about … seconds; memory before … GB, after … GB
+## ISSUE-0145: Dispatcharr: live TV in Jellyfin
+
+**What changed:** Dispatcharr is in the Store, for a home with a TV service or a tuner: its channels and guide in one list, played in Jellyfin. The homelab brings no channels.
+
+**On the Mac:** only with a channel list of your own. Install Dispatcharr, make its first account straight away, add the list, then add it to Jellyfin (its note has both addresses).
+
+**Receipt:** `ISSUE-0145: a channel plays in Jellyfin: yes/no; the guide shows: yes/no; or: no TV service`
 
 ## ISSUE-0136: A photo and a paper added from an iPhone or iPad's Safari, not yet tried on real ones
 
@@ -1878,6 +1895,7 @@ The owner (Dec 21): Home's three cards were busy and uneven, and at times all th
 The owner (Dec 21, two pictures of slskd): once installed, the plan card kept a greyed Install over a full bar, said *Nothing selected yet*, listed *Ready to open* as bullets, explained Gluetun in a paragraph, and had nowhere plain to finish. They picked a Ready card: *slskd is ready*, *With Gluetun · Running*, **Open slskd** and **Done** (several apps: a row each with Open), the plan, Install, bar, rows and settings hidden, Show details folded under it (`web/src/choose/Started.tsx`, `aside.plan.installed`). The same day slskd's sign-in details opened under AdGuard Home's *Updated ✓* and *12 up to date · 8 not known*: the command sheet is shared, and sign-in details, the QR code, an app's Update and the CLI flows now clear what the last command left (`freshSheet`, `web/src/status/commandSheet.ts`). Proved against the mock only.
 
 **Verify on the Mac (READY FOR MAC VERIFICATION, from v0.67.1):** install an app from its store page: when it's done the card says *<app> is ready*, with **Open <app>** and **Done**, and no Install button, bar or *Nothing selected yet*; Done goes back. Open Update apps, close it, then open any app's sign-in details (the key on its page): only the address and its logins show.
+
 ## ISSUE-0102: Update apps touching only the apps with a new image, and Home's cards when a figure can't be read, not yet seen on the real Mac
 
 The owner (Dec 21, a log and a picture): Update all took "forever". It dumped all 15 databases (Navidrome's 42.7 MB among them) and went through every app, when only AdGuard Home had a new image. Now `homelab update` fetches every image first, quietly (`compose pull --quiet`, `build --pull --quiet`), and only an app whose image changed, or that has no container yet, is dumped, copied and started again (`internal/cli/appscmd/apps_lifecycle.go`, `fetchUpdates`). An app whose image can't be read goes ahead as before. Dumps still come before anything is stopped. Kavita and Komga read as "runs 24.04" and "runs 26.04", which is Ubuntu's version label that their images keep; a version label from an Ubuntu or Debian base is now ignored (`internal/releases`). The same day Home's three cards (Apps, Backups, this Mac) were gone with nothing in their place. A figure they read threw before the guarded drawing, which stopped Home quietly. The cause on the Mac isn't known yet: the figures are now read inside the guard, so the cards show *Couldn't show this* with *Copy details* (`web/src/status/Tiles.tsx`). Proved against a fake `docker` and a mock only.
@@ -1997,6 +2015,7 @@ The owner's Library hand-off (PR 2): Overview opens on three figures, its *Needs
 The owner's Library hand-off (PR 1): a library's page is titled with its name alone, as every page opened from the sidebar is (the *Library › Music* trail it first had was taken out the same day: a trail is only for a page reached from another, `parts/Crumbs.tsx`); the sidebar counts what waits in each library (a plain number, no badge), and each library (Games too) says *Not set up*, *Folder not found* or *Drive not plugged in*. *Not set up* is only a library that never had a folder, a run or a size, with no folder of its own in `.env` and the folder above it there (`internal/library`'s `notSetUp`): with `/Volumes/Hobbies` unplugged every library reads *Drive not plugged in*, and nothing on it is taken as gone. *Hide* keeps `TIDY_HIDDEN` in `.env` (`TidySetHidden`; *Show* under Your libraries brings one back); the Mac refuses to hide a library with work under way (Music mid-swap, films or TV shrinking, a books review or a comics check waiting), so the swap's steps, the shrinking, the review and the Comic Vine check can't drop out of sight. Games is RomM's `games/roms/{platform}/`, counted and never written (a `.cue` with its `.bin` tracks, or a folder dump, counts once).
 
 **Verify on the Mac (MERGED; the steps come once a release has it):** open Library › Games: each platform folder under `/Volumes/Hobbies/games/roms` with a count near Finder's. Eject the Hobbies drive and open Library: every tile reads *Drive not plugged in*, none *Not set up*; plug it back in and they come back as they were. Hide Comics (if never used): it leaves the sidebar; *Show Comics* under Your libraries brings it back; Music has no *Hide* while its swap is at Step 4.
+
 ## ISSUE-0078: Saving Finances through the proxy refused by CrowdSec (too_many_args)
 
 The owner (Dec 20): the Finances eye said *the homelab's proxy blocked it (CrowdSec)*; `cscli alerts list` showed `protocol error: too_many_args` (kind `waf`) from `192.168.107.1`, OrbStack's address for the Mac itself. CrowdSec 1.8.3, which the compose's `:latest` pulls, drops a request with more fields than `SecArgumentsLimit` (1,000 by default) instead of passing on what it couldn't inspect; a save of Finances sends the whole plan in one JSON body, over 1,000 keys and values. `config/crowdsec/appsec-big-uploads.yaml` now raises the limit to 100,000 (`SetArgumentsLimit`), so such a body is inspected in full and let through; no rule is turned off. The nightly proxy test sends a 5,000-field JSON body through the real proxy: it reaches ntfy, with no `too_many_args` alert.
@@ -2018,6 +2037,7 @@ The owner (Dec 20): "No more log looking ui globally please." Every job panel (u
 The owner's picture (Dec 20): Backups' Restore test said *Passed, 5 minutes ago* while the panel under it said the test failed, its log open: `appdata has too few settled files to test a restore with yet`. That wasn't a failed restore: the job picked (the one tested longest ago) had too few files older than a day. Now `homelab restore-test --auto` gives such a job's turn to the next (`RestoreJobs`), and when none has enough it says *Not ready yet*, exits 0, and notes it (`RestoreLog.lastSkipped` and `skipReason`, new and add-only), never as a drill or a failure. A test that stops before it can record itself (Duplicati unreachable) is recorded as failed, so the card says *Failed* beside it. The panel says the outcome in a few words, its log folded with *Copy log* on a failure, and no red bar. The copies card calls a backup run in the day *Last backup, Today 11:07 AM*, not *Last night*. Tests: `TestRestoreTestSkipsAJobNotReadyYet`, `TestRestoreTestThatStopsIsRecordedFailed`, and the Backups smokes for each outcome.
 
 **Verify on the Mac (READY FOR MAC VERIFICATION, from v0.67.1):** Backups › *Test a restore*: the panel says *Restore test passed* (or *Not ready yet*, with its ⓘ on the card), and the card agrees; *Show details* is folded.
+
 ## ISSUE-0079: Storage's split bar and Measure now not yet seen on the real Mac
 
 The owner (Dec 20): "improve the storage UI with like a legend and stacked chart with the different media types", and the folder fields ended at different places in a narrow window. Each disk's bar is now split by what takes it (`app.Disk.parts`, new and add-only, from `diskspace.Parts`): the libraries, and now the photos, downloads and backups folders too, measured nightly with each app's folder, by the space they take on disk (a Proton Drive file that is only online counts nothing). *Measure now* measures them again on the spot (`MeasureStorage`); it only reads. A disk getting full keeps its yellow or red fill, the legend still saying what takes it. In a narrow window the buttons keep their slot, so every field ends at the same place.
