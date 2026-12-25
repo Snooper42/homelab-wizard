@@ -3,6 +3,7 @@ package duplicati
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net/http"
 	"strings"
@@ -12,6 +13,19 @@ import (
 // StuckAfter is how long a running backup may show no change before it is
 // said to wait: a changed byte anywhere starts it again.
 const StuckAfter = 5 * time.Minute
+
+// GiveUpAfter is how long nothing at all may move before the wait for it
+// ends with ErrStuck. A backup whose folder stopped answering never ends by
+// itself, and keeps every other one waiting behind it.
+const GiveUpAfter = 30 * time.Minute
+
+// ErrStuck is a Duplicati that hasn't moved for GiveUpAfter. Its own Stop
+// does nothing then (tried on 2.4.1.1): only starting it again does.
+var ErrStuck = errors.New("The backup stopped moving. Open the backup folder's app on the Mac and let it finish syncing, then try again: that starts Duplicati again first") //nolint:staticcheck // shown as it is
+
+// Paused is a backup that waits because Duplicati is paused, as Library does
+// while it moves files.
+const Paused = "paused"
 
 // Waiting is a backup that hasn't moved for StuckAfter.
 const Waiting = "waiting for the backup folder"
@@ -45,7 +59,7 @@ func (f *follow) next(raw []byte, id string, now time.Time) string {
 	switch {
 	case now.Sub(f.moved) >= StuckAfter:
 		words = Waiting
-	case p.Phase == "" || strings.Contains(p.Phase, "Begin") || strings.Contains(p.Phase, "PreBackup"):
+	case p.Phase == "" || strings.Contains(p.Phase, "Begin") || strings.Contains(p.Phase, "PreBackup") || p.Phase == "Starting_Operation":
 		words = "checking"
 	case p.Phase == "Backup_ProcessingFiles":
 		words = "backing up"
@@ -54,6 +68,11 @@ func (f *follow) next(raw []byte, id string, now time.Time) string {
 			words = fmt.Sprintf("%d%%", min(99, 100*(p.ProcessedFileSize+p.CurrentFileoffset)/p.TotalFileSize)/5*5)
 		}
 	}
+	return f.once(words)
+}
+
+// once is words, or "" when they were the last ones said.
+func (f *follow) once(words string) string {
 	if words == f.said {
 		return ""
 	}
@@ -61,16 +80,71 @@ func (f *follow) next(raw []byte, id string, now time.Time) string {
 	return words
 }
 
-// watch says how far backup id is, until ctx ends. What it can't read it
-// says nothing of: the backup's own end tells how it went.
-func (c *Client) watch(ctx context.Context, id string, say func(string)) {
-	var f follow
+// behind is the words while backup id isn't the one Duplicati runs: st is
+// its server state, and running the progress of the one that does.
+func (f *follow) behind(st serverState, running []byte, id string, name func(string) string, now time.Time) string {
+	if st.ProgramState == "Paused" {
+		f.moved = now // paused on purpose, not stuck
+		return f.once(Paused)
+	}
+	if st.ActiveTask == nil || st.ActiveTask.Item2 == id {
+		return ""
+	}
+	if string(running) != f.seen {
+		f.seen, f.moved = string(running), now
+	}
+	return f.once("waiting for " + name(st.ActiveTask.Item2))
+}
+
+// serverState is what of Duplicati's state a run looks at.
+type serverState struct {
+	ProgramState string
+	// The task that runs (Item1) and its backup's ID (Item2).
+	ActiveTask *struct {
+		Item1 int64
+		Item2 string
+	}
+}
+
+// Still is what Duplicati runs right now: its task and that one's progress
+// as it stands, "" when it runs nothing. The same words later mean it hasn't
+// moved in between.
+func (c *Client) Still(ctx context.Context) string {
+	var st serverState
+	var raw json.RawMessage
+	if c.call(ctx, http.MethodGet, "/api/v1/serverstate", nil, &st) != nil || st.ActiveTask == nil {
+		return ""
+	}
+	_ = c.call(ctx, http.MethodGet, "/api/v1/progressstate", nil, &raw)
+	return fmt.Sprintf("%d %s", st.ActiveTask.Item1, raw)
+}
+
+// watch says how far backup id is, or what it waits behind, until ctx ends.
+// What it can't read it says nothing of: the backup's own end tells how it
+// went. stuck is called once nothing has moved for GiveUpAfter.
+func (c *Client) watch(ctx context.Context, id string, name func(string) string, say func(string), stuck func()) {
+	f := follow{moved: time.Now()}
 	for {
 		var raw json.RawMessage
-		if c.call(ctx, http.MethodGet, "/api/v1/progressstate", nil, &raw) == nil {
-			if words := f.next(raw, id, time.Now()); words != "" && ctx.Err() == nil {
-				say(words)
+		var of struct{ BackupID string }
+		words := ""
+		if c.call(ctx, http.MethodGet, "/api/v1/progressstate", nil, &raw) == nil && json.Unmarshal(raw, &of) == nil && of.BackupID == id {
+			words = f.next(raw, id, time.Now())
+		} else {
+			var st serverState
+			if c.call(ctx, http.MethodGet, "/api/v1/serverstate", nil, &st) == nil {
+				words = f.behind(st, raw, id, name, time.Now())
 			}
+		}
+		if ctx.Err() != nil {
+			return
+		}
+		if words != "" {
+			say(words)
+		}
+		if time.Since(f.moved) >= giveUpAfter {
+			stuck()
+			return
 		}
 		select {
 		case <-ctx.Done():
@@ -79,3 +153,6 @@ func (c *Client) watch(ctx context.Context, id string, say func(string)) {
 		}
 	}
 }
+
+// giveUpAfter is GiveUpAfter; a test makes it shorter.
+var giveUpAfter = GiveUpAfter

@@ -29,7 +29,8 @@ const HydrateEach = 5 * time.Minute
 // each, is what makes the restore see whole files. Files already here are
 // not read again, and a folder that is not on this machine has nothing to
 // fetch.
-func Hydrate(ctx context.Context, dir string, dataless func(fs.FileInfo) bool, each time.Duration) (int, error) {
+// say, when given, hears how many of how many are here before each file.
+func Hydrate(ctx context.Context, dir string, dataless func(fs.FileInfo) bool, each time.Duration, say ...func(done, of int)) (int, error) {
 	if _, err := os.Stat(dir); errors.Is(err, fs.ErrNotExist) {
 		return 0, nil // not on this machine (Duplicati's own destination): nothing to fetch
 	}
@@ -54,6 +55,9 @@ func Hydrate(ctx context.Context, dir string, dataless func(fs.FileInfo) bool, e
 		return 0, err
 	}
 	for i, p := range todo {
+		for _, f := range say {
+			f(i, len(todo))
+		}
 		if err := readWithin(ctx, p, each); err != nil {
 			return i, err
 		}

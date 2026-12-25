@@ -3,6 +3,8 @@ package backupcmd
 import (
 	"cmp"
 	"context"
+	"crypto/sha256"
+	"errors"
 	"fmt"
 	"io/fs"
 	"os"
@@ -73,6 +75,9 @@ func (h *Cmd) duplicatiRun(ctx context.Context, name string) error {
 	if err != nil {
 		return err
 	}
+	if c, err = h.unstick(ctx, c); err != nil {
+		return err
+	}
 	jobs, err := c.Jobs(ctx, time.Now())
 	if err != nil {
 		return err
@@ -94,11 +99,24 @@ func (h *Cmd) duplicatiRun(ctx context.Context, name string) error {
 		}
 		chosen = append(chosen, jobs[i])
 	}
+	nameOf := func(id string) string {
+		i := slices.IndexFunc(jobs, func(j duplicati.Job) bool { return j.ID == id })
+		if i < 0 {
+			return "another backup"
+		}
+		return jobs[i].Name
+	}
 	var first error
 	// The wait is for all of them: past it, the rest are still handed to Duplicati, which goes on by itself.
 	until := time.Now().Add(runWait)
 	for _, j := range chosen {
-		err := h.duplicatiRunJob(ctx, c, j, checks, max(time.Until(until), time.Second))
+		err := h.duplicatiRunJob(ctx, c, j, checks, nameOf, max(time.Until(until), time.Second))
+		if errors.Is(err, duplicati.ErrStuck) {
+			// The others would only wait behind it.
+			_ = os.WriteFile(h.stuckPath(), []byte(sum(c.Still(ctx))), 0o600)
+			err = errors.New(strings.ReplaceAll(err.Error(), "the backup folder's app", cmp.Or(h.cloudApp(), "the backup folder's app")))
+			return err
+		}
 		if err != nil && first == nil {
 			first = err
 		} else if err != nil {
@@ -110,15 +128,15 @@ func (h *Cmd) duplicatiRun(ctx context.Context, name string) error {
 
 // duplicatiRunJob runs one job. A backup whose files failed their check has them checked again after it: that is what the
 // failure was.
-func (h *Cmd) duplicatiRunJob(ctx context.Context, c *duplicati.Client, j duplicati.Job, checks duplicati.Checks, wait time.Duration) error {
+func (h *Cmd) duplicatiRunJob(ctx context.Context, c *duplicati.Client, j duplicati.Job, checks duplicati.Checks, nameOf func(string) string, wait time.Duration) error {
 	h.fetchIndex(ctx, j.Name, duplicati.Unread(j.ErrorMessage))
 	h.UI.Info("%s: backing up…", j.Name)
 	far := func(words string) { h.UI.Info("%s: %s", j.Name, words) }
-	failed, ended, err := c.RunNow(ctx, j.ID, wait, far)
+	failed, ended, err := c.RunNow(ctx, j.ID, wait, nameOf, far)
 	// One more try for a file it found it couldn't read, once that file is here.
 	if err == nil && failed != "" && h.fetchIndex(ctx, j.Name, duplicati.Unread(failed)) > 0 {
 		h.UI.Info("%s: backing up again…", j.Name)
-		failed, ended, err = c.RunNow(ctx, j.ID, wait, far)
+		failed, ended, err = c.RunNow(ctx, j.ID, wait, nameOf, far)
 	}
 	switch {
 	case err != nil:
@@ -154,6 +172,43 @@ func (h *Cmd) duplicatiRunJob(ctx context.Context, c *duplicati.Client, j duplic
 	return nil
 }
 
+// stuckPath notes, by its sum, what Duplicati was stuck on when a run gave
+// up waiting for it.
+func (h *Cmd) stuckPath() string { return filepath.Join(h.Root, "data", "backup-stuck") }
+
+func sum(s string) string {
+	if s == "" {
+		return ""
+	}
+	return fmt.Sprintf("%x", sha256.Sum256([]byte(s)))
+}
+
+// unstick starts Duplicati again when it still stands exactly where the last
+// run gave up on it: nothing has moved since, its own Stop does nothing then,
+// and every backup waits behind it. Any other Duplicati is left alone.
+func (h *Cmd) unstick(ctx context.Context, c *duplicati.Client) (*duplicati.Client, error) {
+	was, err := os.ReadFile(h.stuckPath())
+	if err != nil {
+		return c, nil
+	}
+	_ = os.Remove(h.stuckPath())
+	if now := sum(c.Still(ctx)); now == "" || now != string(was) {
+		return c, nil
+	}
+	h.UI.Info("starting Duplicati again: its last backup never moved on")
+	return h.recreateDuplicati(ctx)
+}
+
+// cloudApp is the app that keeps the backup folder in sync, "" when it isn't known.
+func (h *Cmd) cloudApp() string {
+	home, _ := os.UserHomeDir()
+	return backup.CloudApp(h.Host.OS, home, h.EnvMap()["BACKUP_DESTINATION"])
+}
+
+// fetchEach is how long the cloud drive is given for one list or index, a
+// few MB at most: past it the drive isn't answering, and the backup goes on.
+const fetchEach = time.Minute
+
 // fetchWait is how long the cloud drive is given to hand its files over before the backup goes on without.
 var fetchWait = 15 * time.Minute
 
@@ -173,9 +228,19 @@ func (h *Cmd) fetchIndex(ctx context.Context, job string, named []string) int {
 	}
 	ctx, stop := context.WithTimeout(ctx, fetchWait)
 	defer stop()
-	n, _ := backup.Hydrate(ctx, filepath.Join(h.hostPath(dest), duplicati.HomelabJobs[i].Folder), func(f fs.FileInfo) bool {
+	said := ""
+	n, err := backup.Hydrate(ctx, filepath.Join(h.hostPath(dest), duplicati.HomelabJobs[i].Folder), func(f fs.FileInfo) bool {
 		return (strings.Contains(f.Name(), ".dindex.") || strings.Contains(f.Name(), ".dlist.") || slices.Contains(named, f.Name())) && DatalessFile(f)
-	}, backup.HydrateEach)
+	}, fetchEach, func(done, of int) {
+		// In fives, as the backup itself.
+		if words := fmt.Sprintf("fetching %d%%", 100*done/of/5*5); words != said {
+			said = words
+			h.UI.Info("%s: %s", job, words)
+		}
+	})
+	if err != nil {
+		h.UI.Warn("%s: not everything came from the cloud drive: %v", job, err)
+	}
 	if n > 0 {
 		h.UI.OK("%s: %d file(s) fetched from the cloud drive", job, n)
 	}

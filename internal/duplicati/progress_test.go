@@ -2,6 +2,7 @@ package duplicati
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"net/http"
 	"net/http/httptest"
@@ -24,7 +25,9 @@ func TestFollow(t *testing.T) {
 		after time.Duration
 		want  string
 	}{
-		{at("Backup_PreBackupVerify", 0, 0), 0, "checking"},
+		// Before a backup begins, its own script or the folder's list.
+		{at("Starting_Operation", 0, 0), 0, "checking"},
+		{at("Backup_PreBackupVerify", 0, 0), 0, ""},
 		{at("Backup_PreBackupVerify", 0, 0), 4 * time.Minute, ""},
 		// Nothing moved for five minutes: that is said, once.
 		{at("Backup_PreBackupVerify", 0, 0), 5 * time.Minute, Waiting},
@@ -85,7 +88,7 @@ func TestALongBackupOutlastsItsSignIn(t *testing.T) {
 		t.Fatal(err)
 	}
 	var said []string
-	failed, ended, err := c.RunNow(context.Background(), "1", time.Minute, func(s string) { said = append(said, s) })
+	failed, ended, err := c.RunNow(context.Background(), "1", time.Minute, func(string) string { return "" }, func(s string) { said = append(said, s) })
 	if failed != "" || !ended || err != nil {
 		t.Errorf("a long backup: failed %q, ended %v, %v", failed, ended, err)
 	}
@@ -116,5 +119,76 @@ func TestAChangedPasswordIsRefused(t *testing.T) {
 	}
 	if _, err := c.Jobs(context.Background(), time.Now()); err == nil || signIns != 2 {
 		t.Errorf("err %v after %d sign-ins", err, signIns)
+	}
+}
+
+// What Duplicati 2.4.1.1 really does with a backup whose folder stopped
+// answering: it runs on for good, the next one waits behind it, and its
+// progress is the other's. Nothing was said of it before, for hours.
+func TestABackupBehindAStuckOne(t *testing.T) {
+	was, wasUp := pollEvery, giveUpAfter
+	pollEvery, giveUpAfter = time.Millisecond, 100*time.Millisecond
+	t.Cleanup(func() { pollEvery, giveUpAfter = was, wasUp })
+	var mu sync.Mutex
+	state, moving, polls := "Running", false, 0
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		mu.Lock()
+		defer mu.Unlock()
+		switch r.URL.Path {
+		case "/api/v1/auth/login":
+			w.Write([]byte(`{"AccessToken":"tok"}`))
+		case "/api/v1/backup/2/run":
+			w.Write([]byte(`{"ID":3}`))
+		case "/api/v1/progressstate":
+			if state == "Paused" {
+				w.WriteHeader(http.StatusNotFound)
+				return
+			}
+			if moving {
+				polls++
+			}
+			fmt.Fprintf(w, `{"BackupID":"1","TaskID":2,"Phase":"Starting_Operation","ProcessedFileSize":%d}`, polls)
+		case "/api/v1/serverstate":
+			if state == "Paused" {
+				polls++
+				w.Write([]byte(`{"ProgramState":"Paused","ActiveTask":null}`))
+				return
+			}
+			w.Write([]byte(`{"ProgramState":"Running","ActiveTask":{"Item1":2,"Item2":"1"}}`))
+		case "/api/v1/task/3":
+			if polls > 200 {
+				w.Write([]byte(`{"Status":"Completed"}`))
+				return
+			}
+			w.Write([]byte(`{"Status":"Waiting"}`))
+		}
+	}))
+	defer srv.Close()
+	c, err := Login(context.Background(), srv.URL, "pw")
+	if err != nil {
+		t.Fatal(err)
+	}
+	name := func(id string) string { return map[string]string{"1": "Homelab Files"}[id] }
+	run := func() (said []string, ended bool, err error) {
+		_, ended, err = c.RunNow(context.Background(), "2", time.Minute, name, func(s string) { said = append(said, s) })
+		return said, ended, err
+	}
+	still := c.Still(context.Background())
+	if said, ended, err := run(); !errors.Is(err, ErrStuck) || ended || !slices.Equal(said, []string{"waiting for Homelab Files"}) {
+		t.Errorf("behind one that stands still: said %q, ended %v, %v", said, ended, err)
+	}
+	if still == "" || still != c.Still(context.Background()) {
+		t.Errorf("it stands where it stood: %q", still)
+	}
+	// The one before moves: however long that takes, it is waited for.
+	set := func(s string, m bool) { mu.Lock(); state, moving, polls = s, m, 0; mu.Unlock() }
+	set("Running", true)
+	if said, ended, err := run(); err != nil || !ended || !slices.Equal(said, []string{"waiting for Homelab Files"}) {
+		t.Errorf("behind one that moves: said %q, ended %v, %v", said, ended, err)
+	}
+	// Paused is on purpose, not stuck.
+	set("Paused", false)
+	if said, ended, err := run(); err != nil || !ended || !slices.Equal(said, []string{Paused}) {
+		t.Errorf("paused: said %q, ended %v, %v", said, ended, err)
 	}
 }

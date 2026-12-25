@@ -21,6 +21,8 @@ import { drawHealth, healthItems, reason, type Fix } from './healthCount';
 import { isPutAway, putAway, stillThere } from './putAway';
 
 interface Needs { key: string; name: string; why: string; tip?: string; how?: string; open: () => void; fix?: Fix }
+/** The row whose backups this tab began, for the page Safari loads anew meanwhile. */
+const BEGUN = 'homelab.backup.row';
 /** Where a row's Open goes: the place that has the fix. */
 function place(x: ReturnType<typeof healthItems>[number]) {
   if (x.app) pageOpener.open(x.app);
@@ -122,24 +124,31 @@ function chip() {
 
 /** All the jobs in one command, each in turn on the homelab's computer: it goes on with the page closed. Which one it is at
  * comes from what it prints ("Homelab Photos: backing up…"). */
-async function backUpJobs({ jobs = [] }: Fix, at: (words: string) => void) {
+async function backUpJobs({ jobs = [] }: Fix, at: (words: string) => void, again?: () => Promise<unknown>) {
+  let still = false;
   if (jobs.length > 1) at(`Backing up 1 of ${jobs.length}…`);
   const off = window.runtime.EventsOn('cli:log', (line: string) => {
+    if (/is still being backed up/.test(line)) still = true;
+    if (/starting Duplicati again/.test(line)) at('Restarting Duplicati…');
     const i = jobs.findIndex((j) => line.includes(`${j}: `));
     if (i < 0) return;
     const now = line.slice(line.indexOf(`${jobs[i]}: `) + jobs[i].length + 2), of = jobs.length > 1 ? ` ${i + 1} of ${jobs.length}` : '';
     if (/^\d+%$/.test(now)) at(`Backing up${of} · ${now}`);
     else if (/^backing up/.test(now)) at(`Backing up${of}…`);
     else if (now === 'checking' || now === 'finishing') at(`${sentence(now)}${of}…`);
+    // What comes first, and what it waits behind: neither said a word before, which looked stuck (the owner, Dec 25).
+    else if (/^fetching/.test(now)) at(`Getting files ready${of} · ${now.slice(9)}`);
+    else if (now === 'paused') at(`Paused while Library works${of && ` ·${of}`}`);
+    else if (/^waiting for (?!the backup folder)/.test(now)) at(`Waiting for ${now.slice(12).replace(/^Homelab /, '')}${of && ` ·${of}`}`);
     // Nothing has moved for a while (internal/duplicati, Waiting): said, or it looks stuck.
     else if (/^waiting/.test(now)) at(`Waiting for the backup folder${of && ` ·${of}`}`);
   });
-  try { await go().Homelab('duplicati-run', jobs.join(', '), true); } catch (e) {
+  try { await (again || (() => go().Homelab('duplicati-run', jobs.join(', '), true)))(); return still ? 'Still going' : undefined; } catch (e) {
     throw new Error(jobs.reduce((s, j) => s.replace(`${j}: `, ''), errorText(e)));
   } finally { off(); }
 }
 /** Each fix: its words while it runs, once done, and what it runs. */
-const fixes: Record<Fix['does'], { busy: string; done: string; run: (f: Fix, at: (words: string) => void) => Promise<unknown> }> = {
+const fixes: Record<Fix['does'], { busy: string; done: string; run: (f: Fix, at: (words: string) => void, again?: () => Promise<unknown>) => Promise<unknown> }> = {
   renew: { busy: 'Renewing…', done: 'Renewed', run: () => go().Homelab('domain-renew', '', true) },
   token: { busy: 'Checking…', done: 'Saved', run: async () => {} },
   job: { busy: 'Backing up…', done: 'Backed up', run: backUpJobs },
@@ -155,8 +164,9 @@ const keysTaken = {
 };
 /** Puts one row right, from the row. A certificate is renewed with the Cloudflare token saved here; only one that
  * Cloudflare refuses asks for another, and it goes on by itself once that is in. */
-async function putRight(row: Needs, token?: string) {
-  const fix = row.fix!, { busy, done, run } = fixes[fix.does];
+async function putRight(row: Needs, token?: string, again?: () => Promise<unknown>) {
+  const fix = row.fix!, { busy, run } = fixes[fix.does];
+  let { done } = fixes[fix.does];
   if (doing.get(row.key)?.busy) return;
   if (fix.does === 'token' && !token) return say(row, { token: 'press' });
   try {
@@ -165,17 +175,31 @@ async function putRight(row: Needs, token?: string) {
       try { await keysTaken[fix.key || 'cloudflare'].keep(token); } catch (e) { return say(row, { bad: errorText(e), token: 'press' }); }
     }
     say(row, { busy });
-    await run(fix, (words) => say(row, { busy: words }));
+    if (fix.does === 'job') begun(row);
+    const ended = await run(fix, (words) => say(row, { busy: words }), again);
+    if (typeof ended === 'string') done = ended;
   } catch (e) {
     // Of several backups some may have gone through: the row then names only those that didn't.
     if (fix.jobs && fix.jobs.length > 1) await checkNow();
-    const bad = fix.does === 'job' ? reason(errorText(e)).why : errorText(e);
+    const { why: bad, how } = fix.does === 'job' ? reason(errorText(e)) : { why: errorText(e), how: undefined };
+    if (how) row = { ...row, how };
     return say(row, fix.does === 'renew' && /Cloudflare API token/.test(bad) ? { token: 'press' } : { bad });
-  }
+  } finally { if (fix.does === 'job') begun(null); }
   say(row, { done });
   // Every check again, so that the number goes with it.
   await checkNow();
   redraw();
+}
+const begun = (row: Needs | null) => { try { if (row) sessionStorage.setItem(BEGUN, JSON.stringify(row)); else sessionStorage.removeItem(BEGUN); } catch { /* this page only */ } };
+/** The backups this tab began before Safari loaded it anew: followed again, in their small bar. */
+function followBegun() {
+  if (window.homelabJob?.left()?.action !== 'duplicati-run') return begun(null);
+  try {
+    const row: Needs | null = JSON.parse(sessionStorage.getItem(BEGUN) || 'null');
+    if (!row?.fix) return;
+    minimized = true;
+    void putRight({ ...row, open: () => navigate('backups') }, undefined, window.homelabJob.again);
+  } catch { /* nothing to follow */ }
 }
 const sentence = (s: string) => s && s[0].toUpperCase() + s.slice(1);
 
@@ -204,7 +228,7 @@ function Row({ x, from, close }: { x: Needs; from: string; close: () => void }) 
       <span class="fixname"><strong>{x.name}</strong><span class={d?.bad && !d.token ? 'bad' : 'muted'} title={x.tip || undefined}>{from}{d?.bad && !d.token ? sentence(d.bad) : x.why}</span></span>
       <span class="fixdo" role="status">{d?.busy ? <span class="muted">{d.busy}</span> : d?.done ? <span class="ok">{d.done}</span>
         : !x.fix ? open : d?.token ? null : <>{d?.bad && open}<button type="button" class="btn small" aria-label={`${d?.bad ? 'Try again' : x.fix.label}: ${x.name}`} onClick={() => putRight(x)}>{d?.bad ? 'Try again' : x.fix.label}</button></>}</span>
-      {x.how && !d?.busy && !d?.done && <span class="needshow">{x.how}</span>}
+      {(d?.row.how || x.how) && !d?.busy && !d?.done && <span class="needshow">{d?.row.how || x.how}</span>}
       {d?.token && !d.busy && <NewToken row={x} d={d} />}
     </li>
   );
@@ -264,4 +288,5 @@ export function wireNumbers() {
     e.stopPropagation();
     void clearNumbers([which]);
   }, true);
+  followBegun();
 }

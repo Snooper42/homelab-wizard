@@ -3,6 +3,7 @@ package main
 import (
 	"bytes"
 	"context"
+	"crypto/sha256"
 	"encoding/json"
 	"fmt"
 	"io/fs"
@@ -242,7 +243,7 @@ func TestDuplicatiRunFetchesWhatTheCloudDriveKeeps(t *testing.T) {
 	backupcmd.DatalessFile = func(f fs.FileInfo) bool { asked[f.Name()] = true; return true }
 
 	out, code := homelabCmd(t, root, "", "duplicati", "run", "Homelab Photos")
-	if code != 0 || runs != 2 || !strings.Contains(out, "backed up") {
+	if code != 0 || runs != 2 || !strings.Contains(out, "backed up") || !strings.Contains(out, "Homelab Photos: fetching 0%") || !strings.Contains(out, "Homelab Photos: fetching 50%") {
 		t.Errorf("a file it couldn't read is fetched, and the backup run again (exit %d, %d runs):\n%s", code, runs, out)
 	}
 	if !asked["duplicati-i1.dindex.zip.aes"] || !asked["duplicati-1.dlist.zip.aes"] || !asked[volume] {
@@ -262,6 +263,61 @@ func TestDuplicatiRunFetchesWhatTheCloudDriveKeeps(t *testing.T) {
 	backupcmd.DatalessFile = func(fs.FileInfo) bool { return false }
 	if _, code := homelabCmd(t, root, "", "duplicati", "run", "Homelab Photos"); code == 0 || runs != 1 {
 		t.Errorf("nothing to fetch (exit %d, %d runs)", code, runs)
+	}
+}
+
+// TestDuplicatiRunFreesAStuckOne: a Duplicati that still stands where the last run gave up on it is started again before
+// the next one, and any other is left alone.
+func TestDuplicatiRunFreesAStuckOne(t *testing.T) {
+	moved, progress := 0, `{"BackupID":"1","Phase":"Starting_Operation"}`
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch r.Method + " " + r.URL.Path {
+		case "POST /api/v1/auth/login":
+			w.Write([]byte(`{"AccessToken":"tok"}`))
+		case "GET /api/v1/backups":
+			w.Write([]byte(`[{"Backup":{"ID":"2","Name":"Homelab Photos","Metadata":{}}}]`))
+		case "GET /api/v1/serverstate":
+			w.Write([]byte(`{"ProgramState":"Running","ActiveTask":{"Item1":2,"Item2":"1"}}`))
+		case "GET /api/v1/progressstate":
+			w.Write([]byte(progress))
+		case "POST /api/v1/backup/2/run":
+			w.Write([]byte(`{"ID":12}`))
+		case "GET /api/v1/task/12":
+			w.Write([]byte(`{"Status":"Completed"}`))
+		default:
+			w.WriteHeader(http.StatusNotFound)
+		}
+	}))
+	defer srv.Close()
+	_, port, _ := net.SplitHostPort(strings.TrimPrefix(srv.URL, "http://"))
+	root, _ := clitest.RepoCopy(t, "DUPLICATI_PORT="+port, "DUPLICATI_PASSWORD=duplicati-pw")
+	calls := clitest.FakeDocker(t, nil)
+	note := filepath.Join(root, "data", "backup-stuck")
+	if err := os.MkdirAll(filepath.Dir(note), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	stood := fmt.Sprintf("%x", sha256.Sum256([]byte("2 "+progress)))
+	for _, c := range []struct {
+		name, note string
+		again      bool
+	}{{"still standing there", stood, true}, {"moved on since", "somewhere else", false}, {"never stuck", "", false}} {
+		if c.note != "" {
+			if err := os.WriteFile(note, []byte(c.note), 0o600); err != nil {
+				t.Fatal(err)
+			}
+		}
+		out, code := homelabCmd(t, root, "", "duplicati", "run", "Homelab Photos")
+		if code != 0 || strings.Contains(out, "starting Duplicati again") != c.again || !strings.Contains(out, "Homelab Photos backed up") {
+			t.Errorf("%s (exit %d):\n%s", c.name, code, out)
+		}
+		restarts := strings.Count(clitest.ReadCalls(t, calls), "--force-recreate duplicati")
+		if want := moved + map[bool]int{true: 1}[c.again]; restarts != want {
+			t.Errorf("%s: started again %d times, want %d", c.name, restarts, want)
+		}
+		moved = restarts
+		if _, err := os.Stat(note); err == nil {
+			t.Errorf("%s: the note stayed", c.name)
+		}
 	}
 }
 
