@@ -7,3 +7,18 @@
   .fx-txsum .card-figurevalue { font-size:22px; }
 }
 #finRoot .fx-periodbar .seg { flex:none; flex-wrap:nowrap; }
+/* A phone on its side: the month's three figures side by side here too, what last month had by now under them. */
+@media (min-width: 800px) and (max-width: 1000px) {
+  .fx-txsum .fx-stats { grid-template-columns:repeat(3, minmax(0, 1fr)); }
+  .fx-txsum .fx-txvs { text-align:left; align-items:flex-start; }
+}
+.fx-worthchart h2 { white-space:nowrap; }
+/* The smallest phones: a large figure's change goes under it, and a holding's name has the room its little line took. */
+@media (max-width: 350px) {
+  .fx-stat.lg .fx-statmain { flex-wrap:wrap; }
+  .fx-stat.lg .fx-aside { margin-left:0; text-align:left; }
+  .fx-stat.lg .fx-aside .fx-right { text-align:left; }
+  .fx-invest .fx-holdings .fx-holdtrend { display:none; }
+  .fx-invest .fx-holdings tbody tr:first-child { grid-template-columns:minmax(0, 1fr) auto; grid-template-areas:"who worth" "who gain"; }
+  .fx-worthchart .seg button { padding-inline:9px; }
+}

@@ -134,6 +134,7 @@ Open issues, risks, and items to verify on the Mac. Close an issue by moving it 
 | ISSUE-0159 | All apps was thirteen screens on a phone | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0160 | All apps put your own apps under a page of suggestions | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0161 | A narrow window cut the names in Budgets, Podcasts and Books | Low | MERGED |
+| ISSUE-0162 | Words printed over each other on a sideways or very small iPhone | Low | MERGED |
 | ISSUE-0136 | A photo and a paper added from an iPhone or iPad's Safari, not yet tried on real ones | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0137 | A backup started on the web page, followed to its end, not yet seen on a real iPad | High | READY FOR MAC VERIFICATION |
 | ISSUE-0135 | The web page updating Homelab Wizard, and an alert's buttons opening it, not yet tried on a real Mac, iPhone and iPad | Medium | READY FOR MAC VERIFICATION |
@@ -1749,6 +1750,16 @@ Paste back: `ISSUE-0141: the row says why and what to do: yes/no; gone after a g
 **On the Mac:** Make the window as narrow as it goes with the sidebar's words still showing. Open *Finances › Budgets*, then *Library › Podcasts* and *Books*.
 
 **Receipt:** `ISSUE-0161: names readable in a narrow window: yes/no`
+
+## ISSUE-0162: Words printed over each other on a sideways or very small iPhone
+
+**What was wrong:** On an iPhone turned sideways, *Folder missing* printed over *Audiobooks* on Library's front page, *Net worth* broke onto two lines, and Budgets stacked the month's three figures. On the smallest iPhones, Net worth's figure ran into its gain, and Movies and Investments cut a line off.
+
+**What changed:** Each has its own room at those sizes.
+
+**On the iPhone:** Turn it sideways and open *Library*, then *Finances › Budgets* and *Net worth*.
+
+**Receipt:** `ISSUE-0162: sideways, nothing printed over anything else: yes/no`
 
 ## ISSUE-0145: Dispatcharr: live TV in Jellyfin
 
