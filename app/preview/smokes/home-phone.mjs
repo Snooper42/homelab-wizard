@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { phoneMethods } from '../fixtures/base.mjs';
-import { assertCleanLayout, layoutScreens, safariBars } from '../fixtures/layout.mjs';
+import { assertCleanLayout, layoutScreens, safariBars, webLayoutScreens } from '../fixtures/layout.mjs';
 import { usageSeries, withOwnStack } from '../fixtures/home.mjs';
 import { findApp, homeCards, homeCount, homeRows, openAppPage, phoneSettings, stackPage, toStatusPart } from '../fixtures/steps.mjs';
 import { wiredLinks } from './home-add.mjs';
@@ -630,4 +630,20 @@ export const homePhoneSmokes = [
     await page.setViewportSize({ width: 382, height: 580 });
     if (!(await bar())) throw new Error('the bar did not come back');
   } },
+  // The owner, Dec 24: every version of the app on every phone. A stack's name broke in the middle of a word, a paired
+  // device's lists were cut, an app's facts had a line down the left, and Update stood alone on the left.
+  ...[
+    ['A stack you made', (page) => page.$eval('.storehead h1', (h) => { const r = document.createRange(); r.selectNodeContents(h); return new Set([...r.getClientRects()].map((q) => Math.round(q.top))).size === 1 ? '' : 'the name is broken in two'; })],
+    ['Settings › Devices', (page) => page.$$eval('#phonesCard .alertlist > li > select', (l) => { const c = document.createElement('canvas').getContext('2d');
+      return l.filter((e) => { const cs = getComputedStyle(e); c.font = `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`; return c.measureText(e.selectedOptions[0].text).width > e.clientWidth - parseFloat(cs.paddingLeft) - 16; }).map((e) => e.selectedOptions[0].text + ' is cut').join(', ') || (l.length ? '' : 'no devices'); })],
+    ['Settings › This Mac, an update waiting', (page) => page.$eval('#updateWizard', (b) => { const r = b.closest('li').getBoundingClientRect(); return r.right - b.getBoundingClientRect().right < 24 ? '' : 'Update stands away from the right'; })],
+  ].map(([label, wrong]) => { const [, screen, go, extra] = webLayoutScreens.find((x) => x[0] === label);
+    return { name: `On the smallest phone, and on its side: ${label}`, screen, phone: ['companion', 'can-change'], ...extra, run: async (page) => {
+      await page.setViewportSize({ width: 390, height: 844 }); await go(page);
+      for (const [width, height] of [[390, 844], [320, 568], [844, 390]]) {
+        await page.setViewportSize({ width, height });
+        await assertCleanLayout(page, { primaries: 2 });
+        const said = await wrong(page); if (said) throw new Error(`${width}×${height}: ${said}`);
+      }
+    } }; }),
 ];

@@ -10,3 +10,11 @@ html #settings .setbox > .setting > .langpick > select { width:auto; min-width:0
   html #settings .setbox > .setting > .langpick > select { min-height:36px; font-size:16px; }
   .langchip button { min-width:36px; min-height:36px; }
 }
+/* A paired device's lists say their words whole: two by two on a phone on its side, one to a line on the smallest. */
+@media (min-width: 701px) and (max-width: 900px) {
+  html #settings #phonesCard .alertlist > li > :is(select, button) { flex:1 1 calc(50% - 8px); max-width:none; margin:0; justify-content:center; }
+}
+@media (max-width: 350px) {
+  html.companion #settings #phonesCard .alertlist > li > :is(select, button) { flex-basis:100%; }
+  html #settings #versionRows > .alertlist > li > #updateWizard { margin-left:auto; }
+}

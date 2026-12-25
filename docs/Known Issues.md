@@ -136,6 +136,7 @@ Open issues, risks, and items to verify on the Mac. Close an issue by moving it 
 | ISSUE-0161 | A narrow window cut the names in Budgets, Podcasts and Books | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0162 | Words printed over each other on a sideways or very small iPhone | Low | MERGED |
 | ISSUE-0163 | Home: a count printed over a category's name in a narrow window | Low | MERGED |
+| ISSUE-0164 | Phone: a stack's name broke in two, and a device's lists were cut | Low | MERGED |
 | ISSUE-0136 | A photo and a paper added from an iPhone or iPad's Safari, not yet tried on real ones | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0137 | A backup started on the web page, followed to its end, not yet seen on a real iPad | High | READY FOR MAC VERIFICATION |
 | ISSUE-0135 | The web page updating Homelab Wizard, and an alert's buttons opening it, not yet tried on a real Mac, iPhone and iPad | Medium | READY FOR MAC VERIFICATION |
@@ -1771,6 +1772,16 @@ Paste back: `ISSUE-0141: the row says why and what to do: yes/no; gone after a g
 **On the Mac:** With new settings waiting to be applied, open Home and make the window narrow. Each category's name is readable beside its count and *Apply*.
 
 **Receipt:** `ISSUE-0163: names on Home readable in a narrow window: yes/no`
+
+## ISSUE-0164: Phone: a stack's name broke in two, and a device's lists were cut
+
+**What was wrong:** On a phone, a stack's name broke in the middle of a word (*Clo-ud*). In *Settings › Devices*, the lists were cut (*Can make chan*) on the smallest iPhones and on a phone turned sideways. On the smallest iPhones, an app's *Memory* and *Last backup* stood away from the edge, and *Update* stood alone on the left.
+
+**What changed:** A stack's name goes under its apps' icons, on one line. The lists have the room their words need. An app's page lines up, and *Update* is on the right.
+
+**On the iPhone:** Open a stack you made from *All apps*, then *Settings › Devices* with the phone turned sideways.
+
+**Receipt:** `ISSUE-0164: stack name whole: yes/no; device lists whole, sideways: yes/no`
 
 ## ISSUE-0145: Dispatcharr: live TV in Jellyfin
 

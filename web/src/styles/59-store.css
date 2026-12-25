@@ -3,3 +3,16 @@
 .storeapps.card .storeapp .muted { white-space:normal; }
 /* A line's last word keeps its ⓘ beside it. */
 .lastword { white-space:nowrap; } .lastword [role=tooltip] { white-space:normal; }
+/* A stack's name on a phone: under its apps' icons, on a line of its own, never broken in the middle of a word. */
+@media (max-width: 700px) {
+  .storehead .who:has(> .storemarks) { flex-wrap:wrap; row-gap:12px; }
+  .storehead .storemarks { flex:1 0 100%; }
+  .storehead .storemarks .appmark { width:52px; height:52px; border-radius:13px; }
+  .storehead .storemarks + div { margin-left:0; flex:1 1 100%; }
+}
+/* The smallest phones: an app's page has one column, so no line down its left; its buttons stay on one row. */
+@media (max-width: 350px) {
+  html.companion #app .tiles.facts:not(.tidytiles) > .tile { border-left:0; padding-left:0; }
+  html.companion #app .pagehead .toolbar { gap:6px; }
+  html.companion #app .pagehead .toolbar button { padding-inline:8px; }
+}
