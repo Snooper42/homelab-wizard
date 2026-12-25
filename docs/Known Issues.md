@@ -133,6 +133,7 @@ Open issues, risks, and items to verify on the Mac. Close an issue by moving it 
 | ISSUE-0158 | Backups and an app's page were long to scroll on a phone | Low | MERGED |
 | ISSUE-0159 | All apps was thirteen screens on a phone | Low | MERGED |
 | ISSUE-0160 | All apps put your own apps under a page of suggestions | Low | MERGED |
+| ISSUE-0161 | A narrow window cut the names in Budgets, Podcasts and Books | Low | MERGED |
 | ISSUE-0136 | A photo and a paper added from an iPhone or iPad's Safari, not yet tried on real ones | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0137 | A backup started on the web page, followed to its end, not yet seen on a real iPad | High | READY FOR MAC VERIFICATION |
 | ISSUE-0135 | The web page updating Homelab Wizard, and an alert's buttons opening it, not yet tried on a real Mac, iPhone and iPad | Medium | READY FOR MAC VERIFICATION |
@@ -1738,6 +1739,16 @@ Paste back: `ISSUE-0141: the row says why and what to do: yes/no; gone after a g
 **On the Mac:** open *Home › All apps*.
 
 **Receipt:** `ISSUE-0160: my own apps are in sight without a long scroll: yes/no`
+
+## ISSUE-0161: A narrow window cut the names in Budgets, Podcasts and Books
+
+**What was wrong:** With the Homelab Wizard window made narrow, Budgets cut its category names to a few letters and stacked the month's three figures, and Library cut the names of podcasts and books.
+
+**What changed:** In a narrow window the names keep their room. The columns that give way (a podcast's size, a book's format) are on that item's own page. The month's three figures stand side by side.
+
+**On the Mac:** Make the window as narrow as it goes with the sidebar's words still showing. Open *Finances › Budgets*, then *Library › Podcasts* and *Books*.
+
+**Receipt:** `ISSUE-0161: names readable in a narrow window: yes/no`
 
 ## ISSUE-0145: Dispatcharr: live TV in Jellyfin
 

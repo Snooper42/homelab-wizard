@@ -994,4 +994,13 @@ export const financesDashboardSmokes = [
     await page.click('#finRoot button:text-is("Done")');
     await page.waitForSelector('#finRoot .fx-board:not(.arranged) .fx-widget', { timeout: 3000 });
   } })),
+  { name: 'Finances in a narrow window: budgets keep their names, and the month its three figures side by side', screen: 'finances', mock: { ledger: ledgerMonths }, run: async (page) => {
+    await page.setViewportSize({ width: 720, height: 640 });
+    const seg = await page.$$eval('#finPeriod .seg button', (l) => l.map((e) => e.getBoundingClientRect().top));
+    if (new Set(seg).size !== 1) throw new Error('Paycheck and Month are on two lines');
+    await finTab(page, 'Budgets');
+    const tops = await page.$$eval('.fx-txsum .card-figurevalue', (l) => l.map((e) => Math.round(e.getBoundingClientRect().top)));
+    if (tops.length !== 3 || new Set(tops).size !== 1) throw new Error(`the month's figures at ${tops.join(', ')}`);
+    await assertCleanLayout(page);
+  } },
 ];

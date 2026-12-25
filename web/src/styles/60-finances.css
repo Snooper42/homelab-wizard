@@ -1,0 +1,8 @@
+/* A narrow window beside the sidebar: the names keep their room, and this month's three figures stand side by side. */
+@media (min-width: 701px) and (max-width: 799px) {
+  .alertlist.fx-rows > li.fx-budgetcols, .fx-budgetcols { grid-template-columns:minmax(0, 1fr) 78px 70px 96px; column-gap:8px; }
+  .fx-planamount { padding:0 6px; }
+  .fx-txsum .fx-stats { grid-template-columns:repeat(3, minmax(0, 1fr)); gap:10px; }
+  .fx-txsum .card-figurevalue { font-size:22px; }
+}
+#finRoot .fx-periodbar .seg { flex:none; flex-wrap:nowrap; }

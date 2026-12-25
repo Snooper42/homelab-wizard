@@ -1,6 +1,7 @@
 // Library's smokes for where the libraries live: Where should your libraries live?, the drive card, and a library whose
 // folder or drive is gone.
 // Each is { name, screen, mock?, phone?, run }: shoot.mjs opens the screen with the mock and runs it, in light and dark.
+import { assertCleanLayout } from '../fixtures/layout.mjs';
 import { tidy } from '../fixtures/library.mjs';
 import { tidyTab } from '../fixtures/steps-library.mjs';
 
@@ -112,5 +113,17 @@ export const libraryPlacesSmokes = [
     if (await page.locator('#tidy .tidylibs .ovname .muted').count()) throw new Error('a file count for a library that is away');
     await tidyTab(page, 'Movies');
     await page.waitForSelector('#tidy .notice:has(strong:has-text("Movies: drive not plugged in")) .muted:text-is("/Volumes/Hobbies/movies")', { timeout: 5000 });
+  } },
+  { name: "Library in a narrow window: a table's names are readable", screen: 'tidy', run: async (page) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    for (const [tab, cls] of [['Podcasts', 'podcast'], ['Books', 'book']]) {
+      await tidyTab(page, tab);
+      await page.setViewportSize({ width: 720, height: 640 });
+      const first = await page.waitForSelector(`#tidy .tidy${cls}table .tidytr:not(.tidythead) .t`, { timeout: 5000 });
+      const w = (await first.boundingBox()).width;
+      if (w < 110) throw new Error(`${tab}: a name has ${Math.round(w)} px`);
+      await assertCleanLayout(page);
+      await page.setViewportSize({ width: 1280, height: 800 });
+    }
   } },
 ];
