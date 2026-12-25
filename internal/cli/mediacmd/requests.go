@@ -7,7 +7,8 @@ package mediacmd
 //     (MediaRequestSubscriber.ts), which nothing read. Now they are woken, and it is handed over again.
 //   - They were woken from Library's own minute, which waits for its jobs: a long one kept them resting for hours.
 //     This runs beside it, and with Library turned off too.
-//   - One not found on the first look was looked for again only on a wake, and they don't rest while it waits.
+//   - One not found on the first look was looked for again only on the 12-hour wake. Now every lookAgainEvery, whether
+//     they are up or rest until then.
 
 import (
 	"context"
@@ -75,6 +76,20 @@ type seerrAsked struct {
 	ID      int       `json:"id"`
 	Type    string    `json:"type"`
 	Created time.Time `json:"createdAt"`
+	Updated time.Time `json:"updatedAt"` // approved, or handed over again
+}
+
+// lastAsked is when the last of them was made, approved, or handed over again.
+func lastAsked(asked []seerrAsked) time.Time {
+	var last time.Time
+	for _, r := range asked {
+		for _, t := range []time.Time{r.Created, r.Updated} {
+			if t.After(last) {
+				last = t
+			}
+		}
+	}
+	return last
 }
 
 // tendRequests is homelab media requests, the agent's every minute.
@@ -142,6 +157,9 @@ func (h *Cmd) tendRequests(ctx context.Context, now time.Time) error {
 
 	resting := media.LoadRecord(h.Root)
 	if resting.ArrResting && slices.ContainsFunc(resting.ArrStopped, func(id string) bool { return slices.Contains(arrCore, id) }) {
+		if len(due) == 0 && !requestsWake(lastAsked(waiting), resting.ArrRested, now) {
+			return keep()
+		}
 		h.wakeArr(ctx, func(string) {}, true)
 		rec.Searched = now
 		if apps, _, err = h.arrRunning(ctx); err != nil {

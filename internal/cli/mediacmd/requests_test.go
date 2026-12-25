@@ -148,6 +148,30 @@ func TestARequestMadeWhileRadarrRestsIsHandedOverAgain(t *testing.T) {
 	}
 }
 
+// One not found keeps nothing up, and doesn't start what rests every minute; it is looked for again as they wake.
+func TestARequestNotFoundLetsRadarrRest(t *testing.T) {
+	now := time.Now()
+	h, a, tick := requestsHome(t, now.Add(-24*time.Hour))
+	a.status[7] = 2
+	rec := media.LoadRecord(h.Root)
+	rec.ArrResting, rec.ArrStopped, rec.ArrRested = true, []string{"radarr"}, now
+	if err := rec.Save(h.Root); err != nil {
+		t.Fatal(err)
+	}
+	if err := stopped.Update(stopped.Path(h.Root), func(r stopped.Record) bool {
+		r["radarr"] = stopped.Stop{Since: now, Why: WhyTidy}
+		return true
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if log := tick(false, now.Add(time.Minute)); strings.Contains(log, "start") {
+		t.Fatalf("yesterday's request started it:\n%s", log)
+	}
+	if log := tick(false, now.Add(7*time.Hour)); !strings.Contains(log, "start radarr") {
+		t.Fatalf("not looked for again:\n%s", log)
+	}
+}
+
 func TestARequestThatKeepsFailingIsTriedFurtherApart(t *testing.T) {
 	now := time.Now()
 	h, a, tick := requestsHome(t, now)

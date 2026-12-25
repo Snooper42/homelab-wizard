@@ -23,7 +23,7 @@ import (
 // TestArrPendingReadsEachApp: what's on the way is asked of each app that
 // is up, and what can't be read keeps them up.
 func TestArrPendingReadsEachApp(t *testing.T) {
-	queue := 0
+	queue, left := 0, 9.0
 	torrents := `[]`
 	requests := 0
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -33,7 +33,7 @@ func TestArrPendingReadsEachApp(t *testing.T) {
 				w.WriteHeader(http.StatusUnauthorized)
 				return
 			}
-			json.NewEncoder(w).Encode(map[string]int{"totalRecords": queue})
+			json.NewEncoder(w).Encode(map[string]any{"totalRecords": queue, "records": []map[string]any{{"id": 1, "status": "downloading", "sizeleft": left}}[:min(queue, 1)]})
 		case "/api/v2/auth/login":
 			if r.FormValue("password") != "pw" {
 				w.Write([]byte("Fails."))
@@ -52,7 +52,7 @@ func TestArrPendingReadsEachApp(t *testing.T) {
 				w.WriteHeader(http.StatusBadRequest)
 				return
 			}
-			json.NewEncoder(w).Encode(map[string]any{"pageInfo": map[string]int{"results": requests}})
+			json.NewEncoder(w).Encode(map[string]any{"pageInfo": map[string]int{"results": requests}, "results": []map[string]any{{"id": 1, "createdAt": "2026-12-01T10:00:00.000Z", "updatedAt": "2026-12-02T10:00:00.000Z"}}[:min(requests, 1)]})
 		default:
 			http.NotFound(w, r)
 		}
@@ -78,12 +78,20 @@ func TestArrPendingReadsEachApp(t *testing.T) {
 		t.Fatalf("nothing on the way: %+v", now)
 	}
 	queue = 2
-	if now := arrPending(ctx, apps, env); !now.Pending || !strings.Contains(now.Why, "Sonarr has 2") {
+	now := arrPending(ctx, apps, env)
+	if !now.Pending || !strings.Contains(now.Why, "Sonarr has 2") || !now.Waits || now.Queue == "" {
 		t.Fatalf("a queue: %+v", now)
+	}
+	if same := arrPending(ctx, apps, env); same.Queue != now.Queue {
+		t.Fatal("a queue in which nothing moved reads as another")
+	}
+	left = 5
+	if moved := arrPending(ctx, apps, env); moved.Queue == now.Queue {
+		t.Fatal("a download that went on reads as standing still")
 	}
 	queue = 0
 	torrents = `[{"state":"downloading","progress":0.4},{"state":"uploading","progress":1}]`
-	if now := arrPending(ctx, apps, env); !now.Pending || !strings.Contains(now.Why, "qBittorrent has 1 downloading") {
+	if now := arrPending(ctx, apps, env); !now.Pending || !strings.Contains(now.Why, "qBittorrent has 1 downloading") || now.Waits {
 		t.Fatalf("a download: %+v", now)
 	}
 	torrents = `[{"state":"pausedDL","progress":0.4},{"state":"stalledUP","progress":1}]`
@@ -99,7 +107,7 @@ func TestArrPendingReadsEachApp(t *testing.T) {
 		t.Fatalf("qBittorrent unread: %+v", now)
 	}
 	requests = 1
-	if now := arrPending(ctx, apps, env); !now.Pending || !now.Requests {
+	if now := arrPending(ctx, apps, env); !now.Pending || !now.Requests || !now.Waits || now.Asked.Day() != 2 {
 		t.Fatalf("a request on the way: %+v", now)
 	}
 	requests = 0
@@ -107,7 +115,7 @@ func TestArrPendingReadsEachApp(t *testing.T) {
 	broken := apps["sonarr"]
 	broken.ConfigDir = dir("config.xml", "<ApiKey>wrong</ApiKey>")
 	apps["sonarr"] = broken
-	if now := arrPending(ctx, apps, env); !now.Pending || !strings.Contains(now.Why, "couldn't be read") {
+	if now := arrPending(ctx, apps, env); !now.Pending || !strings.Contains(now.Why, "couldn't be read") || now.Waits {
 		t.Fatalf("Sonarr unread: %+v", now)
 	}
 }
@@ -199,7 +207,7 @@ func TestArrRestsAndWakes(t *testing.T) {
 		t.Fatalf("qBittorrent should stop before Gluetun:\n%s", log)
 	}
 	// Woken for a request: Gluetun starts before qBittorrent.
-	on = arrNow{Requests: true}
+	on = arrNow{Requests: true, Asked: later.Add(30 * time.Second)}
 	log = tick(append(all(false)[:4], ctr("seerr", true)), nil, later.Add(time.Minute))
 	gs, qs := strings.Index(log, "start gluetun"), strings.Index(log, "start qbittorrent")
 	if gs < 0 || qs < 0 || qs < gs {
@@ -235,6 +243,71 @@ func TestArrRestsAndWakes(t *testing.T) {
 	}
 	if s := stopped.Load(path)["radarr"]; s.Why != "" {
 		t.Fatalf("a person's stop changed: %+v", s)
+	}
+}
+
+// TestArrRestsWithOnlyWaiting: the owner's Mac, Dec 24: 1.9 GB in use for
+// good, for a request nothing was found for. A queue in which nothing moves
+// and a request not found by now let them rest; they look again every 6 hours.
+func TestArrRestsWithOnlyWaiting(t *testing.T) {
+	root, _ := clitest.RepoCopy(t)
+	h, err := newCmd(&ui.UI{Out: &bytes.Buffer{}}, root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var on arrNow
+	was := arrPendingNow
+	arrPendingNow = func(context.Context, map[string]wiring.App, map[string]string) arrNow { return on }
+	t.Cleanup(func() { arrPendingNow = was })
+	ctr := func(service string, running bool) docker.FakeContainer {
+		return docker.FakeContainer{Name: "homelab_media_automation-" + service + "-1", Image: "x", Running: running, Health: "healthy", Project: "homelab_media_automation", Service: service}
+	}
+	tick := func(up bool, at time.Time) string {
+		t.Helper()
+		calls := clitest.FakeDocker(t, []docker.FakeContainer{ctr("radarr", up), ctr("seerr", true)})
+		h.restArr(context.Background(), h.EnvMap(), at)
+		return clitest.ReadCalls(t, calls)
+	}
+	asked := time.Now()
+	stays := func(what string, at time.Time) {
+		t.Helper()
+		if log := tick(true, at); strings.Contains(log, "stop") {
+			t.Fatalf("%s: rested:\n%s", what, log)
+		}
+	}
+	on = arrNow{Pending: true, Waits: true, Requests: true, Asked: asked}
+	stays("a request an hour old", asked.Add(time.Hour))
+	on.Queue = "radarr 1 downloading 900"
+	stays("a download just begun", asked.Add(80*time.Minute))
+	stays("a download, an hour later", asked.Add(140*time.Minute))
+	on.Queue = "radarr 1 downloading 400"
+	stays("one that moved", asked.Add(220*time.Minute))
+	stays("one that moved two samples ago", asked.Add(330*time.Minute))
+	on.Waits = false // a torrent downloading, or an app that couldn't be read
+	stays("something that isn't only waiting", asked.Add(20*time.Hour))
+	on.Waits = true
+	rested := asked.Add(21 * time.Hour)
+	if log := tick(true, rested); !strings.Contains(log, "stop radarr") {
+		t.Fatalf("a queue still for hours, and yesterday's request, keep them up:\n%s", log)
+	}
+
+	// The same request doesn't wake them at once; it does 6 hours on, and a new one right away.
+	if log := tick(false, rested.Add(time.Minute)); strings.Contains(log, "start") {
+		t.Fatalf("woken by the request they rested with:\n%s", log)
+	}
+	if log := tick(false, rested.Add(6*time.Hour)); !strings.Contains(log, "start radarr") {
+		t.Fatalf("not looked for again after 6 hours:\n%s", log)
+	}
+	rec := media.LoadRecord(root)
+	rec.ArrWoke = rested
+	_ = rec.Save(root)
+	again := rested.Add(7 * time.Hour)
+	if log := tick(true, again); !strings.Contains(log, "stop radarr") {
+		t.Fatalf("up for good after looking again:\n%s", log)
+	}
+	on.Asked = again.Add(time.Minute)
+	if log := tick(false, again.Add(2*time.Minute)); !strings.Contains(log, "start radarr") {
+		t.Fatalf("a new request waits:\n%s", log)
 	}
 }
 

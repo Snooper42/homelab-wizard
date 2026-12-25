@@ -2,6 +2,7 @@ package mediacmd
 
 import (
 	"context"
+	"crypto/sha256"
 	"fmt"
 	"net/http"
 	"slices"
@@ -26,6 +27,10 @@ import (
 //     a Sonarr, Radarr or Lidarr queue; a torrent not finished in
 //     qBittorrent; a Seerr request approved and not yet available; and 15
 //     minutes after any of these, or after they started.
+//   - Something that only waits doesn't: a queue in which nothing has moved
+//     for two hours, or a request not found an hour and a half after it was
+//     made. One film nobody has kept 1.9 GB in use for good (the owner's
+//     Mac, Dec 24). It is looked for again every 6 hours, as they wake.
 //   - A torrent seeding keeps qBittorrent and Gluetun up (the owner: yes),
 //     not the rest.
 //   - slskd running keeps Gluetun up: it has no network but Gluetun's, and
@@ -56,6 +61,11 @@ var (
 	arrRestAfter = 15 * time.Minute
 	arrWakeEvery = 12 * time.Hour
 	arrStartWait = 2 * time.Minute
+	// arrStillAfter is how long a queue in which nothing moves keeps them up.
+	arrStillAfter = 2 * time.Hour
+	// askedFresh is how long a request keeps them up: a release often turns
+	// up within the first hour (wiring's bestWaits).
+	askedFresh = 90 * time.Minute
 )
 
 // arrQueues are the apps with a download queue, with their API version.
@@ -77,8 +87,15 @@ type arrNow struct {
 	Why     string
 	// Seeding keeps qBittorrent and Gluetun up (or they couldn't be read).
 	Seeding bool
-	// Requests: Seerr has a request approved and not yet available.
+	// Requests: Seerr has a request approved and not yet available; Asked
+	// is when the last of them was made, or approved.
 	Requests bool
+	Asked    time.Time
+	// Waits: what's pending is only queues and requests, which may stand
+	// still for good. Queue is what's in the queues and how far, to tell
+	// whether anything moves.
+	Waits bool
+	Queue string
 }
 
 // The readers, shared with Status's Downloads card (internal/downloads).
@@ -99,11 +116,14 @@ type qbitTorrent = downloads.Torrent
 func arrPending(ctx context.Context, apps map[string]wiring.App, env map[string]string) arrNow {
 	client := &http.Client{Timeout: 10 * time.Second}
 	var now arrNow
-	pending := func(why string) {
+	hold := false // something else than a queue or a request
+	waits := func(why string) {
 		if !now.Pending {
 			now.Pending, now.Why = true, why
 		}
 	}
+	pending := func(why string) { hold = true; waits(why) }
+	var moving []string
 	for _, q := range arrQueues {
 		a, ok := apps[q.ID]
 		if !ok {
@@ -115,11 +135,21 @@ func arrPending(ctx context.Context, apps map[string]wiring.App, env map[string]
 		}
 		var page struct {
 			TotalRecords int `json:"totalRecords"`
+			Records      []struct {
+				ID       int     `json:"id"`
+				Status   string  `json:"status"`
+				State    string  `json:"trackedDownloadState"`
+				Sizeleft float64 `json:"sizeleft"`
+			} `json:"records"`
 		}
-		if err := arrGet(ctx, client, a.URL, "/api/"+q.API+"/queue?pageSize=1", key, &page); err != nil {
+		if err := arrGet(ctx, client, a.URL, "/api/"+q.API+"/queue?pageSize=200", key, &page); err != nil {
 			pending(fmt.Sprintf("%s's queue couldn't be read (%v)", a.Name, err))
 		} else if page.TotalRecords > 0 {
-			pending(fmt.Sprintf("%s has %d in its queue", a.Name, page.TotalRecords))
+			waits(fmt.Sprintf("%s has %d in its queue", a.Name, page.TotalRecords))
+			moving = append(moving, fmt.Sprintf("%s %d", q.ID, page.TotalRecords))
+			for _, r := range page.Records {
+				moving = append(moving, fmt.Sprintf("%s %d %s %s %.0f", q.ID, r.ID, r.Status, r.State, r.Sizeleft))
+			}
 		}
 	}
 	if a, ok := apps["qbittorrent"]; ok {
@@ -141,16 +171,41 @@ func arrPending(ctx context.Context, apps map[string]wiring.App, env map[string]
 				PageInfo struct {
 					Results int `json:"results"`
 				} `json:"pageInfo"`
+				Results []seerrAsked `json:"results"`
 			}
-			if err := arrGet(ctx, client, a.URL, "/api/v1/request?take=1&filter=processing", key, &page); err != nil {
+			if err := arrGet(ctx, client, a.URL, "/api/v1/request?take=100&sort=added&filter=processing", key, &page); err != nil {
 				pending(fmt.Sprintf("Seerr's requests couldn't be read (%v)", err))
 			} else if page.PageInfo.Results > 0 {
-				now.Requests = true
-				pending(fmt.Sprintf("Seerr has %d request(s) on the way", page.PageInfo.Results))
+				now.Requests, now.Asked = true, lastAsked(page.Results)
+				waits(fmt.Sprintf("Seerr has %d request(s) on the way", page.PageInfo.Results))
 			}
 		}
 	}
+	now.Waits = now.Pending && !hold
+	if len(moving) > 0 {
+		slices.Sort(moving)
+		now.Queue = fmt.Sprintf("%x", sha256.Sum256([]byte(strings.Join(moving, "\n"))))
+	}
 	return now
+}
+
+// standsStill is whether what's pending only waits: nothing in a queue has
+// moved for arrStillAfter, and nothing was asked for within askedFresh. It
+// keeps in rec what the queues held, and since when.
+func (now arrNow) standsStill(rec *media.Record, at time.Time) bool {
+	if now.Queue != rec.ArrQueue {
+		rec.ArrQueue, rec.ArrMoved = now.Queue, at.UTC()
+	}
+	return now.Waits &&
+		(now.Queue == "" || at.Sub(rec.ArrMoved) >= arrStillAfter) &&
+		(!now.Requests || at.Sub(now.Asked) >= askedFresh)
+}
+
+// requestsWake is whether requests on the way start the apps Library
+// rested: one made or approved since they rested, or, for those not found
+// by then, every lookAgainEvery.
+func requestsWake(asked, rested, at time.Time) bool {
+	return asked.After(rested) || at.Sub(rested) >= lookAgainEvery
 }
 
 // qbitTorrents counts qBittorrent's torrents still downloading (or waiting
@@ -224,8 +279,10 @@ func (h *Cmd) restArr(ctx context.Context, env map[string]string, now time.Time)
 		switch {
 		case now.Sub(rec.ArrRested) >= arrWakeEvery:
 			h.wakeArr(ctx, func(string) {}, true)
-		case arrPendingNow(ctx, onlySeerr(apps), env).Requests:
-			h.wakeArr(ctx, func(string) {}, true)
+		default:
+			if on := arrPendingNow(ctx, onlySeerr(apps), env); on.Requests && requestsWake(on.Asked, rec.ArrRested, now) {
+				h.wakeArr(ctx, func(string) {}, true)
+			}
 		}
 		return
 	}
@@ -256,7 +313,7 @@ func (h *Cmd) restArr(ctx context.Context, env map[string]string, now time.Time)
 		return
 	}
 	state := arrPendingNow(ctx, apps, env)
-	if state.Pending {
+	if still := state.standsStill(&rec, now); state.Pending && !still {
 		rec.ArrBusy = now.UTC()
 		_ = rec.Save(h.Root)
 		return
