@@ -154,7 +154,7 @@ try { if ((window.__MOCK || {}).tidyTab) localStorage.setItem('homelab.tidyTab',
           const dep = (appByID(a).dependsOn || []).find((d) => needs(d).length);
           // M.byHand: apps this computer installs itself (Jellyfin on a Mac without Homebrew), and the plan's words.
           if (M.byHand?.[a]) { waiting.push({ app: a, reason: M.byHand[a] }); continue; }
-          if (dep) { waiting.push({ app: dep, reason: `set ${needs(dep).join(', ')} in .env first` }, { app: a, reason: `needs ${appByID(dep).name}` }); continue; }
+          if (dep) { waiting.push({ app: dep, reason: `set ${needs(dep).join(', ')} in .env first` }, { app: a, reason: `waits for ${dep}` }); continue; }
           if (needs(a).length) { waiting.push({ app: a, reason: `set ${needs(a).join(', ')} in .env first` }); continue; }
           for (const dep of appByID(a).dependsOn || []) if (!running.has(dep) && !start.includes(dep)) { start.push(dep); added[dep] = a; }
           if (!running.has(a) && !start.includes(a)) start.push(a);
@@ -382,6 +382,9 @@ try { if ((window.__MOCK || {}).tidyTab) localStorage.setItem('homelab.tidyTab',
         emit('update:step', { step: 'files', percent: 5 });
         for (const line of ['$ homelab upgrade --apply', 'Homelab files', '  → 3 change(s) on origin/main:', '  ✓ now at origin/main']) { await later(null, 60); emit('cli:log', line); }
       }
+      M.updateRuns = (M.updateRuns || 0) + 1;
+      if (M.updateWaits) { emit('update:step', { step: 'wait', percent: 5 }); await later(null, M.updateWaits); emit('update:step', { step: 'files', percent: 5 }); }
+      for (const a of M.updateApps || []) { emit('job:app', a); await later(null, 500); }
       if (M.updateFails) {
         emit('cli:log', '  ✗ ' + M.updateFails);
         emit('update:step', { step: 'failed', percent: 0, error: M.updateFails });
@@ -394,7 +397,7 @@ try { if ((window.__MOCK || {}).tidyTab) localStorage.setItem('homelab.tidyTab',
         M.appInstalled = true; // the window quits here and opens on the new version
         return null;
       }
-      M.update = { ...u, state: '', files: 0, notes: [], updated: { version: u.version, notes: u.notes, at: new Date().toISOString() } };
+      if (!M.updateNeverEnds) M.update = { ...u, state: '', files: 0, notes: [], updated: { version: u.version, notes: u.notes, at: new Date().toISOString() } };
       emit('update:step', { step: 'done', percent: 100 });
       return null;
     },

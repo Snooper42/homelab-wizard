@@ -10,6 +10,24 @@ import (
 	"github.com/Snooper42/homelab-wizard/internal/ui"
 )
 
+// errBusy: one install, setup step, or update at a time.
+var errBusy = errors.New("another install or setup step is running")
+
+// turnBusy takes the install lock, or says one is running. Behind the
+// app's own update it waits: that starts by itself, so nobody pressed it
+// and nobody should be refused for it.
+func (a *App) turnBusy(event string) error {
+	if a.install.TryLock() {
+		return nil
+	}
+	if !a.updating.Load() {
+		return errBusy
+	}
+	emitEvent(a.ctx, event, "Finishing the update first…")
+	a.install.Lock()
+	return nil
+}
+
 // stream runs c, sending its output line by line as events named event.
 func (a *App) stream(c *exec.Cmd, event string) error {
 	w := &progress.Lines{Emit: func(line string) { emitEvent(a.ctx, event, line) },

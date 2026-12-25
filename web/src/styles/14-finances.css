@@ -75,11 +75,11 @@ html .fx-month td { padding:0; vertical-align:top; height:92px; border-radius:va
 .fx-clearbtn:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
 .fx-clearbtn .fx-figure { text-decoration:underline dotted var(--muted); text-underline-offset:6px; text-decoration-thickness:2px; }
 .fx-clearhow { font-size:12px; }
-.card-figure { display:flex; align-items:flex-start; justify-content:space-between; gap:12px; margin:2px 0 10px; }
+.card-figure { display:flex; flex-wrap:wrap; align-items:flex-start; justify-content:space-between; gap:4px 12px; margin:2px 0 10px; }
 .card-figuremain { min-width:0; }
 .card-figurevalue { font-size:var(--fin-figure-lg); font-weight:700; letter-spacing:-.02em; line-height:1.15; font-variant-numeric:tabular-nums; overflow-wrap:anywhere; }
 .card-figurelabel { font-size:11px; font-weight:600; letter-spacing:.06em; text-transform:uppercase; color:var(--muted); margin-top:4px; }
-.card-figurechip { flex:none; }
+.card-figurechip { flex:none; margin-left:auto; }
 .chip-cmp { display:flex; flex-direction:column; align-items:flex-end; gap:4px; }
 .chip-pill { display:inline-flex; align-items:center; gap:4px; font-size:13px; font-weight:600; font-variant-numeric:tabular-nums; padding:3px 10px 3px 8px; border-radius:999px; white-space:nowrap; }
 .chip-pill svg { width:13px; height:13px; fill:none; stroke:currentColor; stroke-width:2.2; stroke-linecap:round; stroke-linejoin:round; }

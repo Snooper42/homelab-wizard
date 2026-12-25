@@ -41,7 +41,7 @@ export interface AccountsProps {
  * 90 days as a line; a click opens its page. */
 export function AccountsPage({ v, ledger, open, add, updateAll, update, keep, sync, setUpBank, bankSeen }: AccountsProps) {
   const bankSync = sync && <BankSyncRow sync={sync} setUp={setUpBank} seen={bankSeen} />;
-  const { shown, picker } = useWhose(v);
+  const { who, shown, picker } = useWhose(v);
   const [arranging, setArranging] = useState(false);
   const list = grouped(shown);
   if (!v.plan.accounts?.length) {
@@ -60,7 +60,7 @@ export function AccountsPage({ v, ledger, open, add, updateAll, update, keep, sy
       {picker}
       <div class="fx-board">
         {!list.length && <Widget title="Accounts" span="all"><Empty>None here.</Empty></Widget>}
-        {!!list.length && <Widget title="All accounts" span="all" kind="fx-acctsum" actions={(updateAll || keep) && <>
+        {!!list.length && <Widget title={who === 'ours' ? 'Shared accounts' : who ? `${v.plan.people!.find((p) => p.id === who)!.name}’s accounts` : 'All accounts'} span="all" kind="fx-acctsum" actions={(updateAll || keep) && <>
           {keep && (v.plan.accounts?.length || 0) > 1 && <button type="button" class="small" title="Put the accounts in your own order" onClick={() => setArranging(true)}>Arrange</button>}
           {updateAll && <button type="button" class="small" onClick={updateAll}>Update balances</button>}
         </>}>

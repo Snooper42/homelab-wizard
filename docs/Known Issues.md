@@ -148,10 +148,15 @@ Open issues, risks, and items to verify on the Mac. Close an issue by moving it 
 | ISSUE-0173 | Backups: what needs a look is first, with its button | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0174 | Setup on the web page: steps with nothing to press, and no way to clear Home's card | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0175 | The web page's Face ID lock: another app answered in the phone's place, and it asked over and over | High | READY FOR MAC VERIFICATION |
-| ISSUE-0176 | Small things that made people stop, screen by screen | Low | MERGED |
-| ISSUE-0177 | One app, several programs in Activity Monitor | Low | MERGED |
-| ISSUE-0178 | Checking the books opened a hidden browser | Low | MERGED |
-| ISSUE-0179 | The calendar's first week sat under the wrong weekdays | Medium | MERGED |
+| ISSUE-0176 | Small things that made people stop, screen by screen | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0177 | One app, several programs in Activity Monitor | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0178 | Checking the books opened a hidden browser | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0179 | The calendar's first week sat under the wrong weekdays | Medium | READY FOR MAC VERIFICATION |
+| ISSUE-0180 | An update ran again and again when two copies of the app were on one Mac, and blocked installing apps | High | MERGED |
+| ISSUE-0181 | Login Items showed a black "homelab" on a new Mac | Low | MERGED |
+| ISSUE-0182 | The Dashboard left empty space beside its cards at some widths | Low | MERGED |
+| ISSUE-0183 | Songs listed as file names, and three smaller things | Low | MERGED |
+| ISSUE-0184 | An app waiting for a key said it twice, and Other apps was one long list | Low | MERGED |
 | ISSUE-0136 | A photo and a paper added from an iPhone or iPad's Safari, not yet tried on real ones | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0137 | A backup started on the web page, followed to its end, not yet seen on a real iPad | High | READY FOR MAC VERIFICATION |
 | ISSUE-0135 | The web page updating Homelab Wizard, and an alert's buttons opening it, not yet tried on a real Mac, iPhone and iPad | Medium | READY FOR MAC VERIFICATION |
@@ -1947,6 +1952,54 @@ Paste back: `ISSUE-0141: the row says why and what to do: yes/no; gone after a g
 **On the Mac:** Open *Finances › Bills & paychecks › Calendar*. The 1st sits under its own weekday, and every week is the same height. The same on the iPad and iPhone.
 
 **Receipt:** `ISSUE-0179: the 1st is under the right weekday: yes/no`
+
+## ISSUE-0180: An update ran again and again when two copies of the app were on one Mac, and blocked installing apps
+
+**What was wrong:** Two copies of Homelab Wizard on one Mac (an old one in Downloads, a new one in Applications, on a relative's Mac, Dec 25) each put their own files into the homelab's folder, whichever was older, so the update ran again and again. While it did, no app could be installed, and an install made the update fail with "another install or setup step is running".
+
+**What changed:** The app's files carry the day they were made, and from this version on an older copy never puts its own over newer ones. A copy from before this version still would, so an old one is best deleted. An update still being finished runs by itself once each time the app is opened. It waits for an install rather than failing, and an install waits for it. Its line names the apps it is starting, its bar never goes back, and a stopped one can be closed.
+
+**On the Mac:** Delete any other copy of Homelab Wizard (look in Downloads), update the one in Applications, and open it twice.
+
+**Receipt:** `ISSUE-0180: no update starts by itself after the first time: yes/no; an app installs while an update finishes: yes/no`
+
+## ISSUE-0181: Login Items showed a black "homelab" on a new Mac
+
+**What was wrong:** On a new Mac, Login Items listed "homelab, from an unidentified developer" with a black icon until the app was opened a second time.
+
+**What changed:** Setup turns on Homelab Wizard's own login item, with its name and icon, before anything else would.
+
+**On the Mac:** System Settings › General › Login Items & Extensions, after setup or after opening the updated app once.
+
+**Receipt:** `ISSUE-0181: the background item is called Homelab Wizard, with its icon: yes/no`
+
+## ISSUE-0182: The Dashboard left empty space beside its cards at some widths
+
+**What was wrong:** At some window widths the Dashboard left empty space beside a card, a big figure ran into the pill beside it, and *Worth a look* had a dot by itself on a line.
+
+**What changed:** The cards are placed so that none leaves a hole, trying other places and wider cards before settling. A figure and its pill never touch: the pill goes under when there isn't room. The dot stays with its words.
+
+**On the Mac:** Finances › Dashboard; make the window narrower and wider.
+
+**Receipt:** `ISSUE-0182: no empty space beside a card, at any width: yes/no; no figure touches what is next to it: yes/no`
+
+## ISSUE-0183: Songs listed as file names, and three smaller things
+
+**What was wrong:** An album listed its songs by file name, Accounts didn't say whose accounts were shown, a long folder path broke in the middle of a word on the iPhone, and Analytics showed a search box before there was anything to search.
+
+**What changed:** Songs show their number and name, Accounts names the person picked, a path breaks after a slash, and the search box comes with the list.
+
+**On the Mac:** Library › Music, open an album.
+
+**Receipt:** `ISSUE-0183: an album lists its songs by name: yes/no`
+
+## ISSUE-0184: An app waiting for a key said it twice, and Other apps was one long list
+
+**What was wrong:** an app waiting only for a key said so twice: an orange *slskd · After Gluetun* above the very box that asks for Gluetun's key, and on a real homelab it read *waits for gluetun*. Settings › *Other apps* was one wall of eighteen rows under a red *OA*. On an iPhone, the names of the apps a person may use were cut off (*Audiobooksh…*).
+
+**What changed:** the plan names a wait only when nothing on the page settles it, by the app's name. *Other apps* is grouped (Finances, Downloads, Usenet) under a plain icon. A long app name goes on to a second line. A card on Home that can't be read keeps its name beside its mark.
+
+**Check it:** in the Store, open slskd: only the boxes to fill in and *3 left*, no orange line. Settings › Apps › *Other apps*: headings, and a grey icon.
 
 ## ISSUE-0145: Dispatcharr: live TV in Jellyfin
 

@@ -12,6 +12,18 @@ export const libraryInboxSmokes = [
   // Drop a bunch of files, and Library picks them up, once a day or by hand. Drop anything here, behind Folders and when… in the header: the folders
   // watched (one gone with its drive said), Add… from the folder picker, Remove while another is left, when it tidies (kept
   // at once); and the header's Tidy up now.
+  { name: 'The phone: a missing folder on Needs you breaks after a slash, never inside a word', screen: 'status', phone: ['companion', 'can-change'], run: async (page) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.click('nav button[data-screen="tidy"]');
+    const row = page.locator('#tidy .tidyneeds li:has(strong:text-is("Audiobooks: folder not found")) .warn').last();
+    await row.waitFor({ timeout: 5000 });
+    // Each piece between slashes is on one line.
+    const cut = await row.evaluate((el) => {
+      const said = [...el.childNodes].filter((n) => n.nodeType === 3 && n.data).map((n) => { const r = document.createRange(); r.selectNodeContents(n); return [n.data, new Set([...r.getClientRects()].map((b) => Math.round(b.top))).size]; });
+      return said.length < 3 ? ['not in pieces: ' + el.textContent] : said.filter(([, lines]) => lines > 1).map(([t]) => t);
+    });
+    if (cut.length) throw new Error(`cut inside a word: ${cut.join(', ')}`);
+  } },
   { name: 'Tidy Up: the Inbox card keeps its folders and when, and Tidy up now files what is waiting', screen: 'tidy', mock: { pickFolder: '/Volumes/Hobbies/Inbox', tidy: { ...tidy, inbox: { ...tidy.inbox, folders: ['/Users/you/Downloads'], gone: [] } } }, run: async (page) => {
     await tidyTab(page, 'Inbox');
     const card = '#tidy .tidyinbox';
@@ -120,11 +132,15 @@ export const libraryInboxSmokes = [
     await page.click('nav button[data-screen="tidy"]');
     const row = page.locator('#tidy .tidyneedslook li', { has: page.locator('strong:text-is("Heat.1986.1080p.BluRay.x264-GRP.mkv")') });
     await row.waitFor({ timeout: 5000 });
-    const name = await row.locator('.boxname').boundingBox();
-    const tops = [];
-    for (const b of await row.locator('.tidyneedsgo button').all()) { const at = await b.boundingBox(); if (at.y < name.y + name.height) throw new Error('a button is still beside the name'); tops.push(Math.round(at.y)); }
-    if (tops.length !== 3 || new Set(tops).size !== 1) throw new Error('the buttons are not in one line: ' + tops);
-    if (name.width < 250) throw new Error('the name is squeezed to ' + name.width);
+    // Measured in one go: one after another, what loads above moves the row between two of them.
+    const { under, wide, tops } = await row.evaluate((li) => ({
+      wide: li.querySelector('.boxname').getBoundingClientRect().width,
+      under: li.querySelector('.boxname').getBoundingClientRect().bottom,
+      tops: [...li.querySelectorAll('.tidyneedsgo button')].map((b) => b.getBoundingClientRect().top),
+    }));
+    if (tops.some((t) => t < under)) throw new Error('a button is still beside the name');
+    if (tops.length !== 3 || new Set(tops.map(Math.round)).size !== 1) throw new Error('the buttons are not in one line: ' + tops);
+    if (wide < 250) throw new Error('the name is squeezed to ' + wide);
     await assertCleanLayout(page);
   } },
   { name: 'Tidy Up: Needs a look names a film or an episode, shows one, and leaves one be', screen: 'tidy', mock: { tidy: { ...tidy, needs: [

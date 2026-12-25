@@ -473,6 +473,10 @@ export const libraryOverviewSmokes = [
     await page.locator('#tidy .tidymusictable .tidyopen').first().press('Enter');
     await page.waitForSelector('#tidyItem:not([hidden]) .tidyitemfiles li', { timeout: 5000 });
     if (await page.locator('#tidyItem .tidyitemfiles li').count() !== 8) throw new Error('not the first eight tracks');
+    // A song is its number and name, never its file's name (that's on hover).
+    const song = await page.locator('#tidyItem .tidyitemfiles li').first().evaluate((l) => [...l.children].map((c) => c.textContent).join('|') + '|' + l.querySelector('.name').title);
+    if (song !== '1|Track 1|31 MB|01 Track 1.flac') throw new Error(`the first song: ${song}`);
+    if (/\.flac/.test(await page.textContent('#tidyItem .tidyitemfiles'))) throw new Error('a file name is on the page');
     await page.click('#tidyItem button:text-is("Show all 11")');
     if (await page.locator('#tidyItem .tidyitemfiles li').count() !== 11) throw new Error('not all its tracks');
     await page.waitForSelector('#tidyItem .actions button.primary:text-is("Open Navidrome")', { timeout: 5000 });

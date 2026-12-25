@@ -8,6 +8,7 @@ import { LibIcon } from './shared';
 import { filmWords, size } from './words';
 import { ranges } from './Video';
 import { lasts } from './Tonight';
+import { songs } from './songs';
 
 /** What was opened: its library, its row, and the apps that open that library (those running, with their address). */
 export interface OpenedItem { kind: string; it: library.TidyItem; apps: { id: string; name: string; url: string }[] }
@@ -33,6 +34,7 @@ export function ItemPage({ o, read, open, reveal, close }: { o: OpenedItem | nul
   }, [o]);
   const now = got && got.o === o ? got : null, d = now?.d, it = o?.it;
   const files = d?.files || [], shown = all ? files : files.slice(0, FEW);
+  const named = o?.kind === 'music' ? songs(files.map((f) => f.name)) : null;
   // A film streamed: one line of what its name says, never the name itself nor the size of a few letters (the owner's picture,
   // Dec 24). Its files are listed only when it has more than one version.
   const streamed = o?.kind === 'movies' ? files.filter((f) => f.stream) : [];
@@ -85,11 +87,11 @@ export function ItemPage({ o, read, open, reveal, close }: { o: OpenedItem | nul
           </ul>
         )}
         {!seasons.length && !onlyStream && files.length > 1 && (
-          <ul class="tidyitemfiles" aria-label="Files">
+          <ul class="tidyitemfiles" aria-label={named?.size ? 'Songs' : 'Files'}>
             {shown.map((f) => {
-              const cut = f.name.lastIndexOf('/'), dir = cut < 0 ? '' : f.name.slice(0, cut), head = dir !== folder && dir;
+              const cut = f.name.lastIndexOf('/'), dir = cut < 0 ? '' : f.name.slice(0, cut), head = dir !== folder && dir, song = named?.get(f.name);
               folder = dir;
-              return <>{head && <li class="tidyitemdir" key={'d' + f.name}>{dir}</li>}<li key={f.name}><span title={f.name}>{f.name.slice(cut + 1)}</span><span class="muted">{f.stream ? 'Stream' : size(f.size)}</span></li></>;
+              return <>{head && <li class="tidyitemdir" key={'d' + f.name}>{dir}</li>}<li key={f.name} class={song ? 'song' : ''}>{song?.n && <span class="tidyepn">{song.n}</span>}<span class="name" title={f.name}>{song?.title || f.name.slice(cut + 1)}</span><span class="muted">{f.stream ? 'Stream' : size(f.size)}</span></li></>;
             })}
           </ul>
         )}

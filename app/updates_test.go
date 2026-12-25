@@ -1,6 +1,7 @@
 package main
 
 import (
+	"errors"
 	"os"
 	"path/filepath"
 	"strings"
@@ -152,6 +153,62 @@ func TestUpdateNowFinishesOneThatStoppedHalfway(t *testing.T) {
 	if !strings.Contains(w.lines("cli:log"), "homelab upgrade --apply") {
 		t.Errorf("it was not finished: %v", w.lines("cli:log"))
 	}
+}
+
+// An update that starts while an app is being installed waits for it, and
+// says so, in place of a red "another install or setup step is running" (a
+// relative's Mac, Dec 25); an install pressed while it runs waits its turn.
+func TestUpdateNowWaitsForAnInstall(t *testing.T) {
+	a, w := testApp(t)
+	busyRetry = 5 * time.Millisecond
+	t.Cleanup(func() { busyRetry = 2 * time.Second })
+	a.upgradeMu.Lock()
+	a.lastUpgrade = &upgrade.Check{Version: "0.15.0", Unfinished: true}
+	a.upgradeMu.Unlock()
+	a.install.Lock() // an app is being installed
+	done := make(chan error, 1)
+	go func() { done <- a.UpdateNow() }()
+	for deadline := time.Now().Add(10 * time.Second); ; time.Sleep(time.Millisecond) {
+		evs := w.sent("update:step")
+		if len(evs) > 1 && evs[len(evs)-1].(UpdateStep).Step == "wait" {
+			break
+		}
+		if time.Now().After(deadline) {
+			t.Fatalf("it does not say it waits: %v", evs)
+		}
+	}
+	a.install.Unlock()
+	if err := <-done; err != nil {
+		t.Fatal(err)
+	}
+	evs := w.sent("update:step")
+	if evs[len(evs)-1].(UpdateStep).Step != "done" || !strings.Contains(w.lines("cli:log"), "homelab upgrade --apply") {
+		t.Errorf("it did not go on: %v", evs)
+	}
+
+	// The other way round: behind another install it is refused, behind the
+	// update it waits.
+	a.install.Lock()
+	if err := a.turnBusy("install:log"); !errors.Is(err, errBusy) {
+		t.Fatalf("beside another install: %v", err)
+	}
+	a.updating.Store(true)
+	got := make(chan error, 1)
+	go func() { got <- a.turnBusy("install:log") }()
+	for !strings.Contains(w.lines("install:log"), "Finishing the update first") {
+		time.Sleep(time.Millisecond)
+	}
+	select {
+	case err := <-got:
+		t.Fatalf("it did not wait: %v", err)
+	default:
+	}
+	a.updating.Store(false)
+	a.install.Unlock()
+	if err := <-got; err != nil {
+		t.Fatal(err)
+	}
+	a.install.Unlock()
 }
 
 // Updated to … shows within the hour after the update, not later.

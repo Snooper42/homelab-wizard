@@ -55,6 +55,10 @@ export const settingsGeneralSmokes = [
     await page.waitForSelector('#setting-BACKUP_DESTINATION .rowword .hovercard:not([hidden]):has-text("Backups leave this machine")', { timeout: 3000 });
     // A setting with a few known values is a pop-up of them, named.
     await settingsPage(page, 'Other apps');
+    // Grouped by what each is for, as every other page is; its mark an icon, not letters.
+    const heads = await page.$$eval('#settingsForm .group:not([hidden]) .setgroup:not([hidden]) .boxhead', (h) => h.map((x) => x.textContent));
+    for (const h of ['Finances', 'Downloads', 'Usenet']) if (!heads.includes(h)) throw new Error(`Other apps has no ${h}: ${heads.join(', ')}`);
+    if (!(await page.locator('.appspagehead .othersq').count()) || await page.locator('.appspagehead .brandicon').count()) throw new Error('Other apps is marked by letters');
     // Named for people, never by their code.
     const names = await page.textContent('#settingsForm');
     for (const code of ['Arr user', 'Arr password', 'Logo dev token', 'Simplefin']) if (names.includes(code)) throw new Error(`a setting is called ${code}`);

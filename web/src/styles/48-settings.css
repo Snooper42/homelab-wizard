@@ -98,7 +98,7 @@ html #settings #peopleCard .jobdetails { margin:0 12px; }
 #settings .apppicks { display:grid; grid-template-columns:repeat(auto-fill, minmax(150px, 1fr)); gap:2px 12px; padding:4px 14px 10px; }
 #settings .apppicks .check { display:flex; align-items:center; gap:8px; min-width:0; padding:4px 0; margin:0; }
 #settings .apppicks .check > :is(.appmark, .brandicon, img) { margin:0; }
-#settings .apppicks .check > span:last-child { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+#settings .apppicks .check > span:last-child { min-width:0; line-height:1.2; overflow-wrap:break-word; }
 #settings .paircode { display:grid; grid-template-columns:auto 1fr; gap:4px 18px; align-items:center; padding:14px; }
 #settings .paircode img { display:block; padding:8px; border-radius:10px; background:var(--white); }
 #settings .paircode ol { margin:0; padding-left:20px; line-height:1.9; }
