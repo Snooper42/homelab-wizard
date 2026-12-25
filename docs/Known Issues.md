@@ -140,7 +140,8 @@ Open issues, risks, and items to verify on the Mac. Close an issue by moving it 
 | ISSUE-0165 | Finances' forms: titles whole and level | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0166 | New stack on a phone turned on its side | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0167 | Library: an item's buttons on a phone turned on its side | Low | READY FOR MAC VERIFICATION |
-| ISSUE-0168 | Keep or let go and All activity: buttons out of sight in a low window | Low | MERGED |
+| ISSUE-0168 | Keep or let go and All activity: buttons out of sight in a low window | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0169 | Settings jumped as something changed, and Save covered the title | Low | MERGED |
 | ISSUE-0136 | A photo and a paper added from an iPhone or iPad's Safari, not yet tried on real ones | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0137 | A backup started on the web page, followed to its end, not yet seen on a real iPad | High | READY FOR MAC VERIFICATION |
 | ISSUE-0135 | The web page updating Homelab Wizard, and an alert's buttons opening it, not yet tried on a real Mac, iPhone and iPad | Medium | READY FOR MAC VERIFICATION |
@@ -1826,6 +1827,16 @@ Paste back: `ISSUE-0141: the row says why and what to do: yes/no; gone after a g
 **On the Mac:** on the iPhone turned on its side, Library › *Keep or let go* › Go through: the cover and every button show at once.
 
 **Receipt:** `ISSUE-0168: every button in sight on its side: yes/no`
+
+## ISSUE-0169: Settings jumped as something changed, and Save covered the title
+
+**What was wrong:** On every Settings page, changing anything brought in a bar with *Save*: the page went down under the finger, and the bar covered half the title. *Hidden libraries* was a box for typed codes. A Comic Vine key that stopped working sent you from *Needs you* to Settings to look for its box. In a low window, *Add your own app* had its button below the edge.
+
+**What changed:** *Save* comes up level with the page's title, or across from *‹ Settings* on a phone; nothing moves, and it stays in sight as the page scrolls. *Hidden libraries* are picked by name. *Needs you* takes a new Comic Vine key right in its row. *Add app* stays in sight.
+
+**On the Mac:** 1. Settings › Library: turn a switch off. The page doesn't move, and *Save 1 change* is beside the title. Turn it back on. 2. The same page: *Hidden libraries* offers names to pick. 3. The same page on the iPhone: *Save* is at the top right, also after scrolling.
+
+**Receipt:** ISSUE-0169: page held still: yes/no; libraries picked by name: yes/no; Save at the top right on the iPhone: yes/no
 
 ## ISSUE-0145: Dispatcharr: live TV in Jellyfin
 

@@ -1136,6 +1136,10 @@ export const homeAddSmokes = [
     const [n, value] = await page.evaluate(() => [document.querySelectorAll('#cCategory option').length, document.getElementById('cCategory').value]);
     const want = await page.evaluate(() => window.__MOCK.catalog.categories.length);
     if (n !== want || value !== 'documents') throw new Error(`${n} of ${want} categories, ${value} picked`);
+    // Add app was below the edge of the app's smallest window.
+    await page.setViewportSize({ width: 860, height: 560 });
+    const [add, sheet] = await page.evaluate(() => ['cAdd', 'customSheet'].map((id) => document.getElementById(id).getBoundingClientRect().bottom));
+    if (add > sheet || add > 560) throw new Error(`Add app ends at ${add}, its sheet at ${sheet}`);
   } },
   // The owner, Nov 29: stuck on Add your own app from Your own apps (0 on this Mac). Every way out closes it, and it
   // stays closed: Close, Escape, the dimmed screen, and the sidebar.

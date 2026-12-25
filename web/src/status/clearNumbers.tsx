@@ -146,6 +146,13 @@ const fixes: Record<Fix['does'], { busy: string; done: string; run: (f: Fix, at:
   backup: { busy: 'Backing up…', done: 'Backed up', run: () => backUpNow() },
   signups: { busy: 'Closing…', done: 'Closed', run: () => go().Homelab('signups-close', '', true) },
 };
+/** The keys a row takes in place: whose it is, where to get one, and what keeps it once it is known to work. */
+const keysTaken = {
+  cloudflare: { word: 'token', ask: 'Cloudflare needs a new token', field: 'Cloudflare token', page: 'https://dash.cloudflare.com/profile/api-tokens', tip: 'Zone: Read, DNS: Edit, and Cloudflare Tunnel: Edit',
+    keep: (k: string): Promise<unknown> => go().SetCloudflareToken(k) },
+  comicvine: { word: 'key', ask: 'Comic Vine needs a new key', field: 'Comic Vine key', page: 'https://comicvine.gamespot.com/api/', tip: 'Free: sign in and copy it',
+    keep: async (k: string) => tidyData.set(await go().TidyComicKey(k)) },
+};
 /** Puts one row right, from the row. A certificate is renewed with the Cloudflare token saved here; only one that
  * Cloudflare refuses asks for another, and it goes on by itself once that is in. */
 async function putRight(row: Needs, token?: string) {
@@ -155,7 +162,7 @@ async function putRight(row: Needs, token?: string) {
   try {
     if (token) {
       say(row, { busy: 'Checking…' });
-      try { await go().SetCloudflareToken(token); } catch (e) { return say(row, { bad: errorText(e), token: 'press' }); }
+      try { await keysTaken[fix.key || 'cloudflare'].keep(token); } catch (e) { return say(row, { bad: errorText(e), token: 'press' }); }
     }
     say(row, { busy });
     await run(fix, (words) => say(row, { busy: words }));
@@ -172,17 +179,18 @@ async function putRight(row: Needs, token?: string) {
 }
 const sentence = (s: string) => s && s[0].toUpperCase() + s.slice(1);
 
-/** A new Cloudflare token: one press pastes it, or a field where the clipboard may not be read. */
+/** A new token or key: one press pastes it, or a field where the clipboard may not be read. */
 function NewToken({ row, d }: { row: Needs; d: Doing }) {
+  const k = keysTaken[row.fix?.key || 'cloudflare'];
   const give = (text: string) => { if (text.trim()) void putRight(row, text.trim()); };
   const paste = async () => { const text = await pasted(); if (text) give(text); else say(row, { token: 'field' }); };
   return (
     <div class="needstoken" onPaste={(e) => { const text = e.clipboardData?.getData('text') || ''; if (text.trim()) { e.preventDefault(); give(text); } }}>
-      <span class={d.bad ? 'bad' : 'muted'} role={d.bad ? 'alert' : undefined}>{d.bad ? sentence(d.bad) : 'Cloudflare needs a new token'}</span>
-      {d.token === 'field' && <input type="password" aria-label="Cloudflare token" placeholder="Paste it here" autocomplete="off" autoFocus onKeyDown={(e) => { if (e.key === 'Enter') give(e.currentTarget.value); }} />}
+      <span class={d.bad ? 'bad' : 'muted'} role={d.bad ? 'alert' : undefined}>{d.bad ? sentence(d.bad) : k.ask}</span>
+      {d.token === 'field' && <input type="password" aria-label={k.field} placeholder="Paste it here" autocomplete="off" autoFocus onKeyDown={(e) => { if (e.key === 'Enter') give(e.currentTarget.value); }} />}
       <span class="needsbtns">
-        {d.token === 'press' && <button type="button" class="primary small" onClick={paste}>Paste token</button>}
-        <button type="button" class="btn small" title="Zone: Read, DNS: Edit, and Cloudflare Tunnel: Edit" onClick={() => openPage('https://dash.cloudflare.com/profile/api-tokens')}>Get one</button>
+        {d.token === 'press' && <button type="button" class="primary small" onClick={paste}>Paste {k.word}</button>}
+        <button type="button" class="btn small" title={k.tip} onClick={() => openPage(k.page)}>Get one</button>
       </span>
     </div>
   );

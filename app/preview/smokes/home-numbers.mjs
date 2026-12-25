@@ -143,6 +143,23 @@ export const homeNumbersSmokes = [
     const [set, ran, left] = await page.evaluate(() => [window.tokenSet, window.__MOCK.homelabRan, document.body.innerHTML.includes('fake-good-token')]);
     if (JSON.stringify(set) !== '["fake-bad-token","fake-good-token"]' || ran.length !== 2 || left) throw new Error(JSON.stringify([set, ran, left]));
   } },
+  // It opened Settings, which a phone has no key box in.
+  { name: 'The numbers: a Comic Vine key that stopped working is pasted there', screen: 'status', phone: ['companion', 'can-change'], mock: { status: well, watchdog: { ...needsWatchdog, failing: [{ name: 'saved key (Comic Vine key)', since: hoursAgo(5), problem: "Comic Vine didn't accept this key" }] } }, run: async (page) => {
+    await iPad(page);
+    await page.evaluate(() => { window.__MOCK.clipboard = 'fake-bad-key'; });
+    await needsList(page, '1');
+    if (await page.isVisible('#numbersSheet button:text-is("Open")')) throw new Error('it still only opens something');
+    await page.click('#numbersSheet button:text-is("New key")');
+    await page.click('#numbersSheet .needstoken:has-text("Comic Vine needs a new key") button:text-is("Paste key")', { timeout: 5000 });
+    await page.waitForSelector('#numbersSheet .needstoken .bad:has-text("Comic Vine didn")', { timeout: 5000 });
+    await picture(page, 'needs-comic-key');
+    await page.evaluate((w) => { window.__MOCK.clipboard = 'fake-good-key'; window.__MOCK.checkNow = { ...w, failing: [] }; }, needsWatchdog);
+    await page.click('#numbersSheet button:text-is("Paste key")');
+    await page.waitForSelector('#numbersSheet .ok:text-is("Saved")', { timeout: 8000 });
+    await number(page, 'statusCount', '');
+    const [keys, left] = await page.evaluate(() => [window.__MOCK.comicKeys, document.body.innerHTML.includes('fake-good-key')]);
+    if (JSON.stringify(keys) !== '["fake-bad-key","fake-good-key"]' || left) throw new Error(JSON.stringify([keys, left]));
+  } },
   // The owner, Dec 24: "I clicked the yellow 3 badge icon and it's not immediately clear what and how I need to fix this".
   { name: 'The numbers: backups that failed for one reason are one row, which says why and what to do', screen: 'status', phone: ['companion', 'can-change'], mock: { status: well, homelabPace: 500, homelabSays: { 'duplicati-run': ['  → Homelab Photos: checking', '  → Homelab Photos: 45%', '  → Homelab Databases: backing up…', '  → Homelab Databases: waiting for the backup folder', '  → Homelab AppData: finishing'] }, homelabFails: { 'duplicati-run': "Homelab Photos: Couldn't read a backup file" },
     watchdog: { ...needsWatchdog, failing: ['Photos', 'Databases', 'AppData'].map((n) => ({ name: `duplicati Homelab ${n}`, since: hoursAgo(9),

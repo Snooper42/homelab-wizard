@@ -1,4 +1,4 @@
-import { languages } from '../tidy/words';
+import { SECTIONS, languages, names } from '../tidy/words';
 
 // Each by the code a file's tracks carry; the engine knows its other codes (internal/media/languages.go).
 const tracks = ['eng', 'ara', 'chi', 'dan', 'dut', 'fin', 'fre', 'ger', 'gre', 'heb', 'hin', 'ita', 'jpn', 'kor', 'nor', 'pol', 'por', 'rus', 'spa', 'swe', 'tur', 'ukr'];
@@ -13,6 +13,7 @@ const picks: Record<string, Pick> = {
   TIDY_KEEP_LANGUAGES: { offer: tracks, name: languages, by: ',', split: /[\s,;]+/, one: 'a language', last: 'eng' },
   PAPERLESS_OCR_LANGUAGE: { offer: papers, name: languages, by: '+', split: /[\s,;+]+/, one: 'a language', last: 'eng' },
   PROTONVPN_SERVER_COUNTRIES: { offer: countries, name: (v) => v, by: ',', split: /[,;]+/, one: 'a country', empty: 'Any country' },
+  TIDY_HIDDEN: { offer: [...SECTIONS], name: (v) => names[v] || v, by: ',', split: /[\s,;]+/, one: 'a library', empty: 'None' },
 };
 /** Whether a setting is picked from a list, several at a time. */
 export const isPicked = (key: string): boolean => key in picks;
