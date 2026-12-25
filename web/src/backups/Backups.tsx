@@ -1,5 +1,7 @@
 import { render } from '../parts/guard';
-import { useState } from 'preact/hooks';
+import { useEffect, useState } from 'preact/hooks';
+import { narrowScreen } from '../core';
+import type { ComponentChildren } from 'preact';
 import { ago, bytes, clockText, dateTimeText, dayText, never, untilText } from '../format';
 import { Card, CardFigure, CardHead } from '../parts/Card';
 import { Hover } from '../parts/Hover';
@@ -257,10 +259,12 @@ interface CopyRowsProps { o: backup.Overview; apps?: Record<string, api.AppStatu
   /** Starts the app a skipped copy waits for. */
   start?: (a: api.AppStatus) => void }
 
-/** Each database copy or volume archive, in groups; stale and up to date open, the rest folded with their names. */
+/** Each database copy or volume archive, in groups; stale and up to date open, the rest folded with their names. On a phone
+ * what's up to date is folded too: a dozen apps that are fine were three screens of scrolling. */
 export function CopyRows({ o, apps, openApp, start }: CopyRowsProps) {
   const [picked, setPicked] = useState<Record<string, boolean>>({});
   const [sort, setSort] = useState<CopySort>(null);
+  const narrow = useNarrow();
   const groups = copyGroups(o);
   const nights = o.nights || [];
   const cols = (nights.length ? 5 : 4) + 1;
@@ -275,7 +279,7 @@ export function CopyRows({ o, apps, openApp, start }: CopyRowsProps) {
         <tr key={cls} class={cls}><SortHead cls="name" label="App" by="name" sort={sort} set={setSort} hidden={cls !== 'colhead'} /><SortHead cls="when" label="Last backup" by="when" sort={sort} set={setSort} hidden={cls !== 'colhead'} /><SortHead cls="size" label="Size" by="size" sort={sort} set={setSort} hidden={cls !== 'colhead'} /><th class="kept" aria-hidden="true">Kept</th>{!!nights.length && <th class="nights">History</th>}<th class="go" /></tr>
       ))}
       {groups.map((g) => {
-        const open = picked[g.key] ?? (g.key === 'stale' || g.key === 'fresh');
+        const open = picked[g.key] ?? (g.key === 'stale' || (g.key === 'fresh' && !narrow));
         const toggle = () => setPicked({ ...picked, [g.key]: !open });
         return [
           <tr key={'g:' + g.key} class={'grouphead fold copygroup ' + g.key + (g.tone === 'bad' ? ' bad' : '') + (open ? ' open' : '')} onClick={toggle}>
@@ -342,6 +346,19 @@ export interface JobsProps {
   create: () => void;
 }
 
+/** Whether the window is a phone's width now: turned or widened, the lists open again. */
+function useNarrow(): boolean {
+  const [narrow, set] = useState(narrowScreen.matches);
+  useEffect(() => { const on = () => set(narrowScreen.matches); narrowScreen.addEventListener('change', on); return () => narrowScreen.removeEventListener('change', on); }, []);
+  return narrow;
+}
+
+/** A list folded under its name and count, or as it is. */
+function Folded({ when, label, n, children }: { when: boolean; label: string; n: number; children: ComponentChildren }) {
+  if (!when) return <>{children}</>;
+  return <details class="gapsfold"><summary><span class="chev" aria-hidden="true">▸</span><strong>{label}</strong><span class="n">{n}</span></summary>{children}</details>;
+}
+
 const jobMark: Record<string, [Tone, string]> = { ok: ['ok', 'Ran'], failed: ['bad', 'Failed'], stale: ['warn', 'Not run for over a week'], never: ['warn', 'Never run'] };
 
 /** Why the jobs could not be read, in words: not Go's "dial tcp … connection refused". */
@@ -352,8 +369,9 @@ export function jobsProblem(problem: string, waitingFor?: string): string {
   return problem;
 }
 
-/** The encrypted off-site jobs: each Duplicati job's last run. */
+/** The encrypted off-site jobs: each Duplicati job's last run. All well on a phone, the list is folded under its count. */
 export function Jobs({ jobs, place, problem, waitingFor, create }: JobsProps) {
+  const narrow = useNarrow();
   const title = place ? `Encrypted to ${place}` : 'Encrypted off-site';
   if (!jobs) {
     return <CardHead title={title}><span class="muted" title={problem}>{jobsProblem(problem || '', waitingFor)}</span></CardHead>;
@@ -371,7 +389,7 @@ export function Jobs({ jobs, place, problem, waitingFor, create }: JobsProps) {
   return (
     <>
       <CardHead title={title}>{bad ? <span class="warn">{bad} need a look</span> : <span class="ok">✓ All {jobs.length} ran{newest ? ' ' + ago(newest) : ''}</span>}</CardHead>
-      <Rows kind="jobs">
+      <Folded when={!bad && narrow} label="Jobs" n={jobs.length}><Rows kind="jobs">
         {jobs.map((j) => {
           const [mark, word] = jobMark[j.state] || ['', j.state];
           // Sunday's check (homelab backup-check) found a damaged file: a version may not restore.
@@ -383,7 +401,7 @@ export function Jobs({ jobs, place, problem, waitingFor, create }: JobsProps) {
               when={<Hover label={never(j.nextRun) ? (never(j.lastFinished) ? 'never ran' : 'ran ' + ago(j.lastFinished)) : <span class="next">next {untilText(j.nextRun)}</span>} tip={<JobRun j={j} />} />} />
           );
         })}
-      </Rows>
+      </Rows></Folded>
     </>
   );
 }

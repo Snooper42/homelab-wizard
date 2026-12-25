@@ -476,6 +476,7 @@ export const homeBackupsSmokes = [
   // the size alone at the far right.
   { name: "The phone's Backups: each copy on two lines", screen: 'backups', phone: ['companion'], run: async (page) => {
     const row = page.locator('tr.copy:has-text("Vaultwarden")');
+    await page.click('tr.copygroup.fresh .foldbtn');
     await row.waitFor({ timeout: 5000 });
     const tops = await row.evaluate((r) => ['td.name', 'td.when', 'td.size', 'td.kept'].map((q) => Math.round(r.querySelector(q).getBoundingClientRect().top)));
     if (!(tops[1] > tops[0] && tops[1] === tops[2] && tops[2] === tops[3])) throw new Error(`the lines' tops: ${tops.join(', ')}`);

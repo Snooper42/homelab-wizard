@@ -39,6 +39,25 @@ const popupsFit = async (page, id) => {
 
 const here = dirname(fileURLToPath(import.meta.url));
 export const homePhoneSmokes = [
+  // The owner, Dec 23: "There's a lot of scrolling i will say especially on an iphone." A dozen apps that are fine, and six jobs that ran, were open.
+  { name: 'Backups on a phone: what is fine is folded, what needs a look is open, and a tap shows the rest', screen: 'backups', phone: ['companion', 'can-change'], run: async (page) => {
+    await page.waitForSelector('#backupRows tr.copy.stale:has-text("Mealie")', { timeout: 5000 });
+    if (await page.locator('#backupRows tr.copy.fresh').count()) throw new Error('the apps that are fine are listed before they are asked for');
+    if (await page.locator('#dupCard .rows.jobs').isVisible()) throw new Error('the jobs that ran are listed before they are asked for');
+    const tall = await page.evaluate(() => document.querySelector('#backups').getBoundingClientRect().height);
+    if (tall > 1100) throw new Error(`Backups is ${Math.round(tall)}px tall`);
+    await page.click('tr.copygroup.fresh .foldbtn');
+    await page.waitForSelector('#backupRows tr.copy.fresh:has-text("Vaultwarden")', { timeout: 3000 });
+    await page.click('#dupCard summary');
+    await page.waitForSelector('#dupCard :text("Homelab Photos")', { state: 'visible', timeout: 3000 });
+  } },
+  { name: 'An app’s page on a phone: a card with nothing in it yet is two lines beside its button', screen: 'app:mealie', phone: ['companion', 'can-change'], run: async (page) => {
+    await page.waitForSelector('#appDone .empty', { timeout: 5000 });
+    const h = await page.$eval('#appDone', (e) => e.getBoundingClientRect().height);
+    if (h > 76) throw new Error(`Activity, empty, is ${Math.round(h)}px tall`);
+    await page.click('#appDone button:has-text("All activity")');
+    await page.waitForSelector('#doneSheet:not([hidden]) h2', { timeout: 3000 });
+  } },
   // Every pop-up is the one sheet (parts/Sheet.tsx): one of each kind of content, opened as its layout check does.
   ...[['Update all apps now, getting the updates', '#cliPanel'], ['Connect apps, two apps need attention', '#connectSheet'], ['New stack, a compose file read', '#stackSheet'],
     ["The proxy's page, everything CrowdSec stopped", '#stoppedSheet'], ['Library › Games, what filing would do', '#tidySheet'], ['Library › a show with episodes missing, opened', '#tidyItem']].map(([name, id]) => {

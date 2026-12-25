@@ -130,6 +130,7 @@ Open issues, risks, and items to verify on the Mac. Close an issue by moving it 
 | ISSUE-0155 | Apps already running here move in with one button | Low | MERGED |
 | ISSUE-0156 | An audiobook asked for while the download apps rest could wait for good | Low | MERGED |
 | ISSUE-0157 | Languages to keep took codes only, and a change never reached Tdarr | Low | MERGED |
+| ISSUE-0158 | Backups and an app's page were long to scroll on a phone | Low | MERGED |
 | ISSUE-0136 | A photo and a paper added from an iPhone or iPad's Safari, not yet tried on real ones | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0137 | A backup started on the web page, followed to its end, not yet seen on a real iPad | High | READY FOR MAC VERIFICATION |
 | ISSUE-0135 | The web page updating Homelab Wizard, and an alert's buttons opening it, not yet tried on a real Mac, iPhone and iPad | Medium | READY FOR MAC VERIFICATION |
@@ -1705,6 +1706,16 @@ Paste back: `ISSUE-0141: the row says why and what to do: yes/no; gone after a g
 **On the Mac:** *Settings › Library*: add a language and save. Press *Shrink* on Movies (or wait, with films already queued). The job's lines say *Tdarr has the languages and video codec from Settings now*. In Tdarr, *Libraries › Tidy Up · Movies › Transcode options* lists the language in both *Clean* plugins. Take it out again after.
 
 **Receipt:** `ISSUE-0157: languages shown by name: yes/no; Tdarr has the added one: yes/no`
+
+## ISSUE-0158: Backups and an app's page were long to scroll on a phone
+
+**What was wrong:** on a phone, Backups listed every app that was fine, and every off-site job that ran, open: nearly two screens to scroll past. An app's page gave a card's height to each *Nothing yet*.
+
+**What changed:** on a phone what's fine is folded under its count, and what needs a look stays open. An empty card is two lines beside its button. On the Mac and an iPad nothing changes.
+
+**On the iPhone:** open *Home › Backups*: *Up to date* and *Jobs* are one line each, and a tap opens them.
+
+**Receipt:** `ISSUE-0158: Backups folds what's fine: yes/no; a tap opens it: yes/no`
 
 ## ISSUE-0145: Dispatcharr: live TV in Jellyfin
 

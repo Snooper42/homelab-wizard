@@ -179,7 +179,7 @@ function Updates({ p }: { p: AppPageProps }) {
       <CardHead title="Updates">
         {a.state === 'running' && <button class="small change" disabled={busy} title="Shows what it brings first: its newer releases' notes" onClick={on.update}>Check for an update</button>}
       </CardHead>
-      {rows.length ? <Rows>{rows}</Rows> : <Empty>No update since it last started.</Empty>}
+      {rows.length ? <Rows>{rows}</Rows> : <Empty>None since it started.</Empty>}
     </Card>
   );
 }
