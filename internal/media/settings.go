@@ -85,9 +85,9 @@ func InboxFolders(env map[string]string, home string) []string {
 }
 
 // appFolders are the folders in DOWNLOADS_ROOT that belong to an app: slskd's,
-// DroppedNeedle's and its Usenet one, ReadMeABook's two, ChaptarrNG's three, ROMarrNG's two, qBittorrent's and SABnzbd's for each
+// DroppedNeedle's and its Usenet one, ReadMeABook's two, ChaptarrNG's three, ROMarrNG's two, Kapowarr's, qBittorrent's and SABnzbd's for each
 // *arr app's category, and Decypharr's (its music is in qBittorrent's) (internal/wiring names them).
-var appFolders = []string{"soulseek", "droppedneedle", "droppedneedle-usenet", "readmeabook-audiobooks", "readmeabook-downloads", "chaptarrng-books", "chaptarrng-audiobooks", "chaptarrng-downloads", "romarrng", "romarrng-downloads", "tv", "movies", "music", "sonarr", "radarr"}
+var appFolders = []string{"soulseek", "droppedneedle", "droppedneedle-usenet", "readmeabook-audiobooks", "readmeabook-downloads", "chaptarrng-books", "chaptarrng-audiobooks", "chaptarrng-downloads", "romarrng", "romarrng-downloads", "kapowarr", "tv", "movies", "music", "sonarr", "radarr"}
 
 // gameFolders are ROMarrNG's in its own folder, one for each console
 // (internal/wiring GameConsoles). Library knows a game's console by them.

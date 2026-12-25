@@ -369,6 +369,7 @@ Over 70 apps in nine categories: the baseline ones start with the homelab, the r
 | [SeerrNG](<services/media automation/SeerrNG.md>) | Book and audiobook requests on one page | Optional: `./homelab install seerrng` | https://seerrng.example.com |  |
 | [ChaptarrNG](<services/media automation/ChaptarrNG.md>) | Finds the books and audiobooks SeerrNG is asked for | Optional: `./homelab install chaptarrng` | https://chaptarrng.example.com |  |
 | [ROMarrNG](<services/media automation/ROMarrNG.md>) | Finds the games SeerrNG is asked for | Optional: `./homelab install romarrng` | https://romarrng.example.com |  |
+| [Kapowarr](<services/media automation/Kapowarr.md>) | Follows comic series and fetches new issues | Optional: `./homelab install kapowarr` | https://kapowarr.example.com |  |
 | [Pinchflat](<services/media automation/Pinchflat.md>) | YouTube channels and playlists, saved for Jellyfin | Optional: `./homelab install pinchflat` | https://pinchflat.example.com |  |
 | [Decypharr](<services/media automation/Decypharr.md>) | Films, shows, and music from TorBox | Optional: `./homelab install decypharr` | https://decypharr.example.com |  |
 | [Gluetun](<services/media automation/Gluetun.md>) | ProtonVPN tunnel that qBittorrent's, SABnzbd's and slskd's traffic is forced through | Optional: `./homelab install gluetun` |  |  |
@@ -385,7 +386,7 @@ Over 70 apps in nine categories: the baseline ones start with the homelab, the r
 | [Homebox](<services/household/Homebox.md>) | What you own, where it is, and its receipts, serial numbers, and warranties | Optional: `./homelab install homebox` | https://inventory.example.com |  |
 | [Tandoor](<services/household/Tandoor.md>) | Recipes with meal planning, shopping lists, and nutrition | Optional: `./homelab install tandoor` | https://recipes.example.com | Plan to Eat |
 
-83 apps: 16 baseline (started by `./homelab up`), 65 optional, 2 native. Databases and caches that apps need start with them and are not listed.
+84 apps: 16 baseline (started by `./homelab up`), 66 optional, 2 native. Databases and caches that apps need start with them and are not listed.
 <!-- END homelab:generated -->
 
 </details>

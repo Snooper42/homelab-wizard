@@ -37,6 +37,15 @@ export const walkthroughs: Record<string, Walkthrough> = {
     ],
     link: { url: 'https://hardcover.app/account/api', label: 'Open Hardcover’s key page' },
   },
+  COMICVINE_API_KEY: {
+    lead: 'Needed for Kapowarr, to find comics and their issues. The account is free.',
+    steps: [
+      'Sign in at comicvine.gamespot.com, or make an account.',
+      'Open the page below: your key is on it.',
+      'Copy the key and paste it here.',
+    ],
+    link: { url: 'https://comicvine.gamespot.com/api/', label: 'Open Comic Vine’s key page' },
+  },
   // Soulseek has no sign-up page: the server makes the account the first
   // time a name it doesn't know signs in.
   SOULSEEK_USER: {

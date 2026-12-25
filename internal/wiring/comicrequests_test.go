@@ -1,0 +1,183 @@
+package wiring
+
+import (
+	"encoding/json"
+	"fmt"
+	"net/http"
+	"net/http/httptest"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+)
+
+// fakeKapowarr answers as 1.3.2 does: its key to anyone until it has a
+// sign-in, and a value it refuses repeated in the answer.
+type fakeKapowarr struct {
+	cfg    map[string]any
+	roots  []map[string]any
+	refuse string
+	saves  int
+}
+
+func (f *fakeKapowarr) serve(w http.ResponseWriter, r *http.Request) {
+	var b map[string]any
+	if r.Method != http.MethodGet {
+		json.NewDecoder(r.Body).Decode(&b)
+	}
+	say := func(code int, result any) {
+		w.WriteHeader(code)
+		json.NewEncoder(w).Encode(map[string]any{"error": nil, "result": result})
+	}
+	if r.URL.Path == "/api/auth" {
+		if p := f.cfg["auth_password"]; p != "" && (p != b["password"] || f.cfg["auth_username"] != b["username"]) {
+			say(http.StatusUnauthorized, map[string]any{})
+			return
+		}
+		say(200, map[string]any{"api_key": "kapkey"})
+		return
+	}
+	if r.URL.Query().Get("api_key") != "kapkey" {
+		say(http.StatusUnauthorized, map[string]any{})
+		return
+	}
+	if r.Method != http.MethodGet {
+		f.saves++
+	}
+	switch r.URL.Path {
+	case "/api/settings":
+		for k, v := range b {
+			if k == f.refuse {
+				say(http.StatusBadRequest, map[string]any{"key": k, "value": v})
+				return
+			}
+			f.cfg[k] = v
+		}
+		out := map[string]any{}
+		for k, v := range f.cfg {
+			out[k] = v
+			if strings.HasPrefix(k, "auth_") && v != "" {
+				out[k] = "[HIDDEN]"
+			}
+		}
+		say(200, out)
+	case "/api/rootfolder":
+		if b != nil {
+			f.roots = append(f.roots, map[string]any{"id": len(f.roots) + 1, "folder": fmt.Sprint(b["folder"]) + "/"})
+			say(http.StatusCreated, f.roots[len(f.roots)-1])
+			return
+		}
+		say(200, f.roots)
+	default:
+		http.NotFound(w, r)
+	}
+}
+
+func comicHome(t *testing.T) (*fakeKapowarr, *Wirer) {
+	t.Helper()
+	f := &fakeKapowarr{cfg: map[string]any{"auth_username": "", "auth_password": "", "comicvine_api_key": "", "flaresolverr_base_url": "",
+		"unmonitor_deleted_issues": false, "create_empty_volume_folders": true}}
+	srv := httptest.NewServer(http.HandlerFunc(f.serve))
+	t.Cleanup(srv.Close)
+	return f, &Wirer{
+		Apps: map[string]App{"kapowarr": {URL: srv.URL, Name: "Kapowarr"}, "flaresolverr": {Name: "FlareSolverr"}},
+		Env:  map[string]string{"KAPOWARR_USER": "admin", "KAPOWARR_PASSWORD": "made", "COMICVINE_API_KEY": "vinekey", "DOWNLOADS_ROOT": t.TempDir()},
+		keys: map[string]string{}, notUp: map[string]error{},
+	}
+}
+
+func comicRun(t *testing.T, w *Wirer) map[string]string {
+	t.Helper()
+	w.keys, w.notUp = map[string]string{}, map[string]error{}
+	out := map[string]string{}
+	for _, s := range w.comicSteps() {
+		state, detail, err := s.do(t.Context())
+		if err != nil {
+			state = "failed " + err.Error()
+		}
+		out[s.text] = strings.TrimSpace(state + " " + detail)
+	}
+	return out
+}
+
+const (
+	kapLeaves = "Kapowarr leaves finished comics for Library"
+	kapFinds  = "Kapowarr finds comics with your Comic Vine key"
+)
+
+func TestKapowarrIsSetUpOnce(t *testing.T) {
+	f, w := comicHome(t)
+	for step, got := range comicRun(t, w) {
+		if got != "done" {
+			t.Errorf("%s: %s", step, got)
+		}
+	}
+	if f.cfg["unmonitor_deleted_issues"] != true || f.cfg["create_empty_volume_folders"] != false {
+		t.Error("it would download a filed comic again")
+	}
+	if f.cfg["auth_username"] != "admin" || f.cfg["auth_password"] != "made" || f.cfg["comicvine_api_key"] != "vinekey" || f.cfg["flaresolverr_base_url"] != "http://flaresolverr:8191" {
+		t.Errorf("settings: %v", f.cfg)
+	}
+	if len(f.roots) != 1 || f.roots[0]["folder"] != "/downloads/kapowarr/" {
+		t.Errorf("folders: %v", f.roots)
+	}
+	if fi, err := os.Stat(filepath.Join(w.Env["DOWNLOADS_ROOT"], KapowarrInbox)); err != nil || !fi.IsDir() {
+		t.Error("its folder isn't in downloads")
+	}
+	f.saves = 0
+	for step, got := range comicRun(t, w) {
+		if got != "already" {
+			t.Errorf("again, %s: %s", step, got)
+		}
+	}
+	if f.saves != 0 {
+		t.Errorf("a second run saved %d times", f.saves)
+	}
+}
+
+// Kapowarr repeats a refused value: neither key may be in what's shown.
+func TestKapowarrNeverShowsAKey(t *testing.T) {
+	f, w := comicHome(t)
+	f.refuse = "comicvine_api_key"
+	got := comicRun(t, w)[kapFinds]
+	if !strings.Contains(got, "Comic Vine didn't take the key") {
+		t.Errorf("said: %s", got)
+	}
+	f.refuse, f.cfg["unmonitor_deleted_issues"] = "unmonitor_deleted_issues", false
+	w.Env["COMICVINE_API_KEY"] = ""
+	all := comicRun(t, w)
+	if !strings.HasPrefix(all[kapFinds], "manual") || !strings.HasPrefix(all[kapLeaves], "failed Kapowarr refused it") {
+		t.Errorf("%v", all)
+	}
+	w.keys, w.notUp = map[string]string{"kapowarr": "kapkey"}, map[string]error{}
+	w.Apps["kapowarr"] = App{URL: "http://127.0.0.1:1", Name: "Kapowarr"}
+	_, _, err := w.kapowarrFolder(t.Context())
+	if err == nil || !strings.Contains(err.Error(), "didn't answer") {
+		t.Errorf("away: %v", err)
+	}
+	for _, said := range []string{got, fmt.Sprint(all), fmt.Sprint(err)} {
+		if strings.Contains(said, "vinekey") || strings.Contains(said, "kapkey") {
+			t.Errorf("a key is shown: %s", said)
+		}
+	}
+}
+
+func TestKapowarrSaysWhatStopsIt(t *testing.T) {
+	f, w := comicHome(t)
+	f.cfg["auth_username"], f.cfg["auth_password"] = "admin", "another"
+	if got := comicRun(t, w)[kapLeaves]; !strings.Contains(got, "isn't the one in Settings") {
+		t.Errorf("a changed password: %s", got)
+	}
+	w.Env["KAPOWARR_PASSWORD"] = ""
+	if got := comicRun(t, w)[kapLeaves]; !strings.Contains(got, "install it again") {
+		t.Errorf("no password: %s", got)
+	}
+	w.Env["DOWNLOADS_ROOT"] = filepath.Join(t.TempDir(), "away")
+	if got := comicRun(t, w)[kapLeaves]; !strings.Contains(got, "plug in the media drive") {
+		t.Errorf("no drive: %s", got)
+	}
+	delete(w.Apps, "kapowarr")
+	if n := len(w.comicSteps()); n != 0 {
+		t.Errorf("%d steps without it", n)
+	}
+}

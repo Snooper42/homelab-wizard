@@ -579,6 +579,41 @@ services:
       web: 6868
       releases: snapetech-org/ROMarrNG
 
+  # Follows comic series and downloads their issues. It has no way to write to
+  # Comics: what it finishes goes in a folder of its own in downloads, which
+  # Library files.
+  kapowarr:
+    <<: *service
+    image: mrcas/kapowarr:latest
+    cpu_shares: 256
+    profiles: [optional]
+    environment:
+      <<: *linuxserver
+    ports:
+      - ${BIND_IP:-127.0.0.1}:${KAPOWARR_PORT:-5656}:5656
+    volumes:
+      - ${APPDATA_ROOT:-./data/appdata}/kapowarr:/app/db
+      - type: bind
+        source: ${DOWNLOADS_ROOT:-/Volumes/Media/downloads}
+        target: /downloads
+        bind:
+          create_host_path: false
+    x-homelab:
+      goes_with:
+        komga: "Reads the comics, once Library has filed them."
+        kavita: "Reads the comics, once Library has filed them."
+        flaresolverr: "Gets it past a site's browser check."
+      memory: 150
+      dump: sqlite:/app/db/Kapowarr.db
+      name: Kapowarr
+      login: [KAPOWARR_USER, KAPOWARR_PASSWORD]
+      category: media-automation
+      description: Follows comic series and fetches new issues
+      subdomain: kapowarr
+      web: 5656
+      requires: [COMICVINE_API_KEY]
+      releases: Casvt/Kapowarr
+
   pinchflat:
     <<: *service
     # The community's fork: the original's last release was in September 2025.

@@ -41,6 +41,7 @@ export const appLogos = new Set([
   'immich-server',
   'jellyfin',
   'jellyfin-container',
+  'kapowarr',
   'karakeep',
   'kavita',
   'kiwix',

@@ -71,6 +71,7 @@ var apps = []realApp{
 	// Its first setup needs Jellyfin and a Hardcover key: here it only starts, ChaptarrNG with it.
 	{id: "seerrng", page: "/api/v1/status", key: "HARDCOVER_API_KEY"},
 	{id: "romarrng", page: "/api/health"},
+	{id: "kapowarr", page: "/api/public"},
 	{id: "pinchflat", page: "/healthcheck"},
 	{id: "dispatcharr", page: "/api/core/version/"},
 	{id: "tdarr", page: "/", seed: seedTdarr, check: checkTdarr},

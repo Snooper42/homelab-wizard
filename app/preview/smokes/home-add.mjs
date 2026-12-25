@@ -698,6 +698,17 @@ export const homeAddSmokes = [
     if (!/SeerrNG/.test(said) || !/RomM/.test(said)) throw new Error("doesn't say what it goes with");
     if (/ROMARRNG_/.test(said)) throw new Error('a setting named by its code');
   } },
+  { name: 'Kapowarr asks for one thing, a Comic Vine key, and says how to get it', screen: 'status', run: async (page) => {
+    await pick(page, 'kapowarr');
+    await page.waitForSelector('#inputs input', { timeout: 5000 });
+    const asked = await page.locator('#inputs .fieldName').allTextContents();
+    if (asked.length !== 1 || !/Comic Vine/.test(asked[0])) throw new Error(`asks for: ${asked.join(' | ')}`);
+    await page.click('#inputs button.info');
+    if (!/comicvine\.gamespot\.com/.test(await page.textContent('#inputs .walk'))) throw new Error('no steps to get the key');
+    if (/COMICVINE_|KAPOWARR_/.test(await page.textContent('main'))) throw new Error('a setting named by its code');
+    await page.fill('#inputs input', 'key-for-test');
+    await page.waitForSelector('#installBtn:not([disabled])', { timeout: 5000 });
+  } },
   { name: 'A setting already saved is one line: its name, Set, Change', screen: 'status', run: async (page) => {
     await pick(page, 'paperless-ai');
     const row = page.locator('#inputs .field.setrow').first();

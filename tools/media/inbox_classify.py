@@ -7,6 +7,7 @@ import time
 import zipfile
 from pathlib import Path
 
+import comics_inbox
 import games_file
 import media_common as mc
 from tv_organizer import parse_episode, PACK_RE, SEASON_DIR_RE
@@ -213,6 +214,9 @@ def classify(item):
     books = [f for f in files if f.suffix.lower() in mc.BOOK_EXT and is_book(f)]
     if books:
         out["books"] = books
+    comics = comics_inbox.find(files)
+    if comics:
+        out["comics"] = comics
     videos = [f for f in files if f.suffix.lower() in mc.VIDEO_EXT]
     if videos:
         episodic = any(parse_episode(v.name, v.parent) for v in videos) or \
@@ -257,7 +261,7 @@ def leftovers_only(item):
     if item.is_symlink() or (item.is_dir() and any(p.is_symlink() for p in item.rglob("*"))):
         return False  # Decypharr's links
     files = [item] if item.is_file() else [p for p in item.rglob("*") if p.is_file()]
-    keep = mc.VIDEO_EXT | mc.MUSIC_EXT | mc.AUDIOBOOK_EXT | {".epub", ".mobi", ".azw3", ".zip", ".rar", ".7z", ".dmg",
+    keep = mc.VIDEO_EXT | mc.MUSIC_EXT | mc.AUDIOBOOK_EXT | {".epub", ".mobi", ".azw3", ".cbz", ".cbr", ".zip", ".rar", ".7z", ".dmg",
                                                               ".exe", ".msi", ".pkg", ".iso", ".docx", ".xlsx"}
     return all(f.suffix.lower() not in keep and (f.suffix.lower() != ".pdf") for f in files)
 

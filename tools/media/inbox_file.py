@@ -46,7 +46,7 @@ def engine(kind, paths, apply, extra=()):
     return rc == 0 and result.get("ok", True), result
 
 
-KIND_TITLE = {"movies": "Movies", "tv": "TV", "music": "Music", "audiobooks": "Audiobooks", "books": "Books", "games": "Games"}
+KIND_TITLE = {"movies": "Movies", "tv": "TV", "music": "Music", "audiobooks": "Audiobooks", "books": "Books", "games": "Games", "comics": "Comics"}
 
 
 def describe(kind, item, files, res):

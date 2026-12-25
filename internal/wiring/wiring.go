@@ -113,7 +113,7 @@ type Wirer struct {
 
 // Wireable are the apps wiring connects to each other (or explains how to
 // connect). Calibre-Web isn't one: its step takes a mail account, no other app.
-var Wireable = []string{"prowlarr", "sonarr", "radarr", "lidarr", "bazarr", "seerr", "qbittorrent", "sabnzbd", "flaresolverr", "decypharr", "droppedneedle", "readmeabook", "seerrng", "chaptarrng", "romarrng"}
+var Wireable = []string{"prowlarr", "sonarr", "radarr", "lidarr", "bazarr", "seerr", "qbittorrent", "sabnzbd", "flaresolverr", "decypharr", "droppedneedle", "readmeabook", "seerrng", "chaptarrng", "romarrng", "kapowarr"}
 
 // New is a Wirer for the catalog apps running among containers.
 func New(c *catalog.Catalog, containers []docker.Container, env map[string]string, home string) *Wirer {
@@ -346,6 +346,7 @@ func (w *Wirer) steps() []step {
 	out = append(out, w.bookSteps()...)
 	out = append(out, w.bookRequestSteps()...)
 	out = append(out, w.gameSteps()...)
+	out = append(out, w.comicSteps()...)
 	if _, set, _ := calibre.MailFrom(w.Env); set && w.has(calibre.Service) {
 		out = append(out, step{w.name(calibre.Service) + " sends to Kindle from your mail account", w.kindleMail})
 	}
