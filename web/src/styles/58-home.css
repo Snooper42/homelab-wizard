@@ -23,3 +23,6 @@
 .panel.sheet .sheethead h2 { margin:0; padding:0; }
 #mineEditSheet .minetop h2 { margin:0; padding-right:32px; line-height:24px; }
 #doneSheet .donesearch { margin:0 0 8px; }
+/* A phone on its side has no keyboard to press ⌘K on. */
+@media (max-height: 500px) { html.companion .statusfind .findkey { display:none; } }
+.subown input { margin:0; }

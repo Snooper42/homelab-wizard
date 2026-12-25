@@ -344,6 +344,14 @@ export const libraryOverviewSmokes = [
     const said = await page.$eval('#tidy .tidyshrink .grow', (e) => e.getBoundingClientRect().width);
     if (said < 240) throw new Error(`what's shrinking has ${said}px`);
   } },
+  { name: 'Library on the smallest phone: Find anything spans its card', screen: 'status', phone: ['companion', 'can-change'], run: async (page) => {
+    await page.setViewportSize({ width: 320, height: 568 });
+    await page.click('nav button[data-screen="tidy"]');
+    const find = page.locator('#tidy input[aria-label="Find in every library"]');
+    await find.waitFor({ timeout: 5000 });
+    const m = await find.evaluate((i) => ({ box: i.parentElement.getBoundingClientRect().width, row: i.parentElement.parentElement.getBoundingClientRect().width }));
+    if (m.box < m.row - 2) throw new Error(JSON.stringify(m));
+  } },
   // An album's Close and Open were under its songs, below the edge, on a phone turned on its side.
   { name: 'The web page on a phone turned on its side: an album’s Close and Open are in sight', screen: 'status', phone: ['companion', 'can-change'], run: async (page) => {
     await page.setViewportSize({ width: 390, height: 844 });

@@ -32,3 +32,4 @@
   #tidyLetGo .tidyletgonone { grid-column:1 / -1; }
 }
 html.companion #tidyLetGo .actions .small { min-width:72px; justify-content:center; text-align:center; }
+@media (max-width: 350px) { html.companion #tidy .row > .catfind { flex:1 1 100%; max-width:none; width:auto; } }

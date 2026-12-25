@@ -1819,9 +1819,9 @@ Paste back: `ISSUE-0141: the row says why and what to do: yes/no; gone after a g
 
 ## ISSUE-0168: Keep or let go and All activity: buttons out of sight in a low window
 
-**What was wrong:** in Library's *Keep or let go*, on a phone turned on its side and in a low window, the cover took all the room and *Keep*, *Let go* and *Done* were below the edge. An app's *All activity* had a small bare search box, and its *Close* went below the edge. Some pop-ups' titles sat lower than the button beside them.
+**What was wrong:** in Library's *Keep or let go*, on a phone turned on its side and in a low window, the cover took all the room and *Keep*, *Let go* and *Done* were below the edge. An app's *All activity* had a small bare search box, and its *Close* went below the edge. Some pop-ups' titles sat lower than the button beside them. On the smallest phones, a payment in Finances › Recurring broke on to three lines, and Library's *Find anything* was half its card's width.
 
-**What changed:** the cover stands beside the buttons, or shrinks; *All activity* has the app's own search box and its *Close* stays in sight; titles are level with their buttons.
+**What changed:** the cover stands beside the buttons, or shrinks; *All activity* has the app's own search box and its *Close* stays in sight; titles are level with their buttons; a payment is two lines, and *Find anything* spans its card.
 
 **On the Mac:** on the iPhone turned on its side, Library › *Keep or let go* › Go through: the cover and every button show at once.
 

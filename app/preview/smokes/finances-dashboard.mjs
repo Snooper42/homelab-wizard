@@ -997,6 +997,16 @@ export const financesDashboardSmokes = [
     await page.click('#finRoot button:text-is("Done")');
     await page.waitForSelector('#finRoot .fx-board:not(.arranged) .fx-widget', { timeout: 3000 });
   } })),
+  // The amounts kept a wide column of their own, so "Monthly on the 3rd" broke with room beside it.
+  { name: 'Recurring on the smallest phone: a payment is two lines', screen: 'finances', phone: ['companion', 'finances', 'can-change'], mock: { ledger: ledgerMonths }, run: async (page) => {
+    await page.setViewportSize({ width: 320, height: 568 });
+    await finTab(page, 'Recurring');
+    const row = page.locator('#finRoot li.opens:has-text("Netflix"):visible').first();
+    await row.waitFor({ timeout: 5000 });
+    const tall = (await row.boundingBox()).height;
+    if (tall > 64) throw new Error(`Netflix is ${tall}px tall`);
+    await assertCleanLayout(page);
+  } },
   { name: 'Finances on the smallest phone, and on its side: figures never run into each other', screen: 'finances', phone: ['companion', 'finances', 'can-change'], mock: { ledger: ledgerMonths }, run: async (page) => {
     await page.setViewportSize({ width: 390, height: 844 });
     for (const tab of ['Investments', 'Net worth', 'Budgets']) {
