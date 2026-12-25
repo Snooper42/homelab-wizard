@@ -132,12 +132,14 @@ function SetTile({ set, catalog, icons, install, change }: { set: api.Preset; ca
 }
 
 /** What there is to add: tiles, and on a phone rows, as its own app store has them. Over your own apps it shows its first
- *  few there, and the rest on a tap. */
+ *  few (whole lines of three, in tiles), and the rest on a tap: what you have isn't under a page of what you don't. */
 function Shelves({ rows, first }: { rows: ComponentChildren[]; first?: number }) {
   const [all, setAll] = useState(false);
-  const few = useNarrow() && !!first && !all && rows.length > first + 1;
+  const narrow = useNarrow();
+  const n = !first ? 0 : narrow ? first : Math.ceil((first - 1) / 3) * 3;
+  const few = n > 0 && !all && rows.length > n + (narrow ? 1 : 0);
   return <>
-    <ul class="cattiles shelves">{few ? rows.slice(0, first) : rows}</ul>
+    <ul class={`cattiles shelves${few ? ' few' : ''}`}>{few ? rows.slice(0, n) : rows}</ul>
     {few && <button type="button" class="linkbtn shelfall" onClick={() => setAll(true)}>Show all</button>}
   </>;
 }

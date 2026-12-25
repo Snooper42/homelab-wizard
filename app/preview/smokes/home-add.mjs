@@ -3,7 +3,7 @@
 import { guides } from '../fixtures/base.mjs';
 import { host, pageMock, pastedRead, settings, status, withOwnStack } from '../fixtures/home.mjs';
 import { backendCalls, diffCalls } from '../fixtures/browser.mjs';
-import { closeSheet, findApp, homeRows, installSheet, newStack, openAppPage, pick, stackPage, toBackups, toStacks, toStatusPart } from '../fixtures/steps.mjs';
+import { closeSheet, findApp, homeRows, installSheet, newStack, openAppPage, openSet, pick, showAll, stackPage, toBackups, toStacks, toStatusPart } from '../fixtures/steps.mjs';
 
 // Update all apps now, running 13 apps in two steps, the second naming them all; held open after.
 const updateAllApps = ['sonarr', 'radarr', 'lidarr', 'prowlarr', 'bazarr', 'qbittorrent', 'sabnzbd', 'seerr', 'flaresolverr', 'gluetun', 'decypharr', 'slskd', 'droppedneedle'];
@@ -153,6 +153,7 @@ export const homeAddSmokes = [
     const before = await backendCalls(page);
     await page.click('#stackRemove');
     await page.waitForSelector('#statusPart .catpage h1:text-is("All apps")', { timeout: 5000 });
+    await showAll(page);
     if (await page.locator('#statusPart .cattile.set[data-set="our-cloud"], #statusPart .cattile.set[data-set="cloud"]').count()) throw new Error('the removed stack is still on All apps');
     const asked = diffCalls(before, await backendCalls(page)).filter((c) => !/^(Status|Catalog|StatusBoard|Plan|Storage|AppIcon)/.test(c));
     if (asked.join() !== 'RemoveStack ×1') throw new Error('removing asked ' + asked.join(', '));
@@ -273,7 +274,7 @@ export const homeAddSmokes = [
   } },
   { name: 'A starter set installs its apps together', screen: 'status', run: async (page) => {
     await findApp(page, '');
-    await page.click('#statusPart .cattile.set[data-set="music"] .catname');
+    await openSet(page, 'music');
     // Navidrome and Feishin run already: the plan installs what's left of it.
     await page.waitForSelector('#storePlan #plan:has-text("beets")', { timeout: 5000 });
   } },
@@ -556,14 +557,14 @@ export const homeAddSmokes = [
   { name: 'Nothing left to install says why', screen: 'status', run: async (page) => {
     // A set whose apps all run (Passwords: Vaultwarden): the plan says so, and Install is greyed out.
     await findApp(page, '');
-    await page.click('#statusPart .cattile.set[data-set="passwords"] .catname');
+    await openSet(page, 'passwords');
     await page.waitForSelector('#nothingToInstall:has-text("already running")', { timeout: 5000 });
     if (!(await page.isDisabled('#installBtn'))) throw new Error('Install should be greyed out');
   } },
   { name: 'A long plan scrolls, so Install stays in reach', screen: 'status', run: async (page) => {
     await page.setViewportSize({ width: 1280, height: 720 });
     await findApp(page, '');
-    await page.click('#statusPart .cattile.set[data-set="arr"] .catname');
+    await openSet(page, 'arr');
     await page.waitForSelector('#plan .planLead', { timeout: 5000 });
     // The plan can still be growing after its first line shows (a slow runner): scroll to Install again until it
     // stops moving, then it must be within the window.
@@ -858,7 +859,7 @@ export const homeAddSmokes = [
   } })),
   { name: 'Leaving an app’s page to add takes its plan away, and Forward brings it back', screen: 'status', run: async (page) => {
     await findApp(page, '');
-    await page.click('#statusPart .cattile.set[data-set="files"] .catname');
+    await openSet(page, 'files');
     await page.waitForSelector('#plan .planLead', { timeout: 5000 });
     // Back leaves it (the plan goes), and Forward is the set's page again, with its plan.
     await page.keyboard.press('Meta+BracketLeft');
@@ -876,7 +877,7 @@ export const homeAddSmokes = [
   } },
   { name: 'Install shows a row per app', screen: 'status', run: async (page) => {
     await findApp(page, '');
-    await page.click('#statusPart .cattile.set[data-set="files"] .catname');
+    await openSet(page, 'files');
     await page.waitForSelector('#installBtn:not([disabled])', { timeout: 5000 });
     await page.click('#installBtn');
     await page.waitForSelector('#installProgress:not([hidden]) .step', { timeout: 5000 });
@@ -894,7 +895,7 @@ export const homeAddSmokes = [
   // A finished install can be put away: Close takes the sheet, the bar, the rows, the details, and Ready to open away.
   { name: 'A finished install closes', screen: 'status', run: async (page) => {
     await findApp(page, '');
-    await page.click('#statusPart .cattile.set[data-set="files"] .catname');
+    await openSet(page, 'files');
     await page.waitForSelector('#installBtn:not([disabled])', { timeout: 5000 });
     await page.click('#installBtn');
     await page.waitForSelector('#started #installClose', { timeout: 10000 });

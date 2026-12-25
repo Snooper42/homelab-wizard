@@ -51,11 +51,16 @@ export const homePhoneSmokes = [
     if (await goes.locator('.cattile').count() <= 3) throw new Error('Show all shows no more');
     await page.waitForSelector('.catpage .cattile:not(.toadd)', { timeout: 3000 });
   } },
-  { name: 'All apps on the computer: apps to add stay tiles, all of them', screen: 'status', run: async (page) => {
+  { name: 'All apps on the computer: one line of what goes with your apps, one of stacks, then your own; the rest on a click', screen: 'status', run: async (page) => {
     await toStatusPart(page, 'find');
     await page.waitForSelector('.catpage .shelves .cattile', { timeout: 5000 });
-    if (await page.locator('.catpage .shelfall').count()) throw new Error('some are held back on the computer');
-    if (await page.locator('.catpage .shelves').first().evaluate((e) => getComputedStyle(e).display) !== 'grid') throw new Error('rows on the computer');
+    const goes = page.locator('.catpage .shelves').first();
+    if (await goes.evaluate((e) => getComputedStyle(e).display) !== 'grid') throw new Error('rows on the computer');
+    if (await goes.locator('.cattile').count() !== 3) throw new Error('what goes with your apps is more than a line');
+    const top = await page.locator('.catpage .cattile:not(.toadd)').first().evaluate((e) => e.getBoundingClientRect().top + document.querySelector('.catpage').getBoundingClientRect().top * -1);
+    if (top > 800) throw new Error(`your own apps start ${Math.round(top)}px down`);
+    await page.locator('.catpage .shelfall').first().click();
+    if (await goes.locator('.cattile').count() <= 3) throw new Error('Show all shows no more');
   } },
   // The owner, Dec 23: "There's a lot of scrolling i will say especially on an iphone." A dozen apps that are fine, and six jobs that ran, were open.
   { name: 'Backups on a phone: what is fine is folded, what needs a look is open, and a tap shows the rest', screen: 'backups', phone: ['companion', 'can-change'], run: async (page) => {

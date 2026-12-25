@@ -132,6 +132,7 @@ Open issues, risks, and items to verify on the Mac. Close an issue by moving it 
 | ISSUE-0157 | Languages to keep took codes only, and a change never reached Tdarr | Low | MERGED |
 | ISSUE-0158 | Backups and an app's page were long to scroll on a phone | Low | MERGED |
 | ISSUE-0159 | All apps was thirteen screens on a phone | Low | MERGED |
+| ISSUE-0160 | All apps put your own apps under a page of suggestions | Low | MERGED |
 | ISSUE-0136 | A photo and a paper added from an iPhone or iPad's Safari, not yet tried on real ones | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0137 | A backup started on the web page, followed to its end, not yet seen on a real iPad | High | READY FOR MAC VERIFICATION |
 | ISSUE-0135 | The web page updating Homelab Wizard, and an alert's buttons opening it, not yet tried on a real Mac, iPhone and iPad | Medium | READY FOR MAC VERIFICATION |
@@ -1727,6 +1728,16 @@ Paste back: `ISSUE-0141: the row says why and what to do: yes/no; gone after a g
 **On the iPhone:** open *Home › All apps*.
 
 **Receipt:** `ISSUE-0159: apps to add are rows that say what they do: yes/no; Show all works: yes/no`
+
+## ISSUE-0160: All apps put your own apps under a page of suggestions
+
+**What was wrong:** *All apps* opened on about twenty suggestions, with the apps you already have below them.
+
+**What changed:** it shows one line of what goes with your apps and one of stacks, each with *Show all*, then your own apps.
+
+**On the Mac:** open *Home › All apps*.
+
+**Receipt:** `ISSUE-0160: my own apps are in sight without a long scroll: yes/no`
 
 ## ISSUE-0145: Dispatcharr: live TV in Jellyfin
 

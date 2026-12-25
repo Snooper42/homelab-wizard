@@ -119,9 +119,18 @@ async function newStack(page) {
   await page.waitForSelector('#stackSheet:not([hidden]) #stackName', { timeout: 3000 });
 }
 /** A stack's page, from its tile on All apps. */
+/** All apps: everything there is to add, then a stack's page. A line of each shows first (CategoryPage's Shelves). */
+async function showAll(page) {
+  await page.waitForSelector('#statusPart .catpage', { timeout: 5000 });
+  while (await page.locator('#statusPart .shelfall').count()) await page.locator('#statusPart .shelfall').first().click();
+}
+async function openSet(page, id) {
+  await showAll(page);
+  await page.click(`#statusPart .cattile.set[data-set="${id}"] .catname`, { timeout: 5000 });
+}
 async function stackPage(page, id) {
   await toStacks(page);
-  await page.click(`#statusPart .cattile.set[data-set="${id}"] .catname`);
+  await openSet(page, id);
   await page.waitForSelector('#status[data-part="add"] #storeHead h1', { timeout: 5000 });
 }
 // The web page's screens (the owner, Dec 3: "i meant ipad, web browser, iphone. it's all pretty rough all around"), at an
@@ -150,7 +159,7 @@ const homeCount = (page) => page.evaluate(() => {
     title: el.title, label: el.closest('button').getAttribute('aria-describedby') === 'statusCountWhy' ? document.getElementById('statusCountWhy').textContent : '', name: el.closest('button').getAttribute('aria-label'), line: !!document.getElementById('oneLine'), openHome: [...document.querySelectorAll('button')].some((b) => b.textContent.trim() === 'Open Home') };
 });
 
-export { appTile, closeSheet, dnsShot, findApp, homeCount, homeRows, installSheet, newStack, openAppPage, pick, phoneSettings, pickScreen, settingsPage, stackPage, thisMachinePage, tileWords, toBackups, toSetup, toStacks, toStatusPart, underBar, webSettingsPage };
+export { appTile, closeSheet, dnsShot, findApp, homeCount, homeRows, installSheet, newStack, openAppPage, pick, phoneSettings, pickScreen, settingsPage, openSet, showAll, stackPage, thisMachinePage, tileWords, toBackups, toSetup, toStacks, toStatusPart, underBar, webSettingsPage };
 
 /** Home's three cards as they are drawn: where each one, its name and its figure are, and its mark's colour. */
 export async function homeCards(page) {

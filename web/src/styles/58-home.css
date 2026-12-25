@@ -1,5 +1,7 @@
 /* Apps to add, on a phone: a row each, as its own app store has them, with what each does. Tiles were thirteen screens. */
 .shelfall { display:block; min-height:44px; padding:0 14px; font-size:14px; }
+/* Tiles, the first line of them: three across in a small window too, so none is left alone. */
+@media (min-width: 701px) { .cattiles.shelves.few { grid-template-columns:repeat(3, minmax(0, 1fr)); } }
 @media (max-width: 700px) {
   .cattiles.shelves { display:block; border:1px solid var(--cat-edge); border-radius:16px; background:var(--cat-tile); overflow:hidden; }
   .shelves .cattile { display:grid; grid-template-columns:44px minmax(0, 1fr) auto; column-gap:12px; row-gap:1px; align-items:center; min-height:64px; padding:9px 12px; border:0; border-radius:0; background:none; text-align:left; }
