@@ -133,8 +133,9 @@ Open issues, risks, and items to verify on the Mac. Close an issue by moving it 
 | ISSUE-0158 | Backups and an app's page were long to scroll on a phone | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0159 | All apps was thirteen screens on a phone | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0160 | All apps put your own apps under a page of suggestions | Low | READY FOR MAC VERIFICATION |
-| ISSUE-0161 | A narrow window cut the names in Budgets, Podcasts and Books | Low | MERGED |
+| ISSUE-0161 | A narrow window cut the names in Budgets, Podcasts and Books | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0162 | Words printed over each other on a sideways or very small iPhone | Low | MERGED |
+| ISSUE-0163 | Home: a count printed over a category's name in a narrow window | Low | MERGED |
 | ISSUE-0136 | A photo and a paper added from an iPhone or iPad's Safari, not yet tried on real ones | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0137 | A backup started on the web page, followed to its end, not yet seen on a real iPad | High | READY FOR MAC VERIFICATION |
 | ISSUE-0135 | The web page updating Homelab Wizard, and an alert's buttons opening it, not yet tried on a real Mac, iPhone and iPad | Medium | READY FOR MAC VERIFICATION |
@@ -1760,6 +1761,16 @@ Paste back: `ISSUE-0141: the row says why and what to do: yes/no; gone after a g
 **On the iPhone:** Turn it sideways and open *Library*, then *Finances › Budgets* and *Net worth*.
 
 **Receipt:** `ISSUE-0162: sideways, nothing printed over anything else: yes/no`
+
+## ISSUE-0163: Home: a count printed over a category's name in a narrow window
+
+**What was wrong:** On Home, with a window about as wide as an iPad, *4 running* was printed over a category's name when that row also had an *Apply* button. On the smallest iPhones, a budget's figures ran into what was left of it, and Investments' *Gain* into *This month*. The layout check compared boxes, so words that ran out of theirs passed it.
+
+**What changed:** Beside an *Apply* button, or in a narrow column, the count stands without its word. The smallest iPhones give those figures their own room. The layout check now fails when words are printed over other words, on every screen it looks at.
+
+**On the Mac:** With new settings waiting to be applied, open Home and make the window narrow. Each category's name is readable beside its count and *Apply*.
+
+**Receipt:** `ISSUE-0163: names on Home readable in a narrow window: yes/no`
 
 ## ISSUE-0145: Dispatcharr: live TV in Jellyfin
 

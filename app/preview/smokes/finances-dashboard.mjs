@@ -999,10 +999,10 @@ export const financesDashboardSmokes = [
   } })),
   { name: 'Finances on the smallest phone, and on its side: figures never run into each other', screen: 'finances', phone: ['companion', 'finances', 'can-change'], mock: { ledger: ledgerMonths }, run: async (page) => {
     await page.setViewportSize({ width: 390, height: 844 });
-    for (const tab of ['Investments', 'Net worth']) {
+    for (const tab of ['Investments', 'Net worth', 'Budgets']) {
       await finTab(page, tab);
       await page.setViewportSize({ width: 320, height: 568 });
-      await page.waitForSelector('#finRoot .fx-stat.lg, #finRoot .fx-holdings', { timeout: 5000 });
+      await page.waitForSelector('#finRoot :is(.fx-stat.lg, .fx-holdings, .fx-keep)', { timeout: 5000 });
       await assertCleanLayout(page);
       const over = await page.$$eval('#finRoot .fx-stat.lg .fx-statmain:has(.fx-aside)', (l) => l.filter((m) => {
         const range = document.createRange(); range.selectNodeContents(m.querySelector('.fx-figure'));

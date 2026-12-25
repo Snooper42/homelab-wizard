@@ -21,4 +21,6 @@
   .fx-invest .fx-holdings .fx-holdtrend { display:none; }
   .fx-invest .fx-holdings tbody tr:first-child { grid-template-columns:minmax(0, 1fr) auto; grid-template-areas:"who worth" "who gain"; }
   .fx-worthchart .seg button { padding-inline:9px; }
+  .fx-investfigs { grid-template-columns:repeat(2, minmax(0, 1fr)); }
+  .fx-budgets .line .fx-keep, .fx-insights .line .fx-keep { white-space:normal; }
 }

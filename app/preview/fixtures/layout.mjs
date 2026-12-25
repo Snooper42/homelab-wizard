@@ -94,7 +94,7 @@ const popupsWhole = async () => {
 
 // The shared layout check (CLAUDE.md, *UI Definition of Done*; the owner, Nov 29): on the screen showing, it fails with
 // each culprit's selector and box when a visible child spills out of its card or panel, two controls side by side
-// overlap, the page scrolls sideways, a button's label is cut without an ellipsis meant, or more than one main button
+// overlap, words are printed over other words, the page scrolls sideways, a button's label is cut without an ellipsis meant, or more than one main button
 // is in view. 2px of slack for subpixel rounding. opts.allow: selectors left out (a table meant to scroll sideways, a
 // card's own hover pop-up); opts.primaries: how many main buttons may show (1).
 async function assertCleanLayout(page, opts = {}) {
@@ -140,6 +140,30 @@ async function assertCleanLayout(page, opts = {}) {
         const w = Math.min(a.right, b.right) - Math.max(a.left, b.left), h = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
         if (w > slack && h > slack) out.push(`${path(list[i])} ${box(a)} overlaps ${path(list[j])} ${box(b)}`);
       }
+    }
+    // 2b. Words printed over other words: a name too long for its box runs out of it and over its neighbour, which no
+    // box shows. Each line of text, cut to what its scrolling or clipping parents show; pop-ups and stuck bars lie over
+    // the page on purpose.
+    const lines = [], walk = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+    const stuck = (e) => { for (let x = e; x && x !== root; x = x.parentElement) if (getComputedStyle(x).position === 'sticky') return true; return false; };
+    while (walk.nextNode()) {
+      const t = walk.currentNode, e = t.parentElement;
+      if (!t.textContent.trim() || e.closest('.sr, svg, option, script, style') || allowed(e) || !shown(e) || floats(e) || stuck(e)) continue;
+      let l = -Infinity, r = Infinity, top = -Infinity, end = Infinity;
+      for (let a = e; a && a !== root; a = a.parentElement) {
+        const cs = getComputedStyle(a); if (cs.overflowX === 'visible' && cs.overflowY === 'visible') continue;
+        const c = a.getBoundingClientRect(); l = Math.max(l, c.left); r = Math.min(r, c.right); top = Math.max(top, c.top); end = Math.min(end, c.bottom);
+      }
+      const range = document.createRange(); range.selectNodeContents(t);
+      for (const q of range.getClientRects()) { // the middle of the line: what letters fill, not the space above and below
+        const b = { left: Math.max(l, q.left), right: Math.min(r, q.right), top: Math.max(top, q.top + q.height * 0.2), bottom: Math.min(end, q.bottom - q.height * 0.2) };
+        if (b.right - b.left > slack && b.bottom - b.top > slack) lines.push({ e, b, text: t.textContent.trim().slice(0, 30) });
+      }
+    }
+    lines.sort((x, y) => x.b.top - y.b.top);
+    for (let i = 0; i < lines.length; i++) for (let j = i + 1; j < lines.length && lines[j].b.top < lines[i].b.bottom - slack; j++) {
+      const x = lines[i], y = lines[j];
+      if (x.e !== y.e && Math.min(x.b.right, y.b.right) - Math.max(x.b.left, y.b.left) > slack && Math.min(x.b.bottom, y.b.bottom) - y.b.top > slack) out.push(`"${x.text}" (${path(x.e)}) is printed over "${y.text}" (${path(y.e)})`);
     }
     // 3. The page scrolling sideways; a button's label cut without an ellipsis meant.
     for (const e of [document.scrollingElement, root, ...root.querySelectorAll('.finbody, .subpage, main')]) {
