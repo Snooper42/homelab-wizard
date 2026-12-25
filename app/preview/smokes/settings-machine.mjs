@@ -25,6 +25,50 @@ export const settingsMachineSmokes = [
     const saved = await page.evaluate(() => window.__MOCK.saved.TIDY_KEEP_LANGUAGES);
     if (saved !== 'fre,jpn') throw new Error(`saved: ${saved}`);
   } })),
+  // A bar came in over the page: it went down 52px as a switch was clicked, and half the title was under the bar.
+  ...[['the app', 1280, 800], ['the app, small', 860, 560], ['a tablet', 1180, 820, ['companion', 'can-change']], ['a phone', 390, 844, ['companion', 'can-change']], ['the smallest phone', 320, 568, ['companion', 'can-change']]].map(([on, width, height, phone]) => ({
+    name: `Settings holds still as something changes, with Save level with the title or the way back, on ${on}`, screen: 'settings', phone, run: async (page) => {
+      await page.setViewportSize({ width, height });
+      await (phone ? webSettingsPage : settingsPage)(page, 'Library');
+      const flip = page.locator('#settings .settingsmain input[type=checkbox]:visible, #settings .settingsmain [role=switch]:visible').first();
+      await flip.waitFor({ timeout: 5000 });
+      const at = async () => [(await page.locator('#settingsTitle').boundingBox()).y, (await flip.boundingBox()).y].map(Math.round).join();
+      const before = await at();
+      await flip.click();
+      await page.waitForSelector('#saveSettings', { state: 'visible', timeout: 5000 });
+      if (await at() !== before) throw new Error(`the page moved: ${before} to ${await at()}`);
+      // On a phone, across from the way back.
+      const beside = async () => page.evaluate((small) => {
+        const t = document.createRange(); t.selectNodeContents(small ? [...document.querySelectorAll('.shellnav .backlabel')].find((e) => e.offsetParent) : document.getElementById('settingsTitle'));
+        const a = t.getBoundingClientRect(), b = document.getElementById('saveSettings').getBoundingClientRect();
+        return { apart: Math.round(b.left - a.right), level: Math.round(Math.abs((a.top + a.bottom) / 2 - (b.top + b.bottom) / 2)), top: Math.round(b.top) };
+      }, width < 700);
+      const m = await beside();
+      if (m.apart < 8 || m.level > 4) throw new Error('Save and the title: ' + JSON.stringify(m));
+      // It stays in sight as the page scrolls.
+      await page.mouse.move(width / 2, height / 2);
+      await page.mouse.wheel(0, 400);
+      await page.waitForTimeout(300);
+      const { top } = await beside();
+      if (Math.abs(top - m.top) > 2) throw new Error(`Save went from ${m.top} to ${top} as the page scrolled`);
+      if (height < 600 && (await at()) === before) throw new Error('the page did not scroll, so nothing was shown to stay');
+      await page.click('#saveSettings', { timeout: 5000 });
+      await page.waitForFunction(() => window.__MOCK.saved, null, { timeout: 5000 });
+    },
+  })),
+  { name: 'Hidden libraries are picked by name, and None says none is', screen: 'settings', run: async (page) => {
+    await settingsPage(page, 'Library');
+    await page.evaluate(() => document.getElementById('setting-TIDY_HIDDEN')?.closest('details:not([open])')?.setAttribute('open', ''));
+    const box = page.locator('#setting-TIDY_HIDDEN');
+    if (!(await box.isVisible())) await page.fill('#settingsSearch', 'Hidden libraries');
+    await box.waitFor({ timeout: 5000 });
+    if (await box.locator('input').count() || !/None/.test(await box.textContent())) throw new Error('still typed, or not said to be none: ' + (await box.textContent()));
+    await box.locator('select').selectOption({ label: 'Comics' });
+    await box.locator('select').selectOption({ label: 'TV' });
+    await box.locator('button[aria-label="Take Comics out"]').click();
+    await page.click('#saveSettings', { timeout: 5000 });
+    await page.waitForFunction(() => window.__MOCK.saved?.TIDY_HIDDEN === 'tv', null, { timeout: 5000 });
+  } },
   // Gluetun won't start on a country it doesn't know, and Paperless stops at a language it hasn't got.
   { name: 'VPN countries and Paperless’ languages are picked from a list, written as each app reads them', screen: 'settings', run: async (page) => {
     await settingsPage(page, 'Apps');

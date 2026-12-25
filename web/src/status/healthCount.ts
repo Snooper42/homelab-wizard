@@ -11,7 +11,7 @@ export interface HealthTrouble {
 /** One of the watchdog's checks that fails, in its own words. */
 export interface Failing { name: string; problem?: string }
 /** What a row's button does: a new certificate, a backup job run again, a new backup, the sign-ups closed, a new token. */
-export interface Fix { label: string; does: 'renew' | 'job' | 'backup' | 'signups' | 'token'; jobs?: string[] }
+export interface Fix { label: string; does: 'renew' | 'job' | 'backup' | 'signups' | 'token'; jobs?: string[]; key?: 'comicvine' }
 interface Named { name: string; why: string; tip?: string; how?: string; // what to do first, said under why
   app?: string; setting?: string; page?: 'backups' | 'storage'; fix?: Fix }
 
@@ -91,7 +91,7 @@ function named(c: Failing): Named {
   const [, kind, of] = /^(log|saved key|home only|drive health|disk space|disk runway) \((.+)\)$/.exec(c.name) || [];
   switch (kind) {
     case 'log': return { name: of, why: statusById[appNamed(of) || '']?.repeating || 'A repeating error', app: appNamed(of) };
-    case 'saved key': return { name: of, why: 'No longer works', setting: savedKeys[of], ...(savedKeys[of] === 'CLOUDFLARE_API_TOKEN' && { fix: { label: 'New token', does: 'token' } }) };
+    case 'saved key': return { name: of, why: 'No longer works', setting: savedKeys[of], ...(savedKeys[of] === 'CLOUDFLARE_API_TOKEN' && { fix: { label: 'New token', does: 'token' } }), ...(savedKeys[of] === 'COMICVINE_API_KEY' && { fix: { label: 'New key', does: 'token', key: 'comicvine' } }) };
     case 'home only': return { name: of, why: 'Reachable from the internet', tip, app: appNamed(of) };
     case 'drive health': return { name: of, why: 'Drive failing', tip, page: 'storage' };
     case 'disk space': return { name: of, why: 'Getting full', tip, page: 'storage' };

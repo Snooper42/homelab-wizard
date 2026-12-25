@@ -18,3 +18,16 @@ html #settings .setbox > .setting > .langpick > select { width:auto; min-width:0
   html.companion #settings #phonesCard .alertlist > li > :is(select, button) { flex-basis:100%; }
   html #settings #versionRows > .alertlist > li > #updateWizard { margin-left:auto; }
 }
+/* Save, once something changed, is on the title's own line and stays in sight as the page scrolls: a bar of its own
+ * pushed the page down under the finger and covered half the title. Where the search is over the page, the bar stays. */
+html #settings:not(.front) > .savebar:where(:not(:has(#settingsSearch)), .listed > *) {
+  top:calc(var(--below-bar) - 26px); height:0; margin:0; padding:0; border:0; background:none; -webkit-backdrop-filter:none; backdrop-filter:none; pointer-events:none; align-items:flex-start;
+}
+html #settings:not(.front) > .savebar:where(:not(:has(#settingsSearch)), .listed > *) > #settingsTools > * { pointer-events:auto; box-shadow:0 2px 10px color-mix(in srgb, var(--text) 18%, transparent); }
+/* On a phone, where its own apps have it: in the bar at the top, across from the way back. */
+@media (max-width: 700px) {
+  html.companion #settings.listed:not(.front) > .savebar { top:48px; z-index:7; }
+  html.companion #settings.listed:not(.front) > .savebar > #settingsTools { transform:translateY(-58px); }
+  html.companion #settings.listed:not(.front) > .savebar > #settingsTools > * { box-shadow:none; }
+}
+html #settings > .savebar > #settingsTools > .savedword { border-radius:6px; background:var(--bg); padding:5px 8px; }
