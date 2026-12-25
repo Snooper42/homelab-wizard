@@ -77,6 +77,9 @@ def downloads_in(folder, holds=([], None)):
             out.append(item)
         elif not any(path == item for path, _ in holds[0]):
             albums = item.name.casefold() in ALBUM_FOLDERS
+            if any(is_app_folder(p) for p in item.iterdir()):  # ROMarrNG's: a folder for each console, in its own
+                out.extend(downloads_in(item, holds))
+                continue
             for p in sorted(item.iterdir()):
                 out.extend(albums_in(p) if albums and not mc.is_hidden(p) else [p])
     return out

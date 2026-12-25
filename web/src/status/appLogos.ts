@@ -67,6 +67,7 @@ export const appLogos = new Set([
   'qbittorrent',
   'radarr',
   'readmeabook',
+  'romarrng',
   'romm',
   'sabnzbd',
   'seerr',

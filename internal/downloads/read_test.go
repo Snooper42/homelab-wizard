@@ -113,6 +113,7 @@ func TestBooksAreOnTheCardToo(t *testing.T) {
 		{"type":"book","createdAt":"` + old + `","media":{"status":3,"externalServiceId":null,"audiobookExternalServiceId":9}}]}`
 	page := fakeApp(t, "seerrng", "SeerrNG", "settings.json", `{"main":{"apiKey":"k"}}`, map[string]string{
 		"/api/v1/request?take=100&filter=processing": asked, "/api/v1/request?take=100&sort=added&filter=processing": asked,
+		"/api/v1/request/software/status?take=100": `{"results":[]}`,
 	})
 	c := Read(context.Background(), map[string]wiring.App{"chaptarrng": arr, "seerrng": page}, nil, true, nil, now)
 	names := map[string]string{}
@@ -132,5 +133,25 @@ func TestBooksAreOnTheCardToo(t *testing.T) {
 	}
 	if BookWaits(context.Background(), wiring.App{URL: page.URL, ConfigDir: t.TempDir()}, now) {
 		t.Error("kept up before it was ever set up")
+	}
+}
+
+// A game asked for keeps SeerrNG up as a book does, and only while it's on its way.
+func TestAGameOnItsWayKeepsSeerrNGUp(t *testing.T) {
+	now := time.Date(2026, 12, 25, 12, 0, 0, 0, time.UTC)
+	page := fakeApp(t, "seerrng", "SeerrNG", "settings.json", `{"main":{"apiKey":"k"}}`, map[string]string{
+		"/api/v1/request?take=100&sort=added&filter=processing": `{"results":[]}`,
+		"/api/v1/request/software/status?take=100": `{"results":[
+			{"status":"available","request":{"id":1,"title":"Here","createdAt":"2026-12-25T11:00:00Z"}},
+			{"status":"failed","request":{"id":2,"title":"Broken","createdAt":"2026-12-25T11:00:00Z","failureCode":"IMPORT_FAILED"}},
+			{"status":"downloading","request":{"id":3,"title":"Coming","createdAt":"2026-12-20T12:00:00Z"}},
+			{"status":"failed","request":{"id":4,"title":"Not found","createdAt":"2026-12-24T12:00:00Z","failureCode":"NO_RELEASE_FOUND"}}]}`,
+	})
+	games, err := Games(context.Background(), page)
+	if err != nil || len(games) != 2 || games[0].ID != 4 || !games[0].NotFound || games[1].ID != 3 || games[1].NotFound {
+		t.Errorf("%+v, %v", games, err)
+	}
+	if !BookWaits(context.Background(), page, now) || BookWaits(context.Background(), page, now.Add(7*24*time.Hour)) {
+		t.Error("a game asked for yesterday keeps it up, one from last week doesn't")
 	}
 }

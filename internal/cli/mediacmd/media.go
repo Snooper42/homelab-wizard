@@ -102,7 +102,7 @@ func (h *Cmd) Media(ctx context.Context, args []string) error {
 		}
 		return h.mediaEngine(ctx, "trash", "restore", args[1:])
 	case "requests":
-		return errors.Join(h.tendBooks(ctx, time.Now()), h.tendRequests(ctx, time.Now()))
+		return errors.Join(h.tendBooks(ctx, time.Now()), h.tendGames(ctx, time.Now()), h.tendRequests(ctx, time.Now()))
 	case "tick":
 		return h.mediaTick(ctx)
 	case "podcasts":

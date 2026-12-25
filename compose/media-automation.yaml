@@ -539,6 +539,46 @@ services:
       requires: [HARDCOVER_API_KEY]
       releases: snapetech-org/chaptarrng
 
+  # Finds and downloads the games SeerrNG is asked for. It has no way to write
+  # to Games: what it finishes goes in a folder of its own in downloads, by
+  # console, which Library files.
+  romarrng:
+    <<: *service
+    image: ghcr.io/snapetech-org/romarrng:latest
+    cpu_shares: 256
+    profiles: [optional]
+    environment:
+      <<: *linuxserver
+      ROMARR_API_KEY: ${ROMARRNG_API_KEY:-}
+      ROMARR_PASSWORD: ${ROMARRNG_PASSWORD:-}
+      # A key for SeerrNG alone: it can ask, not change the settings.
+      ROMARR_SEERRNG_API_KEY: ${ROMARRNG_SEERR_KEY:-}
+    ports:
+      - ${BIND_IP:-127.0.0.1}:${ROMARRNG_PORT:-6868}:6868
+    volumes:
+      - ${APPDATA_ROOT:-./data/appdata}/romarrng:/config
+      - type: bind
+        source: ${DOWNLOADS_ROOT:-/Volumes/Media/downloads}
+        target: /downloads
+        bind:
+          create_host_path: false
+    x-homelab:
+      goes_with:
+        seerrng: "Games people ask for on SeerrNG's page."
+        prowlarr: "Searches the sites you added in Prowlarr."
+        qbittorrent: "Downloads the games people ask for."
+        romm: "Plays them, once Library has filed them."
+      memory: 170
+      dump: sqlite:/config/romarr-catalog.sqlite3
+      name: ROMarrNG
+      login: [ROMARRNG_PASSWORD]
+      keyfile: romarr.json
+      category: media-automation
+      description: Finds the games SeerrNG is asked for
+      subdomain: romarrng
+      web: 6868
+      releases: snapetech-org/ROMarrNG
+
   pinchflat:
     <<: *service
     # The community's fork: the original's last release was in September 2025.

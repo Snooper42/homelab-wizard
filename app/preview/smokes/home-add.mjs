@@ -690,6 +690,14 @@ export const homeAddSmokes = [
     await page.fill('#inputs input', 'key-for-test');
     await page.waitForSelector('#installBtn:not([disabled])', { timeout: 5000 });
   } },
+  { name: 'ROMarrNG installs without asking anything, and says it goes with SeerrNG and RomM', screen: 'status', run: async (page) => {
+    await pick(page, 'romarrng');
+    await page.waitForSelector('#installBtn:not([disabled])', { timeout: 5000 });
+    if (await page.locator('#inputs input').count()) throw new Error('asks for something');
+    const said = await page.textContent('main');
+    if (!/SeerrNG/.test(said) || !/RomM/.test(said)) throw new Error("doesn't say what it goes with");
+    if (/ROMARRNG_/.test(said)) throw new Error('a setting named by its code');
+  } },
   { name: 'A setting already saved is one line: its name, Set, Change', screen: 'status', run: async (page) => {
     await pick(page, 'paperless-ai');
     const row = page.locator('#inputs .field.setrow').first();

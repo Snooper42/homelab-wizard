@@ -184,6 +184,23 @@ class Games(Base):
         self.assertEqual(self.tree(self.roms), [])
         self.assertEqual(sorted(self.why()), ["Discs", "Mixed"])
 
+    def test_a_console_folder_of_romarrngs_names_a_packed_disc_and_stays(self):
+        self.settings["inbox"]["app_folders"] = [str(self.d / n) for n in (
+            "romarrng", "romarrng-downloads", "romarrng/psx", "romarrng/genesis-slash-megadrive", "romarrng/turbografx16--1")]
+        self.load()
+        packed = b"MComprHD" + b"x" * 2000
+        self.put("romarrng/psx/Ridge Racer (USA).chd", packed)
+        self.put("romarrng/psx/Tekken 3 (USA)/Tekken 3 (USA).chd", packed)
+        self.put("romarrng/genesis-slash-megadrive/Sonic (World).md", at(0x100, b"SEGA MEGA DRIVE "))
+        self.put("romarrng/turbografx16--1/Bonk (USA).pce")
+        self.put("romarrng/psx/scph1001.bin")  # a console's own file, never a game
+        self.put("Mystery (USA).chd", packed)  # from nowhere that says it
+        self.sweep()
+        self.assertEqual(self.tree(self.roms), ["genesis/Sonic (World).md", "psx/Ridge Racer (USA).chd",
+                                                "psx/Tekken 3 (USA).chd", "tg16/Bonk (USA).pce"])
+        self.assertEqual(self.tree(self.d), ["Mystery (USA).chd", "romarrng/psx/scph1001.bin"])
+        self.assertTrue((self.d / "romarrng").is_dir())
+
     def test_zips(self):
         # One cartridge zipped stays zipped, as RomM plays it; a set is unpacked into a folder of the zip's name.
         self.d.mkdir(exist_ok=True)

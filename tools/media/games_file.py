@@ -28,7 +28,7 @@ PLATFORMS = {
     "wii": ("Wii", ()), "switch": ("Switch", ()), "genesis": ("Sega Genesis", ("megadrive", "genesis-slash-megadrive")),
     "sega32": ("Sega 32X", ("sega32x",)), "segacd": ("Sega CD", ("megacd",)), "sms": ("Master System", ("mastersystem", "mark3")),
     "gamegear": ("Game Gear", ()), "saturn": ("Sega Saturn", ()), "dc": ("Dreamcast", ("dreamcast",)),
-    "psx": ("PlayStation", ("ps",)), "ps2": ("PlayStation 2", ()), "psp": ("PSP", ()), "tg16": ("TurboGrafx-16", ("pcengine",)),
+    "psx": ("PlayStation", ("ps",)), "ps2": ("PlayStation 2", ()), "psp": ("PSP", ()), "tg16": ("TurboGrafx-16", ("pcengine", "turbografx16--1")),
     "lynx": ("Atari Lynx", ("atarilynx",)), "atari2600": ("Atari 2600", ()), "atari7800": ("Atari 7800", ()),
     "neo-geo-pocket": ("Neo Geo Pocket", ("ngp",)), "neo-geo-pocket-color": ("Neo Geo Pocket Color", ("ngpc",)),
 }
@@ -54,6 +54,7 @@ SETS = {".3ds": ("3ds", 0x100, (b"NCSD",)), ".cci": ("3ds", 0x100, (b"NCSD",)), 
         ".nsp": ("switch", 0, (b"PFS0",)), ".nsz": ("switch", 0, (b"PFS0",)), ".xci": ("switch", 0x100, (b"HEAD",)),
         ".xcz": ("switch", 0x100, (b"HEAD",)), ".wbfs": ("wii", 0, (b"WBFS",))}
 SINGLE_DISC = {".iso", ".gcm", ".rvz", ".wia", ".chd", ".cso", ".pbp"}  # a whole disc in one file
+UNREADABLE = (".chd", ".cso", ".pbp")  # packed: nothing in it can be read plainly
 TRACKS = {".bin", ".img"}  # a disc's data, beside the sheet that says how to read it
 SHEETS = {".cue", ".gdi", ".ccd"}
 SET_EXT = SHEETS | TRACKS | {".m3u", ".sub", ".wbf1", ".wbf2", ".wbf3"}
@@ -149,6 +150,15 @@ def named_platform(text):
     return said[0] if len(said) == 1 else ""
 
 
+def asked_for(item):
+    """The platform of a game ROMarrNG fetched, by the folder it put it in: each console's own, inside its own. Only
+    for a file nothing can be read from; what's in a file counts before where it is."""
+    folders = {str(mc.expand(f)) for f in mc.cfg("inbox", "app_folders") or []}
+    at = item.parent
+    slug = slug_of(at.name) if str(at) in folders and str(at.parent) in folders else ""
+    return slug if slug in PLATFORMS else ""
+
+
 def zipped_platform(f):
     """The platform of a .zip that is one cartridge's file, which RomM and its players open as it is. By its name
     alone: nothing is unpacked to look."""
@@ -181,7 +191,7 @@ def platform_of(f, name=""):
             return _marked(f, CARTS)
         if ext in SETS:
             return _marked(f, SETS)
-        if ext in (".chd", ".cso", ".pbp"):
+        if ext in UNREADABLE:
             return named_platform(f.stem) or named_platform(name)
         if ext in SINGLE_DISC or ext in TRACKS:
             return disc_platform(f)
@@ -205,10 +215,14 @@ def find(item):
     return _loose(item) if item.is_file() else _folder(item)
 
 
+def _by_folder(f, item):
+    return asked_for(item) if f.suffix.lower() in UNREADABLE and not BIOS_RE.search(f.name) else ""
+
+
 def _loose(f):
     if f.suffix.lower() in SET_EXT:
         return None  # one piece of a set, loose: nothing says which others are its own
-    slug = platform_of(f)
+    slug = platform_of(f) or _by_folder(f, f)
     if not slug:
         return None
     beside = [p for p in f.parent.iterdir() if p != f and p.stem == f.stem and p.suffix.lower() in SET_EXT]
@@ -222,7 +236,7 @@ def _folder(item):
     if any(p.is_symlink() for p in everything):
         return None  # Decypharr's links
     files = [f for f in everything if not mc.is_hidden(f) and f.suffix.lower() not in JUNK]
-    known = {f: platform_of(f, item.name) for f in files}
+    known = {f: platform_of(f, item.name) or _by_folder(f, item) for f in files}
     games = {f: slug for f, slug in known.items() if slug}
     if not games:
         return None

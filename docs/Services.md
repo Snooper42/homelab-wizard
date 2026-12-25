@@ -120,6 +120,7 @@ Databases and caches are not listed separately: they appear as Helpers in the no
 | [slskd](<../services/media automation/slskd.md>) | https://slskd.example.com | Optional |
 | [SeerrNG](<../services/media automation/SeerrNG.md>) | https://seerrng.example.com | Optional |
 | [ChaptarrNG](<../services/media automation/ChaptarrNG.md>) | https://chaptarrng.example.com | Optional |
+| [ROMarrNG](<../services/media automation/ROMarrNG.md>) | https://romarrng.example.com | Optional |
 | [Pinchflat](<../services/media automation/Pinchflat.md>) | https://pinchflat.example.com | Optional |
 | [Decypharr](<../services/media automation/Decypharr.md>) | https://decypharr.example.com | Optional |
 | [Gluetun](<../services/media automation/Gluetun.md>) |  | Optional |

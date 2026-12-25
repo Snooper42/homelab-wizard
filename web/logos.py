@@ -63,6 +63,7 @@ ALIASES = {
     # Forks the set has no mark for: each project's own.
     "seerrng": ["https://raw.githubusercontent.com/snapetech-org/seerrng/main/public/android-chrome-512x512.png"],
     "chaptarrng": ["https://raw.githubusercontent.com/snapetech-org/chaptarrng/main/Logo/1024.png"],
+    "romarrng": ["https://raw.githubusercontent.com/snapetech-org/romarrng/main/docs/img/brand/romarr-icon-512.png"],
     # The proxy that keeps Docker's socket from the apps: Docker's own.
     "docker-socket-proxy": ["docker-engine", "docker"],
 }

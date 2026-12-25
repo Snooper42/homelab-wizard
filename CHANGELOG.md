@@ -18,6 +18,7 @@ Notes are grouped as **New**, **Improved**, and **Fixed**, one line each, in pla
 - **Library on the iPhone and iPad:** a tab of its own with your music, films, shows, books and games: what came lately, how the drive is filled, a search across all of them, and a page for each with its cover, files and missing episodes. **Open** starts it in Jellyfin, Navidrome or its own app. It only looks; nothing there changes a file.
 - **Storage with logos and fewer words:** on the iPhone and iPad, Settings › Storage shows each app's logo beside its folder's size, and says when it was measured (*5 hours ago*) instead of *Each app's folder, as the nightly backup measured it… Photos and films on their own drive aren't counted.* An app whose logo ships under its part's name (Immich, MoneyMatter) shows it everywhere, as on the computer.
 <!-- Lane A (the system side): add a line just below this one. -->
+- **ROMarrNG** in the Store: ask for a game on SeerrNG's page, and it turns up in Games, by console.
 - **SeerrNG** in the Store: ask for a book, its audiobook, or both on one page, and they turn up in Library.
 - **Apps can sleep.** Stirling-PDF, Komga, Kavita, RomM and MoneyMatter can give their memory back while nobody uses them, and wake when you open them. You turn it on for each: Home › Analytics › Memory.
 - **The download apps rest again.** One request nothing was found for kept all of them running, about 1.9 GB. Now they rest, look again every 6 hours, and wake at once for a new request.
