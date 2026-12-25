@@ -43,6 +43,9 @@ type realApp struct {
 	// later is an app that requires a setting another app's data gives
 	// (Paperless's token): its seed installs it, not the install step.
 	later bool
+	// key is a setting the app can't be installed without, from someone's own
+	// account elsewhere. A made-up one is enough for it to start and answer.
+	key string
 }
 
 // apps are the run's apps, in the order they are checked. New catalog
@@ -65,6 +68,8 @@ var apps = []realApp{
 	{id: "linkwarden", page: "/", seed: seedLinkwarden, check: checkLinkwarden},
 	// Its first setup needs Prowlarr with a site in it: here it only starts, on a database of its own.
 	{id: "readmeabook", page: "/api/health"},
+	// Its first setup needs Jellyfin and a Hardcover key: here it only starts, ChaptarrNG with it.
+	{id: "seerrng", page: "/api/v1/status", key: "HARDCOVER_API_KEY"},
 	{id: "pinchflat", page: "/healthcheck"},
 	{id: "dispatcharr", page: "/api/core/version/"},
 	{id: "tdarr", page: "/", seed: seedTdarr, check: checkTdarr},
@@ -424,7 +429,7 @@ func TestAHomelabsLife(t *testing.T) {
 	step("install", func(t *testing.T) {
 		var now []string
 		for _, a := range as {
-			if !a.later {
+			if !a.later && a.key == "" {
 				now = append(now, a.id)
 			}
 		}
@@ -447,6 +452,13 @@ func TestAHomelabsLife(t *testing.T) {
 				if err := os.MkdirAll(dir, 0o755); err != nil {
 					t.Fatal(err)
 				}
+			}
+		}
+		// Then the apps that need a key, once it is in: the homelab is set up by now.
+		for _, a := range as {
+			if a.key != "" {
+				l.setEnv(a.key, "not-a-real-key")
+				l.run("install", a.id, "--apply")
 			}
 		}
 		l.run("up", "--apply")

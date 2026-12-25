@@ -2,6 +2,7 @@ package jobscmd
 
 import (
 	"context"
+	"os"
 	"slices"
 	"strings"
 	"time"
@@ -10,14 +11,17 @@ import (
 	"github.com/Snooper42/homelab-wizard/internal/battery"
 	"github.com/Snooper42/homelab-wizard/internal/detect"
 	"github.com/Snooper42/homelab-wizard/internal/docker"
+	"github.com/Snooper42/homelab-wizard/internal/downloads"
 	"github.com/Snooper42/homelab-wizard/internal/media"
 	"github.com/Snooper42/homelab-wizard/internal/stopped"
+	"github.com/Snooper42/homelab-wizard/internal/wiring"
 )
 
 // SleepIdle stops the apps someone lets sleep that nobody has used for a while (internal/asleep), from the agent's
 // sample of what each uses. One a person stopped, the battery saver has, or that just started is left as it is; none
 // sleeps while a job runs, or while Library moves files.
 func (h *Cmd) SleepIdle(ctx context.Context, stats []docker.Stat, now time.Time) {
+	home, _ := os.UserHomeDir()
 	on := asleep.On.Load(h.Root, nil)
 	if len(on) == 0 {
 		return
@@ -65,6 +69,9 @@ func (h *Cmd) SleepIdle(ctx context.Context, stats []docker.Stat, now time.Time)
 		state[app.ID] = u
 		if busy || held.Has(app.ID) || now.Sub(u.Used) < app.After || now.Sub(m.Container.StartedAt) < app.After ||
 			slices.Contains(saver.Paused, app.ID) || slices.Contains(saver.Finishing, app.ID) {
+			continue
+		}
+		if app.ID == "seerrng" && downloads.BookWaits(ctx, wiring.AppsFrom(h.Catalog, func(id string) bool { return id == app.ID }, h.EnvMap(), home)[app.ID], now) {
 			continue
 		}
 		// Noted first, so nothing that starts apps starts it meanwhile; what a person stopped of it stays theirs.

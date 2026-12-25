@@ -251,6 +251,7 @@ const layoutScreens = [
   ['Installed a set, several ready', 'status', async (page) => { await findApp(page, ''); await page.click('#statusPart .cattile.set[data-set="files"] .catname'); await page.waitForSelector('#installBtn:not([disabled])', { timeout: 5000 }); await page.click('#installBtn'); await page.waitForSelector('#started .readyapps li', { timeout: 10000 }); }],
   ['Install DroppedNeedle', 'status', async (page) => { await pick(page, 'droppedneedle'); await page.waitForSelector('#installBtn', { timeout: 5000 }); }],
   ['Install ReadMeABook', 'status', async (page) => { await pick(page, 'readmeabook'); await page.waitForSelector('#installBtn', { timeout: 5000 }); }],
+  ['Install SeerrNG, asking for a Hardcover key', 'status', async (page) => { await pick(page, 'seerrng'); await page.click('#inputs button.info', { timeout: 5000 }); await page.waitForSelector('#inputs .walk', { timeout: 5000 }); }],
   ['All apps, its stacks', 'status', toStacks, { mock: withOwnStack }],
   ['New stack', 'status', async (page) => { await newStack(page); await page.fill('#stackName', 'Cloud'); for (const id of ['nextcloud', 'vaultwarden']) await page.check(`#stackSheet input[data-app="${id}"]`); }],
   ['New stack, a compose file read', 'status', async (page) => {

@@ -34,6 +34,7 @@ type Tester struct {
 	CloudflareURL string
 	JellyfinURL   string
 	ComicVineURL  string
+	HardcoverURL  string
 	LocalHost     string
 }
 
@@ -55,6 +56,7 @@ var tests = map[string]func(t Tester, ctx context.Context) (string, error){
 	"DUPLICATI_PASSWORD":       Tester.duplicati,
 	"JELLYFIN_API_KEY":         Tester.jellyfin,
 	"COMICVINE_API_KEY":        Tester.comicVine,
+	"HARDCOVER_API_KEY":        Tester.hardcover,
 	"NAVIDROME_ADMIN_USER":     Tester.navidrome,
 	"NAVIDROME_ADMIN_PASSWORD": Tester.navidrome,
 	"NTFY_PUBLISH_TOKEN": func(t Tester, ctx context.Context) (string, error) {
@@ -112,6 +114,7 @@ var SavedKeys = []SavedKey{
 	{"JELLYFIN_API_KEY", "Jellyfin API key"},
 	{"NAVIDROME_ADMIN_PASSWORD", "Navidrome login"},
 	{"COMICVINE_API_KEY", "Comic Vine key"},
+	{"HARDCOVER_API_KEY", "Hardcover key"},
 	{"DUPLICATI_PASSWORD", "Duplicati password"},
 }
 
@@ -206,6 +209,34 @@ func (t Tester) npm(ctx context.Context) (string, error) {
 		return "", err
 	}
 	return "Nginx Proxy Manager accepted this login.", nil
+}
+
+// hardcover asks Hardcover who the key belongs to, as ChaptarrNG sends it: with
+// "Bearer" in front, whether or not it was copied with it.
+func (t Tester) hardcover(ctx context.Context) (string, error) {
+	key := strings.TrimSpace(strings.TrimPrefix(strings.TrimSpace(t.Env["HARDCOVER_API_KEY"]), "Bearer "))
+	if key == "" {
+		return "", errors.New("HARDCOVER_API_KEY is empty: copy the key from hardcover.app, Account settings, Hardcover API")
+	}
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, or(t.HardcoverURL, "https://api.hardcover.app/v1/graphql"), strings.NewReader(`{"query":"{ me { id } }"}`))
+	if err != nil {
+		return "", errors.New("Hardcover's address can't be read")
+	}
+	req.Header.Set("Authorization", "Bearer "+key)
+	req.Header.Set("Content-Type", "application/json")
+	req.Header.Set("User-Agent", "homelab-wizard")
+	resp, err := http.DefaultClient.Do(req)
+	if err != nil {
+		return "", fmt.Errorf("Hardcover didn't answer: %w", err)
+	}
+	defer resp.Body.Close()
+	switch {
+	case resp.StatusCode == http.StatusUnauthorized || resp.StatusCode == http.StatusForbidden:
+		return "", errors.New("Hardcover didn't accept this key: copy it again from hardcover.app, Account settings, Hardcover API")
+	case resp.StatusCode != http.StatusOK:
+		return "", fmt.Errorf("Hardcover answered HTTP %d: try again later", resp.StatusCode)
+	}
+	return "Hardcover accepted this key.", nil
 }
 
 // comicVine asks Comic Vine for one series. The key goes in the address, so

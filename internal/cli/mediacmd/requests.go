@@ -209,7 +209,11 @@ func arrAnswers(ctx context.Context, client *http.Client, a wiring.App) bool {
 }
 
 func arrPost(ctx context.Context, client *http.Client, url, key, body string) error {
-	req, err := http.NewRequestWithContext(ctx, http.MethodPost, url, strings.NewReader(body))
+	return arrSend(ctx, client, http.MethodPost, url, key, body)
+}
+
+func arrSend(ctx context.Context, client *http.Client, method, url, key, body string) error {
+	req, err := http.NewRequestWithContext(ctx, method, url, strings.NewReader(body))
 	if err != nil {
 		return err
 	}

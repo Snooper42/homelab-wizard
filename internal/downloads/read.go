@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"net/http"
+	"slices"
 	"strconv"
 	"time"
 
@@ -17,6 +18,7 @@ import (
 type queueRecord struct {
 	SeriesID              int     `json:"seriesId"`
 	MovieID               int     `json:"movieId"`
+	BookID                int     `json:"bookId"`
 	Title                 string  `json:"title"` // the release's own name
 	Status                string  `json:"status"`
 	TrackedDownloadStatus string  `json:"trackedDownloadStatus"`
@@ -42,6 +44,12 @@ type queueRecord struct {
 	Album *struct {
 		Title string `json:"title"`
 	} `json:"album"`
+	Author *struct {
+		AuthorName string `json:"authorName"`
+	} `json:"author"`
+	Book *struct {
+		Title string `json:"title"`
+	} `json:"book"`
 }
 
 // name is what the record is for, as a person says it: "Severance S2 E3",
@@ -58,26 +66,30 @@ func (r queueRecord) name() (name, group string) {
 		return r.Movie.Title, ""
 	case r.Artist != nil && r.Album != nil:
 		return r.Artist.ArtistName + ": " + r.Album.Title, ""
+	case r.Author != nil && r.Book != nil:
+		return r.Author.AuthorName + ": " + r.Book.Title, ""
 	}
 	return r.Title, ""
 }
 
 var include = map[string]string{
-	"sonarr": "&includeSeries=true&includeEpisode=true",
-	"radarr": "&includeMovie=true",
-	"lidarr": "&includeArtist=true&includeAlbum=true",
+	"sonarr":     "&includeSeries=true&includeEpisode=true",
+	"radarr":     "&includeMovie=true",
+	"lidarr":     "&includeArtist=true&includeAlbum=true",
+	"chaptarrng": "&includeAuthor=true&includeBook=true",
 }
 
 // seerrRequest is one of Seerr's requests (GET /api/v1/request): approved,
 // its film or show not yet available (filter=processing; routes/request.ts).
 type seerrRequest struct {
 	Is4k      bool      `json:"is4k"`
-	Type      string    `json:"type"` // movie, tv
+	Type      string    `json:"type"` // movie, tv, book (SeerrNG)
 	CreatedAt time.Time `json:"createdAt"`
 	Media     struct {
 		Status              int  `json:"status"` // MediaStatus: 4 partly available
 		ExternalServiceID   *int `json:"externalServiceId"`
 		ExternalServiceID4k *int `json:"externalServiceId4k"`
+		AudiobookID         *int `json:"audiobookExternalServiceId"`
 	} `json:"media"`
 }
 
@@ -114,7 +126,7 @@ func Read(ctx context.Context, apps map[string]wiring.App, env map[string]string
 		read[q.ID] = true
 		queued[q.ID] = map[int]bool{}
 		for _, rec := range page.Records {
-			queued[q.ID][max(rec.SeriesID, rec.MovieID)] = true
+			queued[q.ID][max(rec.SeriesID, rec.MovieID, rec.BookID)] = true
 			name, group := rec.name()
 			r.Records = append(r.Records, Record{
 				App: a.Name, Name: name, Group: group, DownloadID: rec.DownloadID,
@@ -128,7 +140,11 @@ func Read(ctx context.Context, apps map[string]wiring.App, env map[string]string
 		// as its app says; the inbox's card says why qBittorrent can't be read.
 		r.Torrents, _ = QbitList(ctx, client, QbitURL(a, env), env)
 	}
-	if a, ok := apps["seerr"]; ok {
+	for _, page := range RequestPages {
+		a, ok := apps[page]
+		if !ok {
+			continue
+		}
 		if key := SeerrKey(a.ConfigDir); key != "" && a.URL != "" {
 			var page struct {
 				Results []seerrRequest `json:"results"`
@@ -161,10 +177,16 @@ func request(ctx context.Context, client *http.Client, apps map[string]wiring.Ap
 			return Request{}, false // some of it is here; the rest may not have aired
 		}
 	}
+	if req.Type == "book" {
+		appID, what = "chaptarrng", "A book someone asked for"
+		if id == nil {
+			id = req.Media.AudiobookID // the audiobook alone
+		}
+	}
 	a := apps[appID]
 	q := Request{App: a.Name, Name: what, Age: now.Sub(req.CreatedAt), Read: read[appID]}
 	if q.App == "" {
-		q.App = map[string]string{"radarr": "Radarr", "sonarr": "Sonarr"}[appID]
+		q.App = map[string]string{"radarr": "Radarr", "sonarr": "Sonarr", "chaptarrng": "ChaptarrNG"}[appID]
 	}
 	if id == nil || !q.Read {
 		return q, true // not sent to the app yet, or the app is resting
@@ -187,6 +209,13 @@ func request(ctx context.Context, client *http.Client, apps map[string]wiring.Ap
 				q.Name = fmt.Sprintf("%s (%d)", m.Title, m.Year)
 			}
 		}
+	case "chaptarrng":
+		var b struct {
+			Title string `json:"title"`
+		}
+		if Get(ctx, client, a.URL, "/api/v1/book/"+strconv.Itoa(*id), key, &b) == nil && b.Title != "" {
+			q.Name = b.Title
+		}
 	case "sonarr":
 		var s struct {
 			Title  string `json:"title"`
@@ -197,4 +226,25 @@ func request(ctx context.Context, client *http.Client, apps map[string]wiring.Ap
 		}
 	}
 	return q, true
+}
+
+// bookWaits is how long after it was asked for a book keeps SeerrNG and
+// ChaptarrNG up: most turn up within a day, some once a week's new releases
+// have come by.
+const bookWaits = 7 * 24 * time.Hour
+
+// BookWaits is whether a book asked for in SeerrNG (a, running) is still on
+// its way, or that can't be read.
+func BookWaits(ctx context.Context, a wiring.App, now time.Time) bool {
+	key := SeerrKey(a.ConfigDir)
+	if key == "" || a.URL == "" {
+		return false // not set up yet: nothing asked
+	}
+	var page struct {
+		Results []seerrRequest `json:"results"`
+	}
+	if err := Get(ctx, &http.Client{Timeout: 10 * time.Second}, a.URL, "/api/v1/request?take=100&sort=added&filter=processing", key, &page); err != nil {
+		return true
+	}
+	return slices.ContainsFunc(page.Results, func(r seerrRequest) bool { return now.Sub(r.CreatedAt) < bookWaits })
 }

@@ -30,6 +30,7 @@ import (
 
 	"github.com/Snooper42/homelab-wizard/internal/duplicati"
 	"github.com/Snooper42/homelab-wizard/internal/kopia"
+	"github.com/Snooper42/homelab-wizard/internal/setup"
 )
 
 // ntfyOld is the ntfy release the run starts on, so that its update has a
@@ -225,6 +226,43 @@ func checkProxyHost(l *lab) error {
 	return fmt.Errorf("the proxy host %s is gone after the move", proxyHost)
 }
 
+// wrongBeyondKeys is what a watchdog run found wrong, but for the keys this run
+// made up (realApp.key): their own sites turn those away, and the watchdog is
+// right to say so. Any other key, app, backup or disk still counts.
+func wrongBeyondKeys(out string) []string {
+	var wrong []string
+	for _, line := range strings.Split(out, "\n") {
+		line = strings.TrimSpace(line)
+		if !strings.HasPrefix(line, "✗") || strings.HasSuffix(line, "check(s) failing") {
+			continue
+		}
+		madeUp := slices.ContainsFunc(setup.SavedKeys, func(k setup.SavedKey) bool {
+			return strings.HasPrefix(line, "✗ saved key ("+k.Label+"): it no longer works") &&
+				slices.ContainsFunc(apps, func(a realApp) bool { return a.key == k.Key })
+		})
+		if !madeUp {
+			wrong = append(wrong, line)
+		}
+	}
+	return wrong
+}
+
+func TestOnlyTheMadeUpKeysMayBeTurnedAway(t *testing.T) {
+	refused := "✓ ntfy\n✗ saved key (Hardcover key): it no longer works (Hardcover didn't accept this key). Save a new one in Settings\n✗ 1 check(s) failing\n"
+	if wrong := wrongBeyondKeys(refused); len(wrong) != 0 {
+		t.Errorf("the made-up key counts as something down: %v", wrong)
+	}
+	for _, line := range []string{
+		"✗ saved key (Cloudflare API token): it no longer works (refused). Save a new one in Settings",
+		"✗ seerrng: not running",
+		"✗ seerrng backup: none yet",
+	} {
+		if wrong := wrongBeyondKeys(refused + line + "\n"); !slices.Equal(wrong, []string{line}) {
+			t.Errorf("%q is let through: %v", line, wrong)
+		}
+	}
+}
+
 // watchdogCases breaks two apps the ways the watchdog is for: one hangs
 // (its process stopped, so its health check fails), another's container
 // is removed. Two watchdog runs in a row see each, the second brings it
@@ -238,8 +276,8 @@ func (l *lab) watchdogCases(t *testing.T, ids []string) {
 			t.Fatalf("the watchdog's first run did not see %s well", id)
 		}
 	}
-	if err != nil && len(ids) == len(apps) {
-		t.Fatalf("the watchdog's first run found something down: %v", err)
+	if wrong := wrongBeyondKeys(out); err != nil && len(ids) == len(apps) && (len(wrong) > 0 || !strings.Contains(out, "✗ saved key (")) {
+		t.Fatalf("the watchdog's first run found something down: %v\n%s", err, strings.Join(wrong, "\n"))
 	}
 	hang := ""
 	if slices.Contains(ids, "vaultwarden") {

@@ -68,7 +68,7 @@ func downloadsRoot(env map[string]string, root, home string) string {
 // inbox must leave alone.
 func inboxTorrentHolds(ctx context.Context, a wiring.App, env map[string]string, root, home string) torrentHolds {
 	dl := downloadsRoot(env, root, home)
-	client := &http.Client{Timeout: 10 * time.Second}
+	client, now := &http.Client{Timeout: 10 * time.Second}, time.Now()
 	torrents, err := qbitList(ctx, client, qbitURL(a, env), env)
 	var out torrentHolds
 	if err != nil {
@@ -94,6 +94,8 @@ func inboxTorrentHolds(ctx context.Context, a wiring.App, env map[string]string,
 			why = "still downloading in qBittorrent"
 		case !t.Stopped():
 			why = "qBittorrent is still sharing it"
+		case t.Category == wiring.ChaptarrRaw && now.Sub(time.Unix(t.CompletionOn, 0)) < chaptarrTakes:
+			why = "waiting: ChaptarrNG takes its downloads"
 		default:
 			continue // finished and stopped: the inbox's to file
 		}
@@ -101,6 +103,12 @@ func inboxTorrentHolds(ctx context.Context, a wiring.App, env map[string]string,
 	}
 	return out
 }
+
+// chaptarrTakes is how long a finished book is left for ChaptarrNG, which
+// takes it within a minute or two, into its own folder in downloads, and
+// clears the download away. One it can't take (it reads as another book) is
+// the inbox's after that: it still gets to Library.
+const chaptarrTakes = time.Hour
 
 // needleHolds are slskd's and SABnzbd's folders for DroppedNeedle, held
 // for it once it is installed (the owner, Dec 18): it takes each finished

@@ -6,6 +6,8 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 	"time"
@@ -15,6 +17,7 @@ import (
 	"github.com/Snooper42/homelab-wizard/internal/docker"
 	"github.com/Snooper42/homelab-wizard/internal/stopped"
 	"github.com/Snooper42/homelab-wizard/internal/ui"
+	"github.com/Snooper42/homelab-wizard/internal/wiring"
 )
 
 func moneymatter(up bool) []docker.FakeContainer {
@@ -198,4 +201,55 @@ func setStopped(path string, to stopped.Record) error {
 		}
 		return true
 	})
+}
+
+// SeerrNG sleeps with ChaptarrNG, but not while a book asked for is on its way.
+func TestTheBookPageStaysUpForABookOnItsWay(t *testing.T) {
+	root, _ := clitest.RepoCopy(t)
+	h, err := newHomelab(&ui.UI{Out: &bytes.Buffer{}}, root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	now, asked := time.Now(), `{"results":[{"type":"book","createdAt":"`+time.Now().Add(-5*time.Hour).UTC().Format(time.RFC3339)+`"}]}`
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { _, _ = w.Write([]byte(asked)) }))
+	defer srv.Close()
+	at, _ := url.Parse(srv.URL)
+	env, err := os.OpenFile(filepath.Join(root, ".env"), os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0o600)
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, _ = env.WriteString("\nSEERRNG_PORT=" + at.Port() + "\n")
+	_ = env.Close()
+	home, _ := os.UserHomeDir()
+	dir := wiring.AppsFrom(h.Catalog, func(id string) bool { return id == "seerrng" }, h.EnvMap(), home)["seerrng"].ConfigDir
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(dir, "settings.json"), []byte(`{"main":{"apiKey":"k"}}`), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := asleep.On.Set(root, "seerrng", true); err != nil {
+		t.Fatal(err)
+	}
+	look := func() string {
+		t.Helper()
+		old := now.Add(-4 * time.Hour)
+		if err := (asleep.State{"seerrng": {Net: 100, Quiet: 50, Used: old, Seen: old}}).Save(root); err != nil {
+			t.Fatal(err)
+		}
+		var cs []docker.FakeContainer
+		for _, id := range []string{"seerrng", "chaptarrng"} {
+			cs = append(cs, docker.FakeContainer{Name: "homelab_media_automation-" + id + "-1", Image: "x", Running: true, Project: "homelab_media_automation", Service: id})
+		}
+		calls := clitest.FakeDocker(t, cs)
+		h.jobsCmd().SleepIdle(context.Background(), []docker.Stat{{Name: "seerrng", Net: 150}, {Name: "chaptarrng", CPU: 0.1, Net: -1}}, now)
+		return clitest.ReadCalls(t, calls)
+	}
+	if log := look(); strings.Contains(log, "stop") {
+		t.Errorf("asleep with a book on its way:\n%s", log)
+	}
+	asked = `{"results":[]}`
+	if log := look(); !strings.Contains(log, "stop seerrng chaptarrng") {
+		t.Errorf("not asleep, or not both:\n%s", log)
+	}
 }

@@ -679,6 +679,24 @@ export const homeAddSmokes = [
     if (!/Audiobookshelf/.test(said)) throw new Error("doesn't say it goes with Audiobookshelf");
     if (/READMEABOOK_|readmeabook-db/.test(said)) throw new Error('a setting or its database named by its code');
   } },
+  { name: 'SeerrNG asks for one thing, a Hardcover key, and says how to get it', screen: 'status', run: async (page) => {
+    await pick(page, 'seerrng');
+    await page.waitForSelector('#inputs input', { timeout: 5000 });
+    const asked = await page.locator('#inputs .fieldName').allTextContents();
+    if (asked.length !== 1 || !/Hardcover/.test(asked[0])) throw new Error(`asks for: ${asked.join(' | ')}`);
+    await page.click('#inputs button.info');
+    if (!/hardcover\.app/.test(await page.textContent('#inputs .walk'))) throw new Error('no steps to get the key');
+    if (/HARDCOVER_|CHAPTARRNG_|SEERRNG_/.test(await page.textContent('main'))) throw new Error('a setting named by its code');
+    await page.fill('#inputs input', 'key-for-test');
+    await page.waitForSelector('#installBtn:not([disabled])', { timeout: 5000 });
+  } },
+  { name: 'A setting already saved is one line: its name, Set, Change', screen: 'status', run: async (page) => {
+    await pick(page, 'paperless-ai');
+    const row = page.locator('#inputs .field.setrow').first();
+    await row.waitFor({ timeout: 5000 });
+    const [n, c] = [await row.locator('.fieldName').boundingBox(), await row.locator('button').boundingBox()];
+    if (c.x < n.x + n.width || Math.abs(c.y + c.height / 2 - n.y - n.height / 2) > 12) throw new Error('stacked, not on one line');
+  } },
   { name: 'DroppedNeedle installs without asking anything', screen: 'status', run: async (page) => {
     await pick(page, 'droppedneedle');
     // It alone, nothing to fill in: Install by its name, the Plan card's "Installs 1 app" not shown (Dec 19).
@@ -1031,10 +1049,10 @@ export const homeAddSmokes = [
     await page.click('#connect');
     const form = page.locator('#connectSheet form.connectform');
     await form.waitFor({ timeout: 3000 });
-    if (!(await form.locator('button').isDisabled())) throw new Error('Sign Seerr in works with no name');
+    if (!(await form.locator('button').isDisabled())) throw new Error('it works with no name');
     await form.locator('input[type=text]').fill('alex');
     await form.locator('input[type=password]').fill('s3cret');
-    await form.locator('button:has-text("Sign Seerr in")').click();
+    await form.locator('button:text-is("Sign in to Jellyfin")').click();
     await page.waitForSelector('#connectSummary:text-is("2 connected")', { timeout: 3000 });
     await page.waitForSelector('#connectAgain:not([disabled])', { timeout: 3000 });
     await page.locator('#connectSheet .connectrow[data-app="seerr"] button.connectmain').click();

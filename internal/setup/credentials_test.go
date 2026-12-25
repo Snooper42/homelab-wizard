@@ -248,3 +248,39 @@ func TestComicVinesKeyIsTestedAndNeverSaid(t *testing.T) {
 		t.Errorf("no key: %+v", r)
 	}
 }
+
+// Hardcover's key, copied with or without "Bearer": tested as ChaptarrNG sends it, and never in what is said.
+func TestHardcoversKeyIsTestedAndNeverSaid(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch r.Header.Get("Authorization") {
+		case "Bearer good-key":
+			fmt.Fprint(w, `{"data":{"me":[{"id":1}]}}`)
+		case "Bearer busy":
+			w.WriteHeader(http.StatusTooManyRequests)
+		default:
+			w.WriteHeader(http.StatusUnauthorized)
+		}
+	}))
+	defer srv.Close()
+	try := func(url, saved string) (Result, bool) {
+		te := Tester{Env: map[string]string{"HARDCOVER_API_KEY": saved}, HardcoverURL: url}
+		_, refused := te.Refused(context.Background(), "HARDCOVER_API_KEY")
+		return te.Test(context.Background(), "HARDCOVER_API_KEY"), refused
+	}
+	for _, saved := range []string{"good-key", " Bearer good-key\n"} {
+		if r, refused := try(srv.URL, saved); !r.OK || refused {
+			t.Errorf("%q: %+v", saved, r)
+		}
+	}
+	if r, refused := try(srv.URL, "wrong-77aa"); r.OK || !refused || !strings.Contains(r.Message, "didn't accept this key") || strings.Contains(r.Message, "77aa") {
+		t.Errorf("a wrong key: %+v (refused %v)", r, refused)
+	}
+	for _, c := range [][2]string{{srv.URL, "busy"}, {"http://127.0.0.1:1", "good-key"}} {
+		if r, refused := try(c[0], c[1]); r.OK || refused || strings.Contains(r.Message, "good-key") {
+			t.Errorf("%v: %+v (refused %v)", c, r, refused)
+		}
+	}
+	if r, _ := try(srv.URL, " "); r.OK {
+		t.Errorf("no key: %+v", r)
+	}
+}

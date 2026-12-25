@@ -90,7 +90,7 @@ function SeerrSignIn({ send }: { send: (user: string, password: string) => void 
     <form class="connectform" onSubmit={(e) => { e.preventDefault(); if (!user.trim()) return; const p = password; setPassword(''); send(user.trim(), p); }}>
       <input type="text" aria-label="A Jellyfin administrator" placeholder="Jellyfin administrator" autocomplete="username" spellcheck={false} value={user} onInput={(e) => setUser(e.currentTarget.value)} />
       <input type="password" aria-label="Password" placeholder="Password" autocomplete="current-password" value={password} onInput={(e) => setPassword(e.currentTarget.value)} />
-      <button type="submit" class="small tint" disabled={!user.trim()} title="Used once to set Seerr up, never saved">Sign Seerr in</button>
+      <button type="submit" class="small tint" disabled={!user.trim()} title="Used once, never saved">Sign in to Jellyfin</button>
     </form>
   );
 }

@@ -98,3 +98,39 @@ func TestReadsTheCardFromTheApps(t *testing.T) {
 		t.Errorf("unanswered: %q", c.Line)
 	}
 }
+
+// A book on its way is said by its author and title; one asked for in SeerrNG by its title, once: not again while it
+// downloads. And SeerrNG stays up a week for one that hasn't come.
+func TestBooksAreOnTheCardToo(t *testing.T) {
+	now := time.Date(2026, 12, 25, 12, 0, 0, 0, time.UTC)
+	old := now.Add(-5 * time.Hour).Format(time.RFC3339)
+	arr := fakeApp(t, "chaptarrng", "ChaptarrNG", "config.xml", "<Config><ApiKey>k</ApiKey></Config>", map[string]string{
+		"/api/v1/queue?pageSize=200&includeAuthor=true&includeBook=true": `{"records":[{"bookId":7,"status":"downloading","trackedDownloadState":"downloading","trackedDownloadStatus":"ok","size":1000,"sizeleft":250,"timeleft":"00:05:00","downloadId":"ABC","author":{"authorName":"Jane Austen"},"book":{"title":"Emma"}}]}`,
+		"/api/v1/book/9": `{"title":"Persuasion"}`,
+	})
+	asked := `{"results":[
+		{"type":"book","createdAt":"` + old + `","media":{"status":3,"externalServiceId":7}},
+		{"type":"book","createdAt":"` + old + `","media":{"status":3,"externalServiceId":null,"audiobookExternalServiceId":9}}]}`
+	page := fakeApp(t, "seerrng", "SeerrNG", "settings.json", `{"main":{"apiKey":"k"}}`, map[string]string{
+		"/api/v1/request?take=100&filter=processing": asked, "/api/v1/request?take=100&sort=added&filter=processing": asked,
+	})
+	c := Read(context.Background(), map[string]wiring.App{"chaptarrng": arr, "seerrng": page}, nil, true, nil, now)
+	names := map[string]string{}
+	for _, it := range c.Items {
+		names[it.Name] = it.App
+	}
+	if len(c.Items) != 2 || names["Jane Austen: Emma"] != "ChaptarrNG" || names["Persuasion"] != "ChaptarrNG" {
+		t.Errorf("%+v", c.Items)
+	}
+
+	if !BookWaits(context.Background(), page, now) || BookWaits(context.Background(), page, now.Add(8*24*time.Hour)) {
+		t.Error("a book asked for today keeps it up, one from last week doesn't")
+	}
+	page.URL = "http://127.0.0.1:1"
+	if !BookWaits(context.Background(), page, now) {
+		t.Error("asleep though its requests couldn't be read")
+	}
+	if BookWaits(context.Background(), wiring.App{URL: page.URL, ConfigDir: t.TempDir()}, now) {
+		t.Error("kept up before it was ever set up")
+	}
+}

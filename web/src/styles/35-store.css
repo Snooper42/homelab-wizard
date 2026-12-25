@@ -9,7 +9,7 @@ aside.plan .inputshead .pill { font-size:11px; }
 #inputs .fieldhead { display:flex; align-items:center; gap:6px; }
 #inputs .iconbtn.info { width:20px; height:20px; padding:0; border:0; background:none; color:var(--muted); font-size:13px; line-height:20px; border-radius:50%; }
 #inputs .iconbtn.info:hover, #inputs .iconbtn.info[aria-expanded="true"] { color:var(--link); }
-#inputs .field.setrow { display:flex; align-items:center; gap:10px; padding:8px 0; border-bottom:1px solid var(--line); }
+#inputs .field.setrow { flex-direction:row; align-items:center; gap:10px; padding:8px 0; border-bottom:1px solid var(--line); }
 #inputs .field.setrow .fieldName { flex:1 1 auto; min-width:0; }
 #inputs .setstate { display:inline-flex; align-items:center; gap:4px; font-size:13px; }
 #inputs .setstate .icon { width:14px; height:14px; }

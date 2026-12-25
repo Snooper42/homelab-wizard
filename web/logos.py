@@ -60,6 +60,9 @@ ALIASES = {
     # Nor a DroppedNeedle mark: the set's own for music, which is what it brings.
     "droppedneedle": ["droppedneedle", "music"],
     "readmeabook": ["read-me-a-book"],
+    # Forks the set has no mark for: each project's own.
+    "seerrng": ["https://raw.githubusercontent.com/snapetech-org/seerrng/main/public/android-chrome-512x512.png"],
+    "chaptarrng": ["https://raw.githubusercontent.com/snapetech-org/chaptarrng/main/Logo/1024.png"],
     # The proxy that keeps Docker's socket from the apps: Docker's own.
     "docker-socket-proxy": ["docker-engine", "docker"],
 }
@@ -75,7 +78,11 @@ def fetch(url):
 
 def render(name):
     """The set's logo called name, RGBA, or None: its SVG drawn at 1024 px where it is the same picture as its PNG
-    (some SVGs are another version of the logo, or coloured by a page's CSS), else its PNG (512 px)."""
+    (some SVGs are another version of the logo, or coloured by a page's CSS), else its PNG (512 px). A whole address
+    is a project's own PNG."""
+    if name.startswith("https://"):
+        png = fetch(name)
+        return Image.open(io.BytesIO(png)).convert("RGBA") if png else None
     png = fetch(SOURCE.format(kind="png", name=name))
     png = Image.open(io.BytesIO(png)).convert("RGBA") if png else None
     svg = fetch(SOURCE.format(kind="svg", name=name))

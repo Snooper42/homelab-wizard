@@ -26,7 +26,7 @@ export const homeData = store(() => mine().MyHome());
 /** What an app is to someone who only uses it, said above its own name. */
 const what: Record<string, string> = {
   'immich-server': 'Photos', jellyfin: 'Films and shows', 'jellyfin-container': 'Films and shows', seerr: 'Ask for a film', navidrome: 'Music', droppedneedle: 'Ask for music',
-  readmeabook: 'Ask for an audiobook',
+  readmeabook: 'Ask for an audiobook', seerrng: 'Ask for a book',
   audiobookshelf: 'Audiobooks', 'calibre-web': 'Books', 'calibre-web-automated': 'Books', komga: 'Comics', kavita: 'Comics', romm: 'Games', mealie: 'Recipes',
   vaultwarden: 'Passwords', nextcloud: 'Files', paperless: 'Documents', 'home-assistant': 'The house', vikunja: 'To-dos', freshrss: 'News', 'open-webui': 'Ask AI',
 };
