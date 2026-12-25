@@ -66,7 +66,7 @@ git config core.hooksPath .githooks
 | `internal/docs` | Generated blocks in the notes, version and link checks |
 | `internal/ui` | Terminal output and prompts |
 | The rest of `internal/` | [Maintainer Guide › Code layout](docs/Maintainer%20Guide.md#code-layout) lists every package |
-| `app/` | The desktop app (its own module): `app.go` binds the engine to the frontend in `web/dist` (shared with `homelab serve`, as is `internal/core`); `tray/` and `cmd/homelab-tray` are the menu bar item; per-platform files (`menu_darwin.go`, `backdrop_windows.go`, `autostart_*.go`, `menuentry_linux.go`) hold each OS's window, menus, and login items; `packaging/` builds the Linux packages and the AppImage; `preview/` runs the frontend in Chromium with a fake backend |
+| `app/` | The desktop app (its own module): `app.go` binds the engine to the frontend in `web/dist` (shared with `homelab serve`, as is `internal/core`); the menu bar item is `internal/tray` and `cmd/homelab-tray`; per-platform files (`menu_darwin.go`, `backdrop_windows.go`, `autostart_*.go`, `menuentry_linux.go`) hold each OS's window, menus, and login items; `packaging/` builds the Linux packages and the AppImage; `preview/` runs the frontend in Chromium with a fake backend |
 | `tools/media/` | Tidy Up's engines (Python), with their tests in `tools/media/tests` and the music jobs' pinned versions in `tools/media/requirements` |
 | `apple-client/` | The native iPhone and iPad app (SwiftUI), a client of the phone companion |
 | `mobile/finance`, `cmd/financewasm` | Finances' projection built for a phone (WebAssembly and an iOS framework) |

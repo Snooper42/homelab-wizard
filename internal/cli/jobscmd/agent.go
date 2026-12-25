@@ -90,12 +90,18 @@ func (h *Cmd) Agent(ctx context.Context, args []string) error {
 		h.UI.Warn("agent: no crash log: %v", err)
 	}
 	a.startAlwaysOn()
-	startTrayHelper(self)
+	if !MenuBar {
+		startTrayHelper(self)
+	}
 	a.state = filepath.Join(h.LogsDir(), "agent.json")
 	a.startState()
 	a.startApps()
 	return a.timetable()
 }
+
+// MenuBar is that this program shows the menu bar item itself (the Mac
+// app's own agent; cmd/homelab sets it), so no helper is started for it.
+var MenuBar bool
 
 // agentRun is one agent: what its parts share, and the timetable's state
 // (what runs beside it now, and when each last ran).

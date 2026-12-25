@@ -26,7 +26,7 @@ func TestTrayRegistersForReal(t *testing.T) {
 	// Built before HOME moves: Go's module cache under a test's HOME is
 	// read-only, so its folder could not be removed afterwards.
 	bin := filepath.Join(t.TempDir(), "homelab-tray")
-	if out, err := exec.Command("go", "build", "-o", bin, "../cmd/homelab-tray").CombinedOutput(); err != nil {
+	if out, err := exec.Command("go", "build", "-o", bin, "../../cmd/homelab-tray").CombinedOutput(); err != nil {
 		t.Fatalf("go build: %v\n%s", err, out)
 	}
 	root := homelab(t) // HOME, with a homelab folder the tray finds

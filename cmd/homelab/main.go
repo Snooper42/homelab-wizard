@@ -234,7 +234,7 @@ func main() {
 	defer stop()
 	signal.Ignore(syscall.SIGPIPE)
 	cli.Version = version
-	os.Exit(run(ctx, ui.New(), os.Args[1:]))
+	os.Exit(around(ctx, stop, os.Args[1:], func() int { return run(ctx, ui.New(), os.Args[1:]) }))
 }
 
 // homelab is what every command runs on (internal/cli), with the commands as its methods.

@@ -6,7 +6,7 @@ import (
 	"os"
 	"os/exec"
 
-	"github.com/Snooper42/homelab-wizard/app/tray"
+	"github.com/Snooper42/homelab-wizard/internal/tray"
 )
 
 // runTrayIfAsked runs the tray item when the app was started with --tray.

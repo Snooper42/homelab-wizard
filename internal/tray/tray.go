@@ -1,6 +1,7 @@
 // Package tray is the menu bar item (macOS) or tray icon (Windows, Linux):
 // how the homelab is doing, quick links to its apps, a backup, and a way
-// back into Homelab Wizard. It runs as its own process, one at a time.
+// back into Homelab Wizard. One at a time: inside the background agent on a
+// Mac (Beside), else as its own process.
 package tray
 
 import (
@@ -25,7 +26,7 @@ import (
 )
 
 // Commit and Repo are the build this tray belongs to and where its builds
-// are published, set with -ldflags "-X .../app/tray.Commit=..."; empty in a
+// are published, set with -ldflags "-X .../internal/tray.Commit=..."; empty in a
 // local build, which is never offered an app update.
 var Commit, Repo, Version string
 
@@ -44,6 +45,14 @@ const lookSlots = 3
 // Run shows the item until Quit. openWizard opens the app on a screen
 // ("choose" or "status").
 func Run(openWizard func(screen string)) {
+	if root := core.Root(); root != "" {
+		_ = crash.Watch(filepath.Join(root, "scripts", "logs"), "tray", Version)
+	}
+	show(openWizard, func() {})
+}
+
+// show is the item until Quit; ended runs as it goes, before macOS ends the process.
+func show(openWizard func(screen string), ended func()) {
 	// A socket in this account's own folder (core.ListenTray): another
 	// account can neither quit this item nor start first and keep it away.
 	l, err := core.ListenTray()
@@ -58,10 +67,7 @@ func Run(openWizard func(screen string)) {
 		defer l.Close()
 		go quitWhenAsked(l)
 	}
-	if root := core.Root(); root != "" {
-		_ = crash.Watch(filepath.Join(root, "scripts", "logs"), "tray", Version)
-	}
-	systray.Run(func() { onReady(openWizard) }, func() {})
+	systray.Run(func() { onReady(openWizard) }, ended)
 }
 
 // quitWhenAsked quits the tray when a "quit" line arrives on its address

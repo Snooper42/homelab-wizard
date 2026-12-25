@@ -11,6 +11,15 @@ import (
 )
 
 func keepAwake(ctx context.Context) error {
+	if HoldAwake != nil {
+		release, err := HoldAwake()
+		if err != nil {
+			return err
+		}
+		defer release()
+		<-ctx.Done()
+		return nil
+	}
 	name, args, err := awakeCommand()
 	if err != nil {
 		return err

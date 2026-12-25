@@ -1918,13 +1918,13 @@ Paste back: `ISSUE-0141: the row says why and what to do: yes/no; gone after a g
 
 ## ISSUE-0177: One app, several programs in Activity Monitor
 
-**What was wrong:** the background helper started the phone pages, keep awake and the DNS relay as programs of their own, all day. Activity Monitor listed several Homelab Wizard icons for one app.
+**What was wrong:** the background helper started the phone pages, keep awake, the DNS relay and the menu bar item as programs of their own, all day. Activity Monitor listed several Homelab Wizard icons for one app, and a *caffeinate* beside them.
 
-**What changed:** the three run inside the helper. Each still writes its own log, and one that fails is started again without the others noticing. What is left is the helper, the menu bar item, and the window while it is open.
+**What changed:** on a Mac all of them run inside the helper. Each part still writes its own log, and one that fails is started again without the others noticing. An item that ever took the helper down with it is left out at the helper's next start, so backups never depend on an icon. Quitting ends everything at once.
 
-**On the Mac:** update, wait two minutes, close the window, and search *homelab* in Activity Monitor. Two rows: the helper and the menu bar item. The page on your phone still opens. Then *Quit and Stop* from the menu bar item: no row is left.
+**On the Mac:** update, wait two minutes, close the window, and search *homelab* in Activity Monitor: one row, Homelab Wizard or homelab, with the app's logo. The icon is in the menu bar, and the page on your phone opens. Then *Quit Homelab Wizard…* in the icon's menu: no row is left. Opening the app brings everything back.
 
-**Receipt:** `ISSUE-0177: rows with the window closed: N; the phone page opens: yes/no; rows after Quit and Stop: N`
+**Receipt:** `ISSUE-0177: rows with the window closed: N; the menu bar icon and the phone page: yes/no; rows after Quit: N`
 
 ## ISSUE-0145: Dispatcharr: live TV in Jellyfin
 

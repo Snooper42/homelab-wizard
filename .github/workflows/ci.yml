@@ -94,7 +94,7 @@ jobs:
           export DBUS_SESSION_BUS_ADDRESS="unix:path=$XDG_RUNTIME_DIR/bus"
           go test -tags forreal -run JobsInstalledForReal -count=1 -v ./cmd/homelab
       - name: The awake job's hold on sleep, seen in systemd-inhibit --list and gone when it stops, for real
-        run: go test -tags forreal -run KeepAwakeForReal -count=1 -v ./cmd/homelab
+        run: go test -tags forreal -run KeepAwakeForReal -count=1 -v ./internal/cli/jobscmd
       - name: A drive, the sleep setting, and the power state, made and read for real
         run: go test -tags forreal -run 'ExternalDriveForReal|SleepSettingForReal|PowerStateForReal' -count=1 -v ./internal/diskspace ./internal/battery ./cmd/homelab
       - name: The time zone changed and read back for real (timedatectl)
@@ -159,8 +159,7 @@ jobs:
       # A session bus of their own, with the desktop's watcher and its
       # notification server played by the tests.
       - name: The tray item started, its menu read and clicked, and an alert shown, for real over D-Bus
-        working-directory: app
-        run: go test -tags forreal -run ForReal -count=1 -v ./tray
+        run: go test -tags forreal -run ForReal -count=1 -v ./internal/tray
       - name: Setup's Machine row and the system's accent, read for real (the accent through gsettings and kdeglobals of the test's own)
         working-directory: app
         run: go test -tags forreal -run 'MachineReadForReal|AccentReadForReal' -count=1 -v .
@@ -274,8 +273,10 @@ jobs:
       # Read through System Events (the Accessibility API VoiceOver uses) on
       # macOS, and NotifyIconSettings on Windows.
       - name: The tray item started for real (macOS - its menu read through System Events, and Quit clicked; Windows - its icon in the notification area's own record)
-        working-directory: app
-        run: go test -tags forreal -run TrayRegistersForReal -count=1 -v ./tray
+        run: go test -tags forreal -run TrayRegistersForReal -count=1 -v ./internal/tray
+      - name: The Mac's agent as one program for real - the menu bar item and the hold on sleep in its own process, and all of it gone when asked to quit
+        if: runner.os == 'macOS'
+        run: go test -tags forreal -run OneProgramForReal -count=1 -v ./cmd/homelab
       # An app of the test's own in the Dock, its badge read in the Dock's own record (lsappinfo).
       - name: The "needs a look" count on the Dock, set and cleared, for real
         if: runner.os == 'macOS'
@@ -290,7 +291,7 @@ jobs:
         if: runner.os == 'Windows'
         run: go test -tags forreal -run ToastArrivesForReal -count=1 -v ./internal/notify
       - name: The awake job's hold on sleep, seen in the system's own list (pmset -g assertions, powercfg /requests) and gone when it stops, for real
-        run: go test -tags forreal -run KeepAwakeForReal -count=1 -v ./cmd/homelab
+        run: go test -tags forreal -run KeepAwakeForReal -count=1 -v ./internal/cli/jobscmd
       - name: A drive, the sleep setting, and the power state, made and read for real (a disk image on macOS, a VHD on Windows)
         run: go test -tags forreal -run 'ExternalDriveForReal|SleepSettingForReal|PowerStateForReal' -count=1 -v ./internal/diskspace ./internal/battery ./cmd/homelab
       - name: The time zone changed and read back for real (systemsetup on macOS, tzutil on Windows)

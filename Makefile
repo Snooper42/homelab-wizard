@@ -154,7 +154,7 @@ compose-config:
 app: $(PAGE)
 	cd app && wails build -ldflags "-X main.version=$(BUILD_VERSION)"
 	@# On macOS the menu bar item is a helper inside the bundle.
-	@if [ "$$(uname)" = Darwin ]; then cd app && b="$$(ls -d build/bin/*.app)" && mkdir -p "$$b/Contents/Helpers" && go build -o "$$b/Contents/Helpers/homelab-tray" ./cmd/homelab-tray; fi
+	@if [ "$$(uname)" = Darwin ]; then b="$$(ls -d app/build/bin/*.app)" && mkdir -p "$$b/Contents/Helpers" && go build -o "$$b/Contents/Helpers/homelab-tray" ./cmd/homelab-tray; fi
 
 # Pictures of the app for the docs (docs/images), from the frontend in
 # Chromium with a fake backend; needs Node and Playwright, not Wails.
@@ -208,7 +208,7 @@ frontend: node_modules/.package-lock.json
 # Compiles the app without cgo or a GUI toolkit, as a quick check.
 app-check: $(PAGE)
 	@cd app && (test -z "$$(gofmt -l .)" || (gofmt -l .; exit 1))
-	cd app && go vet -tags forreal . ./tray
+	cd app && go vet -tags forreal .
 	cd app && GOOS=windows go vet ./... && GOOS=windows go build -o /dev/null . && GOOS=windows GOARCH=arm64 go build -o /dev/null .
 
 # What each target does.
