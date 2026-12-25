@@ -1,0 +1,232 @@
+{
+  "people": [
+    {
+      "id": "alex",
+      "name": "Alex",
+      "schedule": {
+        "every": "2 weeks",
+        "start": "2026-05-08"
+      },
+      "net": 2150,
+      "gross": 3050,
+      "deductions": [
+        {
+          "name": "401(k)",
+          "amount": 183,
+          "account": "k401"
+        },
+        {
+          "name": "Medical",
+          "amount": 118
+        }
+      ]
+    },
+    {
+      "id": "jordan",
+      "name": "Jordan",
+      "schedule": {
+        "every": "month",
+        "start": "2026-01-26"
+      },
+      "net": 2400
+    }
+  ],
+  "accounts": [
+    {
+      "id": "chk",
+      "name": "Checking",
+      "kind": "checking",
+      "institution": "chase",
+      "balance": 2512.4,
+      "detail": "••4821",
+      "updated": "2026-05-30",
+      "history": [
+        {
+          "date": "2026-05-16",
+          "amount": 2301.12
+        },
+        {
+          "date": "2026-05-23",
+          "amount": 2644.9
+        },
+        {
+          "date": "2026-05-30",
+          "amount": 2512.4
+        }
+      ]
+    },
+    {
+      "id": "sav",
+      "name": "Savings",
+      "kind": "savings",
+      "balance": 6500,
+      "rate": 3.2,
+      "whose": "alex",
+      "updated": "2026-05-30",
+      "history": [
+        {
+          "date": "2026-05-30",
+          "amount": 6500
+        }
+      ]
+    },
+    {
+      "id": "k401",
+      "name": "401(k)",
+      "kind": "retirement",
+      "balance": 38500,
+      "updated": "2026-05-25",
+      "history": [
+        {
+          "date": "2026-05-25",
+          "amount": 38500
+        }
+      ],
+      "holdings": [
+        {
+          "symbol": "VTI",
+          "name": "Vanguard Total Stock Market ETF",
+          "shares": 92.4,
+          "paid": 18210,
+          "value": 26420
+        }
+      ]
+    },
+    {
+      "id": "visa",
+      "name": "Visa",
+      "kind": "card",
+      "balance": 1240.55,
+      "pending": 84.1,
+      "updated": "2026-05-30",
+      "history": [
+        {
+          "date": "2026-05-30",
+          "amount": 1324.6499999999999
+        }
+      ],
+      "rewards": [
+        {
+          "category": "Groceries",
+          "percent": 3
+        }
+      ]
+    },
+    {
+      "id": "mortgage",
+      "name": "Mortgage",
+      "kind": "loan",
+      "balance": 287400,
+      "rate": 5.1,
+      "original": 320000,
+      "term": 360
+    },
+    {
+      "id": "home",
+      "name": "Home",
+      "kind": "home",
+      "balance": 410000,
+      "loan": "mortgage"
+    }
+  ],
+  "accountOrder": [
+    "visa",
+    "chk",
+    "sav",
+    "k401",
+    "mortgage",
+    "home"
+  ],
+  "payments": [
+    {
+      "id": "mortgagepay",
+      "name": "Mortgage",
+      "amount": 1845,
+      "schedule": {
+        "every": "month",
+        "start": "2026-01-01"
+      },
+      "kind": "home",
+      "to": "mortgage"
+    },
+    {
+      "id": "netflix",
+      "name": "Netflix",
+      "amount": 15.49,
+      "schedule": {
+        "every": "month",
+        "start": "2026-01-03"
+      },
+      "kind": "subscriptions",
+      "institution": "netflix"
+    },
+    {
+      "id": "electric",
+      "name": "Electric",
+      "amount": 140,
+      "schedule": {
+        "every": "month",
+        "start": "2026-01-18"
+      },
+      "kind": "utilities",
+      "estimate": true
+    },
+    {
+      "id": "save",
+      "name": "Savings",
+      "amount": 200,
+      "schedule": {
+        "every": "2 weeks",
+        "start": "2026-05-08"
+      },
+      "kind": "savings",
+      "to": "sav"
+    }
+  ],
+  "cushion": 500,
+  "trackFrom": "2026-04-01",
+  "updated": "2026-05-30",
+  "currency": "USD",
+  "budgets": [
+    {
+      "category": "Groceries",
+      "amount": 600,
+      "rollover": true,
+      "since": "2026-04-01"
+    },
+    {
+      "category": "Subscriptions",
+      "amount": 60
+    }
+  ],
+  "goals": [
+    {
+      "id": "emergency",
+      "name": "Emergency fund",
+      "target": 12000,
+      "date": "2028-06-30",
+      "shares": [
+        {
+          "account": "sav",
+          "percent": 100
+        }
+      ]
+    }
+  ],
+  "scores": [
+    {
+      "id": "s1",
+      "who": "alex",
+      "on": "2026-05-02",
+      "score": 742
+    }
+  ],
+  "rules": [
+    {
+      "match": "KROGER",
+      "prefix": true,
+      "payee": "Kroger",
+      "category": "Groceries"
+    }
+  ]
+}

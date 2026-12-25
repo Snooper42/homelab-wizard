@@ -5,11 +5,12 @@
 # (so .env is made as that release made it), holds ntfy's updates, turns
 # Paperless's alerts off where it can, and two settings are changed as a
 # person would in Settings; then make/main.go, built inside that tag,
-# writes the rest.
+# writes the rest, and make/finance.go its Finances.
 #
 #   testdata/upgrades/make.sh v0.2.0 v0.3.0 ...
 #
-# Run from the repository; it needs git, Go, and the tags.
+# Run from the repository; it needs git, Go, the tags, and Node with
+# `npm ci` done.
 set -eu
 repo=$(git rev-parse --show-toplevel)
 work=$(mktemp -d)
@@ -35,6 +36,8 @@ chmod +x "$work/bin/docker"
 for tag in "$@"; do
   src="$work/src-$tag" root="$work/root-$tag" out="$repo/testdata/upgrades/$tag"
   git -C "$repo" worktree add -q --detach "$src" "$tag"
+  # The app's page is built, not kept in git, since 0.68: the CLI holds it, so it is built first.
+  if [ ! -e "$src/web/dist/app.js" ]; then ln -s "$repo/node_modules" "$src/node_modules" && (cd "$src" && node web/build.mjs); fi
   (cd "$src" && go build -o "$work/homelab-$tag" ./cmd/homelab)
   mkdir -p "$root" && git -C "$repo" archive "$tag" | tar -x -C "$root"
   hl() { PATH="$work/bin:$PATH" HOME="$work/home" "$work/homelab-$tag" --root "$root" --no-color "$@" >"$work/out" 2>&1 || { cat "$work/out"; exit 1; }; }
@@ -50,6 +53,11 @@ for tag in "$@"; do
   done
   mkdir -p "$src/cmd/fixture" && cp "$repo/testdata/upgrades/make/main.go" "$src/cmd/fixture/main.go"
   (cd "$src" && go run ./cmd/fixture/main.go "$root")
+  # Its Finances, in a release that has them.
+  if grep -qs '^func SaveLedger' "$src/internal/finance/ledger.go"; then
+    cp "$repo/testdata/upgrades/make/finance.go" "$src/cmd/fixture/finance.go"
+    (cd "$src" && go run ./cmd/fixture/finance.go "$root" "$repo/testdata/upgrades/make/household.json" "$repo/testdata/upgrades/make/ledger.json")
+  fi
   rm -rf "$out" && mkdir -p "$out/data" "$out/scripts/logs"
   # Named as the backup names its copy, since .env is ignored by git.
   cp "$root/.env" "$out/homelab.env"
