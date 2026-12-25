@@ -92,12 +92,19 @@ export const cpuText = (n: number) => `${(Math.round(n * 10) / 10).toFixed(1)}%`
 const minutesOf = (t: Totals) => (t.at.length > 1 ? Math.max(1, Math.round((t.at[t.at.length - 1] - t.at[0]) / 60000)) : 0);
 const clock = (ms: number) => new Date(ms).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
 
-/** A line over time with its area under it, scaled from 0 to its peak: three marks on the right, its start, middle and
+/** The scale's step: the smallest round one whose four hold the peak. */
+function roundStep(peak: number, kind: 'cpu' | 'mem') {
+  const steps = kind === 'cpu' ? [2.5, 5, 10, 15, 20, 25] : [0.1, 0.25, 0.5, 1, 2, 3, 4, 5, 8, 10, 15, 20, 30, 40, 80];
+  return steps.find((s) => s * 4 >= peak * 1.05) ?? peak / 4;
+}
+
+/** A line over time with its area under it, scaled from 0 to past its peak in round steps: three marks on the right, its start, middle and
  * end below it, and the reading under the pointer on hover. */
-export function Chart({ values, at, kind, label, mark }: { values: number[]; at: number[]; kind: 'cpu' | 'mem'; label: string; mark: (v: number) => string }) {
+export function Chart({ values, at, kind, label, mark, unit = 1 }: { values: number[]; at: number[]; kind: 'cpu' | 'mem'; label: string; mark: (v: number) => string;
+  /** What one of the scale's units is in values: a percent of the processor, a GB. */ unit?: number }) {
   const [hover, setHover] = useState(-1);
   const w = 600, h = 110;
-  const top = Math.max(...values, kind === 'cpu' ? 10 : 1) * 1.15;
+  const top = roundStep(Math.max(...values, 0) / unit, kind) * 4 * unit;
   const x = (i: number) => (i / Math.max(1, values.length - 1)) * w, y = (v: number) => h - (v / top) * h;
   const line = values.map((v, i) => `${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(' ');
   const move = (e: MouseEvent) => {
@@ -117,7 +124,7 @@ export function Chart({ values, at, kind, label, mark }: { values: number[]; at:
           <polyline class="line" points={line} vector-effect="non-scaling-stroke" />
           {hover >= 0 && <line class="cursor" x1={x(hover)} x2={x(hover)} y1="0" y2={h} vector-effect="non-scaling-stroke" />}
         </svg>
-        <span class="antmarks" aria-hidden="true">{[0.75, 0.5, 0.25].map((f) => <span key={f}>{mark(top * f)}</span>)}</span>
+        <span class="antmarks" aria-hidden="true">{[0.75, 0.5, 0.25].map((f) => <span key={f}>{mark(top * f).replace('.0 ', ' ')}</span>)}</span>
       </div>
       {ticks.length > 0 && <div class="antticks" aria-hidden="true">{ticks.map((t) => <span key={t}>{t}</span>)}</div>}
     </figure>
@@ -299,8 +306,8 @@ export function Analytics({ open, stats, totals, cores, ram, disk, storage, apps
       {pressure && pressure.total > 0 && <Pressure m={pressure} stop={stop} />}
       {totals.cpu.length > 2 && <Card kind="antweek" id="antTime">
         <div class="anthead"><h2>{span}</h2><span class="muted" /></div>
-        <Chart values={totals.cpu} at={totals.at} kind="cpu" label="Processor" mark={(v) => `${Math.round(cores ? v / cores : v)}%`} />
-        <Chart values={totals.mem} at={totals.at} kind="mem" label="Memory" mark={(v) => formatMem(v)} />
+        <Chart values={totals.cpu} at={totals.at} kind="cpu" label="Processor" unit={cores || 1} mark={(v) => `${Math.round(cores ? v / cores : v)}%`} />
+        <Chart values={totals.mem} at={totals.at} kind="mem" label="Memory" unit={1e9} mark={(v) => formatMem(v)} />
       </Card>}
       <Card kind="antapps" id="antApps">
         <div class="anthead">

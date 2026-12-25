@@ -96,7 +96,7 @@ def online_lookups(args, books, cache_path):
         ex = ThreadPoolExecutor(max_workers=args.workers)
         try:
             with ui.progress(len(todo), "Looking up") as bar:
-                futs = {ex.submit(fetch_online, fetch_bin, b["title"], b.get("authors")): b for b in todo}
+                futs = {ex.submit(fetch_online, fetch_bin, b["title"], b.get("authors"), b.get("series") or ""): b for b in todo}
                 for n, f in enumerate(as_completed(futs), 1):
                     b = futs[f]
                     cache[str(b["id"])] = f.result()

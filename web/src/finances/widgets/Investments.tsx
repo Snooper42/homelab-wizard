@@ -141,7 +141,7 @@ export function InvestmentsWidget({ v, read, state = {}, keep, add, find, trades
   const holdings = lines.filter((l) => l.h).length;
   const n = (k: number, one: string, many: string) => `${k} ${k === 1 ? one : many}`;
   return (
-    <Widget title={<>Investments <span class="fx-sub fx-readwhen"><span class="fx-wide">from Ghostfolio{when ? ', ' : ''}</span>{when}</span></>} span="all" kind="fx-invest" actions={button}>
+    <Widget title={<span class="fx-sub fx-readwhen"><span class="fx-wide">From Ghostfolio{when ? ', ' : ''}</span>{when}</span>} span="all" kind="fx-invest" actions={button}>
       {form}
       {said}
       {/* As a broker's own page is laid out: the accounts, what they come to, the line, then the positions. */}

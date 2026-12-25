@@ -89,3 +89,8 @@ aside.plan.installed > #installDetails { order:1; margin-top:12px; }
 #app .alertlist li:has(> .switch) { align-items:center; }
 /* A Store page has its way back: no page menu over it. */
 @media (max-width: 700px) { html.companion #status[data-part="add"] > #statusChips { display:none; } }
+/* What the apps ask for comes before Install, which waits at the window's end until they are scrolled past: always in
+   sight, never above boxes nobody saw. */
+aside.plan:has(> #inputs:not(:empty)) > #installBtn { position:sticky; bottom:-30px; z-index:2; box-shadow:0 0 0 10px var(--panel); } /* 10px from the edge: main's own 40px under a page are counted */
+html.companion aside.plan:has(> #inputs:not(:empty)) > #installBtn { bottom:-14px; }
+html aside.plan:has(> #inputs:not(:empty)) > #installBtn:disabled { opacity:1; background:color-mix(in srgb, var(--muted) 22%, var(--panel)); color:var(--muted); box-shadow:0 0 0 10px var(--panel); }

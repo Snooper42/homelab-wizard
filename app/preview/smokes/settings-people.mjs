@@ -3,7 +3,7 @@
 import { readFileSync } from 'node:fs';
 import { hoursAgo } from '../fixtures/base.mjs';
 import { status } from '../fixtures/home.mjs';
-import { findApp, phoneSettings, settingsPage } from '../fixtures/steps.mjs';
+import { findApp, phoneSettings, settingsPage, webSettingsPage } from '../fixtures/steps.mjs';
 
 // Opens the page again in a browser with (or without) notifications of its own, on Settings › Alerts unless at says where:
 // file:// has no service worker, so the browser's part is a stand-in (window.__PUSH), the page's its own.
@@ -663,5 +663,19 @@ export const settingsPeopleSmokes = [
     // Until you change it: the end goes.
     await page.selectOption(`${anna} select[aria-label="How long Anna’s iPhone keeps it"]`, '0');
     await page.waitForSelector(`${anna} .phoneuntil`, { state: 'detached', timeout: 5000 });
+  } },
+  { name: 'Settings: on a phone, Remove sits beside its device, and nothing greyed out is shown', phone: ['companion', 'can-change', 'finances'], screen: 'settings', run: async (page) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await webSettingsPage(page, 'Devices');
+    const row = (n) => page.locator('#phonesCard .alertlist > li', { has: page.locator(`strong:has-text("${n}")`) });
+    await row('Kitchen iPad').waitFor({ timeout: 5000 });
+    const y = async (l) => { const b = await l.boundingBox(); return b.y + b.height / 2; };
+    for (const n of ['iPhone', 'Kitchen iPad']) {
+      const [name, remove, first] = [await y(row(n).locator('.grow')), await y(row(n).locator('button:text-is("Remove")')), await y(row(n).locator('select').first())];
+      if (Math.abs(name - remove) > 8) throw new Error(`${n}: Remove is ${Math.round(remove - name)}px off its name`);
+      if (first < remove + 20) throw new Error(`${n}: its lists are beside Remove, not under it`);
+    }
+    if (await row('Kitchen iPad').locator('select.untilpick').isVisible()) throw new Error('how long shows for a device that only looks');
+    if (!await row('iPhone').locator('select.untilpick').isVisible()) throw new Error('how long is gone where it means something');
   } },
 ];

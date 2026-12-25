@@ -21,8 +21,12 @@ func trayMarker() string {
 	return filepath.Join(dir, "Homelab Wizard", "tray-at-login")
 }
 
-// homelabAgent is the homelab's one background job, when it is installed.
+// homelabAgent is the homelab's one background job, when it is installed:
+// as the app's login item, or as a launchd job.
 func homelabAgent() bool {
+	if loginItemState() == itemEnabled {
+		return true
+	}
 	home, _ := os.UserHomeDir()
 	return fileExists(filepath.Join(home, "Library", "LaunchAgents", "com.homelab.agent.plist"))
 }

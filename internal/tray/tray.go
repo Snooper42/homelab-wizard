@@ -1,6 +1,9 @@
+//go:build !darwin || cgo
+
 // Package tray is the menu bar item (macOS) or tray icon (Windows, Linux):
 // how the homelab is doing, quick links to its apps, a backup, and a way
-// back into Homelab Wizard. It runs as its own process, one at a time.
+// back into Homelab Wizard. One at a time: inside the background agent on a
+// Mac (Beside), else as its own process.
 package tray
 
 import (
@@ -15,6 +18,7 @@ import (
 	"runtime"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	"fyne.io/systray"
@@ -25,7 +29,7 @@ import (
 )
 
 // Commit and Repo are the build this tray belongs to and where its builds
-// are published, set with -ldflags "-X .../app/tray.Commit=..."; empty in a
+// are published, set with -ldflags "-X .../internal/tray.Commit=..."; empty in a
 // local build, which is never offered an app update.
 var Commit, Repo, Version string
 
@@ -44,12 +48,28 @@ const lookSlots = 3
 // Run shows the item until Quit. openWizard opens the app on a screen
 // ("choose" or "status").
 func Run(openWizard func(screen string)) {
+	if root := core.Root(); root != "" {
+		_ = crash.Watch(filepath.Join(root, "scripts", "logs"), "tray", Version)
+	}
+	show(openWizard, 0, func() {})
+}
+
+// run is the item itself, until it is quit; tests stand in for it.
+var run = systray.Run
+
+// show is the item until Quit; ended runs once as it goes. An item already
+// there has wait to go first (it was just asked to quit); false when it
+// stays, and nothing was shown.
+func show(openWizard func(screen string), wait time.Duration, ended func()) bool {
 	// A socket in this account's own folder (core.ListenTray): another
 	// account can neither quit this item nor start first and keep it away.
 	l, err := core.ListenTray()
+	for end := time.Now().Add(wait); errors.Is(err, core.ErrTrayRunning) && time.Now().Before(end); l, err = core.ListenTray() {
+		time.Sleep(200 * time.Millisecond)
+	}
 	switch {
 	case errors.Is(err, core.ErrTrayRunning):
-		return // another one is running
+		return false // another one is running
 	case err != nil:
 		// No socket (said in the log): the item still shows, and homelab
 		// quit cannot reach it.
@@ -58,10 +78,13 @@ func Run(openWizard func(screen string)) {
 		defer l.Close()
 		go quitWhenAsked(l)
 	}
-	if root := core.Root(); root != "" {
-		_ = crash.Watch(filepath.Join(root, "scripts", "logs"), "tray", Version)
-	}
-	systray.Run(func() { onReady(openWizard) }, func() {})
+	// macOS ending the process (a logout) calls ended itself, and nothing
+	// after it runs. Quit there only stops the item, and run returns.
+	var once sync.Once
+	bye := func() { once.Do(ended) }
+	run(func() { onReady(openWizard) }, bye)
+	bye()
+	return true
 }
 
 // quitWhenAsked quits the tray when a "quit" line arrives on its address

@@ -118,7 +118,7 @@ export function CollectionPage({ v, open, edit, read, update }: CollectionProps)
   return (
     <div class="fin">
       <div class="fx-board">
-        <Widget title={<>Collection{cards.length ? <span class="fx-sub fx-collcount"> <span>{cards.length === 1 ? '1 card' : `${cards.length} cards`}{latest ? ',' : ''}</span>{latest && <span> prices from {dayShort(latest)}</span>}</span> : null}</>} span="all" kind="fx-collection"
+        <Widget title={<>{cards.length ? <span class="fx-sub fx-collcount"><span>{cards.length === 1 ? '1 card' : `${cards.length} cards`}{latest ? ',' : ''}</span>{latest && <span> prices from {dayShort(latest)}</span>}</span> : 'Collection'}</>} span="all" kind="fx-collection"
           actions={<>
             {update && cards.length > 0 && <button type="button" class="small" disabled={busy} onClick={run}>Update prices</button>}
           </>}>

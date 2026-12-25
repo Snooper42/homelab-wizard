@@ -8,7 +8,7 @@ import { Widget } from '../ui/Widget';
 import { Mark } from '../Mark';
 import { kindHueOf } from '../hues';
 import { month } from '../model';
-import { amountsHidden, currencySign, daysBetween, dayShort, type Lookup, money, monthName, parseAmount } from '../money';
+import { amountsHidden, currencySign, daysBetween, dayShort, type Lookup, money, monthName, parseAmount, plural } from '../money';
 
 /** "Jun 2028" from "2028-06". */
 const monthOf = (ym: string) => `${monthName(ym + '-01').slice(0, 3)} ${ym.slice(0, 4)}`;
@@ -166,7 +166,7 @@ export function GoalsWidget({ v, L, edit, all, own, keep }: { v: finance.View; L
   const need = goals.reduce((t, g) => t + (g.needsMonth || 0), 0);
   const saved = goals.length ? month(v, L).saved : 0;
   return (
-    <Widget title="Goals" span="all" kind="fx-goals" open={all} openLabel="Open Goals" actions={<>{!all && edit && goals.some((g) => g.left > 0) && <button type="button" class="small" aria-expanded={asking} title="Another amount, or another day" onClick={() => setAsking(!asking)}>What if</button>}{!all && !own && edit && <button type="button" class="small" onClick={() => edit('goal')}>Add a goal</button>}</>}>
+    <Widget title={own && goals.length ? plural(goals.length, 'goal') : 'Goals'} span="all" kind="fx-goals" open={all} openLabel="Open Goals" actions={<>{!all && edit && goals.some((g) => g.left > 0) && <button type="button" class="small" aria-expanded={asking} title="Another amount, or another day" onClick={() => setAsking(!asking)}>What if</button>}{!all && !own && edit && <button type="button" class="small" onClick={() => edit('goal')}>Add a goal</button>}</>}>
       {!all && need > saved + 0.005 && !amountsHidden() && <p class="fx-goalsshort fx-warn" role="note"><strong>{money(need - saved)} a month short</strong> <span class="fx-keep">{money(need)} needed, {money(saved)} put by</span></p>}
       {edit && !all && asking && <WhatIf v={v} goals={goals} />}
       {goals.length && !all ? <GoalCards v={v} goals={goals} edit={edit} keep={keep} /> : goals.length ? <Rows kind="fx-rows">

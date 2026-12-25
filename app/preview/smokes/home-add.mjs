@@ -698,6 +698,9 @@ export const homeAddSmokes = [
     await page.waitForSelector('#inputs input', { timeout: 5000 });
     const asked = await page.locator('#inputs .fieldName').allTextContents();
     if (asked.length !== 1 || !/Hardcover/.test(asked[0])) throw new Error(`asks for: ${asked.join(' | ')}`);
+    // What it needs comes first, Install after it: a greyed button above an unseen box looks broken.
+    const [box, btn] = [await page.locator('#inputs').boundingBox(), await page.locator('#installBtn').boundingBox()];
+    if (btn.y < box.y + box.height - 1) throw new Error(`Install at ${Math.round(btn.y)}, above what it asks for, which ends at ${Math.round(box.y + box.height)}`);
     await page.click('#inputs button.info');
     if (!/hardcover\.app/.test(await page.textContent('#inputs .walk'))) throw new Error('no steps to get the key');
     if (/HARDCOVER_|CHAPTARRNG_|SEERRNG_/.test(await page.textContent('main'))) throw new Error('a setting named by its code');

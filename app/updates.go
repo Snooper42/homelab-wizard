@@ -12,8 +12,8 @@ import (
 	"sync"
 	"time"
 
-	"github.com/Snooper42/homelab-wizard/app/tray"
 	"github.com/Snooper42/homelab-wizard/internal/selfupdate"
+	"github.com/Snooper42/homelab-wizard/internal/tray"
 )
 
 // One look for updates covers the homelab files and the app's own build:

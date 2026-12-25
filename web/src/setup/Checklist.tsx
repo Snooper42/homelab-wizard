@@ -6,11 +6,16 @@ import { Icon } from '../Icon';
 /** A step as a phone or another computer hears it: `forYou` for one it may have the homelab do. */
 export type Step = setup.Step & { forYou?: boolean };
 /** Whether its button can do it from here. */
+/** The steps that wait for one switch: turned on right here, not looked for in Settings. */
+const switchOf = (s: Step) => (s.settings?.length === 1 && s.settings[0] === 'KEEP_AWAKE' ? s.settings[0] : '');
+
 export const doable = (s: Step) => !!s.run?.length || !!s.forYou;
 
 /** What the steps' buttons do; app.ts runs each. */
 export interface ChecklistActions {
   fill: (keys: string[]) => void;
+  /** Turns on the one switch a step waits for. */
+  turnOn: (key: string) => void;
   /** Runs the step, or the choice at its index. */
   run: (s: setup.Step, choice?: number) => void;
   open: (url: string) => void;
@@ -52,14 +57,14 @@ function Actions({ s, running, on, away, machine }: { s: Step; running: boolean;
   // One button to press (the Settings handoff, PR 3): what the step does when it can, its settings then a link.
   const runs = open && doable(s);
   const items = [
-    open && !!s.settings?.length && (runs
+    open && switchOf(s) ? <button class="small" disabled={running} onClick={() => on.turnOn(switchOf(s))}>Turn on</button> : open && !!s.settings?.length && (runs
       ? <ActionLink onClick={() => on.fill(s.settings!)}>Settings</ActionLink>
       : <button class="small" onClick={() => on.fill(s.settings!)}>Fill in settings</button>),
     runs && <button class="small" disabled={running} onClick={() => on.run(s)}>{s.runLabel || 'Run'}</button>,
     ...(open ? (s.choices || []).map((c, ci) => <button class="small choice" disabled={running} onClick={() => on.run(s, ci)}>{c.label}</button>) : []),
     open && !!s.keep?.length && <button class="small" onClick={() => on.save(s)}>{s.keep.length === 1 ? 'Save it' : 'Save them'}</button>,
     open && s.open && <ActionLink title={s.open} onClick={() => on.open(s.open!)}>{'Open ' + placeName(s.open)}</ActionLink>,
-    away && open && !runs && !s.manual && !s.keep?.length && <span class="small muted onhost">On {machine.replace(/^this /, 'the ')}</span>,
+    away && open && !runs && !switchOf(s) && !s.manual && !s.keep?.length && <span class="small muted onhost">On {machine.replace(/^this /, 'the ')}</span>,
     open && !away && s.id === 'vaultwarden' && <button class="small" onClick={on.closeSignups}>Close sign-ups now</button>,
     s.manual && s.state !== 'waiting' && (
       <label class="small"><input type="checkbox" checked={s.state === 'done'} onChange={(e) => on.markDone(s, e.currentTarget.checked)} /> Done</label>

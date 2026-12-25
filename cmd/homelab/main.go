@@ -234,7 +234,7 @@ func main() {
 	defer stop()
 	signal.Ignore(syscall.SIGPIPE)
 	cli.Version = version
-	os.Exit(run(ctx, ui.New(), os.Args[1:]))
+	os.Exit(around(ctx, stop, os.Args[1:], func() int { return run(ctx, ui.New(), os.Args[1:]) }))
 }
 
 // homelab is what every command runs on (internal/cli), with the commands as its methods.
@@ -298,6 +298,12 @@ func (h *homelab) jobsCmd() *jobscmd.Cmd {
 		Serve:        h.serveCmd,
 		AlertFilling: h.careCmd().AlertFilling,
 		StartApps:    h.appsCmd().StartApps,
+		Here: func(ctx context.Context, u *ui.UI, args ...string) error {
+			if code := run(ctx, u, append([]string{"--root", h.Root, "--no-color"}, args...)); code != 0 {
+				return fmt.Errorf("homelab %s ended with %d", args[0], code)
+			}
+			return nil
+		},
 	}
 }
 

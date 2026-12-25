@@ -13,6 +13,7 @@ import (
 	"github.com/Snooper42/homelab-wizard/internal/cli/servecmd"
 	"github.com/Snooper42/homelab-wizard/internal/diskspace"
 	"github.com/Snooper42/homelab-wizard/internal/docker"
+	"github.com/Snooper42/homelab-wizard/internal/ui"
 )
 
 // Cmd runs the background jobs on a homelab. The hooks are what they call
@@ -28,4 +29,7 @@ type Cmd struct {
 	// saver's and stopped apps' way back).
 	AlertFilling func(ctx context.Context, vols []diskspace.Volume, env map[string]string)
 	StartApps    func(ctx context.Context, client *docker.Client, p docker.Project, profiles []string, action string, ids []string) error
+	// Here runs another homelab command in this process, saying what it says
+	// to u: the agent's always-on parts, one program rather than one each.
+	Here func(ctx context.Context, u *ui.UI, args ...string) error
 }

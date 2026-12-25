@@ -26,3 +26,5 @@
 /* A phone on its side has no keyboard to press ⌘K on. */
 @media (max-height: 500px) { html.companion .statusfind .findkey { display:none; } }
 .subown input { margin:0; }
+
+.subherounit { margin-left:6px; }

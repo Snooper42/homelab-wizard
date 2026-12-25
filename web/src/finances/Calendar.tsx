@@ -210,7 +210,7 @@ export function Calendar({ v, L, ledger, edit }: CalendarProps) {
             <thead><tr>{heads.map((d) => <th key={d} scope="col" abbr={weekday(d, 'long')}>{weekday(d, 'short')}</th>)}</tr></thead>
             <tbody>
               {weeks.map((w, i) => <tr key={i}>{w.map((d, k) => {
-                if (!d) return <td key={k} class="fx-blank" />;
+                if (!d) return <td key={k} class="fx-noday" />;
                 const info = days[d];
                 const n = Number(d.slice(8));
                 if (!info) return <td key={k} class="fx-off"><span class="fx-daynum"><span class="fx-hidden">{dayLong(d)}, before today or past what Finances reads ahead</span><span aria-hidden="true">{n}</span></span>{v.holidays?.[d] && <span class="fx-hol">{v.holidays[d]}</span>}</td>;

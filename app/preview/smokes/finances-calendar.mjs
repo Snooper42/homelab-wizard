@@ -5,6 +5,27 @@ import { finances, ledger, ledgerMonths } from '../fixtures/finances.mjs';
 import { finAdd, finCardPage, finMore, finTab } from '../fixtures/steps-finances.mjs';
 
 export const financesCalendarSmokes = [
+  // The empty pages' style took the blank days' name, and the month's first days slid under the wrong weekdays (ISSUE-0179).
+  ...[undefined, ['companion', 'finances', 'can-change']].map((phone) => ({ name: `Finances: every day of the calendar sits under its own weekday${phone ? ', on the web page too' : ''}`, screen: 'finances', phone, run: async (page) => {
+    await finTab(page, 'Calendar', { timeout: 5000 });
+    for (const [title, year, month] of [['October 2026', 2026, 9], ['December 2026', 2026, 11]]) {
+      for (let i = 0; i < 3 && !(await page.locator(`.fx-calendar h2:has-text("${title}")`).count()); i++) await page.click('.fx-calendar button[aria-label="The month after"]');
+      await page.waitForSelector(`.fx-calendar h2:has-text("${title}")`, { timeout: 5000 });
+      const { wrong, seen } = await page.evaluate(([y, m]) => {
+        const mid = (e) => { const r = e.getBoundingClientRect(); return r.x + r.width / 2; };
+        const heads = [...document.querySelectorAll('.fx-month thead th')].map((h) => [h.abbr, mid(h)]);
+        const days = [...document.querySelectorAll('.fx-month tbody td:not(.fx-noday)')];
+        const wrong = days.flatMap((td, i) => {
+          const under = heads.reduce((a, h) => (Math.abs(h[1] - mid(td)) < Math.abs(a[1] - mid(td)) ? h : a))[0];
+          const its = new Date(y, m, i + 1).toLocaleDateString('en-US', { weekday: 'long' });
+          return under === its ? [] : [`${i + 1} is under ${under}, not ${its}`];
+        });
+        return { wrong, seen: days.length };
+      }, [year, month]);
+      if (seen !== 31) throw new Error(`${title} shows ${seen} days`);
+      if (wrong.length) throw new Error(`${title}: ${wrong.join('; ')}`);
+    }
+  } })),
   // The reminders through ntfy, each on to start and kept off or on again as it is ticked.
   { name: 'Finances: reminders turned off and on again', screen: 'finances', run: async (page) => {
     await finTab(page, 'Pay › More', { timeout: 5000 });

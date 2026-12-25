@@ -21,9 +21,9 @@ version: 0.68.0
 
 | Setting | Value | Why |
 |---|---|---|
-| The awake job | Installed with the other jobs (Setup › **Install the jobs**); it holds a `caffeinate` assertion while on power. | The Mac must never sleep |
+| The awake job | Installed with the other jobs (Setup › **Install the jobs**); it holds off sleep (a power assertion) while on power. | The Mac must never sleep |
 | System Settings › Battery › Options | "Prevent automatic sleeping on power adapter when the display is off" on | Belt and braces with the awake job |
-| System Settings › General › Login Items | OrbStack, Proton Drive, Jellyfin, Homelab Wizard (its menu bar item) | Everything comes back after a login |
+| System Settings › General › Login Items | OrbStack, Proton Drive, Jellyfin, Homelab Wizard (its background agent, menu bar item included) | Everything comes back after a login |
 | Automatic login | Not available with FileVault on; after a restart someone must log in | Accepted trade-off (see [Known Issues](<Known Issues.md>)) |
 | AirPlay Receiver | Leave on or off; no homelab app uses ports 5000 or 7000 | Kavita is published on 5500 for this reason |
 | Firewall | On, with OrbStack allowed incoming connections | The proxy and DNS must accept LAN traffic |
@@ -62,7 +62,7 @@ The same CLI runs on Linux and Windows; it picks the host profile from the opera
 | Installing the app | `install.sh` (the DMG) | `install.sh` (the .deb, .rpm, Arch package, or the AppImage on SteamOS) | `install.ps1` (the installer) |
 | App updates | replaces the .app | replaces the AppImage, or installs the package through pkexec | unpacks the portable zip with Windows' own PowerShell (asks for approval only in Program Files) |
 | Battery saver | `pmset` | `/sys/class/power_supply` | `GetSystemPowerStatus` |
-| Keeping it awake on power (the awake job) | `caffeinate -s` | `systemd-inhibit`, only while on power | a power request (`SetThreadExecutionState`), only while on power |
+| Keeping it awake on power (the awake job) | a power assertion, only while on power | `systemd-inhibit`, only while on power | a power request (`SetThreadExecutionState`), only while on power |
 | The sleep setting `doctor` reads | `pmset -g custom` | GNOME's idle suspend on power (`gsettings`), or KDE Plasma's | the plan's *Sleep after* on power (`powercfg`) |
 | External drives | `/Volumes/<name>` | `/media/<you>/<name>`, `/run/media/<you>/<name>`, `/mnt/<name>` (counted only while mounted) | any drive letter but the system's |
 | Names with a domain | `/etc/resolver/<domain>` | a systemd-resolved drop-in | a Name Resolution Policy Table rule |
@@ -122,7 +122,7 @@ Each *on the machine* step is marked in [Testing › Waiting for real hardware](
 | A drive's own health (SMART) | works: `smartctl` from Homebrew | works differently: `smartctl` found in Program Files too; reading a drive needs an administrator, which the hint says | works differently: reading a disk needs root, so as you it reads nothing | can't: SteamOS has no smartctl and its system takes no packages (the hint says so) | unit tests (parser); on the machine: M7, W8, S6 |
 | A detector chip for Frigate (Coral, graphics) | can't: containers reach no USB device and no Apple graphics (Docker runs in a Linux VM), so it detects on the processor | works differently: an NVIDIA card through WSL 2 (the `-tensorrt` image); a USB Coral can't be passed through | works differently: by hand, as Frigate's note says: a USB Coral, Intel graphics (OpenVINO), AMD (`-rocm`), or NVIDIA (`-tensorrt`, with its container toolkit); the homelab adds none of them itself | works differently: its AMD graphics through `/dev/dri` with the `-rocm` image, by hand | none: the nightly run detects on the processor; on the machine: M11, W11, S10; said on screen: Choose apps, under Frigate, as each system (click-through as each) |
 | Battery saver (heavy apps paused on battery) | works: `pmset` | works: `GetSystemPowerStatus` | works: `/sys/class/power_supply` | works: the same | each runner's own source read (on mains power, no battery); unit tests of each reader; on the machine: M16, W16 |
-| Keeping it awake on power (the awake job) | works: `caffeinate -s`, which holds only on power | works: a power request, withdrawn on battery (looked at every minute) | works differently: `systemd-inhibit`, stopped on battery and started again on power, once Setup's step (or `homelab awake allow`) has let this account block sleep: Linux refuses it to a job outside a login session | works differently: the same | held for real on each runner and seen in the system's own list (`pmset -g assertions`, `powercfg /requests`, `systemd-inhibit --list`), then gone when the job stops; on Ubuntu, polkit seen refusing it and then allowing it after `homelab awake allow`; unit tests of the power switching on each runner; on the machine: M2, W2, S13; said on screen: Setup's step *This machine stays awake while plugged in* (Linux and SteamOS) |
+| Keeping it awake on power (the awake job) | works: a power assertion, which holds only on power | works: a power request, withdrawn on battery (looked at every minute) | works differently: `systemd-inhibit`, stopped on battery and started again on power, once Setup's step (or `homelab awake allow`) has let this account block sleep: Linux refuses it to a job outside a login session | works differently: the same | held for real on each runner and seen in the system's own list (`pmset -g assertions`, `powercfg /requests`, `systemd-inhibit --list`), then gone when the job stops; on Ubuntu, polkit seen refusing it and then allowing it after `homelab awake allow`; unit tests of the power switching on each runner; on the machine: M2, W2, S13; said on screen: Setup's step *This machine stays awake while plugged in* (Linux and SteamOS) |
 | The sleep setting `doctor` warns about | works: `pmset -g custom` | works: the plan's *Sleep after* (`powercfg`) | works: GNOME's (`gsettings`), and KDE Plasma's (`powerdevilrc`, or Plasma 5's `powermanagementprofilesrc`) | works: Plasma's | changed and read back on each runner: `pmset` and `powercfg` for real, GNOME's keys through `gsettings` and Plasma's `powerdevilrc` in a test's own settings; unit tests of the parsers; on the machine: S4 |
 
 ### The background jobs
@@ -187,5 +187,5 @@ Each *missing* cell is an item of [0.12](<Roadmap.md#012-the-same-on-every-syste
 
 ```bash
 ./homelab doctor      # macOS, OrbStack, Compose, .env, media drive, backup destination, jobs
-pmset -g assertions   # caffeinate (the awake job) should hold PreventUserIdleSystemSleep
+pmset -g assertions   # homelab (the awake job) should hold PreventSystemSleep
 ```

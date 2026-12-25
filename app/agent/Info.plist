@@ -3,6 +3,8 @@
 <!-- The homelab's background agent as a bundle of its own inside the app
      (Contents/Library/LoginItems), so System Settings › Login Items shows
      it as Homelab Wizard, with the app's icon, instead of a bare "homelab".
+     It shows the menu bar item (LSUIElement: no Dock icon), which a
+     background-only program could not.
      The release workflow fills in the version. -->
 <plist version="1.0">
 <dict>
@@ -22,8 +24,6 @@
 	<string>@VERSION@</string>
 	<key>CFBundleVersion</key>
 	<string>@VERSION@</string>
-	<key>LSBackgroundOnly</key>
-	<true/>
 	<key>LSUIElement</key>
 	<true/>
 </dict>

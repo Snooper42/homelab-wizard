@@ -270,7 +270,8 @@ type phoneSetupStep struct {
 	Home     bool   `json:"home,omitempty"`
 	Skipped  bool   `json:"skipped,omitempty"`
 	// Keep are the passwords still to save, by name, as SignInDetails lists them.
-	Keep []kept.Secret `json:"keep,omitempty"`
+	Keep     []kept.Secret `json:"keep,omitempty"`
+	Settings []string      `json:"settings,omitempty"`
 }
 
 // phoneSetupRuns are the steps a phone may run: ones the homelab does by
@@ -288,6 +289,10 @@ func PhoneSetup(steps []setup.Step) []phoneSetupStep {
 			Manual: s.Manual, Stage: s.Stage, Home: s.Home, Skipped: s.Skipped, Keep: s.Keep}
 		if p.ForYou {
 			p.RunLabel = s.RunLabel
+		}
+		// A step waiting for one switch a phone may turn on (PhoneEveryday): Turn on is its button there too.
+		if s.State == "todo" && len(s.Settings) == 1 && s.Settings[0] == "KEEP_AWAKE" {
+			p.Settings = s.Settings
 		}
 		out = append(out, p)
 	}

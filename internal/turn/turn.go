@@ -72,27 +72,47 @@ func Take(ctx context.Context, root, what string, waiting func(ahead Ticket)) (r
 			return func() {}, nil // a child of the job that has the turn
 		}
 	}
-	dir := Dir(root)
-	if err := os.MkdirAll(dir, 0o700); err != nil {
+	file, err := wait(ctx, root, what, waiting)
+	if err != nil {
 		return nil, err
 	}
+	_ = os.Setenv(Env, file)
+	return func() {
+		_ = os.Unsetenv(Env)
+		_ = os.Remove(file)
+	}, nil
+}
+
+// Hold is Take for a part of a process that goes on doing other things (the
+// agent): the turn is that part's alone. Its environment, which every other
+// job the process starts would take for its own turn, stays as it was.
+func Hold(ctx context.Context, root, what string) (release func(), err error) {
+	file, err := wait(ctx, root, what, nil)
+	if err != nil {
+		return nil, err
+	}
+	return func() { _ = os.Remove(file) }, nil
+}
+
+// wait puts a ticket in and waits until it is first; file is the ticket.
+func wait(ctx context.Context, root, what string, waiting func(ahead Ticket)) (file string, err error) {
+	dir := Dir(root)
+	if err := os.MkdirAll(dir, 0o700); err != nil {
+		return "", err
+	}
 	t := Ticket{PID: pid(), What: what, At: time.Now().UTC(), Host: hostname()}
-	file := filepath.Join(dir, fmt.Sprintf("%020d-%d.json", t.At.UnixNano(), t.PID))
+	file = filepath.Join(dir, fmt.Sprintf("%020d-%d.json", t.At.UnixNano(), t.PID))
 	data, _ := json.Marshal(t)
 	// Whole or not at all: a ticket read half-written would be taken for
 	// one a process left behind, and cleared.
 	if err := lockedfile.Write(file, data, 0o600); err != nil {
-		return nil, err
+		return "", err
 	}
 	told := ""
 	for {
 		ahead, ok := First(root)
 		if !ok || ahead.file == file {
-			_ = os.Setenv(Env, file)
-			return func() {
-				_ = os.Unsetenv(Env)
-				_ = os.Remove(file)
-			}, nil
+			return file, nil
 		}
 		if waiting != nil && ahead.file != told {
 			told = ahead.file
@@ -101,7 +121,7 @@ func Take(ctx context.Context, root, what string, waiting func(ahead Ticket)) (r
 		select {
 		case <-ctx.Done():
 			_ = os.Remove(file)
-			return nil, ctx.Err()
+			return "", ctx.Err()
 		case <-time.After(poll):
 		}
 	}

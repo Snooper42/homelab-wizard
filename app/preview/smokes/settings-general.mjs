@@ -498,6 +498,17 @@ export const settingsGeneralSmokes = [
     const mark = await page.$eval('nav > button.active', (e) => { const a = getComputedStyle(e, '::before'); return a.display !== 'none' && parseFloat(a.width) >= 3 && a.forcedColorAdjust === 'none'; });
     if (!mark) throw new Error('the current screen has no bar of its own');
   } })),
+  // Kept as on and off in .env, it is a switch like every other, not a list of two.
+  { name: 'Settings: Search through the VPN is a switch', screen: 'settings', run: async (page) => {
+    await page.fill('#settingsSearch', 'through the VPN', { timeout: 5000 });
+    const row = page.locator('#setting-SEARCH_THROUGH_VPN');
+    const sw = row.locator('input[role=switch]');
+    await sw.waitFor({ timeout: 5000 });
+    if (!(await sw.isChecked()) || await row.locator('select').count()) throw new Error('not a switch that is on');
+    await sw.click();
+    await page.click('#saveSettings');
+    await page.waitForFunction(() => window.__MOCK.saved?.SEARCH_THROUGH_VPN === 'off', null, { timeout: 3000 });
+  } },
   // The .env name never on hover (the Settings handoff, PR 1: WebKit left it stuck over the bar); under the row only when
   // the search names it.
   { name: "Settings: plain names, the .env name only when searched by it, no true/false in a switch's help", screen: 'settings', run: async (page) => {

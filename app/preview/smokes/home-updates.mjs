@@ -85,6 +85,9 @@ export const homeUpdatesSmokes = [
     if ((await rows()).join('\n') !== 'vaultwarden|vaultwarden|on\npaperless|docs-app-1, docs-db-1|on\nsonarr|Its /tv is /mnt/shows, but Settings says /srv/media/tv|Stays') throw new Error((await rows()).join('\n'));
     if (await page.locator('#cliPanel').evaluate((e) => /homelab adopt|--apply/.test(e.innerText))) throw new Error('the command shows');
     await assertCleanLayout(page);
+    // Its buttons sit together at the foot, as every other pop-up's, not one in the top corner.
+    const tops = await page.$$eval('#cliActions button', (bs) => bs.map((b) => { const r = b.getBoundingClientRect(); return r.top + r.height / 2; }));
+    if (tops.length !== 2 || Math.abs(tops[0] - tops[1]) > 2) throw new Error('the buttons are at ' + tops);
     await shot('movein-list');
     await page.click('#cliApps li[data-key="paperless"] .switch');
     await page.waitForSelector('#cliActions button:text-is("Move 1 in")', { timeout: 2000 });

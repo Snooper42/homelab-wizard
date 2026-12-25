@@ -157,7 +157,7 @@ html.lockfirst #finances > :not(#finPrivate, #finShared) { display:none !importa
 #cliPanel:has(.fixrows, .fixclear, .updrows, .updlooking, #cliApps li) > #cliApps { flex:0 1 auto; min-height:0; margin-inline:0; padding:0 20px; overflow:auto; overscroll-behavior:contain; }
 #cliPanel:has(.fixrows, .fixclear, .updrows, .updlooking, #cliApps li) > #cliDetails { margin-top:12px; }
 #cliPanel:has(.fixrows, .fixclear, .updrows, .updlooking, #cliApps li) > #cliActions { margin:12px 0 0; padding:12px 20px; border-top:1px solid var(--line); }
-html #cliPanel:has(.updrows > .fixrows) #cliActions button.primary:not(:only-child) { top:10px; right:20px; }
+html #cliPanel:has(.updrows:not(.moverows, .cleanrows) > .fixrows) #cliActions button.primary:not(:only-child) { top:10px; right:20px; }
 html .updrows .updrest .fixrows { max-height:none; }
 /* Your own apps: the other containers and Add your own app as rows in a box, as Settings has (the owner, Dec 23). */
 .boxes { max-width:700px; margin:0 0 20px; }

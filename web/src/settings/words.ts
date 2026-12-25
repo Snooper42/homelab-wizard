@@ -85,7 +85,6 @@ export const settingUnit = (key: string) => settingUnits[key] || '';
 // Settings with a few known values (.env.example names them): a pop-up of them, named, rather than a word to type.
 const settingChoices: Record<string, [string, string][]> = {
   MEDIA_QUALITY: [['save-space', 'Save space'], ['hd', 'HD'], ['4k', '4K']],
-  SEARCH_THROUGH_VPN: [['on', 'On'], ['off', 'Off']],
   UPDATE_CHANNEL: [['testing', 'Every release'], ['stable', 'Stable only']],
   TIDY_INBOX_WHEN: [['arrive', 'As they arrive'], ['daily', 'Once a day'], ['manual', 'Only when asked']],
   TIDY_LYRICS: [['embed', 'In the song file'], ['lrc', 'Beside it (.lrc)']],

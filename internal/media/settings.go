@@ -266,7 +266,7 @@ func Write(root string, s map[string]any) (string, error) {
 // (never from a command line or the settings file).
 var SecretKeys = []string{"JELLYFIN_API_KEY", "NAVIDROME_ADMIN_USER", "NAVIDROME_ADMIN_PASSWORD", "PLEX_TOKEN",
 	"AUDIOBOOKSHELF_API_KEY", "TDARR_API_KEY", "TDARR_USER", "TDARR_PASSWORD", "SONARR_API_KEY", "RADARR_API_KEY",
-	"COMICVINE_API_KEY", "KOMGA_API_KEY", "KAVITA_API_KEY", "SLSKD_API_KEY"}
+	"COMICVINE_API_KEY", "KOMGA_API_KEY", "KAVITA_API_KEY", "SLSKD_API_KEY", "HARDCOVER_API_KEY"}
 
 // aComicVineKey is what every Comic Vine key looks like.
 var aComicVineKey = regexp.MustCompile(`(?i)\b[0-9a-f]{40}\b`)
