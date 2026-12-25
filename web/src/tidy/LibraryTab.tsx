@@ -29,9 +29,9 @@ export function LibraryTab({ kind, d, job, act, review, reviewError, reloadRevie
     if (l.soulseek) extra.push(explicitRow(l, act, d.trash));
     extra.push(...cleanupRows(l, d, act));
     // Lyrics always have a row here once checked: when, and Check again; what the check counted is behind ⓘ (the rows
-    // above already say what to add or tidy, and are the row then). Before, a check that found nothing to tidy or add left no lyrics option anywhere.
+    // above already say what to add or tidy; looking again is this row's alone). Before, a check that found nothing to tidy or add left no lyrics option anywhere.
     const lr = last(l, 'lyrics'), ly = lr?.result;
-    if (lr && ly && !todos.some((t) => t.kind === 'lyrics')) {
+    if (lr && ly) {
       const parts = [['synced', 'time-synced'], ['plain', 'plain'], ['none', 'without lyrics'], ['not_found', "without online lyrics yet"]]
         .filter(([key]) => n(ly[key]) > 0).map(([key, words], i) => `${i ? n(ly[key]).toLocaleString() : count(n(ly[key]), 'song')} ${words}`);
       const found = n(ly.to_clean) ? `${count(n(ly.to_clean), 'song')} with two languages on one line` : 'none with two languages on one line';

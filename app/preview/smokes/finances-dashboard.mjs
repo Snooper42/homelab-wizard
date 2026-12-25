@@ -182,8 +182,8 @@ export const financesDashboardSmokes = [
       const tall = await page.evaluate(() => document.querySelector('main').scrollHeight);
       if (tall > 844 * 3) throw new Error(`${part} is ${tall}px long, over three screens`);
       if (process.env.SMOKE_SHOTS) { await page.setViewportSize({ width: 390, height: tall + 40 }); await page.screenshot({ path: `${process.env.SMOKE_SHOTS}/part-${where}-${part}.png` }); await page.setViewportSize({ width: 390, height: 844 }); }
-      const cards = await page.evaluate(() => [...document.querySelectorAll('#finRoot .fx-widget > .card-head h2, #finRoot .fx-widget h2')].filter((e) => e.checkVisibility()).map((e) => e.textContent));
-      for (const c of new Set(cards)) { if (seen.has(c) && !/^(Net worth|Since|What's owed|Reports)/.test(c)) throw new Error(`${c} is in two parts`); seen.add(c); }
+      const cards = await page.evaluate(() => [...document.querySelectorAll('#finRoot .fx-widget > .card-head h2, #finRoot .fx-widget h2')].filter((e) => e.checkVisibility() && !e.closest('.fx-reportsum')).map((e) => e.textContent));
+      for (const c of new Set(cards)) { if (seen.has(c) && !/^(Net worth|Since|What's owed)/.test(c)) throw new Error(`${c} is in two parts`); seen.add(c); }
     }
   } })),
   // The owner's picture (Dec 23): pointing at a part of the ring lights it and its row, and the rest fades; and back.
