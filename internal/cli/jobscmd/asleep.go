@@ -1,0 +1,110 @@
+package jobscmd
+
+import (
+	"context"
+	"slices"
+	"strings"
+	"time"
+
+	"github.com/Snooper42/homelab-wizard/internal/asleep"
+	"github.com/Snooper42/homelab-wizard/internal/battery"
+	"github.com/Snooper42/homelab-wizard/internal/detect"
+	"github.com/Snooper42/homelab-wizard/internal/docker"
+	"github.com/Snooper42/homelab-wizard/internal/media"
+	"github.com/Snooper42/homelab-wizard/internal/stopped"
+)
+
+// SleepIdle stops the apps someone lets sleep that nobody has used for a while (internal/asleep), from the agent's
+// sample of what each uses. One a person stopped, the battery saver has, or that just started is left as it is; none
+// sleeps while a job runs, or while Library moves files.
+func (h *Cmd) SleepIdle(ctx context.Context, stats []docker.Stat, now time.Time) {
+	on := asleep.On.Load(h.Root, nil)
+	if len(on) == 0 {
+		return
+	}
+	client, err := h.Docker(ctx)
+	if err != nil {
+		return
+	}
+	containers, err := client.Containers(ctx)
+	if err != nil {
+		return
+	}
+	report := detect.Analyze(h.Catalog, containers)
+	path := stopped.Path(h.Root)
+	held, saver := stopped.Load(path), battery.Load(battery.Path(h.Root))
+	busy := h.JobRunning() || media.Held(h.Root)
+	was, state := asleep.Load(h.Root), asleep.State{}
+	for _, app := range asleep.Apps {
+		c, ok := h.Catalog.Get(app.ID)
+		if !ok || !slices.Contains(on, app.ID) {
+			continue
+		}
+		st, m := report.State(app.ID)
+		if st != detect.Running || m == nil {
+			continue // asleep, or stopped by someone: read afresh once it's up
+		}
+		// Someone started it alone (Docker, a shutdown): the parts asleep with it come back.
+		if back := asleep.Whole([]string{app.ID}, held)[1:]; len(back) > 0 && !busy {
+			if err := client.Compose(ctx, h.Project(c.File), c.Profiles, append([]string{"start"}, back...)...); err != nil {
+				h.UI.Warn("%s: couldn't wake all of it: %v", c.Name(), err)
+				continue
+			}
+			forgetAsleep(path, back)
+		}
+		net, cpu := int64(-1), 0.0
+		for _, s := range stats {
+			if s.Name == app.ID {
+				net = s.Net
+			}
+			if slices.Contains(app.All(), s.Name) {
+				cpu = max(cpu, s.CPU)
+			}
+		}
+		u := was[app.ID].Look(net, cpu, now)
+		state[app.ID] = u
+		if busy || held.Has(app.ID) || now.Sub(u.Used) < app.After || now.Sub(m.Container.StartedAt) < app.After ||
+			slices.Contains(saver.Paused, app.ID) || slices.Contains(saver.Finishing, app.ID) {
+			continue
+		}
+		// Noted first, so nothing that starts apps starts it meanwhile; what a person stopped of it stays theirs.
+		mine := stopped.Stop{Since: now.UTC().Truncate(time.Second), Why: asleep.Why}
+		var parts []string
+		if err := stopped.Update(path, func(r stopped.Record) bool {
+			parts = nil
+			for _, id := range app.All() {
+				if st, _ := report.State(id); st == detect.Running && !r.Has(id) {
+					r[id] = mine
+					parts = append(parts, id)
+				}
+			}
+			return len(parts) > 0
+		}); err != nil || !slices.Contains(parts, app.ID) {
+			forgetAsleep(path, parts)
+			continue
+		}
+		if err := client.Compose(ctx, h.Project(c.File), c.Profiles, append([]string{"stop"}, parts...)...); err != nil {
+			h.UI.Warn("%s: couldn't put it to sleep: %v", c.Name(), err)
+			forgetAsleep(path, parts)
+			continue
+		}
+		delete(state, app.ID)
+		h.UI.Info("%s is asleep: nobody used it for %s. Opening it wakes it (%s)", c.Name(), strings.TrimSuffix(app.After.String(), "0m0s"), "homelab start "+app.ID)
+	}
+	if err := state.Save(h.Root); err != nil {
+		h.UI.Warn("could not keep when each app was last used: %v", err)
+	}
+}
+
+// forgetAsleep takes ids out of data/stopped.json, where they are asleep and nothing else.
+func forgetAsleep(path string, ids []string) {
+	_ = stopped.Update(path, func(r stopped.Record) bool {
+		before := len(r)
+		for _, id := range ids {
+			if r[id].Why == asleep.Why {
+				delete(r, id)
+			}
+		}
+		return len(r) != before
+	})
+}

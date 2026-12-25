@@ -20,6 +20,16 @@ export const homeMineSmokes = [
     if (!/Electricity.*≈ \$96\.40/.test(first)) throw new Error('the next bill is not first: ' + first);
     await page.waitForFunction(() => /left|short/.test(document.querySelector('.minemoney strong')?.textContent || ''), null, { timeout: 5000 });
   } },
+  { name: 'Mine: an app asleep wakes from their phone, then opens', screen: 'status', phone, mock: { person: 'anna', ...apps, mineAsleep: ['audiobookshelf'] }, run: async (page) => {
+    await home(page);
+    const app = '.mineapp[data-app=audiobookshelf]';
+    await page.waitForSelector(`${app}:not(.off):not(.stuck) .minesub:text-is("Asleep")`, { timeout: 5000 });
+    await page.click(`${app} .mineopen`);
+    await page.waitForFunction((s) => !/Asleep|Waking/.test(document.querySelector(s).textContent), app, { timeout: 5000 });
+    if (await page.evaluate(() => window.__MOCK.opened || JSON.stringify(window.__MOCK.restarted)) !== '["audiobookshelf"]') throw new Error('not woken, or opened at once');
+    await page.click(`${app} .mineopen`);
+    await page.waitForFunction(() => /audiobookshelf/.test(window.__MOCK.opened || ''), null, { timeout: 5000 });
+  } },
   { name: 'Mine: an app that isn’t working says so, and restarts from their phone', screen: 'status', phone, mock: { person: 'anna', ...apps, stuck: ['immich-server'] }, run: async (page) => {
     await home(page);
     const app = '.mineapp[data-app=immich-server]';

@@ -150,7 +150,7 @@ func (c *Client) apiStats(ctx context.Context) ([]Stat, bool) {
 	}
 	stats := make([]Stat, len(raw))
 	for i, s := range raw {
-		stats[i] = Stat{Name: s.Name, CPU: s.CPU, Mem: s.Mem}
+		stats[i] = Stat{Name: s.Name, CPU: s.CPU, Mem: s.Mem, Net: s.Net}
 	}
 	sortStats(stats)
 	return stats, true

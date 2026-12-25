@@ -36,6 +36,7 @@ import { drawStatusPart, drawStatusSide, pickStatusPart, redrawAnalytics, redraw
 export { pickStatusPart, redrawStatusPart, setBackupProblems, statusCrumb, statusSideChanged } from '../status/side';
 import { readStatus, wireBoard } from '../status/board';
 import { wireUsage } from '../status/appUsage';
+import { wireWake } from '../status/wake';
 import { onBusyChange, steady } from '../job/busy';
 import { appActions, appListActions, appsBusy, dnsRelayer, groupAct, pageOpener, pending } from '../status/actions';
 // The rows' actions (status/actions.ts): the other screens take these from here, as before.
@@ -239,6 +240,7 @@ function fixGroup(apps: api.AppStatus[]) { void mendFlow(apps); }
 
 // Home's menu in the sidebar and the page it shows (status/side.ts).
 wireStatusSide();
+wireWake();
 
 // The passwords and keys of each app not ticked Saved yet: a dot on its ⚙
 // (Sign-in details), read once Status shows and again after each tick.

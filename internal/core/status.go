@@ -6,6 +6,7 @@ import (
 	"path/filepath"
 
 	"github.com/Snooper42/homelab-wizard/internal/api"
+	"github.com/Snooper42/homelab-wizard/internal/asleep"
 	"github.com/Snooper42/homelab-wizard/internal/battery"
 	"github.com/Snooper42/homelab-wizard/internal/catalog"
 	"github.com/Snooper42/homelab-wizard/internal/detect"
@@ -63,6 +64,9 @@ func status(ctx context.Context, root string, of func(context.Context, *catalog.
 	st.BatteryPaused = battery.Load(battery.Path(root)).Paused
 	if r := stopped.Load(stopped.Path(root)); len(r) > 0 {
 		st.Stopped = r
+		for i, a := range st.Apps {
+			st.Apps[i].Asleep = a.State == "stopped" && r[a.ID].Why == asleep.Why
+		}
 	}
 	return st, nil
 }

@@ -14,6 +14,7 @@ import (
 	"github.com/Snooper42/homelab-wizard/internal/appdata"
 
 	"github.com/Snooper42/homelab-wizard/internal/api"
+	"github.com/Snooper42/homelab-wizard/internal/asleep"
 	"github.com/Snooper42/homelab-wizard/internal/backup"
 	"github.com/Snooper42/homelab-wizard/internal/catalog"
 	"github.com/Snooper42/homelab-wizard/internal/cli"
@@ -23,6 +24,7 @@ import (
 	"github.com/Snooper42/homelab-wizard/internal/duplicati"
 	"github.com/Snooper42/homelab-wizard/internal/notify"
 	"github.com/Snooper42/homelab-wizard/internal/savings"
+	"github.com/Snooper42/homelab-wizard/internal/stopped"
 	"github.com/Snooper42/homelab-wizard/internal/storage"
 	"github.com/Snooper42/homelab-wizard/internal/ui"
 	"github.com/Snooper42/homelab-wizard/internal/updates"
@@ -151,11 +153,18 @@ func (b *backupRun) step(format string, args ...any) {
 func (b *backupRun) plan() {
 	h, u, report := b.h, b.u, b.report
 	u.Title("Backup")
+	resting := stopped.Load(stopped.Path(h.Root))
 	for _, a := range h.Catalog.Apps {
 		if a.Meta.Dump == "" && len(a.Meta.Archive) == 0 || !b.whole() && !b.selected[a.ID] {
 			continue
 		}
 		ctr, ok := cli.RunningContainer(report, a.ID)
+		// Asleep, or resting for Library: its files are still, and copied as they are. A PostgreSQL is only read up.
+		if st, m := report.State(a.ID); !ok && st == detect.Stopped && m != nil && a.Meta.Dump != "postgres" {
+			if why := resting[a.ID].Why; why == asleep.Why || why == "tidy" {
+				ctr, ok = m.Container, true
+			}
+		}
 		if !ok {
 			// Not installed is a choice; installed but not running means
 			// last night's dump silently stays the newest.

@@ -53,13 +53,13 @@ func (h *Cmd) theirs(p people.Person) func(id string) bool {
 }
 
 // Unwell is whether an app isn't working by itself, so that its person may
-// restart it: not one stopped on purpose, waiting for its drive, or
-// starting now.
+// restart it: not one stopped on purpose or asleep, waiting for its drive,
+// or starting now.
 func Unwell(a api.AppStatus) bool {
 	if a.State == "running" {
 		return a.Health == "unhealthy" || a.Health == "restarting" || a.NotAnswering != ""
 	}
-	return a.State == "stopped" && a.StoppedWhy != "" && a.WaitingFor == ""
+	return a.State == "stopped" && !a.Asleep && a.StoppedWhy != "" && a.WaitingFor == ""
 }
 
 // phoneMine are the calls of a member's own Homelab. Every one is refused
@@ -262,6 +262,10 @@ func (h *Cmd) restartMine(p people.Person, st api.Status, id string) ([]string, 
 	a := st.Apps[i]
 	if err := h.containerApp(id); err != nil {
 		return nil, err
+	}
+	// One of theirs asleep: opening it wakes it.
+	if a.Asleep {
+		return []string{"start", "--ready", id}, nil
 	}
 	if !Unwell(a) {
 		return nil, fmt.Errorf("%s doesn't need a restart now", a.Name)

@@ -15,6 +15,8 @@ type Stat struct {
 	Name string  `json:"name"`
 	CPU  float64 `json:"cpu"`
 	Mem  string  `json:"mem"`
+	// Net is the bytes in and out since it started, -1 when not known (the CLI only rounds them).
+	Net int64 `json:"-"`
 }
 
 // Stats reads `docker stats` once, busiest first. It takes a second or two,
@@ -43,7 +45,7 @@ func ParseStats(out []byte) ([]Stat, error) {
 		}
 		cpu, _ := strconv.ParseFloat(strings.TrimSuffix(strings.TrimSpace(raw.CPUPerc), "%"), 64)
 		mem, _, _ := strings.Cut(raw.MemUsage, "/")
-		stats = append(stats, Stat{Name: raw.Name, CPU: cpu, Mem: strings.TrimSpace(mem)})
+		stats = append(stats, Stat{Name: raw.Name, CPU: cpu, Mem: strings.TrimSpace(mem), Net: -1})
 	}
 	sortStats(stats)
 	return stats, nil

@@ -121,6 +121,7 @@ Open issues, risks, and items to verify on the Mac. Close an issue by moving it 
 | ISSUE-0148 | The homelab's memory is one figure | Low | MERGED |
 | ISSUE-0149 | Library jobs left hidden browsers running | Low | MERGED |
 | ISSUE-0150 | Download apps kept running by one request nothing was found for | Medium | MERGED |
+| ISSUE-0151 | Apps nobody uses sleep, and wake when opened | Low | MERGED |
 | ISSUE-0136 | A photo and a paper added from an iPhone or iPad's Safari, not yet tried on real ones | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0137 | A backup started on the web page, followed to its end, not yet seen on a real iPad | High | READY FOR MAC VERIFICATION |
 | ISSUE-0135 | The web page updating Homelab Wizard, and an alert's buttons opening it, not yet tried on a real Mac, iPhone and iPad | Medium | READY FOR MAC VERIFICATION |
@@ -1622,6 +1623,16 @@ Paste back: `ISSUE-0141: the row says why and what to do: yes/no; gone after a g
 **On the Mac:** leave it alone for three hours with nothing downloading, then `docker ps --format '{{.Names}}' | grep -c 'sonarr\|radarr\|lidarr\|prowlarr\|bazarr'` shows `0`. Ask for a film in Seerr: within two minutes the same line shows `5`.
 
 **Receipt:** ISSUE-0150: after three quiet hours: … running; after a new request: … running
+
+## ISSUE-0151: Apps nobody uses sleep, and wake when opened
+
+**What was wrong:** apps opened now and then (Stirling-PDF, Komga, Kavita, RomM, MoneyMatter) held about 1.1 GB on a 16 GB Mac all day.
+
+**What changed:** each can sleep while nobody uses it, off until you turn it on: Home › Analytics › Memory › *Sleep when not used*, or the app's own page. It is stopped after two or three hours without use (RomM twelve, for a game played in the browser), its database left up. Opening it from Homelab Wizard wakes it. Asleep, it is still backed up and updated at night, and nothing alerts. Its own address and phone apps don't answer until it is woken. An app resting for Library is now backed up too, and no longer says *Stopped by you*.
+
+**On the Mac:** turn on Stirling-PDF, leave it alone for three hours, then `./homelab status | grep -i stirling` says it is stopped and Home says *Asleep*. Press Open: a small sheet says *Waking Stirling-PDF…*, then its page opens.
+
+**Receipt:** ISSUE-0151: asleep after … hours: yes/no; Open woke it in about … seconds; memory before … GB, after … GB
 
 ## ISSUE-0136: A photo and a paper added from an iPhone or iPad's Safari, not yet tried on real ones
 

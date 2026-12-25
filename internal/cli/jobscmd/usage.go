@@ -23,6 +23,7 @@ func (h *Cmd) sampleUsage(ctx context.Context, now time.Time) error {
 	if err != nil {
 		return err
 	}
+	h.SleepIdle(ctx, stats, now)
 	return appusage.Record(appusage.Path(h.Root), now, appusage.FromStats(stats))
 }
 

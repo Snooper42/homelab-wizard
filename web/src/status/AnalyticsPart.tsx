@@ -3,8 +3,10 @@
 import type { ComponentChildren } from 'preact';
 import { useEffect, useState } from 'preact/hooks';
 import { go } from '../core';
+import { Switch } from '../page/controls';
 import { AppMark } from '../parts/AppMark';
 import { Card } from '../parts/Card';
+import { Rows } from '../parts/Row';
 import { diskTone, diskWord } from '../parts/diskState';
 import { segments, StorageLegend, StorageParts } from '../parts/storage';
 import { Chart, cpuText, formatDisk, Pressure, ramText, readings, spanOf, usedText, type AnalyticsProps } from './Analytics';
@@ -85,7 +87,26 @@ function Memory(p: AnalyticsProps) {
       </Card>}
       {totals.mem.length > 2 && <Card kind="antweek" id="antTime"><Chart values={totals.mem} at={totals.at} kind="mem" label={`Your apps, ${spanOf(totals).toLowerCase()}`} mark={(v) => formatMem(v)} /></Card>}
       <Heaviest p={p} title="Biggest apps" use={r.mem} text={formatMem} />
+      <Sleep p={p} />
     </Page>
+  );
+}
+
+/** The apps that may sleep while nobody uses them, each with its switch: the memory they give back is theirs above. */
+function Sleep({ p }: { p: AnalyticsProps }) {
+  const [now, setNow] = useState<Record<string, boolean>>({});
+  const apps = p.apps.filter((a) => a.maySleep && ['running', 'stopped'].includes(a.state));
+  if (!apps.length || !p.sleep) return null;
+  const set = async (a: api.AppStatus, on: boolean) => {
+    setNow((n) => ({ ...n, [a.id]: on }));
+    await p.sleep!(a, on);
+    setNow(({ [a.id]: _, ...rest }) => rest);
+  };
+  return (
+    <Card kind="alerts pagecard antsleep" id="antSleep">
+      <div class="anthead"><h2>Sleep when not used</h2><span class="muted">Opening one wakes it</span></div>
+      <Rows>{apps.map((a) => <Switch key={a.id} label={a.name} sub={a.asleep ? 'Asleep' : undefined} on={now[a.id] ?? !!a.sleeps} disabled={a.id in now} set={(on) => { void set(a, on); }} />)}</Rows>
+    </Card>
   );
 }
 

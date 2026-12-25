@@ -48,6 +48,9 @@ declare namespace api {
     updateDays?: string[];
     quiet?: boolean;
     pinned?: boolean;
+    maySleep?: boolean;
+    sleeps?: boolean;
+    asleep?: boolean;
     reach?: string;
     waitingFor?: string;
     stoppedAt?: string;
