@@ -140,7 +140,7 @@ Open issues, risks, and items to verify on the Mac. Close an issue by moving it 
 | ISSUE-0165 | Finances' forms: titles whole and level | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0166 | New stack on a phone turned on its side | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0167 | Library: an item's buttons on a phone turned on its side | Low | READY FOR MAC VERIFICATION |
-| ISSUE-0168 | Keep or let go and All activity: buttons out of sight in a low window | Low | MERGED |
+| ISSUE-0168 | Keep or let go and All activity: buttons out of sight in a low window | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0169 | Settings jumped as something changed, and Save covered the title | Low | MERGED |
 | ISSUE-0136 | A photo and a paper added from an iPhone or iPad's Safari, not yet tried on real ones | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0137 | A backup started on the web page, followed to its end, not yet seen on a real iPad | High | READY FOR MAC VERIFICATION |
