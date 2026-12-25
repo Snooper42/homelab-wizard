@@ -127,12 +127,12 @@ Open issues, risks, and items to verify on the Mac. Close an issue by moving it 
 | ISSUE-0152 | SeerrNG: one request for a book and its audiobook | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0153 | ROMarrNG: games on the same request page | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0154 | Comics fetched by Kapowarr, and filed from Downloads | Low | READY FOR MAC VERIFICATION |
-| ISSUE-0155 | Apps already running here move in with one button | Low | MERGED |
-| ISSUE-0156 | An audiobook asked for while the download apps rest could wait for good | Low | MERGED |
-| ISSUE-0157 | Languages to keep took codes only, and a change never reached Tdarr | Low | MERGED |
-| ISSUE-0158 | Backups and an app's page were long to scroll on a phone | Low | MERGED |
-| ISSUE-0159 | All apps was thirteen screens on a phone | Low | MERGED |
-| ISSUE-0160 | All apps put your own apps under a page of suggestions | Low | MERGED |
+| ISSUE-0155 | Apps already running here move in with one button | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0156 | An audiobook asked for while the download apps rest could wait for good | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0157 | Languages to keep took codes only, and a change never reached Tdarr | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0158 | Backups and an app's page were long to scroll on a phone | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0159 | All apps was thirteen screens on a phone | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0160 | All apps put your own apps under a page of suggestions | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0161 | A narrow window cut the names in Budgets, Podcasts and Books | Low | MERGED |
 | ISSUE-0136 | A photo and a paper added from an iPhone or iPad's Safari, not yet tried on real ones | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0137 | A backup started on the web page, followed to its end, not yet seen on a real iPad | High | READY FOR MAC VERIFICATION |

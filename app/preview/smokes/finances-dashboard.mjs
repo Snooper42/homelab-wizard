@@ -3,7 +3,7 @@
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { demo, financesFirst, finances, insightLedger, ledgerMonths } from '../fixtures/finances.mjs';
-import { assertCleanLayout } from '../fixtures/layout.mjs';
+import { assertCleanLayout, layoutScreens } from '../fixtures/layout.mjs';
 import { finCardPage, finPart, finTab } from '../fixtures/steps-finances.mjs';
 
 const empty = { finances: { ...financesFirst, checking: '', accounts: undefined, periods: [], days: [], plan: { rev: 'new' } }, ledger: { rev: 'new', transactions: [] }, demo };
@@ -27,6 +27,9 @@ const demoSmoke = async (page) => {
   const left = await page.evaluate((n) => ({ demo: !!document.querySelector('.fx-demo'), named: document.querySelector('#finRoot').textContent.includes(n) }), name);
   if (left.demo || left.named) throw new Error(`the demo is still there: ${JSON.stringify(left)}`);
 };
+
+// The layout list's own Budgets, with every note a row can have.
+const budgetsOpen = () => { const [, screen, go, extra] = layoutScreens.find(([label]) => label === 'Finances › Budgets, everything else open'); return { screen, go, ...(extra || {}) }; };
 
 export const financesDashboardSmokes = [
   ...[1280, 1024].map((width) => ({ name: `Finances: the demo, on and off, at ${width}`, screen: 'finances', mock: empty, run: async (page) => {
@@ -994,6 +997,12 @@ export const financesDashboardSmokes = [
     await page.click('#finRoot button:text-is("Done")');
     await page.waitForSelector('#finRoot .fx-board:not(.arranged) .fx-widget', { timeout: 3000 });
   } })),
+  { name: 'Finances in a narrow window: what rolled over in a budget is said whole', ...budgetsOpen(), run: async (page) => {
+    await budgetsOpen().go(page);
+    await page.setViewportSize({ width: 720, height: 640 });
+    await page.waitForSelector('.fx-budgetcols .fx-keep:has-text("rolled over")', { timeout: 5000 });
+    await assertCleanLayout(page);
+  } },
   { name: 'Finances in a narrow window: budgets keep their names, and the month its three figures side by side', screen: 'finances', mock: { ledger: ledgerMonths }, run: async (page) => {
     await page.setViewportSize({ width: 720, height: 640 });
     const seg = await page.$$eval('#finPeriod .seg button', (l) => l.map((e) => e.getBoundingClientRect().top));
