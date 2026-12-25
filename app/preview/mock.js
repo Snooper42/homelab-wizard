@@ -1167,6 +1167,7 @@ try { if ((window.__MOCK || {}).tidyTab) localStorage.setItem('homelab.tidyTab',
   }
   // jobLeft: a job this tab began before it was loaded anew (companion.js), its action; jobGone: ended long ago.
   if (M.jobLeft) {
+    if (M.begun) sessionStorage.setItem('homelab.backup.row', JSON.stringify(M.begun));
     window.homelabJob = {
       left: () => ({ action: M.jobLeft, at: Date.now() - 60000 }),
       async again() {

@@ -142,6 +142,7 @@ Open issues, risks, and items to verify on the Mac. Close an issue by moving it 
 | ISSUE-0167 | Library: an item's buttons on a phone turned on its side | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0168 | Keep or let go and All activity: buttons out of sight in a low window | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0169 | Settings jumped as something changed, and Save covered the title | Low | MERGED |
+| ISSUE-0172 | Back up now could sit at one line for hours | High | MERGED |
 | ISSUE-0136 | A photo and a paper added from an iPhone or iPad's Safari, not yet tried on real ones | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0137 | A backup started on the web page, followed to its end, not yet seen on a real iPad | High | READY FOR MAC VERIFICATION |
 | ISSUE-0135 | The web page updating Homelab Wizard, and an alert's buttons opening it, not yet tried on a real Mac, iPhone and iPad | Medium | READY FOR MAC VERIFICATION |
@@ -1837,6 +1838,16 @@ Paste back: `ISSUE-0141: the row says why and what to do: yes/no; gone after a g
 **On the Mac:** 1. Settings › Library: turn a switch off. The page doesn't move, and *Save 1 change* is beside the title. Turn it back on. 2. The same page: *Hidden libraries* offers names to pick. 3. The same page on the iPhone: *Save* is at the top right, also after scrolling.
 
 **Receipt:** ISSUE-0169: page held still: yes/no; libraries picked by name: yes/no; Save at the top right on the iPhone: yes/no
+
+## ISSUE-0172: Back up now could sit at one line for hours
+
+**What was wrong:** *Back up now* could sit at "Backing up 1 of 3…" for hours. Fetching a backup's files from the cloud drive took up to 15 minutes a job without a word. When Duplicati was held by another backup that never moved, the next one waited behind it for good, and nothing said so. Duplicati's own Stop does nothing then. After three hours it ended as "Backed up". And once Safari loaded the page anew, the backup was no longer followed.
+
+**What changed:** Every stage is said: *Getting files ready · 40%*, *Waiting for Photos*, *Paused while Library works*, then the backup's own percentage. A file the cloud drive doesn't hand over within a minute is passed over. When nothing has moved for 30 minutes the wait ends, with what to do. *Try again* then starts Duplicati again if it still stands exactly where it stood, and goes on. A backup still running after three hours says *Still going*. The small bar comes back after the page loads anew.
+
+**On the Mac:** Open Proton Drive and let it finish. On the iPhone, press *Back up now* in Home's *Needs you*, then *Minimize*. The bar changes its words or its percentage as it goes, and ends with *Backed up* or a reason.
+
+**Receipt:** `ISSUE-0172: the bar said more than "Backing up": yes/no; it ended with: …`
 
 ## ISSUE-0145: Dispatcharr: live TV in Jellyfin
 

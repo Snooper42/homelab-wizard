@@ -87,19 +87,27 @@ func (c *Client) Run(ctx context.Context, id string) error {
 }
 
 // RunNow runs a job's backup and waits for its end, up to wait: failed is Duplicati's own error when it failed. ended is
-// false while it goes on by itself.
-func (c *Client) RunNow(ctx context.Context, id string, wait time.Duration, say func(string)) (failed string, ended bool, err error) {
+// false while it goes on by itself. say hears how far it is, and which backup (name turns an ID into its name) it waits
+// behind; err is ErrStuck when nothing moves any more.
+func (c *Client) RunNow(ctx context.Context, id string, wait time.Duration, name func(string) string, say func(string)) (failed string, ended bool, err error) {
 	var started struct{ ID int64 }
 	if err := c.call(ctx, http.MethodPost, "/api/v1/backup/"+id+"/run", nil, &started); err != nil {
 		return "", false, err
 	}
 	if say != nil {
-		watching, stop := context.WithCancel(ctx)
+		watching, stop := context.WithCancelCause(ctx)
 		done := make(chan struct{})
-		go func() { defer close(done); c.watch(watching, id, say) }()
-		defer func() { stop(); <-done }()
+		go func() {
+			defer close(done)
+			c.watch(watching, id, name, say, func() { stop(ErrStuck) })
+		}()
+		defer func() { stop(nil); <-done }()
+		ctx = watching
 	}
 	failed, err = c.waitTask(ctx, started.ID, "backup", wait)
+	if err != nil && errors.Is(context.Cause(ctx), ErrStuck) {
+		return "", false, ErrStuck
+	}
 	if errors.Is(err, errStillGoing) {
 		return "", false, nil
 	}
