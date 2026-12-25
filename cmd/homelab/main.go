@@ -47,6 +47,8 @@ Apps:
   homelab custom [remove <id>]         list or remove your own apps
   homelab adopt <apps>                 move apps running outside the homelab into it:
                                        stop the old containers, copy their data, start
+  homelab adopt --all                  what can move in, and what stays (--apply moves it;
+                                       one that doesn't start is put back as it was)
   homelab start|stop|restart <apps>
   homelab update <apps>                dump their databases, pull (or rebuild), and recreate
   homelab update --all                 every app the nightly update would, now

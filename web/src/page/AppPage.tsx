@@ -110,6 +110,7 @@ function Header({ p }: { p: AppPageProps }) {
             </span>
           </>
           : !(a.asleep && url) && run('start', 'Start', 'Start it'))}
+        {a.state === 'elsewhere' && <button class="btn change" title="Run it in the homelab, with its data" disabled={busy} onClick={on.moveIn}>Move in</button>}
         {a.state === 'running' && a.address && <button class="btn openphone iconish" title="Open on a phone" disabled={busy} onClick={on.phone}><Icon name="phone" /><span class="sr">Open on a phone</span></button>}
         {(a.state === 'running' || a.asleep) && url && <button class="primary small" onClick={() => on.open(url)}>Open</button>}
         {/* A key, not a gear: it opens the sign-in details, and Settings is the card of that name below. */}

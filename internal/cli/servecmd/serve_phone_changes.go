@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 
+	"github.com/Snooper42/homelab-wizard/internal/api"
 	"github.com/Snooper42/homelab-wizard/internal/cli"
 	"github.com/Snooper42/homelab-wizard/internal/companion"
 	"github.com/Snooper42/homelab-wizard/internal/core"
@@ -209,6 +210,17 @@ func (h *Cmd) phoneChanges() map[string]companion.Method {
 				cmd = []string{"restore-test", "--auto"}
 			case "fix":
 				cmd = []string{"fix"}
+				if apply {
+					cmd = append(cmd, "--apply")
+				}
+			case "movein":
+				// Move apps in: a rented server has only this page. Nothing is deleted, and one that doesn't start is put
+				// back (homelab adopt --all).
+				ids, err := api.MoveInIDs(h.Catalog, target)
+				if err != nil {
+					return nil, nil, err
+				}
+				cmd = append([]string{"adopt", "--all"}, ids...)
 				if apply {
 					cmd = append(cmd, "--apply")
 				}

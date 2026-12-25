@@ -414,6 +414,8 @@ const layoutScreens = [
     await page.waitForSelector('#finRoot .fx-slotmenu', { timeout: 5000 });
     await page.waitForTimeout(300); // the cards glide
   }],
+  ['Home, Move apps in', 'status', async (page) => { await page.click('#statusMore', { timeout: 5000 }); await page.evaluate(() => { document.getElementById('moveIn').hidden = false; }); await page.click('#moveIn'); await page.waitForSelector('#cliApps .moverows li', { timeout: 5000 }); },
+    { mock: { moveIn: { others: ['my-bot'], apps: [{ id: 'vaultwarden', name: 'Vaultwarden', from: ['vaultwarden'], ready: true }, { id: 'sonarr', name: 'Sonarr', from: ['sonarr'], ready: false, why: ['its /tv is /mnt/shows, but Settings says /srv/media/tv'] }] } } }],
   ['Home, Remove old containers', 'status', async (page) => { await page.click('#statusMore', { timeout: 5000 }); await page.click('#cleanup'); await page.waitForSelector('#cliApps .cleanrows li', { timeout: 5000 }); }],
   ['Finances › Dashboard', 'finances', async (page) => { await page.waitForSelector('#finRoot .fx-card, #finRoot .card', { timeout: 5000 }); }],
   ...['Transactions', 'Budgets', 'Recurring', 'Pay', 'Calendar', 'Accounts', 'Net worth', 'Investments', 'Goals', 'Reports'].map((t) => [`Finances › ${t}`, 'finances', async (page) => { await finTab(page, t); await page.waitForTimeout(300); }]),

@@ -103,6 +103,17 @@ declare namespace api {
     problems: logwatch.Problem[];
     help: string;
   }
+  interface MoveInApp {
+    id: string;
+    name: string;
+    from: string[];
+    ready: boolean;
+    why?: string[];
+  }
+  interface MoveInPlan {
+    apps: api.MoveInApp[];
+    others: string[];
+  }
   interface Pasted {
     apps: custom.Spec[];
     left: string[];
@@ -2328,6 +2339,7 @@ interface Backend {
     MirrorPair(arg1: string, arg2: string, arg3: string): Promise<app.MirrorInfo>;
     MirrorState(): Promise<app.MirrorInfo>;
     Move(arg1: string): Promise<string>;
+    MoveInPlan(): Promise<api.MoveInPlan>;
     Notes(): Promise<companion.NotesView>;
     Open(arg1: string): Promise<void>;
     OpenNativeApp(arg1: string): Promise<void>;

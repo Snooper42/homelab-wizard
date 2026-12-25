@@ -45,9 +45,11 @@ html.os-mac .starter.on:hover { box-shadow:0 0 0 2px var(--accent); }
 #setupBack { display:none; }
 @media (max-width: 700px) { html.companion #setupBack { display:block; } }
 /* Library and Finances, two switches on the cards' own edges; under each other where the cards wrap. */
-#welcomeSections { display:grid; grid-template-columns:repeat(auto-fit, minmax(230px, 1fr)); gap:10px; margin:0 0 4px; text-align:left; }
-#welcomeSections .setgroup { margin:0; max-width:none; }
-#welcomeSections .boxrow { min-height:58px; }
+#welcomeSections { display:grid; grid-template-columns:repeat(auto-fit, minmax(230px, 1fr)); gap:10px; margin:0 0 4px; }
+:is(#welcomeSections, #welcomeHere) { max-width:none; text-align:left; }
+:is(#welcomeSections, #welcomeHere) .setgroup { margin:0; max-width:none; }
+#welcomeHere button { width:auto; margin:0; }
+:is(#welcomeSections, #welcomeHere) .boxrow { min-height:58px; }
 /* The sidebar meanwhile: what this homelab will have. */
 #welcomeSide { display:none; }
 body:has(#welcome.active) nav #welcomeSide { display:block; }

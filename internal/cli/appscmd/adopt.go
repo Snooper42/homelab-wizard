@@ -460,7 +460,9 @@ func (h *Cmd) adoptAll(ctx context.Context, client *docker.Client, only []string
 			if ctx.Err() != nil {
 				return ctx.Err()
 			}
+			continue
 		}
+		u.OK("%s moved in", r.Name)
 	}
 	if len(failed) > 0 {
 		return fmt.Errorf("not moved: %s", strings.Join(failed, ", "))

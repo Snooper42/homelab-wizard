@@ -127,6 +127,7 @@ Open issues, risks, and items to verify on the Mac. Close an issue by moving it 
 | ISSUE-0152 | SeerrNG: one request for a book and its audiobook | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0153 | ROMarrNG: games on the same request page | Low | MERGED |
 | ISSUE-0154 | Comics fetched by Kapowarr, and filed from Downloads | Low | MERGED |
+| ISSUE-0155 | Apps already running here move in with one button | Low | MERGED |
 | ISSUE-0136 | A photo and a paper added from an iPhone or iPad's Safari, not yet tried on real ones | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0137 | A backup started on the web page, followed to its end, not yet seen on a real iPad | High | READY FOR MAC VERIFICATION |
 | ISSUE-0135 | The web page updating Homelab Wizard, and an alert's buttons opening it, not yet tried on a real Mac, iPhone and iPad | Medium | READY FOR MAC VERIFICATION |
@@ -1672,6 +1673,16 @@ Paste back: `ISSUE-0141: the row says why and what to do: yes/no; gone after a g
 **On the Mac:** install Kapowarr, then Home › More… › Connect apps. Open Kapowarr, Add Volume, pick a short series. With Auto-file on, its issues are in Library › Comics a few minutes after they finish.
 
 **Receipt:** `ISSUE-0154: Connect apps all done: yes/no; the comic in Library › Comics: yes/no, after … minutes; downloaded twice: yes/no`
+
+## ISSUE-0155: Apps already running here move in with one button
+
+**What was wrong:** someone with a server already running apps had to move them one command at a time, and the first page offered them nothing. An app that didn't start after moving was left half moved.
+
+**What changed:** Home › More… › *Move apps in* lists every app of the Store already running here, whatever its containers are called. One button moves them, one at a time, with their data. One that doesn't start is put back as it was. One that would leave something behind stays, with the reason. *Move in* is also on Welcome and on such an app's page. The old containers are only stopped, and other containers are left alone.
+
+**On the Mac:** only for a machine that runs apps outside the homelab. Home › More… › *Move apps in*, untick what should stay, then *Move N in*. Nothing to do where every app is already the homelab's: the button isn't there.
+
+**Receipt:** `ISSUE-0155: apps moved in: …; put back: …; their data is there: yes/no`
 
 ## ISSUE-0145: Dispatcharr: live TV in Jellyfin
 

@@ -645,6 +645,8 @@ try { if ((window.__MOCK || {}).tidyTab) localStorage.setItem('homelab.tidyTab',
     },
     // What Remove old containers would remove (homelab cleanup --json): cleanupPlan, else Decypharr's old container. Once
     // run, cleanupAfter (none left by default); cleanupFails: the command fails and leaves them.
+    // Move apps in's rows (homelab adopt --all --json): moveIn, none by default; its run says moveInSays.
+    MoveInPlan: () => later(M.moveIn || { apps: [], others: [] }, 150),
     CleanupPlan: () => later(M.cleanupPlan || { containers: [{ name: 'decypharr', image: 'cy01/blackhole:latest', app: 'decypharr', appName: 'Decypharr' }] }, 150),
     // A token with "bad" in it is one Cloudflare refuses; any other is saved, and a renewal then goes through.
     SetCloudflareToken: async (token) => {
@@ -679,6 +681,11 @@ try { if ((window.__MOCK || {}).tidyTab) localStorage.setItem('homelab.tidyTab',
       if (action === 'dns-names-tailnet' && M.homeDNS) M.homeDNS = { ...M.homeDNS, names: 'tailnet' };
       // Remove from an app's page: its container goes (missing on Status).
       // Fix it once run: what it would still do (fixPlanAfter), nothing by default.
+      if (apply && action === 'movein') {
+        for (const line of M.moveInSays || []) { await later(null, M.homelabPace || 150); emit('cli:log', line); }
+        M.status = { ...M.status, apps: M.status.apps.map((a) => ((M.moveInSays || []).includes(`  ✓ ${a.name} moved in`) ? { ...a, state: 'running' } : a)) };
+        if ((M.moveInSays || []).some((l) => l.includes('not moved'))) throw new Error('not moved');
+      }
       if (apply && action === 'cleanup') {
         if (M.cleanupFails) throw new Error(M.cleanupFails);
         M.cleanupPlan = M.cleanupAfter || { containers: [] };

@@ -21,6 +21,9 @@ export interface WelcomeProps {
   /** Library and Finances, picked or not: both can be turned on later. */
   uses: { library: boolean; finances: boolean };
   use: (which: 'library' | 'finances') => void;
+  /** Apps this machine runs already, outside the homelab, and the sheet that moves them in. */
+  here: string[];
+  moveIn: () => void;
   start: () => void;
   skip: () => void;
   setup: () => void;
@@ -35,7 +38,7 @@ export interface WelcomeProps {
 // The app's own icon over each stage's title.
 const mark = <img class="welcomemark" src="icon-192.png" alt="" width="72" height="72" />;
 
-export function Welcome({ presets, selected, toggle, host, phase, reason, uses, use, start, skip, setup, startRuntime, installRuntime, open, byHand = [] }: WelcomeProps) {
+export function Welcome({ presets, selected, toggle, host, phase, reason, uses, use, here, moveIn, start, skip, setup, startRuntime, installRuntime, open, byHand = [] }: WelcomeProps) {
   const engine = !!host && !host.runtimeOK;
   if (phase === 'byhand') {
     return (
@@ -72,6 +75,10 @@ export function Welcome({ presets, selected, toggle, host, phase, reason, uses, 
         <p class="muted">Pick what to start with.</p>
       </div>
       {engine && <Card id="welcomeRuntime"><Runtime i={host!} start={startRuntime} open={open} install={installRuntime} /></Card>}
+      {here.length > 0 && !engine && (
+        <div id="welcomeHere" class="boxes"><Box><BoxRow lead={<span class="glyph" style="--tint:var(--tint-orange)"><Icon name="archive" /></span>} name={<strong>{here.length === 1 ? '1 app is' : `${here.length} apps are`} already here</strong>} sub={here.join(', ')}
+          end={<button id="welcomeMoveIn" class="small" onClick={moveIn}>Move in</button>} /></Box></div>
+      )}
       <div id="welcomeStarters" class="starters"><Starters presets={presets} selected={selected} status={{}} toggle={toggle} /></div>
       {/* Switches, not cards: these come with the app and are only shown or not (the owner, Dec 24: "a toggle, blue, as iOS"). */}
       <div id="welcomeSections" class="boxes" title="Change either later in Settings › General">

@@ -67,6 +67,7 @@ Every command that takes apps (`install`, `plan`, `start`, `stop`, `restart`, `u
 ./homelab bundles                # the bundles, such as @arr and @adblock (the @ is optional: install adblock, as PowerShell needs)
 ./homelab detect                 # containers already running on this machine
 ./homelab adopt vaultwarden      # move an app from an older setup into the homelab
+./homelab adopt --all            # every app already running here: what can move in, what stays (--apply moves them)
 ```
 
 ```bash
@@ -107,6 +108,8 @@ Every command that takes apps (`install`, `plan`, `start`, `stop`, `restart`, `u
 Stacks you make (All apps › *New stack*) are kept in `stacks/custom/stacks.yaml`, yours alone like the custom stack; `homelab bundles` lists them and `homelab install @<id>` installs one.
 
 `adopt` is for apps that `status` lists as **elsewhere**. It stops the old container (and, by name, its helpers such as `moneymatter-db`), copies each folder or volume the old container used to where the homelab keeps it (matched by the path inside the container; shared folders like the media drive stay put), carries the generated secrets the copied data depends on (a database password) into `.env` without printing them, and starts the app. It refuses to overwrite a folder that has files or a volume that exists, and to copy PostgreSQL data across major versions. The old container is only stopped; the last line says how to go back.
+
+`adopt --all` looks at every app of the Store already running on the machine, whatever its containers are called, and lists the ones that can move in whole. One that would leave something behind (a folder the homelab doesn't have, media kept elsewhere) stays, with the reason. `--apply` moves them one at a time and waits for each to start; one that doesn't is put back as it was. PostgreSQL 13 and later keeps its version. Containers that aren't in the Store are listed and left alone. In the app: Home › More… › **Move apps in**, or **Move in** on the Welcome screen.
 
 ## Compose, without changing folders
 
