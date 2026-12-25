@@ -3,7 +3,7 @@
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { byHand, firstSteps, noEngineSteps, host, longWeek, pageMock, setup, status } from '../fixtures/home.mjs';
-import { finances, ledger } from '../fixtures/finances.mjs';
+import { demo, finances, ledger } from '../fixtures/finances.mjs';
 import { tidy, tidyAt, tidyRun, tidyYesterday } from '../fixtures/library.mjs';
 import { acctForm, finAdd, finPart, finTab, keptInPage, makePrivate } from '../fixtures/steps-finances.mjs';
 import { tidyTab } from '../fixtures/steps-library.mjs';
@@ -786,6 +786,21 @@ export const shellSmokes = [
     const saved = await page.evaluate(() => window.__MOCK.saved);
     if (saved.SHOW_LIBRARY !== 'false' || saved.SHOW_FINANCES !== 'true') throw new Error('kept ' + JSON.stringify(saved));
   } },
+  // The owner, Dec 25: "where is the demo data".
+  { name: 'Settings › General: the Finances demo opens from there, and says it is one', screen: 'settings', mock: { finances, ledger, tidy, demo }, run: async (page) => {
+    await page.click('#tryDemo', { timeout: 5000 });
+    await page.waitForSelector('#finances.active .fx-demo:has-text("Made-up numbers")', { timeout: 5000 });
+  } },
+  { name: 'Settings › General on a phone that was not given Finances: no demo of them', screen: 'settings', phone: ['companion', 'can-change'], mock: { finances, ledger, tidy, demo }, run: async (page) => {
+    await phoneSettings(page, 'General');
+    await page.waitForSelector('#genSections #show-finances', { timeout: 5000 });
+    if (await page.locator('#tryDemo').count()) throw new Error('offers a demo it cannot open');
+  } },
+  { name: 'Settings › General on a phone with Finances: the demo opens', screen: 'settings', phone: ['companion', 'finances', 'can-change'], mock: { finances, ledger, tidy, demo }, run: async (page) => {
+    await phoneSettings(page, 'General');
+    await page.click('#tryDemo', { timeout: 5000 });
+    await page.waitForSelector('#finances.active .fx-demo', { timeout: 5000 });
+  } },
   { name: 'Settings › General: Library and Finances turned off go from the sidebar, the palette and the keys, and come back', screen: 'settings', mock: { finances, ledger, tidy }, run: async (page) => {
     const shot = shooter(page), there = (s) => page.isVisible(`nav button[data-screen="${s}"]`);
     await page.waitForSelector('#genSections #show-finances:checked', { timeout: 5000 });
@@ -793,6 +808,7 @@ export const shellSmokes = [
     await page.click('#show-finances');
     await page.waitForSelector('nav button[data-screen="finances"]', { state: 'hidden', timeout: 3000 });
     if (!(await there('tidy'))) throw new Error('Library went with Finances');
+    await page.waitForSelector('#tryDemo', { state: 'hidden', timeout: 3000 }); // no demo of a hidden Finances
     // The two left share the row: no empty place where Finances was.
     const row = await page.$$eval('nav button:is([data-screen="status"], [data-screen="tidy"])', (bs) => bs.map((b) => b.getBoundingClientRect().width));
     const nav = await page.$eval('nav', (n) => n.clientWidth);

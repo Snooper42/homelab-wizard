@@ -18,6 +18,8 @@ export const asApp = () => !onPhone() || (!narrowScreen.matches && !document.doc
 /** Whether the web page has a screen: its button in the sidebar shows, or it's Backups (Home's own) or Settings. */
 export const hasScreen = (id: string) => id === 'backups' || !!document.querySelector<HTMLElement>(`nav button[data-screen="${id}"]`)?.checkVisibility();
 /** Whether the homelab uses a screen: Library and Finances can be off (sections.ts). */
+/** Whether this device may open Finances: the computer always, a phone or browser only when it was given them. */
+export const financesHere = () => !onPhone() || document.documentElement.classList.contains('finances');
 export const sectionOn = (id: string) => !document.documentElement.classList.contains('no-' + id);
 /** Whether this window may change the homelab: the app, and a paired device allowed to. */
 export const mayChange = () => !onPhone() || (document.documentElement.classList.contains('can-change') && !document.documentElement.classList.contains('kiosk'));

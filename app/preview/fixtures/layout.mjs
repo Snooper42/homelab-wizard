@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { guides, hoursAgo } from './base.mjs';
-import { logTrouble, alertLogRich, byHand, firstSteps, setup, noEngineSteps, dnsOnMac, dnsReached, dnsUnreached, fillingDisks, host, linksBroken, linksDown, linksHeld, linksNone, linksPlaying, linksUnchecked, notesAsked, notesNone, notesView, otherContainers, pastedRead, runningToo, status, upgrade, usageSeries, watchdog, withOwnStack } from './home.mjs';
+import { duplicatiJobs, logTrouble, alertLogRich, byHand, firstSteps, setup, noEngineSteps, dnsOnMac, dnsReached, dnsUnreached, fillingDisks, host, linksBroken, linksDown, linksHeld, linksNone, linksPlaying, linksUnchecked, notesAsked, notesNone, notesView, otherContainers, pastedRead, runningToo, status, upgrade, usageSeries, watchdog, withOwnStack } from './home.mjs';
 import { finances, insightLedger, ledger as ledgerData, reviewLedger, financesPending, financesTwo } from './finances.mjs';
 import { openUpdateAllRunning, storeGuide, updateAllRunning, wiredLinks, openUpdateAllGetting, updateFour } from '../smokes/home-add.mjs';
 import { tidy, absMatched, absTidy, gamesBiosTidy, gamesFiled, gamesToFile, gamesUnseen, comicsBooks, comicsChecked, comicsFiled, comicsLeft, comicsNoKey, comicsNoTagger, comicsUnchecked, arrNeeds, mirrorTidyBusy, podsBehind, podsDown, podsUp, tidyAway } from './library.mjs';
@@ -607,6 +607,7 @@ const webLayoutScreens = [
   ["The proxy's page, what CrowdSec stopped", 'app:nginx-proxy-manager', async (page) => { await page.locator('#appStopped li').first().waitFor({ timeout: 5000 }); await page.locator('#appStopped').scrollIntoViewIfNeeded(); }],
   ['Home', 'status', async (page) => { await toStatusPart(page, 'overview'); await page.waitForSelector('#statusApps', { timeout: 8000 }); }],
   ['Backups', 'backups', async (page) => { await page.waitForSelector('#backupRows tr.copy.stale', { timeout: 5000 }); }],
+  ['Backups, three that failed and everything open', 'backups', async (page) => { await page.click('tr.copygroup.fresh .foldbtn', { timeout: 5000 }); await page.click('#dupCard .jobsfold summary'); }, { mock: { duplicatiJobs: duplicatiJobs.map((j) => (/AppData|Databases|Photos/.test(j.name) ? { ...j, state: 'failed', why: "Couldn't read a backup file", fix: 'Back up now fetches it again first. If it fails again, open Proton Drive on the Mac and let it finish syncing.' } : j)) } }],
   ['Subscriptions', 'status', async (page) => { await toStatusPart(page, 'subscriptions'); await page.waitForSelector('#subNow .subtab', { timeout: 5000 }); }],
   ['Setup', 'setup', async (page) => { await page.waitForSelector('#checklist li.grouphead[data-stage]', { timeout: 5000 }); }],
   ['Settings › This Mac, an update waiting', 'settings', async (page) => { await webSettingsPage(page, 'This Mac'); await page.waitForSelector('#updateWizard', { timeout: 5000 }); }, { mock: { wizard: { ready: true, version: '0.72.0' } } }],

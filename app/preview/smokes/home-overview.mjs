@@ -577,6 +577,7 @@ export const homeOverviewSmokes = [
   ...[[1280, 800], [1600, 900]].map(([w, h]) => ({ name: `Backups: every card keeps its contents inside its edges, ${w}px`, screen: 'backups', run: async (page) => {
     await page.setViewportSize({ width: w, height: h });
     await page.waitForSelector('#copiesCard td.nights .dot', { timeout: 5000 });
+    if (await page.locator('tr.copygroup.fresh:not(.open)').count()) await page.click('tr.copygroup.fresh .foldbtn'); // what's fine is folded
     const out = await page.evaluate(() => {
       const res = [];
       for (const card of document.querySelectorAll('#backups .card')) {

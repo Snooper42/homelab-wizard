@@ -4,6 +4,9 @@
 import { go, notOnPhone, sectionOn } from './core';
 import { show } from './app';
 
+/** Settings' way to the demo: Finances' own screen puts it there (screens/finances.ts). */
+export const demoDoor = { open: () => {} };
+
 const kept = 'homelab.sections';
 let now: core.Sections = { library: true, finances: true, libraryUsed: true, financesUsed: true };
 try { now = { ...now, ...JSON.parse(localStorage.getItem(kept) || '{}') }; } catch { /* both, until the homelab says */ }

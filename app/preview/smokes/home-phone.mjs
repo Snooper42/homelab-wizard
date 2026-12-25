@@ -72,7 +72,7 @@ export const homePhoneSmokes = [
     await page.click('tr.copygroup.fresh .foldbtn');
     await page.waitForSelector('#backupRows tr.copy.fresh:has-text("Vaultwarden")', { timeout: 3000 });
     await page.click('#dupCard summary');
-    await page.waitForSelector('#dupCard :text("Homelab Photos")', { state: 'visible', timeout: 3000 });
+    await page.waitForSelector('#dupCard :text-is("Photos")', { state: 'visible', timeout: 3000 });
   } },
   { name: 'An app’s page on a phone: a card with nothing in it yet is two lines beside its button', screen: 'app:mealie', phone: ['companion', 'can-change'], run: async (page) => {
     await page.waitForSelector('#appDone .empty', { timeout: 5000 });
