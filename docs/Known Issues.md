@@ -124,7 +124,7 @@ Open issues, risks, and items to verify on the Mac. Close an issue by moving it 
 | ISSUE-0149 | Library jobs left hidden browsers running | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0150 | Download apps kept running by one request nothing was found for | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0151 | Apps nobody uses sleep, and wake when opened | Low | READY FOR MAC VERIFICATION |
-| ISSUE-0152 | SeerrNG: one request for a book and its audiobook | Low | MERGED |
+| ISSUE-0152 | SeerrNG: one request for a book and its audiobook | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0153 | ROMarrNG: games on the same request page | Low | MERGED |
 | ISSUE-0154 | Comics fetched by Kapowarr, and filed from Downloads | Low | MERGED |
 | ISSUE-0136 | A photo and a paper added from an iPhone or iPad's Safari, not yet tried on real ones | Medium | READY FOR MAC VERIFICATION |
