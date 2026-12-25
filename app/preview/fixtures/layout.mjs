@@ -609,6 +609,10 @@ const webLayoutScreens = [
   ['Backups', 'backups', async (page) => { await page.waitForSelector('#backupRows tr.copy.stale', { timeout: 5000 }); }],
   ['Backups, three that failed and everything open', 'backups', async (page) => { await page.click('tr.copygroup.fresh .foldbtn', { timeout: 5000 }); await page.click('#dupCard .jobsfold summary'); }, { mock: { duplicatiJobs: duplicatiJobs.map((j) => (/AppData|Databases|Photos/.test(j.name) ? { ...j, state: 'failed', why: "Couldn't read a backup file", fix: 'Back up now fetches it again first. If it fails again, open Proton Drive on the Mac and let it finish syncing.' } : j)) } }],
   ['Subscriptions', 'status', async (page) => { await toStatusPart(page, 'subscriptions'); await page.waitForSelector('#subNow .subtab', { timeout: 5000 }); }],
+  // Every password still to save, in one list (the owner's iPad, Dec 25).
+  ['Save your passwords', 'status', async (page) => { await page.click('#worthDoingCard button:text-is("Save them")', { timeout: 8000 }); await page.waitForSelector('.tosave li', { timeout: 5000 }); }, { mock: { setup: [
+    { id: 'password-manager', title: "3 passwords aren't in your password manager yet", why: 'x', state: 'todo', stage: 3, home: true, keep: [
+      { app: 'duplicati', key: 'DUPLICATI_PASSPHRASE', label: 'Duplicati: passphrase', recovery: true }, { app: 'sonarr', key: 'app:sonarr', label: 'Sonarr: its API key', recovery: false }, { app: 'vaultwarden', key: 'VAULTWARDEN_ADMIN_TOKEN', label: 'Vaultwarden: admin page password', recovery: false }] }] } }],
   ['Setup', 'setup', async (page) => { await page.waitForSelector('#checklist li.grouphead[data-stage]', { timeout: 5000 }); }],
   ['Settings › This Mac, an update waiting', 'settings', async (page) => { await webSettingsPage(page, 'This Mac'); await page.waitForSelector('#updateWizard', { timeout: 5000 }); }, { mock: { wizard: { ready: true, version: '0.72.0' } } }],
   ['Add files, a photo and a paper waiting', 'status', async (page) => {
