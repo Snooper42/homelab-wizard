@@ -3,6 +3,7 @@
 import { hoursAgo } from '../fixtures/base.mjs';
 import { alertLog, alertLogRich, host, status, watchdog } from '../fixtures/home.mjs';
 import { homeCount, phoneSettings, pickScreen, settingsPage, thisMachinePage, webSettingsPage } from '../fixtures/steps.mjs';
+import { assertCleanLayout } from '../fixtures/layout.mjs';
 
 export const settingsGeneralSmokes = [
   // Each protection has its own switch, on by default, on Settings › Storage, in words, not keys.
@@ -915,4 +916,15 @@ export const settingsGeneralSmokes = [
     const ran = await page.evaluate(() => window.__MOCK.homelabFor);
     if (JSON.stringify(ran) !== '[["sso","vikunja"]]') throw new Error('ran ' + JSON.stringify(ran));
   } })),
+  // A folding phone turned (594 px) or open (669 px): Quiet hours on one line, each hour whole (the first was an arrow alone).
+  { name: 'Settings › Alerts on a phone turned on its side: quiet hours on one line, each whole', screen: 'settings', phone: ['companion', 'can-change'], run: async (page) => {
+    await page.setViewportSize({ width: 594, height: 368 });
+    await webSettingsPage(page, 'Alerts');
+    for (const [width, height] of [[594, 368], [669, 867]]) {
+      await page.setViewportSize({ width, height });
+      const at = await page.$$eval('#settings .quietpick > select, #settings .quietpick > .switch', (es) => es.map((e) => { const r = e.getBoundingClientRect(); return { mid: Math.round((r.top + r.bottom) / 2), w: Math.round(r.width) }; }));
+      if (at.length !== 3 || at.some((r) => Math.abs(r.mid - at[0].mid) > 3) || at.slice(1).some((r) => r.w < 75)) throw new Error(`${width}: ${JSON.stringify(at)}`);
+      await assertCleanLayout(page, {});
+    }
+  } },
 ];

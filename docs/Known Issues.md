@@ -152,11 +152,13 @@ Open issues, risks, and items to verify on the Mac. Close an issue by moving it 
 | ISSUE-0177 | One app, several programs in Activity Monitor | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0178 | Checking the books opened a hidden browser | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0179 | The calendar's first week sat under the wrong weekdays | Medium | READY FOR MAC VERIFICATION |
-| ISSUE-0180 | An update ran again and again when two copies of the app were on one Mac, and blocked installing apps | High | MERGED |
-| ISSUE-0181 | Login Items showed a black "homelab" on a new Mac | Low | MERGED |
-| ISSUE-0182 | The Dashboard left empty space beside its cards at some widths | Low | MERGED |
-| ISSUE-0183 | Songs listed as file names, and three smaller things | Low | MERGED |
-| ISSUE-0184 | An app waiting for a key said it twice, and Other apps was one long list | Low | MERGED |
+| ISSUE-0180 | An update ran again and again when two copies of the app were on one Mac, and blocked installing apps | High | READY FOR MAC VERIFICATION |
+| ISSUE-0181 | Login Items showed a black "homelab" on a new Mac | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0182 | The Dashboard left empty space beside its cards at some widths | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0183 | Songs listed as file names, and three smaller things | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0184 | An app waiting for a key said it twice, and Other apps was one long list | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0185 | On an iPhone, Goals, Calendar, the Watchlist and Music's steps wrapped or left gaps | Low | MERGED |
+| ISSUE-0186 | On an iPhone, the ad-blocking warning gave commands to type | Low | MERGED |
 | ISSUE-0136 | A photo and a paper added from an iPhone or iPad's Safari, not yet tried on real ones | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0137 | A backup started on the web page, followed to its end, not yet seen on a real iPad | High | READY FOR MAC VERIFICATION |
 | ISSUE-0135 | The web page updating Homelab Wizard, and an alert's buttons opening it, not yet tried on a real Mac, iPhone and iPad | Medium | READY FOR MAC VERIFICATION |
@@ -2000,6 +2002,24 @@ Paste back: `ISSUE-0141: the row says why and what to do: yes/no; gone after a g
 **What changed:** the plan names a wait only when nothing on the page settles it, by the app's name. *Other apps* is grouped (Finances, Downloads, Usenet) under a plain icon. A long app name goes on to a second line. A card on Home that can't be read keeps its name beside its mark.
 
 **Check it:** in the Store, open slskd: only the boxes to fill in and *3 left*, no orange line. Settings › Apps › *Other apps*: headings, and a grey icon.
+
+## ISSUE-0185: On an iPhone, Goals, Calendar, the Watchlist and Music's steps wrapped or left gaps
+
+On an iPhone, a goal's name and amount wrapped onto two lines beside its mark, Coming up and the calendar's day card had wide gaps between their parts, an empty Watchlist kept a second line far below its name, and Music's step bar put *Only on the Mac* on a line of its own.
+
+A goal's name and mark now share one line with its amount whole under them, each card keeps one gap between its parts, the Watchlist says *Prices of what you don't own* under its name, and Music's step bar is two short lines.
+
+On an iPhone Duo opened up, *Budgets to watch* was a tall empty card beside *Coming up*, the last card of *Spending* sat alone in half the width, *Tonight*'s covers took a third of the screen each, and a list's filter and search each had a line. Now the lists take the full width, the last card fills its row, covers sit beside their words, and the filter shares a line with the search. On an iPad, the four things to compare your investments with are four across, not three and one. In Settings, an empty box says *Not set*.
+
+**To check, on an iPhone:** open Finances › Goals, Investments and Recurring › Calendar, then Library › Music. Nothing wraps oddly or floats on its own.
+
+## ISSUE-0186: On an iPhone, the ad-blocking warning gave commands to type
+
+On a phone, Home's ad-blocking warning ended with commands to type and no way to act on it. It now says what helps from there (*Keep your devices' DNS on Automatic for now.*) and where the fix is: *Fix it on the Mac, on AdGuard Home's page.* Subscriptions' list of where the savings come from has two columns on a phone, half as tall.
+
+On a phone turned on its side, Settings › Alerts squeezed the first of the quiet hours down to its arrow: both are whole, on one line. *Tonight*'s covers are small beside their words there too.
+
+**To check, on an iPhone:** open Home › Subscriptions: the list under *Saved* has two columns. Turn it on its side in Settings › Alerts: both quiet hours can be read.
 
 ## ISSUE-0145: Dispatcharr: live TV in Jellyfin
 

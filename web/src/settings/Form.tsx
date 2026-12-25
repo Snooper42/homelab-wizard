@@ -188,7 +188,7 @@ function Row({ s, page, p, value, hidden, edit }: RowProps) {
           {[...(choices.some(([v]) => v === current) ? [] : [[current, current] as [string, string]]), ...choices].map(([v, t]) => <option key={v} value={v}>{t}</option>)}
         </select>
       : textField(s.secret, { autocomplete: 'off', spellcheck: false, 'aria-label': label, disabled: p.readOnly,
-        value: value ?? kept ?? (s.secret ? '' : s.value || ''), placeholder: s.secret ? (s.set ? '••••••••••' : 'Not set') : '', title: s.secret && s.set ? 'Saved. Type to replace it' : undefined,
+        value: value ?? kept ?? (s.secret ? '' : s.value || ''), placeholder: s.secret && s.set ? '••••••••••' : 'Not set', title: s.secret && s.set ? 'Saved. Type to replace it' : undefined,
         onInput: (e: TargetedInputEvent<HTMLInputElement>) => edit(s.key, e.currentTarget.value) });
   const input = p.fixed?.has(s.key) && !isPicked(s.key) ? <span class="fixedvalue">{toggle ? (isOn(s.value) ? 'On' : 'Off') : (choices && choices.find(([v]) => v === s.value)?.[1]) || s.value || 'Not set'}{s.value && unit ? ` ${unit}` : ''}</span> : unit ? <span class="unitfield">{field}<span class="unit">{unit}</span></span> : field;
   const test = async () => {

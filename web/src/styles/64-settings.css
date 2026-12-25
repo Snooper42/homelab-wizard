@@ -5,3 +5,11 @@
 .othersq > .icon { width:60%; height:60%; padding:0; color:inherit; }
 /* A person's apps on a phone: two columns with room for "Audiobookshelf" on one line. */
 @media (max-width: 700px) { html #settings .apppicks { column-gap:6px; } html #settings .apppicks .check { gap:6px; } html #settings .apppicks .check > :is(.appmark, .brandicon, img) { width:22px; height:22px; } html #settings .apppicks .check > input { margin:0; } }
+
+/* A phone turned on its side, or a folding one open: quiet hours on one line, each hour whole. */
+@media (min-width: 520px) and (max-width: 700px) {
+  html.companion #settings .setbox > .setting:has(> .quietpick) { display:flex; flex-wrap:nowrap; align-items:center; }
+  html.companion #settings .setbox > .setting:has(> .quietpick) > .key { flex:1 1 auto; }
+  html.companion #settings .setbox > .setting > .quietpick { display:flex; flex:none; align-items:center; gap:8px; }
+  html.companion #settings .setbox > .setting > .quietpick > select { flex:none; width:auto; }
+}

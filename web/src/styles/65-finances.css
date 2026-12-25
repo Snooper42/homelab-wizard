@@ -1,0 +1,27 @@
+/* Finances on a phone, tidied: one gap between a card's parts, not a gap and a margin; a goal's amount on one line
+   under its name and mark; no bar of a few pixels under a holding's gain, whose percent says it. */
+@media (max-width: 700px) {
+  .fx-comingup > .fx-showrest { margin-top:0; }
+  .fx-comingup > .fx-cominghead { margin:2px 0 -8px; }
+  .fx-goaltop { display:grid; grid-template-columns:auto minmax(0, 1fr) auto; gap:0 14px; align-items:start; grid-template-rows:auto 1fr; }
+  .fx-goaltop > :first-child { grid-row:1 / 3; align-self:center; }
+  .fx-goaltop > .fx-goalname { display:contents; }
+  .fx-goaltop > .fx-goalname > :first-child { grid-area:1 / 2; padding-top:6px; }
+  .fx-goaltop > .fx-goalname > .fx-goalsaved { grid-area:2 / 2 / 3 / 4; }
+  .fx-goaltop > .fx-goalpill { grid-area:1 / 3; margin:6px 0 0 -6px; }
+  .fx-dayone > .fx-daysub { margin:2px 0 0; }
+  .fx-dayone > .fx-daysub + .fx-rows { margin-top:-6px; }
+  .fx-gainbar { display:none; }
+}
+
+/* The four offered to compare with, never three and one alone: four across, or two and two. */
+.fx-compare:has(> :nth-child(4):last-child) { grid-template-columns:repeat(4, minmax(0, 1fr)); }
+@container invest (max-width: 760px) { .fx-compare:has(> :nth-child(4):last-child) { grid-template-columns:repeat(2, minmax(0, 1fr)); } }
+
+/* An open folding phone: what's coming up and the budgets to watch each take the width. Side by side, one short line
+   of budget left a tall empty card. */
+@media (min-width: 600px) and (max-width: 700px) {
+  html.companion .fx-board:not(.fx-dash, .arranged) > .fx-comingup, html.companion .fx-board:not(.fx-dash, .arranged) > .fx-comingup ~ .fx-budgets { grid-column:1 / -1; }
+  /* The odd one out at the end takes the width too, its chart beside its list. */
+  html.companion .fx-board:not(.fx-dash, .arranged):not(:has(> .span2)) > .fx-widget:last-child:nth-child(odd) { grid-column:1 / -1; }
+}
