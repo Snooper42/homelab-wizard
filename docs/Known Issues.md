@@ -128,6 +128,7 @@ Open issues, risks, and items to verify on the Mac. Close an issue by moving it 
 | ISSUE-0153 | ROMarrNG: games on the same request page | Low | MERGED |
 | ISSUE-0154 | Comics fetched by Kapowarr, and filed from Downloads | Low | MERGED |
 | ISSUE-0155 | Apps already running here move in with one button | Low | MERGED |
+| ISSUE-0156 | An audiobook asked for while the download apps rest could wait for good | Low | MERGED |
 | ISSUE-0136 | A photo and a paper added from an iPhone or iPad's Safari, not yet tried on real ones | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0137 | A backup started on the web page, followed to its end, not yet seen on a real iPad | High | READY FOR MAC VERIFICATION |
 | ISSUE-0135 | The web page updating Homelab Wizard, and an alert's buttons opening it, not yet tried on a real Mac, iPhone and iPad | Medium | READY FOR MAC VERIFICATION |
@@ -1683,6 +1684,16 @@ Paste back: `ISSUE-0141: the row says why and what to do: yes/no; gone after a g
 **On the Mac:** only for a machine that runs apps outside the homelab. Home › More… › *Move apps in*, untick what should stay, then *Move N in*. Nothing to do where every app is already the homelab's: the button isn't there.
 
 **Receipt:** `ISSUE-0155: apps moved in: …; put back: …; their data is there: yes/no`
+
+## ISSUE-0156: An audiobook asked for while the download apps rest could wait for good
+
+**What was wrong:** the download apps rest while nothing is on its way. An audiobook asked for in ReadMeABook meanwhile was looked for once, with Prowlarr asleep, and again only at midnight, when Prowlarr was most likely asleep too. It could wait for good.
+
+**What changed:** the request wakes them, and ReadMeABook is told to look again as soon as Prowlarr answers. One nobody has is looked for again every six hours. Tested against a stand-in written from ReadMeABook's own code. LazyLibrarian is not covered: it searches on its own times.
+
+**On the Mac:** with ReadMeABook installed and Prowlarr resting (`./homelab status | grep -i prowlarr` says so), ask for an audiobook. Within about ten minutes Prowlarr runs, and the book is downloading or says it wasn't found.
+
+**Receipt:** `ISSUE-0156: Prowlarr woke after … minutes; the audiobook: downloading/not found/still waiting`
 
 ## ISSUE-0145: Dispatcharr: live TV in Jellyfin
 

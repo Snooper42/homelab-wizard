@@ -40,7 +40,7 @@ import (
 //     (QBITTORRENT_PASSWORD) can't be read, so it and Gluetun stay up.
 //   - They wake every 12 hours (the owner: "I'm not adding files that
 //     often") and ask for an RSS sync and a search of what's missing; at
-//     once when Seerr has a request; and for Tidy Up's job that hands them
+//     once when Seerr or ReadMeABook has a request; and for Tidy Up's job that hands them
 //     the libraries (media arr). Then they rest again once nothing is
 //     pending.
 //   - Someone who starts one while they rest keeps them up until the next

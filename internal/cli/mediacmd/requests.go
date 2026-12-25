@@ -45,6 +45,8 @@ type requestRecord struct {
 	Tried    map[string]requestTry `json:"tried,omitempty"` // by the request's number
 	Games    map[string]requestTry `json:"games,omitempty"` // the same for SeerrNG's games (requests_games.go)
 	Searched time.Time             `json:"searched"`        // zero with nothing on the way
+
+	Audiobooks audiobookRecord `json:"audiobooks"` // ReadMeABook's (requests_audiobooks.go)
 }
 
 type requestTry struct {
