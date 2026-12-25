@@ -63,3 +63,8 @@ body:has(#welcome.active) nav > button:is([data-screen="status"], [data-screen="
 #welcomeSide .sq { display:inline-flex; align-items:center; justify-content:center; width:22px; height:22px; border-radius:6px; background:var(--tint); flex:none; }
 #welcomeSide .sq .icon { width:13px; height:13px; padding:0; color:var(--white); stroke-width:2.2; }
 #welcomeSide .ready .icon { display:block; width:15px; height:15px; padding:0; color:var(--ok); stroke-width:2.6; }
+/* A narrow window's rail shows its squares only; the line still has its words for a screen reader, and on hover. */
+@container window (max-width: 700px) {
+  html:not(.companion) #welcomeSide .navhead, html:not(.companion) #welcomeSide li > :not(.sq) { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
+  html:not(.companion) #welcomeSide li { justify-content:center; padding:6px 0; }
+}

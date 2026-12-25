@@ -76,6 +76,8 @@ export const homeUpdatesSmokes = [
   // Someone with a server of their own already running (the owner's friend, Dec 24): every app in one list, one button.
   { name: 'Move apps in: every app found in one list, one button, then each Moved in or Put back', screen: 'status', mock: { ...moveMock, homelabPace: 250 }, run: async (page) => {
     const shot = shooter(page);
+    const papers = await page.locator('#statusPanelCard .ovrow:has(strong:text-is("Documents"))').innerText({ timeout: 8000 });
+    if (!/Runs elsewhere/.test(papers) || /\brunning/.test(papers)) throw new Error('Documents says ' + papers);
     await page.click('#statusMore', { timeout: 5000 });
     await page.click('#moveIn');
     await page.waitForSelector('#cliApps .moverows li', { timeout: 5000 });

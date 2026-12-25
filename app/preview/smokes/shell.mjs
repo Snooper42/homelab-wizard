@@ -748,6 +748,12 @@ export const shellSmokes = [
     if (!/2 apps are already here/.test(await page.innerText('#welcomeHere')) || !/Vaultwarden/.test(await page.innerText('#welcomeHere'))) throw new Error(await page.innerText('#welcomeHere'));
     await assertCleanLayout(page);
     await shooter(page)('welcome-here');
+    const size = page.viewportSize();
+    await page.setViewportSize({ width: 560, height: 800 });
+    const cut = await page.$$eval('#welcomeSide .navhead, #welcomeSide li > .grow', (l) => l.filter((e) => e.offsetWidth > 1).map((e) => e.textContent));
+    if (cut.length) throw new Error('words cut in the narrow sidebar: ' + cut.join());
+    await shooter(page)('welcome-narrow');
+    await page.setViewportSize(size);
     await page.click('#welcomeMoveIn');
     await page.click('#cliActions button:text-is("Move 2 in")', { timeout: 5000 });
     await page.waitForSelector('#cliTitle:text-is("Moved 2 apps in")', { timeout: 8000 });
