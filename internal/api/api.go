@@ -343,6 +343,11 @@ type AppStatus struct {
 	// Pinned: at the top of Status and of the menu bar's Open an app
 	// (homelab pin); Status lists the apps in their pinned order.
 	Pinned bool `json:"pinned,omitempty"`
+	// MaySleep is one that can sleep while nobody uses it, and Sleeps whether someone lets it (internal/asleep).
+	MaySleep bool `json:"maySleep,omitempty"`
+	Sleeps   bool `json:"sleeps,omitempty"`
+	// Asleep is one stopped for that now: opening it wakes it.
+	Asleep bool `json:"asleep,omitempty"`
 	// Reach is how a public app may be reached once the domain has the
 	// Cloudflare tunnel: "away" (from anywhere, through the tunnel) or
 	// "home" (home only, homelab away off); "" for every other app.

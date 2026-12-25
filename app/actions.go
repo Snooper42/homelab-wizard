@@ -304,6 +304,8 @@ func (a *App) AppAction(id, action string) error {
 	args := []string{action, id}
 	switch action {
 	case "start", "stop", "restart", "update":
+	case "wake": // one asleep, about to be opened
+		args = []string{"start", "--ready", id}
 	case "rollback":
 		args = append(args, "--apply")
 	default:
@@ -344,7 +346,8 @@ func (a *App) StopUntil(id, until string) error {
 // hold|release), "sundays" (its update window: Sundays only, or every
 // night, homelab updates days), "alerts" (the watchdog's alerts about it, homelab
 // notify on|off), "pinned" (at the top of Status and the menu bar's
-// Open an app, homelab pin|unpin), or "away" (a public app reached away
+// Open an app, homelab pin|unpin), "sleep" (stopped while nobody uses
+// it, homelab sleep on|off), or "away" (a public app reached away
 // from home through the tunnel, or home only, homelab away on|off).
 // Status says the new state.
 func (a *App) SetAppSetting(id, setting string, on bool) error {
@@ -383,6 +386,11 @@ func (a *App) SetAppSetting(id, setting string, on bool) error {
 		args = []string{"unpin", id}
 		if on {
 			args[0] = "pin"
+		}
+	case "sleep":
+		args = []string{"sleep", "off", id}
+		if on {
+			args[1] = "on"
 		}
 	case "away":
 		args = []string{"away", "off", id}

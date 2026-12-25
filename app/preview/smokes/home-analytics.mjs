@@ -1,7 +1,7 @@
 import { assertCleanLayout } from '../fixtures/layout.mjs';
 // Home's smokes: Analytics, Subscriptions and the machine: memory, processor, free space.
 // Each is { name, screen, mock?, phone?, run }: shoot.mjs opens the screen with the mock and runs it, in light and dark.
-import { fillingDisks, host, memoryHigh, redDot, usageSeries, watchdog } from '../fixtures/home.mjs';
+import { fillingDisks, host, memoryHigh, redDot, status, usageSeries, watchdog } from '../fixtures/home.mjs';
 import { homeRows, openAppPage, toStatusPart } from '../fixtures/steps.mjs';
 
 const fullMachine = { free: 412e9, total: 994e9, low: false, power: 'plugged', keptAwake: true, memory: 16 * 2 ** 30, memoryUsed: 12.5 * 2 ** 30, cpuUsed: 61, cores: 10 };
@@ -11,7 +11,67 @@ const homelabMachine = { ...fullMachine, memoryUsed: 14.6 * gb, homelab: { engin
   parts: [{ kind: 'job', name: 'Library jobs', bytes: 0.9 * gb }, { kind: 'app', name: 'Jellyfin', bytes: 0.6 * gb }, { kind: 'self', name: 'Homelab Wizard', bytes: 0.2 * gb }] } };
 const twoDrives = [host.disks[0], { label: 'TV', space: '', low: false, name: 'Media', free: 1.9e12, total: 4e12, fullIn: 24, parts: [{ kind: 'movies', name: 'Movies', bytes: 1.1e12 }, { kind: 'tv', name: 'TV', bytes: 0.7e12 }] }];
 
+// Komga asleep (nobody used it), Kavita awake and never let to: both may sleep.
+const komga = { id: 'komga', name: 'Komga', category: 'media', state: 'stopped', maySleep: true, sleeps: true, asleep: true, url: 'http://localhost:25600', address: 'komga.example.test' };
+const kavita = { id: 'kavita', name: 'Kavita', category: 'media', state: 'running', health: 'healthy', maySleep: true, url: 'http://localhost:5500' };
+const napping = { status: { ...status, stopped: { komga: { since: new Date(Date.now() - 36e5).toISOString(), why: 'idle' } }, apps: [...status.apps.filter((a) => a.id !== 'komga' && a.id !== 'kavita'), komga, kavita] } };
+const sheetSays = (page, title) => page.waitForFunction((t) => !document.getElementById('wakePanel').hidden && document.getElementById('wakeTitle').textContent === t, title, { timeout: 5000 });
+
 export const homeAnalyticsSmokes = [
+  // The owner (Dec 24, a 16 GB Mac): apps nobody uses sleep, and opening one wakes it.
+  { name: 'Memory: the apps that may sleep, each with its switch', screen: 'status', mock: napping, run: async (page) => {
+    await toStatusPart(page, 'analytics');
+    await page.click('#antMem', { timeout: 8000 });
+    const rows = page.locator('#antSleep li');
+    await rows.nth(1).waitFor({ timeout: 5000 });
+    if (await rows.count() !== 2) throw new Error('rows: ' + await rows.allInnerTexts());
+    if (!/Asleep/.test(await rows.filter({ hasText: 'Komga' }).innerText())) throw new Error('Komga not said asleep');
+    await assertCleanLayout(page);
+    await page.click('#antSleep input[aria-label="Kavita"]');
+    await page.waitForFunction(() => JSON.stringify(window.__MOCK.settingsSet || []) === '[["kavita","sleep",true]]' && document.querySelector('#antSleep input[aria-label="Kavita"]').checked, null, { timeout: 5000 });
+  } },
+  { name: 'Memory on a phone that only looks has no sleep switches', screen: 'status', phone: ['companion'], mock: napping, run: async (page) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.click('#statusChips .sidedropbtn');
+    await page.click('#statusChips .sideunder');
+    await page.click('#statusChips [data-key="analytics-mem"]');
+    await page.waitForSelector('.antpart.mem', { timeout: 5000 });
+    if (await page.locator('#antSleep').count()) throw new Error('switches it may not press');
+  } },
+  { name: 'An app asleep says so, and Open wakes it, then opens it', screen: 'app:komga', mock: { ...napping, actionDelay: 700 }, run: async (page) => {
+    await page.waitForSelector('.pagehead .pill:has-text("Asleep")', { timeout: 5000 });
+    if (/Stopped by you/.test(await page.textContent('#app'))) throw new Error('says someone stopped it');
+    if (!await page.isChecked('input[aria-label="Sleep when not used"]')) throw new Error('its switch is off');
+    if (await page.locator('.pagehead button:text-is("Start")').count()) throw new Error('Start beside Open, which wakes it');
+    await assertCleanLayout(page);
+    await page.click('.pagehead button:text-is("Open")');
+    await sheetSays(page, 'Waking Komga…');
+    if (await page.evaluate(() => window.__MOCK.opened)) throw new Error('opened while asleep');
+    await assertCleanLayout(page);
+    await page.waitForFunction(() => window.__MOCK.opened === 'https://komga.example.test' && document.getElementById('wakePanel').hidden, null, { timeout: 5000 });
+    if (await page.evaluate(() => JSON.stringify(window.__MOCK.acted)) !== '[["komga","wake"]]') throw new Error('not woken once');
+  } },
+  { name: 'An app that won’t wake says why, with Try again; Cancel opens nothing', screen: 'app:komga', mock: { ...napping, actionError: 'Komga started, but its page doesn’t answer yet: open it in a minute' }, run: async (page) => {
+    await page.click('.pagehead button:text-is("Open")');
+    await sheetSays(page, 'Komga didn’t wake');
+    if (!/answer yet/.test(await page.textContent('#wakeSaid'))) throw new Error('no why');
+    await assertCleanLayout(page);
+    await page.evaluate(() => { window.__MOCK.actionError = ''; window.__MOCK.actionDelay = 600; });
+    await page.click('#wakeActions button:text-is("Try again")');
+    await sheetSays(page, 'Waking Komga…');
+    await page.click('#wakeActions button:text-is("Cancel")');
+    await page.waitForTimeout(1100);
+    if (await page.evaluate(() => window.__MOCK.opened || !document.getElementById('wakePanel').hidden)) throw new Error('opened after Cancel');
+  } },
+  { name: 'A phone wakes an app asleep, then one tap opens it', screen: 'app:komga', phone: ['companion', 'can-change'], mock: napping, run: async (page) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.click('.pagehead button:text-is("Open")');
+    await sheetSays(page, 'Komga is awake');
+    if (await page.evaluate(() => window.__MOCK.opened)) throw new Error('opened by itself');
+    await assertCleanLayout(page);
+    await page.click('#wakeActions button:text-is("Open")');
+    await page.waitForFunction(() => window.__MOCK.opened === 'https://komga.example.test' && document.getElementById('wakePanel').hidden, null, { timeout: 5000 });
+  } },
   // The owner (Dec 19): more services drawn by their own marks, bundled with the app (simple-icons, CC0), never fetched by
   // name, and in colour since Dec 22; UptimeRobot and Raindrop.io by their names as drawn in the app; a monogram names the service, not its plan ("Homey Premium" is H).
   { name: 'Subscriptions: more services drawn by their own marks, monograms without the plan, nothing fetched', screen: 'status', run: async (page) => {

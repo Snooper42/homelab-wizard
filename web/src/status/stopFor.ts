@@ -37,6 +37,8 @@ const forAJob = (s: stopped.Stop) => s.why === 'job';
 export function stoppedWords(s: stopped.Stop, now = new Date()): string {
   if (keptRestarting(s)) return `Stopped: it restarted ${s.restarts || 'many'} times in an hour`;
   if (forAJob(s)) return 'Back in a moment';
+  if (s.why === 'idle') return 'Asleep';
+  if (s.why === 'tidy') return 'Resting';
   if (!s.until) return 'Stopped by you';
   const t = new Date(s.until);
   const days = Math.round((at(t, 0, 0).getTime() - at(now, 0, 0).getTime()) / 864e5);
@@ -58,6 +60,8 @@ export function stoppedNext(a: { state: string; stoppedWhy?: string; waitingFor?
   if (a.state !== 'stopped') return ['', ''];
   if (held && keptRestarting(held)) return ['The watchdog stopped it after Docker restarted it again and again; its log below says why.', 'Once that is put right, Start tries again.'];
   if (held && forAJob(held)) return ['The homelab is changing it: it starts again by itself.', ''];
+  if (held?.why === 'idle') return ['Nobody was using it. Opening it wakes it.', ''];
+  if (held?.why === 'tidy') return ['Library has nothing for it to do: it starts again by itself when there is.', ''];
   if (held?.until) return [`You stopped it until ${stoppedWords(held, now).replace(/^Stopped until /, '')}: it starts again by itself then.`, 'Or Start it now.'];
   if (held) return ['You stopped it, so nothing starts it by itself.', 'Start starts it again.'];
   if (paused) return ['Paused while this computer is on battery: it starts again by itself once it is plugged in.', ''];

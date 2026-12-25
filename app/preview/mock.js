@@ -206,9 +206,9 @@ try { if ((window.__MOCK || {}).tidyTab) localStorage.setItem('homelab.tidyTab',
       // homelab restart does since Dec 1.
       (M.acted ||= []).push([id, action]);
       if (action === 'restart') M.status = { ...M.status, apps: M.status.apps.map((a) => (a.id === id ? { ...a, settingsChanged: false } : a)) };
-      if (action === 'start') {
+      if (action === 'start' || action === 'wake') {
         const { [id]: _, ...stopped } = M.status.stopped || {};
-        M.status = { ...M.status, stopped, apps: M.status.apps.map((a) => (a.id === id ? { ...a, state: 'running', health: 'healthy' } : a)) };
+        M.status = { ...M.status, stopped, apps: M.status.apps.map((a) => (a.id === id ? { ...a, state: 'running', health: 'healthy', asleep: false } : a)) };
       }
     },
     // Stop for a while: kept as homelab stop --until keeps it (M.stoppedUntil lists each).
@@ -709,6 +709,10 @@ try { if ((window.__MOCK || {}).tidyTab) localStorage.setItem('homelab.tidyTab',
         M.status = { ...M.status, pinned, apps: M.status.apps.map((a) => (a.id === id ? { ...a, pinned: on } : a)) };
         return;
       }
+      if (setting === 'sleep') {
+        M.status = { ...M.status, apps: M.status.apps.map((a) => (a.id === id ? { ...a, sleeps: on, ...(on || !a.asleep ? {} : { asleep: false, state: 'running' }) } : a)) };
+        return;
+      }
       if (setting === 'sundays') {
         M.status = { ...M.status, apps: M.status.apps.map((a) => (a.id === id ? { ...a, updateDays: on ? ['sun'] : undefined } : a)) };
         return;
@@ -1063,11 +1067,11 @@ try { if ((window.__MOCK || {}).tidyTab) localStorage.setItem('homelab.tidyTab',
     document.documentElement ? document.documentElement.classList.add('member') : new MutationObserver((_, o) => { if (document.documentElement) { o.disconnect(); document.documentElement.classList.add('member'); } }).observe(document, { childList: true });
     M.mine ??= {};
     // Only their apps come to their phone (OnlyTheirs): M.mineApps.
-    if (M.mineApps && M.status) M.status = { ...M.status, apps: M.mineApps.map((id) => M.status.apps.find((x) => x.id === id) || { id, name: M.catalog?.apps?.find((x) => x.id === id)?.name || id, state: 'running', health: 'healthy', url: 'http://homelab.local:8080' }) };
+    if (M.mineApps && M.status) M.status = { ...M.status, apps: M.mineApps.map((id) => (M.mineAsleep || []).includes(id) ? { ...M.status.apps.find((x) => x.id === id), id, name: M.catalog?.apps?.find((x) => x.id === id)?.name || id, url: 'http://localhost:1/' + id, address: id + '.example.test', state: 'stopped', health: '', asleep: true } : M.status.apps.find((x) => x.id === id) || { id, name: M.catalog?.apps?.find((x) => x.id === id)?.name || id, state: 'running', health: 'healthy', url: 'http://homelab.local:8080' }) };
     const items = app.TidyItems, item = app.TidyItem, newest = app.TidyNewest;
     app.MyHome = () => (M.mineError ? later(null).then(() => { throw new Error(M.mineError); }) : later({ name: 'Anna', home: { ...M.mine }, restart: M.stuck || [], ...(M.lockFirst && !M.sealed ? { lockFirst: true } : {}) }));
     app.SaveMyHome = (home) => later(null).then(() => { if (M.saveMineError) throw new Error(M.saveMineError); (M.mineSaved ??= []).push(home); M.mine = home; return null; });
-    app.RestartMine = (id) => later(null, 300).then(() => { (M.restarted ??= []).push(id); if (M.restartError) throw new Error(M.restartError); M.stuck = (M.stuck || []).filter((x) => x !== id); return null; });
+    app.RestartMine = (id) => later(null, 300).then(() => { (M.restarted ??= []).push(id); if (M.restartError) throw new Error(M.restartError); M.stuck = (M.stuck || []).filter((x) => x !== id); M.status = { ...M.status, apps: M.status.apps.map((a) => (a.id === id && a.asleep ? { ...a, asleep: false, state: 'running', health: 'healthy' } : a)) }; return null; });
     const lib = (fn) => (...args) => (M.libraryError ? later(null).then(() => { throw new Error(M.libraryError); }) : fn(...args));
     app.MyLibrary = lib(() => later({ kinds: M.mineKinds || ['movies', 'tv', 'music', 'audiobooks', 'books'] }));
     app.MyNewest = lib(() => newest());

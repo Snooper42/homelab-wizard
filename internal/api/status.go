@@ -5,10 +5,12 @@ import (
 	"fmt"
 	"net/http"
 	"regexp"
+	"slices"
 	"strings"
 	"time"
 
 	"github.com/Snooper42/homelab-wizard/internal/applist"
+	"github.com/Snooper42/homelab-wizard/internal/asleep"
 	"github.com/Snooper42/homelab-wizard/internal/catalog"
 	"github.com/Snooper42/homelab-wizard/internal/compose"
 	"github.com/Snooper42/homelab-wizard/internal/detect"
@@ -112,6 +114,7 @@ func statusOf(ctx context.Context, c *catalog.Catalog, containers []docker.Conta
 	for _, id := range applist.HomeOnly.Load(c.Root, nil) {
 		homeOnly[id] = true
 	}
+	sleeps := asleep.On.Load(c.Root, nil)
 	tunnel := domainName != "" && env["TUNNEL_TOKEN"] != ""
 	for _, a := range c.Apps {
 		if a.Internal() && !all {
@@ -182,6 +185,8 @@ func statusOf(ctx context.Context, c *catalog.Catalog, containers []docker.Conta
 		s.Held = held[a.ID]
 		s.UpdateDays = updates.DayNames(days[a.ID])
 		s.Quiet = quiet[a.ID]
+		_, s.MaySleep = asleep.Get(a.ID)
+		s.Sleeps = s.MaySleep && slices.Contains(sleeps, a.ID)
 		s.Pinned = pinned[a.ID]
 		if tunnel && a.Public() && (a.ID != "ntfy" || env["NTFY_PUBLISH_TOKEN"] != "") {
 			s.Reach = map[bool]string{true: "home", false: "away"}[homeOnly[a.ID]]

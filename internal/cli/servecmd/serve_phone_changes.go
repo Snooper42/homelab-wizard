@@ -57,6 +57,8 @@ func (h *Cmd) phoneChanges() map[string]companion.Method {
 			cmd := []string{action, id}
 			switch action {
 			case "start", "stop", "restart", "update":
+			case "wake": // one asleep, about to be opened
+				cmd = []string{"start", "--ready", id}
 			case "rollback":
 				cmd = append(cmd, "--apply")
 			default:
@@ -177,6 +179,8 @@ func (h *Cmd) phoneChanges() map[string]companion.Method {
 				cmd = []string{"notify", map[bool]string{true: "on", false: "off"}[on], id}
 			case "pinned":
 				cmd = []string{map[bool]string{true: "pin", false: "unpin"}[on], id}
+			case "sleep":
+				cmd = []string{"sleep", map[bool]string{true: "on", false: "off"}[on], id}
 			case "away":
 				cmd = []string{"away", map[bool]string{true: "on", false: "off"}[on], id}
 			default:

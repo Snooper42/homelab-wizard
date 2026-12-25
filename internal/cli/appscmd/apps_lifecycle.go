@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/Snooper42/homelab-wizard/internal/api"
+	"github.com/Snooper42/homelab-wizard/internal/asleep"
 	"github.com/Snooper42/homelab-wizard/internal/catalog"
 	"github.com/Snooper42/homelab-wizard/internal/cli"
 	"github.com/Snooper42/homelab-wizard/internal/detect"
@@ -65,6 +66,9 @@ func (h *Cmd) Lifecycle(action string) func(context.Context, []string) error {
 		end, err := stopped.ParseUntil(o.until, time.Now())
 		if err != nil {
 			return err
+		}
+		if action == "start" || action == "restart" {
+			tokens = asleep.Whole(tokens, stopped.Load(stopped.Path(h.Root)))
 		}
 		apps, err := h.lifecycleApps(action, tokens, o)
 		if err != nil || len(apps) == 0 {
@@ -167,14 +171,17 @@ func (h *Cmd) Lifecycle(action string) func(context.Context, []string) error {
 		if len(failed) > 0 {
 			return fmt.Errorf("not updated: %s (the rest were)", strings.Join(failed, ", "))
 		}
+		if o.ready {
+			return h.waitReady(ctx, apps)
+		}
 		return nil
 	}
 }
 
 // lifecycleOpts are the flags of one lifecycle command.
 type lifecycleOpts struct {
-	apply, all, nightly, check bool
-	until                      string
+	apply, all, nightly, check, ready bool
+	until                             string
 }
 
 // lifecycleFlags reads a lifecycle command's flags: --apply always, --until
@@ -187,6 +194,10 @@ func lifecycleFlags(action string, args []string) (lifecycleOpts, []string, erro
 		// --until: stopped for a while, started again then (homelab
 		// stop immich --until 21:00); without it, until someone starts it.
 		fs.StringVar(&o.until, "until", "", "")
+	}
+	if action == "start" {
+		// --ready: only done once its page answers, for one woken to be opened.
+		fs.BoolVar(&o.ready, "ready", false, "")
 	}
 	if action == "update" {
 		fs.BoolVar(&o.all, "all", false, "")
@@ -534,6 +545,7 @@ func (h *Cmd) updatable(ctx context.Context) ([]string, error) {
 	env := h.EnvMap()
 	held := updates.Held(env)
 	tidying := media.Held(h.Root)
+	resting := stopped.Load(stopped.Path(h.Root))
 	today, days := time.Now().Weekday(), updates.LoadDays(updates.DaysPath(h.Root))
 	var ids, waiting, notToday []string
 	for _, a := range h.Catalog.Apps {
@@ -555,7 +567,8 @@ func (h *Cmd) updatable(ctx context.Context) ([]string, error) {
 			}
 			continue
 		}
-		if _, running := cli.RunningContainer(report, a.ID); running {
+		// One asleep takes its updates too: it wakes on the new image, and sleeps again.
+		if _, running := cli.RunningContainer(report, a.ID); running || resting[a.ID].Why == asleep.Why {
 			ids = append(ids, a.ID)
 		}
 	}

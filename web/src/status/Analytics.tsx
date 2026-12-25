@@ -49,6 +49,8 @@ export interface AnalyticsProps {
   cpuUsed?: number;
   /** Stops an app by its id: Stop beside each of the biggest. */
   stop?: (id: string) => void;
+  /** Lets an app sleep while nobody uses it, or keeps it running; none on a device that only looks. */
+  sleep?: (a: api.AppStatus, on: boolean) => Promise<void>;
   /** Every drive the homelab uses, for Drives' own screen; none in a browser until it asks. */
   disks?: app.Disk[];
   /** Opens one of the three screens of its own: a card's click. */

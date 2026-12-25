@@ -265,6 +265,7 @@ type Stat struct {
 	Name string
 	CPU  float64 // percent of one processor, so 250 is two and a half
 	Mem  string  // "12.5MiB", in the CLI's words
+	Net  int64   // bytes in and out since it started; -1 with no network of its own
 }
 
 // Stats is what each running container uses now: the engine measures
@@ -334,6 +335,10 @@ func ParseStat(body []byte) (Stat, error) {
 			Usage uint64            `json:"usage"`
 			Stats map[string]uint64 `json:"stats"`
 		} `json:"memory_stats"`
+		Networks map[string]struct {
+			In  int64 `json:"rx_bytes"`
+			Out int64 `json:"tx_bytes"`
+		} `json:"networks"`
 	}
 	if err := json.Unmarshal(body, &s); err != nil {
 		return Stat{}, fmt.Errorf("engine API stats: %w", err)
@@ -357,6 +362,13 @@ func ParseStat(body []byte) (Stat, error) {
 		}
 	}
 	st.Mem = BytesSize(float64(used))
+	st.Net = -1
+	if len(s.Networks) > 0 {
+		st.Net = 0
+		for _, n := range s.Networks {
+			st.Net += n.In + n.Out
+		}
+	}
 	return st, nil
 }
 

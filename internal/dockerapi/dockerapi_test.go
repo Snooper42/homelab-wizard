@@ -122,6 +122,11 @@ func TestParseStat(t *testing.T) {
 	if v1.Mem != "1KiB" || v1.CPU != 0 {
 		t.Errorf("v1: %+v", v1)
 	}
+	// What it moved, over every network it is on; one in another's network has none of its own.
+	net, _ := ParseStat([]byte(`{"networks":{"eth0":{"rx_bytes":5,"tx_bytes":7},"eth1":{"rx_bytes":100}}}`))
+	if net.Net != 112 || v1.Net != -1 {
+		t.Errorf("network: %d, %d", net.Net, v1.Net)
+	}
 	if got := BytesSize(1.5 * 1024 * 1024 * 1024); got != "1.5GiB" {
 		t.Errorf("BytesSize %q", got)
 	}

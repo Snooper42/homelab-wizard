@@ -104,6 +104,7 @@ What a phone may do also depends on how it was paired, on every phone (the phone
 | **Links** on Decypharr's page: how many play, how many TorBox dropped, what's on its way, and when Decypharr last checked | yes | on purpose: read from the computer's own Decypharr, beside its page (`companion.OnlyOnHost`) | on purpose (frozen; `homelab links --json` holds what it would need) | on purpose, as the iPhone | |
 | Its settings: nightly updates (and Only on Sundays), alerts, pin | yes | yes (allowed changes) | yes, Face ID | yes | `SetAppSetting` |
 | **Reach it away from home** (a public app) | yes | yes (allowed changes) | yes, Face ID | yes | `SetAppSetting` |
+| **Sleep when not used**, on Memory's screen too; Open wakes it (a member's own apps from their Home) | yes | yes (allowed changes) | no | yes | `SetAppSetting`, `AppAction`, `RestartMine` |
 | **Recently done**, and **Everything that was done** (90 days) | yes | yes | yes, on More About | yes, on More About: an app's page beside Status's list has a navigation stack of its own | `History` |
 | Its own menu and shortcuts (⌥⌘S, R, ., L) | yes | on purpose: no keyboard | on purpose | yes | |
 

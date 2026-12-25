@@ -1,7 +1,8 @@
 // Home's menu in the sidebar (parts/SideMenu) and the page it shows: Overview, then each category, your own apps
 // last; a pick shows that category's page (status/CategoryPage), Analytics, Subscriptions or All apps in place of the
 // overview. Its state shared with the rest of Home is status/state.ts's.
-import { $, go, onPhone, remote, thisMachine } from '../core';
+import { $, go, mayChange, onPhone, remote, showError, thisMachine } from '../core';
+import { inTurn } from '../job/queue';
 import { focusScreen, navigate } from '../app';
 import { suggested } from '../choose/Choose';
 import { shippedLogo } from '../parts/AppMark';
@@ -105,6 +106,7 @@ export function drawStatusPart() {
       apps: state.lastStatus?.apps || [], catalog, icons, page: (a) => pageOpener.open(a.id),
       // Memory nearly full (the watchdog's): Stop on one of the biggest, as its row's Stop.
       pressure: state.lastWatch?.memory || null,
+      sleep: mayChange() ? async (a, on) => { try { await inTurn(`${a.name}: sleep`, () => go().SetAppSetting(a.id, 'sleep', on)); } catch (e) { showError(e); } await loadStatus(); } : undefined,
       stop: (id) => { const a = state.lastStatus?.apps.find((x) => x.id === id); if (a) void runAppAction(a, 'stop'); },
     });
     return;

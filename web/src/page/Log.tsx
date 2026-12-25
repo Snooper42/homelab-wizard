@@ -1,7 +1,7 @@
 // What goes wrong with an app, on its page, in plain words; Copy for help; Explain with the AI on this machine; and its log
 // in a sheet: its lines, read again or more of them, Copy, and Dozzle.
 import type { ComponentChildren } from 'preact';
-import { useEffect, useRef, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { ActionLink } from '../ActionLink';
 import { Icon } from '../Icon';
 import { Card, CardHead } from '../parts/Card';
@@ -14,9 +14,9 @@ import { AppPageActions } from './types';
 /** A log's lines, a warning or an error tinted. */
 export function LogLines({ text }: { text: string }) {
   const lines = text.replace(/\s+$/, '').split('\n');
-  // What happened last is what one opens a log for.
+  // What happened last is what one opens a log for: at its end before it's drawn, never its beginning for a moment.
   const box = useRef<HTMLPreElement>(null);
-  useEffect(() => { if (box.current) box.current.scrollTop = box.current.scrollHeight; }, [text]);
+  useLayoutEffect(() => { if (box.current) box.current.scrollTop = box.current.scrollHeight; }, [text]);
   return (
     <pre ref={box} class="applog selectable" role="log" tabIndex={0} aria-label="Its log">
       {lines.map((l, i) => {

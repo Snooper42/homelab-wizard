@@ -407,6 +407,7 @@ func run(ctx context.Context, u *ui.UI, args []string) int {
 		"away":         h.domainCmd().Away,
 		"pin":          h.appsCmd().Pin(true),
 		"unpin":        h.appsCmd().Pin(false),
+		"sleep":        h.appsCmd().Sleep,
 		"schedule":     h.jobsCmd().Schedule,
 		"doctor":       h.careCmd().Doctor,
 		"verify-live":  h.backupCmd().VerifyLive,

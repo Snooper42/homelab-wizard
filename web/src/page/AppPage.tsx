@@ -109,9 +109,9 @@ function Header({ p }: { p: AppPageProps }) {
                 cls="btn change caret" items={stopChoices().map((c) => ({ label: c.label, onClick: () => on.stopFor(c.until) }))} foot="It starts again by itself then." />
             </span>
           </>
-          : run('start', 'Start', 'Start it'))}
+          : !(a.asleep && url) && run('start', 'Start', 'Start it'))}
         {a.state === 'running' && a.address && <button class="btn openphone iconish" title="Open on a phone" disabled={busy} onClick={on.phone}><Icon name="phone" /><span class="sr">Open on a phone</span></button>}
-        {a.state === 'running' && url && <button class="primary small" onClick={() => on.open(url)}>Open</button>}
+        {(a.state === 'running' || a.asleep) && url && <button class="primary small" onClick={() => on.open(url)}>Open</button>}
         {/* A key, not a gear: it opens the sign-in details, and Settings is the card of that name below. */}
         <GearButton name={a.name} unsaved={p.unkept || 0} open={on.signIn} icon="key" />
       </div>
@@ -253,6 +253,7 @@ function Settings({ p }: { p: AppPageProps }) {
       <Rows>
         <Switch label="Tell me if it stops" disabled={busy || 'alerts' in switching} on={alerts} set={(v) => on.setting('alerts', v)}
           sub={alerts ? undefined : 'Shown on Home only'} />
+        {a.maySleep && <Switch label="Sleep when not used" sub="Gives its memory back; opening it wakes it" disabled={busy || 'sleep' in switching} on={switching.sleep ?? !!a.sleeps} set={(v) => on.setting('sleep', v)} />}
         {a.reach && <Switch label="Reach it away from home" disabled={busy || 'away' in switching} on={away} set={(v) => on.setting('away', v)}
           sub={away ? 'Through Cloudflare, which can see what passes' : 'Home Wi-Fi only'} />}
       </Rows>
