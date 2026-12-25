@@ -5,6 +5,26 @@ import { host, status, update, upgrade, watchdog } from '../fixtures/home.mjs';
 import { homeCount, settingsPage, thisMachinePage, webSettingsPage } from '../fixtures/steps.mjs';
 
 export const settingsMachineSmokes = [
+  // It was a box for codes: "English" typed there matched no track, so Tdarr took every subtitle.
+  ...[['', undefined], [' on the phone', ['companion', 'can-change']]].map(([where, phone]) => ({ name: `Languages to keep${where}: picked by name, and the last one stays`, screen: 'settings', phone, run: async (page) => {
+    await (phone ? webSettingsPage : settingsPage)(page, 'Library');
+    const box = page.locator('#setting-TIDY_KEEP_LANGUAGES');
+    const names = () => box.locator('.langchip').evaluateAll((l) => l.map((e) => e.firstChild.textContent));
+    await box.locator('.langchip').first().waitFor({ timeout: 5000 });
+    if (await box.locator('input').count()) throw new Error('codes are still typed');
+    if (String(await names()) !== 'English') throw new Error(`kept: ${await names()}`);
+    if (await box.locator('.langchip button').count()) throw new Error('the last language can be taken out');
+    const add = box.locator('select[aria-label="Add a language"]');
+    await add.selectOption({ label: 'French' });
+    await add.selectOption({ label: 'Japanese' });
+    if (String(await names()) !== 'English,French,Japanese') throw new Error(`added: ${await names()}`);
+    if (await add.locator('option:text-is("French")').count()) throw new Error('one kept already is offered again');
+    await box.locator('button[aria-label="Take English out"]').click();
+    await page.click('#saveSettings', { timeout: 5000 });
+    await page.waitForFunction(() => window.__MOCK.saved?.TIDY_KEEP_LANGUAGES, null, { timeout: 5000 });
+    const saved = await page.evaluate(() => window.__MOCK.saved.TIDY_KEEP_LANGUAGES);
+    if (saved !== 'fre,jpn') throw new Error(`saved: ${saved}`);
+  } })),
   // In the app's smallest window (app/window.go): a device's Remove was alone on a line of its own at the left, the last
   // accent dropped under the others, and a name's ⓘ went on to a line by itself.
   { name: 'Settings in the smallest window: a device’s controls, the accents, and a name with its ⓘ each stay together', screen: 'settings', run: async (page) => {

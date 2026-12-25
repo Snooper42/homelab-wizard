@@ -138,7 +138,7 @@ Every new homelab starts in Home mode: `HOMELAB_DOMAIN` is empty, and a domain i
 | `TIDY_INBOX_WHEN` | `arrive` | When the inbox files: `arrive` (checked every minute), `daily` (once a day, after 03:00), or `manual` (only on **Tidy up now**) |
 | `TIDY_SCRUB` | `true` | Every night at 03:00, leftovers whose film, song, or book is gone (posters, `.nfo` and subtitle files, empty folders) go to the Trash |
 | `TIDY_TDARR_REST`, `TIDY_ARR_REST` | `true` | Tdarr, and the download apps (Sonarr, Radarr, Lidarr, Prowlarr, Bazarr, FlareSolverr, qBittorrent, Gluetun), rest stopped while they have nothing to do, freeing their memory; `false` keeps them running |
-| `TIDY_KEEP_LANGUAGES` | `eng` | The audio and subtitle languages films and episodes keep (ISO 639-2: `eng`, `jpn`); Tdarr removes the rest when it shrinks them |
+| `TIDY_KEEP_LANGUAGES` | `eng` | The audio and subtitle languages films and episodes keep (`eng`, `jpn`; names and short codes are read too); Tdarr removes the rest when it shrinks them |
 | `TIDY_VIDEO_CODEC` | `hevc` | What Tdarr shrinks video to: `hevc` (plays everywhere) or `av1` (smaller, newer players) |
 | `TIDY_SHRINK_LOSSLESS` | `true` | New lossless music (FLAC, WAV) is stored as 256k AAC, about a fifth of the size; `false` keeps it lossless |
 | `TIDY_LYRICS` | `embed` | Lyrics inside each song file (`embed`) or in a `.lrc` file beside it (`lrc`) |

@@ -335,3 +335,40 @@ def plugin_stack(gpu, keep_langs, target="hevc"):
         {"id": "Tdarr_Plugin_MC93_Migz5ConvertAudio", "InputsDB": {"aac_stereo": "true", "downmix": "false"}},
         {"id": transcode[0], "InputsDB": transcode[1]},
     ]
+
+
+def plugins_in_step(have, want):
+    """have, a Tdarr library's plugins, with want's languages and video codec; None when it has them already.
+    The rest is left as it is: a plugin someone added, took out, turned off or moved stays so."""
+    langs = {p["id"]: p["InputsDB"]["language"] for p in want if "language" in p["InputsDB"]}
+    video = want[-1]
+    ours = {"Tdarr_Plugin_MC93_Migz1FFMPEG": "hevc", "Tdarr_Plugin_MC93_Migz1FFMPEG_CPU": "hevc",
+            "Tdarr_Plugin_00td_action_transcode": ""}
+    target = video["InputsDB"].get("target_codec") or "hevc"
+    out, changed = [], False
+    for p in have:
+        inputs = p.get("InputsDB") or {}
+        if p.get("id") in langs and inputs.get("language") != langs[p["id"]]:
+            p, changed = dict(p, InputsDB=dict(inputs, language=langs[p["id"]])), True
+        elif p.get("id") in ours and (ours[p["id"]] or inputs.get("target_codec")) != target:
+            p, changed = dict(p, id=video["id"], InputsDB=dict(video["InputsDB"])), True
+        out.append(p)
+    return out if changed else None
+
+
+def tdarr_in_step(td, lib_id):
+    """The languages kept and the video codec (Settings › Library) in Tdarr's library too, when they were changed after
+    it was made. Whether they were."""
+    conf = mc.cfg("tdarr") or {}
+    if not lib_id:
+        return False
+    have = next((l for l in td.libraries() if isinstance(l, dict) and l.get("_id") == lib_id), None)
+    if not have or not have.get("pluginIDs"):
+        return False
+    plugins = plugins_in_step(have["pluginIDs"], plugin_stack(bool(conf.get("gpu")), mc.cfg("video", "keep_languages"),
+                                                             (conf.get("codec") or "hevc").lower()))
+    if plugins is None:
+        return False
+    td._post("/api/v2/cruddb", {"collection": "LibrarySettingsJSONDB", "mode": "update", "docID": lib_id,
+                                "obj": {"pluginIDs": plugins}})
+    return True
