@@ -125,8 +125,8 @@ Open issues, risks, and items to verify on the Mac. Close an issue by moving it 
 | ISSUE-0150 | Download apps kept running by one request nothing was found for | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0151 | Apps nobody uses sleep, and wake when opened | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0152 | SeerrNG: one request for a book and its audiobook | Low | READY FOR MAC VERIFICATION |
-| ISSUE-0153 | ROMarrNG: games on the same request page | Low | MERGED |
-| ISSUE-0154 | Comics fetched by Kapowarr, and filed from Downloads | Low | MERGED |
+| ISSUE-0153 | ROMarrNG: games on the same request page | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0154 | Comics fetched by Kapowarr, and filed from Downloads | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0155 | Apps already running here move in with one button | Low | MERGED |
 | ISSUE-0156 | An audiobook asked for while the download apps rest could wait for good | Low | MERGED |
 | ISSUE-0157 | Languages to keep took codes only, and a change never reached Tdarr | Low | MERGED |
