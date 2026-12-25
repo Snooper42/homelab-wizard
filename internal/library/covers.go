@@ -90,6 +90,11 @@ func itemCover(root, kind, id string, edge int) string {
 	if src == "" && (kind == "movies" || kind == "tv") {
 		return jellyfinCover(root, strings.SplitN(filepath.ToSlash(id), "/", 2)[0], edge)
 	}
+	// A comic is its own cover: its series' first issue, by its first page.
+	page := false
+	if src == "" && kind == "comics" {
+		src, page = firstIssue(p), true
+	}
 	if src == "" {
 		return ""
 	}
@@ -98,7 +103,13 @@ func itemCover(root, kind, id string, edge int) string {
 		return ""
 	}
 	key := fmt.Sprintf("%s\x00%d\x00%d\x00%v\x00%d", src, fi.Size(), fi.ModTime().UnixNano(), embedded, edge)
+	if page {
+		key += "\x00page"
+	}
 	return smallCover(key, func() image.Image {
+		if page {
+			return firstPage(src, edge)
+		}
 		if embedded {
 			if art := embeddedArt(src); art != nil {
 				return shrinkFrom(bytes.NewReader(art), edge)

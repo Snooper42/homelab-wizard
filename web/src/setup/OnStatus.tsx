@@ -22,10 +22,10 @@ export const mountSetupOnStatus = (el: Element, props: { steps: setup.Step[] | n
   render(props.steps?.length ? <SetupOnStatus steps={props.steps} open={props.open} /> : null, el);
 
 /** Home's optional card once Setup is done (DEV-12): what is worth doing still (the alerts, the password manager, a
- * backup not done after the first week), each opening Setup; × hides it until something new joins it. */
+ * backup not done after the first week), each opening Setup, or the list of passwords to save; × hides it until something new joins it. */
 const hiddenKey = 'homelab.worthDoingHidden';
-export function WorthDoing({ steps, open }: { steps: setup.Step[]; open: (id: string) => void }) {
-  const items = steps.filter((s) => s.home && s.state !== 'done');
+export function WorthDoing({ steps, open, save }: { steps: setup.Step[]; open: (id: string) => void; save: (s: setup.Step) => void }) {
+  const items = steps.filter((s) => s.home && s.state !== 'done' && !s.skipped);
   const ids = items.map((s) => s.id).sort().join(',');
   const [hidden, setHidden] = useState(() => { try { return localStorage.getItem(hiddenKey) || ''; } catch { return ''; } });
   if (progress(steps).left || !items.length || hidden === ids) return null;
@@ -35,12 +35,12 @@ export function WorthDoing({ steps, open }: { steps: setup.Step[]; open: (id: st
       <CardHead title="Worth doing"><button type="button" class="iconbtn" aria-label="Hide" title="Hide until something new" onClick={hide}><Icon name="x" /></button></CardHead>
       <ul class="worthlist">{items.map((s) => (
         <li key={s.id} data-step={s.id}><span class="worthname">{s.title}</span>
-          <button type="button" class="small" onClick={() => open(s.id)}>Set up</button></li>
+          <button type="button" class="small" onClick={() => (s.keep?.length ? save(s) : open(s.id))}>{!s.keep?.length ? 'Set up' : s.keep.length === 1 ? 'Save it' : 'Save them'}</button></li>
       ))}</ul>
     </Card>
   );
 }
 
 /** Draws Worth doing into el, or nothing. */
-export const mountWorthDoing = (el: Element, props: { steps: setup.Step[] | null; open: (id: string) => void }) =>
-  render(props.steps?.length ? <WorthDoing steps={props.steps} open={props.open} /> : null, el);
+export const mountWorthDoing = (el: Element, props: { steps: setup.Step[] | null; open: (id: string) => void; save: (s: setup.Step) => void }) =>
+  render(props.steps?.length ? <WorthDoing steps={props.steps} open={props.open} save={props.save} /> : null, el);

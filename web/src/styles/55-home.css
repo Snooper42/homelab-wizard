@@ -1,0 +1,5 @@
+/* Memory's own screen: the apps that may sleep, each with its switch. */
+.antsleep .anthead { margin-bottom:4px; }
+#wakePanel > h2, #wakePanel > p { margin-left:0; }
+#wakePanel > p { margin-top:4px; }
+.antsleep .alertlist > li { align-items:center; }

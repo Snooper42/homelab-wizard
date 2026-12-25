@@ -1,6 +1,7 @@
 package jobscmd
 
 import (
+	"bufio"
 	"context"
 	"encoding/json"
 	"errors"
@@ -8,7 +9,9 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime/debug"
 	"slices"
+	"strings"
 	"sync"
 	"sync/atomic"
 	"time"
@@ -26,6 +29,7 @@ import (
 	"github.com/Snooper42/homelab-wizard/internal/links"
 	"github.com/Snooper42/homelab-wizard/internal/lockedfile"
 	"github.com/Snooper42/homelab-wizard/internal/procattr"
+	"github.com/Snooper42/homelab-wizard/internal/ui"
 	"github.com/Snooper42/homelab-wizard/internal/updates"
 	"github.com/Snooper42/homelab-wizard/internal/wiring"
 )
@@ -59,9 +63,10 @@ const (
 
 // Agent is the one background job: it starts the apps after login, keeps
 // the machine awake on power, serves the phone companion, runs the
-// watchdog, the nightly backup, and the nightly updates. One login item instead of five; each
-// part still runs as its own process, with its own log, so one failing
-// leaves the others running.
+// watchdog, the nightly backup, and the nightly updates. One login item and
+// one program that is always there: what runs all the time runs inside it,
+// each part with its own log, and one that fails is started again. A job
+// (the watchdog, a backup) still runs as its own process, and ends.
 func (h *Cmd) Agent(ctx context.Context, args []string) error {
 	self, err := os.Executable()
 	if err != nil {
@@ -85,12 +90,18 @@ func (h *Cmd) Agent(ctx context.Context, args []string) error {
 		h.UI.Warn("agent: no crash log: %v", err)
 	}
 	a.startAlwaysOn()
-	startTrayHelper(self)
+	if !MenuBar {
+		startTrayHelper(self)
+	}
 	a.state = filepath.Join(h.LogsDir(), "agent.json")
 	a.startState()
 	a.startApps()
 	return a.timetable()
 }
+
+// MenuBar is that this program shows the menu bar item itself (the Mac
+// app's own agent; cmd/homelab sets it), so no helper is started for it.
+var MenuBar bool
 
 // agentRun is one agent: what its parts share, and the timetable's state
 // (what runs beside it now, and when each last ran).
@@ -110,6 +121,8 @@ type agentRun struct {
 	// Tidy Up's minute (homelab media tick): the inbox, Tdarr's finished
 	// work, and the 03:00 scrubber, beside the timetable, never holding it up.
 	tidying atomic.Bool
+	// What's asked for in Seerr is handed over beside Library's minute, which waits for its jobs.
+	handing atomic.Bool
 	// Sunday's check of the backups runs on its own too: it can take
 	// minutes, and the watchdog's next run should not wait for it.
 	verifying   atomic.Bool
@@ -146,6 +159,11 @@ func (a *agentRun) loginItem() (*os.File, error) {
 	a.h.UI.Out, os.Stdout, os.Stderr = f, f, f
 	home, _ := os.UserHomeDir()
 	os.Setenv("PATH", a.h.Host.JobPath(home)+string(os.PathListSeparator)+os.Getenv("PATH"))
+	// macOS starts it in /; the parts that run in it expect the homelab folder.
+	if err := os.Chdir(a.h.Root); err != nil {
+		f.Close()
+		return nil, err
+	}
 	return f, nil
 }
 
@@ -217,13 +235,36 @@ func (a *agentRun) runWatched(name string, args ...string) {
 	}
 }
 
+// here is run in this process (Cmd.Here): the parts that run all the time
+// are the agent itself, so the machine's own list of programs has one
+// homelab, not one for each. A panic in one is said in its log, and it is
+// started again as any that failed. What it left running beside itself ends
+// with it, or each new start would add to it.
+func (a *agentRun) here(name string, args ...string) (err error) {
+	f, err := cli.OpenJobLog(a.h.LogsDir(), name, cli.JobLogLimit)
+	if err != nil {
+		return err
+	}
+	defer f.Close()
+	fmt.Fprintf(f, "\n== %s\n", time.Now().Format(time.RFC3339))
+	defer func() {
+		if p := recover(); p != nil {
+			fmt.Fprintf(f, "%v\n%s\n", p, debug.Stack())
+			err = fmt.Errorf("%s: %v", name, p)
+		}
+	}()
+	ctx, stop := context.WithCancel(a.ctx)
+	defer stop()
+	return a.h.Here(ctx, &ui.UI{Out: f, In: bufio.NewReader(strings.NewReader(""))}, args...)
+}
+
 // always runs an always-on part: it comes back a minute after failing; one
 // that exits cleanly was switched off in .env, and is looked at again later.
 func (a *agentRun) always(name string, args ...string) {
 	defer a.wg.Done()
 	for a.ctx.Err() == nil {
 		wait := time.Minute
-		if a.run(name, args...) == nil {
+		if a.here(name, args...) == nil {
 			wait = WatchdogEvery
 		}
 		select {
@@ -336,6 +377,14 @@ func (a *agentRun) probeDNS() {
 }
 
 func (a *agentRun) tidy() {
+	if a.handing.CompareAndSwap(false, true) {
+		a.wg.Add(1)
+		go func() {
+			defer a.wg.Done()
+			defer a.handing.Store(false)
+			_ = a.run("requests", "media", "requests")
+		}()
+	}
 	if a.tidying.CompareAndSwap(false, true) {
 		a.wg.Add(1)
 		go func() {

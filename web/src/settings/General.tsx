@@ -1,4 +1,5 @@
-import { sectionOn } from '../core';
+import { demoDoor } from '../sections';
+import { financesHere, sectionOn } from '../core';
 import { render } from '../parts/guard';
 import { Hover } from '../parts/Hover';
 import { Box, BoxRow } from './Box';
@@ -64,6 +65,9 @@ export function General(p: GeneralProps) {
           <BoxRow key={id} name={<span id={`setting-${key}`}><Named name={name} tip={`${what} Off hides it on every device and rests its work. Nothing in it is deleted.`} /></span>}
             end={<input id={`show-${id}`} type="checkbox" class="switch" role="switch" aria-label={name} checked={sectionOn(id === 'library' ? 'tidy' : id)} disabled={p.readOnly} onChange={(e) => p.section(id, e.currentTarget.checked)} />} />
         ))}
+        {/* The owner, Dec 25: "where is the demo data". It was only in the menu beside Finances' Add. */}
+        {sectionOn('finances') && financesHere() && !p.readOnly && <BoxRow name={<Named name="Finances demo" tip="A made-up household to look around in. Your own numbers aren't touched." />}
+          end={<button type="button" id="tryDemo" class="small" onClick={() => demoDoor.open()}>Try it</button>} />}
       </Box>
     </div>
   );

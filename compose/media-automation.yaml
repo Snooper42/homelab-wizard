@@ -465,6 +465,191 @@ services:
       requires: [SOULSEEK_USER, SOULSEEK_PASSWORD]
       releases: slskd/slskd
 
+  # Book and audiobook requests on one page, a fork of Seerr. Films and shows
+  # stay with Seerr: Connect apps turns on only books here.
+  seerrng:
+    <<: *service
+    image: ghcr.io/snapetech-org/seerrng:latest
+    profiles: [optional]
+    init: true
+    user: ${PUID:-501}:${PGID:-20} # as Seerr
+    environment:
+      TZ: ${TZ:-UTC}
+    # Jellyfin runs on this machine (ADR-0010): people sign in with it.
+    extra_hosts:
+      - host.docker.internal:${HOST_GATEWAY:-host-gateway}
+    ports:
+      - ${BIND_IP:-127.0.0.1}:${SEERRNG_PORT:-5056}:5055
+    volumes:
+      - ${APPDATA_ROOT:-./data/appdata}/seerrng:/app/config
+    depends_on: [chaptarrng]
+    x-homelab:
+      goes_with:
+        audiobookshelf: "Requests for the audiobooks Audiobookshelf plays."
+        calibre-web: "Requests for the books Calibre-Web shows."
+      same_job:
+        readmeabook: "Both take requests for audiobooks; SeerrNG takes books too. One is enough."
+      memory: 280
+      dump: sqlite:/app/config/db/db.sqlite3
+      name: SeerrNG
+      keyfile: settings.json
+      category: media-automation
+      description: Book and audiobook requests on one page
+      subdomain: seerrng
+      web: 5055
+      releases: snapetech-org/seerrng
+
+  # Finds and downloads what SeerrNG is asked for. It has no way to write to
+  # Books or Audiobooks: what it finishes goes in two folders of its own in
+  # downloads, which Library files.
+  chaptarrng:
+    <<: *service
+    image: ghcr.io/snapetech-org/chaptarrng:latest
+    cpu_shares: 256
+    profiles: [optional]
+    environment:
+      <<: *linuxserver
+      HARDCOVER_API_KEY: ${HARDCOVER_API_KEY:-}
+      # A key for SeerrNG alone: it can't delete, or change the settings.
+      CHAPTARR__AUTH__SEERRAPIKEY: ${CHAPTARRNG_SEERR_KEY:-}
+    ports:
+      - ${BIND_IP:-127.0.0.1}:${CHAPTARRNG_PORT:-8789}:8789
+    volumes:
+      - ${APPDATA_ROOT:-./data/appdata}/chaptarrng:/config
+      - type: bind
+        source: ${DOWNLOADS_ROOT:-/Volumes/Media/downloads}
+        target: /downloads
+        bind:
+          create_host_path: false
+    x-homelab:
+      goes_with:
+        prowlarr: "Searches the sites you added in Prowlarr."
+        qbittorrent: "Downloads the books people ask for."
+      same_job:
+        lazylibrarian: "Both find and download books. One is enough."
+      memory: 500
+      dump: sqlite:/config/chaptarr.db
+      name: ChaptarrNG
+      login: [ARR_USER, ARR_PASSWORD]
+      keyfile: config.xml
+      category: media-automation
+      description: Finds the books and audiobooks SeerrNG is asked for
+      subdomain: chaptarrng
+      web: 8789
+      requires: [HARDCOVER_API_KEY]
+      releases: snapetech-org/chaptarrng
+
+  # Finds and downloads the games SeerrNG is asked for. It has no way to write
+  # to Games: what it finishes goes in a folder of its own in downloads, by
+  # console, which Library files.
+  romarrng:
+    <<: *service
+    image: ghcr.io/snapetech-org/romarrng:latest
+    cpu_shares: 256
+    profiles: [optional]
+    environment:
+      <<: *linuxserver
+      ROMARR_API_KEY: ${ROMARRNG_API_KEY:-}
+      ROMARR_PASSWORD: ${ROMARRNG_PASSWORD:-}
+      # A key for SeerrNG alone: it can ask, not change the settings.
+      ROMARR_SEERRNG_API_KEY: ${ROMARRNG_SEERR_KEY:-}
+    ports:
+      - ${BIND_IP:-127.0.0.1}:${ROMARRNG_PORT:-6868}:6868
+    volumes:
+      - ${APPDATA_ROOT:-./data/appdata}/romarrng:/config
+      - type: bind
+        source: ${DOWNLOADS_ROOT:-/Volumes/Media/downloads}
+        target: /downloads
+        bind:
+          create_host_path: false
+    x-homelab:
+      goes_with:
+        seerrng: "Games people ask for on SeerrNG's page."
+        prowlarr: "Searches the sites you added in Prowlarr."
+        qbittorrent: "Downloads the games people ask for."
+        romm: "Plays them, once Library has filed them."
+      memory: 170
+      dump: sqlite:/config/romarr-catalog.sqlite3
+      name: ROMarrNG
+      login: [ROMARRNG_PASSWORD]
+      keyfile: romarr.json
+      category: media-automation
+      description: Finds the games SeerrNG is asked for
+      subdomain: romarrng
+      web: 6868
+      releases: snapetech-org/ROMarrNG
+
+  # Follows comic series and downloads their issues. It has no way to write to
+  # Comics: what it finishes goes in a folder of its own in downloads, which
+  # Library files.
+  kapowarr:
+    <<: *service
+    image: mrcas/kapowarr:latest
+    cpu_shares: 256
+    profiles: [optional]
+    environment:
+      <<: *linuxserver
+    ports:
+      - ${BIND_IP:-127.0.0.1}:${KAPOWARR_PORT:-5656}:5656
+    volumes:
+      - ${APPDATA_ROOT:-./data/appdata}/kapowarr:/app/db
+      - type: bind
+        source: ${DOWNLOADS_ROOT:-/Volumes/Media/downloads}
+        target: /downloads
+        bind:
+          create_host_path: false
+    x-homelab:
+      goes_with:
+        komga: "Reads the comics, once Library has filed them."
+        kavita: "Reads the comics, once Library has filed them."
+        flaresolverr: "Gets it past a site's browser check."
+      memory: 150
+      dump: sqlite:/app/db/Kapowarr.db
+      name: Kapowarr
+      login: [KAPOWARR_USER, KAPOWARR_PASSWORD]
+      category: media-automation
+      description: Follows comic series and fetches new issues
+      subdomain: kapowarr
+      web: 5656
+      requires: [COMICVINE_API_KEY]
+      releases: Casvt/Kapowarr
+
+  pinchflat:
+    <<: *service
+    # The community's fork: the original's last release was in September 2025.
+    image: ghcr.io/thebadfella/pinchflat-ngx:latest
+    # Background work, like qBittorrent: it yields the CPU.
+    cpu_shares: 256
+    profiles: [optional]
+    environment:
+      TZ: ${TZ:-UTC}
+      BASIC_AUTH_USERNAME: ${PINCHFLAT_USER:-admin}
+      BASIC_AUTH_PASSWORD: ${PINCHFLAT_PASSWORD:-}
+    ports:
+      - ${BIND_IP:-127.0.0.1}:${PINCHFLAT_PORT:-8945}:8945
+    volumes:
+      - ${APPDATA_ROOT:-./data/appdata}/pinchflat:/config
+      # A folder of its own on the drive, for a Jellyfin library of its own:
+      # it sees no other folder there, and Library leaves this one alone.
+      - type: bind
+        source: ${MEDIA_ROOT:-/Volumes/Media}/youtube
+        target: /downloads
+        bind:
+          create_host_path: false
+    x-homelab:
+      goes_with:
+        jellyfin: "New videos from the channels you follow, in Jellyfin."
+        jellyfin-container: "New videos from the channels you follow, in Jellyfin."
+      memory: 300
+      name: Pinchflat
+      login: [PINCHFLAT_USER, PINCHFLAT_PASSWORD]
+      dump: sqlite:/config/db/pinchflat.db
+      category: media-automation
+      description: YouTube channels and playlists, saved for Jellyfin
+      subdomain: pinchflat
+      web: 8945
+      releases: TheBadFella/pinchflat-ngx
+
   decypharr:
     <<: *service
     image: cy01/blackhole:latest

@@ -101,7 +101,7 @@ export function RowMenu({ a, x, y, up, native, busy, companion, on, close, said 
         </>
       ) : (
         <>
-          {running && url && item('Open', pick(() => on.open(url)))}
+          {(running || a.asleep) && url && item('Open', pick(() => on.open(url)))}
           {running && a.address && (!companion || wide()) && item('Open on a phone', pick(() => on.phone(a)))}
           {url && item('Copy address', pick(() => { on.copy(url).then(() => said('Address copied'), () => said('Could not copy the address')); }))}
           {!!phones.length && <button type="button" role="menuitem" class="sendphone" aria-haspopup="menu" onClick={() => showSend(true)}>Send to my phone ›</button>}

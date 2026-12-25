@@ -1,0 +1,47 @@
+/* A narrow window beside the sidebar: a podcast's name before its size, a book's before its format; their own pages have those. */
+@media (min-width: 701px) and (max-width: 799px) {
+  #tidy .tidypodcasttable .tidytr { grid-template-columns:28px minmax(0, 1fr) 72px 108px; }
+  #tidy .tidybooktable .tidytr { grid-template-columns:28px minmax(0, 1.5fr) minmax(0, 1fr) 64px; }
+  #tidy :is(.tidypodcasttable, .tidybooktable) .tidytr > :nth-child(4) { display:none; }
+  #tidy .tidyalbumsbar :is(.tidygenre, .tidyshow) { flex:none; max-width:170px; }
+  #tidy .tidyalbumsbar .catfind { flex:1 1 0; min-width:0; }
+}
+/* A phone on its side: what's wrong with a library goes under its name, never over it. */
+@media (min-width: 761px) and (max-width: 940px) {
+  #tidy .tidylibs .ovrow:has(.tidyaway) { display:grid; grid-template-columns:auto minmax(0, 1fr); gap:0 14px; padding:9px 0; }
+  #tidy .tidylibs .ovrow:has(.tidyaway) .ovlogos { grid-row:1 / span 2; align-self:center; }
+  #tidy .tidylibs .ovrow:has(.tidyaway) .tidyaway { grid-column:2; margin-left:8px; }
+}
+/* The smallest phones: what a thing to do says at its end goes under its words. */
+@media (max-width: 350px) {
+  #tidy .tidyfoldrows .boxrow:has(.hostonly) { flex-wrap:wrap; }
+  #tidy .tidyfoldrows .boxrow:has(.hostonly) > .boxend { flex:1 0 100%; max-width:none; justify-content:flex-start; padding-left:32px; box-sizing:border-box; }
+}
+
+/* An album's songs or a show's seasons go under its buttons, which stay in sight. */
+#tidyItem { --foot:20px; }
+@media (max-width: 700px) { html.companion #tidyItem { --foot:calc(16px + env(safe-area-inset-bottom)); } }
+#tidyItem .actions { position:sticky; z-index:1; bottom:calc(-1 * var(--foot)); margin:4px -20px calc(-1 * var(--foot)); padding:12px 20px var(--foot); background:var(--panel); }
+/* Keep or let go: its cover gives way before its buttons do. Lying down, or in a low window, the cover stands beside them. */
+#tidyLetGo .tidyletgoart { width:clamp(90px, calc((100dvh / var(--zoom, 1) - 370px) * .667), 190px); }
+@media (min-width: 560px) and (max-height: 700px) {
+  #tidyLetGo:not([hidden]) { display:grid; grid-template-columns:auto minmax(0, 1fr); column-gap:20px; align-content:start; width:min(460px, calc(100vw / var(--zoom, 1) - 32px)); }
+  #tidyLetGo h2 { grid-column:2; margin:0 0 8px; }
+  #tidyLetGo .tidyletgoart { grid-column:1; grid-row:1 / span 5; align-self:center; width:150px; margin:0; }
+  #tidyLetGo > :not(.tidyletgoart, h2) { grid-column:2; }
+  #tidyLetGo .tidyletgonone { grid-column:1 / -1; }
+}
+html.companion #tidyLetGo .actions .small { min-width:72px; justify-content:center; text-align:center; }
+@media (max-width: 350px) { html.companion #tidy .row > .catfind { flex:1 1 100%; max-width:none; width:auto; } }
+
+/* A row's gigabytes say what they are: what the job would free, and what one freed. */
+.tidygain:not(.fx-in)::before { content:"Frees "; font-weight:500; color:var(--muted); }
+.tidyfreed { margin-left:-4px; color:var(--muted); font-size:13px; }
+/* A download to look at on a phone: its name whole, then its three buttons side by side under it. */
+@media (max-width: 700px) {
+  html.companion #tidy .boxrow:has(.tidyneedsgo > button + button) { flex-wrap:wrap; }
+  html.companion #tidy .boxrow:has(.tidyneedsgo > button + button) > .boxname { flex:1 1 calc(100% - 60px); }
+  html.companion #tidy .boxrow > .boxend:has(.tidyneedsgo > button + button) { flex:1 1 100%; max-width:none; margin:4px 0 2px; }
+  html.companion #tidy .boxend > .tidyneedsgo:has(> button + button) { flex:1 1 100%; flex-flow:row wrap; justify-content:flex-start; gap:8px; padding:0; }
+  html.companion #tidy .boxend > .tidyneedsgo > button { flex:1 1 auto; min-width:0; padding-inline:8px; justify-content:center; text-align:center; }
+}

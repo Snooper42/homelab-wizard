@@ -125,6 +125,7 @@ func TestSheRestartsOnlyHerStuckApps(t *testing.T) {
 		"restarting for good":   {api.AppStatus{State: "running", Health: "restarting"}, true},
 		"not answering":         {api.AppStatus{State: "running", NotAnswering: "HTTP 502"}, true},
 		"stopped by itself":     {api.AppStatus{State: "stopped", StoppedWhy: "ran out of memory"}, true},
+		"asleep":                {api.AppStatus{State: "stopped", Asleep: true, StoppedWhy: "it quit with an error"}, false},
 		"stopped on purpose":    {api.AppStatus{State: "stopped"}, false},
 		"waiting for its drive": {api.AppStatus{State: "stopped", StoppedWhy: "its drive is away", WaitingFor: "/Volumes/Media"}, false},
 		"not installed":         {api.AppStatus{State: "missing"}, false},

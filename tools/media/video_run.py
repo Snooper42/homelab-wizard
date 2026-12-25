@@ -75,7 +75,10 @@ class VideoRun:
         self.collect(inner=True)
 
     def pace(self, td):
-        """Tdarr's nodes set to Library's pace (gentle or fast, Movies' and TV's Shrinking card), said."""
+        """Tdarr's nodes set to Library's pace (gentle or fast, Movies' and TV's Shrinking card), and its library to the
+        languages and codec in Settings; said."""
+        if mc.tdarr_in_step(td, self.tdarr_library()):
+            ui.ok("Tdarr has the languages and video codec from Settings now")
         want = mc.PACES[mc.tdarr_pace()]
         for name, had in mc.pace_tdarr(td):
             if not had:

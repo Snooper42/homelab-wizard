@@ -38,7 +38,7 @@ var OnTheMirror = []string{
 // window: its folder pickers, Show in Finder, and what was dropped on it or chosen there, which
 // waits in that window to be organized.
 var OnlyOnHost = []string{
-	"ChooseFolder", "Move", "Uninstall", "UninstallPlan",
+	"ChooseFolder", "Move", "RestoreBackup", "RestoreFolder", "RestoreLeft", "Uninstall", "UninstallPlan",
 	"StartRuntime", "InstallRuntime", "OpenNativeApp", "RevealReport", "EmailReport", "Background", "Health",
 	"UpgradeCheck",
 	"RunSetup", "RunSetupChoice",

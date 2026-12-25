@@ -512,7 +512,7 @@ from media_tdarr import (  # noqa: E402,F401
     tdarr, PACES, tdarr_pace, pace_tdarr, pace_words, Tdarr,
     TDARR_WORKDIR, LEFTOVER_AFTER, _newest, _size, COPY_FAILED, STILL_MAKING,
     STAGED_DONE, COPYING, staged_copy_there, staged_lost, staged_dead, clear_tdarr_leftovers,
-    plugin_stack,
+    plugin_stack, plugins_in_step, tdarr_in_step,
 )
 from media_servers import (  # noqa: E402,F401
     Servers, navidrome_auth,

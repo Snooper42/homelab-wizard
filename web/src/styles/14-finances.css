@@ -14,9 +14,9 @@ html .fx-month th { padding:0 6px 2px; }
 .fx-month th { background:none; text-transform:none; letter-spacing:0; }
 .fx-month tbody tr:hover td { background:var(--sunken); }
 .fx-month tbody tr:hover td.fx-low { background:var(--fin-out-soft); }
-.fx-month tbody tr:hover td.fx-blank, .fx-month tbody tr:hover td.fx-off { background:none; }
+.fx-month tbody tr:hover td.fx-noday, .fx-month tbody tr:hover td.fx-off { background:none; }
 html .fx-month td { padding:0; vertical-align:top; height:92px; border-radius:var(--fin-radius-sm); background:var(--sunken); box-shadow:inset 0 0 0 1px var(--line); }
-.fx-month td.fx-blank { background:none; box-shadow:none; }
+.fx-month td.fx-noday { background:none; box-shadow:none; }
 .fx-month td.fx-off { padding:6px 8px; color:var(--muted); background:none; box-shadow:inset 0 0 0 1px var(--line); }
 .fx-month td.fx-off .fx-daynum { opacity:.7; }
 .fx-month td.fx-low { background:var(--fin-out-soft); box-shadow:inset 0 0 0 1px var(--fin-out); }

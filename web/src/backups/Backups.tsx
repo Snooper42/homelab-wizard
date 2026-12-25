@@ -176,7 +176,7 @@ export function BackupTiles({ o, os, test, apps }: BackupTilesProps) {
         <CardFigure figure={<span class="value">{o.destinationOK ? placeName(o.destination) : <span class="warn">Not set</span>}</span>} label={o.destinationOK ? lastFolder(o.destination) : 'Settings › Backups go to'} />
         {/* The media drive is never in the nightly backup (too large; README, Backups): said where the backups are, so
             nobody takes their rips for covered (the owner, Dec 21). Only with an app that plays them. */}
-        {leftOut(apps) && <p class="bksub" id="leftOut">Not backed up: {leftOut(apps)}<Hover label="i" cls="helptip" tip="The media drive is too large for the nightly backup. Keep a copy of it elsewhere: another drive, Kopia, or a cloud drive." /></p>}
+        {leftOut(apps) && <p class="bksub" id="leftOut">Not backed up: {leftOut(apps).split(' ').slice(0, -1).join(' ')} <span class="lastword">{leftOut(apps).split(' ').pop()}<Hover label="i" cls="helptip" tip="The media drive is too large for the nightly backup. Keep a copy of it elsewhere: another drive, Kopia, or a cloud drive." /></span></p>}
       </Card>
     </>
   );
@@ -192,7 +192,7 @@ export function leftOut(apps?: Record<string, api.AppStatus>): string {
 
 interface CopyGroup { key: string; label: string; tone: Tone; copies: backup.Copy[]; note: string }
 
-/** The copies in groups, what needs a look first: skipped, not copied yet, waiting for a drive (its label says which), then
+/** The copies in groups, what needs a look first: under half the night before's, skipped, not copied yet, waiting for a drive (its label says which), then
  * up to date. Each is said here alone: a Skipped card above listed the same apps again (the owner, Dec 23). */
 export function copyGroups(o: backup.Overview): CopyGroup[] {
   const copies = sortedCopies(o);
@@ -200,10 +200,11 @@ export function copyGroups(o: backup.Overview): CopyGroup[] {
   const paused = of('paused'), none = of('none');
   const names = (cs: backup.Copy[]) => cs.map((c) => c.name).join(', ');
   return [
+    { key: 'shrank', label: 'Much smaller', tone: 'bad' as Tone, copies: of('fresh').filter((c) => c.shrank), note: '' },
     { key: 'stale', label: 'Skipped', tone: 'bad' as Tone, copies: of('stale'), note: '' },
     { key: 'none', label: 'Not copied yet', tone: '' as Tone, copies: none, note: `${names(none)}, tonight` },
     { key: 'paused', label: `Waiting for ${drivesOf(paused)}`, tone: '' as Tone, copies: paused, note: names(paused) },
-    { key: 'fresh', label: 'Up to date', tone: 'ok' as Tone, copies: of('fresh'), note: '' },
+    { key: 'fresh', label: 'Up to date', tone: 'ok' as Tone, copies: of('fresh').filter((c) => !c.shrank), note: '' },
   ].filter((g) => g.copies.length);
 }
 
@@ -257,13 +258,15 @@ interface CopyRowsProps { o: backup.Overview; apps?: Record<string, api.AppStatu
   /** Starts the app a skipped copy waits for. */
   start?: (a: api.AppStatus) => void }
 
-/** Each database copy or volume archive, in groups; stale and up to date open, the rest folded with their names. */
+/** Each database copy or volume archive, in groups; what was skipped open, the rest folded:
+ * a dozen apps that are fine were three screens of scrolling, above what needs a look. */
 export function CopyRows({ o, apps, openApp, start }: CopyRowsProps) {
   const [picked, setPicked] = useState<Record<string, boolean>>({});
   const [sort, setSort] = useState<CopySort>(null);
   const groups = copyGroups(o);
   const nights = o.nights || [];
   const cols = (nights.length ? 5 : 4) + 1;
+  const isOpen = (g: CopyGroup) => picked[g.key] ?? g.tone === 'bad';
   if (!groups.length) return <tr><td colSpan={cols} class="muted">No installed app has a database to dump yet.</td></tr>;
   // An app's row opens its page, where its backup and Restore are (not a database or volume of no app's own).
   const opens = (c: backup.Copy) => !!(openApp && c.app && apps?.[c.app] && apps[c.app].state !== 'missing');
@@ -271,11 +274,11 @@ export function CopyRows({ o, apps, openApp, start }: CopyRowsProps) {
   return (
     <>
       {/* Its columns named; twice, for the two columns of rows a wide window has (one hidden otherwise). */}
-      {['colhead', 'colhead colhead2'].map((cls) => (
+      {groups.some(isOpen) && ['colhead', 'colhead colhead2'].map((cls) => (
         <tr key={cls} class={cls}><SortHead cls="name" label="App" by="name" sort={sort} set={setSort} hidden={cls !== 'colhead'} /><SortHead cls="when" label="Last backup" by="when" sort={sort} set={setSort} hidden={cls !== 'colhead'} /><SortHead cls="size" label="Size" by="size" sort={sort} set={setSort} hidden={cls !== 'colhead'} /><th class="kept" aria-hidden="true">Kept</th>{!!nights.length && <th class="nights">History</th>}<th class="go" /></tr>
       ))}
       {groups.map((g) => {
-        const open = picked[g.key] ?? (g.key === 'stale' || g.key === 'fresh');
+        const open = isOpen(g);
         const toggle = () => setPicked({ ...picked, [g.key]: !open });
         return [
           <tr key={'g:' + g.key} class={'grouphead fold copygroup ' + g.key + (g.tone === 'bad' ? ' bad' : '') + (open ? ' open' : '')} onClick={toggle}>
@@ -340,6 +343,8 @@ export interface JobsProps {
   /** The drive Duplicati waits for, stopped until it is plugged in. */
   waitingFor?: string;
   create: () => void;
+  /** Runs these again, their one reason said meanwhile. */
+  run?: (jobs: string[], why: string) => void;
 }
 
 const jobMark: Record<string, [Tone, string]> = { ok: ['ok', 'Ran'], failed: ['bad', 'Failed'], stale: ['warn', 'Not run for over a week'], never: ['warn', 'Never run'] };
@@ -352,8 +357,24 @@ export function jobsProblem(problem: string, waitingFor?: string): string {
   return problem;
 }
 
-/** The encrypted off-site jobs: each Duplicati job's last run. */
-export function Jobs({ jobs, place, problem, waitingFor, create }: JobsProps) {
+const shortJob = (name: string) => name.replace(/^Homelab /, '');
+const and = (names: string[]) => (names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}` : names[0]);
+
+/** Jobs that didn't run, those with one reason together: put right once (the owner, Dec 25: three red rows at the foot of
+ * the page, with nothing to press). */
+export function jobsToFix(jobs: duplicati.Job[]): { why: string; fix: string; failed: boolean; jobs: string[] }[] {
+  const out: ReturnType<typeof jobsToFix> = [];
+  for (const j of jobs) {
+    if (j.state === 'ok') continue;
+    const why = j.why || jobMark[j.state]?.[1] || j.state, fix = j.fix || '';
+    const same = out.find((o) => o.why === why && o.fix === fix);
+    if (same) same.jobs.push(j.name); else out.push({ why, fix, failed: j.state === 'failed', jobs: [j.name] });
+  }
+  return out;
+}
+
+/** The encrypted off-site jobs: what needs a look first, with its button; the ones that ran are folded under their count. */
+export function Jobs({ jobs, place, problem, waitingFor, create, run }: JobsProps) {
   const title = place ? `Encrypted to ${place}` : 'Encrypted off-site';
   if (!jobs) {
     return <CardHead title={title}><span class="muted" title={problem}>{jobsProblem(problem || '', waitingFor)}</span></CardHead>;
@@ -366,24 +387,26 @@ export function Jobs({ jobs, place, problem, waitingFor, create }: JobsProps) {
       </>
     );
   }
-  const bad = jobs.filter((j) => j.state !== 'ok' || j.checkProblem).length;
+  // Sunday's check (homelab backup-check) found a damaged file: a version may not restore.
+  const damaged = jobs.filter((j) => j.state === 'ok' && j.checkProblem), well = jobs.filter((j) => j.state === 'ok' && !j.checkProblem);
+  const bad = jobs.length - well.length;
   const newest = jobs.map((j) => j.lastFinished).filter((t) => !never(t)).sort().pop();
+  const ends = (j: duplicati.Job) => ({
+    end: j.size && <span class="size muted">{sizeText(j.size)}</span>,
+    when: <Hover label={never(j.nextRun) ? (never(j.lastFinished) ? 'never ran' : 'ran ' + ago(j.lastFinished)) : <span class="next">next {untilText(j.nextRun)}</span>} tip={<JobRun j={j} />} />,
+  });
   return (
     <>
-      <CardHead title={title}>{bad ? <span class="warn">{bad} need a look</span> : <span class="ok">✓ All {jobs.length} ran{newest ? ' ' + ago(newest) : ''}</span>}</CardHead>
-      <Rows kind="jobs">
-        {jobs.map((j) => {
-          const [mark, word] = jobMark[j.state] || ['', j.state];
-          // Sunday's check (homelab backup-check) found a damaged file: a version may not restore.
-          const damaged = j.checkProblem && j.state === 'ok' ? `Failed its check ${dateTimeText(new Date(j.checked!))}: ${j.checkProblem}. A version may not restore: open the job in Duplicati.` : '';
-          const tone = damaged ? 'bad' : mark;
-          return (
-            <Row key={j.id} dot={tone} title={j.name} sub={j.why ? (j.fix ? <Hover label={j.why} tip={j.fix} /> : j.why) : (j.state === 'failed' ? word : '') || damaged || (j.state !== 'ok' && word)} subTone={j.state === 'failed' || damaged ? 'bad' : undefined}
-              end={j.size && <span class="size muted">{sizeText(j.size)}</span>}
-              when={<Hover label={never(j.nextRun) ? (never(j.lastFinished) ? 'never ran' : 'ran ' + ago(j.lastFinished)) : <span class="next">next {untilText(j.nextRun)}</span>} tip={<JobRun j={j} />} />} />
-          );
-        })}
-      </Rows>
+      <CardHead title={title}>{bad ? <span class="warn">{bad} need{bad === 1 ? 's' : ''} a look</span> : <span class="ok">✓ All {jobs.length} ran{newest ? ' ' + ago(newest) : ''}</span>}</CardHead>
+      {bad > 0 && <Rows kind="jobs jobsfix">
+        {jobsToFix(jobs).map((g) => <Row key={g.why + g.fix} dot={g.failed ? 'bad' : 'warn'} title={and(g.jobs.map(shortJob))} sub={g.why} subTone={g.failed ? 'bad' : undefined}
+          end={run && <button type="button" class="btn" onClick={() => run(g.jobs, g.why)}>Back up now</button>}>{g.fix && <span class="muted jobhow">{g.fix}</span>}</Row>)}
+        {damaged.map((j) => <Row key={j.id} dot="bad" title={shortJob(j.name)} subTone="bad" {...ends(j)}
+          sub={`Failed its check ${dateTimeText(new Date(j.checked!))}: ${j.checkProblem}. A version may not restore: open the job in Duplicati.`} />)}
+      </Rows>}
+      {!!well.length && <details class="gapsfold jobsfold"><summary><span class="chev" aria-hidden="true">▸</span><strong>Up to date</strong><span class="n">{well.length}</span></summary>
+        <Rows kind="jobs">{well.map((j) => <Row key={j.id} dot="ok" title={shortJob(j.name)} {...ends(j)} />)}</Rows>
+      </details>}
     </>
   );
 }

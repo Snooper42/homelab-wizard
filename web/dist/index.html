@@ -76,8 +76,8 @@
             <label class="field">Category <select id="cCategory"></select></label>
             <label class="field">What it does <input id="cDesc" placeholder="Sketches and diagrams"></label>
             <label class="field">Folders to keep (inside the container) <input id="cVolumes" placeholder="/config, /data" spellcheck="false"></label>
-            <button id="cAdd" class="btn">Add app</button>
             <pre id="cLog" hidden></pre>
+            <div class="finactions"><span class="grow"></span><button id="cAdd" class="primary small">Add app</button></div>
           </div>
         </details>
         </details>
@@ -87,13 +87,13 @@
         <div id="plan" class="muted">Nothing selected yet.</div>
         <label id="wireRow" class="wire" hidden><input type="checkbox" id="wire" checked>
           <span><strong>Connect the apps for me</strong><br><span class="muted" id="wireWhat"></span></span></label>
+        <div id="inputs"></div>
         <button id="installBtn" class="primary" disabled>Install</button>
         <div id="installProgress" class="progress" hidden><div class="track"><span class="fill"></span></div><p class="step" aria-live="polite"></p></div>
         <div id="installApps" aria-live="polite"></div>
         <details id="installDetails" class="jobdetails" hidden><summary>Show details</summary><pre id="installLog" role="log"></pre></details>
         <div id="started"></div>
         <div id="wiring"></div>
-        <div id="inputs"></div>
       </aside>
     </div>
   </section>
@@ -111,6 +111,7 @@
           <div id="statusMenu" class="menu" role="menu" hidden>
             <button id="updateAllMenu" class="companion-only" role="menuitem">Update apps</button>
             <button id="connect" role="menuitem">Connect apps</button>
+            <button id="moveApps" role="menuitem" hidden>Move apps in</button>
             <button id="cleanup" role="menuitem">Clean up old containers</button>
             <button id="pauseUpdates" role="menuitem">Pause updates</button>
             <button id="addFiles" class="companion-only" role="menuitem">Add files…</button>
@@ -133,6 +134,7 @@
   <div id="stackSheetBox"></div>
   <div id="connectSheetBox"></div>
   <div id="numbersSheetBox"></div>
+  <div id="comicKeyBox"></div>
   <div id="palette"></div>
   <div id="keys"></div>
   <section id="backups" class="screen">
@@ -143,12 +145,12 @@
     </div>
     <div id="backupTiles" class="bkboard"></div>
     <div id="backupPanel" class="panel" hidden><div class="row"><h2 id="backupTitle" aria-live="polite"></h2><button id="backupCopy" class="btn" hidden>Copy log</button><button id="backupDone" class="btn" hidden title="Takes the finished job off this screen">Done</button></div><div id="backupProgress" class="progress" hidden><div class="track"><span class="fill"></span></div><p class="step" aria-live="polite"></p></div><div id="backupApps" aria-live="polite"></div><details id="backupDetails" class="jobdetails"><summary>Show details</summary><pre id="backupLog" role="log"></pre></details></div>
+    <div id="dupCard" class="card alerts"></div>
     <div id="copiesCard" class="card">
       <div class="row"><h2>Each app</h2></div>
       <table class="grouped copies"><tbody id="backupRows"></tbody></table>
       <div id="gapsCard"></div>
     </div>
-    <div id="dupCard" class="card alerts"></div>
     <div id="kopiaCard" class="card alerts" hidden></div>
     <div id="moreCard" class="card morerows">
       <div id="vaultCard"></div>

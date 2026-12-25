@@ -48,6 +48,10 @@ declare namespace api {
     updateDays?: string[];
     quiet?: boolean;
     pinned?: boolean;
+    maySleep?: boolean;
+    sleeps?: boolean;
+    oneSignIn?: string;
+    asleep?: boolean;
     reach?: string;
     waitingFor?: string;
     stoppedAt?: string;
@@ -99,6 +103,17 @@ declare namespace api {
     name: string;
     problems: logwatch.Problem[];
     help: string;
+  }
+  interface MoveInApp {
+    id: string;
+    name: string;
+    from: string[];
+    ready: boolean;
+    why?: string[];
+  }
+  interface MoveInPlan {
+    apps: api.MoveInApp[];
+    others: string[];
   }
   interface Pasted {
     apps: custom.Spec[];
@@ -225,6 +240,7 @@ declare namespace app {
     grew?: string;
     purgeable?: number;
     parts?: diskspace.Part[];
+    fullIn?: number;
   }
   interface Download {
     done: number;
@@ -349,6 +365,10 @@ declare namespace app {
     qr: string;
     wallQR: string;
     off: boolean;
+  }
+  interface Restore {
+    from: string;
+    restored: boolean;
   }
   interface SendTarget {
     id: string;
@@ -1417,6 +1437,15 @@ declare namespace install {
   }
 }
 
+declare namespace kept {
+  interface Secret {
+    app: string;
+    key: string;
+    label: string;
+    recovery?: boolean;
+  }
+}
+
 declare namespace library {
   interface FixAll {
     found: library.FixFound[];
@@ -1701,6 +1730,7 @@ declare namespace library {
     title: string;
     year?: number;
     asked?: boolean;
+    state?: string;
   }
   interface TidySets {
     sets: library.TidySet[];
@@ -2058,6 +2088,7 @@ declare namespace setup {
     stage: number;
     home?: boolean;
     skipped?: boolean;
+    keep?: kept.Secret[];
   }
 }
 
@@ -2362,6 +2393,7 @@ interface Backend {
     MirrorPair(arg1: string, arg2: string, arg3: string): Promise<app.MirrorInfo>;
     MirrorState(): Promise<app.MirrorInfo>;
     Move(arg1: string): Promise<string>;
+    MoveInPlan(): Promise<api.MoveInPlan>;
     Notes(): Promise<companion.NotesView>;
     Open(arg1: string): Promise<void>;
     OpenNativeApp(arg1: string): Promise<void>;
@@ -2384,6 +2416,9 @@ interface Backend {
     ReleaseNotes(arg1: string): Promise<releases.Preview>;
     RemovePhone(arg1: string): Promise<companion.Phone[]>;
     RemoveStack(arg1: string): Promise<api.Catalog>;
+    RestoreBackup(arg1: string, arg2: string): Promise<string[]>;
+    RestoreFolder(): Promise<app.Restore>;
+    RestoreLeft(): Promise<app.Restore>;
     RevealReport(): Promise<void>;
     RunSetup(arg1: string): Promise<setup.Step[]>;
     RunSetupChoice(arg1: string, arg2: number): Promise<setup.Step[]>;
@@ -2435,6 +2470,7 @@ interface Backend {
     TidyCarryOn(): Promise<library.TidyCarry[]>;
     TidyChooseBios(arg1: boolean): Promise<boolean>;
     TidyChooseFiles(): Promise<app.TidyStaged[]>;
+    TidyComicKey(arg1: string): Promise<library.TidyUp>;
     TidyConnectRomm(): Promise<library.TidyUp>;
     TidyCover(arg1: number, arg2: string): Promise<string>;
     TidyDecide(arg1: string, arg2: string, arg3: string): Promise<void>;

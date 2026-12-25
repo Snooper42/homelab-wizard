@@ -81,8 +81,8 @@ Open issues, risks, and items to verify on the Mac. Close an issue by moving it 
 | ISSUE-0077 | Updating left on Home's tiles after the updates finished | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0074 | The window's frame shifting between Settings and the other screens: the fix not yet seen on the real Mac | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0075 | Home steady while Update all runs, not yet watched on the real Mac | Low | READY FOR MAC VERIFICATION |
-| ISSUE-0073 | Finances' third-wide cards in a split window not yet seen on the real Mac | Low | MERGED |
-| ISSUE-0072 | Settings › Library's grouped settings not yet seen against the real Mac's `.env` | Low | MERGED |
+| ISSUE-0073 | Finances' third-wide cards in a split window not yet seen on the real Mac | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0072 | Settings › Library's grouped settings not yet seen against the real Mac's `.env` | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0069 | Settings' fields in one column, Saved and Restart, not yet seen on the real Mac | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0071 | Settings › Alerts' Quiet hours picker and Alerts sent not yet seen on the real Mac | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0070 | Setup's Not needed and Access's tidier rows not yet tried on the real Mac | Low | READY FOR MAC VERIFICATION |
@@ -93,29 +93,65 @@ Open issues, risks, and items to verify on the Mac. Close an issue by moving it 
 | ISSUE-0062 | Homelab Wizard's own memory: the smaller logos not yet measured on the real Mac | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0056 | Setup's three stages and Worth doing not yet seen on the real Mac's steps | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0047 | Finances' show-amounts eye refused (403) in the Windows app showing the Mac: cause not yet seen | Medium | READY FOR MAC VERIFICATION |
-| ISSUE-0084 | Library's Not set up, Folder not found, Hide and Games not yet seen against the real Mac's drive | Medium | MERGED |
-| ISSUE-0085 | Library Overview's covers not yet read from the real Mac's libraries | Low | MERGED |
-| ISSUE-0086 | Library's pages on one shell not yet seen in the real Mac app | Low | MERGED |
-| ISSUE-0087 | Games' box art not yet read from the real Mac's RomM | Low | MERGED |
-| ISSUE-0088 | Library's new front page, folds and Music's album table not yet seen with the real Mac's libraries | Medium | MERGED |
-| ISSUE-0089 | Movies' and TV's tables and shrink filters not yet seen with the real Mac's libraries and Tdarr | Medium | MERGED |
-| ISSUE-0090 | Remove extras… offered extras and a shrink's work file as copies (fixed); the .tidy-new files left on the Mac not yet looked at | High | MERGED |
-| ISSUE-0091 | Measure now's time on the real Hobbies drive not yet seen after the parallel walk | Low | MERGED |
-| ISSUE-0097 | Games' platforms fold and table not yet seen with the real Mac's RomM folder | Low | MERGED |
-| ISSUE-0093 | Audiobooks' and Comics' folds and tables not yet seen with the real Mac's libraries | Medium | MERGED |
-| ISSUE-0095 | Library's one-line job cards and TV's counts not yet seen against the real Mac's TV library | Medium | MERGED |
-| ISSUE-0092 | Books' review line and table not yet seen with the real Mac's Calibre library | Medium | MERGED |
+| ISSUE-0084 | Library's Not set up, Folder not found, Hide and Games not yet seen against the real Mac's drive | Medium | READY FOR MAC VERIFICATION |
+| ISSUE-0085 | Library Overview's covers not yet read from the real Mac's libraries | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0086 | Library's pages on one shell not yet seen in the real Mac app | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0087 | Games' box art not yet read from the real Mac's RomM | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0088 | Library's new front page, folds and Music's album table not yet seen with the real Mac's libraries | Medium | READY FOR MAC VERIFICATION |
+| ISSUE-0089 | Movies' and TV's tables and shrink filters not yet seen with the real Mac's libraries and Tdarr | Medium | READY FOR MAC VERIFICATION |
+| ISSUE-0090 | Remove extras… offered extras and a shrink's work file as copies (fixed); the .tidy-new files left on the Mac not yet looked at | High | READY FOR MAC VERIFICATION |
+| ISSUE-0091 | Measure now's time on the real Hobbies drive not yet seen after the parallel walk | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0097 | Games' platforms fold and table not yet seen with the real Mac's RomM folder | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0093 | Audiobooks' and Comics' folds and tables not yet seen with the real Mac's libraries | Medium | READY FOR MAC VERIFICATION |
+| ISSUE-0095 | Library's one-line job cards and TV's counts not yet seen against the real Mac's TV library | Medium | READY FOR MAC VERIFICATION |
+| ISSUE-0092 | Books' review line and table not yet seen with the real Mac's Calibre library | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0094 | Update apps' shorter list not yet seen against the real Mac's apps; Calibre-Web, qBittorrent and Audiobookshelf staying behind not yet explained | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0113 | The app's own hover bubbles, in place of the system's that stayed on screen, not yet seen in the real Mac app | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0096 | A long trackpad swipe back not yet tried on the real Mac's trackpad | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0098 | Diagonal two-finger strokes no longer going Back or Forward not yet tried on the Mac's trackpad | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0099 | The battery saver's 20 minutes on battery before it pauses anything not yet tried on the real Mac | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0138 | Renewing the certificate and rerunning a backup from Home's number, not yet tried against the real Mac | High | READY FOR MAC VERIFICATION |
-| ISSUE-0139 | A failed off-site job showed Duplicati's own error, six lines of it | Medium | MERGED |
-| ISSUE-0140 | Safari's tab showed a grey letter, not the shield | Low | MERGED |
-| ISSUE-0141 | Home's Needs you says why a backup failed, and what to do | Low | MERGED |
-| ISSUE-0142 | Library and Finances turned on or off, from the Welcome and in Settings | Low | MERGED |
-| ISSUE-0143 | Home kept every app under Your own apps after a lost answer | Medium | MERGED |
+| ISSUE-0144 | Pinchflat: YouTube channels saved for Jellyfin | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0145 | Dispatcharr: live TV in Jellyfin | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0139 | A failed off-site job showed Duplicati's own error, six lines of it | Medium | READY FOR MAC VERIFICATION |
+| ISSUE-0140 | Safari's tab showed a grey letter, not the shield | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0141 | Home's Needs you says why a backup failed, and what to do | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0142 | Library and Finances turned on or off, from the Welcome and in Settings | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0143 | Home kept every app under Your own apps after a lost answer | Medium | READY FOR MAC VERIFICATION |
+| ISSUE-0146 | An off-site backup that failed could only be tried again, with nothing to say how far it was | High | READY FOR MAC VERIFICATION |
+| ISSUE-0147 | Analytics on an iPad counted the processor in single cores | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0148 | The homelab's memory is one figure | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0149 | Library jobs left hidden browsers running | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0150 | Download apps kept running by one request nothing was found for | Medium | READY FOR MAC VERIFICATION |
+| ISSUE-0151 | Apps nobody uses sleep, and wake when opened | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0152 | SeerrNG: one request for a book and its audiobook | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0153 | ROMarrNG: games on the same request page | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0154 | Comics fetched by Kapowarr, and filed from Downloads | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0155 | Apps already running here move in with one button | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0156 | An audiobook asked for while the download apps rest could wait for good | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0157 | Languages to keep took codes only, and a change never reached Tdarr | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0158 | Backups and an app's page were long to scroll on a phone | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0159 | All apps was thirteen screens on a phone | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0160 | All apps put your own apps under a page of suggestions | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0161 | A narrow window cut the names in Budgets, Podcasts and Books | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0162 | Words printed over each other on a sideways or very small iPhone | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0163 | Home: a count printed over a category's name in a narrow window | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0164 | Phone: a stack's name broke in two, and a device's lists were cut | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0165 | Finances' forms: titles whole and level | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0166 | New stack on a phone turned on its side | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0167 | Library: an item's buttons on a phone turned on its side | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0168 | Keep or let go and All activity: buttons out of sight in a low window | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0169 | Settings jumped as something changed, and Save covered the title | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0170 | The apps' one sign-in could only be set up in a terminal | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0171 | A lost computer could only be brought back in a terminal | Medium | READY FOR MAC VERIFICATION |
+| ISSUE-0172 | Back up now could sit at one line for hours | High | READY FOR MAC VERIFICATION |
+| ISSUE-0173 | Backups: what needs a look is first, with its button | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0174 | Setup on the web page: steps with nothing to press, and no way to clear Home's card | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0175 | The web page's Face ID lock: another app answered in the phone's place, and it asked over and over | High | READY FOR MAC VERIFICATION |
+| ISSUE-0176 | Small things that made people stop, screen by screen | Low | MERGED |
+| ISSUE-0177 | One app, several programs in Activity Monitor | Low | MERGED |
+| ISSUE-0178 | Checking the books opened a hidden browser | Low | MERGED |
+| ISSUE-0179 | The calendar's first week sat under the wrong weekdays | Medium | MERGED |
 | ISSUE-0136 | A photo and a paper added from an iPhone or iPad's Safari, not yet tried on real ones | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0137 | A backup started on the web page, followed to its end, not yet seen on a real iPad | High | READY FOR MAC VERIFICATION |
 | ISSUE-0135 | The web page updating Homelab Wizard, and an alert's buttons opening it, not yet tried on a real Mac, iPhone and iPad | Medium | READY FOR MAC VERIFICATION |
@@ -137,7 +173,7 @@ Open issues, risks, and items to verify on the Mac. Close an issue by moving it 
 | ISSUE-0116 | Putting back AdGuard Home's settings, which never worked, not yet tried on the real Mac | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0117 | A double-click along the top of the window, and the web page's sidebar on an iPad, not yet tried on the real ones | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0118 | Library, Update Apps, installs and Connect apps on the iPhone and iPad, not yet seen on a real one | Medium | READY FOR MAC VERIFICATION |
-| ISSUE-0100 | TV's missing episodes, one row a show, not yet seen with the real Mac's Sonarr | Low | MERGED |
+| ISSUE-0100 | TV's missing episodes, one row a show, not yet seen with the real Mac's Sonarr | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0108 | Settings › Devices, Setup and Backups › Skipped: a line a row, not yet seen on a real Mac | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0109 | Calibre-Web Automated in Calibre-Web's place: the move, the ingest folder and Send to Kindle not yet run on a real Mac | High | READY FOR MAC VERIFICATION |
 | ISSUE-0107 | Jellyfin installing itself from the Welcome, and a new Mac set up from zero, not yet seen on a real Mac | Medium | READY FOR MAC VERIFICATION |
@@ -151,7 +187,7 @@ Open issues, risks, and items to verify on the Mac. Close an issue by moving it 
 | ISSUE-0104 | Home's cards, one line each, and back by themselves after the apps couldn't be read, not yet seen on the real Mac | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0103 | The finished install's Ready card, and the sign-in sheet without Update apps' rows, not yet seen on the real Mac | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0102 | Update apps fetching first and touching only the apps with a new image, and Home's cards when a figure can't be read, not yet seen on the real Mac | Medium | READY FOR MAC VERIFICATION |
-| ISSUE-0101 | Library's Podcasts page not yet seen with the real Mac's podcasts folder and Audiobookshelf | Low | MERGED |
+| ISSUE-0101 | Library's Podcasts page not yet seen with the real Mac's podcasts folder and Audiobookshelf | Low | READY FOR MAC VERIFICATION |
 
 Library and Finances from Dec 21, 2026 (Lane B, ISSUE-0200 to 0299); the table above takes the system side's (Lane A, ISSUE-0104 to 0199):
 
@@ -242,12 +278,17 @@ Library and Finances from Dec 21, 2026 (Lane B, ISSUE-0200 to 0299); the table a
 | ISSUE-0286 | Transactions added on two devices at once were refused | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0287 | Library and Accounts moved as their parts came in | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0288 | A list's headings were hard to tap on a phone | Low | READY FOR MAC VERIFICATION |
-| ISSUE-0289 | A phone turned on its side closed a list opened in Library | Low | MERGED |
-| ISSUE-0290 | Still to come stood in a narrow strip on the Dashboard | Low | MERGED |
-| ISSUE-0291 | On an iPad, a pop-up ran below the screen, its Save cut in two | Medium | MERGED |
-| ISSUE-0292 | Comics: a refused Comic Vine key is said, and the list shows series, not publishers | Low | MERGED |
-| ISSUE-0293 | A streamed film says its picture and sound; Send to Kindle on a book's page | Low | MERGED |
-| ISSUE-0294 | The web page on a folding phone (iPhone Duo): closed, turned, open | Low | MERGED |
+| ISSUE-0289 | A phone turned on its side closed a list opened in Library | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0290 | Still to come stood in a narrow strip on the Dashboard | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0291 | On an iPad, a pop-up ran below the screen, its Save cut in two | Medium | READY FOR MAC VERIFICATION |
+| ISSUE-0292 | Comics: a refused Comic Vine key is said, and the list shows series, not publishers | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0293 | A streamed film says its picture and sound; Send to Kindle on a book's page | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0294 | The web page on a folding phone (iPhone Duo): closed, turned, open | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0295 | Genres of streamed films and shows, not yet counted on the real library | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0296 | A job from the Mac as one line, not yet seen on the owner's iPad | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0297 | A film or show asked for never came, and only said Requested | High | READY FOR MAC VERIFICATION |
+| ISSUE-0298 | Comics: nowhere to add the Comic Vine key on an iPad, and no covers | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0299 | Collected comics said "no issue number", and filing needed ComicTagger | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0214 | The redrawn logos (Royal Caribbean, Fidelity, American Express, Truly Nolen), not yet seen on the owner's own accounts | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0212 | The logos of subscriptions and payees, not yet seen on the owner's own transactions | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0208 | Filing games already on the drive for RomM, and its Undo, not yet run on the real games | Medium | READY FOR MAC VERIFICATION |
@@ -1398,6 +1439,54 @@ The web page had nothing made for a folding phone (iPhone Duo). Turned on its si
 
 **Receipt:** `ISSUE-0294: bar at the side when turned: yes/no; two columns open: yes/no; typed words kept: yes/no; Save above the keyboard: yes/no`
 
+## ISSUE-0295: Genres of streamed films and shows, not yet counted on the real library
+
+**What changed:** Library counts the genres of films and shows that play from TorBox. It skipped them before, so a library of links alone said *No films in the library yet to count*. The genres come from Jellyfin.
+
+**On the iPad:** Library › Movies, *Count again*. It says how many genres there are, and the menu over the list has them. The same in TV.
+
+**Receipt:** `ISSUE-0295: Movies has genres: yes/no; TV has genres: yes/no`
+
+## ISSUE-0296: A job from the Mac as one line, not yet seen on the owner's iPad
+
+**What changed:** a Library job started on the Mac (in Terminal, or by the homelab) shows as one slim line on its own library's page and Overview. On the other libraries' pages it's the small bar at the foot, the same one a job started from the page has.
+
+**On the iPad or iPhone,** with a job running on the Mac: open Library › Music, then Library › TV.
+
+**Receipt:** `ISSUE-0296: one line on its own page: yes/no; the small bar on the others: yes/no`
+
+## ISSUE-0297: A film or show asked for never came, and only said Requested
+
+**What was wrong:** three ways a film or show asked for never came, each saying *Requested* the whole time. Seerr hands a request to Radarr or Sonarr once: while they rested it was marked failed, which nothing read, so nobody woke them or asked again. A running Library job kept them resting until it ended. And one not found on the first look was not looked for again while they stayed up for it.
+
+**What changed:** a check of its own each minute, beside Library's jobs, wakes them for a failed request too and has Seerr hand it over again: at once, then after 10 minutes, an hour, 6 hours, then daily, for 30 days. What was asked for and isn't here is searched for every 6 hours (*Best versions* does its own looking when it is on). **Complete a set** says where each one stands: *Requested*, *Trying again*, *On the way* or *Not found yet*.
+
+Read from Seerr 3.4's source and tested with a stand-in for it and Radarr, not the real ones. Whether this is what held up the owner's own requests isn't known yet.
+
+**On the Mac or iPad:** a few minutes after updating, open Library › Movies › *Complete a set*. The films asked for earlier say *On the way* or *Not found yet*. Then ask for one more.
+
+**Receipt:** `ISSUE-0297: what the earlier ones say: …; a new request arrived: yes/no, after … minutes`
+
+## ISSUE-0298: Comics: nowhere to add the Comic Vine key on an iPad, and no covers
+
+**What was wrong:** a Comic Vine key could only be added in the Mac app's Settings › Connected apps, and Comics didn't say so; on an iPad there was nowhere. A series without a cover picture beside its files showed a plain icon.
+
+**What changed:** **Add key…** on Library › Comics opens a small box, on the Mac, iPad and iPhone. The key is tried with Comic Vine as it's pasted, kept only if it works, and the comics are checked with it straight away. *More › Change Comic Vine key…* changes it later. Covers now come from the first page inside the first issue (`.cbz` and `.cbr`), with no key needed.
+
+**On the iPad:** Library › Comics: covers show. **Add key…**, **Paste key**.
+
+**Receipt:** `ISSUE-0298: covers show: yes/no; the key was taken on the iPad: yes/no`
+
+## ISSUE-0299: Collected comics said "no issue number", and filing needed ComicTagger
+
+**What was wrong:** the Comic Vine check read every comic as a single issue. A collected edition (*Amazing Spider-Man Masterworks Vol. 3*) has a volume number, so it said *No issue number*: 130 of one library's 136. Filing then asked for ComicTagger, installed in Terminal, and one damaged comic stopped the whole filing.
+
+**What changed:** a collected edition goes by its volume, in a series that is itself a collection, whichever way round Comic Vine writes its name. *Batman Vol. 2* is still never taken for issue 2 of Batman: it says *Collected edition*. A comic with no number is matched only to a series of one issue. Library files comics by itself (the details written in, a `.cbr` opened with the Mac's own `bsdtar`): nothing to install. One that can't be opened stays, and the rest are filed. What needs a look is said once a series.
+
+**On the Mac:** Library › Comics › **Check**. Expected: far more matched than before, and no line about ComicTagger. Then **File…**, look at a few in Komga or Kavita, and press **Undo** in Recently done if anything looks wrong.
+
+**Receipt:** `ISSUE-0299: comics matched: N of N; no ComicTagger line: yes/no; filed ones open: yes/no`
+
 ## ISSUE-0214: The redrawn logos, not yet seen on the owner's own accounts
 
 **On the Mac**, once a release has it:
@@ -1585,6 +1674,360 @@ Paste back: `ISSUE-0141: the row says why and what to do: yes/no; gone after a g
 **On the iPad:** use Home as usual for a day, refreshing it now and then.
 
 **Receipt:** `ISSUE-0143: the categories always there: yes/no`
+
+## ISSUE-0144: Pinchflat: YouTube channels saved for Jellyfin
+
+**What changed:** Pinchflat is in the Store. It saves new videos from the YouTube channels and playlists you add into a folder of their own on the media drive, for a Jellyfin library. It can't reach any other folder.
+
+**On the Mac:** install Pinchflat, add one channel with a cutoff date of last week (its note has the steps), and add the `youtube` folder to Jellyfin as Shows.
+
+**Receipt:** `ISSUE-0144: a video saved by itself: yes/no; it plays in Jellyfin with its picture: yes/no`
+
+## ISSUE-0146: An off-site backup that failed could only be tried again, with nothing to say how far it was
+
+**What was wrong:** *Back up now* on a failed off-site backup only ran it again, so one that couldn't read a file the cloud drive keeps online failed again. The backups ran one by one from the page, so closing it stopped the rest. Nothing said how far one was. One that took longer than 15 minutes was called failed, because Duplicati's sign-in had run out. On an iPhone, any command that was hidden went out of sight altogether.
+
+**What changed:** *Back up now* first fetches the backup's own small files, and the one Duplicati named, from the cloud drive, then backs up; one command runs them all on the homelab, page or no page. The row says *Backing up 1 of 3 · 45%*, or *Waiting for the backup folder* when nothing has moved for five minutes. **Minimize** puts it in a small bar that follows you, and a tap brings the window back.
+
+**Not known yet:** whether files kept online are why the owner's backups fail, and whether macOS lets the homelab fetch them.
+
+**On the iPad:** tap the number on Home, **Back up now**, then **Minimize**. The bar goes on over other pages; the same on the iPhone.
+
+**Receipt:** `ISSUE-0146: percent seen: yes/no; minimized and went on: yes/no; ended with: Backed up / the words shown`
+
+## ISSUE-0147: Analytics on an iPad counted the processor in single cores
+
+**What was wrong:** on an iPad or iPhone, Analytics counted the processor in single cores: *225.5% of a core*, its bar full, and Memory had no bar.
+
+**What changed:** every figure is of the homelab's whole machine, on every device. **Processor**, **Memory** and **Drives** have a screen each: what is used now and by what, the last hour, and every app by its use; Drives shows each drive, what is on it, and when it is full at the rate it fills. A tap on a card opens it, or the arrow beside *Analytics* in the sidebar, folded until pressed. Live figures only: no history is kept.
+
+**On the iPad:** Home › Analytics: Processor says *in use*, Memory has a bar. Tap **Processor**.
+
+**Receipt:** `ISSUE-0147: Processor is under 100% and says in use: yes/no; each card opens its screen: yes/no`
+
+## ISSUE-0148: The homelab's memory is one figure
+
+**What was wrong:** Analytics counted only the apps' containers as the homelab's memory. The container engine around them, Jellyfin, and what a Library job opens (Calibre, its browser) were in *Everything else*, or a dozen rows in Activity Monitor.
+
+**What changed:** Memory's card says one figure, *Your whole homelab · 11.7 GB*. Its screen says of what: your apps, the engine's own part, Jellyfin, jobs running now, and the app itself. It is counted as Activity Monitor counts it. A Calibre you opened yourself isn't in it. A part that can't be read is named, never shown as 0. On Linux and Windows, and with Docker Desktop's newer engine, the engine's part can't be told, so the apps' sum stands there.
+
+**On the Mac:** open Home › Analytics › Memory, wait ten seconds, and open Activity Monitor › Memory beside it. Add up OrbStack Helper, OrbStack, Jellyfin Server and homelab. The one figure should be within about 1 GB of that, when no Library job runs.
+
+**Receipt:** `ISSUE-0148: the Your whole homelab figure: … GB; Activity Monitor's rows added up: … GB`
+
+## ISSUE-0149: Library jobs left hidden browsers running
+
+**What was wrong:** when Library stopped a book lookup that took too long, the browser Calibre had opened for it kept running, with nothing left to close it: up to a row for each of its tabs in the Mac's own list, and close to 1 GB a browser.
+
+**What changed:** a Library job closes what its tools opened, as soon as the tool that opened it has ended, and everything left when the job is over or stopped. Only what that job was seen to open: a Calibre or a browser of your own is never touched, nor the container engine. On Windows nothing changes.
+
+**On the Mac:** restart it once, so what earlier versions left is gone. Run Library › Books › **Check**, wait for it to end, then open Activity Monitor › Memory and search *calibre*, then *camoufox*. Expected: nothing for either. macOS keeps other makers' programs in rows of their own, so OrbStack, OrbStack Helper, Jellyfin Server and homelab stay.
+
+**Receipt:** `ISSUE-0149: after a Books check, calibre or camoufox rows: none/N`
+
+## ISSUE-0150: Download apps kept running by one request nothing was found for
+
+**What was wrong:** the download apps rest when there is nothing to do, but one request nothing was found for, or one download that no longer moved, kept all of them running for good: about 1.9 GB on a 16 GB Mac.
+
+**What changed:** a new request or a download on its way keeps them up, as before. A request not found within an hour and a half, or a queue in which nothing has moved for two hours, doesn't. They look again every 6 hours, and at once for a new request.
+
+**On the Mac:** leave it alone for three hours with nothing downloading, then `docker ps --format '{{.Names}}' | grep -c 'sonarr\|radarr\|lidarr\|prowlarr\|bazarr'` shows `0`. Ask for a film in Seerr: within two minutes the same line shows `5`.
+
+**Receipt:** ISSUE-0150: after three quiet hours: … running; after a new request: … running
+
+## ISSUE-0151: Apps nobody uses sleep, and wake when opened
+
+**What was wrong:** apps opened now and then (Stirling-PDF, Komga, Kavita, RomM, MoneyMatter) held about 1.1 GB on a 16 GB Mac all day.
+
+**What changed:** each can sleep while nobody uses it, off until you turn it on: Home › Analytics › Memory › *Sleep when not used*, or the app's own page. It is stopped after two or three hours without use (RomM twelve, for a game played in the browser), its database left up. Opening it from Homelab Wizard wakes it. Asleep, it is still backed up and updated at night, and nothing alerts. Its own address and phone apps don't answer until it is woken. An app resting for Library is now backed up too, and no longer says *Stopped by you*.
+
+**On the Mac:** turn on Stirling-PDF, leave it alone for three hours, then `./homelab status | grep -i stirling` says it is stopped and Home says *Asleep*. Press Open: a small sheet says *Waking Stirling-PDF…*, then its page opens.
+
+**Receipt:** ISSUE-0151: asleep after … hours: yes/no; Open woke it in about … seconds; memory before … GB, after … GB
+
+## ISSUE-0152: SeerrNG: one request for a book and its audiobook
+
+**What changed:** SeerrNG is in the Store, with ChaptarrNG, which finds the books. One search, one press, and the book, the audiobook or both arrive in Books and Audiobooks. Tried with the real apps, a stand-in site and a stand-in Jellyfin; TorBox bringing a real book isn't tried.
+
+**On the Mac:** install SeerrNG (it asks for your free Hardcover key), then Home › More… › Connect apps. Open SeerrNG, sign in with your Jellyfin name, search a title, choose the book and the audiobook, press Request.
+
+**Receipt:** `ISSUE-0152: book in Books: yes/no; audiobook in Audiobooks: yes/no; request says Available: yes/no, after … minutes`
+
+## ISSUE-0153: ROMarrNG: games on the same request page
+
+**What changed:** ROMarrNG is in the Store. With SeerrNG it adds Games to the request page: search a title, choose the console, press Request, and it arrives in Games by console. Tried with the real apps and a stand-in site; a real site isn't tried.
+
+**On the Mac:** with SeerrNG set up, install ROMarrNG (it asks for nothing), then Home › More… › Connect apps. Open SeerrNG, choose Games, search a title one of your Prowlarr sites has, press Request.
+
+**Receipt:** `ISSUE-0153: Games in SeerrNG: yes/no; the game in Library › Games, right console: yes/no, after … minutes`
+
+## ISSUE-0154: Comics fetched by Kapowarr, and filed from Downloads
+
+**What was wrong:** nothing fetched comics, and Library left a comic in Downloads where it was. With the comics drive away, one downloaded beside a book went to the Trash as a leftover.
+
+**What changed:** Kapowarr is in the Store: follow a series and its issues come by themselves. Library files comics from Downloads, Kapowarr's or your own, into their series' folder in Comics, with Undo. A comic is never a leftover. Kapowarr wasn't tried with a real Comic Vine key or a real download.
+
+**On the Mac:** install Kapowarr, then Home › More… › Connect apps. Open Kapowarr, Add Volume, pick a short series. With Auto-file on, its issues are in Library › Comics a few minutes after they finish.
+
+**Receipt:** `ISSUE-0154: Connect apps all done: yes/no; the comic in Library › Comics: yes/no, after … minutes; downloaded twice: yes/no`
+
+## ISSUE-0155: Apps already running here move in with one button
+
+**What was wrong:** someone with a server already running apps had to move them one command at a time, and the first page offered them nothing. An app that didn't start after moving was left half moved.
+
+**What changed:** Home › More… › *Move apps in* lists every app of the Store already running here, whatever its containers are called. One button moves them, one at a time, with their data. One that doesn't start is put back as it was. One that would leave something behind stays, with the reason. *Move in* is also on Welcome and on such an app's page. The old containers are only stopped, and other containers are left alone.
+
+**On the Mac:** only for a machine that runs apps outside the homelab. Home › More… › *Move apps in*, untick what should stay, then *Move N in*. Nothing to do where every app is already the homelab's: the button isn't there.
+
+**Receipt:** `ISSUE-0155: apps moved in: …; put back: …; their data is there: yes/no`
+
+## ISSUE-0156: An audiobook asked for while the download apps rest could wait for good
+
+**What was wrong:** the download apps rest while nothing is on its way. An audiobook asked for in ReadMeABook meanwhile was looked for once, with Prowlarr asleep, and again only at midnight, when Prowlarr was most likely asleep too. It could wait for good.
+
+**What changed:** the request wakes them, and ReadMeABook is told to look again as soon as Prowlarr answers. One nobody has is looked for again every six hours. Tested against a stand-in written from ReadMeABook's own code. LazyLibrarian is not covered: it searches on its own times.
+
+**On the Mac:** with ReadMeABook installed and Prowlarr resting (`./homelab status | grep -i prowlarr` says so), ask for an audiobook. Within about ten minutes Prowlarr runs, and the book is downloading or says it wasn't found.
+
+**Receipt:** `ISSUE-0156: Prowlarr woke after … minutes; the audiobook: downloading/not found/still waiting`
+
+## ISSUE-0157: Languages to keep took codes only, and a change never reached Tdarr
+
+**What was wrong:** *Languages to keep* was a box for codes. A name or a short code typed there (*English*, *fr*) matches no track in a film, so Tdarr would have removed every subtitle, those to keep with them; *fra* missed the many files that say *fre*. And a change to it, or to *Shrink video to*, never reached Tdarr once it was set up. *ProtonVPN server countries* and Paperless's language were typed too: one Gluetun or Paperless doesn't know stops downloads, or reading documents.
+
+**What changed:** languages are picked by name, and the last one can't be taken out. What was typed before is read right too. The VPN's countries (those with servers for torrents) and Paperless's languages (the five it comes with) are picked the same way. The next *Shrink*, or the next time Library collects from Tdarr, gives Tdarr the new choice; plugins someone changed in Tdarr itself are left alone. Tested against a stand-in for Tdarr.
+
+**On the Mac:** *Settings › Library*: add a language and save. Press *Shrink* on Movies (or wait, with films already queued). The job's lines say *Tdarr has the languages and video codec from Settings now*. In Tdarr, *Libraries › Tidy Up · Movies › Transcode options* lists the language in both *Clean* plugins. Take it out again after.
+
+**Receipt:** `ISSUE-0157: languages shown by name: yes/no; Tdarr has the added one: yes/no`
+
+## ISSUE-0158: Backups and an app's page were long to scroll on a phone
+
+**What was wrong:** on a phone, Backups listed every app that was fine, and every off-site job that ran, open: nearly two screens to scroll past. An app's page gave a card's height to each *Nothing yet*.
+
+**What changed:** on a phone what's fine is folded under its count, and what needs a look stays open. An empty card is two lines beside its button. On the Mac and an iPad nothing changes.
+
+**On the iPhone:** open *Home › Backups*: *Up to date* and *Jobs* are one line each, and a tap opens them.
+
+**Receipt:** `ISSUE-0158: Backups folds what's fine: yes/no; a tap opens it: yes/no`
+
+## ISSUE-0159: All apps was thirteen screens on a phone
+
+**What was wrong:** *All apps* was thirteen screens on an iPhone: big tiles, two to a line, that didn't say what an app does.
+
+**What changed:** on a phone an app to add is one row: its logo, its name, what it does, and *Install*. What goes with your apps, and the stacks, show their first few, with *Show all*. A stack you made always shows. The Mac and an iPad keep the tiles.
+
+**On the iPhone:** open *Home › All apps*.
+
+**Receipt:** `ISSUE-0159: apps to add are rows that say what they do: yes/no; Show all works: yes/no`
+
+## ISSUE-0160: All apps put your own apps under a page of suggestions
+
+**What was wrong:** *All apps* opened on about twenty suggestions, with the apps you already have below them.
+
+**What changed:** it shows one line of what goes with your apps and one of stacks, each with *Show all*, then your own apps.
+
+**On the Mac:** open *Home › All apps*.
+
+**Receipt:** `ISSUE-0160: my own apps are in sight without a long scroll: yes/no`
+
+## ISSUE-0161: A narrow window cut the names in Budgets, Podcasts and Books
+
+**What was wrong:** With the Homelab Wizard window made narrow, Budgets cut its category names to a few letters and stacked the month's three figures, and Library cut the names of podcasts and books.
+
+**What changed:** In a narrow window the names keep their room. The columns that give way (a podcast's size, a book's format) are on that item's own page. The month's three figures stand side by side.
+
+**On the Mac:** Make the window as narrow as it goes with the sidebar's words still showing. Open *Finances › Budgets*, then *Library › Podcasts* and *Books*.
+
+**Receipt:** `ISSUE-0161: names readable in a narrow window: yes/no`
+
+## ISSUE-0162: Words printed over each other on a sideways or very small iPhone
+
+**What was wrong:** On an iPhone turned sideways, *Folder missing* printed over *Audiobooks* on Library's front page, *Net worth* broke onto two lines, and Budgets stacked the month's three figures. On the smallest iPhones, Net worth's figure ran into its gain, and Movies and Investments cut a line off.
+
+**What changed:** Each has its own room at those sizes.
+
+**On the iPhone:** Turn it sideways and open *Library*, then *Finances › Budgets* and *Net worth*.
+
+**Receipt:** `ISSUE-0162: sideways, nothing printed over anything else: yes/no`
+
+## ISSUE-0163: Home: a count printed over a category's name in a narrow window
+
+**What was wrong:** On Home, with a window about as wide as an iPad, *4 running* was printed over a category's name when that row also had an *Apply* button. On the smallest iPhones, a budget's figures ran into what was left of it, and Investments' *Gain* into *This month*. The layout check compared boxes, so words that ran out of theirs passed it.
+
+**What changed:** Beside an *Apply* button, or in a narrow column, the count stands without its word. The smallest iPhones give those figures their own room. The layout check now fails when words are printed over other words, on every screen it looks at.
+
+**On the Mac:** With new settings waiting to be applied, open Home and make the window narrow. Each category's name is readable beside its count and *Apply*.
+
+**Receipt:** `ISSUE-0163: names on Home readable in a narrow window: yes/no`
+
+## ISSUE-0164: Phone: a stack's name broke in two, and a device's lists were cut
+
+**What was wrong:** On a phone, a stack's name broke in the middle of a word (*Clo-ud*). In *Settings › Devices*, the lists were cut (*Can make chan*) on the smallest iPhones and on a phone turned sideways. On the smallest iPhones, an app's *Memory* and *Last backup* stood away from the edge, and *Update* stood alone on the left.
+
+**What changed:** A stack's name goes under its apps' icons, on one line. The lists have the room their words need. An app's page lines up, and *Update* is on the right.
+
+**On the iPhone:** Open a stack you made from *All apps*, then *Settings › Devices* with the phone turned sideways.
+
+**Receipt:** `ISSUE-0164: stack name whole: yes/no; device lists whole, sideways: yes/no`
+
+## ISSUE-0165: Finances' forms: titles whole and level
+
+**What was wrong:** on the smallest iPhones, *Add someone who gets paid* was cut to "Add someone who g…" and its picture was squashed. In the forms without a picture, the title sat higher than the ✕ beside it.
+
+**What changed:** the form is *Add a paycheck*, as the button that opens it says. Every Finances form's title is level with its ✕, and a picture beside it stays round.
+
+**On the Mac:** Finances › Bills & paychecks › Paychecks › *Add a paycheck*. The title is level with the ✕.
+
+**Receipt:** `ISSUE-0165: title level with the ✕: yes/no`
+
+## ISSUE-0166: New stack on a phone turned on its side
+
+**What was wrong:** on a phone turned on its side, *New stack* and *Edit stack* had their *Make stack* and *Save* below the edge. They had both a *Close* and a *Cancel*, and a smaller title than every other pop-up. On the smallest iPhones, *Remove old containers* touched its button and *Connect apps* broke over two lines.
+
+**What changed:** the stack's buttons stay in sight at any size, and *Cancel* is the one way out. The titles keep clear of what is beside them.
+
+**On the Mac:** on the iPhone turned on its side, Home › All apps › *New stack*: *Make stack* is in sight.
+
+**Receipt:** `ISSUE-0166: Make stack in sight on its side: yes/no`
+
+## ISSUE-0167: Library: an item's buttons on a phone turned on its side
+
+**What was wrong:** on a phone turned on its side, an album's or a show's page in Library had its *Close* and *Open* below the edge, under the songs.
+
+**What changed:** the two buttons stay in sight, and the list goes under them.
+
+**On the Mac:** on the iPhone turned on its side, Library › Music › an album: *Close* and *Open* are in sight.
+
+**Receipt:** `ISSUE-0167: Close and Open in sight on its side: yes/no`
+
+## ISSUE-0168: Keep or let go and All activity: buttons out of sight in a low window
+
+**What was wrong:** in Library's *Keep or let go*, on a phone turned on its side and in a low window, the cover took all the room and *Keep*, *Let go* and *Done* were below the edge. An app's *All activity* had a small bare search box, and its *Close* went below the edge. Some pop-ups' titles sat lower than the button beside them. On the smallest phones, a payment in Finances › Recurring broke on to three lines, and Library's *Find anything* was half its card's width.
+
+**What changed:** the cover stands beside the buttons, or shrinks; *All activity* has the app's own search box and its *Close* stays in sight; titles are level with their buttons; a payment is two lines, and *Find anything* spans its card.
+
+**On the Mac:** on the iPhone turned on its side, Library › *Keep or let go* › Go through: the cover and every button show at once.
+
+**Receipt:** `ISSUE-0168: every button in sight on its side: yes/no`
+
+## ISSUE-0169: Settings jumped as something changed, and Save covered the title
+
+**What was wrong:** On every Settings page, changing anything brought in a bar with *Save*: the page went down under the finger, and the bar covered half the title. *Hidden libraries* was a box for typed codes. A Comic Vine key that stopped working sent you from *Needs you* to Settings to look for its box. In a low window, *Add your own app* had its button below the edge.
+
+**What changed:** *Save* comes up level with the page's title, or across from *‹ Settings* on a phone; nothing moves, and it stays in sight as the page scrolls. *Hidden libraries* are picked by name. *Needs you* takes a new Comic Vine key right in its row. *Add app* stays in sight.
+
+**On the Mac:** 1. Settings › Library: turn a switch off. The page doesn't move, and *Save 1 change* is beside the title. Turn it back on. 2. The same page: *Hidden libraries* offers names to pick. 3. The same page on the iPhone: *Save* is at the top right, also after scrolling.
+
+**Receipt:** ISSUE-0169: page held still: yes/no; libraries picked by name: yes/no; Save at the top right on the iPhone: yes/no
+
+## ISSUE-0170: The apps' one sign-in could only be set up in a terminal
+
+**What was wrong:** Karakeep, Open WebUI, Paperless-ngx, Mealie and Vikunja can take the household's Pocket ID passkeys, but only `./homelab sso setup` in a terminal connected them: no screen did, or said which were.
+
+**What changed:** Settings › People has a *One sign-in* box: each running app that can, *Passkey* or *Its own password*, and **Use passkeys** for the ones that aren't yet. Each is backed up and restarted; one that doesn't start that way is started again as it was. The box shows only with Pocket ID running and a domain. Immich keeps its own steps (`./homelab sso setup immich-server`).
+
+**On the Mac:** with Pocket ID and a domain, Settings › People › *One sign-in*: press **Use passkeys**, then sign in to one of the apps listed with your passkey.
+
+**Receipt:** ISSUE-0170: the box lists the apps: yes/no; one opens with a passkey: yes/no
+
+## ISSUE-0171: A lost computer could only be brought back in a terminal
+
+**What was wrong:** with the computer lost, bringing everything back from the backups was `./homelab rebuild` in a terminal only. The new computer's Welcome screen never said it could be done.
+
+**What changed:** the Welcome has **Restore it from a backup**: the backup folder (found from the drive or cloud folder it is in, too), the Secrets passphrase, and one bar with what is being brought back. A stop says why on the same page, with everything typed kept; once the files are back it carries on with no passphrase, also after the app was closed. At the end it names what lives on its own drive and isn't there yet (photos, books). Only on the computer itself, never from a phone, and never over apps' data that is already there.
+
+**On the Mac:** needs a second computer, or a new user account with no homelab: install the app, **Set it up for me**, then **Restore it from a backup**. Don't leave both running. Skip it if you have neither.
+
+**Receipt:** ISSUE-0171: restored on another computer: yes/no/skipped; the apps opened with their data: yes/no
+
+## ISSUE-0172: Back up now could sit at one line for hours
+
+**What was wrong:** *Back up now* could sit at "Backing up 1 of 3…" for hours. Fetching a backup's files from the cloud drive took up to 15 minutes a job without a word. When Duplicati was held by another backup that never moved, the next one waited behind it for good, and nothing said so. Duplicati's own Stop does nothing then. After three hours it ended as "Backed up". And once Safari loaded the page anew, the backup was no longer followed.
+
+**What changed:** Every stage is said: *Getting files ready · 40%*, *Waiting for Photos*, *Paused while Library works*, then the backup's own percentage. A file the cloud drive doesn't hand over within a minute is passed over. When nothing has moved for 30 minutes the wait ends, with what to do. *Try again* then starts Duplicati again if it still stands exactly where it stood, and goes on. A backup still running after three hours says *Still going*. The small bar comes back after the page loads anew.
+
+**On the Mac:** Open Proton Drive and let it finish. On the iPhone, press *Back up now* in Home's *Needs you*, then *Minimize*. The bar changes its words or its percentage as it goes, and ends with *Backed up* or a reason.
+
+**Receipt:** `ISSUE-0172: the bar said more than "Backing up": yes/no; it ended with: …`
+
+## ISSUE-0173: Backups: what needs a look is first, with its button
+
+**What was wrong:** Backups that failed were at the foot of the page, one red row each, with nothing to press, under a long list of apps that were fine. Finances' demo was only in the menu beside *Add*.
+
+**What changed:** What needs a look is at the top: backups that failed for one reason are one row, with why, what to do and *Back up now*. What's fine is folded under its count, for the apps and for the encrypted backups. A copy that shrank to under half its size stays in sight. *Finances demo* is also in Settings › General.
+
+**On the Mac:** Open Backups: what failed is first, and *Up to date* opens to the rest. Settings › General › *Finances demo* › *Try it*: expect *Demo* above Finances.
+
+**Receipt:** `ISSUE-0173: what needs a look is first, with its button: yes/no; the demo opens from Settings: yes/no`
+
+## ISSUE-0174: Setup on the web page: steps with nothing to press, and no way to clear Home's card
+
+**What was wrong:** On the web page, Setup left out which steps are optional. *19 passwords aren't in your password manager yet* and *Access away from home* counted as left to do, on Home's *Finish setting up* too, with no button to do them or put them away. The passwords could only be ticked one app at a time.
+
+**What changed:** Every step left has a button that does it, or says it is done on the computer; an optional one has *Not needed*. *Save them* lists every password still to save, each with *Copy* and a tick, and *I have them all*. Home's card goes once they are done or not needed. A device that only looks is asked for nothing.
+
+**On the Mac, or an iPad that may make changes:** Settings › Setup, *Optional* › *Show*, *Save them*: copy one, tick it, *Done*. The number goes down. Press *Not needed* on one you don't want: Home stops asking.
+
+**Receipt:** `ISSUE-0174: Save them lists every password: yes/no; Not needed clears it from Home: yes/no`
+
+## ISSUE-0175: The web page's Face ID lock: another app answered in the phone's place, and it asked over and over
+
+**What was wrong:** On the owner's iPhone, unlocking never showed Face ID, then said *that wasn't this device's Face ID lock: try again* time after time, with an empty button. A password manager's Safari extension can answer in the phone's place, which fits what was seen but isn't proven.
+
+**What changed:** Where an extension stands in the way, the page asks the browser itself, so the pop-up is the phone's own. A passkey that isn't this device's ends the question with why, in place of asking the same again. The button says *Use Face ID* and keeps its words. Each passkey is named after its device. Proven with a browser's stand-in Face ID and a stand-in extension (`settings-people.mjs`, `lock_test.go`), not with Safari's.
+
+**On the iPhone:** Settings › Devices, turn *Lock with Face ID* off and on again. If it won't turn off, remove the iPhone in Settings › Devices on the computer and pair it again. Expect the phone's own Face ID pop-up. Close the page, open it: *Homelab is locked*, then Face ID.
+
+**Receipt:** `ISSUE-0175: Face ID's own pop-up shows: yes/no; it opens after: yes/no; the button has its words: yes/no`
+
+## ISSUE-0176: Small things that made people stop, screen by screen
+
+**What was wrong:** Looked at screen by screen on a Mac, an iPad and an iPhone, small things made people stop. Finances' pages said their own name twice, once at the top and again on the first card. Analytics' charts were marked at odd numbers. A to-do in Library showed a size without saying what it was for. A new app's page had a grey *Install* above the box it was waiting for. *Move apps in* had its button in the top corner. *Keep awake* in Setup said it was off, with nothing to press. *Search through the VPN* was a list of two.
+
+**What changed:** The first card says what it holds (*7 transactions*, *Oct 1 to today*, *2 goals*). Charts are marked at round numbers. Library says *Frees 380 GB*. What an app needs filled in comes before *Install*. *Move apps in* has its buttons at the foot, as other pop-ups do. *Keep awake* has *Turn on*, on the phone too. *Search through the VPN* is a switch.
+
+**On the Mac:** Open *Finances › Transactions*: the first list is headed by how many there are. Open *Settings* and search for *VPN*: *Search through the VPN* is a switch. Open an app to add that needs a key, such as SeerrNG: the key's box is above *Install*.
+
+**Receipt:** `ISSUE-0176: the count heads Transactions: yes/no; the VPN setting is a switch: yes/no; the key's box is above Install: yes/no`
+
+## ISSUE-0177: One app, several programs in Activity Monitor
+
+**What was wrong:** the background helper started the phone pages, keep awake, the DNS relay and the menu bar item as programs of their own, all day. Activity Monitor listed several Homelab Wizard icons for one app, and a *caffeinate* beside them.
+
+**What changed:** on a Mac all of them run inside the helper. Each part still writes its own log, and one that fails is started again without the others noticing. An item that ever took the helper down with it is left out at the helper's next start, so backups never depend on an icon. Quitting ends everything at once.
+
+**On the Mac:** update, wait two minutes, close the window, and search *homelab* in Activity Monitor: one row, Homelab Wizard or homelab, with the app's logo. The icon is in the menu bar, and the page on your phone opens. Then *Quit Homelab Wizard…* in the icon's menu: no row is left. Opening the app brings everything back.
+
+**Receipt:** `ISSUE-0177: rows with the window closed: N; the menu bar icon and the phone page: yes/no; rows after Quit: N`
+
+## ISSUE-0178: Checking the books opened a hidden browser
+
+**What was wrong:** checking the books opened a hidden browser, Camoufox, once for each of four lookups at a time: Calibre reads Amazon and Google Images through one. Activity Monitor filled with programs nobody had installed, about 3 GB of them on Dec 24.
+
+**What changed:** Library asks Google Books and Open Library, which need no browser, and Hardcover for a book's series and a cover the others don't have, with the free key book requests already use (`HARDCOVER_API_KEY`). It takes a book only when title and author are its own, never a set or the nearest one, asks at most once a second, and stops asking when the key is refused. Without a key, series stay as they are.
+
+**On the Mac:** open Activity Monitor and search *camoufox*. In Library › Books press **Review**. Nothing may appear while it runs, and books in a series get theirs in the list to review.
+
+**Receipt:** `ISSUE-0178: Camoufox seen during a books review: yes/no; series filled in: N, wrong ones: …`
+
+## ISSUE-0179: The calendar's first week sat under the wrong weekdays
+
+**What was wrong:** In Finances' calendar, a month that doesn't start on a Sunday had its first days in the wrong columns: October 1, 2026, a Thursday, sat under Monday, and that week was stretched tall. From the 4th on the days were right, and so were the amounts and the dates themselves. It came in with v0.71, when the empty pages took a style name the calendar's blank days already had.
+
+**What changed:** The calendar's blank days have a name of their own, and a check reads every day of two months against its weekday.
+
+**On the Mac:** Open *Finances › Bills & paychecks › Calendar*. The 1st sits under its own weekday, and every week is the same height. The same on the iPad and iPhone.
+
+**Receipt:** `ISSUE-0179: the 1st is under the right weekday: yes/no`
+
+## ISSUE-0145: Dispatcharr: live TV in Jellyfin
+
+**What changed:** Dispatcharr is in the Store, for a home with a TV service or a tuner: its channels and guide in one list, played in Jellyfin. The homelab brings no channels.
+
+**On the Mac:** only with a channel list of your own. Install Dispatcharr, make its first account straight away, add the list, then add it to Jellyfin (its note has both addresses).
+
+**Receipt:** `ISSUE-0145: a channel plays in Jellyfin: yes/no; the guide shows: yes/no; or: no TV service`
 
 ## ISSUE-0136: A photo and a paper added from an iPhone or iPad's Safari, not yet tried on real ones
 
@@ -1830,6 +2273,7 @@ The owner (Dec 21): Home's three cards were busy and uneven, and at times all th
 The owner (Dec 21, two pictures of slskd): once installed, the plan card kept a greyed Install over a full bar, said *Nothing selected yet*, listed *Ready to open* as bullets, explained Gluetun in a paragraph, and had nowhere plain to finish. They picked a Ready card: *slskd is ready*, *With Gluetun · Running*, **Open slskd** and **Done** (several apps: a row each with Open), the plan, Install, bar, rows and settings hidden, Show details folded under it (`web/src/choose/Started.tsx`, `aside.plan.installed`). The same day slskd's sign-in details opened under AdGuard Home's *Updated ✓* and *12 up to date · 8 not known*: the command sheet is shared, and sign-in details, the QR code, an app's Update and the CLI flows now clear what the last command left (`freshSheet`, `web/src/status/commandSheet.ts`). Proved against the mock only.
 
 **Verify on the Mac (READY FOR MAC VERIFICATION, from v0.67.1):** install an app from its store page: when it's done the card says *<app> is ready*, with **Open <app>** and **Done**, and no Install button, bar or *Nothing selected yet*; Done goes back. Open Update apps, close it, then open any app's sign-in details (the key on its page): only the address and its logins show.
+
 ## ISSUE-0102: Update apps touching only the apps with a new image, and Home's cards when a figure can't be read, not yet seen on the real Mac
 
 The owner (Dec 21, a log and a picture): Update all took "forever". It dumped all 15 databases (Navidrome's 42.7 MB among them) and went through every app, when only AdGuard Home had a new image. Now `homelab update` fetches every image first, quietly (`compose pull --quiet`, `build --pull --quiet`), and only an app whose image changed, or that has no container yet, is dumped, copied and started again (`internal/cli/appscmd/apps_lifecycle.go`, `fetchUpdates`). An app whose image can't be read goes ahead as before. Dumps still come before anything is stopped. Kavita and Komga read as "runs 24.04" and "runs 26.04", which is Ubuntu's version label that their images keep; a version label from an Ubuntu or Debian base is now ignored (`internal/releases`). The same day Home's three cards (Apps, Backups, this Mac) were gone with nothing in their place. A figure they read threw before the guarded drawing, which stopped Home quietly. The cause on the Mac isn't known yet: the figures are now read inside the guard, so the cards show *Couldn't show this* with *Copy details* (`web/src/status/Tiles.tsx`). Proved against a fake `docker` and a mock only.
@@ -1840,13 +2284,17 @@ The owner (Dec 21, a log and a picture): Update all took "forever". It dumped al
 
 The owner (Dec 21): "and podcasts? we're missing stuff", and picked a page of their own. Podcasts is a Library section beside Games (`internal/library`, `Podcasts`; `web/src/tidy/Podcasts.tsx`), read from Audiobookshelf's folder (`${MEDIA_ROOT}/podcasts`, a folder each podcast) and never written: each podcast's episodes (its audio files, a level deep; links not counted), their size, its latest episode (when the newest file was written) and its cover file when Audiobookshelf keeps one beside the episodes (with its covers kept in its own metadata, the rows show a blank square). Library's half-hourly look through Audiobookshelf's API puts a feed that can't keep up, or *Not answering*, in To do. The Podcasts fold on Audiobooks is gone. Proved against temp folders and a mock look only.
 
-**Verify on the Mac (MERGED; the steps come once a release has it):** open Library › Podcasts: under its name, how many podcasts and their size; the table lists the same podcasts as Audiobookshelf's Podcasts library, each with its episodes (`ls /Volumes/Hobbies/podcasts/"<a podcast>" | wc -l` is about the same), the newest first. Stop Audiobookshelf (`./homelab stop audiobookshelf`), wait half an hour: To do says *Audiobookshelf · Not answering*, never *Not set up*; start it again. Library › Audiobooks has no Podcasts fold.
+**On the Mac:** Library › Podcasts: the same podcasts as Audiobookshelf lists, with their episodes and the newest first.
+
+**Receipt:** `ISSUE-0101: same podcasts: yes/no`
 
 ## ISSUE-0100: TV's missing episodes, one row a show, not yet seen with the real Mac's Sonarr
 
 The owner (Dec 21, a picture): Missing episodes was a row for every season (Keeping Up with the Kardashians over and over, each with a run of numbers). Now it's one row a show (`web/src/tidy/Video.tsx`, `missingByShow`) with its count from the scan's new `missing_by_show` (every show, up to 500; `tools/media/tv_organizer.py`), and which seasons and episodes, as ranges, behind its ⓘ. The ⓘ can only say what the scan's list holds (its first 50 seasons). Proved against a mock scan only.
 
-**Verify on the Mac (MERGED; the steps come once a release has it):** Library › TV › Scan again (More), then open Missing episodes: each show once, Keeping Up with the Kardashians a single row with its count; hover its ⓘ: one line a season, runs as 1–8.
+**On the Mac:** Library › TV, after a scan, if *Missing episodes* is there: each show is one row, and its ⓘ says which episodes.
+
+**Receipt:** `ISSUE-0100: one row a show: yes/no/none missing`
 
 ## ISSUE-0099: The battery saver's 20 minutes on battery before it pauses anything not yet tried on the real Mac
 
@@ -1882,73 +2330,98 @@ The owner (Dec 21): Update apps offered *Immich v3.4.3 → v4.0.0* after every U
 
 The owner's pick (Dec 21): Games (`web/src/tidy/Games.tsx`) is Platforms folded to a line, then every game in a table: its console's icon (a shape per family: upright for Wii and Wii U, disc, cartridge, handheld, wide handheld, two screens, Switch, arcade, computer; Games' pad for a platform not known), its name and its platform. The games are `internal/library`'s Games items, as before: each game once under `roms/{platform}/`, never BIOS or saves. Read only; More has Show in Finder and Hide. RomM's box art is no longer shown.
 
-**Verify on the Mac (MERGED; the steps come once a release has it):** open Library › Games: Platforms says how many platforms and games, as RomM counts them; opened, each platform has its console and *N BIOS files* where it keeps any; the table lists your games, a Wii game with the Wii's upright console; typing a name finds it; More shows *Show in Finder* and *Hide* only.
+**On the Mac:** Library › Games: *Platforms* counts as RomM does, each game has its console, and typing a name finds it.
+
+**Receipt:** `ISSUE-0097: counts as RomM: yes/no; finds a game: yes/no`
 
 ## ISSUE-0093: Audiobooks' and Comics' folds and tables not yet seen with the real Mac's libraries
 
 The owner's pick (Dec 20), the last of the libraries' pages but Games: Audiobooks and Comics (`web/src/tidy/Shelf.tsx`) are To do, Podcasts (Audiobooks) and Recently done folded to a line each, then a table. Audiobooks lists each `Author/Book` folder with its size; Comics lists each series folder with its issues (its comic files alone: `.cbz`, `.cbr`, `.cb7`, `.cbt`, `.pdf`, `.epub`; never its cover or `ComicInfo.xml`) and their size (`comicFiles`), read only. Merge (and what it wins back), the match through Audiobookshelf, Comic Vine's key, Check, File… (*Only on the Mac* elsewhere) and each Undo are the same rows and calls as before; Comic Vine's credit is under the series. The first line counts audiobooks from the last scan (those to merge and those whole).
 
-**Verify on the Mac (MERGED; the steps come once a release has it):** open Library › Audiobooks: the first line says how many audiobooks; the table lists them with authors and sizes near Finder's; Podcasts says *N podcasts · all keeping up* (or in amber, how many are behind). Open Library › Comics: each series shows its issue count as Finder counts its comic files; More › Check again runs a Comic Vine check.
+**On the Mac:** Library › Audiobooks and Library › Comics: each is listed with its size, and a comic series says as many issues as its folder has in Finder.
+
+**Receipt:** `ISSUE-0093: audiobooks listed: yes/no; issues match: yes/no`
 
 ## ISSUE-0092: Books' review line and table not yet seen with the real Mac's Calibre library
 
 The owner's pick (Dec 20): Books (`web/src/tidy/Books.tsx`) opens on the review's line (*N books could look tidier · Look…*); Look… turns it into *The review · X of Y to change*, with *Apply to X books…*, and opens the changes under it (each book's change, its covers before and after, Change or Leave; a misfiled one left alone) while the table steps aside; once applied, the line says when, with *Undo the last apply* (*Only on the Mac* elsewhere). The review, Apply, its confirmation and Undo are the same calls as before. The table lists each Calibre book folder (`Author/Title (id)`) with its formats and size (`bookFiles`, books only, never the cover or metadata), read only.
 
-**Verify on the Mac (MERGED; the steps come once a release has it):** open Library › Books: the line says *104 books could look tidier*; Look… opens the review with Apply; the table lists your books with *EPUB* (and others) and sizes near Finder's. After an Apply, the line says *Applied … ago* with *Undo the last apply*; More › Review again runs a new review.
+**On the Mac:** Library › Books: the table lists your books with their formats and sizes. If books *could look tidier*, **Look…** shows each change before anything is applied.
+
+**Receipt:** `ISSUE-0092: books listed: yes/no; changes shown first: yes/no`
 
 ## ISSUE-0095: Library's one-line job cards and TV's counts not yet seen against the real Mac's TV library
 
 The owner (Dec 21), on TV after a scan: a card reading *Reading: 495 done* over *Hide technical log*, *Copy log* and the raw `$ homelab media tv scan` output, with *Could free: about 0 bytes* beside *18 to shrink*, *319 episodes* in the header against *Videos: 495*, and *Missing episodes 623* against the scan's *670*. Now: every Library job card (`JobPanel`, and Tidy up now's `InboxBar`) has no log, no Copy log and no command; a done card is its headline with the figures behind ⓘ. A film or TV scan's headline says what could shrink and about how much, never the files read (which take in extras and Decypharr's links, so never matched the episodes). The engine (`video_scan.read`) keeps each video's estimate and counts it for the videos Shrink queued, which the next scan trusts without reading again (that was the 0 bytes). `missing_result` adds `missing_shows`, and the fold counts `missing`, not the list (which stops at 50 seasons). Not changed: the header's episode count (`factsOf`) and the files the scan reads; why 495 and 319 differ on the real library is not yet seen.
 
-**Verify on the Mac (MERGED; the steps come once a release has it):** Library › TV › More › Scan again: the bar runs with Pause and Stop, then one line, *Scanned: N videos could shrink, about X GB* (no *0 bytes*), with ⓘ for why; no *technical log*, *Copy log* or `$ homelab` anywhere on the card. *Missing episodes* reads the same total the scan found (`./homelab media tv scan` in Terminal: its *Episodes missing* line). Do the same on Movies and Music. Then paste `ls -R "<TV folder>" | grep -ciE '\.(mkv|mp4|avi|m4v)$'` beside the header's episode count, to tell where 495 and 319 part.
+**On the Mac:** Library › TV › More › Scan again: one line shows how far it is, then what it found. No log, no command, and no *0 bytes*.
+
+**Receipt:** `ISSUE-0095: one plain line: yes/no; it said: …`
 
 ## ISSUE-0091: Measure now's time on the real Hobbies drive not yet seen after the parallel walk
 
 The owner (Dec 20): Settings › Storage's **Measure now** "takes forever and doesn't seem to actually update it". It walked every file of each library on the USB drive one after another, even one Library had measured minutes before, and never kept what it measured, so Library's drive card went on showing its older figure. `diskspace.Folders` now reuses a library measure under 10 minutes old (`LibraryMeasureFresh`), walks the rest three at a time, and keeps each new one (`media.KeepSize`, the record Library reads). Settings still counts Audiobooks and Comics within its *Books* part (`partOf`, by design: its bar has eight colours); Library's drive card shows them apart.
 
-**Verify on the Mac (MERGED; the steps come once a release has it):** open Library (it measures what's stale), then Settings › Storage › Measure now: it finishes in seconds, not minutes. Copy a large file into the Hobbies drive's TV folder, wait 10 minutes, press Measure now: TV grows on Settings' bar and on Library's drive card alike.
+**On the Mac:** Settings › Storage › **Measure now**, soon after opening Library: it finishes in seconds.
+
+**Receipt:** `ISSUE-0091: took about … seconds`
 
 ## ISSUE-0090: Remove extras… offered extras and a shrink's work file as copies
 
 The owner (Dec 20) was offered, on TV: *S06E15 New Slogan Deleted Scenes.mkv goes; S06E15 The Wall Deleted Scenes.mkv stays*, and *South Park S20E10.mp4 goes; South Park S20E10.tidy-new.mkv stays* (and 16 more). The first pair is two different extras the episode parser read as S06E15; the second is a shrink's work file: the smaller copy is moved in as `.tidy-new` a moment before the original goes to the Trash and the new one takes its name, so one left behind means that step was cut short (the drive busy, unplugged, or the Mac asleep). `video_scan.duplicates` now leaves out extras (Jellyfin's kinds, by name or folder: `EXTRA_RE`, `EXTRA_DIRS`) and any `.tidy-new` file and its pair (`WORK_RE`); a test of each reproduces the owner's pairs against the old code. Nothing was put in the Trash: the owner didn't press it.
 
-**Verify on the Mac (MERGED; the steps come once a release has it):** Library › TV › Scan again: *N episodes are in the library twice* no longer counts extras or `.tidy-new` files, and *Remove extras…* lists neither. Then, in Finder, search the TV folder for `tidy-new`: each one found is a smaller copy whose original is still beside it (both play); the owner's call (Dec 21): keep the originals. A scan now counts them (`leftovers`, `leftover_list`; `leftovers_alone` for a copy with no original, never offered), and *N unfinished shrinks* in To do with **Keep originals…** runs `media tv leftovers` (`VideoScan.keep_originals`): each copy goes to the Trash only once its original still plays and is the same length; Undo puts it back. Then Library › TV › Scan again, To do › *18 unfinished shrinks* › **Keep originals…**: the sheet names each copy and its original; afterwards a Finder search for `tidy-new` in the TV folder finds only copies with no original beside them, and each original still plays.
+**On the Mac:** Library › TV › More › Scan again. If *To do* has *unfinished shrinks*, press **Keep originals…**, read the names, and confirm: the copies go to the Trash, and *Recently done* has their Undo. *Remove extras…*, if it's there, lists no deleted scenes and no `.tidy-new` file.
+
+**Receipt:** `ISSUE-0090: unfinished shrinks left: …; Remove extras lists only real copies: yes/no`
 
 ## ISSUE-0089: Movies' and TV's tables and shrink filters not yet seen with the real Mac's libraries and Tdarr
 
 The owner's pick (Dec 20, with no state column): Movies and TV (`web/src/tidy/Video.tsx`, `Table.tsx`) open on one line for Tdarr's shrinking (the Shrinking card's figures; when all are done, how long each and Tdarr's codec and languages on hover), then *To do*, *Genres* (a list: each genre, its count and share), TV's *Missing episodes* (from the last scan's list; Sonarr or file-name gaps on hover) and *Recently done*, folded, then a table. `TidyItems` lists each film or show folder with its year, size, and a show's seasons and episodes, counting regular video files only (no links, no `.strm`, no samples), and narrows it by `only`: *could* or *shrinking* from the film or TV engine's own record (`~/.homelab-media/movies.json` or `tv.json`, each video's `status`, read and never written), *missing* from the last TV scan's `missing_list`. The Space card is gone; nothing that shrinks, collects or removes changed.
 
-**Verify on the Mac (MERGED; the steps come once a release has it):** open Library › Movies while Tdarr shrinks: the line names the film and how far; *Could shrink N* shows only the films the last scan marked, *Shrinking N* those with Tdarr; sizes near Finder's. Library › TV after a scan with gaps: *Missing episodes* lists them, and *Missing* shows those shows. A Decypharr film (a link) is listed with no size, and is never under *Could shrink*. Library › TV: each show's episodes match its Season folders' count (Decypharr's links included); posters show when Settings has Jellyfin's API key; Genres has a *No genre* row when some shows had none. Library › Music: after **Lyrics › Check again**, albums read like *14/16* (not *0/16*), and covers show for albums whose art is inside the songs; Finder shows the songs' modified dates unchanged.
+**On the Mac:** Library › Movies, then TV: sizes are near Finder's, and a show's episodes match its folders. A film streamed through Decypharr is listed and is never offered for shrinking.
+
+**Receipt:** `ISSUE-0089: sizes near: yes/no; episodes match: yes/no; streamed never offered: yes/no`
 
 ## ISSUE-0088: Library's new front page, folds and Music's album table not yet seen with the real Mac's libraries
 
 The owner's Library redesign (Dec 20): the front page is drawn as Home's overview (`web/src/tidy/Overview.tsx`): the libraries as Home's two-column list, each with up to three covers (`TidyArtwork`) and its media file count only; the media drive as one bar split by library (each library's measured size, the rest as Other; none while the drive is unplugged); *Needs you*, *Today*, *Undo* and *Recently done* folded to one line each (`Fold.tsx`, remembered per Mac in the window's own storage). Music's page (`Music.tsx`) is the swap bar until Step 5, *To do* and *Recently done* folded, and the album table: `TidyItems` reads Artist/Album folders (read only, `internal/library/collection.go`), counting tracks, `.lrc` lyrics files and size per album; covers are 240-pixel copies cached in `~/Library/Caches/Homelab Wizard/covers` (500 MB at most, the least viewed dropped first) and served at `/covers/music/…` by the Mac's own window only. The engines, the swap, shrinking, the books review, the Comic Vine check and every Undo are unchanged; only where their buttons sit moved.
 
-**Verify on the Mac (MERGED; the steps come once a release has it):** open Library: seven rows (or six without Comics) with covers and counts, the Hobbies bar with Music, Movies, TV and Books sizes; *Needs you* is one line until *Show*. Open Library › Music: Step 5 in the bar, the albums listed newest first with covers; click *Album* to sort A–Z, type an artist to find. In Finder the album folders' modified dates are unchanged, and `~/Library/Caches/Homelab Wizard/covers` holds the small copies. Activity Monitor: Homelab Wizard's memory after scrolling through a few hundred albums stays within about 50 MB of where it started.
+**On the Mac:** Library › Music: click *Album* to sort from A to Z, then type an artist to find. In Activity Monitor, *homelab-wizard* stays within about 50 MB after scrolling through a few hundred albums.
+
+**Receipt:** `ISSUE-0088: sorts and finds: yes/no; memory before … MB, after … MB`
 
 ## ISSUE-0087: Games' box art not yet read from the real Mac's RomM
 
 The owner's Library hand-off (PR 5, read-only part): Games' tile and page show up to three box art images from RomM's own data (`appdata/romm/resources/roms/{platform}/{rom}/cover/big.png` in the homelab folder, as `stacks/romm` mounts it), shown whole (`object-fit: contain`); each platform says how many files its `bios/{platform}` folder holds. Both are read only (`TidyArtwork`, `TidyUp.games`); the ROMs' folder is only listed. Filing Inbox downloads into `roms/{platform}/` and a duplicate check with Trash and Undo are not in this release: they wait for the next session, which must keep multi-file sets together, never touch saves or BIOS, and never strip a filename's tags.
 
-**Verify on the Mac (MERGED; the steps come once a release has it):** with RomM's scan done, open Library › Games: three box art images beside the counts, none cropped; PlayStation (or another platform with BIOS) says *N BIOS files*, matching Finder's count of `/Volumes/Hobbies/games/bios/psx`.
+**On the Mac:** Library › Games › *Platforms* › Show: a console with BIOS files says how many, and it matches Finder's count of `bios/{platform}` in the games folder.
+
+**Receipt:** `ISSUE-0087: BIOS counts match: yes/no`
 
 ## ISSUE-0086: Library's pages on one shell not yet seen in the real Mac app
 
 The owner's Library hand-off (PR 3 and PR 4): every library's page has one shape (`LibraryTab.tsx`, `.tidydash`): the header across, with Music's five steps until Step 5 (the old library freed); *Can be tidier*, *Shrinking* and the books review on the left; *Genres*, *Space* and *Recently done* on the right, one column in a narrow window. Books opens on *N books could look tidier · Look…*; the review opens on *Look…* (or *Review again*), and stays open once applied, with its *Undo the last apply*. TV's shrinking and *Remove extras…*, and Comics' Comic Vine check, are the same rows and cards as before. Decypharr and TorBox streams aren't shown or touched.
 
-**Verify on the Mac (MERGED; the steps come once a release has it):** open Library › Music: the five steps with Step 5 next, *Can be tidier* on the left and *Genres* on the right. Library › Books: *104 books could look tidier* with *Look…*, and no empty review box; *Look…* opens the review. Library › TV while Tdarr shrinks: *Shrinking* on the left with the episode on and how long.
+**On the Mac:** Library: open each library from the sidebar. Each has its name, its count and size, *To do*, *Recently done* and its table, in that order.
+
+**Receipt:** `ISSUE-0086: each page in one shape: yes/no`
 
 ## ISSUE-0085: Library Overview's covers not yet read from the real Mac's libraries
 
 The owner's Library hand-off (PR 2): Overview opens on three figures, its *Needs your OK* names open their library, *Undo* is its own card (every run that can still be put back, not only the last six lines), and each library's tile fans out up to three covers. The covers come from `TidyArtwork` (`internal/library/artwork.go`): a bounded look (at most 80 folders, three deep, newest first) for the cover files the apps keep beside the media (`cover`, `poster`, `folder`, `front`, `album` as .jpg or .png), each opened read only and shrunk to a 240-pixel JPEG in memory, kept an hour. Nothing in a library is written; Games and comics show none (RomM keeps its box art in its own data; comics keep theirs inside the .cbz).
 
-**Verify on the Mac (MERGED; the steps come once a release has it):** open Library: Music's tile shows three album covers from the albums changed most recently, Movies and TV posters, Books Calibre covers. On a slow drive the tiles show at once and the covers a moment later. In Finder, the cover files' modified dates are unchanged.
+**On the Mac:** Library › Overview: *New* and the libraries' tiles show your real covers.
+
+**Receipt:** `ISSUE-0085: covers show: yes/no`
 
 ## ISSUE-0084: Library's Not set up, Folder not found, Hide and Games not yet seen against the real Mac's drive
 
 The owner's Library hand-off (PR 1): a library's page is titled with its name alone, as every page opened from the sidebar is (the *Library › Music* trail it first had was taken out the same day: a trail is only for a page reached from another, `parts/Crumbs.tsx`); the sidebar counts what waits in each library (a plain number, no badge), and each library (Games too) says *Not set up*, *Folder not found* or *Drive not plugged in*. *Not set up* is only a library that never had a folder, a run or a size, with no folder of its own in `.env` and the folder above it there (`internal/library`'s `notSetUp`): with `/Volumes/Hobbies` unplugged every library reads *Drive not plugged in*, and nothing on it is taken as gone. *Hide* keeps `TIDY_HIDDEN` in `.env` (`TidySetHidden`; *Show* under Your libraries brings one back); the Mac refuses to hide a library with work under way (Music mid-swap, films or TV shrinking, a books review or a comics check waiting), so the swap's steps, the shrinking, the review and the Comic Vine check can't drop out of sight. Games is RomM's `games/roms/{platform}/`, counted and never written (a `.cue` with its `.bin` tracks, or a folder dump, counts once).
 
-**Verify on the Mac (MERGED; the steps come once a release has it):** open Library › Games: each platform folder under `/Volumes/Hobbies/games/roms` with a count near Finder's. Eject the Hobbies drive and open Library: every tile reads *Drive not plugged in*, none *Not set up*; plug it back in and they come back as they were. Hide Comics (if never used): it leaves the sidebar; *Show Comics* under Your libraries brings it back; Music has no *Hide* while its swap is at Step 4.
+**On the Mac:** Eject the media drive and open Library: each library says the drive isn't plugged in, and none says *Not set up*. Plug it back in: they come back as they were.
+
+**Receipt:** `ISSUE-0084: unplugged, none says Not set up: yes/no; all back: yes/no`
+
 ## ISSUE-0078: Saving Finances through the proxy refused by CrowdSec (too_many_args)
 
 The owner (Dec 20): the Finances eye said *the homelab's proxy blocked it (CrowdSec)*; `cscli alerts list` showed `protocol error: too_many_args` (kind `waf`) from `192.168.107.1`, OrbStack's address for the Mac itself. CrowdSec 1.8.3, which the compose's `:latest` pulls, drops a request with more fields than `SecArgumentsLimit` (1,000 by default) instead of passing on what it couldn't inspect; a save of Finances sends the whole plan in one JSON body, over 1,000 keys and values. `config/crowdsec/appsec-big-uploads.yaml` now raises the limit to 100,000 (`SetArgumentsLimit`), so such a body is inspected in full and let through; no rule is turned off. The nightly proxy test sends a 5,000-field JSON body through the real proxy: it reaches ntfy, with no `too_many_args` alert.
@@ -1970,6 +2443,7 @@ The owner (Dec 20): "No more log looking ui globally please." Every job panel (u
 The owner's picture (Dec 20): Backups' Restore test said *Passed, 5 minutes ago* while the panel under it said the test failed, its log open: `appdata has too few settled files to test a restore with yet`. That wasn't a failed restore: the job picked (the one tested longest ago) had too few files older than a day. Now `homelab restore-test --auto` gives such a job's turn to the next (`RestoreJobs`), and when none has enough it says *Not ready yet*, exits 0, and notes it (`RestoreLog.lastSkipped` and `skipReason`, new and add-only), never as a drill or a failure. A test that stops before it can record itself (Duplicati unreachable) is recorded as failed, so the card says *Failed* beside it. The panel says the outcome in a few words, its log folded with *Copy log* on a failure, and no red bar. The copies card calls a backup run in the day *Last backup, Today 11:07 AM*, not *Last night*. Tests: `TestRestoreTestSkipsAJobNotReadyYet`, `TestRestoreTestThatStopsIsRecordedFailed`, and the Backups smokes for each outcome.
 
 **Verify on the Mac (READY FOR MAC VERIFICATION, from v0.67.1):** Backups › *Test a restore*: the panel says *Restore test passed* (or *Not ready yet*, with its ⓘ on the card), and the card agrees; *Show details* is folded.
+
 ## ISSUE-0079: Storage's split bar and Measure now not yet seen on the real Mac
 
 The owner (Dec 20): "improve the storage UI with like a legend and stacked chart with the different media types", and the folder fields ended at different places in a narrow window. Each disk's bar is now split by what takes it (`app.Disk.parts`, new and add-only, from `diskspace.Parts`): the libraries, and now the photos, downloads and backups folders too, measured nightly with each app's folder, by the space they take on disk (a Proton Drive file that is only online counts nothing). *Measure now* measures them again on the spot (`MeasureStorage`); it only reads. A disk getting full keeps its yellow or red fill, the legend still saying what takes it. In a narrow window the buttons keep their slot, so every field ends at the same place.
@@ -2024,7 +2498,9 @@ The owner (Dec 19, 0.63.3): Home was jumpy while Update all ran in the backgroun
 
 The owner's screenshot (Dec 19): with Net worth, Latest transactions and Cash flow picked a third wide on the Dashboard, a split window kept them three across, merchant names a letter a line. The board's narrow rule lost to the third's own; now a third (or a half) takes half the row below 860px of page and the whole row below 620px.
 
-**Verify on the Mac (MERGED; the steps come once a release has it):** with those three cards a third wide, drag the window to half the screen, in light and dark: the three stack one under the other, every name on whole words; at about 1000px wide, two share a row.
+**On the Mac:** Finances › Dashboard, with a card or two resized to a third: drag the window to half the screen. No name breaks into single letters.
+
+**Receipt:** `ISSUE-0073: names whole in a half window: yes/no`
 
 ---
 
@@ -2032,7 +2508,9 @@ The owner's screenshot (Dec 19): with Net worth, Latest transactions and Cash fl
 
 The Settings handoff, PR 3: Library's page shows its everyday settings in four boxes, with pop-ups for the ones that take a few known words (`TIDY_INBOX_WHEN`, `TIDY_LYRICS`, `TIDY_VIDEO_CODEC`, `TIDY_TDARR_PACE`, `TIDY_MUSIC_ENGINE`). A value the pop-up doesn't know stays shown as it is. No default changed. Proved against the preview's `.env.example` only.
 
-**Verify on the Mac (MERGED; the steps come once a release has it):** open Settings › Library. Each pop-up shows what `grep -E 'TIDY_(INBOX_WHEN|LYRICS|VIDEO_CODEC|TDARR_PACE)' .env` says, and *Clear leftovers nightly* matches `TIDY_SCRUB`. Opening the page shows no *Save* button.
+**On the Mac:** Settings › Library: the switches and lists show what you set before, and no *Save* appears just from opening the page.
+
+**Receipt:** `ISSUE-0072: as set before: yes/no; no Save on opening: yes/no`
 
 ---
 

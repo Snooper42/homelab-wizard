@@ -169,6 +169,10 @@ func TestLibraryWorksFromTheMirror(t *testing.T) {
 
 	// Its settings, kept in the host's .env.
 	l.call(t, "TidySetPace", "fast").served(t, "TidySetPace")
+	// Comic Vine's key, pasted from another computer: refused before it is asked about, and never kept.
+	if a := l.call(t, "TidyComicKey", "not a key"); a.status == http.StatusOK || !strings.Contains(a.err, "40 letters and numbers") || core.Env(l.root)["COMICVINE_API_KEY"] != "" {
+		t.Errorf("a pasted word kept as Comic Vine's key: %+v", a)
+	}
 	l.call(t, "TidySetHidden", []string{"games"}).served(t, "TidySetHidden")
 	// The collection's pages read from the host (covers stay the host window's own).
 	l.call(t, "TidyItems", "movies", "", "", 0, 20).served(t, "TidyItems")

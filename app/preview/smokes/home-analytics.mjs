@@ -1,10 +1,77 @@
 import { assertCleanLayout } from '../fixtures/layout.mjs';
 // Home's smokes: Analytics, Subscriptions and the machine: memory, processor, free space.
 // Each is { name, screen, mock?, phone?, run }: shoot.mjs opens the screen with the mock and runs it, in light and dark.
-import { fillingDisks, host, memoryHigh, redDot, usageSeries, watchdog } from '../fixtures/home.mjs';
+import { fillingDisks, host, memoryHigh, redDot, status, usageSeries, watchdog } from '../fixtures/home.mjs';
 import { homeRows, openAppPage, toStatusPart } from '../fixtures/steps.mjs';
 
+const fullMachine = { free: 412e9, total: 994e9, low: false, power: 'plugged', keptAwake: true, memory: 16 * 2 ** 30, memoryUsed: 12.5 * 2 ** 30, cpuUsed: 61, cores: 10 };
+const gb = 2 ** 30;
+const wholeNames = async (page) => { const cut = await page.$$eval('#antMineParts .antappname', (l) => l.filter((x) => x.scrollWidth > x.clientWidth).map((x) => x.textContent)); if (cut.length) throw new Error('names cut short: ' + cut); };
+const homelabMachine = { ...fullMachine, memoryUsed: 14.6 * gb, homelab: { engine: { kind: 'engine', name: 'OrbStack', bytes: 10 * gb },
+  parts: [{ kind: 'job', name: 'Library jobs', bytes: 0.9 * gb }, { kind: 'app', name: 'Jellyfin', bytes: 0.6 * gb }, { kind: 'self', name: 'Homelab Wizard', bytes: 0.2 * gb }] } };
+const twoDrives = [host.disks[0], { label: 'TV', space: '', low: false, name: 'Media', free: 1.9e12, total: 4e12, fullIn: 24, parts: [{ kind: 'movies', name: 'Movies', bytes: 1.1e12 }, { kind: 'tv', name: 'TV', bytes: 0.7e12 }] }];
+
+// Komga asleep (nobody used it), Kavita awake and never let to: both may sleep.
+const komga = { id: 'komga', name: 'Komga', category: 'media', state: 'stopped', maySleep: true, sleeps: true, asleep: true, url: 'http://localhost:25600', address: 'komga.example.test' };
+const kavita = { id: 'kavita', name: 'Kavita', category: 'media', state: 'running', health: 'healthy', maySleep: true, url: 'http://localhost:5500' };
+const napping = { status: { ...status, stopped: { komga: { since: new Date(Date.now() - 36e5).toISOString(), why: 'idle' } }, apps: [...status.apps.filter((a) => a.id !== 'komga' && a.id !== 'kavita'), komga, kavita] } };
+const sheetSays = (page, title) => page.waitForFunction((t) => !document.getElementById('wakePanel').hidden && document.getElementById('wakeTitle').textContent === t, title, { timeout: 5000 });
+
 export const homeAnalyticsSmokes = [
+  // The owner (Dec 24, a 16 GB Mac): apps nobody uses sleep, and opening one wakes it.
+  { name: 'Memory: the apps that may sleep, each with its switch', screen: 'status', mock: napping, run: async (page) => {
+    await toStatusPart(page, 'analytics');
+    await page.click('#antMem', { timeout: 8000 });
+    const rows = page.locator('#antSleep li');
+    await rows.nth(1).waitFor({ timeout: 5000 });
+    if (await rows.count() !== 2) throw new Error('rows: ' + await rows.allInnerTexts());
+    if (!/Asleep/.test(await rows.filter({ hasText: 'Komga' }).innerText())) throw new Error('Komga not said asleep');
+    await assertCleanLayout(page);
+    await page.click('#antSleep input[aria-label="Kavita"]');
+    await page.waitForFunction(() => JSON.stringify(window.__MOCK.settingsSet || []) === '[["kavita","sleep",true]]' && document.querySelector('#antSleep input[aria-label="Kavita"]').checked, null, { timeout: 5000 });
+  } },
+  { name: 'Memory on a phone that only looks has no sleep switches', screen: 'status', phone: ['companion'], mock: napping, run: async (page) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.click('#statusChips .sidedropbtn');
+    await page.click('#statusChips .sideunder');
+    await page.click('#statusChips [data-key="analytics-mem"]');
+    await page.waitForSelector('.antpart.mem', { timeout: 5000 });
+    if (await page.locator('#antSleep').count()) throw new Error('switches it may not press');
+  } },
+  { name: 'An app asleep says so, and Open wakes it, then opens it', screen: 'app:komga', mock: { ...napping, actionDelay: 700 }, run: async (page) => {
+    await page.waitForSelector('.pagehead .pill:has-text("Asleep")', { timeout: 5000 });
+    if (/Stopped by you/.test(await page.textContent('#app'))) throw new Error('says someone stopped it');
+    if (!await page.isChecked('input[aria-label="Sleep when not used"]')) throw new Error('its switch is off');
+    if (await page.locator('.pagehead button:text-is("Start")').count()) throw new Error('Start beside Open, which wakes it');
+    await assertCleanLayout(page);
+    await page.click('.pagehead button:text-is("Open")');
+    await sheetSays(page, 'Waking Komga…');
+    if (await page.evaluate(() => window.__MOCK.opened)) throw new Error('opened while asleep');
+    await assertCleanLayout(page);
+    await page.waitForFunction(() => window.__MOCK.opened === 'https://komga.example.test' && document.getElementById('wakePanel').hidden, null, { timeout: 5000 });
+    if (await page.evaluate(() => JSON.stringify(window.__MOCK.acted)) !== '[["komga","wake"]]') throw new Error('not woken once');
+  } },
+  { name: 'An app that won’t wake says why, with Try again; Cancel opens nothing', screen: 'app:komga', mock: { ...napping, actionError: 'Komga started, but its page doesn’t answer yet: open it in a minute' }, run: async (page) => {
+    await page.click('.pagehead button:text-is("Open")');
+    await sheetSays(page, 'Komga didn’t wake');
+    if (!/answer yet/.test(await page.textContent('#wakeSaid'))) throw new Error('no why');
+    await assertCleanLayout(page);
+    await page.evaluate(() => { window.__MOCK.actionError = ''; window.__MOCK.actionDelay = 600; });
+    await page.click('#wakeActions button:text-is("Try again")');
+    await sheetSays(page, 'Waking Komga…');
+    await page.click('#wakeActions button:text-is("Cancel")');
+    await page.waitForTimeout(1100);
+    if (await page.evaluate(() => window.__MOCK.opened || !document.getElementById('wakePanel').hidden)) throw new Error('opened after Cancel');
+  } },
+  { name: 'A phone wakes an app asleep, then one tap opens it', screen: 'app:komga', phone: ['companion', 'can-change'], mock: napping, run: async (page) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.click('.pagehead button:text-is("Open")');
+    await sheetSays(page, 'Komga is awake');
+    if (await page.evaluate(() => window.__MOCK.opened)) throw new Error('opened by itself');
+    await assertCleanLayout(page);
+    await page.click('#wakeActions button:text-is("Open")');
+    await page.waitForFunction(() => window.__MOCK.opened === 'https://komga.example.test' && document.getElementById('wakePanel').hidden, null, { timeout: 5000 });
+  } },
   // The owner (Dec 19): more services drawn by their own marks, bundled with the app (simple-icons, CC0), never fetched by
   // name, and in colour since Dec 22; UptimeRobot and Raindrop.io by their names as drawn in the app; a monogram names the service, not its plan ("Homey Premium" is H).
   { name: 'Subscriptions: more services drawn by their own marks, monograms without the plan, nothing fetched', screen: 'status', run: async (page) => {
@@ -151,6 +218,7 @@ export const homeAnalyticsSmokes = [
     // Backups › Each app: each row's when on the line of its name, as the computer's table.
     await toStatusPart(page, 'backups');
     await page.waitForSelector('#backupRows tr.copy td.when', { timeout: 5000 });
+    if (await page.locator('tr.copygroup.fresh:not(.open)').count()) await page.click('tr.copygroup.fresh .foldbtn'); // what's fine is folded
     const split = await page.$$eval('#backupRows tr.copy', (trs) => trs.filter((tr) => tr.checkVisibility()).filter((tr) => tr.querySelector('td.when').getBoundingClientRect().top > tr.querySelector('td.name').getBoundingClientRect().top + 12).map((tr) => tr.querySelector('td.name').textContent.trim()));
     if (split.length) throw new Error('Each app rows broken onto a second line: ' + split.slice(0, 4).join(', '));
   } })),
@@ -195,7 +263,7 @@ export const homeAnalyticsSmokes = [
   ...[[1180, 820], [820, 1180]].map(([width, height]) => ({ name: `The web page's sidebar is customized in place, at ${width}×${height}`, screen: 'status', phone: ['companion', 'can-change', 'finances'], run: async (page) => {
     await page.setViewportSize({ width, height });
     await page.waitForSelector('#statusSide button', { timeout: 8000 });
-    const names = () => page.$$eval('#statusSide .sidemenulist button:not(.sidefoldhead)', (bs) => bs.map((b) => b.textContent.trim()));
+    const names = () => page.$$eval('#statusSide .sidemenulist button:not(.sidefoldhead, .sideunder)', (bs) => bs.map((b) => b.textContent.trim()));
     const before = await names();
     await page.hover('nav[aria-label="Screens"]');
     await page.click('#sideEditBtn button');
@@ -741,5 +809,90 @@ export const homeAnalyticsSmokes = [
     await toStatusPart(page, 'analytics');
     await page.waitForSelector('#antCpu .antmeter > .cpu', { timeout: 8000 });
     if (await page.locator('#antCpu .antmeter > .other').count()) throw new Error('an Everything else part with no machine figure');
+  } },
+  // All that the homelab runs is one figure (the owner, Dec 24: "one simple Homelab Wizard line instead of a billion"): the
+  // engine as the Mac counts it, never the containers on top of it; Jellyfin; the app; its jobs. The parts are a click away.
+  { name: "Analytics: the homelab's memory is one figure, and Memory's screen says of what", screen: 'status', mock: { usageSeries, machine: homelabMachine }, run: async (page) => {
+    await toStatusPart(page, 'analytics');
+    await page.waitForSelector('#antMine', { timeout: 8000 });
+    const line = (await page.textContent('#antMem .antline')).trim();
+    if (line !== 'Your whole homelab · 11.7 GB') throw new Error('the card: ' + line);
+    if (/Top app|Jellyfin|OrbStack/.test(await page.textContent('#antMem'))) throw new Error('the card says more than the one figure');
+    if (!/^Your whole homelab · 11\.7 GB$/.test(await page.getAttribute('#antMem .antmeter > .mem', 'title') || '')) throw new Error('its bar');
+    await page.click('#antMem .antopen');
+    await page.waitForSelector('#antMineParts .antrow', { timeout: 5000 });
+    const rows = await page.$$eval('#antMineParts .antrow', (l) => l.map((x) => [x.querySelector('.antappname').textContent, parseFloat(x.querySelector('.antuse').textContent)]));
+    const names = rows.map((r) => r[0]);
+    for (const n of ['Your apps', 'OrbStack', 'Jellyfin', 'The app itself', 'Jobs running now']) if (!names.includes(n)) throw new Error('missing ' + n + ' of ' + names);
+    const sum = rows.reduce((s, r) => s + r[1], 0);
+    if (Math.abs(sum - 11.7) > 0.3) throw new Error(`the parts come to ${sum}, not 11.7`);
+    await wholeNames(page);
+    if (await page.$('#antUnread')) throw new Error('says something was not read');
+    const split = (await page.textContent('#antNow .antkeys')).replace(/\s+/g, ' ');
+    if (!/^Your whole homelab11\.7 GBEverything else/.test(split)) throw new Error('the split: ' + split);
+    for (const [w, h] of [[1280, 800], [1024, 720]]) { await page.setViewportSize({ width: w, height: h }); await assertCleanLayout(page); }
+  } },
+  { name: "Analytics: a part of the homelab's memory that can't be read is said, never a 0", screen: 'status', phone: ['companion', 'can-change'], mock: { usageSeries, machine: { ...homelabMachine, homelab: { parts: homelabMachine.homelab.parts, unread: ['OrbStack'] } } }, run: async (page) => {
+    await toStatusPart(page, 'analytics');
+    await page.click('#antMem .antopen', { timeout: 8000 });
+    await page.waitForSelector('#antUnread', { timeout: 8000 });
+    if ((await page.textContent('#antUnread')) !== 'Not read: OrbStack') throw new Error(await page.textContent('#antUnread'));
+    const names = await page.$$eval('#antMineParts .antappname', (l) => l.map((x) => x.textContent));
+    if (names.includes('OrbStack') || !names.includes('Your apps')) throw new Error('its rows: ' + names);
+    await wholeNames(page);
+    await assertCleanLayout(page);
+  } },
+  // A screen each for Processor, Memory and Drives (the owner, Dec 24): folded under Analytics until its arrow is pressed,
+  // or a tap on the card. Every figure is of the homelab's own machine, on an iPad too: it said "225.5% of a core" there.
+  { name: "Analytics' own screens: folded in the sidebar, opened by the arrow or the card", screen: 'status', mock: { usageSeries, machine: fullMachine, host: { ...host, disks: twoDrives } }, run: async (page) => {
+    await page.waitForSelector('#statusSide .sideunder', { timeout: 5000 });
+    if (await page.locator('#statusSide [data-key^="analytics-"]').count()) throw new Error('open before it was asked for');
+    if ((await page.getAttribute('#statusSide .sideunder', 'aria-expanded')) !== 'false') throw new Error('its arrow says open');
+    await page.click('#statusSide .sideunder');
+    const names = await page.$$eval('#statusSide [data-key^="analytics-"]', (b) => b.map((x) => x.textContent.trim()));
+    if (names.join() !== 'Processor,Memory,Drives') throw new Error('under it: ' + names);
+    if (await page.locator('#statusPart .antpage').isVisible()) throw new Error('the arrow alone changed the page');
+    await page.click('#statusSide .sideunder');
+    if (await page.locator('#statusSide [data-key^="analytics-"]').count()) throw new Error('the arrow no longer folds it');
+    for (const [card, title] of [['#antCpu', 'Processor'], ['#antMem', 'Memory'], ['#antDisk', 'Drives']]) {
+      await page.click('#statusSide button[data-key="analytics"]');
+      await page.waitForSelector(card + ' .antopen', { timeout: 8000 });
+      await page.locator(card).click({ position: { x: 90, y: 130 } });
+      await page.waitForSelector(`#statusPart .antpart h1:text-is("${title}")`, { timeout: 5000 });
+      if ((await page.textContent('#statusSide .finmenuitem.on')).trim() !== title) throw new Error('the sidebar marks ' + await page.textContent('#statusSide .finmenuitem.on'));
+      await page.waitForSelector('#antHeaviest .antrow', { timeout: 8000 });
+      for (const [w, h] of [[1280, 800], [1024, 720]]) { await page.setViewportSize({ width: w, height: h }); await assertCleanLayout(page); }
+      await page.setViewportSize({ width: 1280, height: 800 });
+    }
+    const cards = await page.$$eval('.antdrive h2', (h) => h.map((x) => x.textContent));
+    if (cards.join() !== 'Internal disk,Media') throw new Error('the drives: ' + cards);
+    if (!/Full in about 3 weeks/.test(await page.textContent('.antdrive:last-child .antline'))) throw new Error("a filling drive doesn't say when it is full");
+  } },
+  { name: "Analytics on an iPad and iPhone: of the whole processor, never of a core; Memory adds up", screen: 'status', phone: ['companion', 'can-change'], mock: { usageSeries: usageSeries.map((l) => l.map((x) => ({ ...x, cpu: x.cpu * 1.2 }))), machine: { ...fullMachine, cores: 10 }, host: { ...host, disks: twoDrives } }, run: async (page) => {
+    await page.setViewportSize({ width: 1180, height: 820 });
+    await toStatusPart(page, 'analytics');
+    await page.waitForSelector('#antCpu .antfig:has-text("in use")', { timeout: 8000 });
+    if (/of a core/.test(await page.textContent('#statusPart'))) throw new Error('still of a core');
+    if (!(await page.locator('#antMem .antmeter > .mem').count())) throw new Error('Memory has no bar in a browser');
+    await page.click('#antMem .antopen');
+    await page.waitForSelector('.antpart.mem .antkeys', { timeout: 5000 });
+    const parts = await page.$$eval('.antpart.mem .antkeys strong', (l) => l.map((x) => parseFloat(x.textContent)));
+    const sum = parts.reduce((a, b) => a + b, 0);
+    if (parts.length !== 3 || Math.abs(sum - 16) > 0.2) throw new Error(`Memory's parts are ${parts.join(' + ')}, not 16 GB`);
+    await assertCleanLayout(page);
+    for (const [w, h] of [[390, 844], [320, 568], [669, 867], [951, 585]]) {
+      await page.setViewportSize({ width: w, height: h });
+      await page.waitForTimeout(150);
+      await assertCleanLayout(page);
+    }
+  } },
+  { name: "Analytics' own screens on a phone, from the menu, and before anything is read", screen: 'status', phone: ['companion', 'can-change'], mock: { usageSeries: [[]] }, run: async (page) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.click('#statusChips .sidedropbtn');
+    await page.click('#statusChips .sideunder');
+    await page.click('#statusChips [data-key="analytics-cpu"]');
+    await page.waitForSelector('.antpart.cpu .antwait:text-is("Not read yet")', { timeout: 5000 });
+    if ((await page.textContent('#statusChips .sidedropbtn')).trim() !== 'Processor') throw new Error('the menu names ' + await page.textContent('#statusChips .sidedropbtn'));
+    await assertCleanLayout(page);
   } },
 ];

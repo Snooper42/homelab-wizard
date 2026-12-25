@@ -109,9 +109,10 @@ function Header({ p }: { p: AppPageProps }) {
                 cls="btn change caret" items={stopChoices().map((c) => ({ label: c.label, onClick: () => on.stopFor(c.until) }))} foot="It starts again by itself then." />
             </span>
           </>
-          : run('start', 'Start', 'Start it'))}
+          : !(a.asleep && url) && run('start', 'Start', 'Start it'))}
+        {a.state === 'elsewhere' && <button class="btn change" title="Run it in the homelab, with its data" disabled={busy} onClick={on.moveIn}>Move in</button>}
         {a.state === 'running' && a.address && <button class="btn openphone iconish" title="Open on a phone" disabled={busy} onClick={on.phone}><Icon name="phone" /><span class="sr">Open on a phone</span></button>}
-        {a.state === 'running' && url && <button class="primary small" onClick={() => on.open(url)}>Open</button>}
+        {(a.state === 'running' || a.asleep) && url && <button class="primary small" onClick={() => on.open(url)}>Open</button>}
         {/* A key, not a gear: it opens the sign-in details, and Settings is the card of that name below. */}
         <GearButton name={a.name} unsaved={p.unkept || 0} open={on.signIn} icon="key" />
       </div>
@@ -136,7 +137,7 @@ function Facts({ p }: { p: AppPageProps }) {
       <Tile label="Address" value={url ? <a href={url} onClick={(e) => { e.preventDefault(); on.open(url); }}><Address text={url.replace(/^https?:\/\//, '')} /></a> : <span class="muted">{there ? `Only on the ${thisMachine.replace('This ', '')}` : 'None'}</span>}
         sub={<>{there ? '' : url ? onInternet(a, entry) && 'Also on the internet' : 'No web page'}{url && <CopyButton text={url} copy={on.copy} />}</>} />
       <Tile label="Memory" value={a.state !== 'running' ? <span class="muted">—</span> : usage ? memory(usage.mem) : <span class="muted">{usage === null ? 'Not measured' : '…'}</span>}
-        sub={a.state !== 'running' ? 'Not running' : ''} />
+        sub={a.state === 'elsewhere' ? 'Not measured' : a.state !== 'running' ? 'Not running' : ''} />
       <Tile label="This week" value={days.some((d) => d.all) ? weekValue : <span class="muted">{weekValue}</span>} tone={weekShare(days) < 0.99 ? 'warn' : ''} title={weekWhy || undefined} sub={<Week days={days} outages={p.outages} />} />
       <Tile label="Last backup" tone={late ? 'warn' : ''} id="appBackup"
         value={!container ? <span class="muted">Outside the homelab</span> : !o ? <span class="muted">…</span> : never(last) ? <span class="muted">Not yet</span> : <>{when(last)}{!late && <span class="ok"> <Icon name="check" /></span>}</>}
@@ -178,7 +179,7 @@ function Updates({ p }: { p: AppPageProps }) {
       <CardHead title="Updates">
         {a.state === 'running' && <button class="small change" disabled={busy} title="Shows what it brings first: its newer releases' notes" onClick={on.update}>Check for an update</button>}
       </CardHead>
-      {rows.length ? <Rows>{rows}</Rows> : <Empty>No update since it last started.</Empty>}
+      {rows.length ? <Rows>{rows}</Rows> : <Empty>None since it started.</Empty>}
     </Card>
   );
 }
@@ -215,11 +216,11 @@ function Done({ on }: { on: AppPageActions }) {
             : <Empty>Nothing yet.</Empty>}
       <Sheet id="doneSheet" titleId="doneTitle">
         <h2 id="doneTitle">All activity</h2>
-        <input type="search" class="donesearch" value={q} onInput={(e) => setQ((e.target as HTMLInputElement).value)} placeholder="Search: an app, a phone, restarted…" aria-label="Search what was done" autocomplete="off" spellcheck={false} />
+        <input type="search" class="search donesearch" value={q} onInput={(e) => setQ((e.target as HTMLInputElement).value)} placeholder="Search: an app, a phone, restarted…" aria-label="Search what was done" autocomplete="off" spellcheck={false} />
         {all === null ? <Empty>Reading…</Empty>
           : all.length ? <Rows>{all.map((e) => <Row key={e.id} title={e.text} sub={doneSub(e)} />)}</Rows>
             : <Empty>{q.trim() ? `Nothing done matches “${q.trim()}”.` : "Nothing done yet that's kept here."}</Empty>}
-        <div class="actions"><button class="small" onClick={close}>Close</button></div>
+        <div class="finactions"><span class="grow" /><button class="small" onClick={close}>Close</button></div>
       </Sheet>
     </Card>
   );
@@ -253,6 +254,7 @@ function Settings({ p }: { p: AppPageProps }) {
       <Rows>
         <Switch label="Tell me if it stops" disabled={busy || 'alerts' in switching} on={alerts} set={(v) => on.setting('alerts', v)}
           sub={alerts ? undefined : 'Shown on Home only'} />
+        {a.maySleep && <Switch label="Sleep when not used" sub="Gives its memory back; opening it wakes it" disabled={busy || 'sleep' in switching} on={switching.sleep ?? !!a.sleeps} set={(v) => on.setting('sleep', v)} />}
         {a.reach && <Switch label="Reach it away from home" disabled={busy || 'away' in switching} on={away} set={(v) => on.setting('away', v)}
           sub={away ? 'Through Cloudflare, which can see what passes' : 'Home Wi-Fi only'} />}
       </Rows>

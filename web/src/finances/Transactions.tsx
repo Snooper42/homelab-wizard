@@ -467,7 +467,7 @@ export function Transactions({ unread, v, L, ledger, edit, readReceipt, saveLedg
         <RecurringWidget v={v} L={L} ledger={ledger} saveLedger={saveLedger} keep={keep} edit={edit && (() => edit('transaction'))} />
         {saveLedger && <ReviewWidget v={v} L={L} ledger={ledger} save={saveLedger} keep={keep} open={edit && ((id) => edit('transaction', id))} />}
         {saveLedger && <ToCheckBar v={v} L={L} ledger={ledger} save={saveLedger} />}
-        <Widget title={filtered ? `${plural(shown.length, 'transaction')} of ${all.length}` : 'Transactions'} span="all" kind={'fx-transactions' + (picking ? ' fx-txpicking' : '') + (shown.some((t) => t.payment && L.payment[t.payment]) ? '' : ' fx-txnolinks')}
+        <Widget title={filtered ? `${plural(shown.length, 'transaction')} of ${all.length}` : all.length ? plural(all.length, 'transaction') : 'Transactions'} span="all" kind={'fx-transactions' + (picking ? ' fx-txpicking' : '') + (shown.some((t) => t.payment && L.payment[t.payment]) ? '' : ' fx-txnolinks')}
           actions={edit && <>
             {sync && <SyncButton sync={sync} />}
             {saveLedger && !!all.length && (!phone || picking) && <button type="button" class="small" aria-pressed={picking} onClick={() => (picking ? stopPicking() : setPicking(true))}>{picking ? 'Done' : 'Select'}</button>}
@@ -552,7 +552,7 @@ export function Transactions({ unread, v, L, ledger, edit, readReceipt, saveLedg
             {problem && <span class="formerr bad" role="alert">{problem}</span>}
           </div>}
           {runs && !!shown.length && <p class="fx-sub fx-txrunning">After each day, what {acct!.name} {owed(acct!.kind) ? 'owed' : 'held'}: worked from the {moneyIn(acct!.balance, acct!.currency)} typed in on {dayShort(acct!.updated!)} through these transactions.</p>}
-          {!!shown.length && <p class="fx-sub fx-txsummary"><span><strong>{shown.length.toLocaleString('en-US')}</strong> {shown.length === 1 ? 'transaction' : 'transactions'}</span>
+          {!!shown.length && <p class="fx-sub fx-txsummary"><span class="sr"><strong>{shown.length.toLocaleString('en-US')}</strong> {shown.length === 1 ? 'transaction' : 'transactions'}</span>
             <span>In <Amount value={shown.filter((t) => !moved(t) && partOf(t) > 0).reduce((s, t) => s + partOf(t), 0)} form="full" tone="in" /></span>
             <span>Out <Amount value={shown.filter((t) => !moved(t) && partOf(t) < 0).reduce((s, t) => s + partOf(t), 0)} form="full" /></span>
             {filtered && <span class="fx-txtotal">Together <Amount value={shown.filter((t) => !moved(t) || account).reduce((s, t) => s + (account && t.to === account ? -partOf(t) : partOf(t)), 0)} form="full" sign /></span>}

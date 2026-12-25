@@ -3,7 +3,7 @@
 import { guides } from '../fixtures/base.mjs';
 import { host, pageMock, pastedRead, settings, status, withOwnStack } from '../fixtures/home.mjs';
 import { backendCalls, diffCalls } from '../fixtures/browser.mjs';
-import { closeSheet, findApp, homeRows, installSheet, newStack, openAppPage, pick, stackPage, toBackups, toStacks, toStatusPart } from '../fixtures/steps.mjs';
+import { closeSheet, findApp, homeRows, installSheet, newStack, openAppPage, openSet, pick, showAll, stackPage, toBackups, toStacks, toStatusPart } from '../fixtures/steps.mjs';
 
 // Update all apps now, running 13 apps in two steps, the second naming them all; held open after.
 const updateAllApps = ['sonarr', 'radarr', 'lidarr', 'prowlarr', 'bazarr', 'qbittorrent', 'sabnzbd', 'seerr', 'flaresolverr', 'gluetun', 'decypharr', 'slskd', 'droppedneedle'];
@@ -115,6 +115,19 @@ export const homeAddSmokes = [
     await toStacks(page);
     await page.locator('#statusPart .cattile.set[data-set="cloud"] .catname:text-is("Cloud")').waitFor({ timeout: 3000 });
   } },
+  // Its buttons were below the edge on a phone turned on its side, and it had both a Close and a Cancel.
+  { name: 'New stack: on a phone turned on its side, Make stack is in sight; one way out, Cancel', screen: 'status', phone: ['companion', 'can-change'], run: async (page) => {
+    await newStack(page);
+    for (const [width, height] of [[844, 390], [594, 368], [320, 568]]) {
+      await page.setViewportSize({ width, height });
+      await page.waitForTimeout(250);
+      const m = await page.evaluate(() => { const b = document.getElementById('stackSave').getBoundingClientRect(); return { top: Math.round(b.top), bottom: Math.round(b.bottom), tall: innerHeight }; });
+      if (m.top < 0 || m.bottom > m.tall) throw new Error(`Make stack is out of sight at ${width}×${height}: ${JSON.stringify(m)}`);
+    }
+    if (await page.locator('#stackSheet button:text-is("Close")').count()) throw new Error('Close is still beside the title');
+    await page.click('#stackSheet button:text-is("Cancel")');
+    await page.waitForSelector('#stackSheet', { state: 'hidden', timeout: 3000 });
+  } },
   { name: "New stack: a name that's taken is said in the sheet, nothing kept", screen: 'status', run: async (page) => {
     await newStack(page);
     await page.fill('#stackName', 'Nextcloud');
@@ -153,6 +166,7 @@ export const homeAddSmokes = [
     const before = await backendCalls(page);
     await page.click('#stackRemove');
     await page.waitForSelector('#statusPart .catpage h1:text-is("All apps")', { timeout: 5000 });
+    await showAll(page);
     if (await page.locator('#statusPart .cattile.set[data-set="our-cloud"], #statusPart .cattile.set[data-set="cloud"]').count()) throw new Error('the removed stack is still on All apps');
     const asked = diffCalls(before, await backendCalls(page)).filter((c) => !/^(Status|Catalog|StatusBoard|Plan|Storage|AppIcon)/.test(c));
     if (asked.join() !== 'RemoveStack ×1') throw new Error('removing asked ' + asked.join(', '));
@@ -273,7 +287,7 @@ export const homeAddSmokes = [
   } },
   { name: 'A starter set installs its apps together', screen: 'status', run: async (page) => {
     await findApp(page, '');
-    await page.click('#statusPart .cattile.set[data-set="music"] .catname');
+    await openSet(page, 'music');
     // Navidrome and Feishin run already: the plan installs what's left of it.
     await page.waitForSelector('#storePlan #plan:has-text("beets")', { timeout: 5000 });
   } },
@@ -556,14 +570,14 @@ export const homeAddSmokes = [
   { name: 'Nothing left to install says why', screen: 'status', run: async (page) => {
     // A set whose apps all run (Passwords: Vaultwarden): the plan says so, and Install is greyed out.
     await findApp(page, '');
-    await page.click('#statusPart .cattile.set[data-set="passwords"] .catname');
+    await openSet(page, 'passwords');
     await page.waitForSelector('#nothingToInstall:has-text("already running")', { timeout: 5000 });
     if (!(await page.isDisabled('#installBtn'))) throw new Error('Install should be greyed out');
   } },
   { name: 'A long plan scrolls, so Install stays in reach', screen: 'status', run: async (page) => {
     await page.setViewportSize({ width: 1280, height: 720 });
     await findApp(page, '');
-    await page.click('#statusPart .cattile.set[data-set="arr"] .catname');
+    await openSet(page, 'arr');
     await page.waitForSelector('#plan .planLead', { timeout: 5000 });
     // The plan can still be growing after its first line shows (a slow runner): scroll to Install again until it
     // stops moving, then it must be within the window.
@@ -679,6 +693,46 @@ export const homeAddSmokes = [
     if (!/Audiobookshelf/.test(said)) throw new Error("doesn't say it goes with Audiobookshelf");
     if (/READMEABOOK_|readmeabook-db/.test(said)) throw new Error('a setting or its database named by its code');
   } },
+  { name: 'SeerrNG asks for one thing, a Hardcover key, and says how to get it', screen: 'status', run: async (page) => {
+    await pick(page, 'seerrng');
+    await page.waitForSelector('#inputs input', { timeout: 5000 });
+    const asked = await page.locator('#inputs .fieldName').allTextContents();
+    if (asked.length !== 1 || !/Hardcover/.test(asked[0])) throw new Error(`asks for: ${asked.join(' | ')}`);
+    // What it needs comes first, Install after it: a greyed button above an unseen box looks broken.
+    const [box, btn] = [await page.locator('#inputs').boundingBox(), await page.locator('#installBtn').boundingBox()];
+    if (btn.y < box.y + box.height - 1) throw new Error(`Install at ${Math.round(btn.y)}, above what it asks for, which ends at ${Math.round(box.y + box.height)}`);
+    await page.click('#inputs button.info');
+    if (!/hardcover\.app/.test(await page.textContent('#inputs .walk'))) throw new Error('no steps to get the key');
+    if (/HARDCOVER_|CHAPTARRNG_|SEERRNG_/.test(await page.textContent('main'))) throw new Error('a setting named by its code');
+    await page.fill('#inputs input', 'key-for-test');
+    await page.waitForSelector('#installBtn:not([disabled])', { timeout: 5000 });
+  } },
+  { name: 'ROMarrNG installs without asking anything, and says it goes with SeerrNG and RomM', screen: 'status', run: async (page) => {
+    await pick(page, 'romarrng');
+    await page.waitForSelector('#installBtn:not([disabled])', { timeout: 5000 });
+    if (await page.locator('#inputs input').count()) throw new Error('asks for something');
+    const said = await page.textContent('main');
+    if (!/SeerrNG/.test(said) || !/RomM/.test(said)) throw new Error("doesn't say what it goes with");
+    if (/ROMARRNG_/.test(said)) throw new Error('a setting named by its code');
+  } },
+  { name: 'Kapowarr asks for one thing, a Comic Vine key, and says how to get it', screen: 'status', run: async (page) => {
+    await pick(page, 'kapowarr');
+    await page.waitForSelector('#inputs input', { timeout: 5000 });
+    const asked = await page.locator('#inputs .fieldName').allTextContents();
+    if (asked.length !== 1 || !/Comic Vine/.test(asked[0])) throw new Error(`asks for: ${asked.join(' | ')}`);
+    await page.click('#inputs button.info');
+    if (!/comicvine\.gamespot\.com/.test(await page.textContent('#inputs .walk'))) throw new Error('no steps to get the key');
+    if (/COMICVINE_|KAPOWARR_/.test(await page.textContent('main'))) throw new Error('a setting named by its code');
+    await page.fill('#inputs input', 'key-for-test');
+    await page.waitForSelector('#installBtn:not([disabled])', { timeout: 5000 });
+  } },
+  { name: 'A setting already saved is one line: its name, Set, Change', screen: 'status', run: async (page) => {
+    await pick(page, 'paperless-ai');
+    const row = page.locator('#inputs .field.setrow').first();
+    await row.waitFor({ timeout: 5000 });
+    const [n, c] = [await row.locator('.fieldName').boundingBox(), await row.locator('button').boundingBox()];
+    if (c.x < n.x + n.width || Math.abs(c.y + c.height / 2 - n.y - n.height / 2) > 12) throw new Error('stacked, not on one line');
+  } },
   { name: 'DroppedNeedle installs without asking anything', screen: 'status', run: async (page) => {
     await pick(page, 'droppedneedle');
     // It alone, nothing to fill in: Install by its name, the Plan card's "Installs 1 app" not shown (Dec 19).
@@ -772,6 +826,11 @@ export const homeAddSmokes = [
         if (rail.others) throw new Error(`at text size ${zoom} another screen has a badge in the sidebar`);
         if (rail.cut) throw new Error(`at text size ${zoom} the sidebar is cut off at the bottom`);
         if (await page.getByRole('button', { name: /^Home/ }).count() !== 1) throw new Error('the Home button lost its name');
+        // Analytics' arrow lay over its icon in the rail (Dec 24), and Analytics couldn't be opened: each icon takes its own press.
+        const covered = await page.evaluate(() => [...document.querySelectorAll('#statusSide .finmenuitem')].filter((x) => { x.scrollIntoView({ block: 'nearest' }); const r = x.getBoundingClientRect(); if (!r.width) return false; const at = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return at && !x.contains(at); }).map((x) => x.dataset.key));
+        if (covered.length) throw new Error(`at text size ${zoom} something lies over the icons of ${covered}`);
+        const right = await page.evaluate(() => { const n = document.querySelector('nav').getBoundingClientRect(); return [...document.querySelectorAll('#statusSide .finmenuitem svg')].filter((x) => { const r = x.getBoundingClientRect(); return r.width && Math.abs((r.left + r.right) / 2 - (n.left + n.right) / 2) > 6; }).length; });
+        if (right) throw new Error(`at text size ${zoom} ${right} icons are off the rail's middle`);
       }
       await toBackups(page);
     } })),
@@ -816,7 +875,7 @@ export const homeAddSmokes = [
   } })),
   { name: 'Leaving an app’s page to add takes its plan away, and Forward brings it back', screen: 'status', run: async (page) => {
     await findApp(page, '');
-    await page.click('#statusPart .cattile.set[data-set="files"] .catname');
+    await openSet(page, 'files');
     await page.waitForSelector('#plan .planLead', { timeout: 5000 });
     // Back leaves it (the plan goes), and Forward is the set's page again, with its plan.
     await page.keyboard.press('Meta+BracketLeft');
@@ -834,7 +893,7 @@ export const homeAddSmokes = [
   } },
   { name: 'Install shows a row per app', screen: 'status', run: async (page) => {
     await findApp(page, '');
-    await page.click('#statusPart .cattile.set[data-set="files"] .catname');
+    await openSet(page, 'files');
     await page.waitForSelector('#installBtn:not([disabled])', { timeout: 5000 });
     await page.click('#installBtn');
     await page.waitForSelector('#installProgress:not([hidden]) .step', { timeout: 5000 });
@@ -852,7 +911,7 @@ export const homeAddSmokes = [
   // A finished install can be put away: Close takes the sheet, the bar, the rows, the details, and Ready to open away.
   { name: 'A finished install closes', screen: 'status', run: async (page) => {
     await findApp(page, '');
-    await page.click('#statusPart .cattile.set[data-set="files"] .catname');
+    await openSet(page, 'files');
     await page.waitForSelector('#installBtn:not([disabled])', { timeout: 5000 });
     await page.click('#installBtn');
     await page.waitForSelector('#started #installClose', { timeout: 10000 });
@@ -1026,10 +1085,10 @@ export const homeAddSmokes = [
     await page.click('#connect');
     const form = page.locator('#connectSheet form.connectform');
     await form.waitFor({ timeout: 3000 });
-    if (!(await form.locator('button').isDisabled())) throw new Error('Sign Seerr in works with no name');
+    if (!(await form.locator('button').isDisabled())) throw new Error('it works with no name');
     await form.locator('input[type=text]').fill('alex');
     await form.locator('input[type=password]').fill('s3cret');
-    await form.locator('button:has-text("Sign Seerr in")').click();
+    await form.locator('button:text-is("Sign in to Jellyfin")').click();
     await page.waitForSelector('#connectSummary:text-is("2 connected")', { timeout: 3000 });
     await page.waitForSelector('#connectAgain:not([disabled])', { timeout: 3000 });
     await page.locator('#connectSheet .connectrow[data-app="seerr"] button.connectmain').click();
@@ -1080,6 +1139,10 @@ export const homeAddSmokes = [
     const [n, value] = await page.evaluate(() => [document.querySelectorAll('#cCategory option').length, document.getElementById('cCategory').value]);
     const want = await page.evaluate(() => window.__MOCK.catalog.categories.length);
     if (n !== want || value !== 'documents') throw new Error(`${n} of ${want} categories, ${value} picked`);
+    // Add app was below the edge of the app's smallest window.
+    await page.setViewportSize({ width: 860, height: 560 });
+    const [add, sheet] = await page.evaluate(() => ['cAdd', 'customSheet'].map((id) => document.getElementById(id).getBoundingClientRect().bottom));
+    if (add > sheet || add > 560) throw new Error(`Add app ends at ${add}, its sheet at ${sheet}`);
   } },
   // The owner, Nov 29: stuck on Add your own app from Your own apps (0 on this Mac). Every way out closes it, and it
   // stays closed: Close, Escape, the dimmed screen, and the sidebar.
@@ -1171,5 +1234,13 @@ export const homeAddSmokes = [
     await page.click('#statusSide button[data-key="media"]');
     await page.waitForSelector('#statusPart .catpage h1:text-is("Media")', { timeout: 5000 });
     if ((await none()).length < 3) throw new Error('Media lost its counts or its search: ' + (await none()).join(', '));
+  } },
+  { name: "A stack's apps end where the plan above them does, in a narrow window", screen: 'status', run: async (page) => {
+    await page.setViewportSize({ width: 760, height: 700 });
+    await findApp(page, '');
+    await openSet(page, 'files');
+    const [plan, list] = await Promise.all(['#storePlan', '.storeapps.card'].map((q) => page.locator(q).boundingBox()));
+    if (Math.abs(plan.x + plan.width - list.x - list.width) > 1) throw new Error(`the plan ends at ${plan.x + plan.width}, the apps at ${list.x + list.width}`);
+    if (await page.$$eval('.storeapps.card .muted', (l) => l.some((e) => e.scrollWidth > e.clientWidth))) throw new Error('what an app does is cut off');
   } },
 ];

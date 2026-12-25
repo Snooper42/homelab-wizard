@@ -18,6 +18,42 @@ Notes are grouped as **New**, **Improved**, and **Fixed**, one line each, in pla
 - **Library on the iPhone and iPad:** a tab of its own with your music, films, shows, books and games: what came lately, how the drive is filled, a search across all of them, and a page for each with its cover, files and missing episodes. **Open** starts it in Jellyfin, Navidrome or its own app. It only looks; nothing there changes a file.
 - **Storage with logos and fewer words:** on the iPhone and iPad, Settings › Storage shows each app's logo beside its folder's size, and says when it was measured (*5 hours ago*) instead of *Each app's folder, as the nightly backup measured it… Photos and films on their own drive aren't counted.* An app whose logo ships under its part's name (Immich, MoneyMatter) shows it everywhere, as on the computer.
 <!-- Lane A (the system side): add a line just below this one. -->
+- Finances' calendar puts the first days of a month under their own weekdays again (ISSUE-0179).
+- **Books, without the hidden browser:** a books review no longer opens Camoufox. Series, and covers nobody else has, come from Hardcover, with the key book requests use.
+- **One Homelab Wizard in Activity Monitor:** the menu bar icon, the phone pages, keep awake and the DNS relay all run inside the one background helper, and quitting ends it all (ISSUE-0177).
+- Finances' first cards say what they hold, not the page's name again. Setup's *Keep awake* has *Turn on*, *Search through the VPN* is a switch, what an app needs comes before *Install*, and charts are marked at round numbers. On a phone, *Remove* sits beside its device and a download's name in *Needs a look* shows whole, and *Install* stays in sight (ISSUE-0176).
+- **Face ID lock:** the phone's own pop-up shows even with a password manager's extension, a wrong passkey says what to do instead of asking again and again, and the button keeps its words.
+- **Setup:** every step left has a button that does it or says where, and optional ones *Not needed*, on the web page too. *Save them* lists every password still to save in one place.
+- **Backups** starts with what needs a look: why, what to do, and *Back up now*. What's fine is folded. *Finances demo* is also in Settings › General.
+- *Back up now* says every stage, ends with what to do when a backup stops moving, and *Try again* frees it (ISSUE-0172).
+- **A new computer can bring the whole homelab back.** The Welcome screen has *Restore it from a backup*: choose the folder, type the Secrets passphrase, and it returns with its apps, people and settings (ISSUE-0171).
+- **Settings › People: your apps can sign in with one passkey**, from a button; it needed Terminal before (ISSUE-0170).
+- **Settings holds still as you change something**: *Save* comes up beside the title, or at the top right on a phone, and stays in sight. *Hidden libraries* are picked by name, a new Comic Vine key goes in right from *Needs you*, and *Add your own app* keeps its button in sight in a low window.
+- **Pop-ups:** *Keep or let go* and *All activity* keep their buttons in sight on a phone turned on its side, and titles are level with their buttons (ISSUE-0168).
+- **Library:** an album's and a show's *Close* and *Open* stay in sight on a phone turned on its side (ISSUE-0167).
+- **New stack and Edit stack:** *Make stack* and *Save* stay in sight on a phone turned on its side, with one way out, *Cancel* (ISSUE-0166).
+- **Finances' forms:** a title is whole on the smallest iPhone and level with its ✕; *Add a paycheck* is called the same on its button and its form (ISSUE-0165).
+- On a phone, a stack's name and a paired device's lists are whole (ISSUE-0164).
+- Home and Finances in a narrow window or on the smallest iPhones: no words are printed over other words any more (ISSUE-0163).
+- On an iPhone turned sideways, and on the smallest ones, nothing prints over anything else in Library, Budgets, Net worth and Investments (ISSUE-0162).
+- In a narrow window, Budgets, Podcasts and Books keep their names readable (ISSUE-0161).
+- **All apps starts with yours in sight.** One line of suggestions, one of stacks, then your own.
+- **All apps, shorter on a phone.** Apps to add are rows that say what they do.
+- **Less to scroll on a phone.** Backups folds what's fine, and an app's page folds empty cards to two lines.
+- **Languages to keep, by name.** Pick them from a list. A wrong code could cost a film its subtitles, and a change now reaches Tdarr. The VPN's countries and Paperless's language are picked too.
+- **Audiobook requests wake the download apps.** One asked for in ReadMeABook while Prowlarr rested was never really looked for. Now it is, within minutes.
+- **Move apps in.** A machine already running apps of its own hands them over in one go: Home › More… › *Move apps in*, or *Move in* on the Welcome screen. Each comes with its data, one that doesn't start is put back, and nothing is deleted.
+- **Comics that come by themselves.** Kapowarr is in the Store: follow a series and new issues arrive in Comics. Library now files any comic from Downloads, with Undo (ISSUE-0154).
+- **ROMarrNG** in the Store: ask for a game on SeerrNG's page, and it turns up in Games, by console.
+- **SeerrNG** in the Store: ask for a book, its audiobook, or both on one page, and they turn up in Library.
+- **Apps can sleep.** Stirling-PDF, Komga, Kavita, RomM and MoneyMatter can give their memory back while nobody uses them, and wake when you open them. You turn it on for each: Home › Analytics › Memory.
+- **The download apps rest again.** One request nothing was found for kept all of them running, about 1.9 GB. Now they rest, look again every 6 hours, and wake at once for a new request.
+- **Dispatcharr** in the Store: your own TV channels and their guide, in Jellyfin.
+- **Pinchflat** in the Store: the YouTube channels you follow, saved for Jellyfin.
+- Library: when a job ends, every program its tools opened closes with it, so the Mac's own list of what runs stays short.
+- Analytics: everything the homelab runs is one memory figure, *Your whole homelab*, with what it's made of on the Memory screen.
+- **Analytics:** Processor, Memory and Drives have a screen each, a tap on the card or the arrow beside *Analytics*. On an iPad and iPhone the processor is a share of the whole machine (it could say *225.5% of a core*), and Memory has its bar.
+- **Back up now** on a failed off-site backup fetches the files your cloud drive kept online first, runs every backup even with the page closed, and says how far it is. **Minimize** it and carry on; a tap brings it back. A backup longer than 15 minutes is no longer called failed, and a hidden command shows on an iPhone.
 - **Home** keeps its categories when a phone or iPad loses one answer as it opens.
 - **Library and Finances on or off**, one switch each in Settings › General, for every device. A new homelab starts without them and asks on the Welcome.
 - Home's *Needs you* says why an off-site backup failed and what to do about it, once for all that failed the same way, in place of *Last run failed* on every row.
@@ -82,12 +118,16 @@ Notes are grouped as **New**, **Improved**, and **Fixed**, one line each, in pla
 - **Warned weeks before a disk fills:** the watchdog keeps each disk's free space once a day, and when one is filling fast enough to be full within two weeks, an alert says which, how fast, and about when, before a full disk can stop the apps or damage their databases.
 - **Gold Tier apps:** `homelab apps` marks the household's core apps (Immich, Vaultwarden, Paperless-ngx, Jellyfin, Navidrome, Seerr, Sonarr, Radarr, Prowlarr, AdGuard Home, Tailscale, Duplicati) as *gold* and every other as *experimental*, and `homelab apps --gold` lists only the core; `--json` gives each app's `tier`. Nothing is removed.
 <!-- Lane B (Library, Finances): add a line just below this one. -->
-- **Book look-ups use less memory:** Calibre opens a browser of its own to read Amazon, and Library had up to four open at once. Now it's one at a time, and none for a book whose series is known and that Google Books or Open Library has.
 - **Songs named:** a download site's name (*The Weeknd [mp3xa.fm]*) goes from a song, and one with no artist or album gets its real ones from MusicBrainz. *(clean)* goes from album names too; those albums are still offered for swapping. Part of Fix all, with Undo.
 - **Fix all in Library:** one button for film, episode and album names, extra copies, songs out of place and book details, with a bar while it works. For audiobooks it adds the missing author pictures, sets misspelt narrators right, and makes collections by author and genre. It runs from the Mac, a phone, an iPad or a browser that may make changes. What fails is tried again, a run cut off carries on after a restart, and what still couldn't be fixed is listed once with why, apart from the next run's. After that, what's new is set right by itself each night. Nothing is deleted, and each part has Undo.
 - **Film series:** Fix all collects the films of a series in Jellyfin, by Radarr's own list. A collection of yours is never touched.
 - **Best versions notices a film that never arrived** and tries another copy, instead of waiting on the first one.
 - **Books keep their real names:** cleaning up a book no longer cuts its title to its series, and the list of books to tidy no longer fails to open.
+- **Library › Comics:** collected editions (*Masterworks Vol. 3*) are matched by their volume in place of *no issue number*, comics are filed with nothing to install, one damaged comic no longer stops the rest, and what needs a look is one entry a series.
+- **Comics:** add the Comic Vine key right on the page, on the Mac, iPad and iPhone; it is tried before it is kept. Covers come from each series' own first page.
+- **Requests get through:** a film or show asked for while Radarr or Sonarr rested, or while a Library job ran, was lost. Now it is handed over again by itself, looked for again every few hours, and *Complete a set* says *On the way*, *Trying again* or *Not found yet*.
+- **A Library job started elsewhere** (in Terminal, by the homelab) is one slim line on its own library's page, not a tall card on every one; on the others it's the same small bar at the foot that a job started here has.
+- **Genres in Movies and TV** count what plays from TorBox too; a library of links alone said it had no films.
 - The web page fits a folding phone (iPhone Duo): the bar at the side when it is turned, two columns when it is open, and a form keeps what you typed as you fold it. With iOS 27.3, Save stays above the keyboard.
 - **Library:** a streamed film says *4K · Blu-ray · TrueHD*, not its file names, and a book in Calibre-Web has *Send to Kindle* on its page.
 - Library › Comics says when Comic Vine refuses your key, with *Change key…* beside it; Settings can test the key; and comics sorted by publisher are listed by series, with their issues and size.

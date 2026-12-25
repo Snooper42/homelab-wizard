@@ -81,6 +81,25 @@ export const financesBillsSmokes = [
     if (!s.field) throw new Error(`the focus is on ${s.focus}, not a field`);
     if (s.top > 1 || !s.title) throw new Error(`the form opens scrolled ${Math.round(s.top)} px down, its title out of sight`);
   } },
+  { name: 'On the smallest phone: a form’s title is whole, its picture round, and level with the ✕', screen: 'finances', phone: ['companion', 'finances', 'can-change'], run: async (page) => {
+    await page.setViewportSize({ width: 320, height: 568 });
+    for (const [tab, title, picture] of [['Pay', 'Add a paycheck', true], ['Goals', 'Add a goal', false]]) {
+      await finTab(page, tab, { timeout: 5000 });
+      await page.locator('#finances button:has-text("Add")').filter({ visible: true }).first().click();
+      const head = page.locator('#finSheet .formhead');
+      await head.waitFor({ timeout: 3000 });
+      const m = await head.evaluate((e) => {
+        const h = e.querySelector('h2'), pic = e.firstElementChild === h ? null : e.firstElementChild.getBoundingClientRect(), mid = (r) => (r.top + r.bottom) / 2;
+        const x = [...e.closest('.sheet').querySelectorAll('button')].find((b) => /close/i.test(b.getAttribute('aria-label') || b.title || ''));
+        return { says: h.textContent, cut: h.scrollWidth > h.clientWidth + 1, pic: pic && [Math.round(pic.width), Math.round(pic.height)], off: x ? Math.round(Math.abs(mid(h.getBoundingClientRect()) - mid(x.getBoundingClientRect()))) : null };
+      });
+      if (m.says !== title || m.cut) throw new Error(`${tab}: its title is cut or wrong: ${JSON.stringify(m)}`);
+      if (picture !== !!m.pic || (m.pic && m.pic[0] !== m.pic[1])) throw new Error(`${tab}: its picture is out of shape: ${JSON.stringify(m)}`);
+      if (m.off === null || m.off > 3) throw new Error(`${tab}: the title isn't level with the ✕: ${JSON.stringify(m)}`);
+      await page.keyboard.press('Escape');
+      await head.waitFor({ state: 'hidden', timeout: 3000 });
+    }
+  } },
   // Checking now and after the next paycheck, each with how it adds up: resting on it, Tab, or a tap shows the start, every row, and the result.
   { name: 'Finances: checking now and after the next paycheck say how they add up', screen: 'finances', mock: {
     finances: { ...finances, checkingNow: { date: '2026-10-30', from: '2026-10-27', start: 2560.6, steps: [{ date: '2026-10-28', transaction: 't6', name: 'Shell', amount: -48.2, after: 2512.4 }], result: 2512.4 } },

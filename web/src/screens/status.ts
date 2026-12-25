@@ -23,7 +23,7 @@ import { navigate } from '../app';
 import { onHealthCount, setHealthApps, setHealthChecks } from '../status/healthCount';
 import { backupsData, redrawBackups } from './backups';
 import { loadSeen, saveSeen } from '../status/changed';
-import { cleanupFlow, cliFlow, fixFlow, mendFlow, updateFlow } from '../status/commandSheet';
+import { cleanupFlow, cliFlow, fixFlow, mendFlow, moveInFlow, updateFlow } from '../status/commandSheet';
 // cliFlow is the command sheet's (status/commandSheet.ts); the other screens take it from here, as before.
 export { cliFlow };
 import { $, go, onPhone, osName, remote, showError, thisMachine, sectionOn } from '../core';
@@ -31,11 +31,12 @@ import { makeReport } from '../status/sendReport';
 import { setStatusById, state, statusById } from '../status/state';
 // The latest status is Home's state's (status/state.ts); the other screens take it from here, as before.
 export { statusById };
-import { drawStatusPart, drawStatusSide, pickStatusPart, redrawApps, wireStatusSide } from '../status/side';
+import { drawStatusPart, drawStatusSide, pickStatusPart, redrawAnalytics, redrawApps, wireStatusSide } from '../status/side';
 // Home's menu (status/side.ts): the other screens take these from here, as before.
 export { pickStatusPart, redrawStatusPart, setBackupProblems, statusCrumb, statusSideChanged } from '../status/side';
 import { readStatus, wireBoard } from '../status/board';
 import { wireUsage } from '../status/appUsage';
+import { wireWake } from '../status/wake';
 import { onBusyChange, steady } from '../job/busy';
 import { appActions, appListActions, appsBusy, dnsRelayer, groupAct, pageOpener, pending } from '../status/actions';
 // The rows' actions (status/actions.ts): the other screens take these from here, as before.
@@ -178,6 +179,7 @@ const summaries: Record<string, string> = {
   [automation]: automationSummary,
 };
 function renderAppList(st: api.Status) {
+  $('moveApps').hidden = !st.apps.some((a) => a.state === 'elsewhere') || (onPhone() && !document.documentElement.classList.contains('can-change'));
   if (!catalog) return; // no category is known yet: every app would be one of Your own
   const trouble = (a) => a.health === 'unhealthy' || a.health === 'restarting' || a.state === 'missing';
   const catOf = Object.fromEntries((catalog?.apps || []).map((x) => [x.id, x.category]));
@@ -239,6 +241,7 @@ function fixGroup(apps: api.AppStatus[]) { void mendFlow(apps); }
 
 // Home's menu in the sidebar and the page it shows (status/side.ts).
 wireStatusSide();
+wireWake();
 
 // The passwords and keys of each app not ticked Saved yet: a dot on its ⚙
 // (Sign-in details), read once Status shows and again after each tick.
@@ -392,7 +395,7 @@ export function showWatchdog(w: health.Summary | null) {
   weekUp = w.week || {};
   outages = w.outages || {};
   if (state.appList && state.lastStatus) renderAppList(state.lastStatus); // the week on the rows
-  if (state.statusHere === 'analytics') drawStatusPart(); // Memory nearly full
+  redrawAnalytics(); // Memory nearly full
 }
 
 // The apps' processor and memory (status/appUsage.ts).
@@ -407,6 +410,7 @@ export function leftStatus() {
 }
 
 mountSheets($('sheets'), () => { if (missed) refreshStatus(); });
+$('moveApps').onclick = () => { closeMenu(); moveInFlow(); };
 $('cleanup').onclick = () => { closeMenu(); cleanupFlow(); };
 $('fixIt').onclick = () => fixFlow();
 $('updateAll').onclick = $('updateAllMenu').onclick = () => updateFlow();

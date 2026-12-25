@@ -13,6 +13,8 @@ export interface SideItem {
   total?: number;
   /** One of them wants a look (an app stopped): an amber dot before the total. */
   dot?: boolean;
+  /** Rows of its own under it, folded by an arrow at its end (Analytics' Processor, Memory and Drives). */
+  under?: { items: SideItem[]; open: boolean; toggle: () => void };
 }
 
 export interface SideMenuProps {
@@ -60,16 +62,23 @@ export const sideIcons: Record<string, string> = {
   start: 'M12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2z',
   steps: 'M9 11l3 3L22 4M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11',
   add: 'M12 5v14M5 12h14',
+  cpu: 'M6 6h12v12H6zM10 10h4v4h-4zM9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4',
+  mem: 'M2 7h20v10H2zM6 11v2M10 11v2M14 11v2M18 11v2M5 17v3M19 17v3',
+  disk: 'M22 12H2M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11zM6 16h.01M10 16h.01',
   analytics: 'M3 3v18h18M7 14l4-4 4 4 5-6',
   own: 'M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16zM3.27 6.96 12 12.01l8.73-5.05M12 22.08V12',
 };
 
 function Item({ it, here, pick }: { it: SideItem; here: string; pick: (key: string) => void }) {
+  // Shown, one of its own opens the fold, so the menu always marks where you are.
+  const u = it.under, open = !!u && (u.open || u.items.some((x) => x.key === here));
   return (
-    <li key={it.key}>
+    <li key={it.key} class={u ? 'sidehasunder' : undefined}>
       <button type="button" class={'finmenuitem' + (here === it.key ? ' on' : '')} data-key={it.key} title={it.label} aria-current={here === it.key ? 'page' : undefined} onClick={() => pick(it.key)}>
         <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d={it.icon} /></svg><span class="sidelabel">{it.label}</span>{!!it.count && <span class="count">{it.count}</span>}{it.dot && <span class="sidedot" role="img" aria-label="One stopped" />}{!!it.total && <span class="total">{it.total}</span>}
       </button>
+      {u && <button type="button" class="sideunder" aria-label={`${it.label}’s pages`} aria-expanded={open} onClick={(e) => { e.stopPropagation(); if (open && !u.open) pick(it.key); else u.toggle(); }}><svg class="icon chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6" /></svg></button>}
+      {u && open && <ul class="sidemenulist sideunderlist" aria-label={it.label}>{u.items.map((x) => <Item key={x.key} it={x} here={here} pick={pick} />)}</ul>}
     </li>
   );
 }
@@ -110,7 +119,7 @@ export function SideDropdown({ label, items, here, pick, shown }: SideMenuProps)
     document.addEventListener('keydown', esc);
     return () => { document.removeEventListener('mousedown', outside, true); document.removeEventListener('touchstart', outside, true); document.removeEventListener('keydown', esc); };
   }, [open]);
-  const now = items.find((i) => i.key === here) || shown || items[0];
+  const now = items.flatMap((i) => [i, ...(i.under?.items || [])]).find((i) => i.key === here) || shown || items[0];
   const waiting = items.some((i) => i.dot);
   return (
     <div class={'sidedrop' + (open ? ' open' : '')} ref={wrap}>

@@ -3,7 +3,7 @@
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { byHand, firstSteps, noEngineSteps, host, longWeek, pageMock, setup, status } from '../fixtures/home.mjs';
-import { finances, ledger } from '../fixtures/finances.mjs';
+import { demo, finances, ledger } from '../fixtures/finances.mjs';
 import { tidy, tidyAt, tidyRun, tidyYesterday } from '../fixtures/library.mjs';
 import { acctForm, finAdd, finPart, finTab, keptInPage, makePrivate } from '../fixtures/steps-finances.mjs';
 import { tidyTab } from '../fixtures/steps-library.mjs';
@@ -487,9 +487,9 @@ export const shellSmokes = [
     await page.waitForSelector('#statusPart .cattile.toadd .catname', { timeout: 5000 });
     const cut = await page.$$eval('#statusPart .cattile.toadd .catline', (ls) => ls.filter((l) => l.scrollWidth > l.clientWidth + 1 || l.scrollHeight > l.clientHeight + 1).map((l) => l.textContent));
     if (cut.length) throw new Error(`${cut.length} cut short: ` + cut.slice(0, 3).join(' | '));
-    // On the computer each says it; on a phone's narrow page a tile is its logo, its name and Install, and its page says it.
-    const shown = await page.$$eval('#statusPart .cattile.toadd .catline', (ls) => ls.filter((l) => l.checkVisibility()).length);
-    if (phone ? shown : !shown) throw new Error(`${shown} descriptions shown on ${on}`);
+    // Every one says it: a tile on the computer, a row on a phone (whose narrow tiles once hid it).
+    const hidden = await page.$$eval('#statusPart .cattile.toadd .catline', (ls) => ls.filter((l) => !l.checkVisibility()).length);
+    if (hidden) throw new Error(`${hidden} descriptions hidden on ${on}`);
   } })),
   // Every pop-up whole, in sight and on top (the owner, Nov 25: "hunt for this across the application"): every menu behind
   // a button, every hover card and the right-click menus, on each screen, at 1280×800 and in a small window at text size
@@ -742,6 +742,82 @@ export const shellSmokes = [
     await page.setViewportSize({ width: 860, height: 560 });
     if ((await page.locator('.welcomemark').boundingBox()).y < 0) throw new Error('the icon is above the smallest window');
   } },
+  { name: 'The Welcome with apps running here already: it opens, names them, and Move in opens their list', screen: '', mock: { status: { ...status, apps: status.apps.filter((a) => ['vaultwarden', 'komga'].includes(a.id)).map((a) => ({ ...a, state: 'elsewhere' })) }, setup: firstSteps,
+    moveIn: { others: [], apps: [{ id: 'vaultwarden', name: 'Vaultwarden', from: ['vaultwarden'], ready: true }, { id: 'komga', name: 'Komga', from: ['comics'], ready: true }] }, moveInSays: ['  ✓ Vaultwarden moved in', '  ✓ Komga moved in'] }, run: async (page) => {
+    await page.waitForSelector('#welcome.active #welcomeHere', { timeout: 5000 });
+    if (!/2 apps are already here/.test(await page.innerText('#welcomeHere')) || !/Vaultwarden/.test(await page.innerText('#welcomeHere'))) throw new Error(await page.innerText('#welcomeHere'));
+    await assertCleanLayout(page);
+    await shooter(page)('welcome-here');
+    const size = page.viewportSize();
+    await page.setViewportSize({ width: 560, height: 800 });
+    const cut = await page.$$eval('#welcomeSide .navhead, #welcomeSide li > .grow', (l) => l.filter((e) => e.offsetWidth > 1).map((e) => e.textContent));
+    if (cut.length) throw new Error('words cut in the narrow sidebar: ' + cut.join());
+    await shooter(page)('welcome-narrow');
+    await page.setViewportSize(size);
+    await page.click('#welcomeMoveIn');
+    await page.click('#cliActions button:text-is("Move 2 in")', { timeout: 5000 });
+    await page.waitForSelector('#cliTitle:text-is("Moved 2 apps in")', { timeout: 8000 });
+    await page.click('#cliActions button:text-is("Done")');
+    await page.waitForSelector('#welcomeHere', { state: 'detached', timeout: 3000 });
+  } },
+  { name: 'The Welcome: Restore from a backup, a wrong passphrase, a drive not plugged in, then all of it back', screen: '', mock: { status: { ...status, apps: [] }, setup: firstSteps, restorePick: null, restoredStatus: status, notBack: ['Photos', 'Books'],
+    restoreStops: [[0, 'Homelab Secrets: the passphrase does not open it', { from: '/Volumes/Backup/Homelab', restored: false }], [3, "the media drive (/Volumes/Media) isn't on this machine. Plug in the drive, or set the folder in Settings, then try again: it carries on from here", { from: '/Volumes/Backup/Homelab', restored: true }]] }, run: async (page) => {
+    const shot = shooter(page), clean = async () => { const was = page.viewportSize(); for (const [width, height] of [[1280, 800], [1024, 720]]) { await page.setViewportSize({ width, height }); await assertCleanLayout(page); } await page.setViewportSize(was); };
+    await page.waitForSelector('#welcomeRestore', { timeout: 5000 });
+    if (await page.locator('#welcomeLeft').count()) throw new Error('a restore to carry on with, before any was started');
+    await clean();
+    await shot('restore-link');
+    await page.click('#welcomeRestore a');
+    if (await page.locator('#welcomeStarters, #welcomeStart').count()) throw new Error('the picks stay behind the restore');
+    if (!(await page.isDisabled('#restoreStart'))) throw new Error('Restore can be pressed with no folder');
+    await page.click('#restoreChoose');
+    await page.waitForSelector('#restoreReason:has-text("No homelab backup in that folder")', { timeout: 3000 });
+    await clean();
+    await page.evaluate(() => { window.__MOCK.restorePick = '/Volumes/Backup/Homelab'; });
+    await page.click('#restoreChoose');
+    await page.waitForSelector('#restoreFrom:has-text("/Volumes/Backup/Homelab")', { timeout: 3000 });
+    if (await page.locator('#restoreReason').count()) throw new Error('the last folder is still said to be wrong');
+    if (!(await page.isDisabled('#restoreStart'))) throw new Error('Restore can be pressed with no passphrase');
+    await page.fill('#restorePass', 'not it');
+    await page.click('#restoreStart');
+    await page.waitForSelector('#restoreReason:has-text("That passphrase doesn\'t open this backup")', { timeout: 5000 });
+    if ((await page.inputValue('#restorePass')) !== 'not it') throw new Error('what was typed is gone');
+    await clean();
+    await shot('restore-wrong');
+    await page.fill('#restorePass', 'sesame');
+    await page.press('#restorePass', 'Enter');
+    await page.waitForSelector('#welcomeProgress:not([hidden]) .step:has-text("Bringing back")', { timeout: 5000 });
+    await shot('restore-running');
+    // Its files are back: no passphrase again, and the way to Settings.
+    await page.waitForSelector('#restoreReason:text-matches("^The media drive")', { timeout: 5000 });
+    if (await page.locator('#restorePass').count() || (await page.innerText('#restoreStart')) !== 'Carry on') throw new Error('it asks for everything again');
+    if (!(await page.locator('#restoreReason a:text-is("Open Settings")').count())) throw new Error('no way to Settings');
+    await clean();
+    await shot('restore-drive');
+    await page.click('#restoreStart');
+    await page.waitForSelector('#welcome h1:text-is("Your homelab is back")', { timeout: 8000 });
+    if ((await page.locator('#welcomeNotBack strong').allTextContents()).join() !== 'Photos,Books') throw new Error(await page.innerText('#welcomeNotBack'));
+    if (await page.isVisible('#welcomeProgress') || await page.isVisible('#welcomeDetails')) throw new Error('the bar stays after the end');
+    await clean();
+    await shot('restore-back');
+    await page.click('#welcomeDone');
+    await page.waitForSelector('#status.active', { timeout: 5000 });
+    // The switches are the restored homelab's own, never the Welcome's.
+    if (await page.evaluate(() => window.__MOCK.saved && 'SHOW_FINANCES' in window.__MOCK.saved)) throw new Error('the restored Library and Finances switches were replaced');
+  } },
+  { name: 'The Welcome after a restore that stopped halfway: Carry on, with no passphrase again', screen: '', mock: { status: { ...status, apps: [] }, setup: firstSteps, restoreLeft: { from: '/Volumes/Backup/Homelab', restored: true } }, run: async (page) => {
+    await page.waitForSelector('#restoreForm', { timeout: 5000 });
+    if (await page.isDisabled('#restoreStart') || (await page.innerText('#restoreStart')) !== 'Carry on') throw new Error('it does not open ready to carry on');
+    await page.click('#restoreBack');
+    await page.waitForSelector('#welcomeLeft', { timeout: 5000 });
+    if (await page.locator('#welcomeRestore').count()) throw new Error('two ways to the same restore');
+    await assertCleanLayout(page);
+    await shooter(page)('restore-left');
+    await page.click('#welcomeCarryOn');
+    if (await page.locator('#restorePass').count()) throw new Error('it asks for the passphrase again');
+    await page.click('#restoreStart');
+    await page.waitForSelector('#welcome h1:text-is("Your homelab is back")', { timeout: 8000 });
+  } },
   { name: 'The Welcome: Library and Finances start off, and a new homelab opens without them until one is picked', screen: '', mock: { status: { ...status, apps: [] }, setup: firstSteps, runSteps: { started: [{ n: 1, total: 1, text: 'Starting ntfy' }] } }, run: async (page) => {
     await page.waitForSelector('#welcomeSections .switch', { timeout: 5000 });
     if (await page.locator('#welcomeSections .switch:checked').count()) throw new Error('one is picked before anyone picked it');
@@ -768,6 +844,21 @@ export const shellSmokes = [
     const saved = await page.evaluate(() => window.__MOCK.saved);
     if (saved.SHOW_LIBRARY !== 'false' || saved.SHOW_FINANCES !== 'true') throw new Error('kept ' + JSON.stringify(saved));
   } },
+  // The owner, Dec 25: "where is the demo data".
+  { name: 'Settings › General: the Finances demo opens from there, and says it is one', screen: 'settings', mock: { finances, ledger, tidy, demo }, run: async (page) => {
+    await page.click('#tryDemo', { timeout: 5000 });
+    await page.waitForSelector('#finances.active .fx-demo:has-text("Made-up numbers")', { timeout: 5000 });
+  } },
+  { name: 'Settings › General on a phone that was not given Finances: no demo of them', screen: 'settings', phone: ['companion', 'can-change'], mock: { finances, ledger, tidy, demo }, run: async (page) => {
+    await phoneSettings(page, 'General');
+    await page.waitForSelector('#genSections #show-finances', { timeout: 5000 });
+    if (await page.locator('#tryDemo').count()) throw new Error('offers a demo it cannot open');
+  } },
+  { name: 'Settings › General on a phone with Finances: the demo opens', screen: 'settings', phone: ['companion', 'finances', 'can-change'], mock: { finances, ledger, tidy, demo }, run: async (page) => {
+    await phoneSettings(page, 'General');
+    await page.click('#tryDemo', { timeout: 5000 });
+    await page.waitForSelector('#finances.active .fx-demo', { timeout: 5000 });
+  } },
   { name: 'Settings › General: Library and Finances turned off go from the sidebar, the palette and the keys, and come back', screen: 'settings', mock: { finances, ledger, tidy }, run: async (page) => {
     const shot = shooter(page), there = (s) => page.isVisible(`nav button[data-screen="${s}"]`);
     await page.waitForSelector('#genSections #show-finances:checked', { timeout: 5000 });
@@ -775,6 +866,7 @@ export const shellSmokes = [
     await page.click('#show-finances');
     await page.waitForSelector('nav button[data-screen="finances"]', { state: 'hidden', timeout: 3000 });
     if (!(await there('tidy'))) throw new Error('Library went with Finances');
+    await page.waitForSelector('#tryDemo', { state: 'hidden', timeout: 3000 }); // no demo of a hidden Finances
     // The two left share the row: no empty place where Finances was.
     const row = await page.$$eval('nav button:is([data-screen="status"], [data-screen="tidy"])', (bs) => bs.map((b) => b.getBoundingClientRect().width));
     const nav = await page.$eval('nav', (n) => n.clientWidth);
@@ -1010,6 +1102,23 @@ export const shellSmokes = [
       return rows.slice(0, fold).filter((l) => l.querySelector('a.notneeded')).map((l) => l.querySelector('.title')?.textContent);
     });
     if (early.length) throw new Error('a needed step offers Not needed: ' + early.join(', '));
+  } },
+  // Every step has something to press: a plain switch is turned on right there, on the Mac and from a phone.
+  { name: 'Setup: keeping the Mac awake is turned on right there', screen: 'setup', mock: { setup: [{ id: 'kept-awake', title: 'This Mac stays awake', why: 'x', state: 'todo', stage: 1, settings: ['KEEP_AWAKE'] }] }, run: async (page) => {
+    const row = page.locator('#checklist li.todo', { has: page.locator('.title:text-is("This Mac stays awake")') });
+    await row.waitFor({ timeout: 5000 });
+    const has = (await row.locator('.actions button').allTextContents()).join('|');
+    if (has !== 'Turn on') throw new Error('the step has: ' + has);
+    await row.locator('button:text-is("Turn on")').click();
+    await page.waitForFunction(() => window.__MOCK.saved?.KEEP_AWAKE === 'true', null, { timeout: 3000 });
+  } },
+  { name: 'Setup: keeping the Mac awake is turned on right there, from a phone', screen: 'setup', phone: ['companion', 'can-change'], mock: { setup: [{ id: 'kept-awake', title: 'This Mac stays awake', why: 'x', state: 'todo', stage: 1, settings: ['KEEP_AWAKE'] }] }, run: async (page) => {
+    const row = page.locator('#checklist li.todo', { has: page.locator('.title:text-is("This Mac stays awake")') });
+    await row.waitFor({ timeout: 5000 });
+    const has = (await row.locator('.actions button').allTextContents()).join('|');
+    if (has !== 'Turn on') throw new Error('the step has: ' + has);
+    await row.locator('button:text-is("Turn on")').click();
+    await page.waitForFunction(() => window.__MOCK.saved?.KEEP_AWAKE === 'true', null, { timeout: 3000 });
   } },
   { name: "Setup: a step that can run has one button, its settings a link beside it; one that can't yet, Fill in settings", screen: 'setup', mock: { setup: [
     { id: 'tunnel', title: 'Access away from home (Cloudflare Tunnel)', why: 'x', state: 'todo', stage: 3, settings: ['TUNNEL_TOKEN'], run: [['up', '--apply']], runLabel: 'Start the tunnel' },

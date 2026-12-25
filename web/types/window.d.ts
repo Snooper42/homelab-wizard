@@ -26,7 +26,11 @@ interface Backend {
   /** A diagnostics report with every secret removed, and who to send it to. */
   Report?(): Promise<{ text: string; helper: string }>;
   Disks?(): Promise<app.Disk[] | null>;
+  /** The homelab's own machine: its processor, memory and space now. */
+  Machine?(): Promise<core.MachineFacts>;
   /** Whether Homelab Wizard itself has an update, as the app last found it; asks: only at the computer. */
+  /** On a phone's page: a setup step the homelab does by itself, by its name. */
+  RunSetupStep?(id: string): Promise<setup.Step[]>;
   WizardUpdate?(): Promise<{ ready: boolean; version?: string; asks?: boolean }>;
   /** Asks the app on the computer to put it in place. */
   UpdateWizard?(): Promise<void>;

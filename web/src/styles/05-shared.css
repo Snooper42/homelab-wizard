@@ -138,6 +138,8 @@ html.os-linux nav .count { background:var(--shade-1); color:var(--text); }
 html.os-linux .foot { color:var(--muted); border-top-color:var(--line); }
 html.os-linux main { box-shadow:inset 1px 0 0 var(--line); }
 html.os-linux .btn:not(.primary), html.os-linux button.small:not(.primary) { border-color:transparent; background:var(--shade-07); border-radius:6px; font-weight:600; }
+/* Pointed at, its words stay as they are and it lifts, as GNOME's do: the accent on a lit grey was too faint to read. */
+html.os-linux :is(.btn, button.small):where(:not(.primary, .tint, .copied, .danger)):hover { color:var(--text); }
 @media (prefers-color-scheme: dark) {
   html.os-linux { --linux-pane:#2e2e32; }
   html.os-linux nav button:hover { background:var(--glow-07); }

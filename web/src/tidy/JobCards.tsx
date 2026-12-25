@@ -2,7 +2,7 @@
 import { onPhone } from '../core';
 import { useContext, useState } from 'preact/hooks';
 import { startedText } from '../format';
-import { Card, CardHead } from '../parts/Card';
+import { Card } from '../parts/Card';
 import { Empty } from '../parts/Empty';
 import { Hover } from '../parts/Hover';
 import { Row, Rows } from '../parts/Row';
@@ -66,29 +66,20 @@ function waitWords(why?: string): string {
   return why.charAt(0).toUpperCase() + why.slice(1);
 }
 
-/** A job's bar: done of total, and about how long is left. */
-function Bar({ title, p, idle }: { title: string; p?: TidyJob['progress']; idle: string }) {
-  const pct = p && p.total ? Math.min(100, Math.round((p.done / p.total) * 100)) : undefined;
-  const left = p?.eta ? (p.eta > 3600 ? `~${Math.floor(p.eta / 3600)}h ${Math.round((p.eta % 3600) / 60)}m left` : `~${Math.max(1, Math.round(p.eta / 60))}m left`) : '';
-  return (
-    <div class="progress">
-      <div class="track" role="progressbar" aria-label={title} aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct}><span class="fill" style={{ width: `${pct ?? 0}%` }} /></div>
-      <p class="step">{p ? `${p.label} ${p.done.toLocaleString()} of ${p.total.toLocaleString()}${pct !== undefined ? ` · ${pct}%` : ''}${left ? ' · ' + left : ''}` : idle}</p>
-    </div>
-  );
-}
-
 /** The job card, in its four states. Running: one row (what, how far, Stop), the bar, and the file
  * in hand. Done: a headline of what changed, its figures behind ⓘ, and a panel only for a real problem, with the
  * button it asks for. Didn't finish: the cause, once. Stopped: a calm pause, with Resume. No raw log, no Copy log (the
  * owner, Dec 21: "Hide technical log", "$ homelab media tv scan" on the TV page): the command's output is the CLI's. */
-export function JobPanel({ job, stop, done, fix, again, settings }: { job: TidyJob; stop: (pause?: boolean) => void; done: () => void; fix?: { label: string; run: () => void }; again?: () => void; settings?: (keys?: string[]) => void }) {
+export function JobPanel({ job, stop, done, fix, again, settings, comicKey }: { job: TidyJob; stop: (pause?: boolean) => void; done: () => void; fix?: { label: string; run: () => void }; again?: () => void; settings?: (keys?: string[]) => void; comicKey?: () => void }) {
   const st = stateOf(job);
   // Files waiting to be organized: Organize N files is the page's one main button, so Resume steps back.
   const demoted = useContext(Demoted);
   const p = job.progress;
   const cause = st === 'failed' ? causeOf(job) : '';
   const set = st === 'failed' ? causeSetting(job) : undefined;
+  // Comic Vine's key is added right here, on a phone too; any other is the computer's to change.
+  const keyed = (keys?: string[]) => (keys?.[0] === 'COMICVINE_API_KEY' ? comicKey : settings && !onPhone() ? () => settings(keys) : undefined);
+  const change = set && keyed(set.keys);
   // A step it needs first isn't a failure: said calmly, with nothing to try again.
   const calm = !!cause && needsFirst(cause);
   const sum = st === 'done' ? summary(job) : null;
@@ -111,7 +102,7 @@ export function JobPanel({ job, stop, done, fix, again, settings }: { job: TidyJ
             <button type="button" class="small" onClick={() => stop(false)} title="It stops at a safe point, and picks up from there next time">Stop</button></>}
           {st === 'stopping' && <button type="button" class="small" disabled title="It stops at its next safe point, so nothing is left half done">Stopping…</button>}
           {st === 'paused' && again && <button type="button" class={'small' + (demoted ? '' : ' primary')} onClick={again}>Resume</button>}
-          {st === 'failed' && set && settings && !onPhone() && <button type="button" class="small primary" onClick={() => settings(set.keys)}>Change key…</button>}
+          {st === 'failed' && change && <button type="button" class="small primary" onClick={change}>Change key…</button>}
           {st === 'failed' && !calm && again && !fix && <button type="button" class="small" onClick={again}>Try again</button>}
           {(st === 'done' || st === 'failed' || st === 'paused') && close}
         </span>
@@ -126,12 +117,12 @@ export function JobPanel({ job, stop, done, fix, again, settings }: { job: TidyJ
           p?.eta ? (p.eta > 3600 ? `~${Math.floor(p.eta / 3600)}h ${Math.round((p.eta % 3600) / 60)}m left` : `~${Math.max(1, Math.round(p.eta / 60))}m left`) : '',
         ].filter(Boolean).join(' · ') || 'Starting…'}</p>
       </>}
-      {st === 'failed' && <p class={'jobcause' + (calm ? ' muted' : '')}>{cause}{set && onPhone() ? ' Keys are changed on the homelab\'s computer.' : ''}{calm ? ' It checks the new library against the backup the swap makes, so it runs after Swap in and before the old library is freed.' : ''}</p>}
+      {st === 'failed' && <p class={'jobcause' + (calm ? ' muted' : '')}>{cause}{set && !change && onPhone() ? ' Keys are changed on the homelab\'s computer.' : ''}{calm ? ' It checks the new library against the backup the swap makes, so it runs after Swap in and before the old library is freed.' : ''}</p>}
       {(trouble.length > 0 || (fix && st !== 'paused')) && <div class={'jobproblems ' + (trouble.some((t) => t.tone === 'bad') || st === 'failed' ? 'bad' : 'warn')}>
         {trouble.map((t) => (
           <p key={t.text}><span>{t.text}</span>
             {t.retry && again && <button type="button" class="small" onClick={again}>Retry {t.retry.toLocaleString('en-US')}</button>}
-            {t.settings && settings && <button type="button" class="linkbtn" onClick={() => settings(t.settings!.keys)}>Open {t.settings.name} settings →</button>}</p>
+            {t.settings && keyed(t.settings.keys) && <button type="button" class="linkbtn" onClick={keyed(t.settings.keys)}>Open {t.settings.name} settings →</button>}</p>
         ))}
         {fix && st !== 'paused' && <p><span>Then it carries on by itself.</span><button type="button" class="small primary" onClick={fix.run}>{fix.label}</button></p>}
       </div>}
@@ -139,22 +130,29 @@ export function JobPanel({ job, stop, done, fix, again, settings }: { job: TidyJ
   );
 }
 
-/** A job this window didn't start (the agent's, a terminal's): what it is, since when, and where it has got to. */
+/** A job this window didn't start (the agent's, a terminal's), as one line with a thin bar: what it is, how far, and the
+ * thing in hand. Its step, since when, and that the buttons wait are behind its ⓘ (a tall card with a sentence on every
+ * page took the screen over: the owner, Dec 24). Its own library's page and Overview
+ * show it; elsewhere it's the line at the foot (RunningBar). */
 export function RunningCard({ lock, now, stop, stopping }: { lock: library.TidyUp['lock'] & {}; now?: library.TidyRunning['now']; stop?: () => void; stopping?: boolean }) {
   const title = jobTitle(lock.kind, lock.action, lock.flags || []);
-  const p = now?.progress && now.progress.total ? { done: now.progress.done || 0, total: now.progress.total, label: now.progress.label || '', note: now.progress.note, eta: now.progress.eta } : undefined;
+  const p = now?.progress && now.progress.total ? { done: now.progress.done || 0, total: now.progress.total, note: now.progress.note, eta: now.progress.eta } : undefined;
+  const pct = p ? Math.min(100, Math.round((p.done / p.total) * 100)) : undefined;
+  const left = p?.eta ? (p.eta > 3600 ? `~${Math.floor(p.eta / 3600)}h ${Math.round((p.eta % 3600) / 60)}m left` : `~${Math.max(1, Math.round(p.eta / 60))}m left`) : '';
   return (
-    <Card kind="tidyjob" id="tidyRunning">
+    <Card kind="tidyjob tidybar tidyrunning" id="tidyRunning">
       <p class="sr" role="status">{title}: {stopping ? 'stopping' : now?.step ? `step ${now.step.n} of ${now.step.total}, ${now.step.text}` : 'running'}</p>
-      <CardHead title={stopping ? `${title}: stopping` : title}>
-        {stopping ? <button class="small" disabled title="It stops at its next safe point, so nothing is left half done">Stopping…</button>
-          : stop && <button class="small" onClick={stop} title="It stops at a safe point; run it again to carry on where it left off">Stop</button>}
-      </CardHead>
-      {now?.step && <p class="tidystep">Step {now.step.n} of {now.step.total} · {now.step.text}</p>}
-      <Bar title={title} p={p} idle="Working…" />
-      {stopping ? <p class="muted tidynow">Stopping at the next safe point.</p>
-        : p?.note && <p class="muted tidynow">Now: {p.note}</p>}
-      <p class="muted">Started {startedText(lock.start)}, outside this window, and carries on with it closed. The buttons below wait until it's done.</p>
+      <div class="tidybarline"><span class="spinner" aria-hidden="true" /><h2>{title}</h2>
+        {p && <span class="muted tidybarfar">{p.done.toLocaleString('en-US')} of {p.total.toLocaleString('en-US')}</span>}
+        {p?.note && !stopping && <span class="muted tidybarnow">{p.note}</span>}
+        <Hover label="" cls="helptip tidyhint" tip={<>
+          {now?.step && now.step.total > 1 && <span class="tidyrunline">Step {now.step.n} of {now.step.total}: {now.step.text}</span>}
+          {left && <span class="tidyrunline">{left}</span>}
+          <span class="tidyrunline">Started {startedText(lock.start)}. Library's other jobs wait for it.</span></>} />
+        {stopping ? <button type="button" class="small" disabled title="It stops at its next safe point, so nothing is left half done">Stopping…</button>
+          : stop && <button type="button" class="small" onClick={stop} title="It stops at a safe point; run it again to carry on where it left off">Stop</button>}
+      </div>
+      {pct !== undefined && <div class="track jobtrack" role="progressbar" aria-label={title} aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct}><span class="fill" style={{ width: `${pct}%` }} /></div>}
     </Card>
   );
 }
@@ -202,6 +200,9 @@ export function installFix(job: TidyJob, d: library.TidyUp | null | undefined, a
   return { label: 'Install ffmpeg', run: () => act.install({ kind: job.kind, action: job.action }) };
 }
 
+/** How far in the slim bar: "9 of 19 · 47%", and on a phone the percentage alone, so the job's name fits. */
+const BarFar = ({ far }: { far: string }) => { const i = far.lastIndexOf('· ') + 2; return <span class="jobfar"><span class="barwide">{far.slice(0, i)}</span>{far.slice(i)}</span>; };
+
 /** A job running while another tab shows: one slim bar at the bottom, with Pause, Stop and the way to its tab. */
 export function JobBar({ job, stop, open, done }: { job: TidyJob; stop: (pause?: boolean) => void; open: () => void;
   /** Its card is on this page, scrolled out of sight: Show goes to it, and Done puts both away. */
@@ -210,12 +211,28 @@ export function JobBar({ job, stop, open, done }: { job: TidyJob; stop: (pause?:
   return (
     <div class="jobbar" role="status" aria-label={`${job.title}${far ? ': ' + far : ''}`}>
       <span class="jobbarname">{job.title}{job.ended && (job.ended.ok ? ': done' : <span class="warn">: didn't finish</span>)}</span>
-      {far && !job.ended && <span class="jobfar">{far}</span>}
+      {far && !job.ended && <BarFar far={far} />}
       <span class="jobacts">
         {job.ended ? <button type="button" class="small" onClick={done}>Done</button> : job.stopping ? <button type="button" class="small" disabled>Stopping…</button> : <>
           <button type="button" class="small" onClick={() => stop(true)}>Pause</button>
           <button type="button" class="small" onClick={() => stop(false)}>Stop</button></>}
-        <button type="button" class="linkbtn" onClick={open}>{done ? 'Show' : <>Open {names[mediaTypeOf(job)] === 'Downloads' ? 'Inbox' : names[mediaTypeOf(job)]} →</>}</button>
+        <button type="button" class="linkbtn" onClick={open}>{done ? 'Show' : <><span class="barwide">Open </span>{names[mediaTypeOf(job)] === 'Downloads' ? 'Inbox' : names[mediaTypeOf(job)]} →</>}</button>
+      </span>
+    </div>
+  );
+}
+
+/** A job started elsewhere, on another library's page or with its card scrolled away: the same slim bar, with Stop and the way to it. */
+export function RunningBar({ lock, now, stop, stopping, open, here }: { lock: library.TidyUp['lock'] & {}; now?: library.TidyRunning['now']; stop: () => void; stopping?: boolean; open: () => void; here: boolean }) {
+  const title = jobTitle(lock.kind, lock.action, lock.flags || []), at = names[mediaTypeOf(lock)];
+  const far = now?.progress ? howFar({ ...now.progress, done: now.progress.done || 0, total: now.progress.total || 0 } as TidyJob['progress']) : '';
+  return (
+    <div class="jobbar" role="status" aria-label={`${title}${far ? ': ' + far : ''}`}>
+      <span class="jobbarname">{title}</span>
+      {far && <BarFar far={far} />}
+      <span class="jobacts">
+        {stopping ? <button type="button" class="small" disabled>Stopping…</button> : <button type="button" class="small" title="It stops at a safe point; run it again to carry on where it left off" onClick={stop}>Stop</button>}
+        <button type="button" class="linkbtn" onClick={open}>{here ? 'Show' : <><span class="barwide">Open </span>{at === 'Downloads' ? 'Inbox' : at} →</>}</button>
       </span>
     </div>
   );

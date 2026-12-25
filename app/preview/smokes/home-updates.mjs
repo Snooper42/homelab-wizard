@@ -3,6 +3,7 @@
 import { host, status, update, upgrade } from '../fixtures/home.mjs';
 import { homeRows, openAppPage, settingsPage, thisMachinePage } from '../fixtures/steps.mjs';
 import { assertCleanLayout } from '../fixtures/layout.mjs';
+import { mkdirSync } from 'node:fs';
 
 // Two apps with an update, for the sheet's own tests.
 const twoUpdates = { apps: [
@@ -15,6 +16,22 @@ const sheetButtons = (page) => page.$$eval('#cliActions button', (b) => b.map((e
 const checkUpdate = async (page) => { await page.click('#appUpdates button:has-text("Check for an update")', { timeout: 5000 }); await page.waitForSelector('#cliApps .updrows', { timeout: 5000 }); };
 /** Each row in view, as read: its name and what's under it, then its right side. */
 const updateRows = (page) => page.$$eval('#cliApps .updrows > .fixrows > li', (l) => l.map((li) => ([...li.querySelector('.fixname').children].map((e) => e.textContent).join(' ') + ' / ' + li.querySelector('.fixdo').textContent).replace(/\s+/g, ' ').trim()));
+
+const shooter = (page) => async (name) => {
+  if (!process.env.SMOKE_SHOTS) return;
+  mkdirSync(process.env.SMOKE_SHOTS, { recursive: true });
+  await page.screenshot({ path: `${process.env.SMOKE_SHOTS}/${name}-${await page.evaluate(() => (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'))}.png` });
+};
+/** A server already running apps of its own: one that comes along whole, one that won't start, one that would leave its files. */
+const elsewhere = ['vaultwarden', 'paperless', 'sonarr'];
+const moveMock = {
+  status: { ...status, apps: status.apps.map((a) => (elsewhere.includes(a.id) ? { ...a, state: 'elsewhere', health: undefined, since: undefined } : a)) },
+  moveIn: { others: ['my-bot', 'old-site'], apps: [
+    { id: 'sonarr', name: 'Sonarr', from: ['sonarr'], ready: false, why: ['its /tv is /mnt/shows, but Settings says /srv/media/tv'] },
+    { id: 'vaultwarden', name: 'Vaultwarden', from: ['vaultwarden'], ready: true },
+    { id: 'paperless', name: 'Paperless-ngx', from: ['docs-app-1', 'docs-db-1'], ready: true }] },
+  moveInSays: ['Vaultwarden', '  ✓ Vaultwarden moved in', 'Paperless-ngx', '  ✗ Paperless-ngx: paperless-db keeps restarting; not adopted, and running as before: docs-db-1, docs-app-1', '  ✗ not moved: Paperless-ngx'],
+};
 
 export const homeUpdatesSmokes = [
   // Remove old containers (the owner's yes to the mock-up, Dec 19): a row per old container, not the command's words.
@@ -55,6 +72,57 @@ export const homeUpdatesSmokes = [
     if ((await page.textContent('#cliTitle')) !== 'Nothing removed') throw new Error('title: ' + await page.textContent('#cliTitle'));
     await page.click('#cliApps .cleanrows li button:text-is("Details")');
     if (!(await page.evaluate(() => document.getElementById('cliDetails').open))) throw new Error('Details did not open the log');
+  } },
+  // Someone with a server of their own already running (the owner's friend, Dec 24): every app in one list, one button.
+  { name: 'Move apps in: every app found in one list, one button, then each Moved in or Put back', screen: 'status', mock: { ...moveMock, homelabPace: 250 }, run: async (page) => {
+    const shot = shooter(page);
+    const papers = await page.locator('#statusPanelCard .ovrow:has(strong:text-is("Documents"))').innerText({ timeout: 8000 });
+    if (!/Runs elsewhere/.test(papers) || /\brunning/.test(papers)) throw new Error('Documents says ' + papers);
+    await page.click('#statusMore', { timeout: 5000 });
+    await page.click('#moveApps');
+    await page.waitForSelector('#cliApps .moverows li', { timeout: 5000 });
+    const rows = () => page.$$eval('#cliApps .moverows li', (l) => l.map((e) => `${e.dataset.key}|${e.querySelector('.muted').textContent}|${e.querySelector('.fixdo').textContent.trim() || (e.querySelector('.switch').checked ? 'on' : 'off')}`));
+    if ((await rows()).join('\n') !== 'vaultwarden|vaultwarden|on\npaperless|docs-app-1, docs-db-1|on\nsonarr|Its /tv is /mnt/shows, but Settings says /srv/media/tv|Stays') throw new Error((await rows()).join('\n'));
+    if (await page.locator('#cliPanel').evaluate((e) => /homelab adopt|--apply/.test(e.innerText))) throw new Error('the command shows');
+    await assertCleanLayout(page);
+    // Its buttons sit together at the foot, as every other pop-up's, not one in the top corner.
+    const tops = await page.$$eval('#cliActions button', (bs) => bs.map((b) => { const r = b.getBoundingClientRect(); return r.top + r.height / 2; }));
+    if (tops.length !== 2 || Math.abs(tops[0] - tops[1]) > 2) throw new Error('the buttons are at ' + tops);
+    await shot('movein-list');
+    await page.click('#cliApps li[data-key="paperless"] .switch');
+    await page.waitForSelector('#cliActions button:text-is("Move 1 in")', { timeout: 2000 });
+    await page.click('#cliApps li[data-key="paperless"] .switch');
+    await page.click('#cliActions button:text-is("Move 2 in")');
+    await page.waitForSelector('#cliApps li[data-key="vaultwarden"] .fixdo span:text-is("Moving…")', { timeout: 3000 });
+    if (!/Waiting/.test(await page.textContent('#cliApps li[data-key="paperless"] .fixdo'))) throw new Error('the second does not wait');
+    await page.waitForSelector('#cliApps li[data-key="vaultwarden"] .fixdo span:text-is("Moved in ✓")', { timeout: 3000 });
+    await page.waitForSelector('#cliTitle:text-is("Moved 1 app in")', { timeout: 8000 });
+    const after = await rows();
+    if (!/^paperless\|Paperless-db keeps restarting\|Put back/.test(after[1]) || !/Stays$/.test(after[2])) throw new Error(after.join('\n'));
+    await page.waitForTimeout(200);
+    await assertCleanLayout(page);
+    if (/Didn't finish/.test(await page.innerText('#cliPanel'))) throw new Error("says Didn't finish over a row that says why");
+    await shot('movein-done');
+    const asked = await page.evaluate(() => window.__MOCK.homelabFor);
+    if (JSON.stringify(asked) !== '[["movein","vaultwarden,paperless"]]') throw new Error(JSON.stringify(asked));
+    await page.click('#cliActions button:text-is("Done")');
+    await page.waitForSelector('#cliPanel', { state: 'hidden', timeout: 3000 });
+  } },
+  { name: 'Move apps in: not offered with nothing to move, nor on a phone that only looks; one that may change things has it', screen: 'status', run: async (page) => {
+    await page.click('#statusMore', { timeout: 5000 });
+    if (await page.isVisible('#moveApps')) throw new Error('offered with every app here already');
+  } },
+  { name: 'Move apps in on a phone that may change things', screen: 'status', phone: ['companion', 'can-change'], mock: moveMock, run: async (page) => {
+    await page.click('#statusMore', { timeout: 5000 });
+    await page.click('#moveApps');
+    await page.waitForSelector('#cliApps .moverows li:nth-child(3)', { timeout: 5000 });
+    const wide = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+    if (wide > 0) throw new Error(`the page is ${wide}px too wide`);
+    await shooter(page)('movein-phone');
+  } },
+  { name: 'Move apps in on a phone that only looks: not there', screen: 'status', phone: ['companion'], mock: moveMock, run: async (page) => {
+    await page.waitForSelector('#statusPanelCard .ovrow', { timeout: 8000 });
+    if (await page.evaluate(() => !document.getElementById('moveApps').hidden)) throw new Error('offered to a phone that only looks');
   } },
   // The owner (Dec 19): Home "all jumpy too while it's updating in the background": each app restarts as it is updated,
   // and its category grew a stopped line, an amber "3 of 4", a Fix pill, then took them back. An app the job is updating

@@ -114,6 +114,19 @@ export const libraryInboxSmokes = [
     if (JSON.stringify(run) !== JSON.stringify(['inbox', 'discard', ['/Users/you/Downloads/01. Mustard - Intro.mp3']])) throw new Error('ran ' + JSON.stringify(run));
     await page.waitForSelector(`${row} button:text-is("Keep both"):not([disabled])`, { timeout: 5000 });
   } },
+  // Three buttons beside a file's name left it a word to a line on a phone (ISSUE-0176).
+  { name: 'Tidy Up: on a phone, a download to look at shows its name whole, its buttons under it', screen: 'status', phone: ['companion', 'can-change'], mock: { tidy: { ...tidy, needs: [
+    { path: '/Users/you/Downloads/Heat.1986.1080p.BluRay.x264-GRP.mkv', name: 'Heat.1986.1080p.BluRay.x264-GRP.mkv', kind: 'movies', why: "Couldn't tell which film it is from its name." }] } }, run: async (page) => {
+    await page.click('nav button[data-screen="tidy"]');
+    const row = page.locator('#tidy .tidyneedslook li', { has: page.locator('strong:text-is("Heat.1986.1080p.BluRay.x264-GRP.mkv")') });
+    await row.waitFor({ timeout: 5000 });
+    const name = await row.locator('.boxname').boundingBox();
+    const tops = [];
+    for (const b of await row.locator('.tidyneedsgo button').all()) { const at = await b.boundingBox(); if (at.y < name.y + name.height) throw new Error('a button is still beside the name'); tops.push(Math.round(at.y)); }
+    if (tops.length !== 3 || new Set(tops).size !== 1) throw new Error('the buttons are not in one line: ' + tops);
+    if (name.width < 250) throw new Error('the name is squeezed to ' + name.width);
+    await assertCleanLayout(page);
+  } },
   { name: 'Tidy Up: Needs a look names a film or an episode, shows one, and leaves one be', screen: 'tidy', mock: { tidy: { ...tidy, needs: [
     { path: '/Users/you/Downloads/IMG_2041.mov', name: 'IMG_2041.mov', kind: 'movies', why: "Couldn't tell which film it is from its name." },
     { path: '/Users/you/Downloads/stuff', name: 'stuff', kind: 'tv', why: 'You put it back. Say what it is, or leave it.' },

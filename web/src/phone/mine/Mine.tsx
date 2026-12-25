@@ -26,16 +26,16 @@ export interface MineProps {
 
 function App({ a, stuck, again }: { a: api.AppStatus; stuck: boolean; again: () => Promise<unknown> }) {
   const [busy, setBusy] = useState(false), [said, setSaid] = useState('');
-  const [title, sub] = words(a), off = a.state !== 'running' && a.state !== 'elsewhere';
+  const [title, sub] = words(a), off = a.state !== 'running' && a.state !== 'elsewhere' && !a.asleep;
   const restart = async () => {
     setBusy(true); setSaid('');
     try { await mine().RestartMine(a.id); await again(); } catch (e) { setSaid(errorText(e)); }
     setBusy(false);
   };
-  const state = busy ? 'Restarting…' : stuck ? 'Not working' : off ? 'Off' : sub;
+  const state = busy ? (a.asleep ? 'Waking…' : 'Restarting…') : a.asleep ? 'Asleep' : stuck ? 'Not working' : off ? 'Off' : sub;
   return (
     <li class={'mineapp' + (stuck ? ' stuck' : off ? ' off' : '')} data-app={a.id}>
-      <button type="button" class="mineopen" disabled={busy || (off && !stuck)} title={a.name} onClick={() => { Promise.resolve(go().Open(openAt(a))).catch(showError); }}>
+      <button type="button" class="mineopen" disabled={busy || (off && !stuck)} title={a.name} onClick={() => { if (a.asleep) { void restart(); return; } Promise.resolve(go().Open(openAt(a))).catch(showError); }}>
         <AppMark id={a.id} name={a.name} icon="" />
         <span class="minename">{title}</span>
         <span class={'minesub' + (stuck && !busy ? ' warn' : '')}>{state || '\u00a0'}</span>

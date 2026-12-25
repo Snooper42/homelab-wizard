@@ -1,6 +1,10 @@
 package diskspace
 
-import "path/filepath"
+import (
+	"math"
+	"path/filepath"
+	"time"
+)
 
 // Disk is one disk as Settings › Storage draws it, on the computer and on
 // the web page (the app's own Disk says what each field is).
@@ -16,6 +20,8 @@ type Disk struct {
 	Grew      string `json:"grew,omitempty"`
 	Purgeable uint64 `json:"purgeable,omitempty"`
 	Parts     []Part `json:"parts,omitempty"`
+	// FullIn is in how many days it is full at the rate it fills; none when it isn't filling.
+	FullIn int `json:"fullIn,omitempty"`
 }
 
 // Disks reads the disks under the homelab folder and its folder settings.
@@ -25,8 +31,13 @@ func Disks(root, home string, env map[string]string, purgeable func(path string,
 	var out []Disk
 	readings := LoadGrowth(GrowthPath(root))
 	grew := Grown(readings)
+	days := LoadHistory(HistoryPath(root))
 	for _, v := range Check(Locations(root, home, env)) {
-		out = append(out, disk(v, readings, grew, WarnPercent(env), purgeable))
+		d := disk(v, readings, grew, WarnPercent(env), purgeable)
+		if in, _, ok := Runway(days[v.Names[0]], time.Now()); ok && in < 730 {
+			d.FullIn = max(1, int(math.Round(in)))
+		}
+		out = append(out, d)
 	}
 	return out
 }

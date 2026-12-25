@@ -343,10 +343,11 @@ export const homeLooksSmokes = [
     await page.waitForSelector('#backups.active #copiesCard', { timeout: 5000 });
     // Low enough that Home, its cards one line each, still has somewhere to scroll.
     await page.setViewportSize({ width: 1280, height: 420 });
-    await page.waitForFunction(() => document.querySelector('main').scrollHeight > 1100, null, { timeout: 5000 });
-    await scrollTo(600);
+    await page.waitForFunction(() => document.querySelector('main').scrollHeight > 800, null, { timeout: 5000 });
+    // What is well is folded on Backups (Dec 25), so it is shorter too.
+    await scrollTo(350);
     const chose = await top(), shown = await atTop();
-    if (chose < 500 || !shown) throw new Error(`Backups only scrolls to ${chose} (${shown})`);
+    if (chose !== 350 || !shown) throw new Error(`Backups only scrolls to ${chose} (${shown})`);
     await page.click('nav button[data-screen=status]');
     await page.waitForSelector(homeRows, { timeout: 5000 });
     if ((await top()) !== 0) throw new Error(`Status opened ${await top()}px down, Backups' place`);

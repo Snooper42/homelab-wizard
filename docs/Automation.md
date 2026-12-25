@@ -8,7 +8,7 @@ Everything that runs on its own, and how to check it is alive. Setup › **Sched
 
 ## Scheduled jobs
 
-`./homelab schedule install` installs one background job, `com.homelab.agent` (`homelab agent`), so the system's login items list one homelab entry. On a Mac it is a LaunchAgent in `~/Library/LaunchAgents`, run as you in your login session, which is where OrbStack's engine lives; on Linux, a systemd user unit; on Windows, the `homelab-agent` value in your user's Run key, started through `homelab-run.exe` so no window opens. The agent starts the menu bar item too when it is set to start at login. Each part below runs as its own process, so one failing leaves the rest running, and writes `scripts/logs/<part>.log`. A log that reaches 5 MB is split before the next run: its older half replaces `<part>.1.log` and the newer half stays, so the watchdog's, written every 15 minutes, stays under 8 MB for as long as the homelab runs. `homelab report` reads the two as one. Installing removes the five separate jobs older versions installed.
+`./homelab schedule install` installs one background job, `com.homelab.agent` (`homelab agent`), so the system's login items list one homelab entry. On a Mac it is a LaunchAgent in `~/Library/LaunchAgents`, run as you in your login session, which is where OrbStack's engine lives; on Linux, a systemd user unit; on Windows, the `homelab-agent` value in your user's Run key, started through `homelab-run.exe` so no window opens. The agent shows the menu bar item too when it is set to start at login; on a Mac in its own process. What runs all the time (the phone companion, keeping awake, the DNS relay) runs inside the agent, so the system lists one program; the other parts run as processes of their own, and end. One failing leaves the rest running. Each writes `scripts/logs/<part>.log`. A log that reaches 5 MB is split before the next run: its older half replaces `<part>.1.log` and the newer half stays, so the watchdog's, written every 15 minutes, stays under 8 MB for as long as the homelab runs. `homelab report` reads the two as one. Installing removes the five separate jobs older versions installed.
 
 | Part | When | Runs | Purpose |
 |---|---|---|---|
@@ -16,7 +16,7 @@ Everything that runs on its own, and how to check it is alive. Setup › **Sched
 | backup | Daily 03:30, or as soon as the machine is awake and Docker answers after a missed night | `homelab backup --apply` | Dumps every database, archives listed volumes, notes each app's image by its digest, copies `.env` and the homelab's own records (`data/*.json`, `data/people`, `data/sso`, `data/finance-receipts`, `data/finance-cards`, `data/members`: the household, phones, Finances with its receipts and card pictures, and each member's own Finances) into `recovery-staging`, keeps the newest 7 of each; alerts `duplicati-alerts` on failure. Also measures the app folders and each person's photos (Home › Analytics), records the day's savings, sends the monthly restore-test and vault-export reminders and Finances' reminders (a bill due tomorrow, a paycheck under the cushion, a yearly renewal, stale balances; each can be turned off in Finances), asks GitHub for homelab updates (for the menu bar), and on Sundays sends the weekly summary ([Monitoring](<Monitoring.md#weekly-summary>)) |
 | watchdog | Every 15 minutes | `homelab watchdog --quiet` | Checks the runtime, every app, the database copies, the off-site jobs, the CrowdSec bouncer, free disk space, the apps' memory, and *with a domain* every public hostname ([Monitoring](<Monitoring.md#watchdog>)); alerts `tunnel-watchdog` when something breaks or recovers, and keeps 7 days of counts for the *% up this week* badges. Keeps each updated app's previous image for a week, and rolls back an update that stays unwell |
 | backup-check | Sundays from 07:00, or as soon as the machine is awake after | `homelab backup-check --quiet` | Duplicati's own Verify of each job that has run: a sample of its files at the destination downloaded and compared with the hashes it recorded. What it found is kept in `data/backup-check.json`; a damaged file makes the watchdog count that job as failing (and alert) and Backups say so beside it, until a check passes again. It runs beside the other parts, so the watchdog never waits for it |
-| awake | Always (from login) | `homelab awake` | Keeps the machine from sleeping while it is plugged in, so the apps stay reachable; the screen still turns off. On a Mac this is `caffeinate -s`, which a laptop on battery ignores. `KEEP_AWAKE=false` (Settings, or unticking **Keep this Mac/PC/computer awake while plugged in** in the menu bar item's or tray icon's menu) lets it sleep as set; the job follows the setting within a minute, either way. `homelab doctor` warns when the machine would sleep with nothing keeping it up (it reads the sleep setting on a Mac, in GNOME, and on Windows). Whatever `KEEP_AWAKE` says, it also starts the apps the battery saver paused within a minute of the machine being plugged in (`BATTERY_SAVER`) |
+| awake | Always (from login) | `homelab awake` | Keeps the machine from sleeping while it is plugged in, so the apps stay reachable; the screen still turns off. On a Mac this is a power assertion of the agent's own (`caffeinate -s` for a CLI outside the app), which a laptop on battery ignores. `KEEP_AWAKE=false` (Settings, or unticking **Keep this Mac/PC/computer awake while plugged in** in the menu bar item's or tray icon's menu) lets it sleep as set; the job follows the setting within a minute, either way. `homelab doctor` warns when the machine would sleep with nothing keeping it up (it reads the sleep setting on a Mac, in GNOME, and on Windows). Whatever `KEEP_AWAKE` says, it also starts the apps the battery saver paused within a minute of the machine being plugged in (`BATTERY_SAVER`) |
 | serve | Always (from login) | `homelab serve` | The phone companion on port 8099, home network and tailnet only ([Phone companion](<../services/system/Phone companion.md>)); `PHONE_COMPANION=false` turns it off |
 
 Check the agent with `./homelab schedule status` (installed, last exit code). Each part's own log tells you what it did.
@@ -41,7 +41,7 @@ Check the agent with `./homelab schedule status` (installed, last exit code). Ea
 Every container falls into one of three groups, generated from the compose files: rebuilt (a locally built image), by hand (an `x-homelab` `pin` saying why, or a database or cache), or nightly (every other app). Each service note's table says the same for its app.
 
 <!-- BEGIN homelab:generated (./homelab docs rewrites this block) -->
-### Nightly (74)
+### Nightly (81)
 
 The background agent runs `./homelab update --all` at 4 AM (`WATCHTOWER_SCHEDULE`): for each app with a newer image it dumps its databases, copies its data, then pulls the image and recreates the container. Vaultwarden, Pocket ID, and CrowdSec (`hold: 3`) take a new image only once it has been out 3 days, counted from when the homelab first saw it, or once they have waited 14 days; `./homelab update <app>` takes it at once.
 
@@ -94,6 +94,11 @@ The background agent runs `./homelab update --all` at 4 AM (`WATCHTOWER_SCHEDULE
 | [SABnzbd](<../services/media automation/SABnzbd.md>) | `lscr.io/linuxserver/sabnzbd:latest` |
 | [DroppedNeedle](<../services/media automation/DroppedNeedle.md>) | `droppedneedle/droppedneedle:latest` |
 | [slskd](<../services/media automation/slskd.md>) | `slskd/slskd:latest` |
+| [SeerrNG](<../services/media automation/SeerrNG.md>) | `ghcr.io/snapetech-org/seerrng:latest` |
+| [ChaptarrNG](<../services/media automation/ChaptarrNG.md>) | `ghcr.io/snapetech-org/chaptarrng:latest` |
+| [ROMarrNG](<../services/media automation/ROMarrNG.md>) | `ghcr.io/snapetech-org/romarrng:latest` |
+| [Kapowarr](<../services/media automation/Kapowarr.md>) | `mrcas/kapowarr:latest` |
+| [Pinchflat](<../services/media automation/Pinchflat.md>) | `ghcr.io/thebadfella/pinchflat-ngx:latest` |
 | [Decypharr](<../services/media automation/Decypharr.md>) | `cy01/blackhole:latest` |
 | [Gluetun](<../services/media automation/Gluetun.md>) | `qmcgaw/gluetun:latest` |
 | [Mealie](<../services/household/Mealie.md>) | `ghcr.io/mealie-recipes/mealie:latest` |
@@ -103,6 +108,8 @@ The background agent runs `./homelab update --all` at 4 AM (`WATCHTOWER_SCHEDULE
 | [Homebox](<../services/household/Homebox.md>) | `ghcr.io/sysadminsmedia/homebox:latest` |
 | [Beszel](<../services/system/Beszel.md>) | `docker.io/henrygd/beszel:latest` |
 | [Cloudflare Tunnel](<../services/network/Cloudflare Tunnel.md>) | `cloudflare/cloudflared:latest` |
+| [Dispatcharr](<../services/media/Dispatcharr.md>) | `ghcr.io/dispatcharr/dispatcharr:latest` |
+| `dispatcharr-worker` | `ghcr.io/dispatcharr/dispatcharr:latest` |
 | [Docmost](<../services/documents/Docmost.md>) | `docker.io/docmost/docmost:latest` |
 | [Firefly III](<../services/finance/Firefly III.md>) | `docker.io/fireflyiii/core:latest` |
 | [Firefly III importer](<../services/finance/Firefly III importer.md>) | `docker.io/fireflyiii/data-importer:latest` |
@@ -130,7 +137,7 @@ Built from a Dockerfile in this repository; `./homelab update <app>` rebuilds it
 |---|---|---|
 | [Nginx Proxy Manager](<../services/network/Nginx Proxy Manager.md>) | `dockerfiles/npm-crowdsec` | Carries the CrowdSec bouncer; pulling the upstream image would silently drop it |
 
-### By hand (31)
+### By hand (33)
 
 Left out of the nightly update, each for the reason given. Update with a backup first: `./homelab backup --apply`, then `./homelab update <app>` (or the steps in its note).
 
@@ -149,6 +156,8 @@ Left out of the nightly update, each for the reason given. Update with a backup 
 | `dawarich-sidekiq` | `docker.io/freikin/dawarich:latest` | Updated together with Dawarich (./homelab update dawarich dawarich-sidekiq) |
 | `dawarich-db` | `docker.io/postgis/postgis:17-3.5-alpine` | A database or cache: a new major version needs a dump and restore (homelab db upgrade for PostgreSQL, else Runbooks) |
 | `dawarich-redis` | `docker.io/valkey/valkey:9-alpine` | A database or cache: a new major version needs a dump and restore (homelab db upgrade for PostgreSQL, else Runbooks) |
+| `dispatcharr-db` | `docker.io/library/postgres:17` | A database or cache: a new major version needs a dump and restore (homelab db upgrade for PostgreSQL, else Runbooks) |
+| `dispatcharr-redis` | `docker.io/valkey/valkey:9-alpine` | A database or cache: a new major version needs a dump and restore (homelab db upgrade for PostgreSQL, else Runbooks) |
 | `docmost-db` | `docker.io/library/postgres:17` | A database or cache: a new major version needs a dump and restore (homelab db upgrade for PostgreSQL, else Runbooks) |
 | `docmost-redis` | `docker.io/valkey/valkey:9-alpine` | A database or cache: a new major version needs a dump and restore (homelab db upgrade for PostgreSQL, else Runbooks) |
 | `firefly-iii-db` | `docker.io/library/postgres:18` | A database or cache: a new major version needs a dump and restore (homelab db upgrade for PostgreSQL, else Runbooks) |

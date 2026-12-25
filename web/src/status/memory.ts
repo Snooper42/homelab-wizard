@@ -46,6 +46,26 @@ export function memoryByApp(stats: docker.Stat[], catalog: api.Catalog | null): 
   return out;
 }
 
+/** The homelab's own programs in memory, as the computer counts them (internal/host's Footprint); bytes. */
+export interface Footprint { engine?: HomelabPart; parts?: HomelabPart[]; unread?: string[] }
+export interface HomelabPart { kind: string; name: string; bytes: number }
+export interface HomelabMemory { total: number; parts: HomelabPart[]; unread: string[] }
+
+/** What the homelab itself takes of the computer's memory, one figure and its parts, heaviest first. The containers are
+ * inside their engine (OrbStack), so the engine's figure is the whole and what is over theirs is its own; without the
+ * engine's, the apps' sum stands and the engine is said to be unread. Null where the computer can't tell. */
+export function homelabMemory(f: Footprint | undefined, apps: number): HomelabMemory | null {
+  if (!f) return null;
+  const engine = f.engine?.bytes || 0;
+  const mine = Math.max(engine, apps);
+  const names: Record<string, string> = { job: 'Jobs running now', self: 'The app itself' };
+  const parts = [{ kind: 'apps', name: 'Your apps', bytes: apps }, { kind: 'engine', name: f.engine?.name || '', bytes: engine ? mine - apps : 0 },
+    ...(f.parts || []).map((p) => ({ kind: p.kind, name: names[p.kind] || p.name, bytes: p.bytes }))];
+  const total = parts.reduce((s, p) => s + p.bytes, 0);
+  if (!total) return null;
+  return { total, parts: parts.filter((p) => p.bytes >= 1e6).sort((a, b) => b.bytes - a.bytes), unread: f.unread || [] };
+}
+
 /** What an app holding more than this is said to be heavy at, in bytes: twice what it usually uses on a busy day (the
  * catalog's figure), and never under 1 GB, so a small app at a few hundred MB is never called heavy. */
 export const heavyAt = (usualMB: number): number => Math.max(2 * usualMB * 1e6, 1e9);

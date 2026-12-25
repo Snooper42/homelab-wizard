@@ -9,6 +9,7 @@ import (
 	"github.com/wailsapp/wails/v2/pkg/runtime"
 	"net/http"
 	"strings"
+	"time"
 )
 
 // Tidy Up (Library): the screen's data and its jobs, from internal/library, which homelab serve
@@ -33,6 +34,16 @@ func (a *App) TidySetInbox(folders []string, when string) (library.TidyUp, error
 // TidySetPace keeps how fast Tdarr shrinks films and episodes (the Shrinking card's Gentle or Fast).
 func (a *App) TidySetPace(pace string) (library.TidyUp, error) {
 	if err := library.SetPace(pace, a.save); err != nil {
+		return library.TidyUp{}, err
+	}
+	return a.TidyUp()
+}
+
+// TidyComicKey keeps the Comic Vine key found in what was pasted, once Comic Vine has taken it.
+func (a *App) TidyComicKey(pasted string) (library.TidyUp, error) {
+	ctx, cancel := context.WithTimeout(a.ctx, 30*time.Second)
+	defer cancel()
+	if err := library.KeepComicKey(ctx, pasted, a.save); err != nil {
 		return library.TidyUp{}, err
 	}
 	return a.TidyUp()

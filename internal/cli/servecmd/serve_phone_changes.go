@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 
+	"github.com/Snooper42/homelab-wizard/internal/api"
 	"github.com/Snooper42/homelab-wizard/internal/cli"
 	"github.com/Snooper42/homelab-wizard/internal/companion"
 	"github.com/Snooper42/homelab-wizard/internal/core"
@@ -57,6 +58,8 @@ func (h *Cmd) phoneChanges() map[string]companion.Method {
 			cmd := []string{action, id}
 			switch action {
 			case "start", "stop", "restart", "update":
+			case "wake": // one asleep, about to be opened
+				cmd = []string{"start", "--ready", id}
 			case "rollback":
 				cmd = append(cmd, "--apply")
 			default:
@@ -177,6 +180,8 @@ func (h *Cmd) phoneChanges() map[string]companion.Method {
 				cmd = []string{"notify", map[bool]string{true: "on", false: "off"}[on], id}
 			case "pinned":
 				cmd = []string{map[bool]string{true: "pin", false: "unpin"}[on], id}
+			case "sleep":
+				cmd = []string{"sleep", map[bool]string{true: "on", false: "off"}[on], id}
 			case "away":
 				cmd = []string{"away", map[bool]string{true: "on", false: "off"}[on], id}
 			default:
@@ -205,6 +210,27 @@ func (h *Cmd) phoneChanges() map[string]companion.Method {
 				cmd = []string{"restore-test", "--auto"}
 			case "fix":
 				cmd = []string{"fix"}
+				if apply {
+					cmd = append(cmd, "--apply")
+				}
+			case "movein":
+				// Move apps in: a rented server has only this page. Nothing is deleted, and one that doesn't start is put
+				// back (homelab adopt --all).
+				ids, err := api.MoveInIDs(h.Catalog, target)
+				if err != nil {
+					return nil, nil, err
+				}
+				cmd = append([]string{"adopt", "--all"}, ids...)
+				if apply {
+					cmd = append(cmd, "--apply")
+				}
+			case "sso":
+				// Settings › People › One sign-in: each app is backed up, then signs in with Pocket ID (homelab sso setup).
+				ids, err := api.MoveInIDs(h.Catalog, target)
+				if err != nil {
+					return nil, nil, err
+				}
+				cmd = append([]string{"sso", "setup"}, ids...)
 				if apply {
 					cmd = append(cmd, "--apply")
 				}

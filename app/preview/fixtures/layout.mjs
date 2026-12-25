@@ -3,11 +3,11 @@ import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { guides, hoursAgo } from './base.mjs';
-import { logTrouble, alertLogRich, byHand, firstSteps, setup, noEngineSteps, dnsOnMac, dnsReached, dnsUnreached, fillingDisks, host, linksBroken, linksDown, linksHeld, linksNone, linksPlaying, linksUnchecked, notesAsked, notesNone, notesView, otherContainers, pastedRead, runningToo, status, upgrade, usageSeries, watchdog, withOwnStack } from './home.mjs';
+import { duplicatiJobs, logTrouble, alertLogRich, byHand, firstSteps, setup, noEngineSteps, dnsOnMac, dnsReached, dnsUnreached, fillingDisks, host, linksBroken, linksDown, linksHeld, linksNone, linksPlaying, linksUnchecked, notesAsked, notesNone, notesView, otherContainers, pastedRead, runningToo, status, upgrade, usageSeries, watchdog, withOwnStack } from './home.mjs';
 import { finances, insightLedger, ledger as ledgerData, reviewLedger, financesPending, financesTwo } from './finances.mjs';
 import { openUpdateAllRunning, storeGuide, updateAllRunning, wiredLinks, openUpdateAllGetting, updateFour } from '../smokes/home-add.mjs';
-import { tidy, absMatched, absTidy, gamesBiosTidy, gamesFiled, gamesToFile, gamesUnseen, comicsChecked, comicsFiled, comicsLeft, comicsNoKey, comicsNoTagger, comicsUnchecked, arrNeeds, mirrorTidyBusy, podsBehind, podsDown, podsUp, tidyAway } from './library.mjs';
-import { findApp, installSheet, newStack, pick, settingsPage, stackPage, toStacks, toStatusPart, webSettingsPage } from './steps.mjs';
+import { tidy, absMatched, absTidy, gamesBiosTidy, gamesFiled, gamesToFile, gamesUnseen, comicsBooks, comicsChecked, comicsFiled, comicsLeft, comicsNoKey, comicsNoTagger, comicsUnchecked, arrNeeds, mirrorTidyBusy, podsBehind, podsDown, podsUp, tidyAway } from './library.mjs';
+import { findApp, installSheet, newStack, openSet, pick, settingsPage, stackPage, toStacks, toStatusPart, webSettingsPage } from './steps.mjs';
 import { finAdd, finTab } from './steps-finances.mjs';
 import { tidyTab } from './steps-library.mjs';
 import { best, bestMock, bestNoKey, bestQuiet } from './library-best.mjs';
@@ -95,7 +95,7 @@ const popupsWhole = async () => {
 
 // The shared layout check (CLAUDE.md, *UI Definition of Done*; the owner, Nov 29): on the screen showing, it fails with
 // each culprit's selector and box when a visible child spills out of its card or panel, two controls side by side
-// overlap, the page scrolls sideways, a button's label is cut without an ellipsis meant, or more than one main button
+// overlap, words are printed over other words, the page scrolls sideways, a button's label is cut without an ellipsis meant, or more than one main button
 // is in view. 2px of slack for subpixel rounding. opts.allow: selectors left out (a table meant to scroll sideways, a
 // card's own hover pop-up); opts.primaries: how many main buttons may show (1).
 async function assertCleanLayout(page, opts = {}) {
@@ -142,6 +142,30 @@ async function assertCleanLayout(page, opts = {}) {
         if (w > slack && h > slack) out.push(`${path(list[i])} ${box(a)} overlaps ${path(list[j])} ${box(b)}`);
       }
     }
+    // 2b. Words printed over other words: a name too long for its box runs out of it and over its neighbour, which no
+    // box shows. Each line of text, cut to what its scrolling or clipping parents show; pop-ups and stuck bars lie over
+    // the page on purpose.
+    const lines = [], walk = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+    const stuck = (e) => { for (let x = e; x && x !== root; x = x.parentElement) if (getComputedStyle(x).position === 'sticky') return true; return false; };
+    while (walk.nextNode()) {
+      const t = walk.currentNode, e = t.parentElement;
+      if (!t.textContent.trim() || e.closest('.sr, svg, option, script, style') || allowed(e) || !shown(e) || floats(e) || stuck(e)) continue;
+      let l = -Infinity, r = Infinity, top = -Infinity, end = Infinity;
+      for (let a = e; a && a !== root; a = a.parentElement) {
+        const cs = getComputedStyle(a); if (cs.overflowX === 'visible' && cs.overflowY === 'visible') continue;
+        const c = a.getBoundingClientRect(); l = Math.max(l, c.left); r = Math.min(r, c.right); top = Math.max(top, c.top); end = Math.min(end, c.bottom);
+      }
+      const range = document.createRange(); range.selectNodeContents(t);
+      for (const q of range.getClientRects()) { // the middle of the line: what letters fill, not the space above and below
+        const b = { left: Math.max(l, q.left), right: Math.min(r, q.right), top: Math.max(top, q.top + q.height * 0.2), bottom: Math.min(end, q.bottom - q.height * 0.2) };
+        if (b.right - b.left > slack && b.bottom - b.top > slack) lines.push({ e, b, text: t.textContent.trim().slice(0, 30) });
+      }
+    }
+    lines.sort((x, y) => x.b.top - y.b.top);
+    for (let i = 0; i < lines.length; i++) for (let j = i + 1; j < lines.length && lines[j].b.top < lines[i].b.bottom - slack; j++) {
+      const x = lines[i], y = lines[j];
+      if (x.e !== y.e && Math.min(x.b.right, y.b.right) - Math.max(x.b.left, y.b.left) > slack && Math.min(x.b.bottom, y.b.bottom) - y.b.top > slack) out.push(`"${x.text}" (${path(x.e)}) is printed over "${y.text}" (${path(y.e)})`);
+    }
     // 3. The page scrolling sideways; a button's label cut without an ellipsis meant.
     for (const e of [document.scrollingElement, root, ...root.querySelectorAll('.finbody, .subpage, main')]) {
       if (e && !allowed(e) && e.scrollWidth > e.clientWidth + slack && !['hidden', 'clip'].includes(getComputedStyle(e).overflowX)) {
@@ -163,7 +187,7 @@ async function assertCleanLayout(page, opts = {}) {
   if (found.length) throw new Error(`layout (${await page.evaluate(() => `${innerWidth}×${innerHeight}`)}): ` + found.slice(0, 6).join('; ') + (found.length > 6 ? ` and ${found.length - 6} more` : ''));
 }
 
-const household = { status: { ...status, apps: [...status.apps, { id: 'pocket-id', name: 'Pocket ID', state: 'running', health: 'healthy', url: 'http://localhost:1411' }] },
+const household = { status: { ...status, apps: [...status.apps.map((a) => (a.id === 'vikunja' ? { ...a, oneSignIn: 'off' } : a.id === 'paperless' ? { ...a, oneSignIn: 'on' } : a)), { id: 'pocket-id', name: 'Pocket ID', state: 'running', health: 'healthy', url: 'http://localhost:1411' }] },
   people: [{ username: 'anna', name: 'Anna Smith', email: 'anna@example.com', apps: ['immich-server', 'vikunja'], shares: ['bills'], lockFinances: true }, { username: 'sam', name: 'Sam Smith' }],
   phones: [{ id: 'p9', name: 'Anna’s phone', person: 'anna', personName: 'Anna Smith', paired: hoursAgo(300), lastSeen: hoursAgo(3) }], privateFinances: { anna: hoursAgo(28) } };
 const layoutScreens = [
@@ -249,9 +273,12 @@ const layoutScreens = [
   ['Install slskd, asking for a Soulseek login', 'status', async (page) => { await pick(page, 'slskd'); await page.click('#inputs button.info', { timeout: 5000 }); await page.waitForSelector('#inputs .walk', { timeout: 5000 }); }],
   // A finished install (the owner, Dec 21): the card is the app ready, Open it and Done; several, a row each.
   ['Installed qBittorrent, ready to open', 'status', async (page) => { await pick(page, 'qbittorrent'); await page.fill('#inputs input', 'wg-key-test'); await page.waitForSelector('#installBtn:not([disabled])', { timeout: 5000 }); await page.click('#installBtn'); await page.waitForSelector('#started .readyhead', { timeout: 10000 }); }],
-  ['Installed a set, several ready', 'status', async (page) => { await findApp(page, ''); await page.click('#statusPart .cattile.set[data-set="files"] .catname'); await page.waitForSelector('#installBtn:not([disabled])', { timeout: 5000 }); await page.click('#installBtn'); await page.waitForSelector('#started .readyapps li', { timeout: 10000 }); }],
+  ['Installed a set, several ready', 'status', async (page) => { await findApp(page, ''); await openSet(page, 'files'); await page.waitForSelector('#installBtn:not([disabled])', { timeout: 5000 }); await page.click('#installBtn'); await page.waitForSelector('#started .readyapps li', { timeout: 10000 }); }],
   ['Install DroppedNeedle', 'status', async (page) => { await pick(page, 'droppedneedle'); await page.waitForSelector('#installBtn', { timeout: 5000 }); }],
   ['Install ReadMeABook', 'status', async (page) => { await pick(page, 'readmeabook'); await page.waitForSelector('#installBtn', { timeout: 5000 }); }],
+  ['Install SeerrNG, asking for a Hardcover key', 'status', async (page) => { await pick(page, 'seerrng'); await page.click('#inputs button.info', { timeout: 5000 }); await page.waitForSelector('#inputs .walk', { timeout: 5000 }); }],
+  ['Install Kapowarr, asking for a Comic Vine key', 'status', async (page) => { await pick(page, 'kapowarr'); await page.click('#inputs button.info', { timeout: 5000 }); await page.waitForSelector('#inputs .walk', { timeout: 5000 }); }],
+  ['Install ROMarrNG', 'status', async (page) => { await pick(page, 'romarrng'); await page.waitForSelector('#installBtn', { timeout: 5000 }); }],
   ['All apps, its stacks', 'status', toStacks, { mock: withOwnStack }],
   ['New stack', 'status', async (page) => { await newStack(page); await page.fill('#stackName', 'Cloud'); for (const id of ['nextcloud', 'vaultwarden']) await page.check(`#stackSheet input[data-app="${id}"]`); }],
   ['New stack, a compose file read', 'status', async (page) => {
@@ -393,7 +420,7 @@ const layoutScreens = [
   // Comics (L4): each step, its one row in place; Comic Vine's link back once a check matched something.
   ...[['no Comic Vine key', comicsNoKey, 'Add a Comic Vine key'], ['not checked yet', comicsUnchecked, 'Check your comics against Comic Vine'],
     ['checked', comicsChecked, 'File 196 comics'], ['some left for the next hour', comicsLeft, '60 comics left to check'],
-    ['ComicTagger missing', comicsNoTagger, 'Install ComicTagger'], ['filed', comicsFiled, 'Comics filed']].map(([state, t, row]) => [`Library › Comics, ${state}`, 'tidy',
+    ['ComicTagger missing', comicsNoTagger, 'File 196 comics'], ['collected editions wait', comicsBooks, '48 comics need a look'], ['filed', comicsFiled, 'Comics filed']].map(([state, t, row]) => [`Library › Comics, ${state}`, 'tidy',
     async (page) => { await tidyTab(page, 'Comics'); await page.waitForSelector(`#tidy li:has-text("${row}")`, { timeout: 5000 }); }, { mock: { tidy: t } }]),
   ['The mirror › Library › Comics, checked', 'tidy', async (page) => { await tidyTab(page, 'Comics'); await page.waitForSelector('#tidy li:has-text("File 196 comics") .hostonly', { timeout: 5000 }); },
     { mock: { ...mirrorMock, tidy: comicsChecked } }],
@@ -416,6 +443,8 @@ const layoutScreens = [
     await page.waitForSelector('#finRoot .fx-slotmenu', { timeout: 5000 });
     await page.waitForTimeout(300); // the cards glide
   }],
+  ['Home, Move apps in', 'status', async (page) => { await page.click('#statusMore', { timeout: 5000 }); await page.evaluate(() => { document.getElementById('moveApps').hidden = false; }); await page.click('#moveApps'); await page.waitForSelector('#cliApps .moverows li', { timeout: 5000 }); },
+    { mock: { moveIn: { others: ['my-bot'], apps: [{ id: 'vaultwarden', name: 'Vaultwarden', from: ['vaultwarden'], ready: true }, { id: 'sonarr', name: 'Sonarr', from: ['sonarr'], ready: false, why: ['its /tv is /mnt/shows, but Settings says /srv/media/tv'] }] } } }],
   ['Home, Remove old containers', 'status', async (page) => { await page.click('#statusMore', { timeout: 5000 }); await page.click('#cleanup'); await page.waitForSelector('#cliApps .cleanrows li', { timeout: 5000 }); }],
   ['Finances › Dashboard', 'finances', async (page) => { await page.waitForSelector('#finRoot .fx-card, #finRoot .card', { timeout: 5000 }); }],
   ...['Transactions', 'Budgets', 'Recurring', 'Pay', 'Calendar', 'Accounts', 'Net worth', 'Investments', 'Goals', 'Reports'].map((t) => [`Finances › ${t}`, 'finances', async (page) => { await finTab(page, t); await page.waitForTimeout(300); }]),
@@ -583,7 +612,12 @@ const webLayoutScreens = [
   ["The proxy's page, what CrowdSec stopped", 'app:nginx-proxy-manager', async (page) => { await page.locator('#appStopped li').first().waitFor({ timeout: 5000 }); await page.locator('#appStopped').scrollIntoViewIfNeeded(); }],
   ['Home', 'status', async (page) => { await toStatusPart(page, 'overview'); await page.waitForSelector('#statusApps', { timeout: 8000 }); }],
   ['Backups', 'backups', async (page) => { await page.waitForSelector('#backupRows tr.copy.stale', { timeout: 5000 }); }],
+  ['Backups, three that failed and everything open', 'backups', async (page) => { await page.click('tr.copygroup.fresh .foldbtn', { timeout: 5000 }); await page.click('#dupCard .jobsfold summary'); }, { mock: { duplicatiJobs: duplicatiJobs.map((j) => (/AppData|Databases|Photos/.test(j.name) ? { ...j, state: 'failed', why: "Couldn't read a backup file", fix: 'Back up now fetches it again first. If it fails again, open Proton Drive on the Mac and let it finish syncing.' } : j)) } }],
   ['Subscriptions', 'status', async (page) => { await toStatusPart(page, 'subscriptions'); await page.waitForSelector('#subNow .subtab', { timeout: 5000 }); }],
+  // Every password still to save, in one list (the owner's iPad, Dec 25).
+  ['Save your passwords', 'status', async (page) => { await page.click('#worthDoingCard button:text-is("Save them")', { timeout: 8000 }); await page.waitForSelector('.tosave li', { timeout: 5000 }); }, { mock: { setup: [
+    { id: 'password-manager', title: "3 passwords aren't in your password manager yet", why: 'x', state: 'todo', stage: 3, home: true, keep: [
+      { app: 'duplicati', key: 'DUPLICATI_PASSPHRASE', label: 'Duplicati: passphrase', recovery: true }, { app: 'sonarr', key: 'app:sonarr', label: 'Sonarr: its API key', recovery: false }, { app: 'vaultwarden', key: 'VAULTWARDEN_ADMIN_TOKEN', label: 'Vaultwarden: admin page password', recovery: false }] }] } }],
   ['Setup', 'setup', async (page) => { await page.waitForSelector('#checklist li.grouphead[data-stage]', { timeout: 5000 }); }],
   ['Settings › This Mac, an update waiting', 'settings', async (page) => { await webSettingsPage(page, 'This Mac'); await page.waitForSelector('#updateWizard', { timeout: 5000 }); }, { mock: { wizard: { ready: true, version: '0.72.0' } } }],
   ['Add files, a photo and a paper waiting', 'status', async (page) => {

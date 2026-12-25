@@ -20,7 +20,7 @@ export interface Todo {
   gain?: number;
   /** risky: it throws things away (to the Trash), so it is never the screen's one main button. */
   /** onHost: on the mirror, a job only someone at the host runs (companion.OnlyOnHostJobs): said in its place. */
-  go?: { label: string; run: () => void; quiet?: boolean; risky?: boolean; onHost?: boolean };
+  go?: { label: string; run: () => void; quiet?: boolean; risky?: boolean; onHost?: boolean; free?: boolean };
   /** Something wrong (a drive away, a tool missing): said, in amber. */
   warn?: boolean;
   /** A drive or a folder away: fixed (plugged in, or chosen), not OK'd, so not in the count of things that need your OK. */
@@ -192,7 +192,7 @@ export function todosFor(l: library.TidyLibrary, d: library.TidyUp, act: TidyAct
     const filed = last(l, 'file');
     const sinceFiled = !!(scan && filed?.ok && n(filed.result?.filed) > 0 && Date.parse(filed.at) > Date.parse(last(l, 'scan')!.at));
     if (!l.comicVineKey) {
-      out.push({ kind: k, title: 'Add a Comic Vine key', sub: '', hint: "Free from Comic Vine's API page, signed in. Each comic is matched against Comic Vine with it.", go: { label: 'Add key…', run: () => act.settings(['COMICVINE_API_KEY']) } });
+      out.push({ kind: k, title: 'Add a Comic Vine key', sub: '', hint: "Free from Comic Vine's API page, signed in. Each comic is matched against Comic Vine with it.", go: act.comicKey && { label: 'Add key…', free: true, run: act.comicKey } });
       return out;
     }
     if (!scan || scan.skipped) {
@@ -201,10 +201,7 @@ export function todosFor(l: library.TidyLibrary, d: library.TidyUp, act: TidyAct
     }
     if (n(scan.left)) out.push({ kind: k, title: `${count(n(scan.left), 'comic')} left to check`, sub: '', hint: 'Comic Vine allows 200 lookups an hour: each check carries on where the last one stopped.', go: { label: 'Carry on', run: check } });
     const ready = sinceFiled ? 0 : n(scan.to_file ?? scan.to_move);
-    const tagger = d.checks.find((c) => c.id === 'comictagger' && !c.ok);
-    if (ready && tagger) {
-      out.push({ kind: 'machine', title: 'Install ComicTagger', sub: dropTitle(tagger.fix || '', tagger.name), warn: true, hint: `It writes Comic Vine's details into each comic before ${count(ready, 'comic')} are filed.` });
-    } else if (ready) {
+    if (ready) {
       out.push({ kind: k, title: `File ${count(ready, 'comic')}`, sub: '', hint: "A folder for each series, its issues numbered (manga by volume), Comic Vine's details written in. Undo puts them back.",
         go: { label: 'File…', onHost: hostOnlyJob('comics', 'file'), run: () => act.ask({ title: `File ${count(ready, 'comic')}?`, action: 'File them',
           lead: 'Your originals are kept, and Undo puts every one back where it was.',
@@ -213,9 +210,11 @@ export function todosFor(l: library.TidyLibrary, d: library.TidyUp, act: TidyAct
     }
     const waiting = n(scan.waiting);
     if (waiting) {
-      const list = (scan.needs || []) as { series: string; issue: string; why: string }[];
+      // One entry a series, however many of its comics wait: forty of one read as one thing to fix.
+      const groups = (scan.groups || ((scan.needs || []) as object[]).map((c) => ({ ...c, n: 1 }))) as { series: string; issue?: string; why: string; n: number }[];
+      const more = groups.length - 3;
       out.push({ kind: k, look: true, title: `${count(waiting, 'comic')} ${waiting === 1 ? 'needs' : 'need'} a look`,
-        sub: list.slice(0, 3).map((c) => `${c.series}${c.issue ? ' #' + c.issue : ''}: ${c.why.toLowerCase()}`).join(' · ') + (waiting > 3 ? ` · and\u00a0${waiting - 3}\u00a0more` : ''),
+        sub: groups.slice(0, 3).map((g) => `${g.series}${g.n > 1 ? ` (${g.n})` : g.issue ? ' #' + g.issue : ''}: ${g.why.toLowerCase()}`).join(' · ') + (more > 0 ? ` · and\u00a0${more}\u00a0more` : ''),
         // Check again is the card's own, above: no second one here.
         hint: "Comic Vine wasn't sure of these. Name each by its series, number and year, then check again." });
     }

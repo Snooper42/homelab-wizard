@@ -29,7 +29,7 @@ export function LibraryTab({ kind, d, job, act, review, reviewError, reloadRevie
     if (l.soulseek) extra.push(explicitRow(l, act, d.trash));
     extra.push(...cleanupRows(l, d, act));
     // Lyrics always have a row here once checked: when, and Check again; what the check counted is behind ⓘ (the rows
-    // above already say what to add or tidy). Before, a check that found nothing to tidy or add left no lyrics option anywhere.
+    // above already say what to add or tidy; looking again is this row's alone). Before, a check that found nothing to tidy or add left no lyrics option anywhere.
     const lr = last(l, 'lyrics'), ly = lr?.result;
     if (lr && ly) {
       const parts = [['synced', 'time-synced'], ['plain', 'plain'], ['none', 'without lyrics'], ['not_found', "without online lyrics yet"]]
@@ -52,7 +52,7 @@ export function LibraryTab({ kind, d, job, act, review, reviewError, reloadRevie
   }
   // Until the download apps are handed over (that leaves a line in what was done), it's offered here.
   if ((kind === 'movies' || kind === 'tv') && l.found && !d.activity.some((a) => a.kind === 'arr')) {
-    extra.push({ kind: 'inbox', title: kind === 'tv' ? 'Auto-file new TV downloads' : 'Auto-file new movie downloads', sub: "They find and download; it's renamed and filed here", go: { label: 'Turn on…', quiet: true, run: () => act.ask({ title: 'File the downloads in Library?', action: 'Turn on', lead: "Sonarr, Radarr, and Lidarr keep finding and downloading; they stop renaming files and stop moving finished downloads into the libraries. They're filed here instead, so the two never rename each other's files.", go: () => act.run('arr', 'apply') }) } });
+    extra.push({ kind: 'inbox', title: kind === 'tv' ? 'Auto-file new TV downloads' : 'Auto-file new movie downloads', sub: `${kind === 'tv' ? 'Sonarr' : 'Radarr'} downloads, Library names and files`, go: { label: 'Turn on…', quiet: true, run: () => act.ask({ title: 'File the downloads in Library?', action: 'Turn on', lead: "Sonarr, Radarr, and Lidarr keep finding and downloading; they stop renaming files and stop moving finished downloads into the libraries. They're filed here instead, so the two never rename each other's files.", go: () => act.run('arr', 'apply') }) } });
   }
   // The tools this library needs and hasn't got (Calibre's for books, ffmpeg for films and TV), as one row.
   const tools = l.found ? toolsRow(d, act, (needs) => needs === 'all' || (toolFor[needs] || []).includes(kind)) : [];

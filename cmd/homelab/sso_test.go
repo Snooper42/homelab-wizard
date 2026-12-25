@@ -1,6 +1,7 @@
 package main
 
 import (
+	"encoding/json"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -124,5 +125,84 @@ func TestSSOSignIn(t *testing.T) {
 	}
 	if out, code = homelabCmd(t, root, "", "sso", "signin", "alex"); code == 0 || !strings.Contains(out, "alex") || strings.Contains(out, "once-only") {
 		t.Errorf("a name nobody has (exit %d):\n%s", code, out)
+	}
+}
+
+// Settings › People's button connects the apps it names and no other; one that doesn't start signing in with Pocket ID
+// is started again as it was. A status says which can, which do, and nothing without Pocket ID or a domain.
+func TestSSOSetupOfTheAppsNamed(t *testing.T) {
+	apps := []docker.FakeContainer{
+		{Name: "pocket-id", Image: "ghcr.io/pocket-id/pocket-id:v2", Running: true, Project: "homelab_security", Service: "pocket-id"},
+		{Name: "karakeep", Image: "ghcr.io/karakeep-app/karakeep:release", Running: true, Project: "homelab_karakeep", Service: "karakeep"},
+		{Name: "mealie", Image: "ghcr.io/mealie-recipes/mealie:v3", Running: true, Project: "homelab_household", Service: "mealie"},
+		{Name: "immich-server", Image: "ghcr.io/immich-app/immich-server:v3", Running: true, Project: "homelab_immich", Service: "immich-server"},
+	}
+	calls := clitest.FakeDocker(t, apps)
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method == "GET" {
+			w.WriteHeader(404)
+			return
+		}
+		w.WriteHeader(201)
+		_, _ = w.Write([]byte(`{"createdSecret":{"secret":"abc123"}}`))
+	}))
+	defer srv.Close()
+	u, _ := url.Parse(srv.URL)
+	root, _ := clitest.RepoCopy(t, "HOMELAB_DOMAIN=example.com", "POCKET_ID_PORT="+u.Port(), "POCKET_ID_API_KEY=the-api-key-0123456789")
+	said := func(root string) map[string]string {
+		t.Helper()
+		out, _ := homelabCmd(t, root, "", "status", "--json")
+		var line struct {
+			Data struct {
+				Apps []struct{ ID, OneSignIn string }
+			}
+		}
+		for _, l := range strings.Split(out, "\n") {
+			if strings.Contains(l, `"apps"`) {
+				if err := json.Unmarshal([]byte(l), &line); err != nil {
+					t.Fatalf("%v in %s", err, l)
+				}
+			}
+		}
+		got := map[string]string{}
+		for _, a := range line.Data.Apps {
+			got[a.ID] = a.OneSignIn
+		}
+		if _, ok := got["karakeep"]; !ok {
+			t.Fatalf("no Karakeep in the status:\n%s", out)
+		}
+		return got
+	}
+	if got := said(root); got["karakeep"] != "off" || got["mealie"] != "off" || got["immich-server"] != "" || got["pocket-id"] != "" {
+		t.Errorf("before: %v", got)
+	}
+	if out, code := homelabCmd(t, root, "", "sso", "setup", "mealie", "--apply"); code != 0 || !strings.Contains(out, "Mealie signs in with Pocket ID") || strings.Contains(out, "Karakeep") || strings.Contains(out, "Immich") {
+		t.Fatalf("Mealie alone (exit %d):\n%s", code, out)
+	}
+	if log := clitest.ReadCalls(t, calls); strings.Contains(log, "--force-recreate karakeep") {
+		t.Errorf("Karakeep was restarted too:\n%s", log)
+	}
+	if got := said(root); got["karakeep"] != "off" || got["mealie"] != "on" {
+		t.Errorf("after: %v", got)
+	}
+	if out, code := homelabCmd(t, root, "", "sso", "setup", "jellyfin", "--apply"); code == 0 || !strings.Contains(out, "can't sign in with Pocket ID") {
+		t.Errorf("Jellyfin (exit %d):\n%s", code, out)
+	}
+
+	t.Setenv("FAKE_FAILS", "--force-recreate karakeep")
+	out, code := homelabCmd(t, root, "", "sso", "setup", "karakeep", "--apply")
+	if code == 0 || !strings.Contains(out, "back as it was") {
+		t.Errorf("Karakeep didn't start (exit %d):\n%s", code, out)
+	}
+	if _, err := os.Stat(sso.EnvPath(root, "karakeep")); err == nil {
+		t.Error("Karakeep still has the sign-in it didn't start with")
+	}
+	if n := strings.Count(clitest.ReadCalls(t, calls), "--force-recreate karakeep"); n != 2 {
+		t.Errorf("Karakeep was started %d times, not once with the sign-in and once without", n)
+	}
+
+	home, _ := clitest.RepoCopy(t, "HOMELAB_DOMAIN=")
+	if got := said(home); got["karakeep"] != "" {
+		t.Errorf("in Home mode: %v", got)
 	}
 }

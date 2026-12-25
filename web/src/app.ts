@@ -388,7 +388,7 @@ window.addEventListener('load', async () => {
     // owner, Nov 26: after each update it "jumps around and then lands in the setup page").
     // No Status kept (the agent stopped, as after an update with no lasting signature): Status read now tells.
     if (!(await last)?.status && !statusData.value) await statusData.fresh(minute).catch(() => {});
-    const firstTime = !((await last)?.status?.apps?.length || statusData.value?.apps?.length);
+    const ours = (s?: api.Status | null) => s?.apps?.some((a) => a.state !== 'elsewhere'), firstTime = !(ours((await last)?.status) || ours(statusData.value));
     // The first run opens on the Welcome (DEV-10): its picks and one bar, then Home; not on Setup.
     if (progress(stepsData.value!).left && !navigated && firstTime) await showWelcome();
   } catch (e) {

@@ -56,6 +56,9 @@ type Step struct {
 	// in data/setup.json): not counted, not on Home's card, and its settings
 	// no longer say To do. Its State stays what its check found.
 	Skipped bool `json:"skipped,omitempty"`
+	// Keep are the passwords and keys the password manager's step still
+	// wants saved, by name (never a value): Save them lists them all.
+	Keep []kept.Secret `json:"keep,omitempty"`
 }
 
 // Stage names, as Setup heads each part.
@@ -557,6 +560,7 @@ func (b *stepList) accounts(dom, vwOpen string) {
 		pm := Step{ID: "password-manager", Title: "Your passwords are in your password manager",
 			Why: "Each password the homelab made for an app, and each key, kept in your password manager (Proton Pass), so losing this machine loses none of them."}
 		if n := len(left); n > 0 {
+			pm.Keep = left
 			pm.Title = plural(n, "password isn't", "passwords aren't") + " in your password manager yet"
 			var names []string
 			for _, s := range left {

@@ -85,9 +85,13 @@ func InboxFolders(env map[string]string, home string) []string {
 }
 
 // appFolders are the folders in DOWNLOADS_ROOT that belong to an app: slskd's,
-// DroppedNeedle's and its Usenet one, ReadMeABook's two, qBittorrent's and SABnzbd's for each
+// DroppedNeedle's and its Usenet one, ReadMeABook's two, ChaptarrNG's three, ROMarrNG's two, Kapowarr's, qBittorrent's and SABnzbd's for each
 // *arr app's category, and Decypharr's (its music is in qBittorrent's) (internal/wiring names them).
-var appFolders = []string{"soulseek", "droppedneedle", "droppedneedle-usenet", "readmeabook-audiobooks", "readmeabook-downloads", "tv", "movies", "music", "sonarr", "radarr"}
+var appFolders = []string{"soulseek", "droppedneedle", "droppedneedle-usenet", "readmeabook-audiobooks", "readmeabook-downloads", "chaptarrng-books", "chaptarrng-audiobooks", "chaptarrng-downloads", "romarrng", "romarrng-downloads", "kapowarr", "tv", "movies", "music", "sonarr", "radarr"}
+
+// gameFolders are ROMarrNG's in its own folder, one for each console
+// (internal/wiring GameConsoles). Library knows a game's console by them.
+var gameFolders = []string{"nes", "fds", "snes", "gb", "gbc", "gba", "nds", "3ds", "n64", "ngc", "wii", "sms", "genesis-slash-megadrive", "sega32", "gamegear", "segacd", "saturn", "dc", "psx", "ps2", "psp", "turbografx16--1", "atari2600", "atari7800", "lynx", "neo-geo-pocket", "neo-geo-pocket-color"}
 
 // AppFolders are the apps' own folders in downloads. The inbox never takes
 // one for a download: what's in it is filed, and the folder stays, as its
@@ -100,6 +104,9 @@ func AppFolders(env map[string]string, home string) []string {
 	out := make([]string, 0, len(appFolders))
 	for _, n := range appFolders {
 		out = append(out, filepath.Join(root, n))
+	}
+	for _, n := range gameFolders {
+		out = append(out, filepath.Join(root, "romarrng", n))
 	}
 	return out
 }
@@ -152,7 +159,7 @@ func Settings(in Inputs) map[string]any {
 		// RomM's folders (stacks/romm mounts games/): the inbox files a game in
 		// roms/{platform}, and none while the folder isn't there.
 		"games": map[string]any{"library": filepath.Join(mediaRoot, "games", "roms")},
-		"video": map[string]any{"keep_languages": list(or(env["TIDY_KEEP_LANGUAGES"], "eng"))},
+		"video": map[string]any{"keep_languages": keepLanguages(env["TIDY_KEEP_LANGUAGES"])},
 		"inbox": map[string]any{"folders": InboxFolders(env, in.Home), "app_folders": AppFolders(env, in.Home), "settle_minutes": 5,
 			"pdf_min_pages": 50},
 		"lyrics": map[string]any{"where": or(env["TIDY_LYRICS"], "embed"), "prefer_synced": true,
@@ -259,7 +266,7 @@ func Write(root string, s map[string]any) (string, error) {
 // (never from a command line or the settings file).
 var SecretKeys = []string{"JELLYFIN_API_KEY", "NAVIDROME_ADMIN_USER", "NAVIDROME_ADMIN_PASSWORD", "PLEX_TOKEN",
 	"AUDIOBOOKSHELF_API_KEY", "TDARR_API_KEY", "TDARR_USER", "TDARR_PASSWORD", "SONARR_API_KEY", "RADARR_API_KEY",
-	"COMICVINE_API_KEY", "KOMGA_API_KEY", "KAVITA_API_KEY", "SLSKD_API_KEY"}
+	"COMICVINE_API_KEY", "KOMGA_API_KEY", "KAVITA_API_KEY", "SLSKD_API_KEY", "HARDCOVER_API_KEY"}
 
 // aComicVineKey is what every Comic Vine key looks like.
 var aComicVineKey = regexp.MustCompile(`(?i)\b[0-9a-f]{40}\b`)

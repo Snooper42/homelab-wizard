@@ -38,7 +38,7 @@ export function Started({ started, also = [], open, close }: { started: api.Star
 /** One link the wiring made (internal/wiring), as it reports it. */
 export interface WireLink { state: string; text: string; detail?: string; fix?: string }
 /** A link's one-click fix (wiring.Link.Fix), by its name: the button's words. */
-const fixes: Record<string, string> = { 'inbox-arrive': 'File downloads in Library as they arrive', 'seerr-signin': 'Sign Seerr in', 'qbit-password': 'Give qBittorrent the password in Settings' };
+const fixes: Record<string, string> = { 'inbox-arrive': 'File downloads in Library as they arrive', 'seerr-signin': 'Sign in to Jellyfin', 'qbit-password': 'Give qBittorrent the password in Settings' };
 
 function SeerrSignIn({ send }: { send: (user: string, password: string) => void }) {
   const [user, setUser] = useState('');
@@ -48,7 +48,7 @@ function SeerrSignIn({ send }: { send: (user: string, password: string) => void 
       <label>A Jellyfin administrator <input type="text" autocomplete="username" spellcheck={false} value={user} onInput={(e) => setUser(e.currentTarget.value)} /></label>
       <label>Password <input type="password" autocomplete="current-password" value={password} onInput={(e) => setPassword(e.currentTarget.value)} /></label>
       <button type="submit" class="small tint" disabled={!user.trim()}>{fixes['seerr-signin']}</button>
-      <span class="muted small">Used once to set Seerr up, never saved.</span>
+      <span class="muted small">Used once, never saved.</span>
     </form>
   );
 }

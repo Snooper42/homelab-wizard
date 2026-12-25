@@ -1,3 +1,4 @@
+import { demoDoor } from '../sections';
 import { bankAgain } from '../finances/forms/Connect';
 import { mountFinanceSheet, type What } from '../finances/Edit';
 import { changedElsewhere, mergeLedger, mergePlan } from '../finances/merge';
@@ -333,6 +334,14 @@ async function setDemo(on: boolean) {
   draw(); tabChanged();
   await loadFinances();
 }
+
+demoDoor.open = async () => {
+  navigate('finances');
+  if (!financesData.value) await loadFinances();
+  const v = financesData.value;
+  if (v?.readOnly) showError(new Error('This device only looks at Finances. Try the demo on one that may change them.'));
+  if (v && !v.readOnly && !away.on && !demoOn() && (privateState() === 'none' || privateState() === 'plain')) await setDemo(true);
+};
 
 async function save(plan: finance.Plan): Promise<boolean> {
   const base = financesData.value?.plan;

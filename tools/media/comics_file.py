@@ -4,7 +4,9 @@
     comics_organizer.py undo [--apply]    put every original back where it was
 
 Build: each comic the scan matched is copied into the comics folder's hidden .homelab-comics/new, at
-the place the scan planned. ComicTagger, offline, turns a .cbr into a .cbz there and writes
+the place the scan planned. Without ComicTagger the app does this itself: ComicInfo.xml is written into the
+.cbz (what was in it already is kept), and a .cbr is opened with what the machine has (bsdtar, on every Mac).
+With ComicTagger installed it, offline, turns a .cbr into a .cbz there and writes
 ComicInfo.xml from what Comic Vine said (the scan's record); it never looks anything up, and its own
 settings folder is .homelab-comics/comictagger, so no key of anyone's is in it. A comic whose
 ComicInfo.xml already names its Comic Vine issue is copied as it is.
@@ -26,7 +28,9 @@ import os
 import shutil
 import tempfile
 import time
+import xml.etree.ElementTree as ET
 import zipfile
+import zlib
 from pathlib import Path
 
 import media_common as mc
@@ -102,6 +106,89 @@ def readable(path):
         return False
 
 
+INFO_ORDER = ["Title", "Series", "Number", "Count", "Volume", "Summary", "Notes", "Year", "Month", "Day", "Writer",
+              "Penciller", "Inker", "Colorist", "Letterer", "CoverArtist", "Editor", "Publisher", "Imprint", "Genre",
+              "Web", "PageCount", "LanguageISO", "Format", "BlackAndWhite", "Manga"]
+
+
+def comicinfo_xml(p, old=None):
+    """ComicInfo.xml from the scan's record, keeping whatever else an older one said."""
+    md = metadata(p)
+    ours = {"Series": md["series"], "Number": md["issue"], "Web": md["web_links"][0], "Title": md.get("title"),
+            "Publisher": md.get("publisher"), "Volume": md.get("volume"), "Year": md.get("year"),
+            "Month": md.get("month"), "Day": md.get("day"), "Manga": md.get("manga")}
+    root = ET.Element("ComicInfo")
+    try:
+        if old:
+            root = ET.fromstring(old)
+    except ET.ParseError:
+        pass
+    for k, v in ours.items():
+        if v is None:
+            continue
+        el = root.find(k)
+        if el is None:
+            el = ET.SubElement(root, k)
+        el.text = str(v)
+    at = {k: i for i, k in enumerate(INFO_ORDER)}
+    root[:] = sorted(root, key=lambda e: at.get(e.tag, len(at)))
+    return b'<?xml version="1.0" encoding="utf-8"?>\n' + ET.tostring(root, encoding="utf-8")
+
+
+def write_info(cbz, p):
+    """A .cbz's ComicInfo.xml written by the app: every page copied as it is, checked as it is read."""
+    out = cbz.with_suffix(".tagging")
+    with zipfile.ZipFile(str(cbz)) as src, zipfile.ZipFile(str(out), "w") as dst:
+        old = None
+        for i in src.infolist():
+            if i.is_dir():
+                continue
+            data = src.read(i)
+            if i.filename.lower().rsplit("/", 1)[-1] == "comicinfo.xml":
+                old = old or data
+                continue
+            dst.writestr(i, data)
+        dst.writestr("ComicInfo.xml", comicinfo_xml(p, old), zipfile.ZIP_DEFLATED)
+    os.replace(str(out), str(cbz))
+
+
+def opener():
+    """What opens a .cbr here: (the program, its arguments before the file and the folder), or None."""
+    for name, args in (("bsdtar", lambda f, d: ["-xf", f, "-C", d]), ("unar", lambda f, d: ["-q", "-D", "-o", d, f]),
+                       ("7zz", lambda f, d: ["x", "-y", "-o" + d, f]), ("7z", lambda f, d: ["x", "-y", "-o" + d, f])):
+        found = mc.which(name)
+        if found:
+            return found, args
+    return None
+
+
+def to_cbz(src, rel):
+    """A comic that isn't a zip inside, as a .cbz beside it. The pages go in as they are."""
+    out = src.with_suffix(".cbz")
+    if zipfile.is_zipfile(str(src)):  # many a .cbr is a .cbz by another name
+        if src != out:
+            os.replace(str(src), str(out))
+        return out
+    o = opener()
+    if not o:
+        raise mc.Expected("%s: nothing here opens a .cbr" % rel)
+    pages = src.parent / "pages"
+    pages.mkdir()
+    try:
+        r = mc.run([o[0]] + o[1](str(src), str(pages)), timeout=TOOL_TIMEOUT)
+    except RuntimeError:
+        raise mc.Expected("%s couldn't be opened" % rel)
+    if r.returncode != 0:
+        raise mc.Expected("%s couldn't be opened: damaged, or not a comic" % rel)
+    made = src.with_suffix(".making")
+    with zipfile.ZipFile(str(made), "w", zipfile.ZIP_STORED) as z:
+        for f in sorted(pages.rglob("*")):
+            if f.is_file() and not f.is_symlink():
+                z.write(str(f), f.relative_to(pages).as_posix())
+    os.replace(str(made), str(out))
+    return out
+
+
 def run_tool(ct, sp, args):
     try:
         r = mc.run([ct, "--no-gui", "--config", str(sp["ct"])] + args, timeout=TOOL_TIMEOUT)
@@ -121,10 +208,17 @@ def build_one(ct, sp, lib, rel, p):
     try:
         copy = work / ("comic" + src.suffix.lower())
         shutil.copy2(str(src), str(copy))
-        if copy.suffix == ".cbr":
+        if not ct:
+            try:
+                copy = to_cbz(copy, rel)
+                if not p.get("known"):
+                    write_info(copy, p)
+            except (zipfile.BadZipFile, zlib.error, EOFError, NotImplementedError):
+                raise mc.Expected("%s couldn't be opened: damaged, or not a comic" % rel)
+        elif copy.suffix == ".cbr":
             run_tool(ct, sp, ["-e", "--abort-on-conflict", "--delete-original", str(copy)])
             copy = copy.with_suffix(".cbz")
-        if not p.get("known"):
+        if ct and not p.get("known"):
             md = work / "metadata.json"
             md.write_text(json.dumps(metadata(p)), encoding="utf-8")
             run_tool(ct, sp, ["-s", "--tags-write", "cr", "-m", "@" + str(md), str(copy)])
@@ -166,9 +260,6 @@ def file(apply=False):
         ui.result(action="file", ok=True, media="comics", filed=0, applied=apply)
         return
     ct = comictagger()
-    needs_tool = any(rel.lower().endswith(".cbr") or not p.get("known") for rel, p in todo.items())
-    if needs_tool and not ct:
-        raise mc.Expected("ComicTagger isn't installed. In Terminal: pipx install 'comictagger[CBR]'")
     size = sum((Path(lib) / rel).stat().st_size for rel in todo)
     if not apply:
         for rel, p in list(todo.items())[:20]:
@@ -185,15 +276,21 @@ def file(apply=False):
         ui.ok("Nothing changed")
         ui.result(action="file", ok=True, media="comics", filed=0, applied=False)
         return
-    moves = []
+    moves, failed = [], []
     with ui.progress(len(todo), "Building the copies") as bar:
         for rel, p in todo.items():
-            build_one(ct, sp, lib, rel, p)
-            moves.append({"from": rel, "to": place(lib, p["to"])})
+            try:
+                build_one(ct, sp, lib, rel, p)
+                moves.append({"from": rel, "to": place(lib, p["to"])})
+            except mc.Expected as e:
+                failed.append(str(e))  # one bad comic stays as it is; the rest are filed
+                ui.warn("Left as it was: %s" % e)
             bar.update(note=rel)
         bar.summary = "%s copies built" % mc.fmt_n(len(moves))
+    if not moves:
+        raise mc.Expected("%s Nothing was changed." % (failed[0].rstrip(".") + "."))
     write_journal(sp, earlier + moves, moves, done=False)
-    return swap(lib, sp, moves, earlier + moves, apply=True, asked=True)
+    return swap(lib, sp, moves, earlier + moves, apply=True, asked=True, failed=failed)
 
 
 def write_journal(sp, moves, new, done):
@@ -217,7 +314,7 @@ def readers(lib):
     return music_docker.containers_using(lib, mc.cfg("comics", "pause_containers", "auto"))
 
 
-def swap(lib, sp, moves, every, apply, asked=False):
+def swap(lib, sp, moves, every, apply, asked=False, failed=()):
     """Originals out, copies in, with the readers stopped."""
     import music_docker
     if not apply:
@@ -257,7 +354,7 @@ def swap(lib, sp, moves, every, apply, asked=False):
         ui.warn("Something else is already at %s: that one is left for you" % t)
     told = rescan()
     ui.ok("%s comics filed. Undo puts them back." % mc.fmt_n(filed))
-    ui.result(action="file", ok=True, media="comics", filed=filed, skipped=skipped, applied=True,
+    ui.result(action="file", ok=True, media="comics", filed=filed, skipped=skipped, failed=list(failed), applied=True,
               paused=[c["name"] for c in conts], rescanned=told, waiting_for_own_scan=not_told(told))
 
 
@@ -312,7 +409,7 @@ def not_told(told):
     return [n for n in READERS if (servers.get(n) or {}).get("url") and n not in told]
 
 
-def rescan():
+def rescan(tries=None):
     """Komga and Kavita asked to rescan, where Settings has their key. Returns those told."""
     servers = mc.cfg("servers") or {}
     told = []
@@ -325,7 +422,7 @@ def rescan():
             ui.say("%s finds the changes on its own next scan." % name.title())
             continue
         last = None
-        for i in range(RESCAN_TRIES):
+        for i in range(tries or RESCAN_TRIES):
             try:
                 if name == "komga":
                     libs = mc.http_json("GET", url.rstrip("/") + "/api/v1/libraries", headers={"X-API-Key": key})
@@ -339,7 +436,7 @@ def rescan():
                 break
             except RuntimeError as e:
                 last = e
-                if i + 1 < RESCAN_TRIES:
+                if i + 1 < (tries or RESCAN_TRIES):
                     time.sleep(RESCAN_WAIT)
         if last is not None:
             ui.warn("Couldn't ask %s to rescan (%s): it finds the changes on its own next scan." % (name.title(), last))

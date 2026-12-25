@@ -26,7 +26,10 @@ import (
 type Queue struct{ ID, API string }
 
 // Queues are the apps with a download queue, in the order they're read.
-var Queues = []Queue{{"sonarr", "v3"}, {"radarr", "v3"}, {"lidarr", "v1"}}
+var Queues = []Queue{{"sonarr", "v3"}, {"radarr", "v3"}, {"lidarr", "v1"}, {"chaptarrng", "v1"}}
+
+// RequestPages are where the household asks for something: Seerr, and its fork SeerrNG for books.
+var RequestPages = []string{"seerr", "seerrng"}
 
 var keyRe = regexp.MustCompile(`<ApiKey>([^<]+)</ApiKey>`)
 
@@ -101,6 +104,9 @@ type Torrent struct {
 	Name         string `json:"name"`
 	LastActivity int64  `json:"last_activity"`
 	AddedOn      int64  `json:"added_on"`
+	// CompletionOn is when it finished; Category is the folder name of the app that asked for it.
+	CompletionOn int64  `json:"completion_on"`
+	Category     string `json:"category"`
 }
 
 // Stopped is whether qBittorrent is doing nothing with it: paused or

@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { phoneMethods } from '../fixtures/base.mjs';
-import { assertCleanLayout, layoutScreens, safariBars } from '../fixtures/layout.mjs';
+import { assertCleanLayout, layoutScreens, safariBars, webLayoutScreens } from '../fixtures/layout.mjs';
 import { usageSeries, withOwnStack } from '../fixtures/home.mjs';
 import { findApp, homeCards, homeCount, homeRows, openAppPage, phoneSettings, stackPage, toStatusPart } from '../fixtures/steps.mjs';
 import { wiredLinks } from './home-add.mjs';
@@ -39,6 +39,48 @@ const popupsFit = async (page, id) => {
 
 const here = dirname(fileURLToPath(import.meta.url));
 export const homePhoneSmokes = [
+  // All apps was thirteen screens on an iPhone, in tiles that didn't say what an app does.
+  { name: 'All apps on a phone: apps to add are rows that say what they do, the first few over your own apps, the rest on a tap', screen: 'status', phone: ['companion', 'can-change'], run: async (page) => {
+    await toStatusPart(page, 'find');
+    const goes = page.locator('.catpage .shelves').first();
+    await goes.locator('.catline').first().waitFor({ state: 'visible', timeout: 5000 });
+    if (await goes.locator('.cattile').count() !== 3) throw new Error('what goes with your apps is listed whole before it is asked for');
+    const row = await goes.locator('.cattile').first().evaluate((r) => { const box = (q) => r.querySelector(q).getBoundingClientRect(); return { h: r.getBoundingClientRect().height, beside: box('.catname').left > box('.appmark').right && box('.catbtn').left > box('.catname').left }; });
+    if (!row.beside || row.h > 90) throw new Error(`a row is ${Math.round(row.h)}px tall, or its name isn't beside its logo`);
+    await page.locator('.catpage .shelfall').first().click();
+    if (await goes.locator('.cattile').count() <= 3) throw new Error('Show all shows no more');
+    await page.waitForSelector('.catpage .cattile:not(.toadd)', { timeout: 3000 });
+  } },
+  { name: 'All apps on the computer: one line of what goes with your apps, one of stacks, then your own; the rest on a click', screen: 'status', run: async (page) => {
+    await toStatusPart(page, 'find');
+    await page.waitForSelector('.catpage .shelves .cattile', { timeout: 5000 });
+    const goes = page.locator('.catpage .shelves').first();
+    if (await goes.evaluate((e) => getComputedStyle(e).display) !== 'grid') throw new Error('rows on the computer');
+    if (await goes.locator('.cattile').count() !== 3) throw new Error('what goes with your apps is more than a line');
+    const top = await page.locator('.catpage .cattile:not(.toadd)').first().evaluate((e) => e.getBoundingClientRect().top + document.querySelector('.catpage').getBoundingClientRect().top * -1);
+    if (top > 800) throw new Error(`your own apps start ${Math.round(top)}px down`);
+    await page.locator('.catpage .shelfall').first().click();
+    if (await goes.locator('.cattile').count() <= 3) throw new Error('Show all shows no more');
+  } },
+  // The owner, Dec 23: "There's a lot of scrolling i will say especially on an iphone." A dozen apps that are fine, and six jobs that ran, were open.
+  { name: 'Backups on a phone: what is fine is folded, what needs a look is open, and a tap shows the rest', screen: 'backups', phone: ['companion', 'can-change'], run: async (page) => {
+    await page.waitForSelector('#backupRows tr.copy.stale:has-text("Mealie")', { timeout: 5000 });
+    if (await page.locator('#backupRows tr.copy.fresh').count()) throw new Error('the apps that are fine are listed before they are asked for');
+    if (await page.locator('#dupCard .rows.jobs').isVisible()) throw new Error('the jobs that ran are listed before they are asked for');
+    const tall = await page.evaluate(() => document.querySelector('#backups').getBoundingClientRect().height);
+    if (tall > 1100) throw new Error(`Backups is ${Math.round(tall)}px tall`);
+    await page.click('tr.copygroup.fresh .foldbtn');
+    await page.waitForSelector('#backupRows tr.copy.fresh:has-text("Vaultwarden")', { timeout: 3000 });
+    await page.click('#dupCard summary');
+    await page.waitForSelector('#dupCard :text-is("Photos")', { state: 'visible', timeout: 3000 });
+  } },
+  { name: 'An app’s page on a phone: a card with nothing in it yet is two lines beside its button', screen: 'app:mealie', phone: ['companion', 'can-change'], run: async (page) => {
+    await page.waitForSelector('#appDone .empty', { timeout: 5000 });
+    const h = await page.$eval('#appDone', (e) => e.getBoundingClientRect().height);
+    if (h > 76) throw new Error(`Activity, empty, is ${Math.round(h)}px tall`);
+    await page.click('#appDone button:has-text("All activity")');
+    await page.waitForSelector('#doneSheet:not([hidden]) h2', { timeout: 3000 });
+  } },
   // Every pop-up is the one sheet (parts/Sheet.tsx): one of each kind of content, opened as its layout check does.
   ...[['Update all apps now, getting the updates', '#cliPanel'], ['Connect apps, two apps need attention', '#connectSheet'], ['New stack, a compose file read', '#stackSheet'],
     ["The proxy's page, everything CrowdSec stopped", '#stoppedSheet'], ['Library › Games, what filing would do', '#tidySheet'], ['Library › a show with episodes missing, opened', '#tidyItem']].map(([name, id]) => {
@@ -93,6 +135,50 @@ export const homePhoneSmokes = [
     if (!(await page.locator(`${card} .setupnext li`).count())) throw new Error('no step named');
     await page.click(`${card} button:text-is("Continue")`);
     await page.waitForSelector('#setup.active', { timeout: 5000 });
+  } },
+  // The owner's iPad, Dec 25 ("not being clear how to clear this pop up"): two optional steps counted as left to do, and
+  // nothing on them to press. Each has a button that does it, or says where, and Not needed; Home's card goes with them.
+  { name: "The owner's iPad: every step left in Setup can be done or put away, and Home's card goes", screen: 'status', phone: ['companion', 'can-change'], mock: { setup: [
+    { id: 'runtime', title: 'OrbStack is running', why: 'x', state: 'done', stage: 1 },
+    { id: 'devices', title: 'Tailscale on phones and computers', why: 'x', state: 'done', stage: 2, manual: true },
+    { id: 'password-manager', title: "2 passwords aren't in your password manager yet", why: 'x', state: 'todo', stage: 3, home: true, keep: [
+      { app: 'duplicati', key: 'DUPLICATI_PASSPHRASE', label: 'Duplicati: passphrase', recovery: true }, { app: 'sonarr', key: 'app:sonarr', label: 'Sonarr: its API key', recovery: false }] },
+    { id: 'tunnel', title: 'Access away from home (Cloudflare Tunnel)', why: 'x', state: 'todo', stage: 3 }] }, run: async (page) => {
+    await page.waitForSelector('#worthDoingCard li[data-step="password-manager"]', { timeout: 8000 });
+    if (await page.locator('#setupOnStatusCard').count()) throw new Error('Finish setting up shows for what is optional');
+    await page.click('#worthDoingCard button:text-is("Save them")');
+    await page.waitForSelector('#cliPanel .tosave li', { timeout: 5000 });
+    if (await page.locator('.tosave li').count() !== 2) throw new Error('not every password is listed');
+    await page.locator('.tosave li').first().locator('.copybtn').click();
+    await page.waitForSelector('.tosave .copybtn:text-is("✓ Copied")', { timeout: 3000 });
+    if (process.env.SMOKE_SHOTS) await page.screenshot({ path: `${process.env.SMOKE_SHOTS}/tosave-phone-${await page.evaluate(() => (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'))}.png` });
+    await page.locator('.tosave li input').first().check();
+    await page.waitForSelector('.tosave .finactions:has-text("1 left")', { timeout: 3000 });
+    await page.click('.tosave button:text-is("I have them all")');
+    await page.waitForSelector('.tosave .finactions:has-text("All saved")', { timeout: 3000 });
+    const kept = await page.evaluate(() => ({ marked: window.__MOCK.markedKept, settings: window.__MOCK.copiedSettings }));
+    if (JSON.stringify(kept.marked) !== '[["DUPLICATI_PASSPHRASE",true],["app:sonarr",true]]') throw new Error('ticked ' + JSON.stringify(kept.marked));
+    if (kept.settings.join() !== 'DUPLICATI_PASSPHRASE') throw new Error('copied ' + kept.settings);
+    // The homelab checks again as it closes: the step is done, and so is the card.
+    await page.evaluate(() => { const m = window.__MOCK; m.setup = m.setup.map((s) => (s.id === 'password-manager' ? { ...s, state: 'done', keep: undefined } : s)); });
+    await page.click('.tosave button:text-is("Done")');
+    await page.waitForSelector('#worthDoingCard', { state: 'detached', timeout: 5000 });
+    await page.evaluate(() => window.__emit('navigate', 'setup'));
+    await page.click('#toggleLater', { timeout: 5000 });
+    const step = page.locator('#checklist li.todo', { has: page.locator('.title:has-text("Cloudflare Tunnel")') });
+    if (!(await step.textContent()).includes('On the Mac')) throw new Error('it does not say where it is done: ' + await step.textContent());
+    if (process.env.SMOKE_SHOTS) await page.screenshot({ path: `${process.env.SMOKE_SHOTS}/setup-phone-${await page.evaluate(() => (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'))}.png` });
+    await step.locator('a.notneeded').click();
+    await page.waitForFunction(() => window.__MOCK.skippedSteps?.tunnel === true, null, { timeout: 5000 });
+    await page.waitForFunction(() => ![...document.querySelectorAll('#checklist li.todo:not(.fold) .title')].some((t) => /Tunnel/.test(t.textContent)), null, { timeout: 5000 });
+  } },
+  // One that only looks has nothing to press, and is not told to finish anything.
+  { name: 'A phone that only looks: Setup offers no buttons, and Home no card to clear', screen: 'status', phone: ['companion'], mock: { setup: [
+    { id: 'runtime', title: 'OrbStack is running', why: 'x', state: 'done', stage: 1 },
+    { id: 'alerts', title: 'Alerts on the phone', why: 'x', state: 'todo', stage: 3, home: true }] }, run: async (page) => {
+    await page.waitForSelector('#statusPart', { state: 'attached', timeout: 5000 });
+    await page.waitForTimeout(800);
+    if (await page.locator('#worthDoingCard, #setupOnStatusCard').count()) throw new Error('a card it can do nothing about');
   } },
   // Settings on the phone's page (#596's gap 6), as the iPhone app has them: the settings this phone may change, none
   // of its secrets nor what it connects through, Save on a phone allowed changes; nothing on a wall screen.
@@ -172,8 +258,14 @@ export const homePhoneSmokes = [
     if (Math.abs(kind) > 2) throw new Error(`an alert's kind starts ${Math.round(kind)}px off its words`);
     await phoneSettings(page, 'Devices');
     await page.waitForSelector('#phonesCard .alertlist > li > select', { state: 'visible', timeout: 5000 });
-    const four = await page.$eval('#phonesCard .alertlist > li', (li) => [...li.querySelectorAll(':scope > :is(select, button)')].map((e) => { const r = e.getBoundingClientRect(); return [r.left, r.right, r.height].map(Math.round); }));
-    if (four.length !== 4 || new Set(four.map((f) => f[2])).size !== 1 || Math.abs(four[0][0] - four[2][0]) > 1 || Math.abs(four[1][1] - four[3][1]) > 1) throw new Error("a device's controls are not two by two: " + JSON.stringify(four));
+    const dev = await page.$eval('#phonesCard .alertlist > li', (li) => {
+      const at = (e) => { const r = e.getBoundingClientRect(); return { left: Math.round(r.left), right: Math.round(r.right), top: Math.round(r.top), bottom: Math.round(r.bottom) }; };
+      return { name: at(li.querySelector('.grow')), remove: [...li.querySelectorAll(':scope > button')].map(at), lists: [...li.querySelectorAll(':scope > select')].map(at) };
+    });
+    const [can, money, until] = dev.lists, rm = dev.remove[0];
+    if (dev.remove.length !== 1 || rm.left < dev.name.right - 1 || rm.top >= dev.name.bottom || rm.bottom <= dev.name.top) throw new Error('Remove is not beside the device: ' + JSON.stringify(dev));
+    if (dev.lists.length !== 3 || can.top !== money.top || until.top < can.bottom || Math.abs((can.right - can.left) - (money.right - money.left)) > 1 || new Set(dev.lists.map((l) => l.bottom - l.top)).size !== 1
+      || Math.abs(can.left - until.left) > 1 || Math.abs(money.right - until.right) > 1 || Math.abs(money.right - rm.right) > 1 || can.top < rm.bottom) throw new Error("a device's lists do not line up under it: " + JSON.stringify(dev));
     // An app's own page goes back to Apps, then to the list; so does the browser's Back.
     await phoneSettings(page, 'Apps');
     await page.click('#appsListCard .boxrow:has(.boxname:text-is("Paperless-ngx"))');
@@ -588,4 +680,20 @@ export const homePhoneSmokes = [
     await page.setViewportSize({ width: 382, height: 580 });
     if (!(await bar())) throw new Error('the bar did not come back');
   } },
+  // The owner, Dec 24: every version of the app on every phone. A stack's name broke in the middle of a word, a paired
+  // device's lists were cut, an app's facts had a line down the left, and Update stood alone on the left.
+  ...[
+    ['A stack you made', (page) => page.$eval('.storehead h1', (h) => { const r = document.createRange(); r.selectNodeContents(h); return new Set([...r.getClientRects()].map((q) => Math.round(q.top))).size === 1 ? '' : 'the name is broken in two'; })],
+    ['Settings › Devices', (page) => page.$$eval('#phonesCard .alertlist > li > select', (l) => { const c = document.createElement('canvas').getContext('2d');
+      return l.filter((e) => { if (!e.offsetParent) return !(e.disabled && e.matches('.untilpick')); const cs = getComputedStyle(e); c.font = `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`; return c.measureText(e.selectedOptions[0].text).width > e.clientWidth - parseFloat(cs.paddingLeft) - 16; }).map((e) => e.selectedOptions[0].text + ' is cut').join(', ') || (l.length ? '' : 'no devices'); })],
+    ['Settings › This Mac, an update waiting', (page) => page.$eval('#updateWizard', (b) => { const r = b.closest('li').getBoundingClientRect(); return r.right - b.getBoundingClientRect().right < 24 ? '' : 'Update stands away from the right'; })],
+  ].map(([label, wrong]) => { const [, screen, go, extra] = webLayoutScreens.find((x) => x[0] === label);
+    return { name: `On the smallest phone, and on its side: ${label}`, screen, phone: ['companion', 'can-change'], ...extra, run: async (page) => {
+      await page.setViewportSize({ width: 390, height: 844 }); await go(page);
+      for (const [width, height] of [[390, 844], [320, 568], [844, 390]]) {
+        await page.setViewportSize({ width, height });
+        await assertCleanLayout(page, { primaries: 2 });
+        const said = await wrong(page); if (said) throw new Error(`${width}×${height}: ${said}`);
+      }
+    } }; }),
 ];

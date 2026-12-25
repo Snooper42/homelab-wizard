@@ -18,8 +18,19 @@ function CommandSheet({ onClose }: { onClose: () => void }) {
   );
 }
 
-/** Draws the command sheet, closed, once at start; closed is called when it closes. */
-export function mountSheets(el: Element, closed: () => void) { render(<CommandSheet onClose={closed} />, el); }
+/** An app asleep being woken, to be opened (status/wake.ts). */
+function WakeSheet() {
+  return (
+    <Sheet id="wakePanel" titleId="wakeTitle">
+      <h2 id="wakeTitle" aria-live="polite"></h2>
+      <p id="wakeSaid" class="muted" aria-live="polite"></p>
+      <div id="wakeActions" class="actions"></div>
+    </Sheet>
+  );
+}
+
+/** Draws the command sheet and the waking one, closed, once at start; closed is called when the first closes. */
+export function mountSheets(el: Element, closed: () => void) { render(<><CommandSheet onClose={closed} /><WakeSheet /></>, el); }
 
 export interface SheetButton {
   label: string;

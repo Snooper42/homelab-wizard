@@ -9,10 +9,15 @@ import { findApp } from '../fixtures/steps.mjs';
 const noteOff = (row) => row.locator('td.name').evaluate((td) => { const at = (n) => { const r = document.createRange(); r.selectNodeContents(n); return r.getBoundingClientRect().left; };
   return at(td.querySelector('.note')) - at(td.querySelector('.copyname')); });
 
+// What's fine is folded: the apps' copies, and the off-site jobs that ran.
+const openCopies = async (page) => { await page.waitForSelector('#backupRows tr.copygroup', { timeout: 5000 }); if (await page.locator('tr.copygroup.fresh:not(.open)').count()) await page.click('tr.copygroup.fresh .foldbtn'); };
+const openJobs = async (page) => { await page.waitForSelector('#dupCard .jobsfold', { timeout: 5000 }); await page.click('#dupCard .jobsfold summary'); };
+
 export const homeBackupsSmokes = [
   // In the app's smallest window (app/window.go) "3 days ago" took three lines, with room beside it.
   { name: 'Backups › Each app in the smallest window: when a copy was made is one line, and so are the columns’ names', screen: 'backups', run: async (page) => {
     await page.setViewportSize({ width: 860, height: 560 });
+    await openCopies(page);
     await page.waitForSelector('#backupRows tr.copy.fresh td.when', { timeout: 5000 });
     const tall = await page.$$eval('#backupRows tr.copy > td.when, #backupRows tr.colhead th', (cs) => cs.filter((c) => c.offsetParent && c.textContent.trim()).filter((c) => {
       const words = document.createRange(); words.selectNodeContents(c);
@@ -25,6 +30,7 @@ export const homeBackupsSmokes = [
   // backup first; a third click back to the usual order. The groups stay.
   { name: 'Backups › Each app: sorts by App, Last backup or Size within its groups, a third click undoes it', screen: 'backups', run: async (page) => {
     await page.setViewportSize({ width: 1280, height: 800 });
+    await openCopies(page);
     await page.waitForSelector('#backupRows tr.copy.fresh', { timeout: 5000 });
     const fresh = () => page.$$eval('#backupRows tr.copy.fresh', (rs) => rs.map((r) => r.querySelector('td.name').textContent.trim()));
     const sizes = () => page.evaluate(() => [...document.querySelectorAll('#backupRows tr.copy.fresh')].map((r) => r.querySelector('td.size').textContent.trim()));
@@ -70,6 +76,7 @@ export const homeBackupsSmokes = [
   // Each app's name whole at every laptop width, on the computer and the web page: two columns cut them to four
   // letters ("Mon…" twice, MoneyMatter's database and attachments) from 761 to about 1440 wide.
   ...[[undefined, 'the computer'], [['companion', 'can-change'], 'the web page']].map(([phone, on]) => ({ name: `Backups: each app's name whole at every laptop width, on ${on}`, screen: 'backups', phone, run: async (page) => {
+    await openCopies(page);
     for (const width of [1100, 1180, 1280, 1440, 1536]) {
       await page.setViewportSize({ width, height: 800 });
       await page.waitForSelector('#copiesCard td.name:has-text("MoneyMatter (attachments)")', { timeout: 5000 });
@@ -83,6 +90,10 @@ export const homeBackupsSmokes = [
     c.id === 'immich-database' ? { ...c, size: 9e6, before: 61e6, shrank: true }
     : c.id === 'navidrome' ? { ...c, before: 6.1e6 }
     : c.id === 'vikunja' ? { ...c, before: 405e3 } : c) } }, run: async (page) => {
+    // The one that shrank is in sight, in a group of its own, though its copy is new: only what's fine is folded.
+    await page.waitForSelector('tr.copygroup.shrank.open + tr.copy.shrank:has-text("Immich database")', { timeout: 5000 });
+    await openCopies(page);
+    if (await page.locator('tr.copygroup.fresh ~ tr.copy.shrank').count()) throw new Error('it is among the ones that are fine too');
     const row = (name) => page.locator(`#copiesCard tr.copy:has(td.name:has-text("${name}"))`).first();
     await row('Immich database').locator('.note.bad').getByText('Under half the night before\'s 58 MB').waitFor({ timeout: 5000 });
     if (!(await row('Immich database').locator('.dot.bad').count())) throw new Error('the shrunk copy has no red dot');
@@ -94,7 +105,8 @@ export const homeBackupsSmokes = [
     if ((await row('Vikunja').locator('td.size').getAttribute('title')) !== 'The night before: 396 KB') throw new Error(`Vikunja's hover: ${await row('Vikunja').locator('td.size').getAttribute('title')}`);
   } },
   { name: 'Backups: hover a job’s time for its last run, what it holds, and how long it took', screen: 'backups', run: async (page) => {
-    const when = '#dupCard li:has-text("Homelab Photos") .when .hovers';
+    const when = '#dupCard li:has-text("Photos") .when .hovers';
+    await openJobs(page);
     await page.waitForSelector(when, { timeout: 5000 });
     await page.hover(when);
     const card = await page.waitForSelector(`${when} [role=tooltip]`, { state: 'visible', timeout: 3000 });
@@ -107,7 +119,7 @@ export const homeBackupsSmokes = [
     await page.mouse.move(5, 5);
     await page.waitForSelector(`${when} [role=tooltip]`, { state: 'hidden', timeout: 2000 });
     // Tab reaches another; one Duplicati says little about says only what it knows.
-    const secrets = '#dupCard li:has-text("Homelab Secrets") .when .hovers';
+    const secrets = '#dupCard li:has-text("Secrets") .when .hovers';
     await page.focus(secrets);
     const small = (await (await page.waitForSelector(`${secrets} [role=tooltip]`, { state: 'visible', timeout: 2000 })).innerText()).replace(/\s+/g, ' ');
     if (!/^Last ran /.test(small) || /, in |Holds|versions|Copies/.test(small)) throw new Error('Secrets says: ' + small);
@@ -117,26 +129,33 @@ export const homeBackupsSmokes = [
   { name: 'Backups on a phone: a failed off-site job says why in a few words, and what to do on a tap', screen: 'backups', phone: ['companion', 'can-change'], mock: { duplicatiJobs: duplicatiJobs.map((j) => (/AppData|Databases/.test(j.name)
     ? { ...j, state: 'failed', why: "Couldn't read a backup file", fix: "On the Mac, open the backup folder's app and let it finish syncing, then run the job again.", errorMessage: "Input/output error : '/destination/appdata/duplicati-i10fe33db93f543b3b342b55d8a07b3bd.dindex.zip.aes'" } : j)) }, run: async (page) => {
     await page.setViewportSize({ width: 390, height: 844 });
-    const row = page.locator('#dupCard li:has-text("Homelab AppData")');
-    await row.waitFor({ timeout: 5000 });
-    const said = await page.locator('#dupCard').innerText();
-    if (/Input\/output|destination|dindex/.test(said)) throw new Error('Duplicati’s own error is on the page: ' + said);
-    const [name, why, size, when] = await row.evaluate((li) => ['.grow > strong', '.grow .bad', '.size', '.when'].map((q) => { const r = li.querySelector(q).getBoundingClientRect(); return { top: r.top, left: r.left, height: r.height }; }));
-    if (why.height > 24 || why.top < name.top + 10 || size.top < why.top + 10 || Math.abs(size.top - when.top) > 4 || Math.abs(size.left - name.left) > 3) throw new Error(JSON.stringify({ name, why, size, when }));
-    await row.locator('.bad .hovers').click();
-    const tip = await page.waitForSelector('#dupCard .bad [role=tooltip]', { state: 'visible', timeout: 2000 });
-    if (!/finish syncing, then run the job again/.test(await tip.innerText())) throw new Error('what to do: ' + await tip.innerText());
+    const row = page.locator('#dupCard .jobsfix li');
+    await row.first().waitFor({ timeout: 5000 });
+    if ((await row.count()) !== 1) throw new Error('two jobs with one reason are not one row');
+    const said = (await page.locator('#dupCard').innerText()).replace(/\s+/g, ' ');
+    if (/Input\/output|destination|dindex|Homelab /.test(said)) throw new Error('Duplicati’s own words are on the page: ' + said);
+    if (!/2 need a look.*AppData and Databases Couldn't read a backup file On the Mac, .+ finish syncing, .+Back up now/.test(said)) throw new Error('it says: ' + said);
+    // What needs a look comes before what's fine: above the tiles, not at the foot of the page.
+    const [card, tiles] = await page.evaluate(() => ['dupCard', 'backupTiles'].map((id) => document.getElementById(id).getBoundingClientRect().top));
+    if (card >= tiles) throw new Error(`what failed is ${card - tiles}px under what is fine`);
+    if (await page.locator('#dupCard .jobsfold[open]').count()) throw new Error('the jobs that ran are open');
     await assertCleanLayout(page);
+    // Its button runs both, each once, and shows how far they are where it minimizes.
+    await row.locator('button:text-is("Back up now")').click();
+    await page.waitForSelector('#numbersSheet:not([hidden]) .fixrows li:has-text("AppData and Databases backups")', { timeout: 3000 });
+    const ran = await page.evaluate(() => window.__MOCK.homelabFor || window.__MOCK.homelabRan);
+    if (!JSON.stringify(ran).includes('Homelab AppData, Homelab Databases')) throw new Error('ran ' + JSON.stringify(ran));
   } },
   // The weekly integrity check (homelab backup-check): a job whose check found a damaged file says so in red and
   // counts as needing a look; one that passed says when on its hover.
   { name: 'Backups: the weekly check, a damaged file in red and a passed one on hover', screen: 'backups', mock: { duplicatiJobs: duplicatiJobs.map((j) => (j.name === 'Homelab Photos' ? { ...j, checked: hoursAgo(30), checkProblem: 'Hash mismatch on file "duplicati-b9e2.dblock.zip.aes"' } : j.name === 'Homelab AppData' ? { ...j, checked: hoursAgo(30) } : j)) }, run: async (page) => {
-    await page.waitForSelector('#dupCard h2 + * .warn:text-is("1 need a look"), #dupCard .warn:text-is("1 need a look")', { timeout: 5000 });
-    const photos = page.locator('#dupCard li:has-text("Homelab Photos")');
+    await page.waitForSelector('#dupCard h2 + * .warn:text-is("1 needs a look"), #dupCard .warn:text-is("1 needs a look")', { timeout: 5000 });
+    const photos = page.locator('#dupCard li:has-text("Photos")');
     const sub = (await photos.innerText()).replace(/\s+/g, ' ');
     if (!/Failed its check .+: Hash mismatch on file "duplicati-b9e2\.dblock\.zip\.aes"\. A version may not restore/.test(sub)) throw new Error(`Photos says: ${sub}`);
     if (!(await photos.locator('.dot.bad, [class*="bad"]').count())) throw new Error('the damaged job is not marked bad');
-    const when = '#dupCard li:has-text("Homelab AppData") .when .hovers';
+    await openJobs(page);
+    const when = '#dupCard li:has-text("AppData") .when .hovers';
     await page.hover(when);
     const said = (await (await page.waitForSelector(`${when} [role=tooltip]`, { state: 'visible', timeout: 3000 })).innerText()).replace(/\s+/g, ' ');
     if (!/Checked .+: a sample of its files matched/.test(said)) throw new Error(`AppData's hover: ${said}`);
@@ -184,6 +203,12 @@ export const homeBackupsSmokes = [
     await page.waitForSelector('#offsiteTile #leftOut', { timeout: 5000 });
     const said = (await page.textContent('#leftOut')).replace(/\s+/g, ' ').trim();
     if (!/^Not backed up: music, films/.test(said)) throw new Error(`Off-site says: ${said}`);
+    // Its ⓘ is never alone on a line, however narrow the card.
+    for (const width of [1180, 1100, 1024]) {
+      await page.setViewportSize({ width, height: 760 });
+      const [text, i] = await page.$eval('#leftOut .lastword', (e) => { const r = document.createRange(); r.selectNodeContents(e.firstChild); return [r.getBoundingClientRect().bottom, e.querySelector('.hovers').getBoundingClientRect().top]; });
+      if (i >= text) throw new Error(`the i is on a line of its own at ${width}`);
+    }
     await page.hover('#leftOut .hovers');
     const tip = await (await page.waitForSelector('#leftOut [role=tooltip]', { state: 'visible', timeout: 3000 })).innerText();
     if (!/media drive is too large for the nightly backup/.test(tip)) throw new Error(`its ⓘ says: ${tip}`);
@@ -222,7 +247,7 @@ export const homeBackupsSmokes = [
     if (value.replace(/\s+/g, ' ').trim() !== '11 of 12 copied') throw new Error(`copies up to date: ${value}`);
     await page.waitForSelector('#offsiteTile .value:text-is("Proton Drive")', { timeout: 5000 });
     await page.waitForSelector('#offsiteTile:has-text("homelab-backups")');
-    // Paused is folded, with its names, its label saying why; stale and up to date are open.
+    // Paused is folded, with its names, its label saying why, and so is what's up to date; stale is open.
     await page.waitForSelector('tr.copygroup.paused:not(.open) .names:text-is("Komga, Kavita")');
     if (await page.isVisible('tr.copy.paused')) throw new Error('the paused copies show before their group is opened');
     await page.waitForSelector('tr.copygroup.stale.open + tr.copy.stale:has-text("Mealie")');
@@ -236,6 +261,8 @@ export const homeBackupsSmokes = [
     // paused copies are no problem at all.
     await page.waitForFunction(() => document.getElementById('statusCount').textContent.trim() === '1', null, { timeout: 5000 });
     if (await page.$('#statusSide button[data-key="backups"] .count')) throw new Error(`Backups' badge: ${await page.textContent('#statusSide button[data-key="backups"]')} (a paused copy, or a stopped app's, counted)`);
+    if (await page.locator('tr.copy.fresh').count()) throw new Error('what is up to date shows before its group is opened');
+    await openCopies(page);
     // One line a copy: no cell wraps, nor says "database" under the name. A copy with a note under its name (why it is
     // stale, or that it shrank) is that one line and the note: its other cells stay on one line each.
     const tall = await page.$$eval('tr.copy', (rows) => rows.filter((r) => (r.querySelector('.note')
@@ -249,6 +276,8 @@ export const homeBackupsSmokes = [
     if (tall.length) throw new Error(`copies on more than one line: ${tall.join(' | ')}`);
     if (await page.isVisible('#copiesCard .local')) throw new Error('"database" under each name');
     // Off-site sizes as the app's other sizes: 3.311 GiB → 3.3 GB.
+    if (await page.isVisible('#dupCard .size')) throw new Error('the jobs that ran show before they are asked for');
+    await openJobs(page);
     await page.waitForSelector('#dupCard .size:text-is("3.3 GB")');
     await page.waitForSelector('#dupCard h2:text-is("Encrypted to Proton Drive")');
   } },
@@ -335,6 +364,7 @@ export const homeBackupsSmokes = [
   // Each app's columns named, its rows opening the app's page (a database, its app's: tested above), no dot
   // before the name; one time format on the screen.
   { name: 'Backups: each app\'s columns named, a row opens its app, one time format', screen: 'backups', run: async (page) => {
+    await openCopies(page);
     await page.waitForSelector('#backupRows tr.colhead', { timeout: 5000 });
     const heads = await page.$$eval('#backupRows tr.colhead:not(.colhead2) th', (t) => t.map((x) => x.textContent.trim()).filter(Boolean));
     if (heads.join('|') !== 'App|Last backup|Size|Kept|History') throw new Error(`its columns: ${heads.join('|')}`);
@@ -357,6 +387,7 @@ export const homeBackupsSmokes = [
     if ((await mealie.count()) !== 7) throw new Error(`Mealie has ${await mealie.count()} nights`);
     const mealieTones = await mealie.evaluateAll((es) => es.map((e) => e.className));
     if (mealieTones.slice(4).some((c) => !c.includes('warn')) || mealieTones.slice(0, 4).some((c) => !c.includes('ok'))) throw new Error(`Mealie's nights: ${mealieTones}`);
+    await openCopies(page);
     const vault = page.locator('#backupRows tr.copy:has-text("Vaultwarden") td.nights .dot.ok');
     if ((await vault.count()) !== 7) throw new Error('Vaultwarden\'s seven nights aren\'t all copied');
   } },
@@ -382,6 +413,7 @@ export const homeBackupsSmokes = [
     await page.waitForSelector('#restoreTile .bad:has-text("2 of 12 sampled files differ")', { timeout: 5000 });
   } },
   { name: 'No Kopia line without Kopia', screen: 'backups', run: async (page) => {
+    await openJobs(page);
     await page.waitForSelector('#dupCard .next', { timeout: 5000 });
     if (!(await page.isHidden('#kopiaCard'))) throw new Error('the Kopia line shows without Kopia');
   } },
@@ -396,6 +428,7 @@ export const homeBackupsSmokes = [
     await page.waitForSelector('#kopiaCard:has-text("3 of 12 sampled files differ")', { timeout: 5000 });
   } },
   { name: 'Next Duplicati runs', screen: 'backups', run: async (page) => {
+    await openJobs(page);
     await page.waitForSelector('#dupCard .next:has-text("next in")', { timeout: 5000 });
   } },
   { name: 'Back up now', screen: 'backups', run: async (page) => {
@@ -476,6 +509,7 @@ export const homeBackupsSmokes = [
   // the size alone at the far right.
   { name: "The phone's Backups: each copy on two lines", screen: 'backups', phone: ['companion'], run: async (page) => {
     const row = page.locator('tr.copy:has-text("Vaultwarden")');
+    await page.click('tr.copygroup.fresh .foldbtn');
     await row.waitFor({ timeout: 5000 });
     const tops = await row.evaluate((r) => ['td.name', 'td.when', 'td.size', 'td.kept'].map((q) => Math.round(r.querySelector(q).getBoundingClientRect().top)));
     if (!(tops[1] > tops[0] && tops[1] === tops[2] && tops[2] === tops[3])) throw new Error(`the lines' tops: ${tops.join(', ')}`);

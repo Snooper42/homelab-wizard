@@ -2,6 +2,7 @@ package backup
 
 import (
 	"context"
+	"fmt"
 	"io/fs"
 	"os"
 	"path/filepath"
@@ -23,9 +24,13 @@ func TestHydrate(t *testing.T) {
 		}
 	}
 	placeholder := func(fi fs.FileInfo) bool { return !strings.HasPrefix(fi.Name(), "duplicati-1") }
-	n, err := Hydrate(context.Background(), dir, placeholder, time.Second)
+	var said []string
+	n, err := Hydrate(context.Background(), dir, placeholder, time.Second, func(done, of int) { said = append(said, fmt.Sprint(done, "/", of)) })
 	if err != nil || n != 2 {
 		t.Fatalf("read %d, %v; want the 2 placeholders", n, err)
+	}
+	if strings.Join(said, " ") != "0/2 1/2" {
+		t.Errorf("said %q", said)
 	}
 	if n, err := Hydrate(context.Background(), dir, func(fs.FileInfo) bool { return false }, time.Second); err != nil || n != 0 {
 		t.Errorf("all here: read %d, %v", n, err)

@@ -1,7 +1,7 @@
 package main
 
 import (
-	"github.com/Snooper42/homelab-wizard/app/tray"
+	"github.com/Snooper42/homelab-wizard/internal/tray"
 	"github.com/wailsapp/wails/v2/pkg/runtime"
 )
 

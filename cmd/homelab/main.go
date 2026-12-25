@@ -47,6 +47,8 @@ Apps:
   homelab custom [remove <id>]         list or remove your own apps
   homelab adopt <apps>                 move apps running outside the homelab into it:
                                        stop the old containers, copy their data, start
+  homelab adopt --all                  what can move in, and what stays (--apply moves it;
+                                       one that doesn't start is put back as it was)
   homelab start|stop|restart <apps>
   homelab update <apps>                dump their databases, pull (or rebuild), and recreate
   homelab update --all                 every app the nightly update would, now
@@ -84,7 +86,7 @@ Domain:
                                        sign-in link, and a welcome page with their apps
   homelab person [list]|welcome|remove the household; remove turns sign-in off, data stays
   homelab person apps <name> [<app>…]  the apps they use: their welcome page and Homepage tab
-  homelab sso [setup]                  the apps that sign in with Pocket ID; setup connects the
+  homelab sso [setup [<app>...]]       the apps that sign in with Pocket ID; setup connects the
                                        rest (their clients in Pocket ID, their settings)
   homelab sso signin [<username>]      into Pocket ID without a passkey: where to make the first
                                        account, or a link that works once
@@ -232,7 +234,7 @@ func main() {
 	defer stop()
 	signal.Ignore(syscall.SIGPIPE)
 	cli.Version = version
-	os.Exit(run(ctx, ui.New(), os.Args[1:]))
+	os.Exit(around(ctx, stop, os.Args[1:], func() int { return run(ctx, ui.New(), os.Args[1:]) }))
 }
 
 // homelab is what every command runs on (internal/cli), with the commands as its methods.
@@ -296,6 +298,12 @@ func (h *homelab) jobsCmd() *jobscmd.Cmd {
 		Serve:        h.serveCmd,
 		AlertFilling: h.careCmd().AlertFilling,
 		StartApps:    h.appsCmd().StartApps,
+		Here: func(ctx context.Context, u *ui.UI, args ...string) error {
+			if code := run(ctx, u, append([]string{"--root", h.Root, "--no-color"}, args...)); code != 0 {
+				return fmt.Errorf("homelab %s ended with %d", args[0], code)
+			}
+			return nil
+		},
 	}
 }
 
@@ -407,6 +415,7 @@ func run(ctx context.Context, u *ui.UI, args []string) int {
 		"away":         h.domainCmd().Away,
 		"pin":          h.appsCmd().Pin(true),
 		"unpin":        h.appsCmd().Pin(false),
+		"sleep":        h.appsCmd().Sleep,
 		"schedule":     h.jobsCmd().Schedule,
 		"doctor":       h.careCmd().Doctor,
 		"verify-live":  h.backupCmd().VerifyLive,

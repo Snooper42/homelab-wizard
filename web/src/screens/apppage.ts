@@ -7,7 +7,7 @@ import { stoppedNext } from '../status/stopFor';
 import { appActions, appsBusyNow, cliFlow, dnsRelayer, pageOpener, pendingOf, pickStatusPart, statusById, statusCrumb, statusData, unkept, unkeptChanged, watchRows } from './status';
 import { backupsData } from './backups';
 import { renewCertificate } from '../status/clearNumbers';
-import { showWayIn } from '../status/commandSheet';
+import { moveInFlow, showWayIn } from '../status/commandSheet';
 import { catalog, connectApps } from './choose';
 import { usedByPeople } from '../settings/household';
 import { showSettings, showSettingsPage } from './settings';
@@ -262,6 +262,7 @@ function draw() {
       // Backups runs it, in its own panel with its progress.
       backupNow: () => { navigate('backups'); $('backupNow').click(); },
       openBackups: () => navigate('backups'),
+      moveIn: () => { void moveInFlow(); },
       setting: (setting, on) => setSetting(a.id, setting, on),
       remove: () => cliFlow(`Remove ${a.name}: a backup of its data first, then its container goes`, 'remove', a.id, 'Back up and remove'),
       // Connect apps ties qBittorrent to the VPN's tunnel; then the page asks again.

@@ -104,6 +104,8 @@
 #tidy .tidyfoldrows > .tidygroup + li { border-top:0; }
 #tidy .tidygroup h3 { margin:0; font-size:12px; font-weight:600; color:var(--muted); }
 #tidy .tidynone { padding:10px 16px; font-size:13px; }
+/* A day of another month is longer ("Wed, Dec 23, 10:57 PM"): at a big text size Undo goes under it, not off the page. */
+#tidy .tidyundo .boxend { flex-wrap:wrap; justify-content:flex-end; row-gap:4px; }
 @media (max-width: 760px) { #tidy .tidyundo .boxend { flex-direction:column; align-items:flex-end; gap:4px; } }
 /* Music's swap: a bar in five parts, and a table's genre. */
 #tidy .tidyswapnow { display:flex; align-items:baseline; gap:8px; }
@@ -378,3 +380,21 @@ html:is(.os-mac, .os-windows, .os-linux) :is(.tidynavdrives, .fx-baltotal) { bor
   #tidy .jobcard.failed .jobhead { flex:1 1 calc(100% - 40px); }
   #tidy .jobcard.failed .jobacts { margin-left:auto; }
 }
+/* A job started elsewhere: one line, its name first, and a thin bar under it. */
+#tidy .tidyrunning .tidybarline { flex-wrap:nowrap; }
+#tidy .tidyrunning h2 { margin:0; min-width:0; flex:0 1 auto; font-size:14.5px; font-weight:600; line-height:1.3; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+#tidy .tidyrunning .tidybarfar { flex:none; }
+#tidy .tidyrunning .jobtrack { height:4px; margin:8px 0 0; }
+#tidy .tidyrunning .tidyrunline { display:block; }
+@media (max-width: 700px) { #tidy .tidyrunning :is(.tidybarnow, .spinner) { display:none; } #tidy .tidyrunning .tidybarline { gap:8px; } #tidy .tidyrunning h2 { font-size:14px; } }
+@media (max-width: 700px) { #tidy .jobbar .barwide { display:none; } }
+/* Comic Vine's key, pasted on the Comics page (tidy/ComicKey.tsx): Ask's own paste, in a small sheet. */
+#comicKeySheet { width:min(400px, calc(100vw - 24px)); }
+#comicKeySheet h2 { margin:8px 0; font-size:17px; }
+#comicKeySheet .askline { margin:0 0 12px; }
+#comicKeySheet .askline.bad { margin:12px 0 0; }
+#comicKeySheet .actions { display:flex; justify-content:flex-end; margin-top:14px; }
+#comicKeySheet .askfield { box-sizing:border-box; width:100%; height:34px; margin:0; padding:0 10px; border:1px solid var(--line); border-radius:9px; background:var(--sunken); color:var(--text); font:inherit; }
+#comicKeySheet .askfield::placeholder { color:var(--muted); }
+#comicKeySheet .askfield:focus-visible { outline:2px solid var(--accent); outline-offset:1px; }
+@media (max-width: 700px) { #comicKeySheet .askfield { height:44px; font-size:16px; } }

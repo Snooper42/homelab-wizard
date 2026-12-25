@@ -20,22 +20,20 @@ type JellyfinAdmin struct {
 
 // seerrAsk is what Connect apps says while Seerr waits for a Jellyfin
 // administrator and none was given.
-const seerrAsk = "it needs a Jellyfin administrator's name and password once, to set itself up (used once, not kept); or " + seerrSignIn
+const seerrAsk = "it needs a Jellyfin administrator's name and password once, to set itself up (used once, not kept); or "
 
 // FixSeerrSignIn is the fix for a Seerr waiting for its first sign-in: ask
 // a Jellyfin administrator's name and password (the app's form, or the
 // terminal) and connect again with them (Wirer.JellyfinAdmin).
 const FixSeerrSignIn = "seerr-signin"
 
-const seerrStep = "Seerr signs in to Jellyfin"
-
 // askAgain is a Seerr sign-in a name and password could still make: its
 // step offers FixSeerrSignIn.
-func (w *Wirer) askAgain(detail string) (string, string, error) {
+func (w *Wirer) askAgain(app, detail string) (string, string, error) {
 	if w.fixes == nil {
 		w.fixes = map[string]string{}
 	}
-	w.fixes[seerrStep] = FixSeerrSignIn
+	w.fixes[w.name(app)+" signs in to Jellyfin"] = FixSeerrSignIn
 	return "manual", detail, nil
 }
 
@@ -56,15 +54,21 @@ func (w *Wirer) jellyfinFromSeerr() (string, int) {
 // left alone. The password is forgotten after the attempt, whatever came
 // of it.
 func (w *Wirer) seerrSetup(ctx context.Context) (string, string, error) {
-	key, initialized := w.seerrKey()
+	return w.seerrFirst(ctx, "seerr", nil)
+}
+
+// seerrFirst is that sign-in for Seerr or its fork SeerrNG (app); before is
+// what else is set just before it opens. The run forgets the password once
+// every app that wants it has had it (Apply).
+func (w *Wirer) seerrFirst(ctx context.Context, app string, before func(key string) error) (string, string, error) {
+	key, initialized := w.seerrKeyOf(app)
+	name, byHand := w.name(app), w.signInByHand(app)
 	if initialized {
-		w.JellyfinAdmin = nil
 		return "already", "", nil
 	}
 	admin := w.JellyfinAdmin
-	w.JellyfinAdmin = nil
 	if admin == nil || admin.User == "" {
-		return w.askAgain(seerrAsk)
+		return w.askAgain(app, seerrAsk+byHand)
 	}
 	if key == "" {
 		return "", "", errSeerrNotSetUp
@@ -74,16 +78,16 @@ func (w *Wirer) seerrSetup(ctx context.Context) (string, string, error) {
 		"username": admin.User, "password": admin.Password, "hostname": host, "port": port,
 		"useSsl": false, "urlBase": "", "email": admin.User, "serverType": 2, // MediaServerType.JELLYFIN
 	})
-	if err := w.send(ctx, "seerr", http.MethodPost, "/api/v1/auth/jellyfin", map[string]string{"Content-Type": "application/json"}, body, nil); err != nil {
+	if err := w.send(ctx, app, http.MethodPost, "/api/v1/auth/jellyfin", map[string]string{"Content-Type": "application/json"}, body, nil); err != nil {
 		var se *statusError
 		if errors.As(err, &se) {
 			switch {
 			case strings.Contains(se.msg, "INVALID_CREDENTIALS"):
-				return w.askAgain("Jellyfin didn't accept that name and password; try again, or " + seerrSignIn)
+				return w.askAgain(app, "Jellyfin didn't accept that name and password; try again, or "+byHand)
 			case strings.Contains(se.msg, "NOT_ADMIN"):
-				return w.askAgain(admin.User + " isn't a Jellyfin administrator; use one who is, or " + seerrSignIn)
+				return w.askAgain(app, admin.User+" isn't a Jellyfin administrator; use one who is, or "+byHand)
 			case strings.Contains(se.msg, "INVALID_URL"), strings.Contains(se.msg, "CONNECTION_ERROR"):
-				return "manual", "Seerr couldn't reach Jellyfin at " + host + ":" + strconv.Itoa(port) + " (is Jellyfin running?); then " + seerrSignIn, nil
+				return "manual", name + " couldn't reach Jellyfin at " + host + ":" + strconv.Itoa(port) + " (is Jellyfin running?); then " + byHand, nil
 			}
 		}
 		return "", "", err
@@ -96,12 +100,12 @@ func (w *Wirer) seerrSetup(ctx context.Context) (string, string, error) {
 		Enabled bool   `json:"enabled"`
 	}
 	sees := ""
-	if err := w.send(ctx, "seerr", http.MethodPost, "/api/v1/settings/jellyfin/library/sync", header, nil, &libs); err != nil {
+	if err := w.send(ctx, app, http.MethodPost, "/api/v1/settings/jellyfin/library/sync", header, nil, &libs); err != nil {
 		var se *statusError
 		if !errors.As(err, &se) || se.code != http.StatusNotFound {
 			return "", "", err
 		}
-		sees = "; Jellyfin has no libraries yet: tick them in Seerr's Settings › Jellyfin once it has"
+		sees = "; Jellyfin has no libraries yet: tick them in " + name + "'s Settings › Jellyfin once it has"
 	}
 	var names []string
 	for _, l := range libs {
@@ -113,14 +117,19 @@ func (w *Wirer) seerrSetup(ctx context.Context) (string, string, error) {
 			continue
 		}
 		on, _ := json.Marshal(map[string]bool{"enabled": true})
-		if err := w.send(ctx, "seerr", http.MethodPut, "/api/v1/settings/jellyfin/library/"+l.ID, header, on, nil); err != nil {
+		if err := w.send(ctx, app, http.MethodPut, "/api/v1/settings/jellyfin/library/"+l.ID, header, on, nil); err != nil {
 			return "", "", err
 		}
 	}
 	if len(names) > 0 {
-		sees = "; Seerr sees " + joinAnd(names)
+		sees = "; " + name + " sees " + joinAnd(names)
 	}
-	if err := w.send(ctx, "seerr", http.MethodPost, "/api/v1/settings/initialize", header, nil, nil); err != nil {
+	if before != nil {
+		if err := before(key); err != nil {
+			return "", "", err
+		}
+	}
+	if err := w.send(ctx, app, http.MethodPost, "/api/v1/settings/initialize", header, nil, nil); err != nil {
 		return "", "", err
 	}
 	return "done", "as " + admin.User + sees, nil

@@ -8,6 +8,7 @@ import time
 from pathlib import Path
 
 import books_handoff
+import comics_inbox
 import games_file
 import inbox_file
 import media_common as mc
@@ -35,7 +36,7 @@ def undo(entry_id):
     if not entry.get("undo"):
         mc.die("%s can't be put back from here" % entry["title"])
     if entry.get("moved"):
-        undo_games(entry)
+        undo_moved(entry)
         return
     if entry.get("book"):
         undo_book(entry)
@@ -73,17 +74,19 @@ def undo(entry_id):
     ui.result(action="undo", ok=True, id=entry_id, to=str(dest), restored=back)
 
 
-def undo_games(entry):
-    """Undo for a download's games (games_file.py): each back where it was, whole; the sweep then leaves them."""
+def undo_moved(entry):
+    """Undo for a download's games or comics (games_file.py, comics_inbox.py): each back where it was,
+    whole; the sweep then leaves them."""
     ui.title("Inbox", "putting %s back" % entry["title"])
-    back = games_file.put_back(entry["moved"])
+    kind = "comics" if entry.get("kind") == "comics" else "games"
+    back = (comics_inbox if kind == "comics" else games_file).put_back(entry["moved"])
     if not back:
         mc.die("%s isn't in the library any more: nothing to put back" % entry["title"])
     src = Path(entry["from"])
     item = src if src.is_dir() and mc.inside(src, mc.inbox_roots()) else Path(back[0])
     tried = mc.load_state("inbox", {"failed": {}})
     tried.setdefault("kept", {})[str(item)] = item.stat().st_mtime
-    note_why(tried, item, "games", "You put it back. Say what it is, or leave it.")
+    note_why(tried, item, kind, "You put it back. Say what it is, or leave it.")
     save(tried)
     mc.note_filed({"undone": entry["id"], "title": entry["title"]})
     ui.ok("Put %s back in %s" % (entry["title"], mc.pretty_path(item.parent)))

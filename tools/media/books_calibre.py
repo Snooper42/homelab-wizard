@@ -5,10 +5,10 @@ import json
 import os
 import shutil
 import subprocess
-import threading
 from pathlib import Path
 import xml.etree.ElementTree as ET
 
+import books_hardcover
 from books_ui import die
 from books_words import strip_junk
 
@@ -82,29 +82,27 @@ def parse_opf(text):
     return res
 
 
-# Calibre reads Amazon and Google Images in a whole browser of its own (Camoufox, close to 1 GB): never two at once.
-ONE_BROWSER = threading.Lock()
+# Calibre reads Amazon and Google Images through a whole browser of its own (Camoufox, close to 1 GB, which shows in the
+# computer's own list of programs as several strangers). These two sources need none; Hardcover knows the series.
 NO_BROWSER = ["--allowed-plugin", "Google", "--allowed-plugin", "Open Library"]
 
 
 def fetch_online(fetch_bin, title, authors, series=""):
-    """What the online sources say of a book. Amazon is the one that knows series: a book that has its own is asked for
-    without a browser first."""
-    cmd = [fetch_bin, "--opf", "--timeout", "30", "--title", strip_junk(title)]
+    """What the online sources say of a book, with its series from Hardcover when the book has none of its own."""
+    cmd = [fetch_bin, "--opf", "--timeout", "30"] + NO_BROWSER + ["--title", strip_junk(title)]
     if authors and authors.lower() != "unknown":
         cmd += ["--authors", authors.split(" & ")[0]]
-    if series:
-        try:
-            found = parse_opf(run(cmd + NO_BROWSER, timeout=120))
-            if found:
-                return found
-        except Exception:
-            pass
-    with ONE_BROWSER:
-        try:
-            return parse_opf(run(cmd, timeout=300))
-        except Exception:
-            return None
+    try:
+        found = parse_opf(run(cmd, timeout=120))
+    except Exception:
+        found = None
+    if series or (found or {}).get("series"):
+        return found
+    name, place = books_hardcover.series_of(books_hardcover.find(title, authors))
+    if name:
+        found = found or {"title": title}
+        found["series"], found["series_index"] = name, "" if place is None else str(place)
+    return found
 
 
 def list_books_full(calibredb, lib):

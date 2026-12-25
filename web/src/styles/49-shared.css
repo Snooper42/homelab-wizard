@@ -200,6 +200,7 @@ html.locked :popover-open { visibility:hidden; }
 .locknote { margin:0; max-width:300px; color:var(--muted); }
 .locknote:empty { display:none; }
 .lockbtns { display:flex; gap:8px; margin-top:4px; }
+.lockgo:disabled { opacity:1; background:var(--primary); color:var(--primary-text); }
 .lockbtns button { justify-content:center; text-align:center; min-width:104px; min-height:36px; margin:0; border-radius:8px; }
 html:not(.side-right.os-mac:not(.companion)) main > .shellnav:is(:empty, :not([data-over])) { background:none; }
 main > .shellnav[data-over]:not(:empty) { box-shadow:0 1px 0 var(--line); background:var(--page-bg); }

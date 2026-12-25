@@ -61,6 +61,8 @@ export function Reports({ unread, v, ledger, keep, exportFile, open, flow, lookB
   const [a, b] = [days.from || v.today.slice(0, 8) + '01', days.to || v.today].sort();
   const dates = key === 'dates';
   const r = dates ? { key, label: `${dayShort(a)} to ${dayShort(b)}`, from: a, to: b } : all.find((x) => x.key === key) || all[0];
+  // The page's name is above it: its first card says the days it covers.
+  const reach = r.key === 'all' ? 'Since the start' : `${dayShort(r.from)} to ${r.to >= v.today ? 'today' : dayShort(r.to)}`;
   const against = stretchBefore(r, v.today, kept[0]?.date && kept.reduce((m, t) => (t.date < m ? t.date : m), v.today) || v.today);
   const changed = against ? changes(txs, v.categories || [], against.now, against.then) : [];
   const worth = !picked && !only && r.key !== 'all' ? worthOver(v.worth || [], r) : null;
@@ -93,7 +95,7 @@ export function Reports({ unread, v, ledger, keep, exportFile, open, flow, lookB
     <div class="fin">
       {parts.bar}
       <ArrangedBoard page="finances.reports" phone={phone}>
-        {!parts.shows('flow') || !phone ? <Widget title={picked ? `Reports, tagged ${picked}` : 'Reports'} span="all" kind="fx-reportsum" actions={exportFile && !!txs.length && <button type="button" class="small" onClick={save}>Export CSV</button>}>
+        {!parts.shows('flow') || !phone ? <Widget title={picked ? `${reach}, tagged ${picked}` : reach} span="all" kind="fx-reportsum" actions={exportFile && !!txs.length && <button type="button" class="small" onClick={save}>Export CSV</button>}>
           <SavedReports v={v} keep={keep} now={{ stretch: r.key, from: dates ? a : undefined, to: dates ? b : undefined, account: only?.id, tag: picked || undefined }}
             suggest={[only?.name, picked, dates ? r.label : r.key === 'all' ? '' : r.label.toLowerCase()].filter(Boolean).join(', ')}
             show={(x) => { setKey(x.stretch); setDays({ from: x.from || '', to: x.to || '' }); setAcct(x.account || ''); setTag(x.tag || ''); setSaved(''); }} />

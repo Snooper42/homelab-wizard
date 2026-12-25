@@ -817,12 +817,12 @@ export const financesTransactionsSmokes = [
     await finTab(page, 'Reports');
     await page.waitForSelector('.fx-bytag li:has-text("road trip"):has-text("1 transaction"):has-text("$48.20")', { timeout: 5000 });
     await page.click('.fx-bytag li:has-text("road trip") button');
-    await page.waitForSelector('.fx-reportsum h2:text-is("Reports, tagged road trip")', { timeout: 5000 });
+    await page.waitForSelector('.fx-reportsum h2:text-is("Oct 1 to today, tagged road trip")', { timeout: 5000 });
     const out = (await page.textContent('.fx-reportsum .fx-stat:has(.fx-caption:has-text("Money out"))')).replace(/\s+/g, '');
     if (!out.includes('$48')) throw new Error(`money out, tagged: ${out}`);
     if (await page.$('.fx-bytag')) throw new Error('By tag shown with a tag picked');
     await page.selectOption('.fx-reportsum select[aria-label="Tag"]', '');
-    await page.waitForSelector('.fx-reportsum h2:text-is("Reports")', { timeout: 5000 });
+    await page.waitForSelector('.fx-reportsum h2:text-is("Oct 1 to today")', { timeout: 5000 });
   } },
   // A transaction's document in Paperless: its link or number kept as the number, opened at this homelab's own Paperless.
   { name: 'Finances: a transaction opens its document in Paperless', screen: 'finances', run: async (page) => {
@@ -1303,7 +1303,7 @@ export const financesTransactionsSmokes = [
     await page.click('#finSheet button:text-is("Delete")');
     await page.click('#finSheet button:text-is("Click again to delete")');
     await page.waitForSelector('#finSheet', { state: 'hidden', timeout: 5000 });
-    await page.waitForSelector('.fx-transactions h2:text-is("Transactions")', { timeout: 5000 });
+    await page.waitForSelector('.fx-transactions h2:text-matches("^[0-9]+ transactions$")', { timeout: 5000 });
     if (await page.$('.fx-transactions :text("None match")')) throw new Error('filtered by a category with nothing in it');
     if ((await page.inputValue('.fx-txfilters select[aria-label="Category"]')) !== '') throw new Error('the menu still has a pick');
   } },

@@ -113,7 +113,7 @@ type Wirer struct {
 
 // Wireable are the apps wiring connects to each other (or explains how to
 // connect). Calibre-Web isn't one: its step takes a mail account, no other app.
-var Wireable = []string{"prowlarr", "sonarr", "radarr", "lidarr", "bazarr", "seerr", "qbittorrent", "sabnzbd", "flaresolverr", "decypharr", "droppedneedle", "readmeabook"}
+var Wireable = []string{"prowlarr", "sonarr", "radarr", "lidarr", "bazarr", "seerr", "qbittorrent", "sabnzbd", "flaresolverr", "decypharr", "droppedneedle", "readmeabook", "seerrng", "chaptarrng", "romarrng", "kapowarr"}
 
 // New is a Wirer for the catalog apps running among containers.
 func New(c *catalog.Catalog, containers []docker.Container, env map[string]string, home string) *Wirer {
@@ -164,7 +164,7 @@ func followContainers(apps map[string]App, report *detect.Report) {
 }
 
 // apiVersion is the API path of each *arr app.
-var apiVersion = map[string]string{"sonarr": "v3", "radarr": "v3", "lidarr": "v1", "prowlarr": "v1"}
+var apiVersion = map[string]string{"sonarr": "v3", "radarr": "v3", "lidarr": "v1", "prowlarr": "v1", "chaptarrng": "v1"}
 
 // clients are the apps Prowlarr and qBittorrent serve, with the Prowlarr
 // application type for each.
@@ -340,10 +340,13 @@ func (w *Wirer) steps() []step {
 		}
 	}
 	if w.has("seerr") {
-		out = append(out, step{seerrStep, w.seerrSetup})
+		out = append(out, step{w.name("seerr") + " signs in to Jellyfin", w.seerrSetup})
 	}
 	out = append(out, w.needleSteps()...)
 	out = append(out, w.bookSteps()...)
+	out = append(out, w.bookRequestSteps()...)
+	out = append(out, w.gameSteps()...)
+	out = append(out, w.comicSteps()...)
 	if _, set, _ := calibre.MailFrom(w.Env); set && w.has(calibre.Service) {
 		out = append(out, step{w.name(calibre.Service) + " sends to Kindle from your mail account", w.kindleMail})
 	}
@@ -372,6 +375,7 @@ func (w *Wirer) Plan() []Link {
 // Apply makes each link, reporting each one as it finishes.
 func (w *Wirer) Apply(ctx context.Context, progress func(Link)) []Link {
 	w.keys, w.notUp, w.needleToken, w.bookToken = map[string]string{}, map[string]error{}, "", ""
+	defer func() { w.JellyfinAdmin = nil }() // used by every sign-in of this run, then forgotten
 	links := []Link{}
 	failedWith := map[string]string{} // each app's first failure, by app
 	for _, s := range w.steps() {
@@ -738,6 +742,10 @@ func (w *Wirer) downloadClient(ctx context.Context, client string) (string, stri
 			// Each app's downloads in their own folder, /downloads/<category>.
 			if f, ok := categoryField[client]; ok {
 				setField(r, f.name, f.value)
+			}
+			if client == bookArr { // a field for each kind; both in the one folder it clears itself
+				setField(r, "ebookCategory", ChaptarrRaw)
+				setField(r, "audiobookCategory", ChaptarrRaw)
 			}
 		}
 		return r, err

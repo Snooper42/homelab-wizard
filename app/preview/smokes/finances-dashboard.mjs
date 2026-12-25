@@ -3,7 +3,7 @@
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { demo, financesFirst, finances, insightLedger, ledgerMonths } from '../fixtures/finances.mjs';
-import { assertCleanLayout } from '../fixtures/layout.mjs';
+import { assertCleanLayout, layoutScreens } from '../fixtures/layout.mjs';
 import { finCardPage, finPart, finTab } from '../fixtures/steps-finances.mjs';
 
 const empty = { finances: { ...financesFirst, checking: '', accounts: undefined, periods: [], days: [], plan: { rev: 'new' } }, ledger: { rev: 'new', transactions: [] }, demo };
@@ -27,6 +27,9 @@ const demoSmoke = async (page) => {
   const left = await page.evaluate((n) => ({ demo: !!document.querySelector('.fx-demo'), named: document.querySelector('#finRoot').textContent.includes(n) }), name);
   if (left.demo || left.named) throw new Error(`the demo is still there: ${JSON.stringify(left)}`);
 };
+
+// The layout list's own Budgets, with every note a row can have.
+const budgetsOpen = () => { const [, screen, go, extra] = layoutScreens.find(([label]) => label === 'Finances › Budgets, everything else open'); return { screen, go, ...(extra || {}) }; };
 
 export const financesDashboardSmokes = [
   ...[1280, 1024].map((width) => ({ name: `Finances: the demo, on and off, at ${width}`, screen: 'finances', mock: empty, run: async (page) => {
@@ -179,8 +182,8 @@ export const financesDashboardSmokes = [
       const tall = await page.evaluate(() => document.querySelector('main').scrollHeight);
       if (tall > 844 * 3) throw new Error(`${part} is ${tall}px long, over three screens`);
       if (process.env.SMOKE_SHOTS) { await page.setViewportSize({ width: 390, height: tall + 40 }); await page.screenshot({ path: `${process.env.SMOKE_SHOTS}/part-${where}-${part}.png` }); await page.setViewportSize({ width: 390, height: 844 }); }
-      const cards = await page.evaluate(() => [...document.querySelectorAll('#finRoot .fx-widget > .card-head h2, #finRoot .fx-widget h2')].filter((e) => e.checkVisibility()).map((e) => e.textContent));
-      for (const c of new Set(cards)) { if (seen.has(c) && !/^(Net worth|Since|What's owed|Reports)/.test(c)) throw new Error(`${c} is in two parts`); seen.add(c); }
+      const cards = await page.evaluate(() => [...document.querySelectorAll('#finRoot .fx-widget > .card-head h2, #finRoot .fx-widget h2')].filter((e) => e.checkVisibility() && !e.closest('.fx-reportsum')).map((e) => e.textContent));
+      for (const c of new Set(cards)) { if (seen.has(c) && !/^(Net worth|Since|What's owed)/.test(c)) throw new Error(`${c} is in two parts`); seen.add(c); }
     }
   } })),
   // The owner's picture (Dec 23): pointing at a part of the ring lights it and its row, and the rest fades; and back.
@@ -994,4 +997,49 @@ export const financesDashboardSmokes = [
     await page.click('#finRoot button:text-is("Done")');
     await page.waitForSelector('#finRoot .fx-board:not(.arranged) .fx-widget', { timeout: 3000 });
   } })),
+  // The amounts kept a wide column of their own, so "Monthly on the 3rd" broke with room beside it.
+  { name: 'Recurring on the smallest phone: a payment is two lines', screen: 'finances', phone: ['companion', 'finances', 'can-change'], mock: { ledger: ledgerMonths }, run: async (page) => {
+    await page.setViewportSize({ width: 320, height: 568 });
+    await finTab(page, 'Recurring');
+    const row = page.locator('#finRoot li.opens:has-text("Netflix"):visible').first();
+    await row.waitFor({ timeout: 5000 });
+    const tall = (await row.boundingBox()).height;
+    if (tall > 64) throw new Error(`Netflix is ${tall}px tall`);
+    await assertCleanLayout(page);
+  } },
+  { name: 'Finances on the smallest phone, and on its side: figures never run into each other', screen: 'finances', phone: ['companion', 'finances', 'can-change'], mock: { ledger: ledgerMonths }, run: async (page) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    for (const tab of ['Investments', 'Net worth', 'Budgets']) {
+      await finTab(page, tab);
+      await page.setViewportSize({ width: 320, height: 568 });
+      await page.waitForSelector('#finRoot :is(.fx-stat.lg, .fx-holdings, .fx-keep)', { timeout: 5000 });
+      await assertCleanLayout(page);
+      const over = await page.$$eval('#finRoot .fx-stat.lg .fx-statmain:has(.fx-aside)', (l) => l.filter((m) => {
+        const range = document.createRange(); range.selectNodeContents(m.querySelector('.fx-figure'));
+        const a = range.getBoundingClientRect(), b = m.querySelector('.fx-aside').getBoundingClientRect();
+        return a.right > b.left && a.bottom > b.top + 1 && a.top < b.bottom - 1;
+      }).length);
+      if (over) throw new Error(tab + ': the figure runs into its change');
+      await page.setViewportSize({ width: 390, height: 844 });
+    }
+    await finTab(page, 'Budgets');
+    await page.setViewportSize({ width: 844, height: 390 });
+    const tops = await page.$$eval('.fx-txsum .card-figurevalue', (l) => l.map((e) => Math.round(e.getBoundingClientRect().top)));
+    if (tops.length !== 3 || new Set(tops).size !== 1) throw new Error(`the month's figures at ${tops.join(', ')}`);
+  } },
+  { name: 'Finances in a narrow window: what rolled over in a budget is said whole', ...budgetsOpen(), run: async (page) => {
+    await budgetsOpen().go(page);
+    await page.setViewportSize({ width: 720, height: 640 });
+    await page.waitForSelector('.fx-budgetcols .fx-keep:has-text("rolled over")', { timeout: 5000 });
+    await assertCleanLayout(page);
+  } },
+  { name: 'Finances in a narrow window: budgets keep their names, and the month its three figures side by side', screen: 'finances', mock: { ledger: ledgerMonths }, run: async (page) => {
+    await page.setViewportSize({ width: 720, height: 640 });
+    const seg = await page.$$eval('#finPeriod .seg button', (l) => l.map((e) => e.getBoundingClientRect().top));
+    if (new Set(seg).size !== 1) throw new Error('Paycheck and Month are on two lines');
+    await finTab(page, 'Budgets');
+    const tops = await page.$$eval('.fx-txsum .card-figurevalue', (l) => l.map((e) => Math.round(e.getBoundingClientRect().top)));
+    if (tops.length !== 3 || new Set(tops).size !== 1) throw new Error(`the month's figures at ${tops.join(', ')}`);
+    await assertCleanLayout(page);
+  } },
 ];

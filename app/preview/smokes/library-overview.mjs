@@ -240,6 +240,11 @@ export const libraryOverviewSmokes = [
       }
     }
     if (wraps.length) throw new Error(wraps.join('; '));
+    // Who does what in the row, by name; and the header's Folders and when… reads as one line, no gap in its middle.
+    const said = await page.locator('#tidy .tidyneeds li:has-text("Auto-file new TV downloads")').innerText();
+    if (!/Sonarr downloads, Library names and files/.test(said) || /They find/.test(said)) throw new Error('who files the downloads: ' + said);
+    const gap = await page.$eval('#tidy .tidyfoldersbtn .tidyandwhen', (w) => { const r = document.createRange(); r.selectNodeContents(w.previousSibling); return w.getBoundingClientRect().left - r.getBoundingClientRect().right; });
+    if (Math.abs(gap) > 1) throw new Error(`Folders and when… has ${gap}px in its middle`);
   } },
   // L7: Tidy Up in the dark is Finances' night (a near-black ground, cards a step lighter with a thin line and no
   // shadow), not the rest of the app's grey; in the light, and with more contrast, both keep the app's own colours.
@@ -338,6 +343,32 @@ export const libraryOverviewSmokes = [
     if (line.top - bar.bottom < 8) throw new Error(`the dropdown touches what's under it: ${line.top - bar.bottom}px`);
     const said = await page.$eval('#tidy .tidyshrink .grow', (e) => e.getBoundingClientRect().width);
     if (said < 240) throw new Error(`what's shrinking has ${said}px`);
+  } },
+  { name: 'Library on the smallest phone: Find anything spans its card', screen: 'status', phone: ['companion', 'can-change'], run: async (page) => {
+    await page.setViewportSize({ width: 320, height: 568 });
+    await page.click('nav button[data-screen="tidy"]');
+    const find = page.locator('#tidy input[aria-label="Find in every library"]');
+    await find.waitFor({ timeout: 5000 });
+    const m = await find.evaluate((i) => ({ box: i.parentElement.getBoundingClientRect().width, row: i.parentElement.parentElement.getBoundingClientRect().width }));
+    if (m.box < m.row - 2) throw new Error(JSON.stringify(m));
+  } },
+  // An album's Close and Open were under its songs, below the edge, on a phone turned on its side.
+  { name: 'The web page on a phone turned on its side: an album’s Close and Open are in sight', screen: 'status', phone: ['companion', 'can-change'], run: async (page) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.click('nav button[data-screen="tidy"]');
+    await page.waitForSelector('#tidy .tidytabs .sidedropbtn', { state: 'visible', timeout: 5000 });
+    await tidyTab(page, 'Music');
+    await page.locator('#tidy .tidytable .tidytr:has-text("OK Computer") [role=cell]').first().click({ timeout: 8000 });
+    await page.waitForSelector('#tidyItem .tidyitemfiles li', { timeout: 5000 });
+    for (const [width, height] of [[390, 844], [844, 390], [594, 368], [320, 568]]) {
+      await page.setViewportSize({ width, height });
+      await page.waitForTimeout(300);
+      const m = await page.evaluate(() => { const sheet = document.getElementById('tidyItem').getBoundingClientRect(); return [...document.querySelectorAll('#tidyItem .actions button')].map((b) => { const r = b.getBoundingClientRect(); return { says: b.textContent, in: r.top >= 0 && r.bottom <= Math.min(innerHeight, sheet.bottom) }; }); });
+      if (m.length < 2 || m.some((b) => !b.in)) throw new Error(`${width}×${height}: ${JSON.stringify(m)}`);
+    }
+    await page.evaluate(() => { document.getElementById('tidyItem').scrollTop = 1e6; });
+    const over = await page.evaluate(() => { const l = document.querySelector('#tidyItem .tidyitemfiles').getBoundingClientRect(), f = document.querySelector('#tidyItem .actions').getBoundingClientRect(); return Math.round(l.bottom - f.top); });
+    if (over > 0) throw new Error(`scrolled to the end, the buttons cover ${over}px of the songs`);
   } },
   // A row opens its item's page, as any list on a phone does: its cover, what it is, its files, the app that plays it.
   { name: 'The web page on a phone: a film opens with its cover, and Library shows covers there too', screen: 'status', phone: ['companion', 'can-change'], run: async (page) => {
@@ -684,6 +715,16 @@ export const libraryOverviewSmokes = [
     const now = (t) => page.waitForSelector(`#tidyLetGo .tidyletgowhat strong:text-is("${t}")`, { timeout: 5000 });
     await now('Waterworld');
     await assertCleanLayout(page);
+    // On a phone on its side and in a low window, the cover took the room and its buttons were below the edge.
+    const was = page.viewportSize();
+    for (const [width, height] of size ? [[860, 560]] : [[844, 390], [594, 368], [320, 568]]) {
+      await page.setViewportSize({ width, height });
+      await page.waitForTimeout(200);
+      const out = await page.evaluate(() => { const s = document.getElementById('tidyLetGo').getBoundingClientRect(); return [...document.querySelectorAll('#tidyLetGo button')].filter((b) => { const r = b.getBoundingClientRect(); return r.top < 0 || r.bottom > Math.min(innerHeight, s.bottom); }).map((b) => b.textContent); });
+      if (out.length) throw new Error(`${width}×${height}: below the edge: ${out.join(', ')}`);
+      await shot(`${width}x${height}`);
+    }
+    await page.setViewportSize(was);
     // A little push springs back; a long one to the left lets it go.
     const swipe = async (by) => { const b = await page.locator('#tidyLetGo .tidyletgocard').boundingBox(); await page.mouse.move(b.x + 90, b.y + 90); await page.mouse.down(); await page.mouse.move(b.x + 90 + by, b.y + 95, { steps: 6 }); if (Math.abs(by) > 100) { await page.waitForSelector(`#tidyLetGo .tidyletgosay:text-is("${by < 0 ? 'Let go' : 'Keep'}")`, { timeout: 5000 }); await shot('swipe'); } await page.mouse.up(); };
     await swipe(-30);

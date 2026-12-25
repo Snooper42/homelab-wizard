@@ -206,9 +206,9 @@ try { if ((window.__MOCK || {}).tidyTab) localStorage.setItem('homelab.tidyTab',
       // homelab restart does since Dec 1.
       (M.acted ||= []).push([id, action]);
       if (action === 'restart') M.status = { ...M.status, apps: M.status.apps.map((a) => (a.id === id ? { ...a, settingsChanged: false } : a)) };
-      if (action === 'start') {
+      if (action === 'start' || action === 'wake') {
         const { [id]: _, ...stopped } = M.status.stopped || {};
-        M.status = { ...M.status, stopped, apps: M.status.apps.map((a) => (a.id === id ? { ...a, state: 'running', health: 'healthy' } : a)) };
+        M.status = { ...M.status, stopped, apps: M.status.apps.map((a) => (a.id === id ? { ...a, state: 'running', health: 'healthy', asleep: false } : a)) };
       }
     },
     // Stop for a while: kept as homelab stop --until keeps it (M.stoppedUntil lists each).
@@ -645,6 +645,8 @@ try { if ((window.__MOCK || {}).tidyTab) localStorage.setItem('homelab.tidyTab',
     },
     // What Remove old containers would remove (homelab cleanup --json): cleanupPlan, else Decypharr's old container. Once
     // run, cleanupAfter (none left by default); cleanupFails: the command fails and leaves them.
+    // Move apps in's rows (homelab adopt --all --json): moveIn, none by default; its run says moveInSays.
+    MoveInPlan: () => later(M.moveIn || { apps: [], others: [] }, 150),
     CleanupPlan: () => later(M.cleanupPlan || { containers: [{ name: 'decypharr', image: 'cy01/blackhole:latest', app: 'decypharr', appName: 'Decypharr' }] }, 150),
     // A token with "bad" in it is one Cloudflare refuses; any other is saved, and a renewal then goes through.
     SetCloudflareToken: async (token) => {
@@ -664,6 +666,8 @@ try { if ((window.__MOCK || {}).tidyTab) localStorage.setItem('homelab.tidyTab',
       // A preview says what the command would do (cliPreview, as the computer words it), the run what it did.
       for (const line of (!apply && M.cliPreview?.[action]) || M.cliLog[action] || ['Nothing to do.']) { await later(null, 80); emit('cli:log', line.replace('%s', target)); }
       if (apply && M.jobApps?.[action]) await this.playApps(M.jobApps[action]);
+      // homelabSays: lines it prints one by one, homelabPace ms apart (a backup's progress).
+      for (const line of (apply && M.homelabSays?.[action]) || []) { await later(null, M.homelabPace || 300); emit('cli:log', line); }
       // homelabDelay: a long command (ms more once applied), to hide it while it runs.
       if (apply && M.homelabDelay) await later(null, M.homelabDelay);
       // AdGuard Home's switch (homelab adguard relay on|off): the house answered from this computer, or, with
@@ -677,6 +681,12 @@ try { if ((window.__MOCK || {}).tidyTab) localStorage.setItem('homelab.tidyTab',
       if (action === 'dns-names-tailnet' && M.homeDNS) M.homeDNS = { ...M.homeDNS, names: 'tailnet' };
       // Remove from an app's page: its container goes (missing on Status).
       // Fix it once run: what it would still do (fixPlanAfter), nothing by default.
+      if (apply && action === 'movein') {
+        for (const line of M.moveInSays || []) { await later(null, M.homelabPace || 150); emit('cli:log', line); }
+        M.status = { ...M.status, apps: M.status.apps.map((a) => ((M.moveInSays || []).includes(`  ✓ ${a.name} moved in`) ? { ...a, state: 'running' } : a)) };
+        if ((M.moveInSays || []).some((l) => l.includes('not moved'))) throw new Error('not moved');
+      }
+      if (apply && action === 'sso') M.status = { ...M.status, apps: M.status.apps.map((a) => (target.split(',').includes(a.id) ? { ...a, oneSignIn: 'on' } : a)) };
       if (apply && action === 'cleanup') {
         if (M.cleanupFails) throw new Error(M.cleanupFails);
         M.cleanupPlan = M.cleanupAfter || { containers: [] };
@@ -705,6 +715,10 @@ try { if ((window.__MOCK || {}).tidyTab) localStorage.setItem('homelab.tidyTab',
       if (setting === 'pinned') {
         const pinned = (M.status.pinned || []).filter((x) => x !== id).concat(on ? [id] : []);
         M.status = { ...M.status, pinned, apps: M.status.apps.map((a) => (a.id === id ? { ...a, pinned: on } : a)) };
+        return;
+      }
+      if (setting === 'sleep') {
+        M.status = { ...M.status, apps: M.status.apps.map((a) => (a.id === id ? { ...a, sleeps: on, ...(on || !a.asleep ? {} : { asleep: false, state: 'running' }) } : a)) };
         return;
       }
       if (setting === 'sundays') {
@@ -754,6 +768,16 @@ try { if ((window.__MOCK || {}).tidyTab) localStorage.setItem('homelab.tidyTab',
       { name: 'Nightly backup', what: 'Copies the databases and settings for the encrypted off-site backup.', when: 'daily at 03:30', label: 'com.homelab.backup', installed: true },
       { name: 'Menu bar icon', what: 'Shows how the homelab is doing and opens this app.', when: 'at login', label: 'tray', installed: false }]),
     Weekly: () => later(M.weekly || { title: 'Homelab this week: 1 thing to look at', body: '\u2713 22 apps running\n\u2713 Backups: 12 copies, all fresh\n\u2022 No restore test yet (Backups \u203a Test a restore)\n\u2713 3 attacks blocked', problems: 1 }),
+    RestoreLeft: () => later(M.restoreLeft || { from: '', restored: false }),
+    RestoreFolder: async () => { await later(null, 30); if (M.restorePick === null) throw new Error('No homelab backup in that folder. Choose the one your backups were saved to, on your backup drive or in your cloud drive.'); return { from: M.restorePick || '/Volumes/Backup/Homelab', restored: false }; },
+    RestoreBackup: async (from, passphrase) => {
+      (M.restores ||= []).push([from, passphrase]);
+      emit('cli:log', `$ homelab rebuild ${from} --apply`);
+      const steps = ['Opening your settings', 'Bringing back the databases', "Bringing back your apps' data", 'Starting your apps', 'Turning the nightly backups on again'];
+      for (const [i, text] of steps.entries()) { emit('cli:step', { n: i + 1, total: steps.length, text }); await later(null, M.restoreSlow ?? 60); if (M.restoreStops?.[0]?.[0] === i) { const [, why, left] = M.restoreStops.shift(); M.restoreLeft = left; throw new Error(why); } }
+      if (M.restoredStatus) M.status = M.restoredStatus;
+      return M.notBack || [];
+    },
     Move: (direction) => { M.moved = direction; emit('cli:log', `$ homelab move ${direction}`); return later(M.moveFile ?? '/Users/you/homelab-move.tar', 200); },
     OpenWelcome: (u) => { M.opened = u; return later(null); },
     OpenSheet: (u) => { M.openedSheet = u; return later(null); },
@@ -861,6 +885,13 @@ try { if ((window.__MOCK || {}).tidyTab) localStorage.setItem('homelab.tidyTab',
     TidySetPace: (pace) => {
       (M.tidyPace ??= []).push(pace);
       M.tidy = { ...M.tidy, settings: { ...M.tidy.settings, TIDY_TDARR_PACE: pace } };
+      return later(M.tidy);
+    },
+    // A Comic Vine key pasted on the Comics page: one with "bad" in it is refused (M.comicKeys, each call).
+    TidyComicKey: (pasted) => {
+      (M.comicKeys ??= []).push(pasted);
+      if (pasted.includes('bad')) return Promise.reject("Comic Vine didn't accept this key: copy it again from comicvine.gamespot.com/api, signed in");
+      M.tidy = { ...M.tidy, libraries: M.tidy.libraries.map((l) => (l.kind === 'comics' ? { ...l, comicVineKey: true } : l)) };
       return later(M.tidy);
     },
     // Hide and Show: what it keeps (M.tidyHidden, each call), each section's hidden flag set from it.
@@ -1054,11 +1085,11 @@ try { if ((window.__MOCK || {}).tidyTab) localStorage.setItem('homelab.tidyTab',
     document.documentElement ? document.documentElement.classList.add('member') : new MutationObserver((_, o) => { if (document.documentElement) { o.disconnect(); document.documentElement.classList.add('member'); } }).observe(document, { childList: true });
     M.mine ??= {};
     // Only their apps come to their phone (OnlyTheirs): M.mineApps.
-    if (M.mineApps && M.status) M.status = { ...M.status, apps: M.mineApps.map((id) => M.status.apps.find((x) => x.id === id) || { id, name: M.catalog?.apps?.find((x) => x.id === id)?.name || id, state: 'running', health: 'healthy', url: 'http://homelab.local:8080' }) };
+    if (M.mineApps && M.status) M.status = { ...M.status, apps: M.mineApps.map((id) => (M.mineAsleep || []).includes(id) ? { ...M.status.apps.find((x) => x.id === id), id, name: M.catalog?.apps?.find((x) => x.id === id)?.name || id, url: 'http://localhost:1/' + id, address: id + '.example.test', state: 'stopped', health: '', asleep: true } : M.status.apps.find((x) => x.id === id) || { id, name: M.catalog?.apps?.find((x) => x.id === id)?.name || id, state: 'running', health: 'healthy', url: 'http://homelab.local:8080' }) };
     const items = app.TidyItems, item = app.TidyItem, newest = app.TidyNewest;
     app.MyHome = () => (M.mineError ? later(null).then(() => { throw new Error(M.mineError); }) : later({ name: 'Anna', home: { ...M.mine }, restart: M.stuck || [], ...(M.lockFirst && !M.sealed ? { lockFirst: true } : {}) }));
     app.SaveMyHome = (home) => later(null).then(() => { if (M.saveMineError) throw new Error(M.saveMineError); (M.mineSaved ??= []).push(home); M.mine = home; return null; });
-    app.RestartMine = (id) => later(null, 300).then(() => { (M.restarted ??= []).push(id); if (M.restartError) throw new Error(M.restartError); M.stuck = (M.stuck || []).filter((x) => x !== id); return null; });
+    app.RestartMine = (id) => later(null, 300).then(() => { (M.restarted ??= []).push(id); if (M.restartError) throw new Error(M.restartError); M.stuck = (M.stuck || []).filter((x) => x !== id); M.status = { ...M.status, apps: M.status.apps.map((a) => (a.id === id && a.asleep ? { ...a, asleep: false, state: 'running', health: 'healthy' } : a)) }; return null; });
     const lib = (fn) => (...args) => (M.libraryError ? later(null).then(() => { throw new Error(M.libraryError); }) : fn(...args));
     app.MyLibrary = lib(() => later({ kinds: M.mineKinds || ['movies', 'tv', 'music', 'audiobooks', 'books'] }));
     app.MyNewest = lib(() => newest());
@@ -1147,6 +1178,7 @@ try { if ((window.__MOCK || {}).tidyTab) localStorage.setItem('homelab.tidyTab',
   }
   // jobLeft: a job this tab began before it was loaded anew (companion.js), its action; jobGone: ended long ago.
   if (M.jobLeft) {
+    if (M.begun) sessionStorage.setItem('homelab.backup.row', JSON.stringify(M.begun));
     window.homelabJob = {
       left: () => ({ action: M.jobLeft, at: Date.now() - 60000 }),
       async again() {

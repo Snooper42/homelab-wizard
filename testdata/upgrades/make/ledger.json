@@ -1,0 +1,12 @@
+{
+  "transactions": [
+    {"id": "t1", "date": "2026-05-03", "account": "visa", "amount": -15.49, "payee": "Netflix", "category": "Subscriptions", "payment": "netflix"},
+    {"id": "t2", "date": "2026-05-08", "account": "chk", "amount": 2150, "payee": "Alex's paycheck", "category": "Income", "pay": "alex"},
+    {"id": "t3", "date": "2026-05-08", "account": "chk", "amount": -200, "to": "sav", "payee": "Savings", "payment": "save"},
+    {"id": "t4", "date": "2026-05-12", "account": "visa", "amount": -86.1, "payee": "Costco", "category": "Groceries", "note": "Birthday", "tags": ["party"],
+     "splits": [{"category": "Groceries", "amount": -61.1}, {"category": "Gifts", "amount": -25}]},
+    {"id": "t5", "date": "2026-05-18", "account": "chk", "amount": -131.27, "payee": "Electric", "category": "Utilities", "payment": "electric", "bank": "FIT-0001"},
+    {"id": "t6", "date": "2026-05-20", "account": "visa", "amount": -42.5, "payee": "Kroger", "category": "Groceries", "review": true},
+    {"id": "t7", "date": "2026-05-22", "account": "visa", "amount": -120, "payee": "Best Buy", "category": "Electronics", "back": 120, "backBy": "2026-06-12"}
+  ]
+}

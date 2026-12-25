@@ -5,6 +5,91 @@ import { host, status, update, upgrade, watchdog } from '../fixtures/home.mjs';
 import { homeCount, settingsPage, thisMachinePage, webSettingsPage } from '../fixtures/steps.mjs';
 
 export const settingsMachineSmokes = [
+  // It was a box for codes: "English" typed there matched no track, so Tdarr took every subtitle.
+  ...[['', undefined], [' on the phone', ['companion', 'can-change']]].map(([where, phone]) => ({ name: `Languages to keep${where}: picked by name, and the last one stays`, screen: 'settings', phone, run: async (page) => {
+    await (phone ? webSettingsPage : settingsPage)(page, 'Library');
+    const box = page.locator('#setting-TIDY_KEEP_LANGUAGES');
+    const names = () => box.locator('.langchip').evaluateAll((l) => l.map((e) => e.firstChild.textContent));
+    await box.locator('.langchip').first().waitFor({ timeout: 5000 });
+    if (await box.locator('input').count()) throw new Error('codes are still typed');
+    if (String(await names()) !== 'English') throw new Error(`kept: ${await names()}`);
+    if (await box.locator('.langchip button').count()) throw new Error('the last language can be taken out');
+    const add = box.locator('select[aria-label="Add a language"]');
+    await add.selectOption({ label: 'French' });
+    await add.selectOption({ label: 'Japanese' });
+    if (String(await names()) !== 'English,French,Japanese') throw new Error(`added: ${await names()}`);
+    if (await add.locator('option:text-is("French")').count()) throw new Error('one kept already is offered again');
+    await box.locator('button[aria-label="Take English out"]').click();
+    await page.click('#saveSettings', { timeout: 5000 });
+    await page.waitForFunction(() => window.__MOCK.saved?.TIDY_KEEP_LANGUAGES, null, { timeout: 5000 });
+    const saved = await page.evaluate(() => window.__MOCK.saved.TIDY_KEEP_LANGUAGES);
+    if (saved !== 'fre,jpn') throw new Error(`saved: ${saved}`);
+  } })),
+  // A bar came in over the page: it went down 52px as a switch was clicked, and half the title was under the bar.
+  ...[['the app', 1280, 800], ['the app, small', 860, 560], ['a tablet', 1180, 820, ['companion', 'can-change']], ['a phone', 390, 844, ['companion', 'can-change']], ['the smallest phone', 320, 568, ['companion', 'can-change']]].map(([on, width, height, phone]) => ({
+    name: `Settings holds still as something changes, with Save level with the title or the way back, on ${on}`, screen: 'settings', phone, run: async (page) => {
+      await page.setViewportSize({ width, height });
+      await (phone ? webSettingsPage : settingsPage)(page, 'Library');
+      const flip = page.locator('#settings .settingsmain input[type=checkbox]:visible, #settings .settingsmain [role=switch]:visible').first();
+      await flip.waitFor({ timeout: 5000 });
+      const at = async () => [(await page.locator('#settingsTitle').boundingBox()).y, (await flip.boundingBox()).y].map(Math.round).join();
+      const before = await at();
+      await flip.click();
+      await page.waitForSelector('#saveSettings', { state: 'visible', timeout: 5000 });
+      if (await at() !== before) throw new Error(`the page moved: ${before} to ${await at()}`);
+      // On a phone, across from the way back.
+      const beside = async () => page.evaluate((small) => {
+        const t = document.createRange(); t.selectNodeContents(small ? [...document.querySelectorAll('.shellnav .backlabel')].find((e) => e.offsetParent) : document.getElementById('settingsTitle'));
+        const a = t.getBoundingClientRect(), b = document.getElementById('saveSettings').getBoundingClientRect();
+        return { apart: Math.round(b.left - a.right), level: Math.round(Math.abs((a.top + a.bottom) / 2 - (b.top + b.bottom) / 2)), top: Math.round(b.top) };
+      }, width < 700);
+      const m = await beside();
+      if (m.apart < 8 || m.level > 4) throw new Error('Save and the title: ' + JSON.stringify(m));
+      // It stays in sight as the page scrolls.
+      await page.mouse.move(width / 2, height / 2);
+      await page.mouse.wheel(0, 400);
+      await page.waitForTimeout(300);
+      const { top } = await beside();
+      if (Math.abs(top - m.top) > 2) throw new Error(`Save went from ${m.top} to ${top} as the page scrolled`);
+      if (height < 600 && (await at()) === before) throw new Error('the page did not scroll, so nothing was shown to stay');
+      await page.click('#saveSettings', { timeout: 5000 });
+      await page.waitForFunction(() => window.__MOCK.saved, null, { timeout: 5000 });
+    },
+  })),
+  { name: 'Hidden libraries are picked by name, and None says none is', screen: 'settings', run: async (page) => {
+    await settingsPage(page, 'Library');
+    await page.evaluate(() => document.getElementById('setting-TIDY_HIDDEN')?.closest('details:not([open])')?.setAttribute('open', ''));
+    const box = page.locator('#setting-TIDY_HIDDEN');
+    if (!(await box.isVisible())) await page.fill('#settingsSearch', 'Hidden libraries');
+    await box.waitFor({ timeout: 5000 });
+    if (await box.locator('input').count() || !/None/.test(await box.textContent())) throw new Error('still typed, or not said to be none: ' + (await box.textContent()));
+    await box.locator('select').selectOption({ label: 'Comics' });
+    await box.locator('select').selectOption({ label: 'TV' });
+    await box.locator('button[aria-label="Take Comics out"]').click();
+    await page.click('#saveSettings', { timeout: 5000 });
+    await page.waitForFunction(() => window.__MOCK.saved?.TIDY_HIDDEN === 'tv', null, { timeout: 5000 });
+  } },
+  // Gluetun won't start on a country it doesn't know, and Paperless stops at a language it hasn't got.
+  { name: 'VPN countries and Paperless’ languages are picked from a list, written as each app reads them', screen: 'settings', run: async (page) => {
+    await settingsPage(page, 'Apps');
+    const open = async (key) => {
+      const box = page.locator(`#setting-${key}`);
+      await page.evaluate((k) => { const row = document.getElementById(`setting-${k}`); row?.closest('details:not([open])')?.setAttribute('open', ''); }, key);
+      if (!(await box.isVisible())) { await page.fill('#settingsSearch', key === 'PAPERLESS_OCR_LANGUAGE' ? 'Paperless' : 'ProtonVPN server'); await box.waitFor({ timeout: 5000 }); }
+      if (await box.locator('input').count()) throw new Error(`${key} is still typed`);
+      return box;
+    };
+    const vpn = await open('PROTONVPN_SERVER_COUNTRIES');
+    if (!/Any country/.test(await vpn.textContent())) throw new Error('nothing says any country will do');
+    await vpn.locator('select').selectOption({ label: 'Netherlands' });
+    await vpn.locator('select').selectOption({ label: 'United States' });
+    const paper = await open('PAPERLESS_OCR_LANGUAGE');
+    await paper.locator('select').selectOption({ label: 'German' });
+    await page.click('#saveSettings', { timeout: 5000 });
+    await page.waitForFunction(() => window.__MOCK.saved?.PAPERLESS_OCR_LANGUAGE, null, { timeout: 5000 });
+    const saved = await page.evaluate(() => window.__MOCK.saved);
+    if (saved.PROTONVPN_SERVER_COUNTRIES !== 'Netherlands,United States' || saved.PAPERLESS_OCR_LANGUAGE !== 'eng+deu') throw new Error(JSON.stringify(saved));
+  } },
   // In the app's smallest window (app/window.go): a device's Remove was alone on a line of its own at the left, the last
   // accent dropped under the others, and a name's ⓘ went on to a line by itself.
   { name: 'Settings in the smallest window: a device’s controls, the accents, and a name with its ⓘ each stay together', screen: 'settings', run: async (page) => {

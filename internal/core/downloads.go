@@ -14,7 +14,7 @@ import (
 
 // downloadApps are the media apps the Downloads card reads: with none of
 // them installed, there is no card.
-var downloadApps = []string{"sonarr", "radarr", "lidarr", "seerr", "qbittorrent", "sabnzbd"}
+var downloadApps = []string{"sonarr", "radarr", "lidarr", "seerr", "seerrng", "chaptarrng", "qbittorrent", "sabnzbd"}
 
 // Downloads is Status's Downloads card (arr item 6): what the media apps
 // have on the way, in plain words, and how full the media drive is.

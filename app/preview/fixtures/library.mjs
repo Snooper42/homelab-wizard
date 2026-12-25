@@ -72,7 +72,7 @@ const absNeeds = tidyRun('match', 1, { matched: 3, waiting: 4, known: 12, needs:
   { title: 'The Hobbit', author: 'J.R.R. Tolkien', why: 'Author differs', found: 'The Hobbit by Bilbo Baggins' }, { title: 'Untitled 03', author: '', why: 'No match', found: '' }, { title: 'Zoo', author: '', why: 'No author to check', found: 'Zoo by James Patterson' }] });
 const absMatched = absTidy(absNeeds, [{ at: tidyAt(1), kind: 'audiobooks', text: 'Audiobooks matched', sub: '3 books through Audiobookshelf', action: 'match' }]);
 // Comics (L4): the folder there, with or without Comic Vine's key; a check that matched most, with some that need a look
-// and some left for the next hour; ComicTagger missing; and filed, with Undo in Recently done.
+// and some left for the next hour; ComicTagger missing (nothing to install); collected editions that wait, by series; and filed, with Undo in Recently done.
 const comicsNeeds = [{ file: 'Watchman 001 (1986).cbz', series: 'Watchman', issue: '1', why: 'Series differs', found: 'Watchmen (1986)' },
   { file: 'Saga 099 (2012).cbz', series: 'Saga', issue: '99', why: 'No such issue', found: 'Saga (2012)' },
   { file: 'Batman 404.cbz', series: 'Batman', issue: '404', why: 'Several series', found: 'Batman (1940), Batman (2011), Batman (2016)' },
@@ -86,7 +86,9 @@ const comicsUnchecked = comicsTidy();
 const comicsChecked = comicsTidy({ stage: 'scanned', last: { scan: comicsScan() } });
 const comicsLeft = comicsTidy({ stage: 'scanned', last: { scan: comicsScan({ left: 60, matched: 120, to_file: 112 }) } });
 const comicsNoTagger = comicsTidy({ stage: 'scanned', last: { scan: comicsScan() } },
-  { checks: [...tidy.checks, { id: 'comictagger', name: 'ComicTagger', ok: false, note: 'Not installed', fix: "In Terminal: pipx install 'comictagger[CBR]'" }] });
+  { checks: [...tidy.checks, { id: 'comictagger', name: 'ComicTagger', ok: false, note: 'Not installed', fix: 'Optional: Library files comics without it' }] });
+const comicsBooks = comicsTidy({ stage: 'scanned', last: { scan: comicsScan({ files: 136, matched: 88, to_file: 88, waiting: 48, groups: [{ series: 'Batman', issue: '2', why: 'Collected edition', n: 41 }, { series: 'Saga', issue: '99', why: 'No such issue', n: 1 },
+  { series: 'Untitled scan', issue: '', why: 'No issue number', n: 4 }, { series: 'Zoo', issue: '1', why: 'No match', n: 2 }] }) } });
 const comicsFiled = comicsTidy({ stage: 'filed', last: { scan: comicsScan({}, 3), file: tidyRun('file', 1, { filed: 196, skipped: [], applied: true, rescanned: ['komga'], waiting_for_own_scan: [] }) } },
   { activity: [...tidy.activity, { at: tidyAt(1), kind: 'comics', text: 'Comics filed', sub: '196 comics · Undo puts them back', action: 'file' }] });
 // Games to file (the engine's own result, tools/media/games_organizer.py): some kept by series, one in two files, more than
@@ -126,4 +128,4 @@ const arrNeeds = { ...tidy, needs: [
   { path: '/Users/you/Downloads/The.Office.US.S02E04.720p.WEB.mkv', name: 'The.Office.US.S02E04.720p.WEB.mkv', kind: 'tv', why: 'Sonarr says The Office (US)\u00a0S02E03, not The Office US\u00a0S02E04.' },
   { path: '/Users/you/Downloads/Holiday.Clips.2019.mkv', name: 'Holiday.Clips.2019.mkv', kind: 'movies', why: 'Radarr finds no film Holiday Clips\u00a0(2019).' }] };
 
-export { gamesBiosTidy, gamesCut, gamesFiled, gamesNeat, gamesOld, gamesToFile, gamesUnseen, comicsChecked, comicsFiled, comicsLeft, comicsNoKey, comicsNoTagger, comicsUnchecked, absMatched, absNeeds, absTidy, arrNeeds, mirrorTidyBusy, podsBehind, podsDown, podsUp, podTidy, shrinking, tidy, tidyAt, tidyAway, tidyNow, tidyReview, tidyRun, tidyYesterday };
+export { gamesBiosTidy, gamesCut, gamesFiled, gamesNeat, gamesOld, gamesToFile, gamesUnseen, comicsBooks, comicsChecked, comicsFiled, comicsLeft, comicsNoKey, comicsNoTagger, comicsUnchecked, absMatched, absNeeds, absTidy, arrNeeds, mirrorTidyBusy, podsBehind, podsDown, podsUp, podTidy, shrinking, tidy, tidyAt, tidyAway, tidyNow, tidyReview, tidyRun, tidyYesterday };

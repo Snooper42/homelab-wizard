@@ -143,13 +143,30 @@ export const homeNumbersSmokes = [
     const [set, ran, left] = await page.evaluate(() => [window.tokenSet, window.__MOCK.homelabRan, document.body.innerHTML.includes('fake-good-token')]);
     if (JSON.stringify(set) !== '["fake-bad-token","fake-good-token"]' || ran.length !== 2 || left) throw new Error(JSON.stringify([set, ran, left]));
   } },
+  // It opened Settings, which a phone has no key box in.
+  { name: 'The numbers: a Comic Vine key that stopped working is pasted there', screen: 'status', phone: ['companion', 'can-change'], mock: { status: well, watchdog: { ...needsWatchdog, failing: [{ name: 'saved key (Comic Vine key)', since: hoursAgo(5), problem: "Comic Vine didn't accept this key" }] } }, run: async (page) => {
+    await iPad(page);
+    await page.evaluate(() => { window.__MOCK.clipboard = 'fake-bad-key'; });
+    await needsList(page, '1');
+    if (await page.isVisible('#numbersSheet button:text-is("Open")')) throw new Error('it still only opens something');
+    await page.click('#numbersSheet button:text-is("New key")');
+    await page.click('#numbersSheet .needstoken:has-text("Comic Vine needs a new key") button:text-is("Paste key")', { timeout: 5000 });
+    await page.waitForSelector('#numbersSheet .needstoken .bad:has-text("Comic Vine didn")', { timeout: 5000 });
+    await picture(page, 'needs-comic-key');
+    await page.evaluate((w) => { window.__MOCK.clipboard = 'fake-good-key'; window.__MOCK.checkNow = { ...w, failing: [] }; }, needsWatchdog);
+    await page.click('#numbersSheet button:text-is("Paste key")');
+    await page.waitForSelector('#numbersSheet .ok:text-is("Saved")', { timeout: 8000 });
+    await number(page, 'statusCount', '');
+    const [keys, left] = await page.evaluate(() => [window.__MOCK.comicKeys, document.body.innerHTML.includes('fake-good-key')]);
+    if (JSON.stringify(keys) !== '["fake-bad-key","fake-good-key"]' || left) throw new Error(JSON.stringify([keys, left]));
+  } },
   // The owner, Dec 24: "I clicked the yellow 3 badge icon and it's not immediately clear what and how I need to fix this".
-  { name: 'The numbers: backups that failed for one reason are one row, which says why and what to do', screen: 'status', phone: ['companion', 'can-change'], mock: { status: well, homelabDelay: 500, homelabFails: { 'duplicati-run': "Couldn't read a backup file" },
+  { name: 'The numbers: backups that failed for one reason are one row, which says why and what to do', screen: 'status', phone: ['companion', 'can-change'], mock: { status: well, homelabPace: 500, homelabSays: { 'duplicati-run': ['  → Homelab Photos: fetching 40%', '  → Homelab Photos: waiting for Homelab Files', '  → Homelab Photos: checking', '  → Homelab Photos: 45%', '  → Homelab Databases: backing up…', '  → Homelab Databases: waiting for the backup folder', '  → Homelab AppData: finishing'] }, homelabFails: { 'duplicati-run': "Homelab Photos: Couldn't read a backup file" },
     watchdog: { ...needsWatchdog, failing: ['Photos', 'Databases', 'AppData'].map((n) => ({ name: `duplicati Homelab ${n}`, since: hoursAgo(9),
-      problem: "the last run failed: Couldn't read a backup file. On the Mac, open Proton Drive and let it finish syncing, then back up again." })) } }, run: async (page) => {
+      problem: "the last run failed: Couldn't read a backup file. Back up now fetches it again first. If it fails again, open Proton Drive on the Mac and let it finish syncing." })) } }, run: async (page) => {
     await iPad(page);
     await needsList(page, '1');
-    const row = '#numbersSheet .fixrows li', how = 'On the Mac, open Proton Drive and let it finish syncing, then back up again.';
+    const row = '#numbersSheet .fixrows li', how = 'Back up now fetches it again first. If it fails again, open Proton Drive on the Mac and let it finish syncing.';
     const want = `AppData, Databases and Photos backups Couldn't read a backup file Back up now ${how}`;
     const rows = await page.$$eval(row, (l) => l.map((x) => x.innerText.replace(/\s+/g, ' ').trim()));
     if (JSON.stringify(rows) !== JSON.stringify([want])) throw new Error(JSON.stringify(rows));
@@ -157,13 +174,64 @@ export const homeNumbersSmokes = [
     for (const [w, h] of [[1210, 834], [1280, 800], [1024, 720], [390, 844], [320, 640]]) { await page.setViewportSize({ width: w, height: h }); await assertCleanLayout(page); await picture(page, `needs-why-${w}`); }
     await iPad(page);
     await page.click(`${row} button:text-is("Back up now")`);
-    for (const n of [1, 2, 3]) await page.waitForSelector(`${row} .fixdo:has-text("Backing up ${n} of 3…")`, { timeout: 5000 });
+    await page.waitForSelector('#numbersSheet button:text-is("Minimize")', { timeout: 5000 });
+    if (await page.isVisible('#numbersSheet button:text-is("Hide the number")') || await page.isVisible('#numbersSheet button:text-is("Done")')) throw new Error('Done, or a number to hide, while it backs up');
+    for (const words of ['Getting files ready 1 of 3 · 40%', 'Waiting for Files · 1 of 3', 'Checking 1 of 3…', 'Backing up 1 of 3 · 45%', 'Backing up 2 of 3…', 'Waiting for the backup folder · 2 of 3', 'Finishing 3 of 3…']) await page.waitForSelector(`${row} .fixdo:has-text("${words}")`, { timeout: 5000 });
     // It failed again: why, once, and what to do is still there.
     await page.waitForSelector(`${row} button:text-is("Try again")`, { timeout: 5000 });
     if (await page.locator(`${row} .bad:text-is("Couldn't read a backup file")`).count() !== 1 || !(await page.isVisible(`${row} .needshow`))) throw new Error(await page.innerText(row));
     const ran = await page.evaluate(() => window.__MOCK.homelabFor);
-    if (JSON.stringify(ran.map((r) => r[1])) !== '["Homelab Photos","Homelab Databases","Homelab AppData"]') throw new Error(JSON.stringify(ran));
+    if (JSON.stringify(ran.map((r) => r[1])) !== '["Homelab Photos, Homelab Databases, Homelab AppData"]') throw new Error(JSON.stringify(ran));
     await picture(page, 'needs-why-again');
+  } },
+  // The owner, Dec 24: "I should have the option here to minimize this window on iPad Mac iPhone and continue having the
+  // backup run". One command runs them all, so nothing waits on the page.
+  ...[['on the Mac', [], 1280, 800], ['on an iPad', ['companion', 'can-change'], 1210, 834], ['on an iPhone', ['companion', 'can-change'], 390, 844]].map(([where, phone, width, height]) => ({ name: `The numbers: a backup goes on with its window minimized, ${where}`, screen: 'status', ...(phone.length && { phone }), mock: { status: well, checkNow: { ...needsWatchdog, failing: [] }, homelabPace: 1500, homelabSays: { 'duplicati-run': ['  → Homelab Photos: 45%', '  → Homelab Databases: 50%', '  → Homelab Databases: finishing'] },
+    watchdog: { ...needsWatchdog, failing: ['Photos', 'Databases'].map((n) => ({ name: `duplicati Homelab ${n}`, since: hoursAgo(9), problem: "the last run failed: Couldn't read a backup file. Back up now fetches it again first." })) } }, run: async (page) => {
+    await page.setViewportSize({ width, height });
+    await needsList(page, '1');
+    if (await page.$('#bgJob .bgjob')) throw new Error('a chip before anything runs');
+    await page.click('#numbersSheet button:text-is("Back up now")');
+    await page.click('#numbersSheet button:text-is("Minimize")', { timeout: 5000 });
+    await page.waitForSelector('#numbersSheet', { state: 'hidden', timeout: 2000 });
+    await page.waitForSelector('#bgJob .bgjob.running:has(.bgtitle:text-is("Backups")) .bgstep:text-is("Backing up 1 of 2 · 45%")', { timeout: 5000 });
+    await assertCleanLayout(page);
+    // Really in sight: on the iPhone it was drawn, and cut off by the tab bar it belongs to. Turned sideways too, on a Duo.
+    const seen = () => page.$eval('#bgJob .bgopen', (b) => { const r = b.getBoundingClientRect(); return [[r.x + 4, r.y + 8], [r.right - 4, r.bottom - 8], [r.x + r.width / 2, r.y + r.height / 2]].every(([x, y]) => b.contains(document.elementFromPoint(x, y))); });
+    if (!(await seen())) throw new Error('the chip is covered or cut off');
+    if (width === 390) { await page.setViewportSize({ width: 594, height: 368 }); await page.waitForTimeout(200); if (!(await seen())) throw new Error('turned sideways, the chip is covered or cut off'); await picture(page, 'needs-minimized-turned'); await page.setViewportSize({ width, height }); }
+    await picture(page, `needs-minimized-${width}`);
+    // It follows onto another screen, and a tap brings the window back as it is now.
+    await page.click('nav button[data-screen="tidy"]');
+    await page.waitForSelector('#bgJob .bgjob.running .bgstep:text-is("Backing up 2 of 2 · 50%")', { timeout: 5000 });
+    await page.click('#bgJob .bgopen');
+    await page.waitForSelector('#numbersSheet:not([hidden]) .fixdo:has-text("2 of 2")', { timeout: 3000 });
+    if (await page.$('#bgJob .bgjob')) throw new Error('the chip stayed with its window open');
+    await page.click('#numbersSheet button:text-is("Minimize")');
+    await page.waitForSelector('#bgJob .bgjob.done .bgstep:text-is("Backed up")', { timeout: 8000 });
+    await picture(page, `needs-minimized-done-${width}`);
+    await page.click('#bgJob .bgdismiss');
+    if (await page.$('#bgJob .bgjob')) throw new Error('the chip stayed once dismissed');
+    if ((await page.evaluate(() => window.__MOCK.homelabRan)).length !== 1) throw new Error('more than one command ran');
+  } })),
+  // The owner, Dec 25: "this still gets stuck!!" A backup that never moves ends, with what to do, and Try again frees it.
+  { name: 'The numbers: a backup that stopped moving says so, and what to do', screen: 'status', phone: ['companion', 'can-change'], mock: { status: well, watchdog: { ...needsWatchdog, failing: needsWatchdog.failing.slice(2) }, homelabFails: { 'duplicati-run': "The backup stopped moving. Open Proton Drive on the Mac and let it finish syncing, then try again: that starts Duplicati again first" } }, run: async (page) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await needsList(page, '1');
+    await page.click('#numbersSheet button:text-is("Back up now")');
+    await page.waitForSelector('#numbersSheet .bad:text-is("The backup stopped moving")', { timeout: 8000 });
+    await page.waitForSelector('#numbersSheet .needshow:has-text("Open Proton Drive on the Mac")', { timeout: 2000 });
+    await page.waitForSelector('#numbersSheet button:text-is("Try again")', { timeout: 2000 });
+    await assertCleanLayout(page);
+    await picture(page, 'needs-stuck');
+  } },
+  { name: 'The numbers: backups this tab began are followed again after Safari loads the page anew', screen: 'status', phone: ['companion', 'can-change'], mock: { status: well, jobLeft: 'duplicati-run', homelabDelay: 1500, checkNow: { ...needsWatchdog, failing: [] },
+    begun: { key: 'k', name: 'AppData and Photos backups', why: 'x', fix: { label: 'Back up now', does: 'job', jobs: ['Homelab AppData', 'Homelab Photos'] } } }, run: async (page) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.waitForSelector('#bgJob .bgjob.running:has(.bgtitle:text-is("Backups"))', { timeout: 5000 });
+    if (await page.isVisible('#numbersSheet')) throw new Error('its window opened by itself');
+    await page.waitForSelector('#bgJob .bgjob.done .bgstep:text-is("Backed up")', { timeout: 8000 });
+    if (await page.evaluate(() => sessionStorage.getItem('homelab.backup.row') || (window.__MOCK.homelabRan || []).length)) throw new Error('still noted, or run again');
   } },
   { name: 'The numbers: a backup that fails again says why, with the way there', screen: 'status', mock: { status: well, watchdog: { ...needsWatchdog, failing: needsWatchdog.failing.slice(2) }, homelabFails: { 'duplicati-run': 'Homelab Photos: the folder does not exist' } }, run: async (page) => {
     await needsList(page, '1');

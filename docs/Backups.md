@@ -144,7 +144,7 @@ Moving between kinds of computer (a Mac, Windows, Linux) works too: **Move in** 
 
 ## Rebuilding a lost machine
 
-When the machine is gone, `./homelab rebuild <backup folder>` brings the homelab back from these backups alone, on a new machine with Homelab Wizard installed: it asks for `DUPLICATI_SECRETS_PASSPHRASE`, restores Homelab Secrets, then the databases, the apps' data, and the stacks' data, starts each app on the version that wrote its data, and makes the backup jobs again. The photos, the Jellyfin library, and the books come back with their own jobs. [Disaster Recovery](<Disaster Recovery.md#scenario-full-mac-rebuild>) has the details, and the same by hand.
+When the machine is gone, install Homelab Wizard on a new one, choose **Set it up for me**, and on the Welcome press **Restore it from a backup**: choose the backup folder, type the Secrets passphrase (`DUPLICATI_SECRETS_PASSPHRASE`, on the recovery kit), and **Restore**. It (or `./homelab rebuild <backup folder>`) brings the homelab back from these backups alone: it restores Homelab Secrets, then the databases, the apps' data, and the stacks' data, starts each app on the version that wrote its data, and makes the backup jobs again. The photos, the Jellyfin library, and the books come back with their own jobs. [Disaster Recovery](<Disaster Recovery.md#scenario-full-mac-rebuild>) has the details, and the same by hand.
 
 ## Recovery order
 

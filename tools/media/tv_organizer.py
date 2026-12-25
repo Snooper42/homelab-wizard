@@ -247,7 +247,7 @@ class TV(ve.VideoEngine):
         return (mc.name_key(show), ep.get("season"), tuple(sorted(ep["episodes"])), bool(ep["absolute"]))
 
     def items(self):
-        return [p for p in sorted(self.lib.iterdir()) if p.is_dir() and not mc.is_hidden(p) and mc.walk_files(p, mc.VIDEO_EXT)]
+        return [p for p in sorted(self.lib.iterdir()) if p.is_dir() and not mc.is_hidden(p) and self.shown_files(p)]
 
     def nfo_genre(self, item):
         g = ve.nfo_genres(item / "tvshow.nfo")

@@ -152,6 +152,19 @@ func (a App) CallbackURLs(address string) []string {
 	return out
 }
 
+// State is whether an app signs in with Pocket ID: "on", or "off" for one homelab sso setup would connect; "" for one
+// that can't, or that wants its settings pasted by hand (Immich).
+func State(root, app string) string {
+	a, ok := Get(app)
+	if !ok || a.Env == nil {
+		return ""
+	}
+	if _, err := os.Stat(EnvPath(root, app)); err != nil {
+		return "off"
+	}
+	return "on"
+}
+
 // EnvPath is where an app's sign-in settings are kept.
 func EnvPath(root, app string) string { return filepath.Join(root, "data", "sso", app+".env") }
 

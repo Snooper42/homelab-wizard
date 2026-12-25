@@ -1,0 +1,11 @@
+/* Backups (the owner, Dec 25): what needs a look first, with its button; what's fine folded under its count. */
+#dupCard .jobsfix li { align-items:flex-start; }
+#dupCard .jobsfix .dot { margin-top:6px; }
+#dupCard .jobsfix .jobhow { display:block; margin-top:2px; font-size:13px; }
+#dupCard .jobsfix .btn { flex:none; }
+#dupCard .jobsfold:first-of-type { border-top:0; }
+#dupCard .jobsfix + .jobsfold { border-top:1px solid var(--line); }
+@container (max-width: 560px) {
+  #dupCard .jobsfix li:has(.btn) { flex-wrap:wrap; }
+  #dupCard .jobsfix .btn { margin:4px 0 0 24px; }
+}

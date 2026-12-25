@@ -54,6 +54,7 @@ import zipfile
 from pathlib import Path
 
 import books_handoff
+import comics_inbox
 import games_file
 import inbox_check
 import inbox_file
@@ -70,6 +71,9 @@ __all__ = ["sweep", "organize", "main", "undo", "leave", "keep_both", "discard",
 SKIP_NAMES = {"music - needs attention", "incomplete", ".incomplete", "temp", "tmp", "torrents", "watch",
               "reports", "$recycle.bin"}
 SKIP_PREFIX = ("music_cleanup_", "books_organizer", "calibre_cleanup", "navidrome-backup-", "cleanup_online_cache")
+
+# Filed as they are, each with its own record of where it was: how, and the line that says so.
+OWN_NAMES = {"games": (games_file.file_games, games_file.describe), "comics": (comics_inbox.file_comics, comics_inbox.describe)}
 
 
 # ============================================================== the sweep
@@ -175,12 +179,12 @@ def sweep(apply):
                         all_ok = False
                     filed.setdefault("books", []).extend(added)
                     continue
-                if kind == "games":
-                    ok, res = games_file.file_games(paths, apply)
+                if kind in OWN_NAMES:
+                    ok, res = OWN_NAMES[kind][0](paths, apply)
                     all_ok = all_ok and ok
                     filed.setdefault(kind, []).extend(res["filed"])
                     if res["filed"]:
-                        mc.note_filed(games_file.describe(item.with_suffix("") if zipped else item, res, work))
+                        mc.note_filed(OWN_NAMES[kind][1](item.with_suffix("") if zipped else item, res, work))
                     if apply and not ok:
                         doubted.append(str(item))
                         if item.exists():
@@ -269,11 +273,11 @@ def organize(want, paths, apply):
             nothing.append(str(item))
             continue
         for kind, files in kinds.items():
-            if kind == "games":
-                ok, res = games_file.file_games(files, apply)
+            if kind in OWN_NAMES:
+                ok, res = OWN_NAMES[kind][0](files, apply)
                 filed.setdefault(kind, []).extend(res["filed"])
                 if res["filed"]:
-                    mc.note_filed(games_file.describe(item, res, item))
+                    mc.note_filed(OWN_NAMES[kind][1](item, res, item))
                 if not ok:
                     failed.append(str(item))
                 continue

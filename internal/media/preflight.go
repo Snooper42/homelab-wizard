@@ -191,8 +191,8 @@ func Preflight(ctx context.Context, p Probe, env map[string]string, home string)
 		{"ffsubsync", "ffsubsync", "ffsubsync (subtitle timing)", "pip install ffsubsync: subtitles are kept either way, aligned only with it", ""},
 		{"m4b-tool", "m4b-tool", "m4b-tool", "Optional: ffmpeg merges audiobooks without it", ""},
 		{"calibredb", "calibredb", "Calibre's tools", "Install the Calibre app (Calibre-Web doesn't include its tools)", "books"},
-		// Filing comics only (a scan doesn't need it): it writes ComicInfo.xml and turns a .cbr into a .cbz.
-		{"comictagger", "comictagger", "ComicTagger", "In Terminal: pipx install 'comictagger[CBR]'", ""},
+		// Used for filing comics when it's here; without it Library writes ComicInfo.xml and opens a .cbr itself.
+		{"comictagger", "comictagger", "ComicTagger", "Optional: Library files comics without it", ""},
 	} {
 		_, err := p.LookPath(t.bin)
 		note := "Installed"

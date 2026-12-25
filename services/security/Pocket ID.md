@@ -30,7 +30,7 @@ One sign-in for the household, with passkeys (Face ID, Touch ID, or a security k
 1. `./homelab install pocket-id` and open `/setup` on its https address: `https://<TAILSCALE_HOST>:1411/setup` in Home mode, or `https://id.example.com/setup` with a domain (passkeys need the https address, not localhost).
 2. Create the admin account and register a passkey.
 3. **Users** › add each person, then send them the sign-up link it makes so they register their own passkey.
-4. `./homelab sso setup` (it needs a domain; see below): for each app it supports that runs here, it makes an OIDC client through Pocket ID's API (`POCKET_ID_API_KEY`, its `STATIC_API_KEY`) and writes the app's sign-in settings to `data/sso/<app>.env`, which the app's service reads, then restarts the app. `./homelab sso` shows which are connected.
+4. Settings › People › *One sign-in* › **Use passkeys**, or `./homelab sso setup` (it needs a domain; see below): for each app it supports that runs here, it makes an OIDC client through Pocket ID's API (`POCKET_ID_API_KEY`, its `STATIC_API_KEY`) and writes the app's sign-in settings to `data/sso/<app>.env`, which the app's service reads, then restarts the app. `./homelab sso` shows which are connected.
 5. Any other app: **OIDC Clients** › **Add**, name it, set the callback URL from the app's own SSO settings, and copy the client ID and secret into the app.
 
 The apps' containers reach `id.example.com` through Nginx Proxy Manager on this Mac whatever their DNS says (`SSO_HOST`, mapped to the host in each of their services). In Home mode they cannot reach the tailnet address from inside a container, so single sign-on needs Set up the domain.

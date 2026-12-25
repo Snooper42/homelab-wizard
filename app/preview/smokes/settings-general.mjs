@@ -1,7 +1,7 @@
 // Settings' smokes: its pages, the settings themselves, search, Appearance and how it looks.
 // Each is { name, screen, mock?, phone?, run }: shoot.mjs opens the screen with the mock and runs it, in light and dark.
 import { hoursAgo } from '../fixtures/base.mjs';
-import { alertLog, alertLogRich, host, watchdog } from '../fixtures/home.mjs';
+import { alertLog, alertLogRich, host, status, watchdog } from '../fixtures/home.mjs';
 import { homeCount, phoneSettings, pickScreen, settingsPage, thisMachinePage, webSettingsPage } from '../fixtures/steps.mjs';
 
 export const settingsGeneralSmokes = [
@@ -28,7 +28,7 @@ export const settingsGeneralSmokes = [
       Access: { gone: ['empty: addresses on your tailnet', 'Home mode, every app'], kept: ['Home mode, every app'] },
       'Automatic care': { gone: ['Which homelab updates homelab upgrade gets'], kept: [] },
       Devices: { gone: ['Never on the internet. A device can only look', 'Lost or sold one'], kept: ['Never on the internet. A device can only look unless you allow changes.'] },
-      People: { gone: ['Adding people needs', '(the Pocket ID app)'], kept: [] },
+      People: { gone: ['Adding people needs', '(the Pocket ID app)', 'Its own password', 'Use passkeys'], kept: [] },
       'Other apps': { gone: ['save-space, hd or 4k', 'SSL; empty: 563', 'empty: 8', '(minutes)', '(hours)'], kept: [] },
     };
     for (const [name, { gone, kept }] of Object.entries(pages)) {
@@ -498,6 +498,17 @@ export const settingsGeneralSmokes = [
     const mark = await page.$eval('nav > button.active', (e) => { const a = getComputedStyle(e, '::before'); return a.display !== 'none' && parseFloat(a.width) >= 3 && a.forcedColorAdjust === 'none'; });
     if (!mark) throw new Error('the current screen has no bar of its own');
   } })),
+  // Kept as on and off in .env, it is a switch like every other, not a list of two.
+  { name: 'Settings: Search through the VPN is a switch', screen: 'settings', run: async (page) => {
+    await page.fill('#settingsSearch', 'through the VPN', { timeout: 5000 });
+    const row = page.locator('#setting-SEARCH_THROUGH_VPN');
+    const sw = row.locator('input[role=switch]');
+    await sw.waitFor({ timeout: 5000 });
+    if (!(await sw.isChecked()) || await row.locator('select').count()) throw new Error('not a switch that is on');
+    await sw.click();
+    await page.click('#saveSettings');
+    await page.waitForFunction(() => window.__MOCK.saved?.SEARCH_THROUGH_VPN === 'off', null, { timeout: 3000 });
+  } },
   // The .env name never on hover (the Settings handoff, PR 1: WebKit left it stuck over the bar); under the row only when
   // the search names it.
   { name: "Settings: plain names, the .env name only when searched by it, no true/false in a switch's help", screen: 'settings', run: async (page) => {
@@ -578,7 +589,7 @@ export const settingsGeneralSmokes = [
     for (const app of ['Immich', 'Jellyfin', 'Paperless-ngx', 'Vaultwarden']) if (!names.includes(app)) throw new Error(`Apps leaves out ${app}: ${names.join(', ')}`);
     // What this device may change keeps its field.
     await page.click('#appsListCard .boxrow:has(.boxname:text-is("Paperless-ngx"))');
-    await page.waitForSelector('#setting-PAPERLESS_OCR_LANGUAGE input', { state: 'visible' });
+    await page.waitForSelector('#setting-PAPERLESS_OCR_LANGUAGE select', { state: 'visible' });
     await page.waitForSelector('#setting-PAPERLESS_PORT .fixedvalue', { state: 'visible' });
     await page.click(width > 700 ? '#shellNav .back:has-text("Apps")' : '#shellNav .back:has-text("Apps"), .appspagehead button:has-text("Apps")');
     await page.click('#appsListCard .boxrow:has(.boxname:text-is("Immich"))');
@@ -804,12 +815,18 @@ export const settingsGeneralSmokes = [
       }
     }
   } },
-  { name: 'Transparency System keeps the save bar\'s blur', screen: 'settings', run: async (page) => {
+  { name: 'Transparency System keeps the save bar\'s blur, where there is a bar', screen: 'settings', run: async (page) => {
     await page.click('#settingsNav .pagebtn[data-page="Access"]', { timeout: 5000 });
     await page.fill('#setting-HOMELAB_DOMAIN input', 'home.example.org');
     await page.waitForSelector('#saveSettings:not([hidden])', { timeout: 2000 });
-    const blur = await page.evaluate(() => getComputedStyle(document.querySelector('.savebar')).backdropFilter);
-    if (!blur || blur === 'none') throw new Error('no blur with Transparency System: ' + blur);
+    // Beside the title Save floats on its own, with no bar to blur; a narrow window has the bar, for the search over the page.
+    const bar = () => page.evaluate(() => { const b = document.querySelector('.savebar'); return { high: b.offsetHeight, blur: getComputedStyle(b).backdropFilter }; });
+    const wide = await bar();
+    if (wide.high) throw new Error(`a bar ${wide.high}px high beside the title`);
+    await page.setViewportSize({ width: 700, height: 800 });
+    await page.waitForSelector('.savebar #settingsSearch', { timeout: 2000 });
+    const { high, blur } = await bar();
+    if (!high || !blur || blur === 'none') throw new Error(`no blur with Transparency System: ${blur}, ${high}px high`);
   } },
   // The owner (Dec 20: "a legend and stacked chart with the different media types"): each disk's used part split by
   // what takes it, its legend under it; the folders line only for a disk not measured yet.
@@ -880,4 +897,18 @@ export const settingsGeneralSmokes = [
     const ends = new Set(rights.map(([, r]) => r));
     if (ends.size !== 1) throw new Error('fields end at ' + rights.map(([id, r]) => `${id.replace('setting-', '')} ${r}`).join(', '));
   } },
+  // Pocket ID's sign-in for the apps, in Settings and no longer a terminal's (homelab sso setup): the ones not on it yet
+  // connected with one button, each then said so; no box without Pocket ID, a domain, or an app that can.
+  ...[[], ['companion', 'can-change']].map((phone) => ({ name: `Settings › People${phone.length ? ' on the web page' : ''}: apps sign in with one passkey, from a button`, screen: 'settings', mock: { status: { ...status, apps: [...status.apps.map((a) => (a.id === 'vikunja' ? { ...a, oneSignIn: 'off' } : a.id === 'paperless' ? { ...a, oneSignIn: 'on' } : a)), { id: 'pocket-id', name: 'Pocket ID', state: 'running' }] } }, ...(phone.length ? { phone } : {}), run: async (page) => {
+    await (phone.length ? webSettingsPage : settingsPage)(page, 'People');
+    const row = (name) => page.locator('#oneSignIn .boxrow', { hasText: name }).locator('.boxend');
+    await page.waitForSelector('#oneSignIn', { timeout: 5000 });
+    if ((await page.locator('#oneSignIn .boxrow').count()) !== 2) throw new Error('not only the apps that can');
+    if ((await row('Paperless').textContent()) !== 'Passkey' || (await row('Vikunja').textContent()) !== 'Its own password') throw new Error('which are on it is wrong');
+    await page.click('#oneSignInConnect:text-is("Use passkeys")', { timeout: 5000 });
+    await page.waitForFunction(() => [...document.querySelectorAll('#oneSignIn .boxend')].every((x) => x.textContent === 'Passkey'), null, { timeout: 5000 });
+    if (await page.locator('#oneSignInConnect').count()) throw new Error('Connect stays with nothing left');
+    const ran = await page.evaluate(() => window.__MOCK.homelabFor);
+    if (JSON.stringify(ran) !== '[["sso","vikunja"]]') throw new Error('ran ' + JSON.stringify(ran));
+  } })),
 ];

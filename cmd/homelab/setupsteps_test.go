@@ -9,6 +9,7 @@ import (
 	"github.com/Snooper42/homelab-wizard/internal/cli/clitest"
 	"github.com/Snooper42/homelab-wizard/internal/cli/servecmd"
 	"github.com/Snooper42/homelab-wizard/internal/companion"
+	"github.com/Snooper42/homelab-wizard/internal/kept"
 	"github.com/Snooper42/homelab-wizard/internal/setup"
 	"github.com/Snooper42/homelab-wizard/internal/ui"
 )
@@ -35,6 +36,17 @@ func TestPhoneSetupOffersOnlyWhatRunsByItself(t *testing.T) {
 		want := s.ID == "started" // jobs is done; the rest aren't the phone's to run
 		if s.ForYou != want {
 			t.Errorf("%s: for you %v", s.ID, s.ForYou)
+		}
+	}
+	// What is optional goes as that, so it isn't counted as left, and can be put away (the owner's iPad, Dec 25).
+	opt := servecmd.PhoneSetup([]setup.Step{{ID: "tunnel", State: "todo", Stage: 3, Home: true, Skipped: true, Keep: []kept.Secret{{App: "sonarr", Key: "app:sonarr", Label: "Sonarr: its API key"}}}})[0]
+	if opt.Stage != 3 || !opt.Home || !opt.Skipped || len(opt.Keep) != 1 || opt.Keep[0].Key != "app:sonarr" {
+		t.Errorf("an optional step: %+v", opt)
+	}
+	// The one switch a phone may turn on goes with its step; no other step's settings do.
+	for key, want := range map[string]int{"KEEP_AWAKE": 1, "TUNNEL_TOKEN": 0} {
+		if p := servecmd.PhoneSetup([]setup.Step{{ID: "x", State: "todo", Settings: []string{key}}})[0]; len(p.Settings) != want {
+			t.Errorf("a step waiting for %s sends %v", key, p.Settings)
 		}
 	}
 	if !got[5].Later || got[1].State != "done" {

@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"net/url"
 	"os"
+	"slices"
 	"strings"
 	"time"
 
@@ -26,7 +27,7 @@ func (h *Cmd) SsoCmd(ctx context.Context, args []string) error {
 	}
 	setup := len(args) > 0 && args[0] == "setup"
 	if len(args) > 0 && !setup {
-		return fmt.Errorf("usage: homelab sso [setup | signin [username]]")
+		return fmt.Errorf("usage: homelab sso [setup [app...] | signin [username]]")
 	}
 	fs := cli.NewFlags("sso")
 	apply := cli.ApplyFlag(fs)
@@ -34,8 +35,14 @@ func (h *Cmd) SsoCmd(ctx context.Context, args []string) error {
 	if setup {
 		rest = args[1:]
 	}
-	if _, err := cli.ParseFlags(fs, rest); err != nil {
+	only, err := cli.ParseFlags(fs, rest)
+	if err != nil {
 		return err
+	}
+	for _, id := range only {
+		if _, ok := sso.Get(id); !ok || !setup {
+			return fmt.Errorf("%s can't sign in with Pocket ID: homelab sso setup connects %s", id, strings.Join(ssoIDs(), ", "))
+		}
 	}
 	u := h.UI
 	env := h.EnvMap()
@@ -70,7 +77,7 @@ func (h *Cmd) SsoCmd(ctx context.Context, args []string) error {
 	var items []item
 	for _, spec := range sso.Apps {
 		a, ok := h.Catalog.Get(spec.ID)
-		if !ok {
+		if !ok || (len(only) > 0 && !slices.Contains(only, spec.ID)) {
 			continue
 		}
 		if _, running := cli.RunningContainer(report, a.ID); !running {
@@ -157,8 +164,15 @@ func (h *Cmd) SsoCmd(ctx context.Context, args []string) error {
 		if err := sso.WriteEnv(path, spec.Env(c)); err != nil {
 			return err
 		}
-		if err := client.Compose(ctx, h.Project(a.File), a.Profiles, "up", "--detach", "--no-deps", "--force-recreate", a.ID); err != nil {
-			return err
+		up := func() error {
+			return client.Compose(ctx, h.Project(a.File), a.Profiles, "up", "--detach", "--no-deps", "--force-recreate", a.ID)
+		}
+		if err := up(); err != nil {
+			// Not left broken: it starts again as it was, with its own password.
+			if os.Remove(path) == nil {
+				_ = up()
+			}
+			return fmt.Errorf("%s didn't start signing in with Pocket ID, so it's back as it was: %w", a.Name(), err)
 		}
 		u.OK("%s signs in with Pocket ID", a.Name())
 	}

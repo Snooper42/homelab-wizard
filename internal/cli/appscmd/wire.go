@@ -56,7 +56,7 @@ func (h *Cmd) Wire(ctx context.Context, args []string) error {
 	if u.JSON {
 		cli.Emit(u, "wiring", plan)
 	} else if len(plan) == 0 {
-		u.Println("Nothing to connect: none of Prowlarr, Sonarr, Radarr, Lidarr, qBittorrent, Seerr, or Bazarr is running.")
+		u.Println("Nothing to connect: none of Prowlarr, Sonarr, Radarr, Lidarr, qBittorrent, Seerr, SeerrNG, or Bazarr is running.")
 		return nil
 	} else {
 		u.Title("Connect apps")
@@ -129,8 +129,8 @@ func (h *Cmd) Wire(ctx context.Context, args []string) error {
 	return nil
 }
 
-// JellyfinAdmin asks for the Jellyfin password of user, for Seerr's first
-// sign-in: in a terminal, hidden where it can be, never from a flag or the
+// JellyfinAdmin asks for the Jellyfin password of user, for Seerr's or
+// SeerrNG's first sign-in: in a terminal, hidden where it can be, never from a flag or the
 // environment (shell history, process lists). Wiring uses it once and keeps
 // it nowhere. No user, nothing asked.
 func (h *Cmd) JellyfinAdmin(user string) (*wiring.JellyfinAdmin, error) {
@@ -141,7 +141,7 @@ func (h *Cmd) JellyfinAdmin(user string) (*wiring.JellyfinAdmin, error) {
 		return nil, errors.New("--jellyfin-user asks for the password: run homelab wire in a terminal")
 	}
 	hidden := backupcmd.Echo(false)
-	prompt := "Jellyfin password for " + user + " (used once to set up Seerr, not kept):"
+	prompt := "Jellyfin password for " + user + " (used once to set up requests, not kept):"
 	if !hidden {
 		prompt += " (it shows as you type)"
 	}
@@ -189,11 +189,11 @@ func (h *Cmd) OfferWireFix(fix string) (bool, *wiring.JellyfinAdmin, error) {
 		return true, nil, h.qbitPassword(context.Background())
 	case wiring.FixSeerrSignIn:
 		if !u.Interactive {
-			u.Printf("\n%s\n", u.Dim("To set Seerr up, run homelab wire --jellyfin-user NAME in a terminal, or use Connect apps in the app."))
+			u.Printf("\n%s\n", u.Dim("To set up requests, run homelab wire --jellyfin-user NAME in a terminal, or use Connect apps in the app."))
 			return false, nil, nil
 		}
 		u.Println()
-		if !u.Confirm("Sign Seerr in to Jellyfin now?", true) {
+		if !u.Confirm("Sign the request page in to Jellyfin now?", true) {
 			return false, nil, nil
 		}
 		name, err := u.Ask("A Jellyfin administrator's name:")

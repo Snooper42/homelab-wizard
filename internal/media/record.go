@@ -69,6 +69,10 @@ type Record struct {
 	ArrWoke    time.Time `json:"arrWoke,omitzero"`
 	ArrBusy    time.Time `json:"arrBusy,omitzero"`
 	ArrLeftUp  bool      `json:"arrLeftUp,omitempty"`
+	// ArrQueue is what their queues held when last read, and ArrMoved since
+	// when: a queue in which nothing moves doesn't keep them up.
+	ArrQueue string    `json:"arrQueue,omitempty"`
+	ArrMoved time.Time `json:"arrMoved,omitzero"`
 }
 
 // Activity is one line of Tidy Up's Recent activity.
@@ -359,7 +363,11 @@ func Describe(kind string, run Run) (text, sub string) {
 		if num(res["filed"]) == 0 {
 			return "", ""
 		}
-		return "Comics filed", plural(num(res["filed"]), "comic") + " · Undo puts them back"
+		sub := plural(num(res["filed"]), "comic")
+		if bad, _ := res["failed"].([]any); len(bad) > 0 {
+			sub += " · " + commas(int64(len(bad))) + " couldn't be opened"
+		}
+		return "Comics filed", sub + " · Undo puts them back"
 	case "comics undo":
 		if num(res["restored"]) == 0 {
 			return "", ""

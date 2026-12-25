@@ -80,6 +80,11 @@ func followSetting(ctx context.Context, enabled func() bool, keep func(context.C
 	return nil
 }
 
+// HoldAwake holds sleep off from this process itself, on power only, until
+// release: the Mac app's own agent sets it (cmd/homelab, built with
+// menubar), which so needs no caffeinate beside it.
+var HoldAwake func() (release func(), err error)
+
 // awakeCommand is what holds sleep off on macOS and Linux: caffeinate's
 // -s applies only on power, so a laptop on battery still sleeps.
 // systemd-inhibit holds on battery too, so on Linux onPower starts and

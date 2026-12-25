@@ -19,13 +19,14 @@ What you do with the homelab once it runs: each in the app, then the same from a
 | Pause the nightly updates | Home › More… › **Pause updates** | `./homelab updates pause` (and `resume`) | [Automation](<Automation.md>) |
 | See what's left after each paycheck | **Finances** in the sidebar (on a phone too, once allowed in Settings › Devices) | — | [Phone companion](<../services/system/Phone companion.md>) |
 | File a download into the right library, or free space | **Library** › **Tidy up now**, or a library's tab | `./homelab media inbox --apply`, `./homelab media <library> scan` | [Tidy Up](<Tidy Up.md>) |
+| Bring in apps that already run here | Home › More… › **Move apps in**: each keeps its data | `./homelab detect`, then `./homelab adopt <app>` | [Upgrading](<Upgrading.md>) |
 | Back up now, or prove a restore works | Backups › **Back up now**, **Test a restore** | `./homelab backup --apply`, `./homelab restore-test --auto` | [Backups](<Backups.md>) |
 | Update Homelab Wizard and the homelab | **Update now** on the line at the top of the window | `./homelab upgrade` | [Upgrading](<Upgrading.md>) |
 | Add someone in the household | Settings › **People** › **Add a person** | `./homelab person add "Anna Smith" --email anna@example.com` | [Pocket ID](<../services/security/Pocket ID.md>) |
-| Pair a phone (the Homelab app, or its browser) | Settings › **Devices** › **Pair a phone**, then scan the QR code from the Homelab app | `./homelab phone pair` | [Phone companion](<../services/system/Phone companion.md>) |
+| Pair a phone or tablet | Settings › **Devices** › **Pair a phone**, scan the QR code with its camera, then Share › Add to Home Screen | `./homelab phone pair` | [Phone companion](<../services/system/Phone companion.md>) |
 | Use a domain of your own | Settings › `HOMELAB_DOMAIN`, then the new steps on Setup | `./homelab domain setup` | [Getting Started](<Getting Started.md#later-a-domain-of-your-own>) |
 | Move to a new computer | Backups › **Moving to a new machine** › **Move out…** | `./homelab move out --to <file>`, then `move in` there | [Disaster Recovery](<Disaster Recovery.md#scenario-moving-to-a-new-machine>) |
-| Rebuild a lost computer from the backups | Install the app on the new one, then in a terminal | `./homelab rebuild <backup folder>` | [Disaster Recovery](<Disaster Recovery.md#scenario-full-mac-rebuild>) |
+| Rebuild a lost computer from the backups | Install the app on the new one: Welcome › **Restore it from a backup** | `./homelab rebuild <backup folder>` | [Disaster Recovery](<Disaster Recovery.md#scenario-full-mac-rebuild>) |
 | Print the recovery kit | Backups › **Recovery kit** | `./homelab recovery-kit` | [Disaster Recovery](<Disaster Recovery.md>) |
 | Ask for help | Settings › This Mac › **Make a diagnostics report** | `./homelab report` | [Getting help](<../README.md#getting-help>) |
 
