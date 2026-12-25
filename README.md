@@ -210,7 +210,7 @@ Nothing on the computer is opened to the internet. By default the apps answer on
 <details>
 <summary><strong>What if the computer breaks?</strong></summary>
 
-The nightly backup holds the settings, passwords, documents, databases, and photos, so everything can be rebuilt elsewhere: on a new machine, `./homelab rebuild <backup folder>` brings the homelab back from the backups alone, each app on the version that wrote its data. Backups › **Recovery kit** prints where the backups and passphrases are. Movies and music on the media drive are not backed up (too large) and can be obtained again. [Disaster Recovery](docs/Disaster%20Recovery.md) has each case.
+The nightly backup holds the settings, passwords, documents, databases, and photos, so everything can be rebuilt elsewhere: on a new machine, the Welcome's **Restore it from a backup** (or `./homelab rebuild <backup folder>`) brings the homelab back from the backups alone, each app on the version that wrote its data. Backups › **Recovery kit** prints where the backups and passphrases are. Movies and music on the media drive are not backed up (too large) and can be obtained again. [Disaster Recovery](docs/Disaster%20Recovery.md) has each case.
 
 </details>
 

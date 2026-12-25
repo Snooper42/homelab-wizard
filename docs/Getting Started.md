@@ -195,6 +195,6 @@ For the person who looks after the homelab: Settings › **Devices** › **Pair 
 - [Troubleshooting](<Troubleshooting.md>): symptoms and their usual fixes.
 - [Testing](<Testing.md>): the checklist for trying a new build.
 - [Runbooks](<Runbooks.md>): step-by-step procedures, such as making an app public or updating the proxy.
-- [Disaster Recovery](<Disaster Recovery.md>): moving to a new machine (Backups › **Moving to a new machine**), rebuilding a lost one from the backups in one command (`./homelab rebuild`), and the printable recovery kit.
+- [Disaster Recovery](<Disaster Recovery.md>): moving to a new machine (Backups › **Moving to a new machine**), rebuilding a lost one from its backups (Welcome › **Restore it from a backup**), and the printable recovery kit.
 - [Upgrading](<Upgrading.md>): what each update asks of you.
 - [Savings](<Savings.md>): what each app can replace, and what that is worth.

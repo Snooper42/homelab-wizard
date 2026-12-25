@@ -16,7 +16,10 @@ func (a *App) stream(c *exec.Cmd, event string) error {
 		Step: func(s ui.StepEvent) { emitEvent(a.ctx, "cli:step", s) }}
 	a.trackApps(w)
 	// Steps of a longer job come as JSON lines, for the progress bar.
-	c.Env = append(os.Environ(), "HOMELAB_PROGRESS=json")
+	if c.Env == nil {
+		c.Env = os.Environ()
+	}
+	c.Env = append(c.Env, "HOMELAB_PROGRESS=json")
 	c.Stdout, c.Stderr = w, w
 	err := c.Run()
 	w.Flush()

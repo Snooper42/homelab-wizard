@@ -20,6 +20,7 @@ Notes are grouped as **New**, **Improved**, and **Fixed**, one line each, in pla
 <!-- Lane A (the system side): add a line just below this one. -->
 - **Backups** starts with what needs a look: why, what to do, and *Back up now*. What's fine is folded. *Finances demo* is also in Settings › General.
 - *Back up now* says every stage, ends with what to do when a backup stops moving, and *Try again* frees it (ISSUE-0172).
+- **A new computer can bring the whole homelab back.** The Welcome screen has *Restore it from a backup*: choose the folder, type the Secrets passphrase, and it returns with its apps, people and settings (ISSUE-0171).
 - **Settings › People: your apps can sign in with one passkey**, from a button; it needed Terminal before (ISSUE-0170).
 - **Settings holds still as you change something**: *Save* comes up beside the title, or at the top right on a phone, and stays in sight. *Hidden libraries* are picked by name, a new Comic Vine key goes in right from *Needs you*, and *Add your own app* keeps its button in sight in a low window.
 - **Pop-ups:** *Keep or let go* and *All activity* keep their buttons in sight on a phone turned on its side, and titles are level with their buttons (ISSUE-0168).

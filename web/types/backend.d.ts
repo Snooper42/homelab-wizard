@@ -366,6 +366,10 @@ declare namespace app {
     wallQR: string;
     off: boolean;
   }
+  interface Restore {
+    from: string;
+    restored: boolean;
+  }
   interface SendTarget {
     id: string;
     name: string;
@@ -2363,6 +2367,9 @@ interface Backend {
     ReleaseNotes(arg1: string): Promise<releases.Preview>;
     RemovePhone(arg1: string): Promise<companion.Phone[]>;
     RemoveStack(arg1: string): Promise<api.Catalog>;
+    RestoreBackup(arg1: string, arg2: string): Promise<string[]>;
+    RestoreFolder(): Promise<app.Restore>;
+    RestoreLeft(): Promise<app.Restore>;
     RevealReport(): Promise<void>;
     RunSetup(arg1: string): Promise<setup.Step[]>;
     RunSetupChoice(arg1: string, arg2: number): Promise<setup.Step[]>;

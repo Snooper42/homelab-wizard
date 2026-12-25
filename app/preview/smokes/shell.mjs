@@ -760,6 +760,64 @@ export const shellSmokes = [
     await page.click('#cliActions button:text-is("Done")');
     await page.waitForSelector('#welcomeHere', { state: 'detached', timeout: 3000 });
   } },
+  { name: 'The Welcome: Restore from a backup, a wrong passphrase, a drive not plugged in, then all of it back', screen: '', mock: { status: { ...status, apps: [] }, setup: firstSteps, restorePick: null, restoredStatus: status, notBack: ['Photos', 'Books'],
+    restoreStops: [[0, 'Homelab Secrets: the passphrase does not open it', { from: '/Volumes/Backup/Homelab', restored: false }], [3, "the media drive (/Volumes/Media) isn't on this machine. Plug in the drive, or set the folder in Settings, then try again: it carries on from here", { from: '/Volumes/Backup/Homelab', restored: true }]] }, run: async (page) => {
+    const shot = shooter(page), clean = async () => { const was = page.viewportSize(); for (const [width, height] of [[1280, 800], [1024, 720]]) { await page.setViewportSize({ width, height }); await assertCleanLayout(page); } await page.setViewportSize(was); };
+    await page.waitForSelector('#welcomeRestore', { timeout: 5000 });
+    if (await page.locator('#welcomeLeft').count()) throw new Error('a restore to carry on with, before any was started');
+    await clean();
+    await shot('restore-link');
+    await page.click('#welcomeRestore a');
+    if (await page.locator('#welcomeStarters, #welcomeStart').count()) throw new Error('the picks stay behind the restore');
+    if (!(await page.isDisabled('#restoreStart'))) throw new Error('Restore can be pressed with no folder');
+    await page.click('#restoreChoose');
+    await page.waitForSelector('#restoreReason:has-text("No homelab backup in that folder")', { timeout: 3000 });
+    await clean();
+    await page.evaluate(() => { window.__MOCK.restorePick = '/Volumes/Backup/Homelab'; });
+    await page.click('#restoreChoose');
+    await page.waitForSelector('#restoreFrom:has-text("/Volumes/Backup/Homelab")', { timeout: 3000 });
+    if (await page.locator('#restoreReason').count()) throw new Error('the last folder is still said to be wrong');
+    if (!(await page.isDisabled('#restoreStart'))) throw new Error('Restore can be pressed with no passphrase');
+    await page.fill('#restorePass', 'not it');
+    await page.click('#restoreStart');
+    await page.waitForSelector('#restoreReason:has-text("That passphrase doesn\'t open this backup")', { timeout: 5000 });
+    if ((await page.inputValue('#restorePass')) !== 'not it') throw new Error('what was typed is gone');
+    await clean();
+    await shot('restore-wrong');
+    await page.fill('#restorePass', 'sesame');
+    await page.press('#restorePass', 'Enter');
+    await page.waitForSelector('#welcomeProgress:not([hidden]) .step:has-text("Bringing back")', { timeout: 5000 });
+    await shot('restore-running');
+    // Its files are back: no passphrase again, and the way to Settings.
+    await page.waitForSelector('#restoreReason:text-matches("^The media drive")', { timeout: 5000 });
+    if (await page.locator('#restorePass').count() || (await page.innerText('#restoreStart')) !== 'Carry on') throw new Error('it asks for everything again');
+    if (!(await page.locator('#restoreReason a:text-is("Open Settings")').count())) throw new Error('no way to Settings');
+    await clean();
+    await shot('restore-drive');
+    await page.click('#restoreStart');
+    await page.waitForSelector('#welcome h1:text-is("Your homelab is back")', { timeout: 8000 });
+    if ((await page.locator('#welcomeNotBack strong').allTextContents()).join() !== 'Photos,Books') throw new Error(await page.innerText('#welcomeNotBack'));
+    if (await page.isVisible('#welcomeProgress') || await page.isVisible('#welcomeDetails')) throw new Error('the bar stays after the end');
+    await clean();
+    await shot('restore-back');
+    await page.click('#welcomeDone');
+    await page.waitForSelector('#status.active', { timeout: 5000 });
+    // The switches are the restored homelab's own, never the Welcome's.
+    if (await page.evaluate(() => window.__MOCK.saved && 'SHOW_FINANCES' in window.__MOCK.saved)) throw new Error('the restored Library and Finances switches were replaced');
+  } },
+  { name: 'The Welcome after a restore that stopped halfway: Carry on, with no passphrase again', screen: '', mock: { status: { ...status, apps: [] }, setup: firstSteps, restoreLeft: { from: '/Volumes/Backup/Homelab', restored: true } }, run: async (page) => {
+    await page.waitForSelector('#restoreForm', { timeout: 5000 });
+    if (await page.isDisabled('#restoreStart') || (await page.innerText('#restoreStart')) !== 'Carry on') throw new Error('it does not open ready to carry on');
+    await page.click('#restoreBack');
+    await page.waitForSelector('#welcomeLeft', { timeout: 5000 });
+    if (await page.locator('#welcomeRestore').count()) throw new Error('two ways to the same restore');
+    await assertCleanLayout(page);
+    await shooter(page)('restore-left');
+    await page.click('#welcomeCarryOn');
+    if (await page.locator('#restorePass').count()) throw new Error('it asks for the passphrase again');
+    await page.click('#restoreStart');
+    await page.waitForSelector('#welcome h1:text-is("Your homelab is back")', { timeout: 8000 });
+  } },
   { name: 'The Welcome: Library and Finances start off, and a new homelab opens without them until one is picked', screen: '', mock: { status: { ...status, apps: [] }, setup: firstSteps, runSteps: { started: [{ n: 1, total: 1, text: 'Starting ntfy' }] } }, run: async (page) => {
     await page.waitForSelector('#welcomeSections .switch', { timeout: 5000 });
     if (await page.locator('#welcomeSections .switch:checked').count()) throw new Error('one is picked before anyone picked it');

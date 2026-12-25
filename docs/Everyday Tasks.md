@@ -26,7 +26,7 @@ What you do with the homelab once it runs: each in the app, then the same from a
 | Pair a phone or tablet | Settings › **Devices** › **Pair a phone**, scan the QR code with its camera, then Share › Add to Home Screen | `./homelab phone pair` | [Phone companion](<../services/system/Phone companion.md>) |
 | Use a domain of your own | Settings › `HOMELAB_DOMAIN`, then the new steps on Setup | `./homelab domain setup` | [Getting Started](<Getting Started.md#later-a-domain-of-your-own>) |
 | Move to a new computer | Backups › **Moving to a new machine** › **Move out…** | `./homelab move out --to <file>`, then `move in` there | [Disaster Recovery](<Disaster Recovery.md#scenario-moving-to-a-new-machine>) |
-| Rebuild a lost computer from the backups | Install the app on the new one, then in a terminal | `./homelab rebuild <backup folder>` | [Disaster Recovery](<Disaster Recovery.md#scenario-full-mac-rebuild>) |
+| Rebuild a lost computer from the backups | Install the app on the new one: Welcome › **Restore it from a backup** | `./homelab rebuild <backup folder>` | [Disaster Recovery](<Disaster Recovery.md#scenario-full-mac-rebuild>) |
 | Print the recovery kit | Backups › **Recovery kit** | `./homelab recovery-kit` | [Disaster Recovery](<Disaster Recovery.md>) |
 | Ask for help | Settings › This Mac › **Make a diagnostics report** | `./homelab report` | [Getting help](<../README.md#getting-help>) |
 

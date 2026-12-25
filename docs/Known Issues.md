@@ -146,6 +146,7 @@ Open issues, risks, and items to verify on the Mac. Close an issue by moving it 
 | ISSUE-0173 | Backups: what needs a look is first, with its button | Low | MERGED |
 | ISSUE-0169 | Settings jumped as something changed, and Save covered the title | Low | MERGED |
 | ISSUE-0170 | The apps' one sign-in could only be set up in a terminal | Low | MERGED |
+| ISSUE-0171 | A lost computer could only be brought back in a terminal | Medium | MERGED |
 | ISSUE-0136 | A photo and a paper added from an iPhone or iPad's Safari, not yet tried on real ones | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0137 | A backup started on the web page, followed to its end, not yet seen on a real iPad | High | READY FOR MAC VERIFICATION |
 | ISSUE-0135 | The web page updating Homelab Wizard, and an alert's buttons opening it, not yet tried on a real Mac, iPhone and iPad | Medium | READY FOR MAC VERIFICATION |
@@ -1870,6 +1871,16 @@ Paste back: `ISSUE-0141: the row says why and what to do: yes/no; gone after a g
 **On the Mac:** with Pocket ID and a domain, Settings › People › *One sign-in*: press **Use passkeys**, then sign in to one of the apps listed with your passkey.
 
 **Receipt:** ISSUE-0170: the box lists the apps: yes/no; one opens with a passkey: yes/no
+
+## ISSUE-0171: A lost computer could only be brought back in a terminal
+
+**What was wrong:** with the computer lost, bringing everything back from the backups was `./homelab rebuild` in a terminal only. The new computer's Welcome screen never said it could be done.
+
+**What changed:** the Welcome has **Restore it from a backup**: the backup folder (found from the drive or cloud folder it is in, too), the Secrets passphrase, and one bar with what is being brought back. A stop says why on the same page, with everything typed kept; once the files are back it carries on with no passphrase, also after the app was closed. At the end it names what lives on its own drive and isn't there yet (photos, books). Only on the computer itself, never from a phone, and never over apps' data that is already there.
+
+**On the Mac:** needs a second computer, or a new user account with no homelab: install the app, **Set it up for me**, then **Restore it from a backup**. Don't leave both running. Skip it if you have neither.
+
+**Receipt:** ISSUE-0171: restored on another computer: yes/no/skipped; the apps opened with their data: yes/no
 
 ## ISSUE-0145: Dispatcharr: live TV in Jellyfin
 
