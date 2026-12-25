@@ -75,7 +75,7 @@ func (h *Cmd) mirrorMethods() map[string]companion.Method {
 			}
 			ctx, cancel := context.WithTimeout(ctx, 30*time.Second)
 			defer cancel()
-			return core.Setup(ctx, root), nil, nil
+			return PhoneSetup(core.Setup(ctx, root)), nil, nil
 		}},
 		// An optional Setup step marked not needed (or needed again), and the checklist checked again, as App.SkipSetupStep.
 		"SkipSetupStep": {Change: true, Call: func(ctx context.Context, args []json.RawMessage) (any, []string, error) {
@@ -89,7 +89,7 @@ func (h *Cmd) mirrorMethods() map[string]companion.Method {
 			}
 			ctx, cancel := context.WithTimeout(ctx, 30*time.Second)
 			defer cancel()
-			return core.Setup(ctx, root), nil, nil
+			return PhoneSetup(core.Setup(ctx, root)), nil, nil
 		}},
 		// The background agent started again (homelab resume), as App.StartAgent; it waits its turn.
 		"StartAgent": {Change: true, Call: func(ctx context.Context, _ []json.RawMessage) (any, []string, error) {

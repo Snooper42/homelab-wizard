@@ -136,6 +136,50 @@ export const homePhoneSmokes = [
     await page.click(`${card} button:text-is("Continue")`);
     await page.waitForSelector('#setup.active', { timeout: 5000 });
   } },
+  // The owner's iPad, Dec 25 ("not being clear how to clear this pop up"): two optional steps counted as left to do, and
+  // nothing on them to press. Each has a button that does it, or says where, and Not needed; Home's card goes with them.
+  { name: "The owner's iPad: every step left in Setup can be done or put away, and Home's card goes", screen: 'status', phone: ['companion', 'can-change'], mock: { setup: [
+    { id: 'runtime', title: 'OrbStack is running', why: 'x', state: 'done', stage: 1 },
+    { id: 'devices', title: 'Tailscale on phones and computers', why: 'x', state: 'done', stage: 2, manual: true },
+    { id: 'password-manager', title: "2 passwords aren't in your password manager yet", why: 'x', state: 'todo', stage: 3, home: true, keep: [
+      { app: 'duplicati', key: 'DUPLICATI_PASSPHRASE', label: 'Duplicati: passphrase', recovery: true }, { app: 'sonarr', key: 'app:sonarr', label: 'Sonarr: its API key', recovery: false }] },
+    { id: 'tunnel', title: 'Access away from home (Cloudflare Tunnel)', why: 'x', state: 'todo', stage: 3 }] }, run: async (page) => {
+    await page.waitForSelector('#worthDoingCard li[data-step="password-manager"]', { timeout: 8000 });
+    if (await page.locator('#setupOnStatusCard').count()) throw new Error('Finish setting up shows for what is optional');
+    await page.click('#worthDoingCard button:text-is("Save them")');
+    await page.waitForSelector('#cliPanel .tosave li', { timeout: 5000 });
+    if (await page.locator('.tosave li').count() !== 2) throw new Error('not every password is listed');
+    await page.locator('.tosave li').first().locator('.copybtn').click();
+    await page.waitForSelector('.tosave .copybtn:text-is("✓ Copied")', { timeout: 3000 });
+    if (process.env.SMOKE_SHOTS) await page.screenshot({ path: `${process.env.SMOKE_SHOTS}/tosave-phone-${await page.evaluate(() => (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'))}.png` });
+    await page.locator('.tosave li input').first().check();
+    await page.waitForSelector('.tosave .finactions:has-text("1 left")', { timeout: 3000 });
+    await page.click('.tosave button:text-is("I have them all")');
+    await page.waitForSelector('.tosave .finactions:has-text("All saved")', { timeout: 3000 });
+    const kept = await page.evaluate(() => ({ marked: window.__MOCK.markedKept, settings: window.__MOCK.copiedSettings }));
+    if (JSON.stringify(kept.marked) !== '[["DUPLICATI_PASSPHRASE",true],["app:sonarr",true]]') throw new Error('ticked ' + JSON.stringify(kept.marked));
+    if (kept.settings.join() !== 'DUPLICATI_PASSPHRASE') throw new Error('copied ' + kept.settings);
+    // The homelab checks again as it closes: the step is done, and so is the card.
+    await page.evaluate(() => { const m = window.__MOCK; m.setup = m.setup.map((s) => (s.id === 'password-manager' ? { ...s, state: 'done', keep: undefined } : s)); });
+    await page.click('.tosave button:text-is("Done")');
+    await page.waitForSelector('#worthDoingCard', { state: 'detached', timeout: 5000 });
+    await page.evaluate(() => window.__emit('navigate', 'setup'));
+    await page.click('#toggleLater', { timeout: 5000 });
+    const step = page.locator('#checklist li.todo', { has: page.locator('.title:has-text("Cloudflare Tunnel")') });
+    if (!(await step.textContent()).includes('On the Mac')) throw new Error('it does not say where it is done: ' + await step.textContent());
+    if (process.env.SMOKE_SHOTS) await page.screenshot({ path: `${process.env.SMOKE_SHOTS}/setup-phone-${await page.evaluate(() => (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'))}.png` });
+    await step.locator('a.notneeded').click();
+    await page.waitForFunction(() => window.__MOCK.skippedSteps?.tunnel === true, null, { timeout: 5000 });
+    await page.waitForFunction(() => ![...document.querySelectorAll('#checklist li.todo:not(.fold) .title')].some((t) => /Tunnel/.test(t.textContent)), null, { timeout: 5000 });
+  } },
+  // One that only looks has nothing to press, and is not told to finish anything.
+  { name: 'A phone that only looks: Setup offers no buttons, and Home no card to clear', screen: 'status', phone: ['companion'], mock: { setup: [
+    { id: 'runtime', title: 'OrbStack is running', why: 'x', state: 'done', stage: 1 },
+    { id: 'alerts', title: 'Alerts on the phone', why: 'x', state: 'todo', stage: 3, home: true }] }, run: async (page) => {
+    await page.waitForSelector('#statusPart', { state: 'attached', timeout: 5000 });
+    await page.waitForTimeout(800);
+    if (await page.locator('#worthDoingCard, #setupOnStatusCard').count()) throw new Error('a card it can do nothing about');
+  } },
   // Settings on the phone's page (#596's gap 6), as the iPhone app has them: the settings this phone may change, none
   // of its secrets nor what it connects through, Save on a phone allowed changes; nothing on a wall screen.
   { name: 'Settings on a phone that may change things: the everyday ones, saved', screen: 'status', phone: ['companion', 'can-change'], run: async (page) => {

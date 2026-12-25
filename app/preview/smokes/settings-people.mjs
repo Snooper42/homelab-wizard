@@ -130,7 +130,7 @@ export const settingsPeopleSmokes = [
     const scheme = await page.evaluate(() => (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'));
     const ctx = page.context(), p = await ctx.newPage(), at = 'https://homelab.example.test';
     const dist = (f) => readFileSync(new URL('../../../web/dist/' + f, import.meta.url));
-    let id = '', unlock = '', again = false;
+    let id = '', unlock = '', again = false, wrong = '';
     const calls = [];
     const json = (r, status, v) => r.fulfill({ status, contentType: 'application/json', body: JSON.stringify(v) });
     await p.route(at + '/**', async (r) => {
@@ -144,6 +144,7 @@ export const settingsPeopleSmokes = [
         if (b.do === 'ask') return json(r, 200, { challenge: 'AAECAwQFBgcICQoLDA0ODw' });
         if (b.do === 'close') { unlock = ''; return json(r, 200, {}); }
         if (!b.signature || !b.authData || JSON.parse(Buffer.from(b.clientData, 'base64url')).challenge !== 'AAECAwQFBgcICQoLDA0ODw') return json(r, 403, { error: 'not signed' });
+        if (wrong) return json(r, 403, { error: wrong });
         if (b.do === 'on') id = b.lock.credential;
         if (b.do === 'off') { id = ''; return json(r, 200, {}); }
         unlock = 'u' + calls.length;
@@ -186,6 +187,9 @@ export const settingsPeopleSmokes = [
     if (over !== 'hidden') throw new Error('a pop-up shows over the lock');
     const small = await p.evaluate(() => [...document.querySelectorAll('#lockBox button')].map((b) => b.getBoundingClientRect().height)).then((hs) => hs.some((h) => h < 36));
     if (small) throw new Error('a button too small to tap');
+    // The button says what it does, and still does after a refusal (the owner's iPhone, Dec 25: it came back empty).
+    const word = () => p.textContent('#lockBox .lockgo');
+    if (!/^(Use |Unlock)/.test(await word())) throw new Error('the button reads ' + JSON.stringify(await word()));
     if (process.env.SMOKE_SHOTS) await p.screenshot({ path: `${process.env.SMOKE_SHOTS}/lock-${scheme}-locked.png` });
     // Refused time after time, as with the passkey deleted: the way back in is said, and not before.
     const note = () => p.textContent('#lockBox .locknote');
@@ -224,8 +228,24 @@ export const settingsPeopleSmokes = [
     await itIsYou(true);
     await p.click('#lockBox .lockgo');
     await ended();
+    // An answer that is no good ends the small box with why: "try again" went round and round (Dec 25).
+    wrong = 'That passkey isn\'t this device\'s';
+    const said = await p.evaluate(() => window.phoneLock.turnOff().then(() => 'off', (e) => e.message));
+    if (said !== wrong || (await p.locator('#lockBox').count())) throw new Error('a wrong passkey: ' + said + ', and the box is ' + (await p.locator('#lockBox').count() ? 'still up' : 'gone'));
+    wrong = '';
     await p.evaluate(() => window.phoneLock.turnOff());
     if (id || (await p.evaluate(() => window.phoneLock.on() || localStorage.getItem('homelab.companion.lock')))) throw new Error('it is still on');
+    // A password manager's add-on that answers in the browser's place: the device's own is asked all the same, to turn
+    // the lock on, to open the page, and to turn it off.
+    await p.addInitScript(() => { if (window !== top) return; window.__addOn = 0; for (const k of ['get', 'create']) navigator.credentials[k] = async () => { window.__addOn++; throw new Error('the add-on answered'); }; });
+    await p.reload();
+    await p.evaluate(() => window.phoneLock.turnOn());
+    if (!id) throw new Error('with an add-on, the lock is not on');
+    unlock = '';
+    await p.reload();
+    await p.waitForFunction(() => !document.querySelector('#lockBox') && !document.documentElement.classList.contains('locked'), null, { timeout: 5000 });
+    await p.evaluate(() => window.phoneLock.turnOff());
+    if (id || await p.evaluate(() => window.__addOn || document.querySelectorAll('iframe').length || localStorage.getItem('homelab.companion.lockOwn'))) throw new Error('the add-on was asked, or something was left behind');
     await p.close();
   } },
   { name: "The web page: a first alert that doesn't get through leaves the switch off and says why", screen: 'settings', phone: ['companion'], run: async (page) => {

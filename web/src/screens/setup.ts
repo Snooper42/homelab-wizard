@@ -4,7 +4,7 @@ import { noAccentNote, systemOf } from '../differs';
 import { applyAppearance, applyMotion } from '../appearance';
 import { type HostActions, type HostProps, type VersionProps, mountHost, mountNewHomelab, mountRuntime, mountVersion } from '../setup/Host';
 import { mountDisks } from '../settings/Disks';
-import { type ChecklistActions, mountChecklist, progress, waits } from '../setup/Checklist';
+import { type ChecklistActions, doable, mountChecklist, progress, type Step, waits } from '../setup/Checklist';
 import { mountSetupOnStatus, mountWorthDoing } from '../setup/OnStatus';
 import { machineLine, mountHealthTiles } from '../setup/Health';
 import { setMachine } from '../status/machine';
@@ -12,6 +12,7 @@ import { store } from '../store';
 import { type FootProps, mountFoot } from '../parts/Foot';
 import { mountReportActions } from '../parts/Notes';
 import { cliFlow, pickStatusPart, statusData } from './status';
+import { showToSave } from '../status/commandSheet';
 import { drawSettings, form, renderGeneral, setSetupListed, settingsNavChanged, showSettings } from './settings';
 import { loadCatalog } from './choose';
 import { showWelcome } from './welcome';
@@ -327,7 +328,7 @@ function renderSetup(steps: setup.Step[]) {
   const ready = runnable(shown);
   $('runAll').hidden = runningAll || ready.length < 2;
   if (!runningAll) $('runAll').textContent = `Do the ${ready.length} I can do for you`;
-  mountChecklist($('checklist'), { steps: shown, showDone: showDoneSteps, showLater: showLaterSteps, running: runningStep, failed: failedSteps, on: checklistActions, machine: machineWords() });
+  mountChecklist($('checklist'), { steps: shown, showDone: showDoneSteps, showLater: showLaterSteps, running: runningStep, failed: failedSteps, on: checklistActions, away: remote() ? { change: mayChange() } : undefined, machine: machineWords() });
   setupNav();
 }
 
@@ -362,6 +363,7 @@ const checklistActions: ChecklistActions = {
   fill: (keys) => showSettings(keys),
   run: (s, choice) => runStep(s, choice),
   open: (url) => go().Open(url),
+  save: (s) => savePasswords(s),
   closeSignups: async () => {
     const log = $('setupLog');
     log.hidden = false;
@@ -380,6 +382,9 @@ const checklistActions: ChecklistActions = {
   toggleLater: () => { showLaterSteps = !showLaterSteps; renderSetup(lastSteps); },
 };
 
+/** Every password still to save, in one list; what is ticked leaves Setup and Home as it closes. */
+const savePasswords = (s: setup.Step) => showToSave(s.keep || [], () => { void stepsData.load(); });
+
 // The Setup tab shows how many first-time steps are left.
 function setupBadge(left) {
   $('setupCount').textContent = left ? String(left) : '';
@@ -390,9 +395,9 @@ export const stepsData = store(() => go().Setup());
 stepsData.watch(() => {
   if (stepsData.error) return notOnPhone(stepsData.error) ? undefined : showError(stepsData.error);
   if (onPhone()) mountSetupOnStatus($('setupOnStatus'), { steps: stepsData.value || null, open: () => navigate('setup') });
-  // Once the first two stages are done, Home's Worth doing lists what is optional and worth it (the computer's: Setup
-  // runs here), each opening Setup with the optional steps shown.
-  else mountWorthDoing($('worthDoing'), { steps: stepsData.value || null, open: () => { showLaterSteps = true; navigate('setup'); renderSetup(lastSteps); } });
+  // Once the first two stages are done, Home's Worth doing lists what is optional and worth it, each opening Setup with
+  // the optional steps shown. On a phone that may change things too.
+  if (!onPhone() || mayChange()) mountWorthDoing($('worthDoing'), { steps: stepsData.value || null, open: () => { showLaterSteps = true; navigate('setup'); renderSetup(lastSteps); }, save: savePasswords });
   renderSetup(stepsData.value!);
   if (form) drawSettings(false, false); // each setting's step, marked under it
 });
@@ -406,7 +411,7 @@ $('recheck').onclick = () => { loadSetup(); healthData.load(); loadHost(); lookF
 // What Do the N runs: the first two stages' steps only (DEV-12); the optional ones, the alerts among them, are done
 // one at a time, from Setup or Home's Worth doing.
 function runnable(steps) {
-  return steps.filter((s) => s.state === 'todo' && s.run?.length && !waits(s));
+  return steps.filter((s) => s.state === 'todo' && doable(s) && !waits(s));
 }
 
 // Do the steps I can: each ready step in turn, re-checked after each, until
@@ -434,7 +439,7 @@ $('runAll').onclick = async () => {
         delete failedSteps[next.id];
         btn.textContent = `Doing: ${next.title}…`;
         log.textContent += `\n— ${next.title}\n`;
-        stepsData.set(await go().RunSetup(next.id));
+        stepsData.set(await doStep(next));
       }
       log.textContent += '\nDone. What is left needs you: a setting to fill in, a choice, or a step only a person can do.\n';
       failing = null;
@@ -452,6 +457,9 @@ $('runAll').onclick = async () => {
   loadSetup();
 };
 
+// Away from the computer, only a step the homelab does by itself, by its name.
+const doStep = (s: Step) => (s.forYou ? go().RunSetupStep!(s.id) : go().RunSetup(s.id));
+
 async function runStep(step: setup.Step, choice?: number) {
   const log = $('setupLog');
   log.hidden = false;
@@ -466,7 +474,7 @@ async function runStep(step: setup.Step, choice?: number) {
     const off = window.runtime.EventsOn('setup:log', (line) => { log.textContent += line + '\n'; log.scrollTop = log.scrollHeight; });
     let ok = false;
     try {
-      const steps = await (choice === undefined ? go().RunSetup(step.id) : go().RunSetupChoice(step.id, choice));
+      const steps = await (choice === undefined ? doStep(step) : go().RunSetupChoice(step.id, choice));
       ok = true;
       runningStep = null;
       stepsData.set(steps);

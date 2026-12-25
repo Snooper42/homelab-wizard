@@ -85,6 +85,7 @@
   // browser keeps signs for it (Face ID, Touch ID, a fingerprint or the device's code), and asks again before a change.
   // The page is covered from its first moment, and again a minute after it was left.
   const LOCK = 'homelab.companion.lock';
+  const OWN = 'homelab.companion.lockOwn'; // the passkey was made by the device itself, past a browser add-on
   const AWAY = 60000;
   let lockId = ''; // the passkey's id, '' with no lock
   let unlock = ''; // what the last unlock gave this page, never kept
@@ -93,7 +94,7 @@
   if (lockId) root.add('locked');
   function lockIs(id) {
     lockId = id;
-    try { if (id) { localStorage.setItem(LOCK, id); localStorage.removeItem(LAST); } else localStorage.removeItem(LOCK); } catch (e) { /* this visit only */ }
+    try { if (id) { localStorage.setItem(LOCK, id); localStorage.removeItem(LAST); } else { localStorage.removeItem(LOCK); localStorage.removeItem(OWN); } } catch (e) { /* this visit only */ }
     if (!id) { unlock = ''; root.remove('locked'); }
   }
   const text64 = (buf) => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
@@ -106,15 +107,36 @@
     if (!r.ok) throw new Error(body.error || refused(r, ''));
     return body;
   }
-  async function signed(id) {
+  // What the lock is called on this device, as its maker says it.
+  const agent = navigator.userAgent || '';
+  const touch = navigator.maxTouchPoints > 1;
+  const faceName = /iPhone/.test(agent) ? 'Face ID' : /iPad/.test(agent) || (/Macintosh/.test(agent) && touch) ? 'Face ID or Touch ID' : /Macintosh/.test(agent) ? 'Touch ID' : /Windows/.test(agent) ? 'Windows Hello' : 'your fingerprint or code';
+  const thisOne = /iPhone/.test(agent) ? 'iPhone' : /iPad/.test(agent) || (/Macintosh/.test(agent) && touch) ? 'iPad' : /Macintosh/.test(agent) ? 'Mac' : /Android/.test(agent) ? 'Android' : 'this browser'; // tells several apart in a list
+  // A password manager's browser add-on puts its own pop-up in place of the device's, and Face ID may never be asked for
+  // (the owner's iPhone, Dec 25: no Face ID, then "that wasn't this device's lock" over and over). An empty frame of this
+  // same page has the browser's own, untouched. Only where an add-on is in the way; elsewhere it is the page's as before.
+  const addOn = () => { try { return ![navigator.credentials.get, navigator.credentials.create].every((f) => /\[native code\]/.test(Function.prototype.toString.call(f))); } catch (e) { return false; } };
+  async function withOwn(run) {
+    const frame = document.createElement('iframe');
+    frame.title = '';
+    frame.style.cssText = 'position:fixed; width:1px; height:1px; opacity:0; border:0; pointer-events:none';
+    (document.getElementById('lockBox') || document.body).append(frame);
+    try { frame.contentWindow.focus(); return await run(frame.contentWindow.navigator.credentials); } finally { frame.remove(); }
+  }
+  async function signed(id, own) {
     const { challenge } = await lockCall({ do: 'ask' });
-    const c = await navigator.credentials.get({ publicKey: { challenge: bytes64(challenge), allowCredentials: [{ type: 'public-key', id: bytes64(id) }], userVerification: 'required', timeout: 60000 } });
+    const want = { publicKey: { challenge: bytes64(challenge), allowCredentials: [{ type: 'public-key', id: bytes64(id) }], userVerification: 'required', timeout: 60000 } };
+    let mine = own;
+    try { mine ||= !!localStorage.getItem(OWN); } catch (e) { /* the page's */ }
+    const c = await (mine && addOn() ? withOwn((k) => k.get(want)) : navigator.credentials.get(want));
+    if (text64(c.rawId) !== id) throw new Error('Another saved passkey answered, not this device’s.');
     return { clientData: text64(c.response.clientDataJSON), authData: text64(c.response.authenticatorData), signature: text64(c.response.signature) };
   }
 
   // The box over the page: "locked" covers all of it, "again" is a small one before a change. The browser is asked at
   // once; where it wants a tap first (Safari), or it was cancelled, the box has the button.
   let asking = null;
+  let dropAgain = null; // puts away the small box when the page locks behind it
   function face(how, act) {
     return new Promise((ok, no) => {
       const box = document.createElement('dialog');
@@ -123,16 +145,20 @@
       box.setAttribute('aria-labelledby', 'lockHead');
       box.innerHTML = '<div class="lockin"><img src="logo.svg" alt="" width="56" height="56"><h1 id="lockHead">' + (how === 'locked' ? 'Homelab is locked' : 'Is it you?') + '</h1>'
         + '<p class="locknote" role="status"></p><div class="lockbtns">' + (how === 'locked' ? '' : '<button type="button" class="btn lockno">Cancel</button>')
-        + '<button type="button" class="primary small lockgo">' + (how === 'locked' ? 'Unlock' : 'Continue') + '</button></div></div>';
+        + '<button type="button" class="primary small lockgo"></button></div></div>';
       const go = box.querySelector('.lockgo');
       const note = box.querySelector('.locknote');
-      const end = (then, v) => { document.removeEventListener('visibilitychange', seen); box.remove(); then(v); };
+      // Its word is set anew each time it changes: on an iPhone the button came back from waiting with none on it (Dec 25).
+      const use = (/^your/.test(faceName) ? 'Unlock' : 'Use ' + faceName);
+      const say = (word, wait) => { go.disabled = wait; go.textContent = word; };
+      say(use, false);
+      const end = (then, v) => { document.removeEventListener('visibilitychange', seen); dropAgain = null; box.remove(); then(v); };
       let trying = false;
       let refusals = 0;
       const attempt = async () => {
         if (trying || document.visibilityState === 'hidden') return;
         trying = true;
-        go.disabled = true;
+        say('Waiting…', true);
         note.textContent = '';
         try {
           end(ok, await act());
@@ -140,9 +166,13 @@
           // Cancelled, or a tap is wanted first: the button says enough.
           // Refused again and again, the passkey may be gone from this device (deleted in its Passwords): the way back in.
           const refused = e && e.name === 'NotAllowedError';
-          if (refused) refusals++;
-          note.textContent = !refused ? String((e && e.message) || e) : how === 'locked' && refusals > 2 ? 'Can’t unlock? On the computer, remove this device in Settings › Devices. Then pair it again here.' : '';
-          go.disabled = false;
+          refusals++;
+          // Before a change, an answer that was no good ends it, with why: asking the same again only went round.
+          if (how !== 'locked' && !refused) { end(no, e); return; }
+          const why = refused ? '' : String((e && e.message) || e);
+          const out = refusals < 3 ? '' : how === 'locked' ? 'Can’t unlock? On the computer, remove this device in Settings › Devices. Then pair it again here.' : 'Nothing was changed. Cancel to go back.';
+          note.textContent = [why, out].filter(Boolean).join(' ');
+          say(use, false);
           open();
         }
         trying = false;
@@ -150,10 +180,12 @@
       const open = () => { if (!box.isConnected) document.body.append(box); if (!box.open) box.showModal(); };
       const seen = () => { if (how === 'locked') attempt(); };
       const cancelled = () => no(Object.assign(new Error('Not changed'), { name: 'Away' })); // said by the box itself
-      box.addEventListener('cancel', (e) => { e.preventDefault(); if (how !== 'locked') { document.removeEventListener('visibilitychange', seen); box.remove(); cancelled(); } });
+      const drop = () => { document.removeEventListener('visibilitychange', seen); dropAgain = null; box.remove(); cancelled(); };
+      if (how !== 'locked') dropAgain = drop;
+      box.addEventListener('cancel', (e) => { e.preventDefault(); if (how !== 'locked') drop(); });
       go.onclick = attempt;
       const away = box.querySelector('.lockno');
-      if (away) away.onclick = () => { document.removeEventListener('visibilitychange', seen); box.remove(); cancelled(); };
+      if (away) away.onclick = drop;
       document.addEventListener('visibilitychange', seen);
       if (how === 'locked') open();
       attempt();
@@ -161,18 +193,21 @@
   }
   // Asks once for everything that waits: "locked", or "again" before a change.
   function ask(how) {
-    return (asking ??= ready.then(async () => {
+    if (asking) return asking;
+    const mine = ready.then(async () => {
       if (!lockId) await me();
       if (!lockId) return; // turned off since
       if (how === 'locked') root.add('locked');
       const got = await face(how, async () => lockCall({ do: 'open', ...await signed(lockId) }));
       unlock = got.unlock;
       root.remove('locked');
-    }).finally(() => { asking = null; }));
+    }).finally(() => { if (asking === mine) asking = null; });
+    return (asking = mine);
   }
   const ready = new Promise((r) => { if (document.readyState && document.readyState !== 'loading') r(); else window.addEventListener('DOMContentLoaded', () => r()); });
   function lockNow() {
     if (!lockId || !unlock) return;
+    if (dropAgain) { dropAgain(); asking = null; }
     fetch('api/lock', { method: 'POST', keepalive: true, headers: headers({ 'Content-Type': 'application/json' }), body: '{"do":"close"}' }).catch(() => {});
     unlock = '';
     root.add('locked');
@@ -197,18 +232,21 @@
     },
     async turnOn() {
       // Refused is "NotAllowedError", whether it was cancelled or the password app couldn't save it: Lock.tsx says so.
-      const c = await navigator.credentials.create({ publicKey: {
+      const own = addOn();
+      const want = { publicKey: {
         rp: { name: 'Homelab' }, challenge: crypto.getRandomValues(new Uint8Array(32)),
-        user: { id: crypto.getRandomValues(new Uint8Array(16)), name: 'Homelab lock', displayName: 'Homelab lock' },
+        user: { id: crypto.getRandomValues(new Uint8Array(16)), name: 'Homelab lock, ' + thisOne, displayName: 'Homelab lock, ' + thisOne },
         pubKeyCredParams: [{ type: 'public-key', alg: -7 }, { type: 'public-key', alg: -257 }],
         authenticatorSelection: { authenticatorAttachment: 'platform', residentKey: 'discouraged', userVerification: 'required' },
-      } });
+      } };
+      const c = await (own ? withOwn((k) => k.create(want)) : navigator.credentials.create(want));
       const key = c.response.getPublicKey && c.response.getPublicKey();
       if (!key) throw new Error("This browser's passkey can't lock the page.");
       const lock = { credential: text64(c.rawId), key: text64(key), origin: location.origin };
       // Tried before it's on, so a passkey that can't unlock never locks the device.
-      const got = await face('again', async () => lockCall({ do: 'on', lock, ...await signed(lock.credential) }));
+      const got = await face('again', async () => lockCall({ do: 'on', lock, ...await signed(lock.credential, own) }));
       lockIs(lock.credential);
+      try { if (own) localStorage.setItem(OWN, '1'); } catch (e) { /* this visit only */ }
       unlock = got.unlock;
     },
     async turnOff() {

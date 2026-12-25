@@ -144,8 +144,10 @@ Open issues, risks, and items to verify on the Mac. Close an issue by moving it 
 | ISSUE-0169 | Settings jumped as something changed, and Save covered the title | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0170 | The apps' one sign-in could only be set up in a terminal | Low | MERGED |
 | ISSUE-0171 | A lost computer could only be brought back in a terminal | Medium | MERGED |
-| ISSUE-0172 | Back up now could sit at one line for hours | High | MERGED |
+| ISSUE-0172 | Back up now could sit at one line for hours | High | READY FOR MAC VERIFICATION |
 | ISSUE-0173 | Backups: what needs a look is first, with its button | Low | MERGED |
+| ISSUE-0174 | Setup on the web page: steps with nothing to press, and no way to clear Home's card | Low | MERGED |
+| ISSUE-0175 | The web page's Face ID lock: another app answered in the phone's place, and it asked over and over | High | MERGED |
 | ISSUE-0136 | A photo and a paper added from an iPhone or iPad's Safari, not yet tried on real ones | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0137 | A backup started on the web page, followed to its end, not yet seen on a real iPad | High | READY FOR MAC VERIFICATION |
 | ISSUE-0135 | The web page updating Homelab Wizard, and an alert's buttons opening it, not yet tried on a real Mac, iPhone and iPad | Medium | READY FOR MAC VERIFICATION |
@@ -1881,6 +1883,26 @@ Paste back: `ISSUE-0141: the row says why and what to do: yes/no; gone after a g
 **On the Mac:** Open Backups: what failed is first, and *Up to date* opens to the rest. Settings › General › *Finances demo* › *Try it*: expect *Demo* above Finances.
 
 **Receipt:** `ISSUE-0173: what needs a look is first, with its button: yes/no; the demo opens from Settings: yes/no`
+
+## ISSUE-0174: Setup on the web page: steps with nothing to press, and no way to clear Home's card
+
+**What was wrong:** On the web page, Setup left out which steps are optional. *19 passwords aren't in your password manager yet* and *Access away from home* counted as left to do, on Home's *Finish setting up* too, with no button to do them or put them away. The passwords could only be ticked one app at a time.
+
+**What changed:** Every step left has a button that does it, or says it is done on the computer; an optional one has *Not needed*. *Save them* lists every password still to save, each with *Copy* and a tick, and *I have them all*. Home's card goes once they are done or not needed. A device that only looks is asked for nothing.
+
+**On the Mac, or an iPad that may make changes:** Settings › Setup, *Optional* › *Show*, *Save them*: copy one, tick it, *Done*. The number goes down. Press *Not needed* on one you don't want: Home stops asking.
+
+**Receipt:** `ISSUE-0174: Save them lists every password: yes/no; Not needed clears it from Home: yes/no`
+
+## ISSUE-0175: The web page's Face ID lock: another app answered in the phone's place, and it asked over and over
+
+**What was wrong:** On the owner's iPhone, unlocking never showed Face ID, then said *that wasn't this device's Face ID lock: try again* time after time, with an empty button. A password manager's Safari extension can answer in the phone's place, which fits what was seen but isn't proven.
+
+**What changed:** Where an extension stands in the way, the page asks the browser itself, so the pop-up is the phone's own. A passkey that isn't this device's ends the question with why, in place of asking the same again. The button says *Use Face ID* and keeps its words. Each passkey is named after its device. Proven with a browser's stand-in Face ID and a stand-in extension (`settings-people.mjs`, `lock_test.go`), not with Safari's.
+
+**On the iPhone:** Settings › Devices, turn *Lock with Face ID* off and on again. If it won't turn off, remove the iPhone in Settings › Devices on the computer and pair it again. Expect the phone's own Face ID pop-up. Close the page, open it: *Homelab is locked*, then Face ID.
+
+**Receipt:** `ISSUE-0175: Face ID's own pop-up shows: yes/no; it opens after: yes/no; the button has its words: yes/no`
 
 ## ISSUE-0145: Dispatcharr: live TV in Jellyfin
 

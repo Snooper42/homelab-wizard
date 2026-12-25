@@ -9,6 +9,7 @@ import (
 	"github.com/Snooper42/homelab-wizard/internal/cli/clitest"
 	"github.com/Snooper42/homelab-wizard/internal/cli/servecmd"
 	"github.com/Snooper42/homelab-wizard/internal/companion"
+	"github.com/Snooper42/homelab-wizard/internal/kept"
 	"github.com/Snooper42/homelab-wizard/internal/setup"
 	"github.com/Snooper42/homelab-wizard/internal/ui"
 )
@@ -36,6 +37,11 @@ func TestPhoneSetupOffersOnlyWhatRunsByItself(t *testing.T) {
 		if s.ForYou != want {
 			t.Errorf("%s: for you %v", s.ID, s.ForYou)
 		}
+	}
+	// What is optional goes as that, so it isn't counted as left, and can be put away (the owner's iPad, Dec 25).
+	opt := servecmd.PhoneSetup([]setup.Step{{ID: "tunnel", State: "todo", Stage: 3, Home: true, Skipped: true, Keep: []kept.Secret{{App: "sonarr", Key: "app:sonarr", Label: "Sonarr: its API key"}}}})[0]
+	if opt.Stage != 3 || !opt.Home || !opt.Skipped || len(opt.Keep) != 1 || opt.Keep[0].Key != "app:sonarr" {
+		t.Errorf("an optional step: %+v", opt)
 	}
 	if !got[5].Later || got[1].State != "done" {
 		t.Errorf("states: %+v", got)

@@ -63,7 +63,12 @@ type Signed struct {
 	Signature  string `json:"signature"`
 }
 
-var errLock = errors.New("that wasn't this device's Face ID lock: try again")
+var (
+	errLock = errors.New("That passkey isn't this device's. Can't get past it? Remove this device on the computer, then pair it again")
+	// errUnverified is a password app that signed without asking who it was.
+	errUnverified = errors.New("Your password app didn't check it's you. Turn the lock on again and pick Passwords")
+	errLate       = errors.New("That took too long. Try again")
+)
 
 var b64 = base64.RawURLEncoding
 
@@ -125,8 +130,11 @@ func (l Lock) Check(s Signed, want string) error {
 	// The authenticator's data: the site's hash, then its flags (bit 0 someone is there, bit 2 it is them).
 	site := sha256.Sum256([]byte(host))
 	const present, verified = 1 << 0, 1 << 2
-	if len(auth) < 37 || subtle.ConstantTimeCompare(auth[:32], site[:]) != 1 || auth[32]&present == 0 || auth[32]&verified == 0 {
+	if len(auth) < 37 || subtle.ConstantTimeCompare(auth[:32], site[:]) != 1 || auth[32]&present == 0 {
 		return errLock
+	}
+	if auth[32]&verified == 0 {
+		return errUnverified
 	}
 	clientSum := sha256.Sum256(client)
 	sum := sha256.Sum256(append(auth[:len(auth):len(auth)], clientSum[:]...))
@@ -311,7 +319,12 @@ func (s *Server) lock(w http.ResponseWriter, r *http.Request) {
 	if body.Do == "on" {
 		l = body.Lock
 	}
-	if err := l.Check(body.Signed, s.answered(d)); err != nil {
+	want := s.answered(d)
+	if want == "" {
+		fail(w, http.StatusForbidden, errLate.Error())
+		return
+	}
+	if err := l.Check(body.Signed, want); err != nil {
 		fail(w, http.StatusForbidden, err.Error())
 		return
 	}

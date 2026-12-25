@@ -1437,6 +1437,15 @@ declare namespace install {
   }
 }
 
+declare namespace kept {
+  interface Secret {
+    app: string;
+    key: string;
+    label: string;
+    recovery?: boolean;
+  }
+}
+
 declare namespace library {
   interface Reader {
     name: string;
@@ -2040,6 +2049,7 @@ declare namespace setup {
     stage: number;
     home?: boolean;
     skipped?: boolean;
+    keep?: kept.Secret[];
   }
 }
 

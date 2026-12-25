@@ -3,6 +3,11 @@ import { useState } from 'preact/hooks';
 import { ActionLink } from '../ActionLink';
 import { Icon } from '../Icon';
 
+/** A step as a phone or another computer hears it: `forYou` for one it may have the homelab do. */
+export type Step = setup.Step & { forYou?: boolean };
+/** Whether its button can do it from here. */
+export const doable = (s: Step) => !!s.run?.length || !!s.forYou;
+
 /** What the steps' buttons do; app.ts runs each. */
 export interface ChecklistActions {
   fill: (keys: string[]) => void;
@@ -10,6 +15,8 @@ export interface ChecklistActions {
   run: (s: setup.Step, choice?: number) => void;
   open: (url: string) => void;
   closeSignups: () => void;
+  /** Lists the passwords still to save, each with Copy and a tick. */
+  save: (s: setup.Step) => void;
   markDone: (s: setup.Step, done: boolean) => void;
   /** An optional step marked not needed, or needed after all. */
   skip: (s: setup.Step, skip: boolean) => void;
@@ -28,6 +35,8 @@ export interface ChecklistProps {
   /** Steps whose last run failed: why, and the button that tries again. */
   failed?: Record<string, { why: string; again: string }>;
   on: ChecklistActions;
+  /** Not on the computer itself: a step only it can do says so. `change`: whether this device may do any. */
+  away?: { change: boolean };
   /** This machine as a stage's name says it, in the system's own word. */
   machine?: string;
 }
@@ -36,19 +45,22 @@ export interface ChecklistProps {
 export const failedLine = (f: { why: string; again: string }) =>
   `Did not work: ${f.why.replace(/^✗\s*/, '').replace(/[.\s]+$/, '')}. Once that is put right, press ${f.again} again.`;
 
-function Actions({ s, running, on }: { s: setup.Step; running: boolean; on: ChecklistActions }) {
+function Actions({ s, running, on, away, machine }: { s: Step; running: boolean; on: ChecklistActions; away?: { change: boolean }; machine: string }) {
+  if (away && !away.change) return null;
   if (s.skipped) return <div class="actions"><ActionLink cls="notneeded" onClick={() => on.skip(s, false)}>Undo</ActionLink></div>;
   const open = s.state !== 'waiting' && s.state !== 'done';
   // One button to press (the Settings handoff, PR 3): what the step does when it can, its settings then a link.
-  const runs = open && !!s.run?.length;
+  const runs = open && doable(s);
   const items = [
     open && !!s.settings?.length && (runs
       ? <ActionLink onClick={() => on.fill(s.settings!)}>Settings</ActionLink>
       : <button class="small" onClick={() => on.fill(s.settings!)}>Fill in settings</button>),
     runs && <button class="small" disabled={running} onClick={() => on.run(s)}>{s.runLabel || 'Run'}</button>,
     ...(open ? (s.choices || []).map((c, ci) => <button class="small choice" disabled={running} onClick={() => on.run(s, ci)}>{c.label}</button>) : []),
+    open && !!s.keep?.length && <button class="small" onClick={() => on.save(s)}>{s.keep.length === 1 ? 'Save it' : 'Save them'}</button>,
     open && s.open && <ActionLink title={s.open} onClick={() => on.open(s.open!)}>{'Open ' + placeName(s.open)}</ActionLink>,
-    open && s.id === 'vaultwarden' && <button class="small" onClick={on.closeSignups}>Close sign-ups now</button>,
+    away && open && !runs && !s.manual && !s.keep?.length && <span class="small muted onhost">On {machine.replace(/^this /, 'the ')}</span>,
+    open && !away && s.id === 'vaultwarden' && <button class="small" onClick={on.closeSignups}>Close sign-ups now</button>,
     s.manual && s.state !== 'waiting' && (
       <label class="small"><input type="checkbox" checked={s.state === 'done'} onChange={(e) => on.markDone(s, e.currentTarget.checked)} /> Done</label>
     ),
@@ -98,7 +110,7 @@ const FOCUS = 3;
 /** The first two stages' names, as Setup heads them; the third is the Optional fold. */
 const stageNames = (machine: string) => ['', `Ready ${machine}`, 'Connect your phone'];
 
-export function Checklist({ steps, showDone, showLater, running, failed = {}, on, machine = 'this machine' }: ChecklistProps) {
+export function Checklist({ steps, showDone, showLater, running, failed = {}, on, away, machine = 'this machine' }: ChecklistProps) {
   // Which steps are open for the rest of what they say.
   const [opened, setOpened] = useState<Record<string, boolean>>({});
   // The stage after the one at hand, opened early by hand.
@@ -126,7 +138,7 @@ export function Checklist({ steps, showDone, showLater, running, failed = {}, on
           {open && more && s.why && <div class="sub muted">{s.why}</div>}
           {open && s.state !== 'done' && s.detail && <div class="sub detail">{s.detail}</div>}
         </div>
-        <Actions s={s} running={running === s.id} on={on} />
+        <Actions s={s} running={running === s.id} on={on} away={away} machine={machine} />
         {more && (
           <button class="iconbtn more" aria-expanded={open} aria-label={(open ? 'Less about: ' : 'More about: ') + s.title} onClick={() => toggle(s.id)}>
             <Icon name="chevron" />
