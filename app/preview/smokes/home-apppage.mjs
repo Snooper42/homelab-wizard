@@ -76,6 +76,12 @@ export const homeAppPageSmokes = [
     const sheet = page.locator('#doneSheet');
     await sheet.locator('h2:text-is("All activity")').waitFor({ timeout: 3000 });
     await sheet.locator('li:has-text("Stopped Immich")').waitFor({ timeout: 3000 });
+    // Its search box spans it, as every other list's does, and Close stays in sight however low the window.
+    const full = page.viewportSize();
+    await page.setViewportSize({ width: 860, height: 400 });
+    const m = await page.evaluate(() => { const box = (q) => document.querySelector(q).getBoundingClientRect(), s = box('#doneSheet'), f = box('#doneSheet .donesearch'), c = box('#doneSheet .finactions button'); return { wide: f.width / s.width, close: c.bottom <= Math.min(innerHeight, s.bottom) }; });
+    if (m.wide < 0.85 || !m.close) throw new Error(`All activity: ${JSON.stringify(m)}`);
+    await page.setViewportSize(full);
     await sheet.getByLabel('Search what was done').fill('iphone');
     await page.waitForFunction(() => document.querySelectorAll('#doneSheet li').length === 1, null, { timeout: 3000 });
     await sheet.getByLabel('Search what was done').fill('nothing like this');

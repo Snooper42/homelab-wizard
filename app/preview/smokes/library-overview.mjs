@@ -707,6 +707,16 @@ export const libraryOverviewSmokes = [
     const now = (t) => page.waitForSelector(`#tidyLetGo .tidyletgowhat strong:text-is("${t}")`, { timeout: 5000 });
     await now('Waterworld');
     await assertCleanLayout(page);
+    // On a phone on its side and in a low window, the cover took the room and its buttons were below the edge.
+    const was = page.viewportSize();
+    for (const [width, height] of size ? [[860, 560]] : [[844, 390], [594, 368], [320, 568]]) {
+      await page.setViewportSize({ width, height });
+      await page.waitForTimeout(200);
+      const out = await page.evaluate(() => { const s = document.getElementById('tidyLetGo').getBoundingClientRect(); return [...document.querySelectorAll('#tidyLetGo button')].filter((b) => { const r = b.getBoundingClientRect(); return r.top < 0 || r.bottom > Math.min(innerHeight, s.bottom); }).map((b) => b.textContent); });
+      if (out.length) throw new Error(`${width}×${height}: below the edge: ${out.join(', ')}`);
+      await shot(`${width}x${height}`);
+    }
+    await page.setViewportSize(was);
     // A little push springs back; a long one to the left lets it go.
     const swipe = async (by) => { const b = await page.locator('#tidyLetGo .tidyletgocard').boundingBox(); await page.mouse.move(b.x + 90, b.y + 90); await page.mouse.down(); await page.mouse.move(b.x + 90 + by, b.y + 95, { steps: 6 }); if (Math.abs(by) > 100) { await page.waitForSelector(`#tidyLetGo .tidyletgosay:text-is("${by < 0 ? 'Let go' : 'Keep'}")`, { timeout: 5000 }); await shot('swipe'); } await page.mouse.up(); };
     await swipe(-30);

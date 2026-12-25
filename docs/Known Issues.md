@@ -140,6 +140,7 @@ Open issues, risks, and items to verify on the Mac. Close an issue by moving it 
 | ISSUE-0165 | Finances' forms: titles whole and level | Low | MERGED |
 | ISSUE-0166 | New stack on a phone turned on its side | Low | MERGED |
 | ISSUE-0167 | Library: an item's buttons on a phone turned on its side | Low | MERGED |
+| ISSUE-0168 | Keep or let go and All activity: buttons out of sight in a low window | Low | MERGED |
 | ISSUE-0136 | A photo and a paper added from an iPhone or iPad's Safari, not yet tried on real ones | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0137 | A backup started on the web page, followed to its end, not yet seen on a real iPad | High | READY FOR MAC VERIFICATION |
 | ISSUE-0135 | The web page updating Homelab Wizard, and an alert's buttons opening it, not yet tried on a real Mac, iPhone and iPad | Medium | READY FOR MAC VERIFICATION |
@@ -1815,6 +1816,16 @@ Paste back: `ISSUE-0141: the row says why and what to do: yes/no; gone after a g
 **On the Mac:** on the iPhone turned on its side, Library › Music › an album: *Close* and *Open* are in sight.
 
 **Receipt:** `ISSUE-0167: Close and Open in sight on its side: yes/no`
+
+## ISSUE-0168: Keep or let go and All activity: buttons out of sight in a low window
+
+**What was wrong:** in Library's *Keep or let go*, on a phone turned on its side and in a low window, the cover took all the room and *Keep*, *Let go* and *Done* were below the edge. An app's *All activity* had a small bare search box, and its *Close* went below the edge. Some pop-ups' titles sat lower than the button beside them.
+
+**What changed:** the cover stands beside the buttons, or shrinks; *All activity* has the app's own search box and its *Close* stays in sight; titles are level with their buttons.
+
+**On the Mac:** on the iPhone turned on its side, Library › *Keep or let go* › Go through: the cover and every button show at once.
+
+**Receipt:** `ISSUE-0168: every button in sight on its side: yes/no`
 
 ## ISSUE-0145: Dispatcharr: live TV in Jellyfin
 

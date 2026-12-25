@@ -18,3 +18,8 @@
 @container (max-width: 900px) { .ovli:has(> .ovfix) .ovrun .pillword { display:none; } }
 @container (max-width: 300px) { .ovrun .pillword { display:none; } }
 @media (max-width: 350px) { .ovli:has(> .ovfix) .ovrun { display:none; } }
+/* A pop-up's title is level with the button that closes it. */
+.panel.sheet .sheethead { margin-top:0; padding-top:14px; }
+.panel.sheet .sheethead h2 { margin:0; padding:0; }
+#mineEditSheet .minetop h2 { margin:0; padding-right:32px; line-height:24px; }
+#doneSheet .donesearch { margin:0 0 8px; }

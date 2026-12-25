@@ -18,6 +18,7 @@ Notes are grouped as **New**, **Improved**, and **Fixed**, one line each, in pla
 - **Library on the iPhone and iPad:** a tab of its own with your music, films, shows, books and games: what came lately, how the drive is filled, a search across all of them, and a page for each with its cover, files and missing episodes. **Open** starts it in Jellyfin, Navidrome or its own app. It only looks; nothing there changes a file.
 - **Storage with logos and fewer words:** on the iPhone and iPad, Settings › Storage shows each app's logo beside its folder's size, and says when it was measured (*5 hours ago*) instead of *Each app's folder, as the nightly backup measured it… Photos and films on their own drive aren't counted.* An app whose logo ships under its part's name (Immich, MoneyMatter) shows it everywhere, as on the computer.
 <!-- Lane A (the system side): add a line just below this one. -->
+- **Pop-ups:** *Keep or let go* and *All activity* keep their buttons in sight on a phone turned on its side, and titles are level with their buttons (ISSUE-0168).
 - **Library:** an album's and a show's *Close* and *Open* stay in sight on a phone turned on its side (ISSUE-0167).
 - **New stack and Edit stack:** *Make stack* and *Save* stay in sight on a phone turned on its side, with one way out, *Cancel* (ISSUE-0166).
 - **Finances' forms:** a title is whole on the smallest iPhone and level with its ✕; *Add a paycheck* is called the same on its button and its form (ISSUE-0165).
