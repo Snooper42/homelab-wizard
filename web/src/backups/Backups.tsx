@@ -1,5 +1,7 @@
 import { render } from '../parts/guard';
 import { useState } from 'preact/hooks';
+import { useNarrow } from '../parts/narrow';
+import type { ComponentChildren } from 'preact';
 import { ago, bytes, clockText, dateTimeText, dayText, never, untilText } from '../format';
 import { Card, CardFigure, CardHead } from '../parts/Card';
 import { Hover } from '../parts/Hover';
@@ -176,7 +178,7 @@ export function BackupTiles({ o, os, test, apps }: BackupTilesProps) {
         <CardFigure figure={<span class="value">{o.destinationOK ? placeName(o.destination) : <span class="warn">Not set</span>}</span>} label={o.destinationOK ? lastFolder(o.destination) : 'Settings › Backups go to'} />
         {/* The media drive is never in the nightly backup (too large; README, Backups): said where the backups are, so
             nobody takes their rips for covered (the owner, Dec 21). Only with an app that plays them. */}
-        {leftOut(apps) && <p class="bksub" id="leftOut">Not backed up: {leftOut(apps)}<Hover label="i" cls="helptip" tip="The media drive is too large for the nightly backup. Keep a copy of it elsewhere: another drive, Kopia, or a cloud drive." /></p>}
+        {leftOut(apps) && <p class="bksub" id="leftOut">Not backed up: {leftOut(apps).split(' ').slice(0, -1).join(' ')} <span class="lastword">{leftOut(apps).split(' ').pop()}<Hover label="i" cls="helptip" tip="The media drive is too large for the nightly backup. Keep a copy of it elsewhere: another drive, Kopia, or a cloud drive." /></span></p>}
       </Card>
     </>
   );
@@ -257,10 +259,12 @@ interface CopyRowsProps { o: backup.Overview; apps?: Record<string, api.AppStatu
   /** Starts the app a skipped copy waits for. */
   start?: (a: api.AppStatus) => void }
 
-/** Each database copy or volume archive, in groups; stale and up to date open, the rest folded with their names. */
+/** Each database copy or volume archive, in groups; stale and up to date open, the rest folded with their names. On a phone
+ * what's up to date is folded too: a dozen apps that are fine were three screens of scrolling. */
 export function CopyRows({ o, apps, openApp, start }: CopyRowsProps) {
   const [picked, setPicked] = useState<Record<string, boolean>>({});
   const [sort, setSort] = useState<CopySort>(null);
+  const narrow = useNarrow();
   const groups = copyGroups(o);
   const nights = o.nights || [];
   const cols = (nights.length ? 5 : 4) + 1;
@@ -275,7 +279,7 @@ export function CopyRows({ o, apps, openApp, start }: CopyRowsProps) {
         <tr key={cls} class={cls}><SortHead cls="name" label="App" by="name" sort={sort} set={setSort} hidden={cls !== 'colhead'} /><SortHead cls="when" label="Last backup" by="when" sort={sort} set={setSort} hidden={cls !== 'colhead'} /><SortHead cls="size" label="Size" by="size" sort={sort} set={setSort} hidden={cls !== 'colhead'} /><th class="kept" aria-hidden="true">Kept</th>{!!nights.length && <th class="nights">History</th>}<th class="go" /></tr>
       ))}
       {groups.map((g) => {
-        const open = picked[g.key] ?? (g.key === 'stale' || g.key === 'fresh');
+        const open = picked[g.key] ?? (g.key === 'stale' || (g.key === 'fresh' && !narrow));
         const toggle = () => setPicked({ ...picked, [g.key]: !open });
         return [
           <tr key={'g:' + g.key} class={'grouphead fold copygroup ' + g.key + (g.tone === 'bad' ? ' bad' : '') + (open ? ' open' : '')} onClick={toggle}>
@@ -342,6 +346,12 @@ export interface JobsProps {
   create: () => void;
 }
 
+/** A list folded under its name and count, or as it is. */
+function Folded({ when, label, n, children }: { when: boolean; label: string; n: number; children: ComponentChildren }) {
+  if (!when) return <>{children}</>;
+  return <details class="gapsfold"><summary><span class="chev" aria-hidden="true">▸</span><strong>{label}</strong><span class="n">{n}</span></summary>{children}</details>;
+}
+
 const jobMark: Record<string, [Tone, string]> = { ok: ['ok', 'Ran'], failed: ['bad', 'Failed'], stale: ['warn', 'Not run for over a week'], never: ['warn', 'Never run'] };
 
 /** Why the jobs could not be read, in words: not Go's "dial tcp … connection refused". */
@@ -352,8 +362,9 @@ export function jobsProblem(problem: string, waitingFor?: string): string {
   return problem;
 }
 
-/** The encrypted off-site jobs: each Duplicati job's last run. */
+/** The encrypted off-site jobs: each Duplicati job's last run. All well on a phone, the list is folded under its count. */
 export function Jobs({ jobs, place, problem, waitingFor, create }: JobsProps) {
+  const narrow = useNarrow();
   const title = place ? `Encrypted to ${place}` : 'Encrypted off-site';
   if (!jobs) {
     return <CardHead title={title}><span class="muted" title={problem}>{jobsProblem(problem || '', waitingFor)}</span></CardHead>;
@@ -371,7 +382,7 @@ export function Jobs({ jobs, place, problem, waitingFor, create }: JobsProps) {
   return (
     <>
       <CardHead title={title}>{bad ? <span class="warn">{bad} need a look</span> : <span class="ok">✓ All {jobs.length} ran{newest ? ' ' + ago(newest) : ''}</span>}</CardHead>
-      <Rows kind="jobs">
+      <Folded when={!bad && narrow} label="Jobs" n={jobs.length}><Rows kind="jobs">
         {jobs.map((j) => {
           const [mark, word] = jobMark[j.state] || ['', j.state];
           // Sunday's check (homelab backup-check) found a damaged file: a version may not restore.
@@ -383,7 +394,7 @@ export function Jobs({ jobs, place, problem, waitingFor, create }: JobsProps) {
               when={<Hover label={never(j.nextRun) ? (never(j.lastFinished) ? 'never ran' : 'ran ' + ago(j.lastFinished)) : <span class="next">next {untilText(j.nextRun)}</span>} tip={<JobRun j={j} />} />} />
           );
         })}
-      </Rows>
+      </Rows></Folded>
     </>
   );
 }

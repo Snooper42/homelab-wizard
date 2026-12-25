@@ -52,6 +52,8 @@ export interface AppPageActions {
   explain: () => Promise<string>;
   backupNow: () => void;
   openBackups: () => void;
+  /** It runs outside the homelab: the sheet that moves it in. */
+  moveIn: () => void;
   /** Turns one of its settings on or off: "updates", "sundays", "alerts",
    * or "away" (a public app reached away from home through the tunnel, or
    * home only). */

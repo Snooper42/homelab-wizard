@@ -110,6 +110,7 @@ function Header({ p }: { p: AppPageProps }) {
             </span>
           </>
           : !(a.asleep && url) && run('start', 'Start', 'Start it'))}
+        {a.state === 'elsewhere' && <button class="btn change" title="Run it in the homelab, with its data" disabled={busy} onClick={on.moveIn}>Move in</button>}
         {a.state === 'running' && a.address && <button class="btn openphone iconish" title="Open on a phone" disabled={busy} onClick={on.phone}><Icon name="phone" /><span class="sr">Open on a phone</span></button>}
         {(a.state === 'running' || a.asleep) && url && <button class="primary small" onClick={() => on.open(url)}>Open</button>}
         {/* A key, not a gear: it opens the sign-in details, and Settings is the card of that name below. */}
@@ -136,7 +137,7 @@ function Facts({ p }: { p: AppPageProps }) {
       <Tile label="Address" value={url ? <a href={url} onClick={(e) => { e.preventDefault(); on.open(url); }}><Address text={url.replace(/^https?:\/\//, '')} /></a> : <span class="muted">{there ? `Only on the ${thisMachine.replace('This ', '')}` : 'None'}</span>}
         sub={<>{there ? '' : url ? onInternet(a, entry) && 'Also on the internet' : 'No web page'}{url && <CopyButton text={url} copy={on.copy} />}</>} />
       <Tile label="Memory" value={a.state !== 'running' ? <span class="muted">—</span> : usage ? memory(usage.mem) : <span class="muted">{usage === null ? 'Not measured' : '…'}</span>}
-        sub={a.state !== 'running' ? 'Not running' : ''} />
+        sub={a.state === 'elsewhere' ? 'Not measured' : a.state !== 'running' ? 'Not running' : ''} />
       <Tile label="This week" value={days.some((d) => d.all) ? weekValue : <span class="muted">{weekValue}</span>} tone={weekShare(days) < 0.99 ? 'warn' : ''} title={weekWhy || undefined} sub={<Week days={days} outages={p.outages} />} />
       <Tile label="Last backup" tone={late ? 'warn' : ''} id="appBackup"
         value={!container ? <span class="muted">Outside the homelab</span> : !o ? <span class="muted">…</span> : never(last) ? <span class="muted">Not yet</span> : <>{when(last)}{!late && <span class="ok"> <Icon name="check" /></span>}</>}
@@ -178,7 +179,7 @@ function Updates({ p }: { p: AppPageProps }) {
       <CardHead title="Updates">
         {a.state === 'running' && <button class="small change" disabled={busy} title="Shows what it brings first: its newer releases' notes" onClick={on.update}>Check for an update</button>}
       </CardHead>
-      {rows.length ? <Rows>{rows}</Rows> : <Empty>No update since it last started.</Empty>}
+      {rows.length ? <Rows>{rows}</Rows> : <Empty>None since it started.</Empty>}
     </Card>
   );
 }

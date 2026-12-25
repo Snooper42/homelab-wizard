@@ -3,7 +3,8 @@
 import { mountWelcome, type WelcomePhase } from '../welcome/Welcome';
 import { mountWelcomeSide, sideLines, type SideState } from '../welcome/Side';
 import { catalog } from './choose';
-import { loadStatus } from './status';
+import { loadStatus, statusData } from './status';
+import { moveInFlow } from '../status/commandSheet';
 import { settingsData } from './settings';
 import { installRuntime, loadSetup, stepsData } from './setup';
 import { clearJob, cliProgress, endJob, startJob } from '../jobs';
@@ -38,6 +39,8 @@ function draw() {
   drawSide();
   mountWelcome($('welcomePick'), {
     presets: starters(), selected, toggle, host, phase, reason, start, byHand,
+    here: (statusData.value?.apps || []).filter((a) => a.state === 'elsewhere').map((a) => a.name),
+    moveIn: () => { void moveInFlow(draw); },
     uses, use: (which) => { uses = { ...uses, [which]: !uses[which] }; draw(); },
     skip: () => { void keepUses(); navigate('status'); },
     setup: () => navigate('setup'),

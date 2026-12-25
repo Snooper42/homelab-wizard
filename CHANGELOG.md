@@ -18,6 +18,13 @@ Notes are grouped as **New**, **Improved**, and **Fixed**, one line each, in pla
 - **Library on the iPhone and iPad:** a tab of its own with your music, films, shows, books and games: what came lately, how the drive is filled, a search across all of them, and a page for each with its cover, files and missing episodes. **Open** starts it in Jellyfin, Navidrome or its own app. It only looks; nothing there changes a file.
 - **Storage with logos and fewer words:** on the iPhone and iPad, Settings › Storage shows each app's logo beside its folder's size, and says when it was measured (*5 hours ago*) instead of *Each app's folder, as the nightly backup measured it… Photos and films on their own drive aren't counted.* An app whose logo ships under its part's name (Immich, MoneyMatter) shows it everywhere, as on the computer.
 <!-- Lane A (the system side): add a line just below this one. -->
+- In a narrow window, Budgets, Podcasts and Books keep their names readable (ISSUE-0161).
+- **All apps starts with yours in sight.** One line of suggestions, one of stacks, then your own.
+- **All apps, shorter on a phone.** Apps to add are rows that say what they do.
+- **Less to scroll on a phone.** Backups folds what's fine, and an app's page folds empty cards to two lines.
+- **Languages to keep, by name.** Pick them from a list. A wrong code could cost a film its subtitles, and a change now reaches Tdarr. The VPN's countries and Paperless's language are picked too.
+- **Audiobook requests wake the download apps.** One asked for in ReadMeABook while Prowlarr rested was never really looked for. Now it is, within minutes.
+- **Move apps in.** A machine already running apps of its own hands them over in one go: Home › More… › *Move apps in*, or *Move in* on the Welcome screen. Each comes with its data, one that doesn't start is put back, and nothing is deleted.
 - **Comics that come by themselves.** Kapowarr is in the Store: follow a series and new issues arrive in Comics. Library now files any comic from Downloads, with Undo (ISSUE-0154).
 - **ROMarrNG** in the Store: ask for a game on SeerrNG's page, and it turns up in Games, by console.
 - **SeerrNG** in the Store: ask for a book, its audiobook, or both on one page, and they turn up in Library.

@@ -245,7 +245,7 @@ From Homelab Wizard itself: the backups (encrypted, to the place you pick), the 
 <details>
 <summary><strong>I already run some of these apps in Docker.</strong></summary>
 
-`./homelab detect` finds them, and `./homelab adopt <app>` moves each into the homelab with its data; `./homelab cleanup` (Home › More… › **Clean up old containers**) removes the old containers once all is well ([Commands](docs/Commands.md)).
+`./homelab detect` finds them, and `./homelab adopt <app>` moves each into the homelab with its data (all at once: Home › More… › **Move apps in**); `./homelab cleanup` (Home › More… › **Clean up old containers**) removes the old containers once all is well ([Commands](docs/Commands.md)).
 
 </details>
 

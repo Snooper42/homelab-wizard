@@ -138,7 +138,7 @@ Every new homelab starts in Home mode: `HOMELAB_DOMAIN` is empty, and a domain i
 | `TIDY_INBOX_WHEN` | `arrive` | When the inbox files: `arrive` (checked every minute), `daily` (once a day, after 03:00), or `manual` (only on **Tidy up now**) |
 | `TIDY_SCRUB` | `true` | Every night at 03:00, leftovers whose film, song, or book is gone (posters, `.nfo` and subtitle files, empty folders) go to the Trash |
 | `TIDY_TDARR_REST`, `TIDY_ARR_REST` | `true` | Tdarr, and the download apps (Sonarr, Radarr, Lidarr, Prowlarr, Bazarr, FlareSolverr, qBittorrent, Gluetun), rest stopped while they have nothing to do, freeing their memory; `false` keeps them running |
-| `TIDY_KEEP_LANGUAGES` | `eng` | The audio and subtitle languages films and episodes keep (ISO 639-2: `eng`, `jpn`); Tdarr removes the rest when it shrinks them |
+| `TIDY_KEEP_LANGUAGES` | `eng` | The audio and subtitle languages films and episodes keep (`eng`, `jpn`; names and short codes are read too); Tdarr removes the rest when it shrinks them |
 | `TIDY_VIDEO_CODEC` | `hevc` | What Tdarr shrinks video to: `hevc` (plays everywhere) or `av1` (smaller, newer players) |
 | `TIDY_SHRINK_LOSSLESS` | `true` | New lossless music (FLAC, WAV) is stored as 256k AAC, about a fifth of the size; `false` keeps it lossless |
 | `TIDY_LYRICS` | `embed` | Lyrics inside each song file (`embed`) or in a `.lrc` file beside it (`lrc`) |
@@ -166,7 +166,7 @@ Each app's port on this machine is a variable named `<APP>_PORT` (for example `V
 | `IMMICH_VERSION` | `v3`. Immich image tag; a major upgrade means reading Immich's release notes first |
 | `IMMICH_DB_PASSWORD` | Secret |
 | `PAPERLESS_DB_PASSWORD`, `PAPERLESS_SECRET_KEY` | Secrets |
-| `PAPERLESS_OCR_LANGUAGE` | `eng` |
+| `PAPERLESS_OCR_LANGUAGE` | `eng`. The languages Paperless reads, joined with `+`: `eng`, `fra`, `deu`, `ita`, `spa` |
 | `PAPERLESS_DB_VERSION`, `ROMM_DB_VERSION`, `GHOSTFOLIO_DB_VERSION`, `DOCMOST_DB_VERSION`, `MONEYMATTER_DB_VERSION`, `FIREFLY_DB_VERSION`, `LINKWARDEN_DB_VERSION`, `NEXTCLOUD_DB_VERSION`, `TANDOOR_DB_VERSION` | Each database's PostgreSQL major version (18, 17, 17, 17, 16, 18, 18, 18, 18). Change them only with `homelab db upgrade` |
 | `VIKUNJA_SECRET` | Secret |
 | `POCKET_ID_ENCRYPTION_KEY` | Secret. Pocket ID encrypts its keys with it; losing it means registering the passkeys again |
@@ -202,7 +202,7 @@ Each app's port on this machine is a variable named `<APP>_PORT` (for example `V
 | `OPEN_WEBUI_SECRET_KEY` | Secret |
 | `KARAKEEP_NEXTAUTH_SECRET`, `KARAKEEP_MEILI_MASTER_KEY` | Secrets |
 | `PROTONVPN_WIREGUARD_PRIVATE_KEY` | Secret. Gluetun and qBittorrent stay off until it is set |
-| `PROTONVPN_SERVER_COUNTRIES` | Optional, for example `Netherlands` |
+| `PROTONVPN_SERVER_COUNTRIES` | Optional, for example `Netherlands,Switzerland`. Gluetun won't start when it knows none of them |
 | `TORBOX_API_KEY` | Secret, from TorBox (Settings, API Key). Decypharr stays off until it is set |
 | `DECYPHARR_API_TOKEN` | Secret. Decypharr's sign-in, and how Sonarr and Radarr reach it |
 | `SOULSEEK_USER`, `SOULSEEK_PASSWORD` | Secret password. slskd's Soulseek login: any name and password, made on its first sign-in. slskd stays off until they are set |

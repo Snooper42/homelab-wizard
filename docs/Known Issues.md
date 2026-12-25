@@ -125,8 +125,15 @@ Open issues, risks, and items to verify on the Mac. Close an issue by moving it 
 | ISSUE-0150 | Download apps kept running by one request nothing was found for | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0151 | Apps nobody uses sleep, and wake when opened | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0152 | SeerrNG: one request for a book and its audiobook | Low | READY FOR MAC VERIFICATION |
-| ISSUE-0153 | ROMarrNG: games on the same request page | Low | MERGED |
-| ISSUE-0154 | Comics fetched by Kapowarr, and filed from Downloads | Low | MERGED |
+| ISSUE-0153 | ROMarrNG: games on the same request page | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0154 | Comics fetched by Kapowarr, and filed from Downloads | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0155 | Apps already running here move in with one button | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0156 | An audiobook asked for while the download apps rest could wait for good | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0157 | Languages to keep took codes only, and a change never reached Tdarr | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0158 | Backups and an app's page were long to scroll on a phone | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0159 | All apps was thirteen screens on a phone | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0160 | All apps put your own apps under a page of suggestions | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0161 | A narrow window cut the names in Budgets, Podcasts and Books | Low | MERGED |
 | ISSUE-0136 | A photo and a paper added from an iPhone or iPad's Safari, not yet tried on real ones | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0137 | A backup started on the web page, followed to its end, not yet seen on a real iPad | High | READY FOR MAC VERIFICATION |
 | ISSUE-0135 | The web page updating Homelab Wizard, and an alert's buttons opening it, not yet tried on a real Mac, iPhone and iPad | Medium | READY FOR MAC VERIFICATION |
@@ -1672,6 +1679,76 @@ Paste back: `ISSUE-0141: the row says why and what to do: yes/no; gone after a g
 **On the Mac:** install Kapowarr, then Home › More… › Connect apps. Open Kapowarr, Add Volume, pick a short series. With Auto-file on, its issues are in Library › Comics a few minutes after they finish.
 
 **Receipt:** `ISSUE-0154: Connect apps all done: yes/no; the comic in Library › Comics: yes/no, after … minutes; downloaded twice: yes/no`
+
+## ISSUE-0155: Apps already running here move in with one button
+
+**What was wrong:** someone with a server already running apps had to move them one command at a time, and the first page offered them nothing. An app that didn't start after moving was left half moved.
+
+**What changed:** Home › More… › *Move apps in* lists every app of the Store already running here, whatever its containers are called. One button moves them, one at a time, with their data. One that doesn't start is put back as it was. One that would leave something behind stays, with the reason. *Move in* is also on Welcome and on such an app's page. The old containers are only stopped, and other containers are left alone.
+
+**On the Mac:** only for a machine that runs apps outside the homelab. Home › More… › *Move apps in*, untick what should stay, then *Move N in*. Nothing to do where every app is already the homelab's: the button isn't there.
+
+**Receipt:** `ISSUE-0155: apps moved in: …; put back: …; their data is there: yes/no`
+
+## ISSUE-0156: An audiobook asked for while the download apps rest could wait for good
+
+**What was wrong:** the download apps rest while nothing is on its way. An audiobook asked for in ReadMeABook meanwhile was looked for once, with Prowlarr asleep, and again only at midnight, when Prowlarr was most likely asleep too. It could wait for good.
+
+**What changed:** the request wakes them, and ReadMeABook is told to look again as soon as Prowlarr answers. One nobody has is looked for again every six hours. Tested against a stand-in written from ReadMeABook's own code. LazyLibrarian is not covered: it searches on its own times.
+
+**On the Mac:** with ReadMeABook installed and Prowlarr resting (`./homelab status | grep -i prowlarr` says so), ask for an audiobook. Within about ten minutes Prowlarr runs, and the book is downloading or says it wasn't found.
+
+**Receipt:** `ISSUE-0156: Prowlarr woke after … minutes; the audiobook: downloading/not found/still waiting`
+
+## ISSUE-0157: Languages to keep took codes only, and a change never reached Tdarr
+
+**What was wrong:** *Languages to keep* was a box for codes. A name or a short code typed there (*English*, *fr*) matches no track in a film, so Tdarr would have removed every subtitle, those to keep with them; *fra* missed the many files that say *fre*. And a change to it, or to *Shrink video to*, never reached Tdarr once it was set up. *ProtonVPN server countries* and Paperless's language were typed too: one Gluetun or Paperless doesn't know stops downloads, or reading documents.
+
+**What changed:** languages are picked by name, and the last one can't be taken out. What was typed before is read right too. The VPN's countries (those with servers for torrents) and Paperless's languages (the five it comes with) are picked the same way. The next *Shrink*, or the next time Library collects from Tdarr, gives Tdarr the new choice; plugins someone changed in Tdarr itself are left alone. Tested against a stand-in for Tdarr.
+
+**On the Mac:** *Settings › Library*: add a language and save. Press *Shrink* on Movies (or wait, with films already queued). The job's lines say *Tdarr has the languages and video codec from Settings now*. In Tdarr, *Libraries › Tidy Up · Movies › Transcode options* lists the language in both *Clean* plugins. Take it out again after.
+
+**Receipt:** `ISSUE-0157: languages shown by name: yes/no; Tdarr has the added one: yes/no`
+
+## ISSUE-0158: Backups and an app's page were long to scroll on a phone
+
+**What was wrong:** on a phone, Backups listed every app that was fine, and every off-site job that ran, open: nearly two screens to scroll past. An app's page gave a card's height to each *Nothing yet*.
+
+**What changed:** on a phone what's fine is folded under its count, and what needs a look stays open. An empty card is two lines beside its button. On the Mac and an iPad nothing changes.
+
+**On the iPhone:** open *Home › Backups*: *Up to date* and *Jobs* are one line each, and a tap opens them.
+
+**Receipt:** `ISSUE-0158: Backups folds what's fine: yes/no; a tap opens it: yes/no`
+
+## ISSUE-0159: All apps was thirteen screens on a phone
+
+**What was wrong:** *All apps* was thirteen screens on an iPhone: big tiles, two to a line, that didn't say what an app does.
+
+**What changed:** on a phone an app to add is one row: its logo, its name, what it does, and *Install*. What goes with your apps, and the stacks, show their first few, with *Show all*. A stack you made always shows. The Mac and an iPad keep the tiles.
+
+**On the iPhone:** open *Home › All apps*.
+
+**Receipt:** `ISSUE-0159: apps to add are rows that say what they do: yes/no; Show all works: yes/no`
+
+## ISSUE-0160: All apps put your own apps under a page of suggestions
+
+**What was wrong:** *All apps* opened on about twenty suggestions, with the apps you already have below them.
+
+**What changed:** it shows one line of what goes with your apps and one of stacks, each with *Show all*, then your own apps.
+
+**On the Mac:** open *Home › All apps*.
+
+**Receipt:** `ISSUE-0160: my own apps are in sight without a long scroll: yes/no`
+
+## ISSUE-0161: A narrow window cut the names in Budgets, Podcasts and Books
+
+**What was wrong:** With the Homelab Wizard window made narrow, Budgets cut its category names to a few letters and stacked the month's three figures, and Library cut the names of podcasts and books.
+
+**What changed:** In a narrow window the names keep their room. The columns that give way (a podcast's size, a book's format) are on that item's own page. The month's three figures stand side by side.
+
+**On the Mac:** Make the window as narrow as it goes with the sidebar's words still showing. Open *Finances › Budgets*, then *Library › Podcasts* and *Books*.
+
+**Receipt:** `ISSUE-0161: names readable in a narrow window: yes/no`
 
 ## ISSUE-0145: Dispatcharr: live TV in Jellyfin
 

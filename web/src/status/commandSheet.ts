@@ -15,6 +15,7 @@ import { Buttons, mountSheet, PhoneCode, type SheetButton, type SignInGroup, typ
 import { type FixRow, FixRows, fixedTitle, fixLabel, fixRows, fixSaid, mendRows } from './FixRows';
 import { afterUpdate, oneView, updateTitle, type UpdateView, UpdateRows, updateView, updateWhy, waiting, whyOf } from './UpdateRows';
 import { afterCleanup, type CleanupRow, CleanupRows, cleanupRows } from './CleanupRows';
+import { MoveInRows, type MoveRow, moveRows, moveStates } from './MoveInRows';
 import { pageOpener } from './actions';
 import { openAt } from './openAt';
 
@@ -532,4 +533,68 @@ export async function cleanupFlow() {
     loadStatus();
   };
   cliButtons([{ label: 'Cancel', onClick: close }, { label: `Remove ${rows.length}`, primary: true, onClick: run }]);
+}
+
+// Move apps in: every app already running here outside the homelab in one list (homelab adopt --all --json), ticked where it
+// can come along whole, and one button. Each row moves on as the command says so; the rest of its words are under Show details.
+export async function moveInFlow(after?: () => void) {
+  if (sheetBusy()) return;
+  const panel = $('cliPanel'), log = $('cliLog'), details = $('cliDetails') as HTMLDetailsElement, plan = $('cliPlan');
+  const title = 'Move apps in';
+  if (cliStop) cliStop();
+  clearJob('cli');
+  cliProgress(null);
+  panel.hidden = false;
+  log.hidden = false;
+  log.textContent = '';
+  details.open = false;
+  $('cliTitle').textContent = title;
+  let open = true;
+  const close = () => { open = false; panel.hidden = true; };
+  mountSheet($('cliApps'), null);
+  plan.textContent = 'Looking…';
+  plan.hidden = false;
+  cliButtons([{ label: 'Cancel', onClick: close }]);
+  let rows: MoveRow[], others: string[];
+  try { const p = await go().MoveInPlan(); rows = moveRows(p); others = p.others || []; } catch (e) { showError(e); close(); return; }
+  if (!open) return;
+  plan.hidden = true;
+  plan.textContent = '';
+  const draw = () => mountSheet($('cliApps'), vnode(MoveInRows, { rows, others, logs: () => { details.open = true; }, tick: (id: string, on: boolean) => {
+    rows = rows.map((r) => (r.id === id ? { ...r, on } : r));
+    draw();
+    buttons();
+  } }));
+  const run = async () => {
+    const ids = rows.filter((r) => r.on).map((r) => r.id);
+    clearJob('cli');
+    runInSheet(title);
+    cliButtons([hideButton]);
+    const told = (over: boolean) => { rows = moveStates(rows, log.textContent || '', over); draw(); };
+    const off = window.runtime.EventsOn('cli:log', (line) => { log.textContent += line + '\n'; log.scrollTop = log.scrollHeight; told(false); });
+    let failed = false;
+    told(false);
+    try {
+      await inTurn(title, async () => {
+        startJob('cli');
+        try { await go().Homelab('movein', ids.join(','), true); } catch (err) { failed = true; throw err; } finally { bgEnd(failed); }
+      }, (behind) => { log.textContent += waitWords(behind) + '…\n'; bgProgress(0, waitWords(behind)); });
+    } catch (err) { log.textContent += errorText(err) + '\n'; }
+    if (typeof off === 'function') off();
+    details.open = false;
+    told(true);
+    // A row that says why it was put back is enough; the plain word is for a run that said nothing.
+    cliProgress(failed && !rows.some((r) => r.state === 'back' && r.why) ? 'failed' : null);
+    const n = rows.filter((r) => r.state === 'in').length;
+    $('cliTitle').textContent = n ? `Moved ${n} ${n === 1 ? 'app' : 'apps'} in` : 'Nothing moved';
+    cliButtons([{ label: 'Done', primary: true, onClick: close }]);
+    await loadStatus();
+    after?.();
+  };
+  const buttons = () => {
+    const n = rows.filter((r) => r.on).length;
+    cliButtons(n ? [{ label: 'Cancel', onClick: close }, { label: `Move ${n} in`, primary: true, onClick: run }] : [{ label: 'Close', primary: true, onClick: close }]);
+  };
+  draw();
+  buttons();
 }

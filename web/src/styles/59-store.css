@@ -1,0 +1,5 @@
+/* A stack's apps end where the cards above them do, in a narrow window too; what each does is said whole. */
+.storeapps { grid-template-columns:minmax(0, 1fr); }
+.storeapps.card .storeapp .muted { white-space:normal; }
+/* A line's last word keeps its ⓘ beside it. */
+.lastword { white-space:nowrap; } .lastword [role=tooltip] { white-space:normal; }

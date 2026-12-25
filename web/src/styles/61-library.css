@@ -1,0 +1,8 @@
+/* A narrow window beside the sidebar: a podcast's name before its size, a book's before its format; their own pages have those. */
+@media (min-width: 701px) and (max-width: 799px) {
+  #tidy .tidypodcasttable .tidytr { grid-template-columns:28px minmax(0, 1fr) 72px 108px; }
+  #tidy .tidybooktable .tidytr { grid-template-columns:28px minmax(0, 1.5fr) minmax(0, 1fr) 64px; }
+  #tidy :is(.tidypodcasttable, .tidybooktable) .tidytr > :nth-child(4) { display:none; }
+  #tidy .tidyalbumsbar :is(.tidygenre, .tidyshow) { flex:none; max-width:170px; }
+  #tidy .tidyalbumsbar .catfind { flex:1 1 0; min-width:0; }
+}

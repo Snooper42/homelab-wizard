@@ -27,7 +27,7 @@ export function mountWelcomeSide(el: HTMLElement, lines: SideLine[]) {
   render(<>
     <h2 class="navhead">Your homelab</h2>
     <ul aria-label="Your homelab">
-      {lines.map((l) => <li key={l.id} class={l.state} title={said[l.state] || undefined}>
+      {lines.map((l) => <li key={l.id} class={l.state} title={[l.name, said[l.state]].filter(Boolean).join(' · ')}>
         <span class="sq" style={`--tint:${l.tint}`}><Icon name={l.icon} /></span><span class="grow">{l.name}</span>
         {l.state === 'now' ? <span class="spinner" role="img" aria-label="Starting" /> : l.state === 'done' && <span class="ready" role="img" aria-label="Ready"><Icon name="check" /></span>}
       </li>)}

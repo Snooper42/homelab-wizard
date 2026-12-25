@@ -48,7 +48,7 @@ The facts, code layout, and rules for anyone changing this repository.
 
 | Package | What it does |
 |---|---|
-| `adopt`, `detect` | Find apps already running outside the homelab and move them in |
+| `adopt`, `detect` | Find apps already running outside the homelab and move them in (`--all`: every one that comes along whole) |
 | `awake`, `battery`, `sysmem` | Keeping the machine awake on power (Linux's permission for it), the battery saver, and this machine's memory for install plans |
 | `api` | The structured view programs read (`--json`, the app, the phone), with its contract test |
 | `appicon` | Each app's own icon for its page, asked of the app on this machine and kept in `data/icons` |

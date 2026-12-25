@@ -165,6 +165,19 @@ func FakeDockerMain(d string, args []string) int {
 			fmt.Println("true")
 			break
 		}
+		// Asked by name, only that one, as Docker answers.
+		if len(args) == 2 {
+			var all []json.RawMessage
+			data, _ := os.ReadFile(filepath.Join(d, "inspect.json"))
+			_ = json.Unmarshal(data, &all)
+			for _, c := range all {
+				var n struct{ Name string }
+				if json.Unmarshal(c, &n) == nil && strings.TrimPrefix(n.Name, "/") == args[1] {
+					fmt.Printf("[%s]\n", c)
+					return 0
+				}
+			}
+		}
 		cat("inspect.json")
 	case "network":
 		net := filepath.Join(d, "net-"+arg(2))

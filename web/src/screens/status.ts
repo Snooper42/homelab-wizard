@@ -23,7 +23,7 @@ import { navigate } from '../app';
 import { onHealthCount, setHealthApps, setHealthChecks } from '../status/healthCount';
 import { backupsData, redrawBackups } from './backups';
 import { loadSeen, saveSeen } from '../status/changed';
-import { cleanupFlow, cliFlow, fixFlow, mendFlow, updateFlow } from '../status/commandSheet';
+import { cleanupFlow, cliFlow, fixFlow, mendFlow, moveInFlow, updateFlow } from '../status/commandSheet';
 // cliFlow is the command sheet's (status/commandSheet.ts); the other screens take it from here, as before.
 export { cliFlow };
 import { $, go, onPhone, osName, remote, showError, thisMachine, sectionOn } from '../core';
@@ -179,6 +179,7 @@ const summaries: Record<string, string> = {
   [automation]: automationSummary,
 };
 function renderAppList(st: api.Status) {
+  $('moveApps').hidden = !st.apps.some((a) => a.state === 'elsewhere') || (onPhone() && !document.documentElement.classList.contains('can-change'));
   if (!catalog) return; // no category is known yet: every app would be one of Your own
   const trouble = (a) => a.health === 'unhealthy' || a.health === 'restarting' || a.state === 'missing';
   const catOf = Object.fromEntries((catalog?.apps || []).map((x) => [x.id, x.category]));
@@ -409,6 +410,7 @@ export function leftStatus() {
 }
 
 mountSheets($('sheets'), () => { if (missed) refreshStatus(); });
+$('moveApps').onclick = () => { closeMenu(); moveInFlow(); };
 $('cleanup').onclick = () => { closeMenu(); cleanupFlow(); };
 $('fixIt').onclick = () => fixFlow();
 $('updateAll').onclick = $('updateAllMenu').onclick = () => updateFlow();

@@ -74,8 +74,9 @@ func TestPlan(t *testing.T) {
 		t.Errorf("navidrome copies %+v", nd.Copies)
 	}
 
-	if _, err := Plan(c, app(t, c, "moneymatter-db"), Old{Image: "postgres:15"}, env, example, "/Users/me"); err == nil {
-		t.Error("PostgreSQL 15 data copied into 16")
+	// PostgreSQL 15's data never goes under 16: the homelab's stays on 15.
+	if s, err := Plan(c, app(t, c, "moneymatter-db"), Old{Image: "postgres:15"}, env, example, "/Users/me"); err != nil || s.Settings["MONEYMATTER_DB_VERSION"] != "15" {
+		t.Errorf("PostgreSQL 15 data copied into 16: %v %v", s.Settings, err)
 	}
 }
 

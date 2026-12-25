@@ -82,6 +82,8 @@ await step('Status lists every app the run installed', async () => {
 // under "Not copied yet", as it would be on a new homelab; none may be stale.
 await step("Backups shows the nightly backup's copies, fresh", async () => {
   await toBackups();
+  // On a phone the copies that are fine are folded under one line: opened as a person would.
+  await page.click('#backupRows tr.copygroup.fresh:not(.open) .foldbtn', { timeout: 60000 });
   await page.waitForSelector('#backupRows tr.copy.fresh', { timeout: 60000 });
   const rows = await page.$$eval('#backupRows tr.copy', (trs) => trs.map((r) => [r.querySelector('.name')?.textContent, r.className.replace(/^copy /, '')]));
   console.log('     ', rows.map(([name, state]) => `${name}: ${state}`).join('; '));

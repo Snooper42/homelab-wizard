@@ -102,6 +102,41 @@ class TdarrHanding(Base):
         self.assertEqual((files[str(old)]["status"], files[str(new)]["status"]), ("queued", "queued"))
         self.assertEqual(mc.ffprobe.call_count, 1, "a film read before isn't read again")
 
+    def test_a_language_changed_in_settings_reaches_tdarr(self):
+        # Set once, when its libraries were made: changed after, Tdarr went on removing the track that was to stay.
+        stack = [dict(p, checked=True, priority=i) for i, p in enumerate(mc.plugin_stack(True, ["eng"]))]
+        f = self.touch(self.lib["tv"] / "Show" / "Season 01" / "Show - S01E01.mkv")
+        mc.save_state("tv", {"files": {str(f): {"status": "queued", "queued_at": time.time()}}, "pending": {}})
+        self.known["/media/tv/Show/Season 01/Show - S01E01.mkv"] = {"TranscodeDecisionMaker": "Queued"}
+        own = {"id": "Tdarr_Plugin_someone_elses", "InputsDB": {"language": "mine"}, "checked": True}
+        off = dict(stack[2], checked=False)
+        self.libs = [{"_id": "LIBT", "pluginIDs": [own] + stack[:2] + [off] + stack[3:]}, {"_id": "LIBM", "pluginIDs": stack}]
+        saved = []
+        http = self.http_mock.side_effect
+
+        def keeping(method, url, body=None, headers=None, timeout=None):
+            data = (body or {}).get("data") or {}
+            if data.get("collection") == "LibrarySettingsJSONDB" and data.get("mode") == "update":
+                saved.append(data["docID"])
+                next(l for l in self.libs if l["_id"] == data["docID"]).update(data["obj"])
+                return {}
+            return http(method, url, body, headers, timeout)
+        self.http_mock.side_effect = keeping
+        tv_organizer.TV().collect()
+        self.assertEqual(saved, [], "in step already: nothing is written")
+        mc.mo.config.CFG["video"]["keep_languages"] = ["eng", "fre", "fra"]
+        mc.mo.config.CFG["tdarr"].update(codec="av1", gpu=True)
+        tv_organizer.TV().collect()
+        self.assertEqual(saved, ["LIBT"])
+        got = self.libs[0]["pluginIDs"]
+        self.assertEqual(got[0], own, "a plugin someone added is theirs")
+        self.assertEqual([p["InputsDB"].get("language") for p in got[1:4]], [None, "eng,fre,fra", "eng,fre,fra"])
+        self.assertFalse(got[3]["checked"], "one turned off stays off")
+        self.assertEqual((got[-1]["id"], got[-1]["InputsDB"]["target_codec"]), ("Tdarr_Plugin_00td_action_transcode", "av1"))
+        self.assertIn("languages and video codec", self.out.getvalue())
+        tv_organizer.TV().collect()
+        self.assertEqual(saved, ["LIBT"], "once")
+
     def test_collect_has_tdarr_accept_what_it_finishes(self):
         # Weeks of "618 still with Tdarr" on a real Mac: every finished video was in Tdarr's
         # Staging section, waiting to be accepted. Collect turns that on, once, and says what to do with

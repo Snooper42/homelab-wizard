@@ -38,6 +38,7 @@ func TestCommandsSendTheirOutput(t *testing.T) {
 		{"update-all", "", false, "ran update --all"},
 		{"restore-test", "", false, "ran restore-test --auto"},
 		{"adopt", "ntfy", false, "ran adopt ntfy"},
+		{"movein", "ntfy,sonarr", true, "ran adopt --all ntfy sonarr --apply"},
 		{"remove", "ntfy", false, "ran remove ntfy"},
 		{"remove", "ntfy", true, "ran backup --apps ntfy --apply --no-color\n\n$ homelab remove ntfy --apply\nran remove ntfy --apply"},
 	} {
@@ -51,7 +52,7 @@ func TestCommandsSendTheirOutput(t *testing.T) {
 	if len(w.sent("cli:step")) == 0 {
 		t.Error("the progress steps were not sent")
 	}
-	for _, bad := range [][2]string{{"melt", ""}, {"adopt", "nothing-like-it"}, {"remove", "nothing-like-it"}} {
+	for _, bad := range [][2]string{{"melt", ""}, {"adopt", "nothing-like-it"}, {"movein", "ntfy,--root"}, {"movein", ""}, {"remove", "nothing-like-it"}} {
 		if err := a.Homelab(bad[0], bad[1], false); err == nil {
 			t.Errorf("%q succeeded", bad)
 		}

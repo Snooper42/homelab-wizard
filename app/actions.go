@@ -123,6 +123,17 @@ func (a *App) Homelab(action, target string, apply bool) error {
 			return fmt.Errorf("unknown app %q", target)
 		}
 		args = []string{"adopt", target}
+	case "movein":
+		// Move apps in: the ones ticked, by id, each put back if it doesn't start (homelab adopt --all).
+		c, err := a.catalog()
+		if err != nil {
+			return err
+		}
+		ids, err := api.MoveInIDs(c, target)
+		if err != nil {
+			return err
+		}
+		args = append([]string{"adopt", "--all"}, ids...)
 	case "cleanup":
 		args = []string{"cleanup"}
 		if target == "volumes" {

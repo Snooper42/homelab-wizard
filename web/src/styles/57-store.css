@@ -1,0 +1,10 @@
+/* On a phone a card with nothing in it yet is two lines beside its button, not a card's height of white: an app's page had
+   three of them in a row. */
+@media (max-width: 700px) {
+  .pagecard:has(> .empty):has(> .row > h2 + button:last-child) { display:grid; grid-template-columns:minmax(0, 1fr) auto; align-items:center; column-gap:12px; }
+  .pagecard:has(> .empty):has(> .row > h2 + button:last-child) > .row { display:contents; }
+  .pagecard:has(> .empty):has(> .row > h2 + button:last-child) > .row > h2 { grid-area:1 / 1; margin:0; }
+  .pagecard:has(> .empty):has(> .row > h2 + button:last-child) > .row > button { grid-area:1 / 2 / 3; }
+  .pagecard:has(> .empty):has(> .row > h2 + button:last-child) > .empty { grid-area:2 / 1; margin:0; padding:2px 0 0; }
+}
+#dupCard .gapsfold { margin-top:8px; padding:10px 0 0; }

@@ -1,0 +1,16 @@
+/* Apps to add, on a phone: a row each, as its own app store has them, with what each does. Tiles were thirteen screens. */
+.shelfall { display:block; min-height:44px; padding:0 14px; font-size:14px; }
+/* Tiles, the first line of them: three across in a small window too, so none is left alone. */
+@media (min-width: 701px) { .cattiles.shelves.few { grid-template-columns:repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 700px) {
+  .cattiles.shelves { display:block; border:1px solid var(--cat-edge); border-radius:16px; background:var(--cat-tile); overflow:hidden; }
+  .shelves .cattile { display:grid; grid-template-columns:44px minmax(0, 1fr) auto; column-gap:12px; row-gap:1px; align-items:center; min-height:64px; padding:9px 12px; border:0; border-radius:0; background:none; text-align:left; }
+  .shelves .cattile + .cattile { border-top:1px solid var(--cat-edge); }
+  .shelves .cattile .appmark { grid-row:1 / span 2; width:44px; height:44px; border-radius:11px; margin:0; opacity:1; }
+  .shelves .cattile .ownmark .icon { width:22px; height:22px; }
+  .shelves .cattile .catname { align-self:end; }
+  html.companion .shelves .cattile .catname { display:block; text-wrap:wrap; }
+  .shelves .cattile.toadd .catline { display:block; align-self:start; font-size:12px; line-height:1.3; text-align:left; }
+  .shelves .cattile .catbtn { grid-column:3; grid-row:1 / span 2; margin:0; padding:0; }
+  .shelves .cattile .catbtn .icon { display:none; }
+}

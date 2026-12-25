@@ -1,7 +1,7 @@
 // The screenshots (node app/preview/shoot.mjs): each screen in its example state.
 import { hoursAgo } from './base.mjs';
 import { alertLog, backups, host, logs, navidromeLog, pageMock, stoppedByItself, update, usageSeries, watchdog } from './home.mjs';
-import { findApp, toStatusPart } from './steps.mjs';
+import { findApp, openSet, toStatusPart } from './steps.mjs';
 import { finTab } from './steps-finances.mjs';
 import { tidyTab } from './steps-library.mjs';
 const shots = [
@@ -24,11 +24,11 @@ const shots = [
   // replace, at its price (Tandoor).
   { name: 'status-add-guide', screen: 'status', before: async (page) => { await page.evaluate(() => window.__emit('navigate', 'choose')); await page.fill('#statusPart .catfind input', 'kopia'); await page.click('#statusPart .cattile.toadd[data-app="kopia"] .catname', { timeout: 5000 }); await page.waitForSelector('#storeNotes .storedocs', { timeout: 5000 }); } },
   { name: 'status-add-saves', screen: 'status', before: async (page) => { await page.evaluate(() => window.__emit('navigate', 'choose')); await page.fill('#statusPart .catfind input', 'tandoor'); await page.click('#statusPart .cattile.toadd[data-app="tandoor"] .catname', { timeout: 5000 }); await page.waitForSelector('#storeNotes .storesaves', { timeout: 5000 }); } },
-  { name: 'status-add-set', screen: 'status', before: async (page) => { await page.evaluate(() => window.__emit('navigate', 'choose')); await page.click('#statusPart .cattile.set[data-set="household"] .catname', { timeout: 5000 }); await page.waitForSelector('#storePlan #plan .planLead', { timeout: 5000 }); } },
+  { name: 'status-add-set', screen: 'status', before: async (page) => { await page.evaluate(() => window.__emit('navigate', 'choose')); await openSet(page, 'household'); await page.waitForSelector('#storePlan #plan .planLead', { timeout: 5000 }); } },
   { name: 'status-find', screen: 'status', before: async (page) => { await page.evaluate(() => window.__emit('navigate', 'choose')); await page.waitForSelector('#statusPart .cattile.set', { timeout: 5000 }); } },
   // A category's page (the owner's computer-category pictures): its apps here as tiles, then every app to add.
   { name: 'status-category', screen: 'status', before: async (page) => { await page.click('#statusSide button[data-key="media"]', { timeout: 5000 }); await page.waitForSelector('#statusPart .cattile', { timeout: 5000 }); } },
-  { name: 'choose', screen: 'status', before: async (page) => { await findApp(page, ''); await page.click('#statusPart .cattile.set[data-set="household"] .catname'); await page.waitForTimeout(500); } },
+  { name: 'choose', screen: 'status', before: async (page) => { await findApp(page, ''); await openSet(page, 'household'); await page.waitForTimeout(500); } },
   // Every app copied every night in this picture, as its 12 of 12 says.
   { name: 'backups', screen: 'backups', mock: { backups: { ...backups, nights: backups.nights.map((n) => ({ ...n, apps: { ...n.apps, mealie: 'copied' } })) }, backupGaps: [{ name: 'The synced Files (Syncthing)', path: '/Users/you/Homelab/data/sync', job: 'Homelab Files', why: 'No backup job yet' }, { name: 'Films, shows and music', path: '/Volumes/Hobbies/media', why: 'Too big for a nightly copy: keep a copy of your own' }] } },
   { name: 'finances', screen: 'finances' },

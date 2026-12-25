@@ -487,9 +487,9 @@ export const shellSmokes = [
     await page.waitForSelector('#statusPart .cattile.toadd .catname', { timeout: 5000 });
     const cut = await page.$$eval('#statusPart .cattile.toadd .catline', (ls) => ls.filter((l) => l.scrollWidth > l.clientWidth + 1 || l.scrollHeight > l.clientHeight + 1).map((l) => l.textContent));
     if (cut.length) throw new Error(`${cut.length} cut short: ` + cut.slice(0, 3).join(' | '));
-    // On the computer each says it; on a phone's narrow page a tile is its logo, its name and Install, and its page says it.
-    const shown = await page.$$eval('#statusPart .cattile.toadd .catline', (ls) => ls.filter((l) => l.checkVisibility()).length);
-    if (phone ? shown : !shown) throw new Error(`${shown} descriptions shown on ${on}`);
+    // Every one says it: a tile on the computer, a row on a phone (whose narrow tiles once hid it).
+    const hidden = await page.$$eval('#statusPart .cattile.toadd .catline', (ls) => ls.filter((l) => !l.checkVisibility()).length);
+    if (hidden) throw new Error(`${hidden} descriptions hidden on ${on}`);
   } })),
   // Every pop-up whole, in sight and on top (the owner, Nov 25: "hunt for this across the application"): every menu behind
   // a button, every hover card and the right-click menus, on each screen, at 1280×800 and in a small window at text size
@@ -741,6 +741,24 @@ export const shellSmokes = [
     }
     await page.setViewportSize({ width: 860, height: 560 });
     if ((await page.locator('.welcomemark').boundingBox()).y < 0) throw new Error('the icon is above the smallest window');
+  } },
+  { name: 'The Welcome with apps running here already: it opens, names them, and Move in opens their list', screen: '', mock: { status: { ...status, apps: status.apps.filter((a) => ['vaultwarden', 'komga'].includes(a.id)).map((a) => ({ ...a, state: 'elsewhere' })) }, setup: firstSteps,
+    moveIn: { others: [], apps: [{ id: 'vaultwarden', name: 'Vaultwarden', from: ['vaultwarden'], ready: true }, { id: 'komga', name: 'Komga', from: ['comics'], ready: true }] }, moveInSays: ['  ✓ Vaultwarden moved in', '  ✓ Komga moved in'] }, run: async (page) => {
+    await page.waitForSelector('#welcome.active #welcomeHere', { timeout: 5000 });
+    if (!/2 apps are already here/.test(await page.innerText('#welcomeHere')) || !/Vaultwarden/.test(await page.innerText('#welcomeHere'))) throw new Error(await page.innerText('#welcomeHere'));
+    await assertCleanLayout(page);
+    await shooter(page)('welcome-here');
+    const size = page.viewportSize();
+    await page.setViewportSize({ width: 560, height: 800 });
+    const cut = await page.$$eval('#welcomeSide .navhead, #welcomeSide li > .grow', (l) => l.filter((e) => e.offsetWidth > 1).map((e) => e.textContent));
+    if (cut.length) throw new Error('words cut in the narrow sidebar: ' + cut.join());
+    await shooter(page)('welcome-narrow');
+    await page.setViewportSize(size);
+    await page.click('#welcomeMoveIn');
+    await page.click('#cliActions button:text-is("Move 2 in")', { timeout: 5000 });
+    await page.waitForSelector('#cliTitle:text-is("Moved 2 apps in")', { timeout: 8000 });
+    await page.click('#cliActions button:text-is("Done")');
+    await page.waitForSelector('#welcomeHere', { state: 'detached', timeout: 3000 });
   } },
   { name: 'The Welcome: Library and Finances start off, and a new homelab opens without them until one is picked', screen: '', mock: { status: { ...status, apps: [] }, setup: firstSteps, runSteps: { started: [{ n: 1, total: 1, text: 'Starting ntfy' }] } }, run: async (page) => {
     await page.waitForSelector('#welcomeSections .switch', { timeout: 5000 });
