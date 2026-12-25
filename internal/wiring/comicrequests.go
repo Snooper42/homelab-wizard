@@ -1,0 +1,189 @@
+package wiring
+
+// Kapowarr follows comic series and downloads their issues. What it finishes
+// goes in a folder of its own in downloads, which Library files into Comics
+// like any download: it can't write there itself. An issue that has moved on
+// counts as had, so it isn't downloaded again.
+//
+// Its API (1.3.2): the key in ?api_key=, handed out by /api/auth for its
+// sign-in (to anyone, while it has none). It repeats a value it refuses in its
+// answer, so its answers are never shown: the Comic Vine key would be.
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"net/http"
+	"net/url"
+	"strings"
+	"time"
+)
+
+const (
+	comicArr = "kapowarr"
+
+	// KapowarrInbox is where Kapowarr puts its comics, for Library to file.
+	KapowarrInbox = "kapowarr"
+)
+
+func (w *Wirer) comicSteps() []step {
+	if !w.has(comicArr) {
+		return nil
+	}
+	out := []step{
+		{"Kapowarr leaves finished comics for Library", w.kapowarrFolder},
+		{"Kapowarr finds comics with your Comic Vine key", w.kapowarrVine},
+	}
+	if w.has("flaresolverr") {
+		out = append(out, step{"Kapowarr gets past browser checks with FlareSolverr", w.kapowarrSolver})
+	}
+	return out
+}
+
+// kapowarrSend is one request, its answer's result into out. The key is in
+// the address and a refused value in the answer, so an error has neither.
+func (w *Wirer) kapowarrSend(ctx context.Context, method, path, key string, body, out any) error {
+	data := []byte(nil)
+	if body != nil {
+		data, _ = json.Marshal(body)
+	}
+	if key != "" {
+		path += "?api_key=" + url.QueryEscape(key)
+	}
+	got := struct {
+		Result any `json:"result"`
+	}{out}
+	err := w.send(ctx, comicArr, method, "/api"+path, map[string]string{"Content-Type": "application/json"}, data, &got)
+	var se *statusError
+	var ue *url.Error
+	switch {
+	case errors.As(err, &se):
+		return &statusError{"Kapowarr refused it (" + http.StatusText(se.code) + ")", se.code}
+	case errors.As(err, &ue):
+		return errors.New("Kapowarr didn't answer: " + ue.Err.Error())
+	}
+	return err
+}
+
+// kapowarr is one call to its API; the first of a run signs in, once it answers.
+func (w *Wirer) kapowarr(ctx context.Context, method, path string, body, out any) error {
+	if err, ok := w.notUp[comicArr]; ok {
+		return err
+	}
+	if w.keys[comicArr] == "" {
+		key, err := w.kapowarrKey(ctx)
+		if err != nil {
+			if w.notUp != nil {
+				w.notUp[comicArr] = err
+			}
+			return err
+		}
+		if w.keys == nil {
+			w.keys = map[string]string{}
+		}
+		w.keys[comicArr] = key
+	}
+	return w.kapowarrSend(ctx, method, path, w.keys[comicArr], body, out)
+}
+
+func (w *Wirer) kapowarrKey(ctx context.Context) (string, error) {
+	user, pass := strings.TrimSpace(w.Env["KAPOWARR_USER"]), strings.TrimSpace(w.Env["KAPOWARR_PASSWORD"])
+	if user == "" || pass == "" {
+		return "", errors.New("no sign-in for Kapowarr in Settings (KAPOWARR_USER, KAPOWARR_PASSWORD): install it again to make one")
+	}
+	deadline := time.Now().Add(w.Wait)
+	for {
+		var got struct {
+			Key string `json:"api_key"`
+		}
+		err := w.kapowarrSend(ctx, http.MethodPost, "/auth", "", map[string]string{"username": user, "password": pass}, &got)
+		var se *statusError
+		switch {
+		case err == nil && got.Key != "":
+			return got.Key, nil
+		case err == nil:
+			return "", errors.New("Kapowarr gave no key: open it once, then connect again")
+		case errors.As(err, &se) && se.code == http.StatusUnauthorized:
+			return "", errors.New("Kapowarr's sign-in isn't the one in Settings (KAPOWARR_USER, KAPOWARR_PASSWORD) any more")
+		case errors.As(err, &se) || time.Now().After(deadline):
+			return "", err
+		}
+		select {
+		case <-ctx.Done():
+			return "", ctx.Err()
+		case <-time.After(time.Second):
+		}
+	}
+}
+
+// kapowarrFolder gives it its sign-in, its one folder, and no second download
+// of a comic Library has filed: gone with its series' folder it counts as had,
+// and gone from a folder that stays it is no longer followed.
+func (w *Wirer) kapowarrFolder(ctx context.Context) (string, string, error) {
+	if err := w.needleFolder(KapowarrInbox); err != nil {
+		return "", "", err
+	}
+	var cfg map[string]any
+	if err := w.kapowarr(ctx, http.MethodGet, "/settings", nil, &cfg); err != nil {
+		return "", "", err
+	}
+	state := "already"
+	want := map[string]any{"unmonitor_deleted_issues": true, "create_empty_volume_folders": false}
+	for k, v := range want {
+		if cfg[k] != v {
+			state = "done"
+		}
+	}
+	if u, _ := cfg["auth_username"].(string); u == "" { // masked once it has one
+		want["auth_username"], want["auth_password"] = strings.TrimSpace(w.Env["KAPOWARR_USER"]), strings.TrimSpace(w.Env["KAPOWARR_PASSWORD"])
+		state = "done"
+	}
+	if state == "done" {
+		if err := w.kapowarr(ctx, http.MethodPut, "/settings", want, nil); err != nil {
+			return "", "", err
+		}
+	}
+	const path = "/downloads/" + KapowarrInbox
+	var have []struct {
+		Folder string `json:"folder"`
+	}
+	if err := w.kapowarr(ctx, http.MethodGet, "/rootfolder", nil, &have); err != nil {
+		return "", "", err
+	}
+	for _, f := range have {
+		if strings.TrimRight(f.Folder, "/") == path {
+			return state, "", nil
+		}
+	}
+	return "done", "", w.kapowarr(ctx, http.MethodPost, "/rootfolder", map[string]string{"folder": path}, nil)
+}
+
+// kapowarrSet changes one setting that Kapowarr tries out before it keeps it.
+func (w *Wirer) kapowarrSet(ctx context.Context, name, value, refused string) (string, string, error) {
+	var cfg map[string]any
+	if err := w.kapowarr(ctx, http.MethodGet, "/settings", nil, &cfg); err != nil {
+		return "", "", err
+	}
+	if cur, _ := cfg[name].(string); cur == value {
+		return "already", "", nil
+	}
+	err := w.kapowarr(ctx, http.MethodPut, "/settings", map[string]string{name: value}, nil)
+	var se *statusError
+	if errors.As(err, &se) && se.code == http.StatusBadRequest {
+		return "", "", errors.New(refused)
+	}
+	return "done", "", err
+}
+
+func (w *Wirer) kapowarrVine(ctx context.Context) (string, string, error) {
+	key := strings.TrimSpace(w.Env["COMICVINE_API_KEY"])
+	if key == "" {
+		return "manual", "add your free Comic Vine key on Library's Comics page, then connect again", nil
+	}
+	return w.kapowarrSet(ctx, "comicvine_api_key", key, "Comic Vine didn't take the key, or is busy: check it on Library's Comics page, or connect again later")
+}
+
+func (w *Wirer) kapowarrSolver(ctx context.Context) (string, string, error) {
+	return w.kapowarrSet(ctx, "flaresolverr_base_url", "http://flaresolverr:8191",
+		"FlareSolverr didn't answer Kapowarr: start it, then connect again")
+}

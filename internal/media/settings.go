@@ -85,9 +85,13 @@ func InboxFolders(env map[string]string, home string) []string {
 }
 
 // appFolders are the folders in DOWNLOADS_ROOT that belong to an app: slskd's,
-// DroppedNeedle's and its Usenet one, ReadMeABook's two, ChaptarrNG's three, qBittorrent's and SABnzbd's for each
+// DroppedNeedle's and its Usenet one, ReadMeABook's two, ChaptarrNG's three, ROMarrNG's two, Kapowarr's, qBittorrent's and SABnzbd's for each
 // *arr app's category, and Decypharr's (its music is in qBittorrent's) (internal/wiring names them).
-var appFolders = []string{"soulseek", "droppedneedle", "droppedneedle-usenet", "readmeabook-audiobooks", "readmeabook-downloads", "chaptarrng-books", "chaptarrng-audiobooks", "chaptarrng-downloads", "tv", "movies", "music", "sonarr", "radarr"}
+var appFolders = []string{"soulseek", "droppedneedle", "droppedneedle-usenet", "readmeabook-audiobooks", "readmeabook-downloads", "chaptarrng-books", "chaptarrng-audiobooks", "chaptarrng-downloads", "romarrng", "romarrng-downloads", "kapowarr", "tv", "movies", "music", "sonarr", "radarr"}
+
+// gameFolders are ROMarrNG's in its own folder, one for each console
+// (internal/wiring GameConsoles). Library knows a game's console by them.
+var gameFolders = []string{"nes", "fds", "snes", "gb", "gbc", "gba", "nds", "3ds", "n64", "ngc", "wii", "sms", "genesis-slash-megadrive", "sega32", "gamegear", "segacd", "saturn", "dc", "psx", "ps2", "psp", "turbografx16--1", "atari2600", "atari7800", "lynx", "neo-geo-pocket", "neo-geo-pocket-color"}
 
 // AppFolders are the apps' own folders in downloads. The inbox never takes
 // one for a download: what's in it is filed, and the folder stays, as its
@@ -100,6 +104,9 @@ func AppFolders(env map[string]string, home string) []string {
 	out := make([]string, 0, len(appFolders))
 	for _, n := range appFolders {
 		out = append(out, filepath.Join(root, n))
+	}
+	for _, n := range gameFolders {
+		out = append(out, filepath.Join(root, "romarrng", n))
 	}
 	return out
 }

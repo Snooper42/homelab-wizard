@@ -149,7 +149,10 @@ export function drawSettings(afresh: boolean, scroll: boolean) {
   const checks: Record<string, setup.Step> = {};
   for (const s of lastSteps) for (const k of s.settings || []) checks[k] = s;
   const pages: FormPage[] = settingsPages(list);
-  const wanted = new Set([...everyday, ...(catalog?.apps || []).flatMap((a) => a.inputs || []), ...Object.keys(checks), ...focus]);
+  // What an app's install asks for is up front; a key Library can do without (Connected apps) only once its app is in.
+  const here = (id: string) => (statusById?.[id]?.state || 'missing') !== 'missing';
+  const asked = (catalog?.apps || []).flatMap((a) => (a.inputs || []).filter((k) => settingBox(k) !== 'Connected apps' || here(a.id)));
+  const wanted = new Set([...everyday, ...asked, ...Object.keys(checks), ...focus]);
   everydayCount = list.filter((s) => wanted.has(s.key)).length;
   moreCount = list.length - everydayCount;
   if (focus.length) settingsPage = pages.find((pg) => pg.items.some((s) => s.key === focus[0]))?.name || settingsPage;

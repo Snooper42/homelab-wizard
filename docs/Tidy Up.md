@@ -82,6 +82,7 @@ The work is done by Python scripts in `tools/media`, run by the homelab with Pyt
 | `audiobook_organizer.py` | Merge a book in many files into one `.m4b` with a chapter a file and one cover (m4b-tool, else ffmpeg); its scan also counts the books that are one file already, so a library with nothing to merge says so |
 | `inbox.py` (with `inbox_classify.py`, `inbox_check.py`, `inbox_file.py`, `inbox_needs.py`) | Watch Downloads and hand each finished download to its engine |
 | `games_file.py` | Games from Downloads into RomM's `games/roms/{platform}` |
+| `comics_inbox.py` | Comics from Downloads into their series' folder in Comics |
 | `games_organizer.py` (with `games_units.py`) | Games already on the drive into the folders RomM reads, and Undo (*Games on the drive*) |
 | `games_switch.py` | Which game a Switch update or DLC goes with |
 | `audiobook_match.py` | Match each audiobook's title, author, narrator, series and a missing cover through Audiobookshelf, list what it wasn't sure of, and undo the last match (`audiobook_organizer.py match`, `undo`) |

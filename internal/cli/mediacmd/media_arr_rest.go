@@ -166,6 +166,18 @@ func arrPending(ctx context.Context, apps map[string]wiring.App, env map[string]
 			now.Seeding = true
 		}
 	}
+	if a, ok := apps["seerrng"]; ok && seerrKey(a.ConfigDir) != "" && a.URL != "" {
+		games, err := downloads.Games(ctx, a)
+		if err != nil {
+			pending(fmt.Sprintf("%s's games couldn't be read (%v)", a.Name, err))
+		} else if len(games) > 0 {
+			now.Requests = true
+			if last := games[0].Created; last.After(now.Asked) {
+				now.Asked = last
+			}
+			waits(fmt.Sprintf("%s has %d game(s) on the way", a.Name, len(games)))
+		}
+	}
 	for _, id := range downloads.RequestPages {
 		a, ok := apps[id]
 		if !ok {

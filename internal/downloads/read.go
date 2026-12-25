@@ -233,8 +233,48 @@ func request(ctx context.Context, client *http.Client, apps map[string]wiring.Ap
 // have come by.
 const bookWaits = 7 * 24 * time.Hour
 
-// BookWaits is whether a book asked for in SeerrNG (a, running) is still on
-// its way, or that can't be read.
+// Game is one asked for in SeerrNG and not here yet.
+type Game struct {
+	ID       int
+	Title    string
+	Created  time.Time
+	NotFound bool // no site had it: SeerrNG calls that failed, and never looks again by itself
+}
+
+// Games are the ones asked for in SeerrNG (a, running) and still on their way,
+// the last asked first. SeerrNG keeps them apart from its other requests.
+func Games(ctx context.Context, a wiring.App) ([]Game, error) {
+	var page struct {
+		Results []struct {
+			Status  string `json:"status"`
+			Request struct {
+				ID      int       `json:"id"`
+				Title   string    `json:"title"`
+				Created time.Time `json:"createdAt"`
+				Failure string    `json:"failureCode"`
+			} `json:"request"`
+		} `json:"results"`
+	}
+	err := Get(ctx, &http.Client{Timeout: 10 * time.Second}, a.URL, "/api/v1/request/software/status?take=100", SeerrKey(a.ConfigDir), &page)
+	if err != nil {
+		if err.Error() == "answered 404" { // a SeerrNG without games
+			return nil, nil
+		}
+		return nil, err
+	}
+	var out []Game
+	for _, r := range page.Results {
+		g := Game{ID: r.Request.ID, Title: r.Request.Title, Created: r.Request.Created, NotFound: r.Status == "failed" && r.Request.Failure == "NO_RELEASE_FOUND"}
+		if g.NotFound || slices.Contains([]string{"approved", "searching", "downloading", "importing"}, r.Status) {
+			out = append(out, g)
+		}
+	}
+	slices.SortStableFunc(out, func(x, y Game) int { return y.Created.Compare(x.Created) })
+	return out, nil
+}
+
+// BookWaits is whether a book or a game asked for in SeerrNG (a, running) is
+// still on its way, or that can't be read.
 func BookWaits(ctx context.Context, a wiring.App, now time.Time) bool {
 	key := SeerrKey(a.ConfigDir)
 	if key == "" || a.URL == "" {
@@ -244,6 +284,9 @@ func BookWaits(ctx context.Context, a wiring.App, now time.Time) bool {
 		Results []seerrRequest `json:"results"`
 	}
 	if err := Get(ctx, &http.Client{Timeout: 10 * time.Second}, a.URL, "/api/v1/request?take=100&sort=added&filter=processing", key, &page); err != nil {
+		return true
+	}
+	if games, err := Games(ctx, a); err != nil || (len(games) > 0 && now.Sub(games[0].Created) < bookWaits) {
 		return true
 	}
 	return slices.ContainsFunc(page.Results, func(r seerrRequest) bool { return now.Sub(r.CreatedAt) < bookWaits })

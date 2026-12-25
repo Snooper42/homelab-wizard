@@ -409,7 +409,7 @@ def not_told(told):
     return [n for n in READERS if (servers.get(n) or {}).get("url") and n not in told]
 
 
-def rescan():
+def rescan(tries=None):
     """Komga and Kavita asked to rescan, where Settings has their key. Returns those told."""
     servers = mc.cfg("servers") or {}
     told = []
@@ -422,7 +422,7 @@ def rescan():
             ui.say("%s finds the changes on its own next scan." % name.title())
             continue
         last = None
-        for i in range(RESCAN_TRIES):
+        for i in range(tries or RESCAN_TRIES):
             try:
                 if name == "komga":
                     libs = mc.http_json("GET", url.rstrip("/") + "/api/v1/libraries", headers={"X-API-Key": key})
@@ -436,7 +436,7 @@ def rescan():
                 break
             except RuntimeError as e:
                 last = e
-                if i + 1 < RESCAN_TRIES:
+                if i + 1 < (tries or RESCAN_TRIES):
                     time.sleep(RESCAN_WAIT)
         if last is not None:
             ui.warn("Couldn't ask %s to rescan (%s): it finds the changes on its own next scan." % (name.title(), last))

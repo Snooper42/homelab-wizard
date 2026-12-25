@@ -124,7 +124,9 @@ Open issues, risks, and items to verify on the Mac. Close an issue by moving it 
 | ISSUE-0149 | Library jobs left hidden browsers running | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0150 | Download apps kept running by one request nothing was found for | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0151 | Apps nobody uses sleep, and wake when opened | Low | READY FOR MAC VERIFICATION |
-| ISSUE-0152 | SeerrNG: one request for a book and its audiobook | Low | MERGED |
+| ISSUE-0152 | SeerrNG: one request for a book and its audiobook | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0153 | ROMarrNG: games on the same request page | Low | MERGED |
+| ISSUE-0154 | Comics fetched by Kapowarr, and filed from Downloads | Low | MERGED |
 | ISSUE-0136 | A photo and a paper added from an iPhone or iPad's Safari, not yet tried on real ones | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0137 | A backup started on the web page, followed to its end, not yet seen on a real iPad | High | READY FOR MAC VERIFICATION |
 | ISSUE-0135 | The web page updating Homelab Wizard, and an alert's buttons opening it, not yet tried on a real Mac, iPhone and iPad | Medium | READY FOR MAC VERIFICATION |
@@ -1652,6 +1654,24 @@ Paste back: `ISSUE-0141: the row says why and what to do: yes/no; gone after a g
 **On the Mac:** install SeerrNG (it asks for your free Hardcover key), then Home › More… › Connect apps. Open SeerrNG, sign in with your Jellyfin name, search a title, choose the book and the audiobook, press Request.
 
 **Receipt:** `ISSUE-0152: book in Books: yes/no; audiobook in Audiobooks: yes/no; request says Available: yes/no, after … minutes`
+
+## ISSUE-0153: ROMarrNG: games on the same request page
+
+**What changed:** ROMarrNG is in the Store. With SeerrNG it adds Games to the request page: search a title, choose the console, press Request, and it arrives in Games by console. Tried with the real apps and a stand-in site; a real site isn't tried.
+
+**On the Mac:** with SeerrNG set up, install ROMarrNG (it asks for nothing), then Home › More… › Connect apps. Open SeerrNG, choose Games, search a title one of your Prowlarr sites has, press Request.
+
+**Receipt:** `ISSUE-0153: Games in SeerrNG: yes/no; the game in Library › Games, right console: yes/no, after … minutes`
+
+## ISSUE-0154: Comics fetched by Kapowarr, and filed from Downloads
+
+**What was wrong:** nothing fetched comics, and Library left a comic in Downloads where it was. With the comics drive away, one downloaded beside a book went to the Trash as a leftover.
+
+**What changed:** Kapowarr is in the Store: follow a series and its issues come by themselves. Library files comics from Downloads, Kapowarr's or your own, into their series' folder in Comics, with Undo. A comic is never a leftover. Kapowarr wasn't tried with a real Comic Vine key or a real download.
+
+**On the Mac:** install Kapowarr, then Home › More… › Connect apps. Open Kapowarr, Add Volume, pick a short series. With Auto-file on, its issues are in Library › Comics a few minutes after they finish.
+
+**Receipt:** `ISSUE-0154: Connect apps all done: yes/no; the comic in Library › Comics: yes/no, after … minutes; downloaded twice: yes/no`
 
 ## ISSUE-0145: Dispatcharr: live TV in Jellyfin
 

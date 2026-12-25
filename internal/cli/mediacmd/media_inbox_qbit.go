@@ -96,6 +96,8 @@ func inboxTorrentHolds(ctx context.Context, a wiring.App, env map[string]string,
 			why = "qBittorrent is still sharing it"
 		case t.Category == wiring.ChaptarrRaw && now.Sub(time.Unix(t.CompletionOn, 0)) < chaptarrTakes:
 			why = "waiting: ChaptarrNG takes its downloads"
+		case t.Category == wiring.RomarrRaw && now.Sub(time.Unix(t.CompletionOn, 0)) < chaptarrTakes:
+			why = "waiting: ROMarrNG takes its downloads"
 		default:
 			continue // finished and stopped: the inbox's to file
 		}
@@ -104,7 +106,8 @@ func inboxTorrentHolds(ctx context.Context, a wiring.App, env map[string]string,
 	return out
 }
 
-// chaptarrTakes is how long a finished book is left for ChaptarrNG, which
+// chaptarrTakes is how long a finished book is left for ChaptarrNG (and a
+// finished game for ROMarrNG, which does the same), which
 // takes it within a minute or two, into its own folder in downloads, and
 // clears the download away. One it can't take (it reads as another book) is
 // the inbox's after that: it still gets to Library.
