@@ -14,3 +14,7 @@
   .shelves .cattile .catbtn { grid-column:3; grid-row:1 / span 2; margin:0; padding:0; }
   .shelves .cattile .catbtn .icon { display:none; }
 }
+/* A category's name is never printed over: beside an Apply pill, or in a narrow column, the count stands without its word. */
+@container (max-width: 900px) { .ovli:has(> .ovfix) .ovrun .pillword { display:none; } }
+@container (max-width: 300px) { .ovrun .pillword { display:none; } }
+@media (max-width: 350px) { .ovli:has(> .ovfix) .ovrun { display:none; } }

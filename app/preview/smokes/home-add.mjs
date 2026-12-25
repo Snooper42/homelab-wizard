@@ -115,6 +115,19 @@ export const homeAddSmokes = [
     await toStacks(page);
     await page.locator('#statusPart .cattile.set[data-set="cloud"] .catname:text-is("Cloud")').waitFor({ timeout: 3000 });
   } },
+  // Its buttons were below the edge on a phone turned on its side, and it had both a Close and a Cancel.
+  { name: 'New stack: on a phone turned on its side, Make stack is in sight; one way out, Cancel', screen: 'status', phone: ['companion', 'can-change'], run: async (page) => {
+    await newStack(page);
+    for (const [width, height] of [[844, 390], [594, 368], [320, 568]]) {
+      await page.setViewportSize({ width, height });
+      await page.waitForTimeout(250);
+      const m = await page.evaluate(() => { const b = document.getElementById('stackSave').getBoundingClientRect(); return { top: Math.round(b.top), bottom: Math.round(b.bottom), tall: innerHeight }; });
+      if (m.top < 0 || m.bottom > m.tall) throw new Error(`Make stack is out of sight at ${width}×${height}: ${JSON.stringify(m)}`);
+    }
+    if (await page.locator('#stackSheet button:text-is("Close")').count()) throw new Error('Close is still beside the title');
+    await page.click('#stackSheet button:text-is("Cancel")');
+    await page.waitForSelector('#stackSheet', { state: 'hidden', timeout: 3000 });
+  } },
   { name: "New stack: a name that's taken is said in the sheet, nothing kept", screen: 'status', run: async (page) => {
     await newStack(page);
     await page.fill('#stackName', 'Nextcloud');

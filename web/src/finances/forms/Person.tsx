@@ -43,7 +43,7 @@ export function PersonForm(props: EditProps) {
   const taken = deds.reduce((t, d) => t + num(d.amount), 0);
   return (
     <form class="finform" onSubmit={submit} {...watch}>
-      <div class="formhead"><Who name={name || '?'} n={Math.max(0, (plan.people || []).findIndex((q) => q.id === e?.id)) + (e ? 0 : (plan.people || []).length)} size="lg" /><h2 id="finSheetTitle">{e ? e.name : 'Add someone who gets paid'}</h2></div>
+      <div class="formhead"><Who name={name || '?'} n={Math.max(0, (plan.people || []).findIndex((q) => q.id === e?.id)) + (e ? 0 : (plan.people || []).length)} size="lg" /><h2 id="finSheetTitle">{e ? e.name : 'Add a paycheck'}</h2></div>
       <div class="formgrid">
         <Field label="Name"><input value={name} onInput={input(setName)} required /></Field>
         <MoneyField label="Take-home per check" value={net} set={setNet} />

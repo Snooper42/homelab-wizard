@@ -126,4 +126,19 @@ export const libraryPlacesSmokes = [
       await page.setViewportSize({ width: 1280, height: 800 });
     }
   } },
+  { name: 'Library on a phone, on its side and on the smallest: nothing prints over a name', screen: 'tidy', phone: ['companion', 'can-change'], run: async (page) => {
+    await page.setViewportSize({ width: 844, height: 390 });
+    await page.waitForSelector('#tidy .tidylibs .tidyaway', { timeout: 5000 });
+    const over = await page.$$eval('#tidy .tidylibs .ovrow:has(.tidyaway)', (rows) => rows.filter((r) => {
+      const range = document.createRange(); range.selectNodeContents(r.querySelector('strong'));
+      const a = range.getBoundingClientRect(), b = r.querySelector('.tidyaway').getBoundingClientRect();
+      return a.right > b.left && a.left < b.right && a.bottom > b.top + 1 && a.top < b.bottom - 1;
+    }).map((r) => r.textContent));
+    if (over.length) throw new Error('printed over the name: ' + over.join(', '));
+    await page.setViewportSize({ width: 390, height: 844 });
+    await tidyTab(page, 'Movies');
+    await page.setViewportSize({ width: 320, height: 568 });
+    await page.waitForSelector('#tidyTodoRows .hostonly', { timeout: 5000 });
+    await assertCleanLayout(page);
+  } },
 ];

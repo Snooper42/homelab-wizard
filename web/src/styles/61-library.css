@@ -6,3 +6,19 @@
   #tidy .tidyalbumsbar :is(.tidygenre, .tidyshow) { flex:none; max-width:170px; }
   #tidy .tidyalbumsbar .catfind { flex:1 1 0; min-width:0; }
 }
+/* A phone on its side: what's wrong with a library goes under its name, never over it. */
+@media (min-width: 761px) and (max-width: 940px) {
+  #tidy .tidylibs .ovrow:has(.tidyaway) { display:grid; grid-template-columns:auto minmax(0, 1fr); gap:0 14px; padding:9px 0; }
+  #tidy .tidylibs .ovrow:has(.tidyaway) .ovlogos { grid-row:1 / span 2; align-self:center; }
+  #tidy .tidylibs .ovrow:has(.tidyaway) .tidyaway { grid-column:2; margin-left:8px; }
+}
+/* The smallest phones: what a thing to do says at its end goes under its words. */
+@media (max-width: 350px) {
+  #tidy .tidyfoldrows .boxrow:has(.hostonly) { flex-wrap:wrap; }
+  #tidy .tidyfoldrows .boxrow:has(.hostonly) > .boxend { flex:1 0 100%; max-width:none; justify-content:flex-start; padding-left:32px; box-sizing:border-box; }
+}
+
+/* An album's songs or a show's seasons go under its buttons, which stay in sight. */
+#tidyItem { --foot:20px; }
+@media (max-width: 700px) { html.companion #tidyItem { --foot:calc(16px + env(safe-area-inset-bottom)); } }
+#tidyItem .actions { position:sticky; z-index:1; bottom:calc(-1 * var(--foot)); margin:4px -20px calc(-1 * var(--foot)); padding:12px 20px var(--foot); background:var(--panel); }

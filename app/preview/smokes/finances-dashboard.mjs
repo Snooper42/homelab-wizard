@@ -997,6 +997,26 @@ export const financesDashboardSmokes = [
     await page.click('#finRoot button:text-is("Done")');
     await page.waitForSelector('#finRoot .fx-board:not(.arranged) .fx-widget', { timeout: 3000 });
   } })),
+  { name: 'Finances on the smallest phone, and on its side: figures never run into each other', screen: 'finances', phone: ['companion', 'finances', 'can-change'], mock: { ledger: ledgerMonths }, run: async (page) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    for (const tab of ['Investments', 'Net worth', 'Budgets']) {
+      await finTab(page, tab);
+      await page.setViewportSize({ width: 320, height: 568 });
+      await page.waitForSelector('#finRoot :is(.fx-stat.lg, .fx-holdings, .fx-keep)', { timeout: 5000 });
+      await assertCleanLayout(page);
+      const over = await page.$$eval('#finRoot .fx-stat.lg .fx-statmain:has(.fx-aside)', (l) => l.filter((m) => {
+        const range = document.createRange(); range.selectNodeContents(m.querySelector('.fx-figure'));
+        const a = range.getBoundingClientRect(), b = m.querySelector('.fx-aside').getBoundingClientRect();
+        return a.right > b.left && a.bottom > b.top + 1 && a.top < b.bottom - 1;
+      }).length);
+      if (over) throw new Error(tab + ': the figure runs into its change');
+      await page.setViewportSize({ width: 390, height: 844 });
+    }
+    await finTab(page, 'Budgets');
+    await page.setViewportSize({ width: 844, height: 390 });
+    const tops = await page.$$eval('.fx-txsum .card-figurevalue', (l) => l.map((e) => Math.round(e.getBoundingClientRect().top)));
+    if (tops.length !== 3 || new Set(tops).size !== 1) throw new Error(`the month's figures at ${tops.join(', ')}`);
+  } },
   { name: 'Finances in a narrow window: what rolled over in a budget is said whole', ...budgetsOpen(), run: async (page) => {
     await budgetsOpen().go(page);
     await page.setViewportSize({ width: 720, height: 640 });
