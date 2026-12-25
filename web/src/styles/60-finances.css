@@ -22,5 +22,6 @@
   .fx-invest .fx-holdings tbody tr:first-child { grid-template-columns:minmax(0, 1fr) auto; grid-template-areas:"who worth" "who gain"; }
   .fx-worthchart .seg button { padding-inline:9px; }
   .fx-investfigs { grid-template-columns:repeat(2, minmax(0, 1fr)); }
-  .fx-budgets .line .fx-keep, .fx-insights .line .fx-keep { white-space:normal; }
 }
+/* On any phone, a folding one opened too, what was spent of a budget goes on to a second line before it reaches what is left. */
+@media (max-width: 700px) { .fx-budgets .line .fx-keep, .fx-insights .line .fx-keep { white-space:normal; } }
