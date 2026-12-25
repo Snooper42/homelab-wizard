@@ -142,12 +142,12 @@ Open issues, risks, and items to verify on the Mac. Close an issue by moving it 
 | ISSUE-0167 | Library: an item's buttons on a phone turned on its side | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0168 | Keep or let go and All activity: buttons out of sight in a low window | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0169 | Settings jumped as something changed, and Save covered the title | Low | READY FOR MAC VERIFICATION |
-| ISSUE-0170 | The apps' one sign-in could only be set up in a terminal | Low | MERGED |
-| ISSUE-0171 | A lost computer could only be brought back in a terminal | Medium | MERGED |
+| ISSUE-0170 | The apps' one sign-in could only be set up in a terminal | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0171 | A lost computer could only be brought back in a terminal | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0172 | Back up now could sit at one line for hours | High | READY FOR MAC VERIFICATION |
-| ISSUE-0173 | Backups: what needs a look is first, with its button | Low | MERGED |
-| ISSUE-0174 | Setup on the web page: steps with nothing to press, and no way to clear Home's card | Low | MERGED |
-| ISSUE-0175 | The web page's Face ID lock: another app answered in the phone's place, and it asked over and over | High | MERGED |
+| ISSUE-0173 | Backups: what needs a look is first, with its button | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0174 | Setup on the web page: steps with nothing to press, and no way to clear Home's card | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0175 | The web page's Face ID lock: another app answered in the phone's place, and it asked over and over | High | READY FOR MAC VERIFICATION |
 | ISSUE-0176 | Small things that made people stop, screen by screen | Low | MERGED |
 | ISSUE-0177 | One app, several programs in Activity Monitor | Low | MERGED |
 | ISSUE-0178 | Checking the books opened a hidden browser | Low | MERGED |
