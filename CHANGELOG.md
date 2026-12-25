@@ -20,7 +20,7 @@ Notes are grouped as **New**, **Improved**, and **Fixed**, one line each, in pla
 <!-- Lane A (the system side): add a line just below this one. -->
 - **Books, without the hidden browser:** a books review no longer opens Camoufox. Series, and covers nobody else has, come from Hardcover, with the key book requests use.
 - **One Homelab Wizard in Activity Monitor:** the menu bar icon, the phone pages, keep awake and the DNS relay all run inside the one background helper, and quitting ends it all (ISSUE-0177).
-- Finances' first cards say what they hold, not the page's name again. Setup's *Keep awake* has *Turn on*, *Search through the VPN* is a switch, what an app needs comes before *Install*, and charts are marked at round numbers (ISSUE-0176).
+- Finances' first cards say what they hold, not the page's name again. Setup's *Keep awake* has *Turn on*, *Search through the VPN* is a switch, what an app needs comes before *Install*, and charts are marked at round numbers. On a phone, *Remove* sits beside its device and a download's name in *Needs a look* shows whole, and *Install* stays in sight (ISSUE-0176).
 - **Face ID lock:** the phone's own pop-up shows even with a password manager's extension, a wrong passkey says what to do instead of asking again and again, and the button keeps its words.
 - **Setup:** every step left has a button that does it or says where, and optional ones *Not needed*, on the web page too. *Save them* lists every password still to save in one place.
 - **Backups** starts with what needs a look: why, what to do, and *Back up now*. What's fine is folded. *Finances demo* is also in Settings › General.
