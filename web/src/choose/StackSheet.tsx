@@ -59,7 +59,7 @@ function Body({ catalog, icons, editing, save, read, remove, close }: StackSheet
   };
   return (
     <>
-      <div class="row sheethead"><h2 id="stackTitle">{editing ? 'Edit stack' : 'New stack'}</h2><button type="button" class="btn" onClick={close}>Close</button></div>
+      <div class="row sheethead"><h2 id="stackTitle">{editing ? 'Edit stack' : 'New stack'}</h2></div>
       <label class="field">Name <input id="stackName" value={name} placeholder="Cloud" maxLength={60} onInput={(e) => setName((e.currentTarget as HTMLInputElement).value)} /></label>
       <div class="stackhead"><span>Apps</span><input type="search" class="stackfind" placeholder="Find an app" aria-label="Find an app" value={find} onInput={(e) => setFind((e.currentTarget as HTMLInputElement).value)} /></div>
       <ul class="stackpick" aria-label="Apps">
@@ -88,7 +88,7 @@ function Body({ catalog, icons, editing, save, read, remove, close }: StackSheet
         {pasted && pasted.left.length > 0 && <ul class="stackleft muted" aria-label="Left out">{pasted.left.map((l) => <li key={l}>{l}</li>)}</ul>}
       </details>}
       {problem && <p class="bad" role="alert">{problem}</p>}
-      <div class="row stackfoot">
+      <div class="finactions stackfoot">
         {editing && remove && <button type="button" class="linkbtn bad" id="stackRemove" disabled={busy} onClick={doRemove}>Remove stack</button>}
         <span class="grow" />
         <button type="button" class="btn" onClick={close}>Cancel</button>

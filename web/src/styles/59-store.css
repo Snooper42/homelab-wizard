@@ -16,3 +16,12 @@
   html.companion #app .pagehead .toolbar { gap:6px; }
   html.companion #app .pagehead .toolbar button { padding-inline:8px; }
 }
+/* New stack and Edit stack: a title as big as every other pop-up's. */
+#stackSheet .sheethead { margin:0 0 4px; padding:0; }
+#stackSheet .sheethead h2 { margin:0; font-size:18px; line-height:32px; }
+/* The smallest phones: a pop-up's title keeps clear of the button or the count beside it. */
+@media (max-width: 350px) {
+  #connectSheet .connecthead { flex-wrap:wrap; gap:2px 12px; }
+  #connectSheet .connecthead #connectSummary { flex:1 0 100%; margin-left:0; }
+  #cliPanel#cliPanel:has(#cliApps li, .fixrows) > #cliTitle { font-size:15px; }
+}
