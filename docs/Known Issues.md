@@ -81,8 +81,8 @@ Open issues, risks, and items to verify on the Mac. Close an issue by moving it 
 | ISSUE-0077 | Updating left on Home's tiles after the updates finished | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0074 | The window's frame shifting between Settings and the other screens: the fix not yet seen on the real Mac | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0075 | Home steady while Update all runs, not yet watched on the real Mac | Low | READY FOR MAC VERIFICATION |
-| ISSUE-0073 | Finances' third-wide cards in a split window not yet seen on the real Mac | Low | MERGED |
-| ISSUE-0072 | Settings › Library's grouped settings not yet seen against the real Mac's `.env` | Low | MERGED |
+| ISSUE-0073 | Finances' third-wide cards in a split window not yet seen on the real Mac | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0072 | Settings › Library's grouped settings not yet seen against the real Mac's `.env` | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0069 | Settings' fields in one column, Saved and Restart, not yet seen on the real Mac | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0071 | Settings › Alerts' Quiet hours picker and Alerts sent not yet seen on the real Mac | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0070 | Setup's Not needed and Access's tidier rows not yet tried on the real Mac | Low | READY FOR MAC VERIFICATION |
@@ -93,26 +93,26 @@ Open issues, risks, and items to verify on the Mac. Close an issue by moving it 
 | ISSUE-0062 | Homelab Wizard's own memory: the smaller logos not yet measured on the real Mac | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0056 | Setup's three stages and Worth doing not yet seen on the real Mac's steps | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0047 | Finances' show-amounts eye refused (403) in the Windows app showing the Mac: cause not yet seen | Medium | READY FOR MAC VERIFICATION |
-| ISSUE-0084 | Library's Not set up, Folder not found, Hide and Games not yet seen against the real Mac's drive | Medium | MERGED |
-| ISSUE-0085 | Library Overview's covers not yet read from the real Mac's libraries | Low | MERGED |
-| ISSUE-0086 | Library's pages on one shell not yet seen in the real Mac app | Low | MERGED |
-| ISSUE-0087 | Games' box art not yet read from the real Mac's RomM | Low | MERGED |
-| ISSUE-0088 | Library's new front page, folds and Music's album table not yet seen with the real Mac's libraries | Medium | MERGED |
-| ISSUE-0089 | Movies' and TV's tables and shrink filters not yet seen with the real Mac's libraries and Tdarr | Medium | MERGED |
-| ISSUE-0090 | Remove extras… offered extras and a shrink's work file as copies (fixed); the .tidy-new files left on the Mac not yet looked at | High | MERGED |
-| ISSUE-0091 | Measure now's time on the real Hobbies drive not yet seen after the parallel walk | Low | MERGED |
-| ISSUE-0097 | Games' platforms fold and table not yet seen with the real Mac's RomM folder | Low | MERGED |
-| ISSUE-0093 | Audiobooks' and Comics' folds and tables not yet seen with the real Mac's libraries | Medium | MERGED |
-| ISSUE-0095 | Library's one-line job cards and TV's counts not yet seen against the real Mac's TV library | Medium | MERGED |
-| ISSUE-0092 | Books' review line and table not yet seen with the real Mac's Calibre library | Medium | MERGED |
+| ISSUE-0084 | Library's Not set up, Folder not found, Hide and Games not yet seen against the real Mac's drive | Medium | READY FOR MAC VERIFICATION |
+| ISSUE-0085 | Library Overview's covers not yet read from the real Mac's libraries | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0086 | Library's pages on one shell not yet seen in the real Mac app | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0087 | Games' box art not yet read from the real Mac's RomM | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0088 | Library's new front page, folds and Music's album table not yet seen with the real Mac's libraries | Medium | READY FOR MAC VERIFICATION |
+| ISSUE-0089 | Movies' and TV's tables and shrink filters not yet seen with the real Mac's libraries and Tdarr | Medium | READY FOR MAC VERIFICATION |
+| ISSUE-0090 | Remove extras… offered extras and a shrink's work file as copies (fixed); the .tidy-new files left on the Mac not yet looked at | High | READY FOR MAC VERIFICATION |
+| ISSUE-0091 | Measure now's time on the real Hobbies drive not yet seen after the parallel walk | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0097 | Games' platforms fold and table not yet seen with the real Mac's RomM folder | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0093 | Audiobooks' and Comics' folds and tables not yet seen with the real Mac's libraries | Medium | READY FOR MAC VERIFICATION |
+| ISSUE-0095 | Library's one-line job cards and TV's counts not yet seen against the real Mac's TV library | Medium | READY FOR MAC VERIFICATION |
+| ISSUE-0092 | Books' review line and table not yet seen with the real Mac's Calibre library | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0094 | Update apps' shorter list not yet seen against the real Mac's apps; Calibre-Web, qBittorrent and Audiobookshelf staying behind not yet explained | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0113 | The app's own hover bubbles, in place of the system's that stayed on screen, not yet seen in the real Mac app | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0096 | A long trackpad swipe back not yet tried on the real Mac's trackpad | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0098 | Diagonal two-finger strokes no longer going Back or Forward not yet tried on the Mac's trackpad | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0099 | The battery saver's 20 minutes on battery before it pauses anything not yet tried on the real Mac | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0138 | Renewing the certificate and rerunning a backup from Home's number, not yet tried against the real Mac | High | READY FOR MAC VERIFICATION |
-| ISSUE-0144 | Pinchflat: YouTube channels saved for Jellyfin | Low | MERGED |
-| ISSUE-0145 | Dispatcharr: live TV in Jellyfin | Low | MERGED |
+| ISSUE-0144 | Pinchflat: YouTube channels saved for Jellyfin | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0145 | Dispatcharr: live TV in Jellyfin | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0139 | A failed off-site job showed Duplicati's own error, six lines of it | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0140 | Safari's tab showed a grey letter, not the shield | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0141 | Home's Needs you says why a backup failed, and what to do | Low | READY FOR MAC VERIFICATION |
@@ -161,7 +161,7 @@ Open issues, risks, and items to verify on the Mac. Close an issue by moving it 
 | ISSUE-0116 | Putting back AdGuard Home's settings, which never worked, not yet tried on the real Mac | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0117 | A double-click along the top of the window, and the web page's sidebar on an iPad, not yet tried on the real ones | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0118 | Library, Update Apps, installs and Connect apps on the iPhone and iPad, not yet seen on a real one | Medium | READY FOR MAC VERIFICATION |
-| ISSUE-0100 | TV's missing episodes, one row a show, not yet seen with the real Mac's Sonarr | Low | MERGED |
+| ISSUE-0100 | TV's missing episodes, one row a show, not yet seen with the real Mac's Sonarr | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0108 | Settings › Devices, Setup and Backups › Skipped: a line a row, not yet seen on a real Mac | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0109 | Calibre-Web Automated in Calibre-Web's place: the move, the ingest folder and Send to Kindle not yet run on a real Mac | High | READY FOR MAC VERIFICATION |
 | ISSUE-0107 | Jellyfin installing itself from the Welcome, and a new Mac set up from zero, not yet seen on a real Mac | Medium | READY FOR MAC VERIFICATION |
@@ -175,7 +175,7 @@ Open issues, risks, and items to verify on the Mac. Close an issue by moving it 
 | ISSUE-0104 | Home's cards, one line each, and back by themselves after the apps couldn't be read, not yet seen on the real Mac | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0103 | The finished install's Ready card, and the sign-in sheet without Update apps' rows, not yet seen on the real Mac | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0102 | Update apps fetching first and touching only the apps with a new image, and Home's cards when a figure can't be read, not yet seen on the real Mac | Medium | READY FOR MAC VERIFICATION |
-| ISSUE-0101 | Library's Podcasts page not yet seen with the real Mac's podcasts folder and Audiobookshelf | Low | MERGED |
+| ISSUE-0101 | Library's Podcasts page not yet seen with the real Mac's podcasts folder and Audiobookshelf | Low | READY FOR MAC VERIFICATION |
 
 Library and Finances from Dec 21, 2026 (Lane B, ISSUE-0200 to 0299); the table above takes the system side's (Lane A, ISSUE-0104 to 0199):
 
@@ -2079,13 +2079,17 @@ The owner (Dec 21, a log and a picture): Update all took "forever". It dumped al
 
 The owner (Dec 21): "and podcasts? we're missing stuff", and picked a page of their own. Podcasts is a Library section beside Games (`internal/library`, `Podcasts`; `web/src/tidy/Podcasts.tsx`), read from Audiobookshelf's folder (`${MEDIA_ROOT}/podcasts`, a folder each podcast) and never written: each podcast's episodes (its audio files, a level deep; links not counted), their size, its latest episode (when the newest file was written) and its cover file when Audiobookshelf keeps one beside the episodes (with its covers kept in its own metadata, the rows show a blank square). Library's half-hourly look through Audiobookshelf's API puts a feed that can't keep up, or *Not answering*, in To do. The Podcasts fold on Audiobooks is gone. Proved against temp folders and a mock look only.
 
-**Verify on the Mac (MERGED; the steps come once a release has it):** open Library › Podcasts: under its name, how many podcasts and their size; the table lists the same podcasts as Audiobookshelf's Podcasts library, each with its episodes (`ls /Volumes/Hobbies/podcasts/"<a podcast>" | wc -l` is about the same), the newest first. Stop Audiobookshelf (`./homelab stop audiobookshelf`), wait half an hour: To do says *Audiobookshelf · Not answering*, never *Not set up*; start it again. Library › Audiobooks has no Podcasts fold.
+**On the Mac:** Library › Podcasts: the same podcasts as Audiobookshelf lists, with their episodes and the newest first.
+
+**Receipt:** `ISSUE-0101: same podcasts: yes/no`
 
 ## ISSUE-0100: TV's missing episodes, one row a show, not yet seen with the real Mac's Sonarr
 
 The owner (Dec 21, a picture): Missing episodes was a row for every season (Keeping Up with the Kardashians over and over, each with a run of numbers). Now it's one row a show (`web/src/tidy/Video.tsx`, `missingByShow`) with its count from the scan's new `missing_by_show` (every show, up to 500; `tools/media/tv_organizer.py`), and which seasons and episodes, as ranges, behind its ⓘ. The ⓘ can only say what the scan's list holds (its first 50 seasons). Proved against a mock scan only.
 
-**Verify on the Mac (MERGED; the steps come once a release has it):** Library › TV › Scan again (More), then open Missing episodes: each show once, Keeping Up with the Kardashians a single row with its count; hover its ⓘ: one line a season, runs as 1–8.
+**On the Mac:** Library › TV, after a scan, if *Missing episodes* is there: each show is one row, and its ⓘ says which episodes.
+
+**Receipt:** `ISSUE-0100: one row a show: yes/no/none missing`
 
 ## ISSUE-0099: The battery saver's 20 minutes on battery before it pauses anything not yet tried on the real Mac
 
@@ -2121,73 +2125,97 @@ The owner (Dec 21): Update apps offered *Immich v3.4.3 → v4.0.0* after every U
 
 The owner's pick (Dec 21): Games (`web/src/tidy/Games.tsx`) is Platforms folded to a line, then every game in a table: its console's icon (a shape per family: upright for Wii and Wii U, disc, cartridge, handheld, wide handheld, two screens, Switch, arcade, computer; Games' pad for a platform not known), its name and its platform. The games are `internal/library`'s Games items, as before: each game once under `roms/{platform}/`, never BIOS or saves. Read only; More has Show in Finder and Hide. RomM's box art is no longer shown.
 
-**Verify on the Mac (MERGED; the steps come once a release has it):** open Library › Games: Platforms says how many platforms and games, as RomM counts them; opened, each platform has its console and *N BIOS files* where it keeps any; the table lists your games, a Wii game with the Wii's upright console; typing a name finds it; More shows *Show in Finder* and *Hide* only.
+**On the Mac:** Library › Games: *Platforms* counts as RomM does, each game has its console, and typing a name finds it.
+
+**Receipt:** `ISSUE-0097: counts as RomM: yes/no; finds a game: yes/no`
 
 ## ISSUE-0093: Audiobooks' and Comics' folds and tables not yet seen with the real Mac's libraries
 
 The owner's pick (Dec 20), the last of the libraries' pages but Games: Audiobooks and Comics (`web/src/tidy/Shelf.tsx`) are To do, Podcasts (Audiobooks) and Recently done folded to a line each, then a table. Audiobooks lists each `Author/Book` folder with its size; Comics lists each series folder with its issues (its comic files alone: `.cbz`, `.cbr`, `.cb7`, `.cbt`, `.pdf`, `.epub`; never its cover or `ComicInfo.xml`) and their size (`comicFiles`), read only. Merge (and what it wins back), the match through Audiobookshelf, Comic Vine's key, Check, File… (*Only on the Mac* elsewhere) and each Undo are the same rows and calls as before; Comic Vine's credit is under the series. The first line counts audiobooks from the last scan (those to merge and those whole).
 
-**Verify on the Mac (MERGED; the steps come once a release has it):** open Library › Audiobooks: the first line says how many audiobooks; the table lists them with authors and sizes near Finder's; Podcasts says *N podcasts · all keeping up* (or in amber, how many are behind). Open Library › Comics: each series shows its issue count as Finder counts its comic files; More › Check again runs a Comic Vine check.
+**On the Mac:** Library › Audiobooks and Library › Comics: each is listed with its size, and a comic series says as many issues as its folder has in Finder.
+
+**Receipt:** `ISSUE-0093: audiobooks listed: yes/no; issues match: yes/no`
 
 ## ISSUE-0092: Books' review line and table not yet seen with the real Mac's Calibre library
 
 The owner's pick (Dec 20): Books (`web/src/tidy/Books.tsx`) opens on the review's line (*N books could look tidier · Look…*); Look… turns it into *The review · X of Y to change*, with *Apply to X books…*, and opens the changes under it (each book's change, its covers before and after, Change or Leave; a misfiled one left alone) while the table steps aside; once applied, the line says when, with *Undo the last apply* (*Only on the Mac* elsewhere). The review, Apply, its confirmation and Undo are the same calls as before. The table lists each Calibre book folder (`Author/Title (id)`) with its formats and size (`bookFiles`, books only, never the cover or metadata), read only.
 
-**Verify on the Mac (MERGED; the steps come once a release has it):** open Library › Books: the line says *104 books could look tidier*; Look… opens the review with Apply; the table lists your books with *EPUB* (and others) and sizes near Finder's. After an Apply, the line says *Applied … ago* with *Undo the last apply*; More › Review again runs a new review.
+**On the Mac:** Library › Books: the table lists your books with their formats and sizes. If books *could look tidier*, **Look…** shows each change before anything is applied.
+
+**Receipt:** `ISSUE-0092: books listed: yes/no; changes shown first: yes/no`
 
 ## ISSUE-0095: Library's one-line job cards and TV's counts not yet seen against the real Mac's TV library
 
 The owner (Dec 21), on TV after a scan: a card reading *Reading: 495 done* over *Hide technical log*, *Copy log* and the raw `$ homelab media tv scan` output, with *Could free: about 0 bytes* beside *18 to shrink*, *319 episodes* in the header against *Videos: 495*, and *Missing episodes 623* against the scan's *670*. Now: every Library job card (`JobPanel`, and Tidy up now's `InboxBar`) has no log, no Copy log and no command; a done card is its headline with the figures behind ⓘ. A film or TV scan's headline says what could shrink and about how much, never the files read (which take in extras and Decypharr's links, so never matched the episodes). The engine (`video_scan.read`) keeps each video's estimate and counts it for the videos Shrink queued, which the next scan trusts without reading again (that was the 0 bytes). `missing_result` adds `missing_shows`, and the fold counts `missing`, not the list (which stops at 50 seasons). Not changed: the header's episode count (`factsOf`) and the files the scan reads; why 495 and 319 differ on the real library is not yet seen.
 
-**Verify on the Mac (MERGED; the steps come once a release has it):** Library › TV › More › Scan again: the bar runs with Pause and Stop, then one line, *Scanned: N videos could shrink, about X GB* (no *0 bytes*), with ⓘ for why; no *technical log*, *Copy log* or `$ homelab` anywhere on the card. *Missing episodes* reads the same total the scan found (`./homelab media tv scan` in Terminal: its *Episodes missing* line). Do the same on Movies and Music. Then paste `ls -R "<TV folder>" | grep -ciE '\.(mkv|mp4|avi|m4v)$'` beside the header's episode count, to tell where 495 and 319 part.
+**On the Mac:** Library › TV › More › Scan again: one line shows how far it is, then what it found. No log, no command, and no *0 bytes*.
+
+**Receipt:** `ISSUE-0095: one plain line: yes/no; it said: …`
 
 ## ISSUE-0091: Measure now's time on the real Hobbies drive not yet seen after the parallel walk
 
 The owner (Dec 20): Settings › Storage's **Measure now** "takes forever and doesn't seem to actually update it". It walked every file of each library on the USB drive one after another, even one Library had measured minutes before, and never kept what it measured, so Library's drive card went on showing its older figure. `diskspace.Folders` now reuses a library measure under 10 minutes old (`LibraryMeasureFresh`), walks the rest three at a time, and keeps each new one (`media.KeepSize`, the record Library reads). Settings still counts Audiobooks and Comics within its *Books* part (`partOf`, by design: its bar has eight colours); Library's drive card shows them apart.
 
-**Verify on the Mac (MERGED; the steps come once a release has it):** open Library (it measures what's stale), then Settings › Storage › Measure now: it finishes in seconds, not minutes. Copy a large file into the Hobbies drive's TV folder, wait 10 minutes, press Measure now: TV grows on Settings' bar and on Library's drive card alike.
+**On the Mac:** Settings › Storage › **Measure now**, soon after opening Library: it finishes in seconds.
+
+**Receipt:** `ISSUE-0091: took about … seconds`
 
 ## ISSUE-0090: Remove extras… offered extras and a shrink's work file as copies
 
 The owner (Dec 20) was offered, on TV: *S06E15 New Slogan Deleted Scenes.mkv goes; S06E15 The Wall Deleted Scenes.mkv stays*, and *South Park S20E10.mp4 goes; South Park S20E10.tidy-new.mkv stays* (and 16 more). The first pair is two different extras the episode parser read as S06E15; the second is a shrink's work file: the smaller copy is moved in as `.tidy-new` a moment before the original goes to the Trash and the new one takes its name, so one left behind means that step was cut short (the drive busy, unplugged, or the Mac asleep). `video_scan.duplicates` now leaves out extras (Jellyfin's kinds, by name or folder: `EXTRA_RE`, `EXTRA_DIRS`) and any `.tidy-new` file and its pair (`WORK_RE`); a test of each reproduces the owner's pairs against the old code. Nothing was put in the Trash: the owner didn't press it.
 
-**Verify on the Mac (MERGED; the steps come once a release has it):** Library › TV › Scan again: *N episodes are in the library twice* no longer counts extras or `.tidy-new` files, and *Remove extras…* lists neither. Then, in Finder, search the TV folder for `tidy-new`: each one found is a smaller copy whose original is still beside it (both play); the owner's call (Dec 21): keep the originals. A scan now counts them (`leftovers`, `leftover_list`; `leftovers_alone` for a copy with no original, never offered), and *N unfinished shrinks* in To do with **Keep originals…** runs `media tv leftovers` (`VideoScan.keep_originals`): each copy goes to the Trash only once its original still plays and is the same length; Undo puts it back. Then Library › TV › Scan again, To do › *18 unfinished shrinks* › **Keep originals…**: the sheet names each copy and its original; afterwards a Finder search for `tidy-new` in the TV folder finds only copies with no original beside them, and each original still plays.
+**On the Mac:** Library › TV › More › Scan again. If *To do* has *unfinished shrinks*, press **Keep originals…**, read the names, and confirm: the copies go to the Trash, and *Recently done* has their Undo. *Remove extras…*, if it's there, lists no deleted scenes and no `.tidy-new` file.
+
+**Receipt:** `ISSUE-0090: unfinished shrinks left: …; Remove extras lists only real copies: yes/no`
 
 ## ISSUE-0089: Movies' and TV's tables and shrink filters not yet seen with the real Mac's libraries and Tdarr
 
 The owner's pick (Dec 20, with no state column): Movies and TV (`web/src/tidy/Video.tsx`, `Table.tsx`) open on one line for Tdarr's shrinking (the Shrinking card's figures; when all are done, how long each and Tdarr's codec and languages on hover), then *To do*, *Genres* (a list: each genre, its count and share), TV's *Missing episodes* (from the last scan's list; Sonarr or file-name gaps on hover) and *Recently done*, folded, then a table. `TidyItems` lists each film or show folder with its year, size, and a show's seasons and episodes, counting regular video files only (no links, no `.strm`, no samples), and narrows it by `only`: *could* or *shrinking* from the film or TV engine's own record (`~/.homelab-media/movies.json` or `tv.json`, each video's `status`, read and never written), *missing* from the last TV scan's `missing_list`. The Space card is gone; nothing that shrinks, collects or removes changed.
 
-**Verify on the Mac (MERGED; the steps come once a release has it):** open Library › Movies while Tdarr shrinks: the line names the film and how far; *Could shrink N* shows only the films the last scan marked, *Shrinking N* those with Tdarr; sizes near Finder's. Library › TV after a scan with gaps: *Missing episodes* lists them, and *Missing* shows those shows. A Decypharr film (a link) is listed with no size, and is never under *Could shrink*. Library › TV: each show's episodes match its Season folders' count (Decypharr's links included); posters show when Settings has Jellyfin's API key; Genres has a *No genre* row when some shows had none. Library › Music: after **Lyrics › Check again**, albums read like *14/16* (not *0/16*), and covers show for albums whose art is inside the songs; Finder shows the songs' modified dates unchanged.
+**On the Mac:** Library › Movies, then TV: sizes are near Finder's, and a show's episodes match its folders. A film streamed through Decypharr is listed and is never offered for shrinking.
+
+**Receipt:** `ISSUE-0089: sizes near: yes/no; episodes match: yes/no; streamed never offered: yes/no`
 
 ## ISSUE-0088: Library's new front page, folds and Music's album table not yet seen with the real Mac's libraries
 
 The owner's Library redesign (Dec 20): the front page is drawn as Home's overview (`web/src/tidy/Overview.tsx`): the libraries as Home's two-column list, each with up to three covers (`TidyArtwork`) and its media file count only; the media drive as one bar split by library (each library's measured size, the rest as Other; none while the drive is unplugged); *Needs you*, *Today*, *Undo* and *Recently done* folded to one line each (`Fold.tsx`, remembered per Mac in the window's own storage). Music's page (`Music.tsx`) is the swap bar until Step 5, *To do* and *Recently done* folded, and the album table: `TidyItems` reads Artist/Album folders (read only, `internal/library/collection.go`), counting tracks, `.lrc` lyrics files and size per album; covers are 240-pixel copies cached in `~/Library/Caches/Homelab Wizard/covers` (500 MB at most, the least viewed dropped first) and served at `/covers/music/…` by the Mac's own window only. The engines, the swap, shrinking, the books review, the Comic Vine check and every Undo are unchanged; only where their buttons sit moved.
 
-**Verify on the Mac (MERGED; the steps come once a release has it):** open Library: seven rows (or six without Comics) with covers and counts, the Hobbies bar with Music, Movies, TV and Books sizes; *Needs you* is one line until *Show*. Open Library › Music: Step 5 in the bar, the albums listed newest first with covers; click *Album* to sort A–Z, type an artist to find. In Finder the album folders' modified dates are unchanged, and `~/Library/Caches/Homelab Wizard/covers` holds the small copies. Activity Monitor: Homelab Wizard's memory after scrolling through a few hundred albums stays within about 50 MB of where it started.
+**On the Mac:** Library › Music: click *Album* to sort from A to Z, then type an artist to find. In Activity Monitor, *homelab-wizard* stays within about 50 MB after scrolling through a few hundred albums.
+
+**Receipt:** `ISSUE-0088: sorts and finds: yes/no; memory before … MB, after … MB`
 
 ## ISSUE-0087: Games' box art not yet read from the real Mac's RomM
 
 The owner's Library hand-off (PR 5, read-only part): Games' tile and page show up to three box art images from RomM's own data (`appdata/romm/resources/roms/{platform}/{rom}/cover/big.png` in the homelab folder, as `stacks/romm` mounts it), shown whole (`object-fit: contain`); each platform says how many files its `bios/{platform}` folder holds. Both are read only (`TidyArtwork`, `TidyUp.games`); the ROMs' folder is only listed. Filing Inbox downloads into `roms/{platform}/` and a duplicate check with Trash and Undo are not in this release: they wait for the next session, which must keep multi-file sets together, never touch saves or BIOS, and never strip a filename's tags.
 
-**Verify on the Mac (MERGED; the steps come once a release has it):** with RomM's scan done, open Library › Games: three box art images beside the counts, none cropped; PlayStation (or another platform with BIOS) says *N BIOS files*, matching Finder's count of `/Volumes/Hobbies/games/bios/psx`.
+**On the Mac:** Library › Games › *Platforms* › Show: a console with BIOS files says how many, and it matches Finder's count of `bios/{platform}` in the games folder.
+
+**Receipt:** `ISSUE-0087: BIOS counts match: yes/no`
 
 ## ISSUE-0086: Library's pages on one shell not yet seen in the real Mac app
 
 The owner's Library hand-off (PR 3 and PR 4): every library's page has one shape (`LibraryTab.tsx`, `.tidydash`): the header across, with Music's five steps until Step 5 (the old library freed); *Can be tidier*, *Shrinking* and the books review on the left; *Genres*, *Space* and *Recently done* on the right, one column in a narrow window. Books opens on *N books could look tidier · Look…*; the review opens on *Look…* (or *Review again*), and stays open once applied, with its *Undo the last apply*. TV's shrinking and *Remove extras…*, and Comics' Comic Vine check, are the same rows and cards as before. Decypharr and TorBox streams aren't shown or touched.
 
-**Verify on the Mac (MERGED; the steps come once a release has it):** open Library › Music: the five steps with Step 5 next, *Can be tidier* on the left and *Genres* on the right. Library › Books: *104 books could look tidier* with *Look…*, and no empty review box; *Look…* opens the review. Library › TV while Tdarr shrinks: *Shrinking* on the left with the episode on and how long.
+**On the Mac:** Library: open each library from the sidebar. Each has its name, its count and size, *To do*, *Recently done* and its table, in that order.
+
+**Receipt:** `ISSUE-0086: each page in one shape: yes/no`
 
 ## ISSUE-0085: Library Overview's covers not yet read from the real Mac's libraries
 
 The owner's Library hand-off (PR 2): Overview opens on three figures, its *Needs your OK* names open their library, *Undo* is its own card (every run that can still be put back, not only the last six lines), and each library's tile fans out up to three covers. The covers come from `TidyArtwork` (`internal/library/artwork.go`): a bounded look (at most 80 folders, three deep, newest first) for the cover files the apps keep beside the media (`cover`, `poster`, `folder`, `front`, `album` as .jpg or .png), each opened read only and shrunk to a 240-pixel JPEG in memory, kept an hour. Nothing in a library is written; Games and comics show none (RomM keeps its box art in its own data; comics keep theirs inside the .cbz).
 
-**Verify on the Mac (MERGED; the steps come once a release has it):** open Library: Music's tile shows three album covers from the albums changed most recently, Movies and TV posters, Books Calibre covers. On a slow drive the tiles show at once and the covers a moment later. In Finder, the cover files' modified dates are unchanged.
+**On the Mac:** Library › Overview: *New* and the libraries' tiles show your real covers.
+
+**Receipt:** `ISSUE-0085: covers show: yes/no`
 
 ## ISSUE-0084: Library's Not set up, Folder not found, Hide and Games not yet seen against the real Mac's drive
 
 The owner's Library hand-off (PR 1): a library's page is titled with its name alone, as every page opened from the sidebar is (the *Library › Music* trail it first had was taken out the same day: a trail is only for a page reached from another, `parts/Crumbs.tsx`); the sidebar counts what waits in each library (a plain number, no badge), and each library (Games too) says *Not set up*, *Folder not found* or *Drive not plugged in*. *Not set up* is only a library that never had a folder, a run or a size, with no folder of its own in `.env` and the folder above it there (`internal/library`'s `notSetUp`): with `/Volumes/Hobbies` unplugged every library reads *Drive not plugged in*, and nothing on it is taken as gone. *Hide* keeps `TIDY_HIDDEN` in `.env` (`TidySetHidden`; *Show* under Your libraries brings one back); the Mac refuses to hide a library with work under way (Music mid-swap, films or TV shrinking, a books review or a comics check waiting), so the swap's steps, the shrinking, the review and the Comic Vine check can't drop out of sight. Games is RomM's `games/roms/{platform}/`, counted and never written (a `.cue` with its `.bin` tracks, or a folder dump, counts once).
 
-**Verify on the Mac (MERGED; the steps come once a release has it):** open Library › Games: each platform folder under `/Volumes/Hobbies/games/roms` with a count near Finder's. Eject the Hobbies drive and open Library: every tile reads *Drive not plugged in*, none *Not set up*; plug it back in and they come back as they were. Hide Comics (if never used): it leaves the sidebar; *Show Comics* under Your libraries brings it back; Music has no *Hide* while its swap is at Step 4.
+**On the Mac:** Eject the media drive and open Library: each library says the drive isn't plugged in, and none says *Not set up*. Plug it back in: they come back as they were.
+
+**Receipt:** `ISSUE-0084: unplugged, none says Not set up: yes/no; all back: yes/no`
 
 ## ISSUE-0078: Saving Finances through the proxy refused by CrowdSec (too_many_args)
 
@@ -2265,7 +2293,9 @@ The owner (Dec 19, 0.63.3): Home was jumpy while Update all ran in the backgroun
 
 The owner's screenshot (Dec 19): with Net worth, Latest transactions and Cash flow picked a third wide on the Dashboard, a split window kept them three across, merchant names a letter a line. The board's narrow rule lost to the third's own; now a third (or a half) takes half the row below 860px of page and the whole row below 620px.
 
-**Verify on the Mac (MERGED; the steps come once a release has it):** with those three cards a third wide, drag the window to half the screen, in light and dark: the three stack one under the other, every name on whole words; at about 1000px wide, two share a row.
+**On the Mac:** Finances › Dashboard, with a card or two resized to a third: drag the window to half the screen. No name breaks into single letters.
+
+**Receipt:** `ISSUE-0073: names whole in a half window: yes/no`
 
 ---
 
@@ -2273,7 +2303,9 @@ The owner's screenshot (Dec 19): with Net worth, Latest transactions and Cash fl
 
 The Settings handoff, PR 3: Library's page shows its everyday settings in four boxes, with pop-ups for the ones that take a few known words (`TIDY_INBOX_WHEN`, `TIDY_LYRICS`, `TIDY_VIDEO_CODEC`, `TIDY_TDARR_PACE`, `TIDY_MUSIC_ENGINE`). A value the pop-up doesn't know stays shown as it is. No default changed. Proved against the preview's `.env.example` only.
 
-**Verify on the Mac (MERGED; the steps come once a release has it):** open Settings › Library. Each pop-up shows what `grep -E 'TIDY_(INBOX_WHEN|LYRICS|VIDEO_CODEC|TDARR_PACE)' .env` says, and *Clear leftovers nightly* matches `TIDY_SCRUB`. Opening the page shows no *Save* button.
+**On the Mac:** Settings › Library: the switches and lists show what you set before, and no *Save* appears just from opening the page.
+
+**Receipt:** `ISSUE-0072: as set before: yes/no; no Save on opening: yes/no`
 
 ---
 
