@@ -42,6 +42,28 @@ func FakeDocker(t *testing.T, ctrs []docker.FakeContainer) (callsLog string) {
 	return filepath.Join(dir, "calls.log")
 }
 
+// AfterStop has the fake machine's containers be these from the first stop
+// on (FAKE_ON_STOP), and AfterUp from the first Compose up (FAKE_AFTER_UP).
+func AfterStop(t *testing.T, ctrs []docker.FakeContainer) {
+	t.Helper()
+	t.Setenv("FAKE_ON_STOP", listing(t, ctrs)+">"+filepath.Join(os.Getenv(FakeBinDir), "inspect.json"))
+}
+
+func AfterUp(t *testing.T, ctrs []docker.FakeContainer) {
+	t.Helper()
+	t.Setenv("FAKE_AFTER_UP", listing(t, ctrs))
+}
+
+func listing(t *testing.T, ctrs []docker.FakeContainer) string {
+	t.Helper()
+	data, _ := (&docker.FakeRunner{Containers: ctrs}).Output(context.Background(), "docker", "inspect")
+	p := filepath.Join(t.TempDir(), "containers.json")
+	if err := os.WriteFile(p, data, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	return p
+}
+
 // RepoDir is the repository's folder, three up from this one (internal/cli/clitest).
 func RepoDir() string {
 	_, file, _, _ := runtime.Caller(0)

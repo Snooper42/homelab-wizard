@@ -10,6 +10,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"strconv"
 	"strings"
 
 	"github.com/Snooper42/homelab-wizard/internal/catalog"
@@ -59,7 +60,13 @@ func Plan(c *catalog.Catalog, a *catalog.App, old Old, env, example map[string]s
 		image = a.Image
 	}
 	if err := samePostgres(image, old.Image); err != nil {
-		return s, err
+		// The data stays on the version that wrote it, where .env sets which
+		// (homelab db upgrade moves it on later).
+		variable, major, ok := keepPostgres(a.Image, old.Image)
+		if !ok {
+			return s, err
+		}
+		s.Settings[variable] = major
 	}
 	root := filepath.Clean(c.Root)
 	for _, v := range a.Volumes {
@@ -115,16 +122,39 @@ func within(path, dir string) bool {
 	return err == nil && rel != ".." && !strings.HasPrefix(rel, ".."+string(filepath.Separator))
 }
 
-var postgresRe = regexp.MustCompile(`(?:^|/)postgres:(\d+)`)
+var postgresRe = regexp.MustCompile(`(?:^|/)(?:postgres|postgis|pgvecto-rs|pgvector|timescaledb)[\w-]*:(?:pg)?(\d+)`)
 
 // samePostgres refuses to move PostgreSQL data between major versions,
-// which cannot read each other's files.
+// which cannot read each other's files, and between ones it can't tell.
 func samePostgres(newImage, oldImage string) error {
-	n, o := postgresRe.FindStringSubmatch(newImage), postgresRe.FindStringSubmatch(oldImage)
-	if n != nil && o != nil && n[1] != o[1] {
+	n := postgresRe.FindStringSubmatch(newImage)
+	if n == nil || kind(oldImage) != "postgres" {
+		return nil
+	}
+	o := postgresRe.FindStringSubmatch(oldImage)
+	switch {
+	case o == nil:
+		return fmt.Errorf("the old database doesn't say which PostgreSQL it is (%s); the homelab runs %s", oldImage, n[1])
+	case n[1] != o[1]:
 		return fmt.Errorf("the old database is PostgreSQL %s and the homelab runs %s; its files cannot be copied across versions (dump and restore instead)", o[1], n[1])
 	}
 	return nil
+}
+
+var versionRef = regexp.MustCompile(`postgres:\$\{(\w+)(?::?-\d+)?\}$`)
+
+// oldestPostgres is the oldest one the Store's apps still work with.
+const oldestPostgres = 13
+
+// keepPostgres is the .env variable that sets an app's PostgreSQL, and the
+// old one's version to put there.
+func keepPostgres(image, oldImage string) (variable, major string, ok bool) {
+	v, o := versionRef.FindStringSubmatch(image), postgresRe.FindStringSubmatch(oldImage)
+	if v == nil || o == nil {
+		return "", "", false
+	}
+	n, err := strconv.Atoi(o[1])
+	return v[1], o[1], err == nil && n >= oldestPostgres
 }
 
 var refRe = regexp.MustCompile(`^\$\{([A-Za-z_][A-Za-z0-9_]*)(?::?-[^}]*)?\}$`)
