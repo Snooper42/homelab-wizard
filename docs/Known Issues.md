@@ -150,6 +150,7 @@ Open issues, risks, and items to verify on the Mac. Close an issue by moving it 
 | ISSUE-0175 | The web page's Face ID lock: another app answered in the phone's place, and it asked over and over | High | MERGED |
 | ISSUE-0176 | Small things that made people stop, screen by screen | Low | MERGED |
 | ISSUE-0177 | One app, several programs in Activity Monitor | Low | MERGED |
+| ISSUE-0178 | Checking the books opened a hidden browser | Low | MERGED |
 | ISSUE-0136 | A photo and a paper added from an iPhone or iPad's Safari, not yet tried on real ones | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0137 | A backup started on the web page, followed to its end, not yet seen on a real iPad | High | READY FOR MAC VERIFICATION |
 | ISSUE-0135 | The web page updating Homelab Wizard, and an alert's buttons opening it, not yet tried on a real Mac, iPhone and iPad | Medium | READY FOR MAC VERIFICATION |
@@ -1925,6 +1926,16 @@ Paste back: `ISSUE-0141: the row says why and what to do: yes/no; gone after a g
 **On the Mac:** update, wait two minutes, close the window, and search *homelab* in Activity Monitor: one row, Homelab Wizard or homelab, with the app's logo. The icon is in the menu bar, and the page on your phone opens. Then *Quit Homelab Wizard…* in the icon's menu: no row is left. Opening the app brings everything back.
 
 **Receipt:** `ISSUE-0177: rows with the window closed: N; the menu bar icon and the phone page: yes/no; rows after Quit: N`
+
+## ISSUE-0178: Checking the books opened a hidden browser
+
+**What was wrong:** checking the books opened a hidden browser, Camoufox, once for each of four lookups at a time: Calibre reads Amazon and Google Images through one. Activity Monitor filled with programs nobody had installed, about 3 GB of them on Dec 24.
+
+**What changed:** Library asks Google Books and Open Library, which need no browser, and Hardcover for a book's series and a cover the others don't have, with the free key book requests already use (`HARDCOVER_API_KEY`). It takes a book only when title and author are its own, never a set or the nearest one, asks at most once a second, and stops asking when the key is refused. Without a key, series stay as they are.
+
+**On the Mac:** open Activity Monitor and search *camoufox*. In Library › Books press **Review**. Nothing may appear while it runs, and books in a series get theirs in the list to review.
+
+**Receipt:** `ISSUE-0178: Camoufox seen during a books review: yes/no; series filled in: N, wrong ones: …`
 
 ## ISSUE-0145: Dispatcharr: live TV in Jellyfin
 

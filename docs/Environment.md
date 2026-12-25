@@ -211,7 +211,7 @@ Each app's port on this machine is a variable named `<APP>_PORT` (for example `V
 | `DROPPEDNEEDLE_USER`, `DROPPEDNEEDLE_PASSWORD` | `admin`, made at install. DroppedNeedle's admin; Connect apps makes the account |
 | `READMEABOOK_USER`, `READMEABOOK_PASSWORD` | `admin`, made at install. ReadMeABook's admin; Connect apps makes the account |
 | `READMEABOOK_DB_PASSWORD`, `READMEABOOK_DB_VERSION` | Made at install, `18`. ReadMeABook's own PostgreSQL |
-| `HARDCOVER_API_KEY`, `CHAPTARRNG_SEERR_KEY` | Your free Hardcover key, which finds books for ChaptarrNG; the second is made at install, for SeerrNG alone |
+| `HARDCOVER_API_KEY`, `CHAPTARRNG_SEERR_KEY` | Your free Hardcover key, which finds books for ChaptarrNG and tells Library their series; the second is made at install, for SeerrNG alone |
 | `ROMARRNG_PASSWORD`, `ROMARRNG_API_KEY`, `ROMARRNG_SEERR_KEY` | Made at install. ROMarrNG's sign-in, its key for Connect apps, and SeerrNG's own key to it |
 | `KAPOWARR_USER`, `KAPOWARR_PASSWORD` | `admin`, made at install. Kapowarr's sign-in; Connect apps sets it |
 | `PINCHFLAT_USER`, `PINCHFLAT_PASSWORD` | `admin`, made at install. Pinchflat's sign-in |

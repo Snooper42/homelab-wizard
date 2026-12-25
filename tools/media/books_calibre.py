@@ -8,6 +8,7 @@ import subprocess
 from pathlib import Path
 import xml.etree.ElementTree as ET
 
+import books_hardcover
 from books_ui import die
 from books_words import strip_junk
 
@@ -81,14 +82,27 @@ def parse_opf(text):
     return res
 
 
-def fetch_online(fetch_bin, title, authors):
-    cmd = [fetch_bin, "--opf", "--timeout", "30", "--title", strip_junk(title)]
+# Calibre reads Amazon and Google Images through a whole browser of its own (Camoufox, close to 1 GB, which shows in the
+# computer's own list of programs as several strangers). These two sources need none; Hardcover knows the series.
+NO_BROWSER = ["--allowed-plugin", "Google", "--allowed-plugin", "Open Library"]
+
+
+def fetch_online(fetch_bin, title, authors, series=""):
+    """What the online sources say of a book, with its series from Hardcover when the book has none of its own."""
+    cmd = [fetch_bin, "--opf", "--timeout", "30"] + NO_BROWSER + ["--title", strip_junk(title)]
     if authors and authors.lower() != "unknown":
         cmd += ["--authors", authors.split(" & ")[0]]
     try:
-        return parse_opf(run(cmd, timeout=120))
+        found = parse_opf(run(cmd, timeout=120))
     except Exception:
-        return None
+        found = None
+    if series or (found or {}).get("series"):
+        return found
+    name, place = books_hardcover.series_of(books_hardcover.find(title, authors))
+    if name:
+        found = found or {"title": title}
+        found["series"], found["series_index"] = name, "" if place is None else str(place)
+    return found
 
 
 def list_books_full(calibredb, lib):

@@ -28,7 +28,7 @@ from media_testbase import Base, facts_info  # noqa: E402
 # Windows fixes (pausing the apps under Docker Desktop, beets on this machine) and N28's pinned beets setup (Python
 # 3.10 or newer, requirements/). Each is split by job (the owner's choice, Dec 6): music_organizer.py and the music_*
 # files beside it (not music_tidy.py or the music_tidy_* ones, which are Tidy Up's own), books_organizer.py and the books_*
-# ones (not books_run.py or books_tidy.py).
+# ones (not books_run.py, books_tidy.py or books_hardcover.py).
 # Each file is pinned here; an edit that means to change one updates its hash.
 VENDORED = {
     "music_organizer.py": "acc904af3be72092fc8937f4357a9a16ddc57a89ffd8cd2bba9607640d9918cb",
@@ -44,11 +44,11 @@ VENDORED = {
     "music_ui.py": "602de37a0a97e9e63c907e2f9af164f0899e42be0dca86ac4b14ce0cb115433a",
     "books_organizer.py": "ce9f2eb29978f033e1a25db9d7d8cde63bdcd8b1297865545fee600e0d7b0d0d",
     "books_apply.py": "d677cb51a31a79369a4ee3a435fab8b6f9f03ae68ef0cfafdbd11bee35375a6c",
-    "books_calibre.py": "bc7dd121af6d27330d083b86c1b6f2315aa2cf7013e6585604640a3a49bbc342",
+    "books_calibre.py": "90e7581194d21e471ce1c183bc2eb84530ac168b82c1af394cb91ab13b408e87",
     "books_config.py": "fbe7abb0993ba95c984fefceffc76815a6116e6b2ca7628847ca535a60ab1137",
-    "books_covers.py": "710587555794dae8d146a456405ed24ad2da8b29182b5299fa1407bb4e2d2897",
+    "books_covers.py": "adb28575869942e05c77476129b9b72a364f1e6c394c8f3b6389c7ae8447ffc5",
     "books_docker.py": "08da5d23c1b97c4699d1a410fb8450ce87fc297c26887246b395f29bc751def0",
-    "books_plan.py": "a0cb7d03bc913c950804fe0130fd8ad3afc6858c6ba750aa64fc9e7dc232226c",
+    "books_plan.py": "5a760fa242c0b97c02a2992db9eed3bd0f3abb4b969c4774d4811acd13c0817c",
     "books_review.py": "529ced7bad96ea409ee4660c4ccf2461d2abe267f59b42ebf2c26c2d6290780d",
     "books_ui.py": "7edc0451aa58eb0e406e17c529107819ce2ee28e5e7c810340096f9f85fb04ca",
     "books_words.py": "c94b1dbdd89da777e6c7049e7f74c22f3b08f732a82d095522dedac86956d766",
