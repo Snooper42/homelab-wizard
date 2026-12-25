@@ -163,9 +163,12 @@ function FlowBoard({ shown, layout, editing, change, hide, rows }: { /** Up and 
     const watch = () => { sizes.disconnect(); sizes.observe(board); for (const e of board.children) sizes.observe(e); };
     watch();
     // One made taller to line up holds that height as what is in it goes: looked at again when its contents change.
-    const inside = new MutationObserver((l) => { if (l.some((m) => m.target === board)) watch(); later(); });
+    // At once, before it is painted, so a card that grew is never seen over the one under it; and once more next frame.
+    const now = () => { if (soon) return; again.current(); later(); };
+    const inside = new MutationObserver((l) => { if (l.some((m) => m.target === board)) watch(); now(); });
     inside.observe(board, { childList: true, subtree: true, characterData: true });
-    return () => { sizes.disconnect(); inside.disconnect(); cancelAnimationFrame(soon); };
+    addEventListener('resize', now);
+    return () => { sizes.disconnect(); inside.disconnect(); removeEventListener('resize', now); cancelAnimationFrame(soon); };
   }, []);
 
   /** The held card under the pointer, and the others round it. */

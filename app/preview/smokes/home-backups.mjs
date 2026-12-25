@@ -413,6 +413,7 @@ export const homeBackupsSmokes = [
     await page.waitForSelector('#restoreTile .bad:has-text("2 of 12 sampled files differ")', { timeout: 5000 });
   } },
   { name: 'No Kopia line without Kopia', screen: 'backups', run: async (page) => {
+    await openJobs(page);
     await page.waitForSelector('#dupCard .next', { timeout: 5000 });
     if (!(await page.isHidden('#kopiaCard'))) throw new Error('the Kopia line shows without Kopia');
   } },
@@ -427,6 +428,7 @@ export const homeBackupsSmokes = [
     await page.waitForSelector('#kopiaCard:has-text("3 of 12 sampled files differ")', { timeout: 5000 });
   } },
   { name: 'Next Duplicati runs', screen: 'backups', run: async (page) => {
+    await openJobs(page);
     await page.waitForSelector('#dupCard .next:has-text("next in")', { timeout: 5000 });
   } },
   { name: 'Back up now', screen: 'backups', run: async (page) => {
