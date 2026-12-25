@@ -69,7 +69,7 @@ body:has(#welcome.active) nav > button:is([data-screen="status"], [data-screen="
   html:not(.companion) #welcomeSide li { justify-content:center; padding:6px 0; }
 }
 /* Restore from a backup, off the Welcome: the folder and the passphrase, then the same bar. */
-#welcomeRestore { margin:22px 0 0; text-align:center; font-size:13px; }
+#welcomeRestore { margin:12px 0 0; text-align:center; font-size:13px; }
 #welcomeLeft { margin-bottom:14px; }
 :is(#restoreForm, #welcomeNotBack, #welcomeLeft) { max-width:560px; margin-inline:auto; text-align:left; }
 :is(#restoreForm, #welcomeNotBack, #welcomeLeft) .setgroup { margin:0; max-width:none; }
