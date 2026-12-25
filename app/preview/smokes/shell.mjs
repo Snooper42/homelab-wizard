@@ -1103,6 +1103,23 @@ export const shellSmokes = [
     });
     if (early.length) throw new Error('a needed step offers Not needed: ' + early.join(', '));
   } },
+  // Every step has something to press: a plain switch is turned on right there, on the Mac and from a phone.
+  { name: 'Setup: keeping the Mac awake is turned on right there', screen: 'setup', mock: { setup: [{ id: 'kept-awake', title: 'This Mac stays awake', why: 'x', state: 'todo', stage: 1, settings: ['KEEP_AWAKE'] }] }, run: async (page) => {
+    const row = page.locator('#checklist li.todo', { has: page.locator('.title:text-is("This Mac stays awake")') });
+    await row.waitFor({ timeout: 5000 });
+    const has = (await row.locator('.actions button').allTextContents()).join('|');
+    if (has !== 'Turn on') throw new Error('the step has: ' + has);
+    await row.locator('button:text-is("Turn on")').click();
+    await page.waitForFunction(() => window.__MOCK.saved?.KEEP_AWAKE === 'true', null, { timeout: 3000 });
+  } },
+  { name: 'Setup: keeping the Mac awake is turned on right there, from a phone', screen: 'setup', phone: ['companion', 'can-change'], mock: { setup: [{ id: 'kept-awake', title: 'This Mac stays awake', why: 'x', state: 'todo', stage: 1, settings: ['KEEP_AWAKE'] }] }, run: async (page) => {
+    const row = page.locator('#checklist li.todo', { has: page.locator('.title:text-is("This Mac stays awake")') });
+    await row.waitFor({ timeout: 5000 });
+    const has = (await row.locator('.actions button').allTextContents()).join('|');
+    if (has !== 'Turn on') throw new Error('the step has: ' + has);
+    await row.locator('button:text-is("Turn on")').click();
+    await page.waitForFunction(() => window.__MOCK.saved?.KEEP_AWAKE === 'true', null, { timeout: 3000 });
+  } },
   { name: "Setup: a step that can run has one button, its settings a link beside it; one that can't yet, Fill in settings", screen: 'setup', mock: { setup: [
     { id: 'tunnel', title: 'Access away from home (Cloudflare Tunnel)', why: 'x', state: 'todo', stage: 3, settings: ['TUNNEL_TOKEN'], run: [['up', '--apply']], runLabel: 'Start the tunnel' },
     { id: 'heartbeat', title: 'Alerts when this machine is down', why: 'x', state: 'todo', stage: 3, settings: ['HEARTBEAT_URL'], open: 'https://healthchecks.io/' },

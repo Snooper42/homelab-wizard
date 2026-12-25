@@ -43,6 +43,12 @@ func TestPhoneSetupOffersOnlyWhatRunsByItself(t *testing.T) {
 	if opt.Stage != 3 || !opt.Home || !opt.Skipped || len(opt.Keep) != 1 || opt.Keep[0].Key != "app:sonarr" {
 		t.Errorf("an optional step: %+v", opt)
 	}
+	// The one switch a phone may turn on goes with its step; no other step's settings do.
+	for key, want := range map[string]int{"KEEP_AWAKE": 1, "TUNNEL_TOKEN": 0} {
+		if p := servecmd.PhoneSetup([]setup.Step{{ID: "x", State: "todo", Settings: []string{key}}})[0]; len(p.Settings) != want {
+			t.Errorf("a step waiting for %s sends %v", key, p.Settings)
+		}
+	}
 	if !got[5].Later || got[1].State != "done" {
 		t.Errorf("states: %+v", got)
 	}

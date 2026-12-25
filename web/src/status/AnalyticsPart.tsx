@@ -61,7 +61,7 @@ function Processor(p: AnalyticsProps) {
             ...(r.cpuNow > r.appsCpu ? [{ kind: 'other', name: 'Everything else', part: r.cpuNow - r.appsCpu, text: cpuText(r.cpuNow - r.appsCpu) }] : []),
             { kind: 'free', name: 'Free', part: 100 - r.cpuNow, text: cpuText(Math.max(0, 100 - r.cpuNow)) }]} />}</> : <div class="antfig">—</div>}
       </Card>
-      {totals.cpu.length > 2 && <Card kind="antweek" id="antTime"><Chart values={totals.cpu} at={totals.at} kind="cpu" label={`Your apps, ${spanOf(totals).toLowerCase()}`} mark={(v) => `${Math.round(r.share(v))}%`} /></Card>}
+      {totals.cpu.length > 2 && <Card kind="antweek" id="antTime"><Chart values={totals.cpu} at={totals.at} kind="cpu" unit={1 / (r.share(1) || 1)} label={`Your apps, ${spanOf(totals).toLowerCase()}`} mark={(v) => `${Math.round(r.share(v))}%`} /></Card>}
       <Heaviest p={p} title="Busiest apps" use={r.cpu} text={(n) => cpuText(r.share(n))} />
     </Page>
   );
@@ -85,7 +85,7 @@ function Memory(p: AnalyticsProps) {
         <ul class="antlist">{r.mine.parts.map((x) => <li key={x.kind + x.name}><span class="antrow"><span class="antappname">{x.name}</span><span class="antbar" aria-hidden="true"><span style={{ width: `${Math.max(2, Math.round((x.bytes / r.mine!.parts[0].bytes) * 100))}%` }} /></span><span class="antuse">{usedText(x.bytes)}</span></span></li>)}</ul>
         {r.mine.unread.length > 0 && <p class="antsub muted" id="antUnread">Not read: {r.mine.unread.join(', ')}</p>}
       </Card>}
-      {totals.mem.length > 2 && <Card kind="antweek" id="antTime"><Chart values={totals.mem} at={totals.at} kind="mem" label={`Your apps, ${spanOf(totals).toLowerCase()}`} mark={(v) => formatMem(v)} /></Card>}
+      {totals.mem.length > 2 && <Card kind="antweek" id="antTime"><Chart values={totals.mem} at={totals.at} kind="mem" unit={1e9} label={`Your apps, ${spanOf(totals).toLowerCase()}`} mark={(v) => formatMem(v)} /></Card>}
       <Heaviest p={p} title="Biggest apps" use={r.mem} text={formatMem} />
       <Sleep p={p} />
     </Page>

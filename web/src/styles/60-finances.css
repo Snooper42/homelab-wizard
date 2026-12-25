@@ -32,3 +32,7 @@
 #finSheet .formhead > :not(h2) { flex:none; }
 /* A large figure's change goes under it when the card is too narrow for both, never over it. */
 .fx-stat.lg .fx-statmain { flex-wrap:wrap; }
+
+/* The line that stands for Investments' first title: the page's name is right above it. */
+.fx-invest h2 > .fx-readwhen:first-child { display:inline-block; margin-left:0; font-size:14px; }
+.fx-invest h2 > .fx-readwhen:first-child::first-letter { text-transform:uppercase; }

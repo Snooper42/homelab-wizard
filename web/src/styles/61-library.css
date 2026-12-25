@@ -33,3 +33,7 @@
 }
 html.companion #tidyLetGo .actions .small { min-width:72px; justify-content:center; text-align:center; }
 @media (max-width: 350px) { html.companion #tidy .row > .catfind { flex:1 1 100%; max-width:none; width:auto; } }
+
+/* A row's gigabytes say what they are: what the job would free, and what one freed. */
+.tidygain:not(.fx-in)::before { content:"Frees "; font-weight:500; color:var(--muted); }
+.tidyfreed { margin-left:-4px; color:var(--muted); font-size:13px; }

@@ -361,6 +361,7 @@ function drawSetupSide(left?: number) {
 // What the checklist's buttons do.
 const checklistActions: ChecklistActions = {
   fill: (keys) => showSettings(keys),
+  turnOn: async (key) => { try { await go().SaveSettings({ [key]: 'true' }); } catch (e) { showError(e); } void stepsData.load(); },
   run: (s, choice) => runStep(s, choice),
   open: (url) => go().Open(url),
   save: (s) => savePasswords(s),

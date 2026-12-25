@@ -159,13 +159,17 @@ const keepsData = new Set(['backups', 'duplicati', 'kopia']);
 /** The search names this setting by its .env name (a word of it, like IMPORT_MIN): someone who knows the file. */
 export const namedByKey = (query: string, key: string) => query.split(/\s+/).some((w) => w.length >= 2 && /[_A-Z]/.test(w) && key.toLowerCase().includes(w.toLowerCase()));
 
+/** A switch kept as on and off, on unless it says otherwise (catalog.App's own reading), not true and false. */
+const onUnlessOff = (key: string) => key === 'SEARCH_THROUGH_VPN';
+
 function Row({ s, page, p, value, hidden, edit }: RowProps) {
   const [result, setResult] = useState<Result | null>(null);
   const [testing, setTesting] = useState(false);
   // A value Test saved: shown until the form is read again.
   const [kept, setKept] = useState<string | undefined>(undefined);
   const step = p.checks[s.key];
-  const toggle = !s.secret && /^(true|false)$/i.test(s.value || '');
+  const toggle = !s.secret && (onUnlessOff(s.key) || /^(true|false)$/i.test(s.value || ''));
+  const isOn = (v?: string) => (onUnlessOff(s.key) ? !/^(off|false|no|0)$/i.test((v || '').trim()) : /^true$/i.test(v || ''));
   // The full name for a screen reader (its page isn't read with it); the short one on the row.
   const label = p.label(s.key);
   const shown = ownLabel(label, page);
@@ -177,7 +181,7 @@ function Row({ s, page, p, value, hidden, edit }: RowProps) {
     : isPicked(s.key)
     ? <Picked id={s.key} value={current} label={label} disabled={p.readOnly || p.fixed?.has(s.key)} edit={(v) => edit(s.key, v)} />
     : toggle
-    ? <input type="checkbox" class="switch" role="switch" aria-label={label} disabled={p.readOnly} checked={/^true$/i.test(value ?? kept ?? s.value)} onChange={(e) => edit(s.key, e.currentTarget.checked ? 'true' : 'false')} />
+    ? <input type="checkbox" class="switch" role="switch" aria-label={label} disabled={p.readOnly} checked={isOn(value ?? kept ?? s.value)} onChange={(e) => edit(s.key, onUnlessOff(s.key) ? (e.currentTarget.checked ? 'on' : 'off') : String(e.currentTarget.checked))} />
     : choices
       // A value the list doesn't know (typed in .env by hand) stays a choice, as it is.
       ? <select aria-label={label} disabled={p.readOnly} value={current} onChange={(e) => edit(s.key, e.currentTarget.value)}>
@@ -186,7 +190,7 @@ function Row({ s, page, p, value, hidden, edit }: RowProps) {
       : textField(s.secret, { autocomplete: 'off', spellcheck: false, 'aria-label': label, disabled: p.readOnly,
         value: value ?? kept ?? (s.secret ? '' : s.value || ''), placeholder: s.secret ? (s.set ? '••••••••••' : 'Not set') : '', title: s.secret && s.set ? 'Saved. Type to replace it' : undefined,
         onInput: (e: TargetedInputEvent<HTMLInputElement>) => edit(s.key, e.currentTarget.value) });
-  const input = p.fixed?.has(s.key) && !isPicked(s.key) ? <span class="fixedvalue">{toggle ? (/^true$/i.test(s.value) ? 'On' : 'Off') : (choices && choices.find(([v]) => v === s.value)?.[1]) || s.value || 'Not set'}{s.value && unit ? ` ${unit}` : ''}</span> : unit ? <span class="unitfield">{field}<span class="unit">{unit}</span></span> : field;
+  const input = p.fixed?.has(s.key) && !isPicked(s.key) ? <span class="fixedvalue">{toggle ? (isOn(s.value) ? 'On' : 'Off') : (choices && choices.find(([v]) => v === s.value)?.[1]) || s.value || 'Not set'}{s.value && unit ? ` ${unit}` : ''}</span> : unit ? <span class="unitfield">{field}<span class="unit">{unit}</span></span> : field;
   const test = async () => {
     setTesting(true);
     setResult({ tone: 'muted', text: 'Testing…' });

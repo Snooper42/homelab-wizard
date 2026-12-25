@@ -148,6 +148,7 @@ Open issues, risks, and items to verify on the Mac. Close an issue by moving it 
 | ISSUE-0173 | Backups: what needs a look is first, with its button | Low | MERGED |
 | ISSUE-0174 | Setup on the web page: steps with nothing to press, and no way to clear Home's card | Low | MERGED |
 | ISSUE-0175 | The web page's Face ID lock: another app answered in the phone's place, and it asked over and over | High | MERGED |
+| ISSUE-0176 | Small things that made people stop, screen by screen | Low | MERGED |
 | ISSUE-0136 | A photo and a paper added from an iPhone or iPad's Safari, not yet tried on real ones | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0137 | A backup started on the web page, followed to its end, not yet seen on a real iPad | High | READY FOR MAC VERIFICATION |
 | ISSUE-0135 | The web page updating Homelab Wizard, and an alert's buttons opening it, not yet tried on a real Mac, iPhone and iPad | Medium | READY FOR MAC VERIFICATION |
@@ -1903,6 +1904,16 @@ Paste back: `ISSUE-0141: the row says why and what to do: yes/no; gone after a g
 **On the iPhone:** Settings › Devices, turn *Lock with Face ID* off and on again. If it won't turn off, remove the iPhone in Settings › Devices on the computer and pair it again. Expect the phone's own Face ID pop-up. Close the page, open it: *Homelab is locked*, then Face ID.
 
 **Receipt:** `ISSUE-0175: Face ID's own pop-up shows: yes/no; it opens after: yes/no; the button has its words: yes/no`
+
+## ISSUE-0176: Small things that made people stop, screen by screen
+
+**What was wrong:** Looked at screen by screen on a Mac, an iPad and an iPhone, small things made people stop. Finances' pages said their own name twice, once at the top and again on the first card. Analytics' charts were marked at odd numbers. A to-do in Library showed a size without saying what it was for. A new app's page had a grey *Install* above the box it was waiting for. *Move apps in* had its button in the top corner. *Keep awake* in Setup said it was off, with nothing to press. *Search through the VPN* was a list of two.
+
+**What changed:** The first card says what it holds (*7 transactions*, *Oct 1 to today*, *2 goals*). Charts are marked at round numbers. Library says *Frees 380 GB*. What an app needs filled in comes before *Install*. *Move apps in* has its buttons at the foot, as other pop-ups do. *Keep awake* has *Turn on*, on the phone too. *Search through the VPN* is a switch.
+
+**On the Mac:** Open *Finances › Transactions*: the first list is headed by how many there are. Open *Settings* and search for *VPN*: *Search through the VPN* is a switch. Open an app to add that needs a key, such as SeerrNG: the key's box is above *Install*.
+
+**Receipt:** `ISSUE-0176: the count heads Transactions: yes/no; the VPN setting is a switch: yes/no; the key's box is above Install: yes/no`
 
 ## ISSUE-0145: Dispatcharr: live TV in Jellyfin
 

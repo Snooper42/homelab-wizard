@@ -880,7 +880,7 @@ export const libraryOverviewSmokes = [
     await tidyTab(page, 'Music');
     await page.waitForSelector('#tidyTodo .tidyfoldhead[aria-expanded="false"]', { timeout: 3000 });
     if (await page.locator('#tidyTodo li').count()) throw new Error("Music's To do is open on a first visit");
-    if ((await page.textContent('#tidyTodo .tidyfoldsub')).trim() !== '5 things') throw new Error("To do's line says " + await page.textContent('#tidyTodo .tidyfoldsub'));
+    if ((await page.textContent('#tidyTodo .tidyfoldsub')).trim() !== '4 things') throw new Error("To do's line says " + await page.textContent('#tidyTodo .tidyfoldsub'));
     // Movies folds the same way: To do and Recently done, each one line on a first visit.
     await tidyTab(page, 'Movies');
     await page.waitForSelector('#tidyTodo .tidyfoldhead[aria-expanded="false"]', { timeout: 3000 });

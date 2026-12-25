@@ -103,7 +103,7 @@ export function DoneWidget({ d, job, act, kind, span = 'all', only, boxed, max }
         {rows.flatMap(({ a, i, times, subs, freed }) => {
           const u = onHost ? null : undo(i), name = dayName(a.at), said = times > 1 ? `${times} times` : a.sub;
           const row = <FoldRow key={i} lead={mark(a)} name={a.text} sub={said ? <span class={worrying(a.text) ? 'warn' : undefined} title={times > 1 ? subs.join('\n') || undefined : undefined}>{said}</span> : undefined}
-            end={<>{!!freed && <><span class="fx-amount fx-in tidygain">{size(freed)}</span><span class="sr"> freed</span></>}<span class="muted tidywhen">{clockText(new Date(a.at))}</span>{u && <Go label="Undo" job={job} onClick={u} />}</>} />;
+            end={<>{!!freed && <><span class="fx-amount fx-in tidygain">{size(freed)}</span><span class="tidyfreed"> freed</span></>}<span class="muted tidywhen">{clockText(new Date(a.at))}</span>{u && <Go label="Undo" job={job} onClick={u} />}</>} />;
           if (name === day) return [row];
           day = name;
           return [<FoldGroup key={name} name={name} />, row];
@@ -128,7 +128,7 @@ export function DoneWidget({ d, job, act, kind, span = 'all', only, boxed, max }
           {items.map(({ a, i }) => {
             const u = onHost ? null : undo(i);
             return <Row key={i} lead={<LibIcon kind={a.kind === 'inbox' || a.kind === 'scrubber' || a.kind === 'downloads' ? 'inbox' : a.kind} />} title={a.text} sub={a.sub} subTone={worrying(a.text) ? 'warn' : undefined}
-              end={<>{!!a.freed && <><span class="fx-amount fx-in tidygain">{size(a.freed)}</span><span class="sr"> freed</span></>}<span class="muted tidywhen">{ago(a.at)}</span>{u && <Go label="Undo" job={job} onClick={u} />}</>} />;
+              end={<>{!!a.freed && <><span class="fx-amount fx-in tidygain">{size(a.freed)}</span><span class="tidyfreed"> freed</span></>}<span class="muted tidywhen">{ago(a.at)}</span>{u && <Go label="Undo" job={job} onClick={u} />}</>} />;
           })}
         </Rows>
       ) : <Empty>Nothing yet.</Empty>}

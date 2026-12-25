@@ -106,7 +106,7 @@ export const financesReportsSmokes = [
     // Opened again from its tab, Transactions shows everything.
     await finTab(page, 'Calendar');
     await finTab(page, 'Transactions');
-    await page.waitForSelector('.fx-transactions h2:text-is("Transactions")', { timeout: 5000 });
+    await page.waitForSelector('.fx-transactions h2:text-matches("^[0-9]+ transactions$")', { timeout: 5000 });
   } },
   // The Dashboard's Cash flow and Where it goes each open Recurring, where the typical month is, payment by payment.
   // Where it goes lives on Recurring now: Cash flow is the Dashboard's card that opens it.
