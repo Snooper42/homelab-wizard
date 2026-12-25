@@ -25,3 +25,7 @@
 }
 /* On any phone, a folding one opened too, what was spent of a budget goes on to a second line before it reaches what is left. */
 @media (max-width: 700px) { .fx-budgets .line .fx-keep, .fx-insights .line .fx-keep { white-space:normal; } }
+
+/* A form's title is level with the ✕ beside it, whether or not it has a picture, and the picture keeps its shape. */
+#finSheet .formhead { min-height:42px; }
+#finSheet .formhead > :not(h2) { flex:none; }

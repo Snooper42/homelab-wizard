@@ -137,6 +137,7 @@ Open issues, risks, and items to verify on the Mac. Close an issue by moving it 
 | ISSUE-0162 | Words printed over each other on a sideways or very small iPhone | Low | MERGED |
 | ISSUE-0163 | Home: a count printed over a category's name in a narrow window | Low | MERGED |
 | ISSUE-0164 | Phone: a stack's name broke in two, and a device's lists were cut | Low | MERGED |
+| ISSUE-0165 | Finances' forms: titles whole and level | Low | MERGED |
 | ISSUE-0136 | A photo and a paper added from an iPhone or iPad's Safari, not yet tried on real ones | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0137 | A backup started on the web page, followed to its end, not yet seen on a real iPad | High | READY FOR MAC VERIFICATION |
 | ISSUE-0135 | The web page updating Homelab Wizard, and an alert's buttons opening it, not yet tried on a real Mac, iPhone and iPad | Medium | READY FOR MAC VERIFICATION |
@@ -1782,6 +1783,16 @@ Paste back: `ISSUE-0141: the row says why and what to do: yes/no; gone after a g
 **On the iPhone:** Open a stack you made from *All apps*, then *Settings › Devices* with the phone turned sideways.
 
 **Receipt:** `ISSUE-0164: stack name whole: yes/no; device lists whole, sideways: yes/no`
+
+## ISSUE-0165: Finances' forms: titles whole and level
+
+**What was wrong:** on the smallest iPhones, *Add someone who gets paid* was cut to "Add someone who g…" and its picture was squashed. In the forms without a picture, the title sat higher than the ✕ beside it.
+
+**What changed:** the form is *Add a paycheck*, as the button that opens it says. Every Finances form's title is level with its ✕, and a picture beside it stays round.
+
+**On the Mac:** Finances › Bills & paychecks › Paychecks › *Add a paycheck*. The title is level with the ✕.
+
+**Receipt:** `ISSUE-0165: title level with the ✕: yes/no`
 
 ## ISSUE-0145: Dispatcharr: live TV in Jellyfin
 
