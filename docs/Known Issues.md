@@ -151,6 +151,7 @@ Open issues, risks, and items to verify on the Mac. Close an issue by moving it 
 | ISSUE-0176 | Small things that made people stop, screen by screen | Low | MERGED |
 | ISSUE-0177 | One app, several programs in Activity Monitor | Low | MERGED |
 | ISSUE-0178 | Checking the books opened a hidden browser | Low | MERGED |
+| ISSUE-0179 | The calendar's first week sat under the wrong weekdays | Medium | MERGED |
 | ISSUE-0136 | A photo and a paper added from an iPhone or iPad's Safari, not yet tried on real ones | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0137 | A backup started on the web page, followed to its end, not yet seen on a real iPad | High | READY FOR MAC VERIFICATION |
 | ISSUE-0135 | The web page updating Homelab Wizard, and an alert's buttons opening it, not yet tried on a real Mac, iPhone and iPad | Medium | READY FOR MAC VERIFICATION |
@@ -1936,6 +1937,16 @@ Paste back: `ISSUE-0141: the row says why and what to do: yes/no; gone after a g
 **On the Mac:** open Activity Monitor and search *camoufox*. In Library › Books press **Review**. Nothing may appear while it runs, and books in a series get theirs in the list to review.
 
 **Receipt:** `ISSUE-0178: Camoufox seen during a books review: yes/no; series filled in: N, wrong ones: …`
+
+## ISSUE-0179: The calendar's first week sat under the wrong weekdays
+
+**What was wrong:** In Finances' calendar, a month that doesn't start on a Sunday had its first days in the wrong columns: October 1, 2026, a Thursday, sat under Monday, and that week was stretched tall. From the 4th on the days were right, and so were the amounts and the dates themselves. It came in with v0.71, when the empty pages took a style name the calendar's blank days already had.
+
+**What changed:** The calendar's blank days have a name of their own, and a check reads every day of two months against its weekday.
+
+**On the Mac:** Open *Finances › Bills & paychecks › Calendar*. The 1st sits under its own weekday, and every week is the same height. The same on the iPad and iPhone.
+
+**Receipt:** `ISSUE-0179: the 1st is under the right weekday: yes/no`
 
 ## ISSUE-0145: Dispatcharr: live TV in Jellyfin
 
