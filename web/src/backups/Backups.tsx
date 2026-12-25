@@ -1,6 +1,6 @@
 import { render } from '../parts/guard';
-import { useEffect, useState } from 'preact/hooks';
-import { narrowScreen } from '../core';
+import { useState } from 'preact/hooks';
+import { useNarrow } from '../parts/narrow';
 import type { ComponentChildren } from 'preact';
 import { ago, bytes, clockText, dateTimeText, dayText, never, untilText } from '../format';
 import { Card, CardFigure, CardHead } from '../parts/Card';
@@ -344,13 +344,6 @@ export interface JobsProps {
   /** The drive Duplicati waits for, stopped until it is plugged in. */
   waitingFor?: string;
   create: () => void;
-}
-
-/** Whether the window is a phone's width now: turned or widened, the lists open again. */
-function useNarrow(): boolean {
-  const [narrow, set] = useState(narrowScreen.matches);
-  useEffect(() => { const on = () => set(narrowScreen.matches); narrowScreen.addEventListener('change', on); return () => narrowScreen.removeEventListener('change', on); }, []);
-  return narrow;
 }
 
 /** A list folded under its name and count, or as it is. */

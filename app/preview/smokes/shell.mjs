@@ -487,9 +487,9 @@ export const shellSmokes = [
     await page.waitForSelector('#statusPart .cattile.toadd .catname', { timeout: 5000 });
     const cut = await page.$$eval('#statusPart .cattile.toadd .catline', (ls) => ls.filter((l) => l.scrollWidth > l.clientWidth + 1 || l.scrollHeight > l.clientHeight + 1).map((l) => l.textContent));
     if (cut.length) throw new Error(`${cut.length} cut short: ` + cut.slice(0, 3).join(' | '));
-    // On the computer each says it; on a phone's narrow page a tile is its logo, its name and Install, and its page says it.
-    const shown = await page.$$eval('#statusPart .cattile.toadd .catline', (ls) => ls.filter((l) => l.checkVisibility()).length);
-    if (phone ? shown : !shown) throw new Error(`${shown} descriptions shown on ${on}`);
+    // Every one says it: a tile on the computer, a row on a phone (whose narrow tiles once hid it).
+    const hidden = await page.$$eval('#statusPart .cattile.toadd .catline', (ls) => ls.filter((l) => !l.checkVisibility()).length);
+    if (hidden) throw new Error(`${hidden} descriptions hidden on ${on}`);
   } })),
   // Every pop-up whole, in sight and on top (the owner, Nov 25: "hunt for this across the application"): every menu behind
   // a button, every hover card and the right-click menus, on each screen, at 1280×800 and in a small window at text size

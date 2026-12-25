@@ -1,7 +1,9 @@
 import { render } from '../parts/guard';
+import type { ComponentChildren } from 'preact';
 import { useState } from 'preact/hooks';
 import { AppMark } from '../parts/AppMark';
 import { Icon } from '../Icon';
+import { useNarrow } from '../parts/narrow';
 import { type AppListProps, Actions, matches, repeatWords, stateOf } from './AppList';
 import { whyOf } from './Tiles';
 import { RowMenu } from './RowMenu';
@@ -129,6 +131,17 @@ function SetTile({ set, catalog, icons, install, change }: { set: api.Preset; ca
   );
 }
 
+/** What there is to add: tiles, and on a phone rows, as its own app store has them. Over your own apps it shows its first
+ *  few there, and the rest on a tap. */
+function Shelves({ rows, first }: { rows: ComponentChildren[]; first?: number }) {
+  const [all, setAll] = useState(false);
+  const few = useNarrow() && !!first && !all && rows.length > first + 1;
+  return <>
+    <ul class="cattiles shelves">{few ? rows.slice(0, first) : rows}</ul>
+    {few && <button type="button" class="linkbtn shelfall" onClick={() => setAll(true)}>Show all</button>}
+  </>;
+}
+
 export function CategoryPage({ label, apps, add, here, list, install, sets = [], installSet, newStack, addOwn, others = [], watch, addLabel, goes = [], find: typed = '' }: CategoryPageProps) {
   const [menu, setMenu] = useState<MenuAt | null>(null);
   const [find, setFind] = useState(typed);
@@ -139,7 +152,9 @@ export function CategoryPage({ label, apps, add, here, list, install, sets = [],
   // By name, what it does, its other names, and what it replaces (photos, Spotify, budget…), as Choose apps' search was.
   const words = (x: api.App) => plain([x.name, x.description, ...(x.aliases || []), ...(x.replaces || [])].join(' '));
   const toAdd = find ? add.filter((x) => words(x).includes(plain(find))) : add;
-  const setsShown = find ? sets.filter((x) => plain(x.name + ' ' + (x.description || '')).includes(plain(find))) : sets;
+  // The stacks you made first: they are never behind Show all.
+  const setsFound = find ? sets.filter((x) => plain(x.name + ' ' + (x.description || '')).includes(plain(find))) : sets;
+  const mine = setsFound.filter((x) => x.own), setsShown = [...mine, ...setsFound.filter((x) => !x.own)];
   const change = !list.companion || (document.documentElement.classList.contains('can-change') && !document.documentElement.classList.contains('kiosk'));
   const theirs = watch && <Others others={find ? others.filter((o) => plain(`${o.name} ${o.image || ''}`).includes(plain(find))) : others} change={change} watch={watch} />;
   const facts = [`${apps.length} ${here.replace(/^On /, 'on ')}`, apps.length ? `${running} running` : '', add.length ? `${add.length} to add` : ''].filter(Boolean).join(' · ');
@@ -153,19 +168,19 @@ export function CategoryPage({ label, apps, add, here, list, install, sets = [],
       </div>
       {!find && goes.length > 0 && <>
         <h2 class="cathead">Goes with your apps <span class="n">{goes.length}</span></h2>
-        <ul class="cattiles">{goes.map((x) => <Shelf key={x.id} app={x} icon={list.icons?.[x.id] || ''} install={install} change={change} />)}</ul>
+        <Shelves first={3} rows={goes.map((x) => <Shelf key={x.id} app={x} icon={list.icons?.[x.id] || ''} install={install} change={change} />)} />
       </>}
       {(setsShown.length > 0 || (!find && newStack && change)) && installSet && <>
         <h2 class="cathead">Stacks <span class="n">{setsShown.length}</span></h2>
-        <ul class="cattiles">
-          {!find && newStack && change && <li class="cattile toadd opens newstack" onClick={(e) => { if (!(e.target as Element).closest('button')) newStack(); }}>
+        <Shelves first={find ? 0 : mine.length + 4} rows={[
+          !find && newStack && change && <li key="new" class="cattile toadd opens newstack" onClick={(e) => { if (!(e.target as Element).closest('button')) newStack(); }}>
             <span class="appmark ownmark" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5" /><rect x="14" y="3" width="7" height="7" rx="1.5" /><rect x="3" y="14" width="7" height="7" rx="1.5" /><path d="M17.5 14v7M14 17.5h7" /></svg></span>
             <strong class="catname">New stack</strong>
             <span class="catline">Apps that work together</span>
             <span class="catbtn"><button type="button" class="small" onClick={() => newStack()}>New</button></span>
-          </li>}
-          {setsShown.map((x) => <SetTile key={x.id} set={x} catalog={list.catalog} icons={list.icons} install={installSet} change={change} />)}
-        </ul>
+          </li>,
+          ...setsShown.map((x) => <SetTile key={x.id} set={x} catalog={list.catalog} icons={list.icons} install={installSet} change={change} />),
+        ].filter(Boolean)} />
       </>}
       {/* No app of your own yet: the containers first, what the page was opened for. */}
       {!apps.length && theirs}
@@ -182,7 +197,7 @@ export function CategoryPage({ label, apps, add, here, list, install, sets = [],
       {apps.length > 0 && theirs}
       {add.length > 0 && <>
         <h2 class="cathead">{addLabel || `Add to ${label}`} <span class="n">{add.length}</span></h2>
-        {toAdd.length ? <ul class="cattiles">{toAdd.map((x) => <Shelf key={x.id} app={x} icon={list.icons?.[x.id] || ''} install={install} change={change} />)}</ul>
+        {toAdd.length ? <Shelves rows={toAdd.map((x) => <Shelf key={x.id} app={x} icon={list.icons?.[x.id] || ''} install={install} change={change} />)} />
           : <p class="muted catnone">None by that name</p>}
       </>}
     </div>

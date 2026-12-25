@@ -131,6 +131,7 @@ Open issues, risks, and items to verify on the Mac. Close an issue by moving it 
 | ISSUE-0156 | An audiobook asked for while the download apps rest could wait for good | Low | MERGED |
 | ISSUE-0157 | Languages to keep took codes only, and a change never reached Tdarr | Low | MERGED |
 | ISSUE-0158 | Backups and an app's page were long to scroll on a phone | Low | MERGED |
+| ISSUE-0159 | All apps was thirteen screens on a phone | Low | MERGED |
 | ISSUE-0136 | A photo and a paper added from an iPhone or iPad's Safari, not yet tried on real ones | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0137 | A backup started on the web page, followed to its end, not yet seen on a real iPad | High | READY FOR MAC VERIFICATION |
 | ISSUE-0135 | The web page updating Homelab Wizard, and an alert's buttons opening it, not yet tried on a real Mac, iPhone and iPad | Medium | READY FOR MAC VERIFICATION |
@@ -1716,6 +1717,16 @@ Paste back: `ISSUE-0141: the row says why and what to do: yes/no; gone after a g
 **On the iPhone:** open *Home › Backups*: *Up to date* and *Jobs* are one line each, and a tap opens them.
 
 **Receipt:** `ISSUE-0158: Backups folds what's fine: yes/no; a tap opens it: yes/no`
+
+## ISSUE-0159: All apps was thirteen screens on a phone
+
+**What was wrong:** *All apps* was thirteen screens on an iPhone: big tiles, two to a line, that didn't say what an app does.
+
+**What changed:** on a phone an app to add is one row: its logo, its name, what it does, and *Install*. What goes with your apps, and the stacks, show their first few, with *Show all*. A stack you made always shows. The Mac and an iPad keep the tiles.
+
+**On the iPhone:** open *Home › All apps*.
+
+**Receipt:** `ISSUE-0159: apps to add are rows that say what they do: yes/no; Show all works: yes/no`
 
 ## ISSUE-0145: Dispatcharr: live TV in Jellyfin
 

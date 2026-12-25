@@ -39,6 +39,24 @@ const popupsFit = async (page, id) => {
 
 const here = dirname(fileURLToPath(import.meta.url));
 export const homePhoneSmokes = [
+  // All apps was thirteen screens on an iPhone, in tiles that didn't say what an app does.
+  { name: 'All apps on a phone: apps to add are rows that say what they do, the first few over your own apps, the rest on a tap', screen: 'status', phone: ['companion', 'can-change'], run: async (page) => {
+    await toStatusPart(page, 'find');
+    const goes = page.locator('.catpage .shelves').first();
+    await goes.locator('.catline').first().waitFor({ state: 'visible', timeout: 5000 });
+    if (await goes.locator('.cattile').count() !== 3) throw new Error('what goes with your apps is listed whole before it is asked for');
+    const row = await goes.locator('.cattile').first().evaluate((r) => { const box = (q) => r.querySelector(q).getBoundingClientRect(); return { h: r.getBoundingClientRect().height, beside: box('.catname').left > box('.appmark').right && box('.catbtn').left > box('.catname').left }; });
+    if (!row.beside || row.h > 90) throw new Error(`a row is ${Math.round(row.h)}px tall, or its name isn't beside its logo`);
+    await page.locator('.catpage .shelfall').first().click();
+    if (await goes.locator('.cattile').count() <= 3) throw new Error('Show all shows no more');
+    await page.waitForSelector('.catpage .cattile:not(.toadd)', { timeout: 3000 });
+  } },
+  { name: 'All apps on the computer: apps to add stay tiles, all of them', screen: 'status', run: async (page) => {
+    await toStatusPart(page, 'find');
+    await page.waitForSelector('.catpage .shelves .cattile', { timeout: 5000 });
+    if (await page.locator('.catpage .shelfall').count()) throw new Error('some are held back on the computer');
+    if (await page.locator('.catpage .shelves').first().evaluate((e) => getComputedStyle(e).display) !== 'grid') throw new Error('rows on the computer');
+  } },
   // The owner, Dec 23: "There's a lot of scrolling i will say especially on an iphone." A dozen apps that are fine, and six jobs that ran, were open.
   { name: 'Backups on a phone: what is fine is folded, what needs a look is open, and a tap shows the rest', screen: 'backups', phone: ['companion', 'can-change'], run: async (page) => {
     await page.waitForSelector('#backupRows tr.copy.stale:has-text("Mealie")', { timeout: 5000 });
