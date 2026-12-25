@@ -20,6 +20,7 @@
   .fx-invest .fx-holdings .fx-holdtrend { display:none; }
   .fx-invest .fx-holdings tbody tr:first-child { grid-template-columns:minmax(0, 1fr) auto; grid-template-areas:"who worth" "who gain"; }
   .fx-worthchart .seg button { padding-inline:9px; }
+  html.companion #finRoot li.opens > .rowopen > .when { min-width:0; }
   .fx-investfigs { grid-template-columns:repeat(2, minmax(0, 1fr)); }
 }
 /* On the smallest phones and an opened folding one, whose cards are half as wide, what was spent of a budget goes on to a

@@ -22,3 +22,14 @@
 #tidyItem { --foot:20px; }
 @media (max-width: 700px) { html.companion #tidyItem { --foot:calc(16px + env(safe-area-inset-bottom)); } }
 #tidyItem .actions { position:sticky; z-index:1; bottom:calc(-1 * var(--foot)); margin:4px -20px calc(-1 * var(--foot)); padding:12px 20px var(--foot); background:var(--panel); }
+/* Keep or let go: its cover gives way before its buttons do. Lying down, or in a low window, the cover stands beside them. */
+#tidyLetGo .tidyletgoart { width:clamp(90px, calc((100dvh / var(--zoom, 1) - 370px) * .667), 190px); }
+@media (min-width: 560px) and (max-height: 700px) {
+  #tidyLetGo:not([hidden]) { display:grid; grid-template-columns:auto minmax(0, 1fr); column-gap:20px; align-content:start; width:min(460px, calc(100vw / var(--zoom, 1) - 32px)); }
+  #tidyLetGo h2 { grid-column:2; margin:0 0 8px; }
+  #tidyLetGo .tidyletgoart { grid-column:1; grid-row:1 / span 5; align-self:center; width:150px; margin:0; }
+  #tidyLetGo > :not(.tidyletgoart, h2) { grid-column:2; }
+  #tidyLetGo .tidyletgonone { grid-column:1 / -1; }
+}
+html.companion #tidyLetGo .actions .small { min-width:72px; justify-content:center; text-align:center; }
+@media (max-width: 350px) { html.companion #tidy .row > .catfind { flex:1 1 100%; max-width:none; width:auto; } }

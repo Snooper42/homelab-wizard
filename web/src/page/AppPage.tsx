@@ -216,11 +216,11 @@ function Done({ on }: { on: AppPageActions }) {
             : <Empty>Nothing yet.</Empty>}
       <Sheet id="doneSheet" titleId="doneTitle">
         <h2 id="doneTitle">All activity</h2>
-        <input type="search" class="donesearch" value={q} onInput={(e) => setQ((e.target as HTMLInputElement).value)} placeholder="Search: an app, a phone, restarted…" aria-label="Search what was done" autocomplete="off" spellcheck={false} />
+        <input type="search" class="search donesearch" value={q} onInput={(e) => setQ((e.target as HTMLInputElement).value)} placeholder="Search: an app, a phone, restarted…" aria-label="Search what was done" autocomplete="off" spellcheck={false} />
         {all === null ? <Empty>Reading…</Empty>
           : all.length ? <Rows>{all.map((e) => <Row key={e.id} title={e.text} sub={doneSub(e)} />)}</Rows>
             : <Empty>{q.trim() ? `Nothing done matches “${q.trim()}”.` : "Nothing done yet that's kept here."}</Empty>}
-        <div class="actions"><button class="small" onClick={close}>Close</button></div>
+        <div class="finactions"><span class="grow" /><button class="small" onClick={close}>Close</button></div>
       </Sheet>
     </Card>
   );
