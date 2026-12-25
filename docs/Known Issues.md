@@ -134,12 +134,12 @@ Open issues, risks, and items to verify on the Mac. Close an issue by moving it 
 | ISSUE-0159 | All apps was thirteen screens on a phone | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0160 | All apps put your own apps under a page of suggestions | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0161 | A narrow window cut the names in Budgets, Podcasts and Books | Low | READY FOR MAC VERIFICATION |
-| ISSUE-0162 | Words printed over each other on a sideways or very small iPhone | Low | MERGED |
-| ISSUE-0163 | Home: a count printed over a category's name in a narrow window | Low | MERGED |
-| ISSUE-0164 | Phone: a stack's name broke in two, and a device's lists were cut | Low | MERGED |
-| ISSUE-0165 | Finances' forms: titles whole and level | Low | MERGED |
-| ISSUE-0166 | New stack on a phone turned on its side | Low | MERGED |
-| ISSUE-0167 | Library: an item's buttons on a phone turned on its side | Low | MERGED |
+| ISSUE-0162 | Words printed over each other on a sideways or very small iPhone | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0163 | Home: a count printed over a category's name in a narrow window | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0164 | Phone: a stack's name broke in two, and a device's lists were cut | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0165 | Finances' forms: titles whole and level | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0166 | New stack on a phone turned on its side | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0167 | Library: an item's buttons on a phone turned on its side | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0168 | Keep or let go and All activity: buttons out of sight in a low window | Low | MERGED |
 | ISSUE-0136 | A photo and a paper added from an iPhone or iPad's Safari, not yet tried on real ones | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0137 | A backup started on the web page, followed to its end, not yet seen on a real iPad | High | READY FOR MAC VERIFICATION |
