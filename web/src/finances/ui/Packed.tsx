@@ -1,5 +1,5 @@
 // Cards packed (the Dashboard's, and those over a page): each goes under the one above it in its column, so a short card beside a tall one leaves
-// no hole. Which column is the one that leaves the board shortest, the cards kept in their order down each; it is picked
+// no hole. Which goes where is what leaves the least empty, the cards kept near their order; it is picked
 // once for the cards there are, and again only when keeping it would leave a big hole, so nothing hops about.
 import type { ComponentChildren } from 'preact';
 import { useLayoutEffect, useRef } from 'preact/hooks';
@@ -19,51 +19,113 @@ export function stack(boxes: Box[], cols: number, gap: number, at: number[]): { 
   return { spots, ends, tall: Math.max(0, ...ends) };
 }
 
-/** A hole this tall is worth moving a card for. */
+/** One card's place: which card, in which column, how wide. */
+export interface Put { i: number; col: number; span: number }
+
+/** A gap this short under a card is taken by the card itself, so the bottoms line up. */
+const slack = 150;
+/** Much better than what is there, to move a card for: a hole this tall, a column wide. */
 const worth = 140;
 
-/** How good a placing is, lower better: the board's height, then the first cards first. */
-function cost(boxes: Box[], cols: number, gap: number, at: number[]): number {
-  const { spots, tall } = stack(boxes, cols, gap, at);
-  let late = 0;
-  spots.forEach((s, i) => { for (let j = i + 1; j < spots.length; j++) if (spots[j].top < s.top - 1 || (Math.abs(spots[j].top - s.top) <= 1 && spots[j].col < s.col)) late++; });
+/** What a gap costs: one a card grows into little, a real hole all of it. */
+const gapCost = (h: number) => (h <= 1 ? 0 : h <= slack ? h / 6 : h * 3);
+
+/** What a card costs wider than its own width: the room it takes and has nothing for. */
+const widened = (tall: number[], usual: number, span: number) => (span === usual ? 0 : 60 + Math.max(0, span * tall[span] - usual * tall[usual]) / 2);
+
+/** How good a placing is, lower better: the empty space, then the cards in their order and at their own width. */
+export function cost(tall: number[][], usual: number[], cols: number, gap: number, puts: Put[]): number {
+  const ends = Array<number>(cols).fill(0);
+  let c = 0;
+  puts.forEach((p, n) => {
+    const over = ends.slice(p.col, p.col + p.span), top = Math.max(...over);
+    for (const e of over) c += gapCost(top - e);
+    c += Math.abs(p.i - n) * 25 + widened(tall[p.i], usual[p.i], p.span);
+    for (let k = p.col; k < p.col + p.span; k++) ends[k] = top + tall[p.i][p.span] + gap;
+  });
+  const end = Math.max(...ends);
+  return ends.reduce((t, e) => t + gapCost(end - e), c) + end / 4;
+}
+
+/** The cards placed to leave the least empty: next comes one of the first six left, anywhere it fits, wider if that
+ *  fills a row. tall[i][span] is how tall card i is at that width. The best few ways are carried along, not every one. */
+export function place(tall: number[][], usual: number[], cols: number, gap: number): Put[] {
+  interface Way { puts: Put[]; ends: number[]; left: number[]; c: number }
   // Beside a wide first card (the Dashboard's lead) goes the second: they are the page's two that matter most.
-  const apart = boxes.length > 1 && boxes[0].span > 1 && boxes[0].span + boxes[1].span <= cols && spots[1].top > spots[0].top;
-  return tall + late * 6 + (apart ? 1e5 : 0);
-}
-
-/** The columns that leave the least empty: every way tried while there are few, else each into the shortest. */
-export function place(boxes: Box[], cols: number, gap: number): number[] {
-  if (boxes.length > 10) {
-    const at: number[] = [], ends = Array<number>(cols).fill(0);
-    for (const b of boxes) {
-      let best = 0, low = Infinity;
-      for (let c = 0; c + b.span <= cols; c++) { const t = Math.max(...ends.slice(c, c + b.span)); if (t < low) { low = t; best = c; } }
-      for (let c = best; c < best + b.span; c++) ends[c] = low + b.h + gap;
-      at.push(best);
+  const pair = usual.length > 1 && usual[0] > 1 && usual[0] + usual[1] <= cols;
+  let ways: Way[] = [{ puts: [], ends: Array<number>(cols).fill(0), left: usual.map((_, i) => i), c: 0 }];
+  for (let n = 0; n < usual.length; n++) {
+    const next: Way[] = [];
+    for (const w of ways) {
+      const held = n === 0 || (pair && n === 1);
+      for (const i of w.left.slice(0, held ? 1 : 6)) {
+        for (let span = usual[i]; span <= (held && pair ? usual[i] : cols); span++) {
+          for (let col = 0; col + span <= cols; col++) {
+            if (n === 0 && col > 0) break;
+            const over = w.ends.slice(col, col + span), top = Math.max(...over);
+            if (pair && n === 1 && top > 0) continue;
+            const ends = [...w.ends];
+            for (let k = col; k < col + span; k++) ends[k] = top + tall[i][span] + gap;
+            const c = w.c + over.reduce((t, e) => t + gapCost(top - e), 0) + Math.abs(i - n) * 25 + widened(tall[i], usual[i], span);
+            next.push({ puts: [...w.puts, { i, col, span }], ends, left: w.left.filter((x) => x !== i), c });
+          }
+        }
+      }
     }
-    return at;
+    // Judged with what is still to come: ragged columns are fine while the cards left can level them.
+    const rank = new Map(next.map((w) => {
+      const end = Math.max(...w.ends), short = w.ends.reduce((t, e) => t + end - e, 0);
+      const room = w.left.reduce((t, i) => t + (tall[i][usual[i]] + gap) * usual[i], 0);
+      return [w, w.c + end / 4 + short * 0.3 + Math.max(0, short - room) * 3];
+    }));
+    ways = next.sort((a, b) => rank.get(a)! - rank.get(b)!).slice(0, 80);
   }
-  let best: number[] = boxes.map(() => 0), low = Infinity;
-  const at: number[] = [];
-  const next = () => {
-    const i = at.length;
-    if (i === boxes.length) { const c = cost(boxes, cols, gap, at); if (c < low) { low = c; best = [...at]; } return; }
-    for (let c = 0; c + boxes[i].span <= cols; c++) { at.push(c); next(); at.pop(); }
+  // The best few of them, and the tallest first each where the board is shortest; in each, one card at a time moved to
+  // wherever it helps most, until none does.
+  const judge = (p: Put[]) => cost(tall, usual, cols, gap, p);
+  const fixed = pair ? 2 : 1;
+  const starts = ways.map((w) => w.puts).sort((a, b) => judge(a) - judge(b)).slice(0, 4);
+  if (starts.length && usual.length > fixed) {
+    const puts = starts[0].slice(0, fixed), ends = Array<number>(cols).fill(0);
+    const put = (p: Put) => { const top = Math.max(...ends.slice(p.col, p.col + p.span)); for (let k = p.col; k < p.col + p.span; k++) ends[k] = top + tall[p.i][p.span] + gap; };
+    puts.forEach(put);
+    for (const i of usual.map((_, i) => i).slice(fixed).sort((a, b) => tall[b][usual[b]] - tall[a][usual[a]])) {
+      let best = 0, low = Infinity;
+      for (let c = 0; c + usual[i] <= cols; c++) { const t = Math.max(...ends.slice(c, c + usual[i])); if (t < low) { low = t; best = c; } }
+      puts.push({ i, col: best, span: usual[i] });
+      put(puts[puts.length - 1]);
+    }
+    starts.push(puts);
+  }
+  const settle = (from: Put[]): Put[] => {
+    let puts = from;
+    for (let round = 0; round < 12; round++) {
+      let best = puts, low = judge(puts) - 1;
+      for (let at = fixed; at < puts.length; at++) {
+        const { i } = puts[at], rest = puts.filter((_, n) => n !== at);
+        for (let to = fixed; to <= rest.length; to++) {
+          for (let span = usual[i]; span <= cols; span++) {
+            for (let col = 0; col + span <= cols; col++) {
+              const now = [...rest.slice(0, to), { i, col, span }, ...rest.slice(to)], c = judge(now);
+              if (c < low) { low = c; best = now; }
+            }
+          }
+        }
+      }
+      if (best === puts) break;
+      puts = best;
+    }
+    return puts;
   };
-  next();
-  return best;
+  return starts.map(settle).sort((a, b) => judge(a) - judge(b))[0] || [];
 }
-
-/** A gap this short under a column's last card is taken by the card itself, so the bottoms line up. */
-const slack = 150;
 
 export function PackedBoard({ kind, children }: { kind?: string; children: ComponentChildren }) {
   const ref = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     const board = ref.current!;
     let last = '';
-    const kept: Record<string, number[]> = {};
+    const kept: Record<string, Put[]> = {};
     /** The cards made taller to line up, and how tall each is by itself. */
     const grown = new Map<HTMLElement, number>();
     const wipe = (e: HTMLElement) => { e.style.gridColumn = ''; e.style.gridRow = ''; e.style.minHeight = ''; };
@@ -91,36 +153,30 @@ export function PackedBoard({ kind, children }: { kind?: string; children: Compo
       let from = 0;
       for (const run of runs) {
         if (!run.length) continue;
-        // Too few to fill a row: the last takes what is left of it.
-        const wide = run.reduce((t, x) => t + x.span, 0);
-        if (wide < cols) run[run.length - 1].span += cols - wide;
-        const measure = (): Box[] => {
-          for (const x of run) x.e.style.gridColumn = `span ${x.span}`;
-          return run.map((x) => ({ span: x.span, h: Math.ceil(x.e.getBoundingClientRect().height / (x.e.getBoundingClientRect().width / x.e.offsetWidth || 1)) }));
-        };
-        // As they are; and, while that leaves a hole at the end, with the last ones a whole row each.
+        // How tall each is at its own width, and at each wider one.
         const usual = run.map((x) => x.span);
-        const key = cols + run.map((x) => x.e.className + x.span).join('|');
-        const hole = (b: Box[], a: number[]) => { const { ends, tall } = stack(b, cols, gap, a); return Math.max(...ends.map((e) => tall - e)); };
-        let boxes = measure(), at = place(boxes, cols, gap), spans = usual;
-        if (kept[key] && stack(boxes, cols, gap, kept[key]).tall - stack(boxes, cols, gap, at).tall < worth) at = kept[key];
-        kept[key] = at;
-        for (let n = 1, low = hole(boxes, at); low > slack && n <= Math.min(2, run.length); n++) {
-          run.forEach((x, k) => { x.span = k >= run.length - n ? cols : usual[k]; });
-          if (run.length - n === 1) run[0].span = cols;
-          const b = measure(), a = place(b, cols, gap), left = hole(b, a);
-          if (left < low) { low = left; boxes = b; at = a; spans = run.map((x) => x.span); }
+        const talls: number[][] = run.map(() => []);
+        for (let more = 0; more < cols; more++) {
+          run.forEach((x, i) => { x.e.style.gridColumn = `span ${Math.min(cols, usual[i] + more)}`; });
+          run.forEach((x, i) => {
+            const span = Math.min(cols, usual[i] + more);
+            talls[i][span] ??= Math.ceil(x.e.getBoundingClientRect().height / (x.e.getBoundingClientRect().width / x.e.offsetWidth || 1));
+          });
         }
-        run.forEach((x, k) => { x.span = spans[k]; });
-        const { spots, tall } = stack(boxes, cols, gap, at);
-        run.forEach((x, i) => {
-          const s = spots[i], end = s.top + boxes[i].h + gap;
+        const key = cols + run.map((x) => x.e.className + x.span).join('|');
+        let puts = place(talls, usual, cols, gap);
+        if (kept[key] && cost(talls, usual, cols, gap, kept[key]) - cost(talls, usual, cols, gap, puts) < worth) puts = kept[key];
+        kept[key] = puts;
+        const boxes: Box[] = puts.map((p) => ({ span: p.span, h: talls[p.i][p.span] }));
+        const { spots, tall } = stack(boxes, cols, gap, puts.map((p) => p.col));
+        puts.forEach((p, i) => {
+          const e = run[p.i].e, s = spots[i], end = s.top + boxes[i].h + gap;
           // What is under it: the next card down in any of its columns, or the end.
-          const under = Math.min(tall, ...spots.filter((q, j) => q.top >= end && q.col < s.col + x.span && s.col < q.col + run[j].span).map((q) => q.top));
+          const under = Math.min(tall, ...spots.filter((q, j) => q.top >= end && q.col < s.col + p.span && s.col < q.col + boxes[j].span).map((q) => q.top));
           const h = under - end <= slack ? under - s.top - gap : boxes[i].h;
-          x.e.style.gridColumn = `${s.col + 1} / span ${x.span}`;
-          x.e.style.gridRow = `${from + s.top + 1} / span ${h + gap}`;
-          if (h > boxes[i].h) { grown.set(x.e, x.e.offsetHeight); x.e.style.minHeight = `${h}px`; }
+          e.style.gridColumn = `${s.col + 1} / span ${p.span}`;
+          e.style.gridRow = `${from + s.top + 1} / span ${h + gap}`;
+          if (h > boxes[i].h) { grown.set(e, e.offsetHeight); e.style.minHeight = `${h}px`; }
         });
         from += tall;
       }

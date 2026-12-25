@@ -52,7 +52,7 @@ func (a *App) Plan(tokens []string, settings map[string]string) (api.Plan, error
 // Install applies the plan, sending "progress" events (install.Event) as
 // each step begins and ends.
 func (a *App) Install(tokens []string, settings map[string]string) ([]api.Started, error) {
-	if !a.install.TryLock() {
+	if a.turnBusy("install:log") != nil {
 		return nil, errors.New("an install is already running")
 	}
 	defer a.install.Unlock()
@@ -172,7 +172,7 @@ func (a *App) Homelab(action, target string, apply bool) error {
 		args = []string{"remove", target}
 		if apply {
 			if !a.install.TryLock() {
-				return errors.New("another install or setup step is running")
+				return errBusy
 			}
 			defer a.install.Unlock()
 			locked = true
@@ -237,9 +237,13 @@ func (a *App) Homelab(action, target string, apply bool) error {
 	}
 	if (apply || lock) && !locked {
 		if !a.install.TryLock() {
-			return errors.New("another install or setup step is running")
+			return errBusy
 		}
 		defer a.install.Unlock()
+	}
+	if action == "upgrade" {
+		a.updating.Store(true)
+		defer a.updating.Store(false)
 	}
 	if apply {
 		args = append(args, "--apply")
@@ -274,7 +278,7 @@ func (a *App) Move(direction string) (string, error) {
 		args = []string{"move", "out", "--to", file, "--apply"}
 	}
 	if !a.install.TryLock() {
-		return "", errors.New("another install or setup step is running")
+		return "", errBusy
 	}
 	defer a.install.Unlock()
 	emitEvent(a.ctx, "cli:log", "$ homelab "+strings.Join(args, " "))
@@ -336,8 +340,8 @@ func (a *App) AppAction(id, action string) error {
 	if err := a.container(id); err != nil {
 		return err
 	}
-	if !a.install.TryLock() {
-		return errors.New("another install or setup step is running")
+	if err := a.turnBusy("cli:log"); err != nil {
+		return err
 	}
 	defer a.install.Unlock()
 	emitEvent(a.ctx, "cli:log", "$ homelab "+strings.Join(args, " "))
@@ -355,7 +359,7 @@ func (a *App) StopUntil(id, until string) error {
 		return err
 	}
 	if !a.install.TryLock() {
-		return errors.New("another install or setup step is running")
+		return errBusy
 	}
 	defer a.install.Unlock()
 	args := []string{"stop", id, "--until", until}
@@ -423,7 +427,7 @@ func (a *App) SetAppSetting(id, setting string, on bool) error {
 		return fmt.Errorf("unknown setting %q", setting)
 	}
 	if !a.install.TryLock() {
-		return errors.New("another install or setup step is running")
+		return errBusy
 	}
 	defer a.install.Unlock()
 	ctx, cancel := a.timed()
@@ -541,7 +545,7 @@ func (a *App) Wire() ([]wiring.Link, error) {
 // its output as "cli:log"; the screen connects again afterwards.
 func (a *App) FixQbitPassword() error {
 	if !a.install.TryLock() {
-		return errors.New("another install or setup step is running")
+		return errBusy
 	}
 	defer a.install.Unlock()
 	emitEvent(a.ctx, "cli:log", "$ homelab wire --qbit-password")

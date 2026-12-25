@@ -299,6 +299,9 @@ export const homeAppsSmokes = [
   ].map(([what, mock, bad, fine, why]) => ({ name: `Home's cards: when ${what}, that card alone says Can't read`, screen: 'status', mock, run: async (page) => {
     await toStatusPart(page, 'overview');
     await page.waitForSelector(`#${bad} .antfig:text-is("Can’t read")`, { timeout: 8000 });
+    // Its name beside its mark, as on the two others: it went to the far side.
+    const gap = await page.$eval(`#${bad} .anthead`, (h) => h.querySelector('h2').getBoundingClientRect().left - h.firstElementChild.getBoundingClientRect().right);
+    if (gap > 20) throw new Error(`the card's name is ${Math.round(gap)}px from its mark`);
     const reason = await page.getAttribute(`#${bad} .antfig`, 'title');
     if (!why.test(reason || '')) throw new Error(`the reason on hover: ${reason}`);
     if (await page.isVisible(`#${bad} :text("${reason.split('\n')[0]}")`)) throw new Error('the reason is spelled out in the card');

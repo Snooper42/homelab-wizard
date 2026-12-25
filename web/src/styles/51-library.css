@@ -143,7 +143,10 @@
 .tidyitemfiles { list-style:none; margin:0; padding:4px 12px; border:1px solid var(--line); border-radius:10px; max-height:calc(38vh / var(--zoom, 1)); max-height:calc(38dvh / var(--zoom, 1)); overflow:auto; }
 .tidyitemfiles li { display:flex; justify-content:space-between; gap:12px; padding:7px 0; font-size:13px; }
 .tidyitemfiles li + li { border-top:1px solid var(--line); }
-.tidyitemfiles li > span:first-child { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.tidyitemfiles li.song { justify-content:flex-start; }
+.tidyitemfiles .tidyepn { flex:none; min-width:22px; color:var(--muted); font-variant-numeric:tabular-nums; text-align:right; }
+.tidyitemfiles li.song > .name { flex:1; }
+.tidyitemfiles li > :is(.name, span:only-child) { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .tidyitemfiles li > .muted { flex:none; font-variant-numeric:tabular-nums; }
 .tidyitemfiles .tidyitemdir { font-weight:600; }
 #tidyItem p.warn { margin:0 0 12px; }

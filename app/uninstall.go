@@ -2,7 +2,6 @@ package main
 
 import (
 	"context"
-	"errors"
 	"strings"
 	"time"
 
@@ -53,7 +52,7 @@ func (a *App) UninstallPlan(o UninstallOptions) (string, error) {
 // so its uninstaller (Windows) or the Trash (a Mac) can take it.
 func (a *App) Uninstall(o UninstallOptions) error {
 	if !a.install.TryLock() {
-		return errors.New("another install or setup step is running")
+		return errBusy
 	}
 	defer a.install.Unlock()
 	args := append(o.args(), "--apply")

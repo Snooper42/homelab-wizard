@@ -1,0 +1,7 @@
+/* Settings › Apps: Other apps by an icon in the size of the logos beside it. */
+.othersq { display:inline-grid; place-items:center; flex:none; background:var(--mac-grey); color:var(--white); }
+.othersq.sm { width:24px; height:24px; border-radius:7px; margin-right:2px; }
+.othersq.md { width:32px; height:32px; border-radius:9px; }
+.othersq > .icon { width:60%; height:60%; padding:0; color:inherit; }
+/* A person's apps on a phone: two columns with room for "Audiobookshelf" on one line. */
+@media (max-width: 700px) { html #settings .apppicks { column-gap:6px; } html #settings .apppicks .check { gap:6px; } html #settings .apppicks .check > :is(.appmark, .brandicon, img) { width:22px; height:22px; } html #settings .apppicks .check > input { margin:0; } }

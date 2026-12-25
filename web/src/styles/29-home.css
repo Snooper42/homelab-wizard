@@ -194,3 +194,5 @@ html.companion, html.companion body { overscroll-behavior:none; overflow:hidden;
 html.companion main { overscroll-behavior:contain; overflow-x:hidden; overflow-x:clip; touch-action:pan-y pinch-zoom; -webkit-overflow-scrolling:touch; }
 html.companion main > .screen { max-width:100%; overflow-x:clip; }
 
+/* A card that can't be read has no › at its right: its name stays beside its mark all the same. */
+#tiles .unread .anthead h2 { margin-right:auto; }

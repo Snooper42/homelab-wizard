@@ -272,8 +272,10 @@ html.companion #phoneReport { order:0; }
 .antopen:focus-visible { outline:none; }
 .antopen:focus-visible::after { outline:2px solid var(--accent); outline-offset:2px; }
 .anttile.opens .antfoot { position:relative; z-index:1; pointer-events:none; }
-.sidehasunder { position:relative; }
-html nav button.sideunder, .sidedrop button.sideunder { position:absolute; top:0; right:0; display:flex; align-items:center; justify-content:center; width:32px; height:32px; min-height:0; padding:0; border:0; border-radius:8px; background:none; box-shadow:none; color:var(--muted); }
+/* The arrow is centred on its row at any row height (a finger's rows are taller): both in the first cell. */
+.sidehasunder { position:relative; display:grid; grid-template-columns:minmax(0, 1fr); }
+.sidehasunder > .finmenuitem { grid-area:1 / 1; }
+html nav button.sideunder, .sidedrop button.sideunder { position:absolute; grid-area:1 / 1; top:0; bottom:0; right:0; margin-block:auto; display:flex; align-items:center; justify-content:center; width:32px; height:32px; min-height:0; padding:0; border:0; border-radius:8px; background:none; box-shadow:none; color:var(--muted); }
 html nav button.sideunder:hover { color:var(--text); }
 .sideunder .chev { width:12px; height:12px; }
 .sideunder[aria-expanded="true"] .chev { transform:rotate(90deg); }

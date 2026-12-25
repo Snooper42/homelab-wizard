@@ -13,6 +13,8 @@ export interface UpdateLineProps {
   download: app.Download | null;
   /** What the update printed, for Details after a failure. */
   log: string;
+  /** The apps the files' part is starting, and how far through them it is. */
+  part?: { words: string; share: number } | null;
   update: () => void;
   later: () => void;
   close: () => void;
@@ -34,7 +36,7 @@ function Notes({ notes }: { notes: string[] }) {
   );
 }
 
-export function UpdateLine({ s, step, download, log, update, later, close, open }: UpdateLineProps) {
+export function UpdateLine({ s, step, download, log, part, update, later, close, open }: UpdateLineProps) {
   const [more, setMore] = useState(false);
   const v = s.version;
   const whatsNew = (notes: string[]) => !!notes.length && (
@@ -46,7 +48,9 @@ export function UpdateLine({ s, step, download, log, update, later, close, open 
     head = s.finish ? 'Finishing the update…' : 'Updating…';
     sub = 'Your apps keep running';
     // The download fills the middle of the bar while the app waits for it.
-    bar = step!.step === 'app' && download && download.percent >= 0 ? 60 + Math.round(download.percent * 0.35) : step!.percent;
+    if (step!.step === 'wait') { head = 'Update waiting'; sub = 'It goes on after the install'; }
+    else if (part) sub = part.words;
+    bar = step!.step === 'files' && part ? 5 + Math.round(part.share * (s.app ? 55 : 90)) : step!.step === 'app' && download && download.percent >= 0 ? 60 + Math.round(download.percent * 0.35) : step!.percent;
   } else if (step?.step === 'failed') {
     mark = '!'; tone = 'failed';
     head = 'The update stopped';
@@ -54,6 +58,7 @@ export function UpdateLine({ s, step, download, log, update, later, close, open 
     end = <>
       {!!log && <ActionLink id="updateDetails" cls="small" onClick={() => setMore(!more)}>{more ? 'Hide the details' : 'Details'}</ActionLink>}
       <button id="updateRetry" class="small" onClick={update}>Try again</button>
+      <button id="updateClose" class="iconbtn" aria-label="Close" onClick={close}>×</button>
     </>;
     below = more && !!log && <pre id="updateLog">{log}</pre>;
   } else if (s.notInstalled && !step) {

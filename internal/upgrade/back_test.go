@@ -98,7 +98,7 @@ func TestBackInAKitFolder(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if _, err := kit.Pack(f, src, []string{"VERSION", "compose.yaml"}, version, commit); err != nil {
+		if _, err := kit.Pack(f, src, []string{"VERSION", "compose.yaml"}, version, commit, 0); err != nil {
 			t.Fatal(err)
 		}
 		f.Close()
@@ -193,7 +193,7 @@ func TestAMarkReplacesThePointWhole(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := kit.Pack(f, src, []string{"VERSION", "compose.yaml"}, "0.1.0", "aaaaaaaaaa"); err != nil {
+	if _, err := kit.Pack(f, src, []string{"VERSION", "compose.yaml"}, "0.1.0", "aaaaaaaaaa", 0); err != nil {
 		t.Fatal(err)
 	}
 	f.Close()
@@ -260,7 +260,7 @@ func TestAnUpdateRunAgainKeepsTheWayBack(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := kit.Pack(f, src, []string{"VERSION", "compose.yaml"}, "0.1.0", "aaaaaaaaaa"); err != nil {
+	if _, err := kit.Pack(f, src, []string{"VERSION", "compose.yaml"}, "0.1.0", "aaaaaaaaaa", 0); err != nil {
 		t.Fatal(err)
 	}
 	f.Close()

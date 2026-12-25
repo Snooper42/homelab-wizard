@@ -168,14 +168,28 @@ export interface PlanProps {
   reason: (r: string) => string;
 }
 
-/** Why an app waits, in a few words: "Waiting for a setting", "After Gluetun"; else the plain reason. */
 /** A skip for a setting not filled in yet. */
 const forSetting = (r: string) => /^set .* in \.env first/.test(r);
 
+/** The app a skip waits for, by its id. */
+const waitsFor = (r: string) => r.match(/^waits for (\S+)$/)?.[1];
+
+/** The skips that only a setting holds up: its own, or an app's it needs. The settings' own count says those. */
+export function heldBySetting<S extends { app: string; reason: string }>(skips: S[]): Set<S> {
+  const held = new Set(skips.filter((s) => forSetting(s.reason)));
+  for (let more = true; more;) {
+    more = false;
+    const names = new Set([...held].map((s) => s.app));
+    for (const s of skips) if (!held.has(s) && names.has(waitsFor(s.reason) || '')) { held.add(s); more = true; }
+  }
+  return held;
+}
+
+/** Why an app waits, in a few words: "Waiting for a setting", "After Gluetun"; else the plain reason. */
 export function waitWord(r: string, appName: (id: string) => string, reason: (r: string) => string): string {
   if (/^set .* in \.env first/.test(r)) return 'Waiting for a setting';
-  const after = r.match(/^needs (.+)$/);
-  if (after) return 'After ' + after[1];
+  const after = waitsFor(r);
+  if (after) return 'After ' + appName(after);
   return reason(r);
 }
 
@@ -189,6 +203,7 @@ export function Plan({ plan: p, appName, reason }: PlanProps) {
   // Apps that run on the computer itself (Jellyfin): installed by hand, or there already.
   const outside = p.skips.filter((s) => /^(runs natively|is installed on)/.test(s.reason));
   const needs = p.skips.filter((s) => !running.includes(s) && !quiet.includes(s) && !outside.includes(s));
+  const held = heldBySetting(p.skips);
   const lead = picked.length ? `Installs ${plural(picked.length, 'app', 'apps')}` + (helpers.length ? `, with ${plural(helpers.length, 'more app', 'more apps')} ${picked.length === 1 ? 'it needs' : 'they need'}` : '') : '';
   const details = [
     { title: 'Also started, as they need them', items: helpers.map((id) => `${appName(id)} (for ${appName(p.added[id])})`) },
@@ -203,7 +218,7 @@ export function Plan({ plan: p, appName, reason }: PlanProps) {
       {lead && <p class="planLead">{lead}</p>}
       {!!picked.length && <ul class="ok planApps">{picked.map((id) => <li key={id}><AppMark id={id} name={appName(id)} icon="" small />{appName(id)}</li>)}</ul>}
       {/* A wait for a setting is the settings' own count below; the plan names only what waits on another app. */}
-      <List title="Waiting" cls="warn" items={needs.filter((s) => !forSetting(s.reason)).map((s) => <span><strong>{appName(s.app)}</strong> · {waitWord(s.reason, appName, reason)}</span>)} />
+      <List title="Waiting" cls="warn" items={needs.filter((s) => !held.has(s)).map((s) => <span><strong>{appName(s.app)}</strong> · {waitWord(s.reason, appName, reason)}</span>)} />
       <List title="Runs outside the homelab" items={outside.map((s) => <span><strong>{appName(s.app)}</strong> {reason(s.reason)}</span>)} />
       <List title="Problems" cls="bad" items={p.problems} />
       <List title="Worth knowing" cls="warn" items={p.warnings} />

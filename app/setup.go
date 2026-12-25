@@ -1,7 +1,6 @@
 package main
 
 import (
-	"errors"
 	"fmt"
 	"strings"
 
@@ -41,8 +40,8 @@ func (a *App) SkipSetupStep(id string, skip bool) ([]setup.Step, error) {
 // RunSetup runs a step's homelab commands, sending each output line as a
 // "setup:log" event, then returns the checklist checked again.
 func (a *App) RunSetup(id string) ([]setup.Step, error) {
-	if !a.install.TryLock() {
-		return nil, errors.New("another install or setup step is running")
+	if err := a.turnBusy("setup:log"); err != nil {
+		return nil, err
 	}
 	defer a.install.Unlock()
 	var step *setup.Step
@@ -60,8 +59,8 @@ func (a *App) RunSetup(id string) ([]setup.Step, error) {
 
 // RunSetupChoice runs one of a step's alternatives (where the backups go).
 func (a *App) RunSetupChoice(id string, choice int) ([]setup.Step, error) {
-	if !a.install.TryLock() {
-		return nil, errors.New("another install or setup step is running")
+	if err := a.turnBusy("setup:log"); err != nil {
+		return nil, err
 	}
 	defer a.install.Unlock()
 	steps := a.Setup()
@@ -77,9 +76,16 @@ func (a *App) RunSetupChoice(id string, choice int) ([]setup.Step, error) {
 func (a *App) runSteps(run [][]string) ([]setup.Step, error) {
 	for _, args := range run {
 		emitEvent(a.ctx, "setup:log", "$ homelab "+strings.Join(args, " "))
+		jobs := len(args) > 1 && args[0] == "schedule" && args[1] == "install"
+		if jobs {
+			a.loginItemFirst()
+		}
 		// Why, in the CLI's own words (stream); the command is in the log above.
 		if err := a.stream(core.CLI(a.root, args...), "setup:log"); err != nil {
 			return a.Setup(), err
+		}
+		if jobs {
+			a.useLoginItem()
 		}
 	}
 	return a.Setup(), nil

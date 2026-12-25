@@ -60,13 +60,18 @@ export const financesAccountsSmokes = [
     // The figures on top are of the accounts shown, not of them all.
     const sum = (await page.textContent('#finRoot .fx-acctsum .fx-tiles')).replace(/\s+/g, '');
     if (sum !== 'Youown$38,500Youowe$0Together$38,500') throw new Error(`${first.name}'s on top: ${sum}`);
+    // And its title says whose they are.
+    const said = async (t) => { const now = (await page.textContent('#finRoot .fx-acctsum h2, #finRoot .fx-acctsum h3')).trim(); if (now !== t) throw new Error(`titled ${now}, not ${t}`); };
+    await said(`${first.name}’s accounts`);
     await pick('Shared');
+    await said('Shared accounts');
     if ((await names()).length !== every - 2) throw new Error(`shared: ${await names()}`);
     await pick(second.name);
     await finTab(page, 'Accounts');
     await page.waitForSelector(`#finRoot .fx-whose [role=radio][aria-checked=true]:text-is("${second.name}")`, { timeout: 5000 });
     if (await page.locator('#finRoot li strong:text-is("Fidelity 401(k)")').count()) throw new Error('Net worth lists the other person’s');
     await pick('All');
+    await said('All accounts');
     await page.waitForSelector('#finRoot li strong:text-is("Fidelity 401(k)")', { timeout: 5000 });
   } },
   ...['Accounts', 'Net worth', 'Pay', 'Pay › More'].map((tab) => ({ name: `The phone: whose accounts and shared bills fit, ${tab}`, screen: 'finances', phone: ['companion', 'finances', 'can-change'], mock: { finances: financesTwo }, run: async (page) => {

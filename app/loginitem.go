@@ -108,19 +108,54 @@ func bundledLoginItem() bool {
 // useLoginItem tries the login item once per build, on a Mac whose build
 // carries it.
 func (a *App) useLoginItem() {
+	if li, ok := a.loginItem(); ok {
+		li.once(loginItemNotePath(), version)
+	}
+}
+
+// loginItemFirst is first, on such a Mac.
+func (a *App) loginItemFirst() {
+	if li, ok := a.loginItem(); ok {
+		li.first()
+	}
+}
+
+// loginItem is this Mac's, false where the build carries none.
+func (a *App) loginItem() (loginItem, bool) {
 	if !bundledLoginItem() {
-		return
+		return loginItem{}, false
 	}
 	l, err := schedule.For(host.Current())
 	if err != nil {
-		return
+		return loginItem{}, false
 	}
 	ld, ok := l.(schedule.Launchd)
 	if !ok {
-		return
+		return loginItem{}, false
 	}
-	loginItem{jobs: ld, state: loginItemState, set: loginItemSet,
-		fallback: func() error { return core.CLI(a.root, "schedule", "install", "--apply").Run() }}.once(loginItemNotePath(), version)
+	return loginItem{jobs: ld, state: loginItemState, set: loginItemSet,
+		fallback: func() error { return core.CLI(a.root, "schedule", "install", "--apply").Run() }}, true
+}
+
+// first makes the agent the login item before the jobs are installed, on a
+// Mac that has none yet: macOS then lists Homelab Wizard with its icon from
+// the start, in place of a bare "homelab" until the app's next start. The
+// jobs' install then finds the agent loaded, and adds no launchd job of its
+// own. One that does not end up enabled is taken back, and the install goes
+// on with its launchd job.
+func (li loginItem) first() bool {
+	if s := li.state(); s != itemNotRegistered && s != itemNotFound {
+		return s == itemEnabled
+	}
+	if s := li.jobs.Status(agentLabel); s.Installed || s.Loaded {
+		return false // there already: use moves it
+	}
+	li.jobs.Enable(agentLabel)
+	if li.set(true) == nil && li.state() == itemEnabled {
+		return true
+	}
+	_ = li.set(false)
+	return false
 }
 
 // once tries the login item once per build, noting the result at path;

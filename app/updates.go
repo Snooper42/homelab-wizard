@@ -234,10 +234,13 @@ func (a *App) look() {
 
 // UpdateStep is how far Update now has come, sent as "update:step".
 type UpdateStep struct {
-	Step    string `json:"step"`    // files, download, app, done, failed
+	Step    string `json:"step"`    // files, wait (behind an install), app, done, failed
 	Percent int    `json:"percent"` // the whole update's, 0 to 100
 	Error   string `json:"error,omitempty"`
 }
+
+// busyRetry is how often an update waiting for an install looks again.
+var busyRetry = 2 * time.Second
 
 // UpdateNow puts the update in place: the homelab files first, then the
 // app's new build, which quits this one and opens again. With only the
@@ -261,7 +264,20 @@ func (a *App) UpdateNow() error {
 	}
 	if s.Files > 0 {
 		step("files", 5)
-		if err := a.Homelab("upgrade", "", true); err != nil {
+		// Behind an install or a setup step under way: its turn comes.
+		err := a.Homelab("upgrade", "", true)
+		for errors.Is(err, errBusy) {
+			step("wait", 5)
+			select {
+			case <-a.ctx.Done():
+				return a.ctx.Err()
+			case <-time.After(busyRetry):
+			}
+			if err = a.Homelab("upgrade", "", true); err == nil {
+				break
+			}
+		}
+		if err != nil {
 			return fail(err)
 		}
 	}

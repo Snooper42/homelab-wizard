@@ -41,11 +41,12 @@ export interface StoreHeadProps {
   states?: Record<string, string>;
 }
 
-/** A note's line: `code` and **bold** kept, the rest as written. */
+/** A note's line: `code`, **bold** and *a name on the screen* kept, the rest as written. */
 export function Rich({ text }: { text: string }) {
-  const parts = text.split(/(`[^`]+`|\*\*[^*]+\*\*)/g).filter(Boolean);
+  const parts = text.split(/(`[^`]+`|\*\*[^*]+\*\*|(?<![*\w])\*[A-Za-z][^*]*\*(?![*\w]))/g).filter(Boolean);
   return <>{parts.map((t, i) => t.startsWith('`') && t.endsWith('`') && t.length > 1 ? <code key={i}>{t.slice(1, -1)}</code>
-    : t.startsWith('**') && t.endsWith('**') && t.length > 3 ? <strong key={i}>{t.slice(2, -2)}</strong> : t)}</>;
+    : t.startsWith('**') && t.endsWith('**') && t.length > 3 ? <strong key={i}>{t.slice(2, -2)}</strong>
+    : /^\*[A-Za-z][^*]*\*$/.test(t) ? <em key={i}>{t.slice(1, -1)}</em> : t)}</>;
 }
 
 /** A note's words as a household reads them: no placeholder address (`https://<TAILSCALE_HOST>:3080`) or example domain

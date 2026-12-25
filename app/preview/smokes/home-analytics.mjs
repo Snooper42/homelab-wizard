@@ -19,6 +19,19 @@ const sheetSays = (page, title) => page.waitForFunction((t) => !document.getElem
 
 export const homeAnalyticsSmokes = [
   // The owner (Dec 24, a 16 GB Mac): apps nobody uses sleep, and opening one wakes it.
+  { name: 'The phone: a subscription whose name fits beside its price is on one line', screen: 'status', phone: ['companion', 'can-change'], run: async (page) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await toStatusPart(page, 'subscriptions');
+    await page.waitForSelector('#subNow .subrow strong', { timeout: 5000 });
+    // A name on two lines is one that would not have fitted in the room its row has.
+    const early = await page.$$eval('#subNow .subrow', (rs) => rs.filter((r) => {
+      const n = r.querySelector('.subsvcname strong'), at = n.getBoundingClientRect();
+      if (at.height < 30) return false;
+      n.style.whiteSpace = 'nowrap'; n.style.width = 'max-content'; n.style.maxWidth = 'none';
+      return at.left + n.getBoundingClientRect().width + 10 < r.querySelector('.subprice').getBoundingClientRect().left;
+    }).map((r) => r.querySelector('strong').textContent));
+    if (early.length) throw new Error(`wrapped with room to spare: ${early.join(', ')}`);
+  } },
   { name: 'Memory: the apps that may sleep, each with its switch', screen: 'status', mock: napping, run: async (page) => {
     await toStatusPart(page, 'analytics');
     await page.click('#antMem', { timeout: 8000 });
@@ -846,6 +859,8 @@ export const homeAnalyticsSmokes = [
   // or a tap on the card. Every figure is of the homelab's own machine, on an iPad too: it said "225.5% of a core" there.
   { name: "Analytics' own screens: folded in the sidebar, opened by the arrow or the card", screen: 'status', mock: { usageSeries, machine: fullMachine, host: { ...host, disks: twoDrives } }, run: async (page) => {
     await page.waitForSelector('#statusSide .sideunder', { timeout: 5000 });
+    const off = await page.$eval('#statusSide .sidehasunder', (li) => { const mid = (e) => { const r = e.getBoundingClientRect(); return r.top + r.height / 2; }; return Math.abs(mid(li.querySelector('.sideunder .chev')) - mid(li.querySelector('.sidelabel'))); });
+    if (off > 1) throw new Error(`its arrow is ${off}px off its row's middle`);
     if (await page.locator('#statusSide [data-key^="analytics-"]').count()) throw new Error('open before it was asked for');
     if ((await page.getAttribute('#statusSide .sideunder', 'aria-expanded')) !== 'false') throw new Error('its arrow says open');
     await page.click('#statusSide .sideunder');

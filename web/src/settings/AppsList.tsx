@@ -2,7 +2,7 @@ import { render } from '../parts/guard';
 import { useState } from 'preact/hooks';
 import { BrandIcon } from '../parts/BrandIcon';
 import { Crumbs } from '../parts/Crumbs';
-import { appsPage } from './Nav';
+import { appsPage, iconOf } from './Nav';
 import { Box, BoxRow } from './Box';
 
 // Settings › Apps (the Settings handoff, PR 1): one row in the sidebar for every app's settings, in place of a tree of
@@ -24,9 +24,15 @@ export interface AppsListProps {
   app?: AppsListPage | null;
 }
 
+/** An app by its logo; the settings no app owns by the Apps page's own icon, not letters. */
+function Lead({ page, size }: { page: AppsListPage; size: 'sm' | 'md' }) {
+  if (page.name !== 'Other apps') return <BrandIcon name={page.name} app={page.id} size={size} />;
+  return <span class={'othersq ' + size} aria-hidden="true"><svg class="icon" viewBox="0 0 24 24"><path d={iconOf(appsPage)} /></svg></span>;
+}
+
 export function AppsList({ pages, pick, app }: AppsListProps) {
   // Reached from Apps: the shell's bar goes back to it (‹ Apps), as any page reached from another.
-  if (app) return <h2 class="appspagehead"><Crumbs trail={[{ label: appsPage, go: () => pick(appsPage) }]} here={app.name} /><BrandIcon name={app.name} app={app.id} size="md" /><span>{app.name}</span></h2>;
+  if (app) return <h2 class="appspagehead"><Crumbs trail={[{ label: appsPage, go: () => pick(appsPage) }]} here={app.name} /><Lead page={app} size="md" /><span>{app.name}</span></h2>;
   return <List pages={pages} pick={pick} />;
 }
 
@@ -50,7 +56,7 @@ function List({ pages, pick }: AppsListProps) {
       </div>
       <Box>
         {shown.map((p) => (
-          <BoxRow key={p.name} lead={<BrandIcon name={p.name} app={p.id} size="sm" />} name={p.name}
+          <BoxRow key={p.name} lead={<Lead page={p} size="sm" />} name={p.name}
             end={p.installed ? undefined : <span class="muted">Not installed</span>} onOpen={() => pick(p.name)} />
         ))}
         {!shown.length && <BoxRow name={<span class="muted">{words.length ? 'No app matches' : 'No apps installed'}</span>} />}

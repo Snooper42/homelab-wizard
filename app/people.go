@@ -39,7 +39,7 @@ func (a *App) PersonAction(action, name, email string, apps []string) error {
 		return err
 	}
 	if !a.install.TryLock() {
-		return errors.New("another install or setup step is running")
+		return errBusy
 	}
 	defer a.install.Unlock()
 	emitEvent(a.ctx, "cli:log", "$ homelab "+strings.Join(args, " "))

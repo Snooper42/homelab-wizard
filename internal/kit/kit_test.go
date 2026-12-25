@@ -32,7 +32,7 @@ func pack(t *testing.T, files map[string]string, commit string) string {
 	t.Helper()
 	root, names := repo(t, files)
 	var buf bytes.Buffer
-	if _, err := Pack(&buf, root, names, "0.1.0", commit); err != nil {
+	if _, err := Pack(&buf, root, names, "0.1.0", commit, 0); err != nil {
 		t.Fatal(err)
 	}
 	out := filepath.Join(t.TempDir(), FileName)
