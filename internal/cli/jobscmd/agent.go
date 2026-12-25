@@ -238,7 +238,8 @@ func (a *agentRun) runWatched(name string, args ...string) {
 // here is run in this process (Cmd.Here): the parts that run all the time
 // are the agent itself, so the machine's own list of programs has one
 // homelab, not one for each. A panic in one is said in its log, and it is
-// started again as any that failed.
+// started again as any that failed. What it left running beside itself ends
+// with it, or each new start would add to it.
 func (a *agentRun) here(name string, args ...string) (err error) {
 	f, err := cli.OpenJobLog(a.h.LogsDir(), name, cli.JobLogLimit)
 	if err != nil {
@@ -252,7 +253,9 @@ func (a *agentRun) here(name string, args ...string) (err error) {
 			err = fmt.Errorf("%s: %v", name, p)
 		}
 	}()
-	return a.h.Here(a.ctx, &ui.UI{Out: f, In: bufio.NewReader(strings.NewReader(""))}, args...)
+	ctx, stop := context.WithCancel(a.ctx)
+	defer stop()
+	return a.h.Here(ctx, &ui.UI{Out: f, In: bufio.NewReader(strings.NewReader(""))}, args...)
 }
 
 // always runs an always-on part: it comes back a minute after failing; one

@@ -70,13 +70,17 @@ end tell`, pid)
 	})
 	// What it still starts are jobs that end (the watchdog); none of the
 	// parts that run all the time is a program of its own.
-	out, err := exec.Command("ps", "-A", "-ww", "-o", "ppid=,command=").Output()
+	out, err := exec.Command("ps", "-A", "-ww", "-o", "pid=,ppid=,command=").Output()
 	if err != nil {
 		t.Fatal(err)
 	}
+	var started []string // what the agent has running beside it, as ps names it
 	for _, line := range strings.Split(string(out), "\n") {
 		f := strings.Fields(line)
-		if len(f) > 1 && f[0] == fmt.Sprint(pid) {
+		if len(f) > 2 && f[1] == fmt.Sprint(pid) {
+			if !strings.HasPrefix(f[2], "ps") {
+				started = append(started, f[0])
+			}
 			for _, part := range []string{" serve", " awake", " relay", "caffeinate", "homelab-tray"} {
 				if strings.Contains(line, part) {
 					t.Errorf("still a program of its own: %s", line)
@@ -99,6 +103,20 @@ end tell`, pid)
 	}
 	if _, err := os.Stat(filepath.Join(core.TrayDir(), "tray-starting")); err == nil {
 		t.Error("a clean end reads as an item that took the agent down")
+	}
+	// It takes with it what it started: a phone would go on finding the
+	// name of a homelab that is not there.
+	for _, p := range started {
+		for end := time.Now().Add(5 * time.Second); ; time.Sleep(200 * time.Millisecond) {
+			left, _ := exec.Command("ps", "-p", p, "-o", "command=").Output()
+			if len(strings.TrimSpace(string(left))) == 0 {
+				break
+			}
+			if time.Now().After(end) {
+				t.Errorf("left running after it ended: %s", strings.TrimSpace(string(left)))
+				break
+			}
+		}
 	}
 }
 

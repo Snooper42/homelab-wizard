@@ -2,6 +2,7 @@ package jobscmd
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"io"
 	"os"
@@ -326,6 +327,28 @@ func TestAgentStops(t *testing.T) {
 	}
 	if log, _ := os.ReadFile(filepath.Join(a.h.LogsDir(), "serve.log")); !strings.Contains(string(log), "serving") {
 		t.Errorf("serve's own log: %q", log)
+	}
+}
+
+// A part that fails is started again a minute later, so what it left running beside itself must end with it: the
+// agent never stops, and each start would add to it.
+func TestWhatAPartStartsEndsWithIt(t *testing.T) {
+	a, _ := newAgent(t)
+	left := make(chan struct{})
+	a.h.Here = func(ctx context.Context, _ *ui.UI, _ ...string) error {
+		go func() { <-ctx.Done(); close(left) }()
+		return errors.New("its port is taken")
+	}
+	if a.here("serve", "serve") == nil {
+		t.Fatal("a part that failed says it ended well")
+	}
+	select {
+	case <-left:
+	case <-time.After(10 * time.Second):
+		t.Fatal("what it started goes on without it")
+	}
+	if a.ctx.Err() != nil {
+		t.Fatal("the agent stopped with it")
 	}
 }
 

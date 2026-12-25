@@ -75,16 +75,22 @@ func around(ctx context.Context, stop context.CancelFunc, args []string, command
 	}()
 	time.AfterFunc(time.Minute, guard.Done)
 	go guard.Taken(ctx, 2*time.Second)
-	tray.Beside(func() {
-		// Asked to quit (homelab quit): macOS ends the process after this,
-		// so the agent puts its parts away first. That end is a clean one,
-		// which launchd leaves until the next login.
+	if !tray.Beside(func() {
+		// Asked to quit (homelab quit), or macOS is ending the process: the
+		// agent puts its parts away first. That end is a clean one, which
+		// launchd leaves until the next login.
 		quitting.Store(true)
+		guard.Done()
 		stop()
 		select {
 		case <-away:
 		case <-time.After(10 * time.Second):
 		}
-	})
+	}) {
+		// Another item is there and stays: the agent goes on without one,
+		// until it ends by itself (above).
+		guard.Done()
+		select {}
+	}
 	return 0
 }

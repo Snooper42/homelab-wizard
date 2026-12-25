@@ -7,11 +7,13 @@ import (
 	"os/exec"
 	"path/filepath"
 	"strings"
+	"time"
 )
 
 // Beside shows the item in a process that does more, the Mac's background
-// agent; ended runs as the item goes, which on a Mac ends the process.
-func Beside(ended func()) { show(OpenWizard, ended) }
+// agent, until it is quit; ended runs once as it goes. False when another
+// item is there and stays, and none was shown.
+func Beside(ended func()) bool { return show(OpenWizard, 10*time.Second, ended) }
 
 // OpenWizard opens the app this program lives in on a screen; a running app
 // gets the request through its single-instance lock.

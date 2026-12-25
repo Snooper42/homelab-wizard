@@ -71,7 +71,14 @@ func (h *Cmd) Serve(ctx context.Context, args []string) error {
 		if base := companion.SecureBase(env); base != "" {
 			txt = append(txt, "secure="+base)
 		}
-		go advertise(ctx, bonjourCommand(runtime.GOOS, s.Name, *port, txt, exec.LookPath))
+		// The name goes as the pages do, before this returns: a mirror must not find a homelab that no longer answers.
+		named, stop := context.WithCancel(ctx)
+		gone := make(chan struct{})
+		go func() {
+			defer close(gone)
+			advertise(named, bonjourCommand(runtime.GOOS, s.Name, *port, txt, exec.LookPath))
+		}()
+		defer func() { stop(); <-gone }()
 	}
 	srv := &http.Server{Handler: s.Handler(), ReadHeaderTimeout: 10 * time.Second}
 	go func() { // #nosec G118 -- shuts down after ctx is done, so it needs a fresh context
