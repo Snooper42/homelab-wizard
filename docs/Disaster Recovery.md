@@ -24,7 +24,7 @@ What to do when the machine or an app is lost. Home mode (no domain, apps on you
 
 ## Scenario: full Mac rebuild
 
-The machine is lost (stolen, dead disk) and the backup folder is all that is left. On the new Mac, install OrbStack (`brew install --cask orbstack`, with Start at login) and Homelab Wizard, make the homelab folder (Setup › **Set it up for me**, or `git clone` the repository to `~/Homelab`), let the cloud drive finish syncing the backup folder, then:
+The machine is lost (stolen, dead disk) and the backup folder is all that is left. On the new Mac, install OrbStack (`brew install --cask orbstack`, with Start at login) and Homelab Wizard, make the homelab folder (Setup › **Set it up for me**, or `git clone` the repository to `~/Homelab`), let the cloud drive finish syncing the backup folder. Then, on the app's Welcome, press **Restore it from a backup**: choose the backup folder (or the drive it is on), type the Secrets passphrase, and **Restore**. If it stops, the page says why, and **Carry on** goes on from there. The same in a terminal:
 
 ```sh
 cd ~/Homelab

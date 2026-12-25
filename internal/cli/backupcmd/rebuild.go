@@ -26,18 +26,8 @@ import (
 	"github.com/Snooper42/homelab-wizard/internal/envfile"
 	"github.com/Snooper42/homelab-wizard/internal/lockedfile"
 	"github.com/Snooper42/homelab-wizard/internal/procattr"
+	"github.com/Snooper42/homelab-wizard/internal/rebuild"
 )
-
-// rebuildMark is kept while a rebuild runs, so running it again after a
-// missing folder is fixed carries on without restoring the files again. Its
-// Restored is zero until every file is back.
-const rebuildMark = "homelab-rebuild.json"
-
-// rebuildState is what rebuildMark holds.
-type rebuildState struct {
-	From     string    `json:"from"`
-	Restored time.Time `json:"restored"`
-}
 
 // Rebuild is Disaster Recovery's full rebuild in one command, for a machine
 // that lost its homelab: from the backup folder Duplicati wrote to (the
@@ -69,10 +59,10 @@ func (h *Cmd) Rebuild(ctx context.Context, args []string) error {
 		return fmt.Errorf("%s has no Homelab Secrets backup (a secrets folder with Duplicati's files): name the folder the backups went to", folder)
 	}
 	u := h.UI
-	mark := filepath.Join(h.Root, "data", rebuildMark)
+	mark := rebuild.Mark(h.Root)
 	started, restored := false, false
 	if data, err := os.ReadFile(mark); err == nil {
-		var st rebuildState
+		var st rebuild.State
 		started = json.Unmarshal(data, &st) == nil && st.From == folder
 		restored = started && !st.Restored.IsZero()
 	}
@@ -104,6 +94,11 @@ func (h *Cmd) Rebuild(ctx context.Context, args []string) error {
 		return err
 	}
 
+	n, steps := 0, 2
+	if !restored {
+		steps += 1 + len(jobs)
+	}
+	step := func(text string) { n++; u.Step(n, steps, "%s", text) }
 	if !restored {
 		secret, err := h.secretsPassphrase()
 		if err != nil {
@@ -116,13 +111,14 @@ func (h *Cmd) Rebuild(ctx context.Context, args []string) error {
 		image := h.duplicatiImage()
 		// From here on the folder holds what this restores: noted first, so
 		// one that fails halfway is run again as it was, without --force.
-		data, _ := json.Marshal(rebuildState{From: folder})
+		data, _ := json.Marshal(rebuild.State{From: folder})
 		if err := os.MkdirAll(filepath.Dir(mark), 0o755); err != nil {
 			return err
 		}
 		if err := os.WriteFile(mark, data, 0o600); err != nil {
 			return err
 		}
+		step(rebuildWords["secrets"])
 		staging := h.StagingDir("secrets")
 		if err := h.hydrateBackup(ctx, filepath.Join(folder, "secrets")); err != nil {
 			return fmt.Errorf("Homelab Secrets: %w", err)
@@ -149,6 +145,7 @@ func (h *Cmd) Rebuild(ctx context.Context, args []string) error {
 			return fmt.Errorf("the restored .env has no %s, which the other jobs need", duplicati.PassphraseKey)
 		}
 		for _, j := range jobs {
+			step(rebuildWords[j.job.Folder])
 			if err := h.hydrateBackup(ctx, filepath.Join(folder, j.job.Folder)); err != nil {
 				return fmt.Errorf("%s: %w", j.job.Name, err)
 			}
@@ -166,16 +163,18 @@ func (h *Cmd) Rebuild(ctx context.Context, args []string) error {
 		if cat, err := catalog.Load(h.Root); err == nil {
 			h.Catalog = cat
 		}
-		data, _ = json.Marshal(rebuildState{From: folder, Restored: time.Now()})
+		data, _ = json.Marshal(rebuild.State{From: folder, Restored: time.Now()})
 		if err := os.WriteFile(mark, data, 0o600); err != nil {
 			return err
 		}
 	}
 
+	step("Starting your apps")
 	pinned, err := h.bringBack(ctx, h.backupApps(), "homelab rebuild "+folder)
 	if err != nil {
 		return err
 	}
+	step("Turning the nightly backups on again")
 	if err := h.DuplicatiSetup(ctx, []string{"--apply", "--no-run"}); err != nil {
 		u.Warn("Duplicati's jobs: %v (Setup › Create the backup jobs tries again)", err)
 	}
@@ -192,6 +191,15 @@ func (h *Cmd) Rebuild(ctx context.Context, args []string) error {
 	}
 	h.leftToDo(pinned, more...)
 	return nil
+}
+
+// rebuildWords are the steps as the app's bar says them, by backup job.
+var rebuildWords = map[string]string{
+	"secrets":        "Opening your settings",
+	"databases":      "Bringing back the databases",
+	"appdata":        "Bringing back your apps' data",
+	"stack-data":     "Bringing back your apps' other files",
+	"infrastructure": "Bringing back your own apps",
 }
 
 // stillHalfHere refuses to replace what a rebuild or a move cut short left

@@ -210,6 +210,9 @@
       "hostOnly": [
         "ChooseFolder",
         "Move",
+        "RestoreBackup",
+        "RestoreFolder",
+        "RestoreLeft",
         "Uninstall",
         "UninstallPlan",
         "StartRuntime",

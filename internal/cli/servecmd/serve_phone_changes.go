@@ -224,6 +224,16 @@ func (h *Cmd) phoneChanges() map[string]companion.Method {
 				if apply {
 					cmd = append(cmd, "--apply")
 				}
+			case "sso":
+				// Settings › People › One sign-in: each app is backed up, then signs in with Pocket ID (homelab sso setup).
+				ids, err := api.MoveInIDs(h.Catalog, target)
+				if err != nil {
+					return nil, nil, err
+				}
+				cmd = append([]string{"sso", "setup"}, ids...)
+				if apply {
+					cmd = append(cmd, "--apply")
+				}
 			case "cleanup":
 				// Remove old containers, the stopped containers only: their volumes are an app's data, and deleting
 				// data stays on the computer.

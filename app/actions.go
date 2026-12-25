@@ -134,6 +134,17 @@ func (a *App) Homelab(action, target string, apply bool) error {
 			return err
 		}
 		args = append([]string{"adopt", "--all"}, ids...)
+	case "sso":
+		// Settings › People › One sign-in: the apps named sign in with Pocket ID, each backed up first (homelab sso setup).
+		c, err := a.catalog()
+		if err != nil {
+			return err
+		}
+		ids, err := api.MoveInIDs(c, target)
+		if err != nil {
+			return err
+		}
+		args = append([]string{"sso", "setup"}, ids...)
 	case "cleanup":
 		args = []string{"cleanup"}
 		if target == "volumes" {

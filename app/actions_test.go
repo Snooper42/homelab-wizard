@@ -39,6 +39,7 @@ func TestCommandsSendTheirOutput(t *testing.T) {
 		{"restore-test", "", false, "ran restore-test --auto"},
 		{"adopt", "ntfy", false, "ran adopt ntfy"},
 		{"movein", "ntfy,sonarr", true, "ran adopt --all ntfy sonarr --apply"},
+		{"sso", "mealie,vikunja", true, "ran sso setup mealie vikunja --apply"},
 		{"remove", "ntfy", false, "ran remove ntfy"},
 		{"remove", "ntfy", true, "ran backup --apps ntfy --apply --no-color\n\n$ homelab remove ntfy --apply\nran remove ntfy --apply"},
 	} {
@@ -52,7 +53,7 @@ func TestCommandsSendTheirOutput(t *testing.T) {
 	if len(w.sent("cli:step")) == 0 {
 		t.Error("the progress steps were not sent")
 	}
-	for _, bad := range [][2]string{{"melt", ""}, {"adopt", "nothing-like-it"}, {"movein", "ntfy,--root"}, {"movein", ""}, {"remove", "nothing-like-it"}} {
+	for _, bad := range [][2]string{{"melt", ""}, {"adopt", "nothing-like-it"}, {"movein", "ntfy,--root"}, {"movein", ""}, {"sso", "mealie,--root"}, {"remove", "nothing-like-it"}} {
 		if err := a.Homelab(bad[0], bad[1], false); err == nil {
 			t.Errorf("%q succeeded", bad)
 		}
@@ -138,6 +139,9 @@ func TestCommandsSendTheirOutput(t *testing.T) {
 	if _, err := a.Move("in"); err != nil || !strings.Contains(w.lines("cli:log"), "ran move in "+w.pick+" --apply") {
 		t.Fatalf("Move in: %v", err)
 	}
+	if goruntime.GOOS != "windows" {
+		restoresFromABackup(t, a, w)
+	}
 	if _, err := a.Move("sideways"); err == nil {
 		t.Fatal("an unknown direction")
 	}
@@ -199,5 +203,49 @@ func TestWire(t *testing.T) {
 	links, err := a.Wire()
 	if err != nil || len(links) != 0 || len(w.sent("link")) != 0 {
 		t.Fatalf("nothing running: %v %v", links, err)
+	}
+}
+
+// Restore from a backup: the folder found from whatever was opened, the
+// passphrase in the command's environment and never in its log, and what is
+// on its own drive named.
+func restoresFromABackup(t *testing.T, a *App, w *window) {
+	t.Helper()
+	was := w.pick
+	defer func() { w.pick = was }()
+	if left := a.RestoreLeft(); left.From != "" {
+		t.Errorf("a restore to carry on with: %+v", left)
+	}
+	w.pick = ""
+	if r, err := a.RestoreFolder(); err != nil || r.From != "" {
+		t.Errorf("cancelled: %+v, %v", r, err)
+	}
+	drive := t.TempDir()
+	w.pick = drive
+	if _, err := a.RestoreFolder(); err == nil || !strings.Contains(err.Error(), "No homelab backup") {
+		t.Errorf("an empty folder: %v", err)
+	}
+	from := filepath.Join(drive, "Homelab")
+	for _, job := range []string{"secrets", "photos"} {
+		if err := os.MkdirAll(filepath.Join(from, job), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(filepath.Join(from, job, "duplicati-1.dlist.zip.aes"), nil, 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if r, err := a.RestoreFolder(); err != nil || r.From != from {
+		t.Fatalf("the drive's backups: %+v, %v", r, err)
+	}
+	if _, err := a.RestoreBackup(from, "wrong"); err == nil || !strings.Contains(err.Error(), "the passphrase does not open it") {
+		t.Errorf("a wrong passphrase: %v", err)
+	}
+	notBack, err := a.RestoreBackup(from, "sesame")
+	if err != nil || strings.Join(notBack, ",") != "Photos" {
+		t.Errorf("restored: %v, %v", notBack, err)
+	}
+	log := w.lines("cli:log")
+	if !strings.Contains(log, "ran rebuild "+from+" --apply") || strings.Contains(log, "sesame") {
+		t.Errorf("the log:\n%s", log)
 	}
 }

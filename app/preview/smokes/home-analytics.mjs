@@ -218,6 +218,7 @@ export const homeAnalyticsSmokes = [
     // Backups › Each app: each row's when on the line of its name, as the computer's table.
     await toStatusPart(page, 'backups');
     await page.waitForSelector('#backupRows tr.copy td.when', { timeout: 5000 });
+    if (await page.locator('tr.copygroup.fresh:not(.open)').count()) await page.click('tr.copygroup.fresh .foldbtn'); // what's fine is folded
     const split = await page.$$eval('#backupRows tr.copy', (trs) => trs.filter((tr) => tr.checkVisibility()).filter((tr) => tr.querySelector('td.when').getBoundingClientRect().top > tr.querySelector('td.name').getBoundingClientRect().top + 12).map((tr) => tr.querySelector('td.name').textContent.trim()));
     if (split.length) throw new Error('Each app rows broken onto a second line: ' + split.slice(0, 4).join(', '));
   } })),

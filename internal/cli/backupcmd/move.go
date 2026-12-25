@@ -310,7 +310,7 @@ func (h *Cmd) moveIn(ctx context.Context, args []string) error {
 func (h *Cmd) bringBack(ctx context.Context, apps []string, again string) ([]string, error) {
 	u := h.UI
 	env := h.EnvMap()
-	var missing []string
+	var missing, away []string
 	for _, p := range machinePaths {
 		v := env[p.key]
 		if v == "" || !filepath.IsAbs(v) && !absElsewhere(v) {
@@ -318,13 +318,14 @@ func (h *Cmd) bringBack(ctx context.Context, apps []string, again string) ([]str
 		}
 		if _, err := os.Stat(v); err != nil {
 			missing = append(missing, fmt.Sprintf("%s (%s) is %s, which is not on this machine", p.key, p.what, v))
+			away = append(away, fmt.Sprintf("%s (%s) isn't on this machine", p.what, v))
 		}
 	}
 	if len(missing) > 0 {
 		for _, m := range missing {
 			u.Fail("%s", m)
 		}
-		return nil, fmt.Errorf("plug in the drive, or set these in Settings (or .env) to this machine's folders, then run %s again to carry on", again)
+		return nil, fmt.Errorf("%s. Plug in the drive, or set the folder in Settings, then try again: it carries on from here", strings.Join(away, "; "))
 	}
 	u.OK("this machine's folders are there")
 

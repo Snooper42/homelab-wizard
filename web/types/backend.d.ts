@@ -50,6 +50,7 @@ declare namespace api {
     pinned?: boolean;
     maySleep?: boolean;
     sleeps?: boolean;
+    oneSignIn?: string;
     asleep?: boolean;
     reach?: string;
     waitingFor?: string;
@@ -364,6 +365,10 @@ declare namespace app {
     qr: string;
     wallQR: string;
     off: boolean;
+  }
+  interface Restore {
+    from: string;
+    restored: boolean;
   }
   interface SendTarget {
     id: string;
@@ -1432,6 +1437,15 @@ declare namespace install {
   }
 }
 
+declare namespace kept {
+  interface Secret {
+    app: string;
+    key: string;
+    label: string;
+    recovery?: boolean;
+  }
+}
+
 declare namespace library {
   interface Reader {
     name: string;
@@ -2035,6 +2049,7 @@ declare namespace setup {
     stage: number;
     home?: boolean;
     skipped?: boolean;
+    keep?: kept.Secret[];
   }
 }
 
@@ -2362,6 +2377,9 @@ interface Backend {
     ReleaseNotes(arg1: string): Promise<releases.Preview>;
     RemovePhone(arg1: string): Promise<companion.Phone[]>;
     RemoveStack(arg1: string): Promise<api.Catalog>;
+    RestoreBackup(arg1: string, arg2: string): Promise<string[]>;
+    RestoreFolder(): Promise<app.Restore>;
+    RestoreLeft(): Promise<app.Restore>;
     RevealReport(): Promise<void>;
     RunSetup(arg1: string): Promise<setup.Step[]>;
     RunSetupChoice(arg1: string, arg2: number): Promise<setup.Step[]>;

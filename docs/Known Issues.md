@@ -142,7 +142,12 @@ Open issues, risks, and items to verify on the Mac. Close an issue by moving it 
 | ISSUE-0167 | Library: an item's buttons on a phone turned on its side | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0168 | Keep or let go and All activity: buttons out of sight in a low window | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0169 | Settings jumped as something changed, and Save covered the title | Low | READY FOR MAC VERIFICATION |
-| ISSUE-0172 | Back up now could sit at one line for hours | High | MERGED |
+| ISSUE-0170 | The apps' one sign-in could only be set up in a terminal | Low | MERGED |
+| ISSUE-0171 | A lost computer could only be brought back in a terminal | Medium | MERGED |
+| ISSUE-0172 | Back up now could sit at one line for hours | High | READY FOR MAC VERIFICATION |
+| ISSUE-0173 | Backups: what needs a look is first, with its button | Low | MERGED |
+| ISSUE-0174 | Setup on the web page: steps with nothing to press, and no way to clear Home's card | Low | MERGED |
+| ISSUE-0175 | The web page's Face ID lock: another app answered in the phone's place, and it asked over and over | High | MERGED |
 | ISSUE-0136 | A photo and a paper added from an iPhone or iPad's Safari, not yet tried on real ones | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0137 | A backup started on the web page, followed to its end, not yet seen on a real iPad | High | READY FOR MAC VERIFICATION |
 | ISSUE-0135 | The web page updating Homelab Wizard, and an alert's buttons opening it, not yet tried on a real Mac, iPhone and iPad | Medium | READY FOR MAC VERIFICATION |
@@ -1839,6 +1844,26 @@ Paste back: `ISSUE-0141: the row says why and what to do: yes/no; gone after a g
 
 **Receipt:** ISSUE-0169: page held still: yes/no; libraries picked by name: yes/no; Save at the top right on the iPhone: yes/no
 
+## ISSUE-0170: The apps' one sign-in could only be set up in a terminal
+
+**What was wrong:** Karakeep, Open WebUI, Paperless-ngx, Mealie and Vikunja can take the household's Pocket ID passkeys, but only `./homelab sso setup` in a terminal connected them: no screen did, or said which were.
+
+**What changed:** Settings › People has a *One sign-in* box: each running app that can, *Passkey* or *Its own password*, and **Use passkeys** for the ones that aren't yet. Each is backed up and restarted; one that doesn't start that way is started again as it was. The box shows only with Pocket ID running and a domain. Immich keeps its own steps (`./homelab sso setup immich-server`).
+
+**On the Mac:** with Pocket ID and a domain, Settings › People › *One sign-in*: press **Use passkeys**, then sign in to one of the apps listed with your passkey.
+
+**Receipt:** ISSUE-0170: the box lists the apps: yes/no; one opens with a passkey: yes/no
+
+## ISSUE-0171: A lost computer could only be brought back in a terminal
+
+**What was wrong:** with the computer lost, bringing everything back from the backups was `./homelab rebuild` in a terminal only. The new computer's Welcome screen never said it could be done.
+
+**What changed:** the Welcome has **Restore it from a backup**: the backup folder (found from the drive or cloud folder it is in, too), the Secrets passphrase, and one bar with what is being brought back. A stop says why on the same page, with everything typed kept; once the files are back it carries on with no passphrase, also after the app was closed. At the end it names what lives on its own drive and isn't there yet (photos, books). Only on the computer itself, never from a phone, and never over apps' data that is already there.
+
+**On the Mac:** needs a second computer, or a new user account with no homelab: install the app, **Set it up for me**, then **Restore it from a backup**. Don't leave both running. Skip it if you have neither.
+
+**Receipt:** ISSUE-0171: restored on another computer: yes/no/skipped; the apps opened with their data: yes/no
+
 ## ISSUE-0172: Back up now could sit at one line for hours
 
 **What was wrong:** *Back up now* could sit at "Backing up 1 of 3…" for hours. Fetching a backup's files from the cloud drive took up to 15 minutes a job without a word. When Duplicati was held by another backup that never moved, the next one waited behind it for good, and nothing said so. Duplicati's own Stop does nothing then. After three hours it ended as "Backed up". And once Safari loaded the page anew, the backup was no longer followed.
@@ -1848,6 +1873,36 @@ Paste back: `ISSUE-0141: the row says why and what to do: yes/no; gone after a g
 **On the Mac:** Open Proton Drive and let it finish. On the iPhone, press *Back up now* in Home's *Needs you*, then *Minimize*. The bar changes its words or its percentage as it goes, and ends with *Backed up* or a reason.
 
 **Receipt:** `ISSUE-0172: the bar said more than "Backing up": yes/no; it ended with: …`
+
+## ISSUE-0173: Backups: what needs a look is first, with its button
+
+**What was wrong:** Backups that failed were at the foot of the page, one red row each, with nothing to press, under a long list of apps that were fine. Finances' demo was only in the menu beside *Add*.
+
+**What changed:** What needs a look is at the top: backups that failed for one reason are one row, with why, what to do and *Back up now*. What's fine is folded under its count, for the apps and for the encrypted backups. A copy that shrank to under half its size stays in sight. *Finances demo* is also in Settings › General.
+
+**On the Mac:** Open Backups: what failed is first, and *Up to date* opens to the rest. Settings › General › *Finances demo* › *Try it*: expect *Demo* above Finances.
+
+**Receipt:** `ISSUE-0173: what needs a look is first, with its button: yes/no; the demo opens from Settings: yes/no`
+
+## ISSUE-0174: Setup on the web page: steps with nothing to press, and no way to clear Home's card
+
+**What was wrong:** On the web page, Setup left out which steps are optional. *19 passwords aren't in your password manager yet* and *Access away from home* counted as left to do, on Home's *Finish setting up* too, with no button to do them or put them away. The passwords could only be ticked one app at a time.
+
+**What changed:** Every step left has a button that does it, or says it is done on the computer; an optional one has *Not needed*. *Save them* lists every password still to save, each with *Copy* and a tick, and *I have them all*. Home's card goes once they are done or not needed. A device that only looks is asked for nothing.
+
+**On the Mac, or an iPad that may make changes:** Settings › Setup, *Optional* › *Show*, *Save them*: copy one, tick it, *Done*. The number goes down. Press *Not needed* on one you don't want: Home stops asking.
+
+**Receipt:** `ISSUE-0174: Save them lists every password: yes/no; Not needed clears it from Home: yes/no`
+
+## ISSUE-0175: The web page's Face ID lock: another app answered in the phone's place, and it asked over and over
+
+**What was wrong:** On the owner's iPhone, unlocking never showed Face ID, then said *that wasn't this device's Face ID lock: try again* time after time, with an empty button. A password manager's Safari extension can answer in the phone's place, which fits what was seen but isn't proven.
+
+**What changed:** Where an extension stands in the way, the page asks the browser itself, so the pop-up is the phone's own. A passkey that isn't this device's ends the question with why, in place of asking the same again. The button says *Use Face ID* and keeps its words. Each passkey is named after its device. Proven with a browser's stand-in Face ID and a stand-in extension (`settings-people.mjs`, `lock_test.go`), not with Safari's.
+
+**On the iPhone:** Settings › Devices, turn *Lock with Face ID* off and on again. If it won't turn off, remove the iPhone in Settings › Devices on the computer and pair it again. Expect the phone's own Face ID pop-up. Close the page, open it: *Homelab is locked*, then Face ID.
+
+**Receipt:** `ISSUE-0175: Face ID's own pop-up shows: yes/no; it opens after: yes/no; the button has its words: yes/no`
 
 ## ISSUE-0145: Dispatcharr: live TV in Jellyfin
 

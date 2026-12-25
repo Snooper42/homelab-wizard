@@ -309,3 +309,30 @@ func TestALockThatCannotUnlockIsNeverTurnedOn(t *testing.T) {
 		t.Errorf("/api/me: %s", w.Body)
 	}
 }
+
+// A password app that signed without asking who it was, and an answer too late, each say so.
+func TestALockSaysWhyItDidNotOpen(t *testing.T) {
+	l := newLockedHome(t)
+	key, _ := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
+	p := newPasskey(t, key)
+	turnOn := func(wait time.Duration, flags byte) string {
+		_, c := l.ask(l.token, lockTailnet, "/api/lock", "", map[string]string{"do": "ask"})
+		l.now = l.now.Add(wait)
+		s := p.sign(t, "webauthn.get", c["challenge"].(string), lockPage, "homelab.tail0000.ts.net", flags)
+		code, got := l.ask(l.token, lockTailnet, "/api/lock", "", map[string]any{"do": "on", "lock": p.lock, "clientData": s.ClientData, "authData": s.AuthData, "signature": s.Signature})
+		if code != http.StatusForbidden {
+			t.Fatalf("turned on: %d %v", code, got)
+		}
+		why, _ := got["error"].(string)
+		return why
+	}
+	if why := turnOn(0, 0x01); why != errUnverified.Error() {
+		t.Errorf("nobody verified: %q", why)
+	}
+	if why := turnOn(3*time.Minute, 0x05); why != errLate.Error() {
+		t.Errorf("too late: %q", why)
+	}
+	if code, _ := l.do(p, "on"); code != http.StatusOK {
+		t.Errorf("a good answer after them: %d", code)
+	}
+}

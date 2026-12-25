@@ -8,7 +8,7 @@ import { openPage, pasted } from '../parts/paste';
 import { $, $$, errorText, go, mayChange, showError, sectionOn } from '../core';
 import { navigate } from '../app';
 import { hostOnlyJob } from '../mirror';
-import { backUpNow, backupTrouble, redrawBackups } from '../screens/backups';
+import { backUpNow, backupTrouble, offsite, redrawBackups } from '../screens/backups';
 import { financesData, showPaychecks } from '../screens/finances';
 import { showSettings, showSettingsPage } from '../screens/settings';
 import { redrawTidy, showNeeds, tidyData } from '../screens/tidy';
@@ -17,7 +17,7 @@ import { pageOpener, statusById, statusData } from '../screens/status';
 import { bgAside } from '../job/Background';
 import { checkNow } from './checkNow';
 import { fixFlow, startStopped } from './commandSheet';
-import { drawHealth, healthItems, reason, type Fix } from './healthCount';
+import { backupsNamed, drawHealth, healthItems, reason, type Fix } from './healthCount';
 import { isPutAway, putAway, stillThere } from './putAway';
 
 interface Needs { key: string; name: string; why: string; tip?: string; how?: string; open: () => void; fix?: Fix }
@@ -288,5 +288,14 @@ export function wireNumbers() {
     e.stopPropagation();
     void clearNumbers([which]);
   }, true);
+  // Backups' own Back up now: the row Needs you has for them, or one like it.
+  offsite.run = async (jobs, why) => {
+    const said = why[0].toUpperCase() + why.slice(1);
+    const row: Needs = { key: `check:backups: ${said}`, name: backupsNamed(jobs), why: said, open: () => navigate('backups'), fix: { label: 'Back up now', does: 'job', jobs } };
+    const going = doing.get(row.key)?.busy;
+    if (!going) doing.set(row.key, { row });
+    list([]);
+    if (!going) await putRight(row);
+  };
   followBegun();
 }

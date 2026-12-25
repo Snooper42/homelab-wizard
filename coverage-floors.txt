@@ -80,6 +80,7 @@ internal/procattr 99
 internal/progress 89
 internal/receiptread 85
 internal/tapadd 85
+internal/rebuild 100
 internal/recovery 99  # target 80
 internal/releases 87
 internal/rootless 73

@@ -18,7 +18,12 @@ Notes are grouped as **New**, **Improved**, and **Fixed**, one line each, in pla
 - **Library on the iPhone and iPad:** a tab of its own with your music, films, shows, books and games: what came lately, how the drive is filled, a search across all of them, and a page for each with its cover, files and missing episodes. **Open** starts it in Jellyfin, Navidrome or its own app. It only looks; nothing there changes a file.
 - **Storage with logos and fewer words:** on the iPhone and iPad, Settings › Storage shows each app's logo beside its folder's size, and says when it was measured (*5 hours ago*) instead of *Each app's folder, as the nightly backup measured it… Photos and films on their own drive aren't counted.* An app whose logo ships under its part's name (Immich, MoneyMatter) shows it everywhere, as on the computer.
 <!-- Lane A (the system side): add a line just below this one. -->
+- **Face ID lock:** the phone's own pop-up shows even with a password manager's extension, a wrong passkey says what to do instead of asking again and again, and the button keeps its words.
+- **Setup:** every step left has a button that does it or says where, and optional ones *Not needed*, on the web page too. *Save them* lists every password still to save in one place.
+- **Backups** starts with what needs a look: why, what to do, and *Back up now*. What's fine is folded. *Finances demo* is also in Settings › General.
 - *Back up now* says every stage, ends with what to do when a backup stops moving, and *Try again* frees it (ISSUE-0172).
+- **A new computer can bring the whole homelab back.** The Welcome screen has *Restore it from a backup*: choose the folder, type the Secrets passphrase, and it returns with its apps, people and settings (ISSUE-0171).
+- **Settings › People: your apps can sign in with one passkey**, from a button; it needed Terminal before (ISSUE-0170).
 - **Settings holds still as you change something**: *Save* comes up beside the title, or at the top right on a phone, and stays in sight. *Hidden libraries* are picked by name, a new Comic Vine key goes in right from *Needs you*, and *Add your own app* keeps its button in sight in a low window.
 - **Pop-ups:** *Keep or let go* and *All activity* keep their buttons in sight on a phone turned on its side, and titles are level with their buttons (ISSUE-0168).
 - **Library:** an album's and a show's *Close* and *Open* stay in sight on a phone turned on its side (ISSUE-0167).

@@ -71,7 +71,7 @@ The pictures are the real app on made-up data, in light or dark to match your Gi
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/app-tidy-dark.png">
   <img alt="Library: what needs your OK, the space each library could win back, and the drive's free space" src="docs/images/app-tidy.png">
 </picture></td>
-<td valign="top"><a href="docs/Tour.md#finances"><strong>Finances</strong></a><br>What each paycheck leaves once the bills are paid, and net worth month by month. Typed in by you, kept at home, no bank connection.<br><br><picture>
+<td valign="top"><a href="docs/Tour.md#finances"><strong>Finances</strong></a><br>What each paycheck leaves once the bills are paid, and net worth month by month. Typed in by you, or read from your bank if you connect one; kept at home.<br><br><picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/app-finances-dark.png">
   <img alt="Finances: what's left after this paycheck's bills, checking through the paycheck, and the latest transactions" src="docs/images/app-finances.png">
 </picture></td>
@@ -210,7 +210,7 @@ Nothing on the computer is opened to the internet. By default the apps answer on
 <details>
 <summary><strong>What if the computer breaks?</strong></summary>
 
-The nightly backup holds the settings, passwords, documents, databases, and photos, so everything can be rebuilt elsewhere: on a new machine, `./homelab rebuild <backup folder>` brings the homelab back from the backups alone, each app on the version that wrote its data. Backups › **Recovery kit** prints where the backups and passphrases are. Movies and music on the media drive are not backed up (too large) and can be obtained again. [Disaster Recovery](docs/Disaster%20Recovery.md) has each case.
+The nightly backup holds the settings, passwords, documents, databases, and photos, so everything can be rebuilt elsewhere: on a new machine, the Welcome's **Restore it from a backup** (or `./homelab rebuild <backup folder>`) brings the homelab back from the backups alone, each app on the version that wrote its data. Backups › **Recovery kit** prints where the backups and passphrases are. Movies and music on the media drive are not backed up (too large) and can be obtained again. [Disaster Recovery](docs/Disaster%20Recovery.md) has each case.
 
 </details>
 

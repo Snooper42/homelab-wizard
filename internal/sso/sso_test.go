@@ -21,3 +21,24 @@ func TestVikunjaProvider(t *testing.T) {
 		t.Errorf("callbacks %v", got)
 	}
 }
+
+// Settings › People shows each app's sign-in from this: connected once its
+// settings are kept, not yet before, and nothing for one whose settings are
+// pasted by hand or that has no Pocket ID at all.
+func TestState(t *testing.T) {
+	root := t.TempDir()
+	if got := State(root, "vikunja"); got != "off" {
+		t.Errorf("not connected yet: %q", got)
+	}
+	if err := WriteEnv(EnvPath(root, "vikunja"), map[string]string{"VIKUNJA_AUTH_OPENID_ENABLED": "true"}); err != nil {
+		t.Fatal(err)
+	}
+	if got := State(root, "vikunja"); got != "on" {
+		t.Errorf("connected: %q", got)
+	}
+	for _, app := range []string{"immich-server", "jellyfin"} {
+		if got := State(root, app); got != "" {
+			t.Errorf("%s: %q, want none", app, got)
+		}
+	}
+}

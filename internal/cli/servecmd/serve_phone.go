@@ -19,6 +19,7 @@ import (
 	"github.com/Snooper42/homelab-wizard/internal/finance"
 	"github.com/Snooper42/homelab-wizard/internal/ghostfolio"
 	"github.com/Snooper42/homelab-wizard/internal/health"
+	"github.com/Snooper42/homelab-wizard/internal/kept"
 	"github.com/Snooper42/homelab-wizard/internal/logwatch"
 	"github.com/Snooper42/homelab-wizard/internal/notify"
 	"github.com/Snooper42/homelab-wizard/internal/procattr"
@@ -251,7 +252,10 @@ func lowerPhone(store *companion.Store, self, id, what string) error {
 
 // phoneSetupStep is a setup step as Setup on the owner's phone lists it
 // (the owner's yes, Nov 19): what it is and why, whether it's done, and
-// whether the phone may do it (ForYou). Never its commands or details.
+// whether the phone may do it (ForYou). Never its commands or details. Its
+// part of Setup, and whether it's marked not needed, go with it: without
+// them what is optional was counted as left to do, with no Not needed to
+// press (the owner, Dec 25).
 type phoneSetupStep struct {
 	ID     string `json:"id"`
 	Title  string `json:"title"`
@@ -259,6 +263,14 @@ type phoneSetupStep struct {
 	State  string `json:"state"`
 	Later  bool   `json:"later,omitempty"`
 	ForYou bool   `json:"forYou,omitempty"`
+	// RunLabel is the button's name, for a step the phone may do.
+	RunLabel string `json:"runLabel,omitempty"`
+	Manual   bool   `json:"manual,omitempty"`
+	Stage    int    `json:"stage,omitempty"`
+	Home     bool   `json:"home,omitempty"`
+	Skipped  bool   `json:"skipped,omitempty"`
+	// Keep are the passwords still to save, by name, as SignInDetails lists them.
+	Keep []kept.Secret `json:"keep,omitempty"`
 }
 
 // phoneSetupRuns are the steps a phone may run: ones the homelab does by
@@ -271,8 +283,13 @@ var phoneSetupRuns = map[string]bool{"started": true, "jobs": true, "duplicati":
 func PhoneSetup(steps []setup.Step) []phoneSetupStep {
 	out := []phoneSetupStep{}
 	for _, s := range steps {
-		out = append(out, phoneSetupStep{ID: s.ID, Title: s.Title, Why: s.Why, State: s.State, Later: s.Later,
-			ForYou: phoneSetupRuns[s.ID] && s.State == "todo" && len(s.Run) > 0})
+		p := phoneSetupStep{ID: s.ID, Title: s.Title, Why: s.Why, State: s.State, Later: s.Later,
+			ForYou: phoneSetupRuns[s.ID] && s.State == "todo" && len(s.Run) > 0,
+			Manual: s.Manual, Stage: s.Stage, Home: s.Home, Skipped: s.Skipped, Keep: s.Keep}
+		if p.ForYou {
+			p.RunLabel = s.RunLabel
+		}
+		out = append(out, p)
 	}
 	return out
 }

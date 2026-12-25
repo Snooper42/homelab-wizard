@@ -10,7 +10,7 @@ import { render } from '../parts/guard';
 import { cliProgress, endJob, startJob } from '../jobs';
 import { inTurn, waitWords } from '../job/queue';
 import { isPutAway, stillThere } from '../status/putAway';
-import { $, go, osName, showError } from '../core';
+import { $, go, mayChange, osName, showError } from '../core';
 import { hostOnlyWords, mirrored } from '../mirror';
 
 // Backups: the newest copy of each database and volume, the destination,
@@ -27,6 +27,8 @@ jobsData.watch(() => { if (backupsData.value && !backupsData.error) drawBackups(
 // What no job copies (Not in any backup), read once the jobs are: none while Duplicati can't be asked.
 export const gapsData = store(async () => (await go().BackupGaps()) || []);
 gapsData.watch(() => redrawBackups());
+/** Runs off-site jobs again in Needs you's window, which says how far they are and minimizes (status/clearNumbers.tsx). */
+export const offsite = { run: async (_jobs: string[], _why: string): Promise<void> => {} };
 export function loadBackups() { return Promise.all([jobsData.load(), backupsData.load(), gapsData.load().catch(() => {})]); }
 
 /** Draws Backups again with the apps' state, which says why a stale copy is stale (status.ts calls it as that changes). */
@@ -104,7 +106,10 @@ function drawJobs() {
     mountJobs(card, { jobs: null, place, problem: String((e && e.message) || e), waitingFor: statusById.duplicati?.waitingFor, create });
     return;
   }
-  mountJobs(card, { jobs: jobsData.value!, place, create });
+  // What needs a look comes first on the page, and goes back to its place once it's put right.
+  const tiles = $('backupTiles'), bad = jobsData.value!.some((j) => j.state !== 'ok' || j.checkProblem);
+  if ((card.compareDocumentPosition(tiles) & Node.DOCUMENT_POSITION_FOLLOWING ? true : false) !== bad) { if (bad) tiles.before(card); else $('copiesCard').before(card); }
+  mountJobs(card, { jobs: jobsData.value!, place, create, run: mayChange() ? (jobs, why) => void offsite.run(jobs, why).then(() => jobsData.load()) : undefined });
 }
 
 // Runs a backup-screen command, streaming its output into the panel. quiet (the restore test): the outcome in a few

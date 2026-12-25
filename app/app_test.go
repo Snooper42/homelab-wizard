@@ -173,6 +173,7 @@ func launcher(t *testing.T, root string) {
 echo "ran $*"
 case "$*" in *"movies scan --check"*) echo '  ✗ ffmpeg and ffprobe: Not installed. Install ffmpeg: brew install ffmpeg in Terminal'; exit 1 ;; esac
 case "$1" in
+rebuild) [ "$DUPLICATI_SECRETS_PASSPHRASE" = sesame ] || { echo '  ✗ Homelab Secrets: the passphrase does not open it'; exit 1; } ;;
 recovery-kit|fail) exit 1 ;;
 --json) echo '{"type":"digest","data":{"title":"Homelab this week: all well","body":"ok","problems":0}}' ;;
 esac

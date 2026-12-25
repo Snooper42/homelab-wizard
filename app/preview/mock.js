@@ -686,6 +686,7 @@ try { if ((window.__MOCK || {}).tidyTab) localStorage.setItem('homelab.tidyTab',
         M.status = { ...M.status, apps: M.status.apps.map((a) => ((M.moveInSays || []).includes(`  ✓ ${a.name} moved in`) ? { ...a, state: 'running' } : a)) };
         if ((M.moveInSays || []).some((l) => l.includes('not moved'))) throw new Error('not moved');
       }
+      if (apply && action === 'sso') M.status = { ...M.status, apps: M.status.apps.map((a) => (target.split(',').includes(a.id) ? { ...a, oneSignIn: 'on' } : a)) };
       if (apply && action === 'cleanup') {
         if (M.cleanupFails) throw new Error(M.cleanupFails);
         M.cleanupPlan = M.cleanupAfter || { containers: [] };
@@ -767,6 +768,16 @@ try { if ((window.__MOCK || {}).tidyTab) localStorage.setItem('homelab.tidyTab',
       { name: 'Nightly backup', what: 'Copies the databases and settings for the encrypted off-site backup.', when: 'daily at 03:30', label: 'com.homelab.backup', installed: true },
       { name: 'Menu bar icon', what: 'Shows how the homelab is doing and opens this app.', when: 'at login', label: 'tray', installed: false }]),
     Weekly: () => later(M.weekly || { title: 'Homelab this week: 1 thing to look at', body: '\u2713 22 apps running\n\u2713 Backups: 12 copies, all fresh\n\u2022 No restore test yet (Backups \u203a Test a restore)\n\u2713 3 attacks blocked', problems: 1 }),
+    RestoreLeft: () => later(M.restoreLeft || { from: '', restored: false }),
+    RestoreFolder: async () => { await later(null, 30); if (M.restorePick === null) throw new Error('No homelab backup in that folder. Choose the one your backups were saved to, on your backup drive or in your cloud drive.'); return { from: M.restorePick || '/Volumes/Backup/Homelab', restored: false }; },
+    RestoreBackup: async (from, passphrase) => {
+      (M.restores ||= []).push([from, passphrase]);
+      emit('cli:log', `$ homelab rebuild ${from} --apply`);
+      const steps = ['Opening your settings', 'Bringing back the databases', "Bringing back your apps' data", 'Starting your apps', 'Turning the nightly backups on again'];
+      for (const [i, text] of steps.entries()) { emit('cli:step', { n: i + 1, total: steps.length, text }); await later(null, M.restoreSlow ?? 60); if (M.restoreStops?.[0]?.[0] === i) { const [, why, left] = M.restoreStops.shift(); M.restoreLeft = left; throw new Error(why); } }
+      if (M.restoredStatus) M.status = M.restoredStatus;
+      return M.notBack || [];
+    },
     Move: (direction) => { M.moved = direction; emit('cli:log', `$ homelab move ${direction}`); return later(M.moveFile ?? '/Users/you/homelab-move.tar', 200); },
     OpenWelcome: (u) => { M.opened = u; return later(null); },
     OpenSheet: (u) => { M.openedSheet = u; return later(null); },

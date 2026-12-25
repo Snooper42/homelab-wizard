@@ -1,6 +1,6 @@
 // The first run (DEV-10): the starter picks, then the homelab's own apps (up --apply) and the picked ones
 // (install) under one bar, then Home. Setup stays a page of Settings for what is left.
-import { mountWelcome, type WelcomePhase } from '../welcome/Welcome';
+import { mountWelcome, type RestoreForm, type WelcomePhase } from '../welcome/Welcome';
 import { mountWelcomeSide, sideLines, type SideState } from '../welcome/Side';
 import { catalog } from './choose';
 import { loadStatus, statusData } from './status';
@@ -10,7 +10,7 @@ import { installRuntime, loadSetup, stepsData } from './setup';
 import { clearJob, cliProgress, endJob, startJob } from '../jobs';
 import { loadSections, setSections } from '../sections';
 import { inTurn } from '../job/queue';
-import { $, go, showError } from '../core';
+import { $, go, remote, showError } from '../core';
 import { navigate, show } from '../app';
 
 const selected = new Set<string>();
@@ -21,6 +21,7 @@ let at: { own: SideState; ran: Set<string>; starting: Set<string>; all?: boolean
 let uses = { library: false, finances: false };
 let host: app.HostInfo | null = null;
 let byHand: { name: string; url: string }[] = [];
+let form: RestoreForm = { from: '', passphrase: '', restored: false, left: false, notBack: [] };
 let watch: ReturnType<typeof setInterval> | undefined;
 
 const starters = () => (catalog?.presets || []).filter((p) => p.starter);
@@ -42,12 +43,23 @@ function draw() {
     here: (statusData.value?.apps || []).filter((a) => a.state === 'elsewhere').map((a) => a.name),
     moveIn: () => { void moveInFlow(draw); },
     uses, use: (which) => { uses = { ...uses, [which]: !uses[which] }; draw(); },
-    skip: () => { void keepUses(); navigate('status'); },
+    skip: () => { if (phase !== 'restored') void keepUses(); navigate('status'); },
     setup: () => navigate('setup'),
     startRuntime: () => { go().StartRuntime().catch(showError); },
     installRuntime,
+    restore: remote() ? null : { ...form, show: () => to('restore'), back: () => to('pick'), choose: chooseBackup, type: (passphrase) => { form = { ...form, passphrase }; draw(); }, run: restore, settings: () => navigate('settings') },
     open: (url) => { go().Open(url); },
   });
+}
+
+function to(next: WelcomePhase) { reason = ''; phase = next; draw(); }
+
+async function chooseBackup() {
+  try {
+    const { from } = await go().RestoreFolder();
+    if (from) { form = { ...form, from, restored: form.restored && from === form.from, left: form.left && from === form.from }; reason = ''; }
+  } catch (e) { reason = String((e as Error)?.message || e); }
+  draw();
 }
 
 // What was picked, kept for every device; a homelab that can't be written to says so in Setup.
@@ -60,6 +72,10 @@ export async function showWelcome() {
   host = await go().Host().catch(() => null);
   phase = 'pick';
   at = null;
+  const left = remote() ? null : await go().RestoreLeft().catch(() => null);
+  form = { from: left?.from || '', passphrase: '', restored: !!left?.restored, left: !!left?.from, notBack: [] };
+  // One that stopped halfway comes first: the picks would start apps on what is only half here.
+  if (form.left) phase = 'restore';
   $('welcomeProgress').hidden = true;
   draw();
   show('welcome');
@@ -74,6 +90,54 @@ function watchEngine() {
     const now = await go().Host().catch(() => null);
     if (now?.runtimeOK) { clearInterval(watch); host = now; draw(); }
   }, 5000);
+}
+
+/** The whole homelab back from its backups (homelab rebuild), on the Welcome's own bar. Stopped, it says why on the form. */
+async function restore() {
+  let back = false;
+  form = { ...form, running: true };
+  phase = 'running';
+  reason = '';
+  at = { own: 'now', ran: new Set(), starting: new Set() };
+  draw();
+  const log = $('welcomeLog');
+  log.textContent = '';
+  $('welcomeDetails').hidden = true;
+  await inTurn('Restoring your homelab', async () => {
+    startJob('welcome');
+    const off = window.runtime.EventsOn('cli:log', (line: string) => {
+      $('welcomeDetails').hidden = false;
+      log.textContent += line + '\n';
+      log.scrollTop = log.scrollHeight;
+    });
+    try {
+      form = { ...form, notBack: (await go().RestoreBackup(form.from, form.passphrase)) || [], passphrase: '', left: false };
+      at = { own: 'done', ran: new Set(), starting: new Set(), all: true };
+      cliProgress('done');
+      phase = 'restored';
+      back = true;
+    } catch (e) {
+      const why = String((e as Error)?.message || e);
+      reason = /passphrase does not open/.test(why) ? "That passphrase doesn't open this backup." : /--force/.test(why) ? "Apps already have data in this homelab, so nothing was replaced. Restore into a new one." : why.charAt(0).toUpperCase() + why.slice(1);
+      const left = await go().RestoreLeft().catch(() => null);
+      form = { ...form, restored: !!left?.restored && left.from === form.from, left: !!left?.from && left.from === form.from };
+      at = null;
+      phase = 'restore';
+    } finally {
+      if (typeof off === 'function') off();
+      endJob();
+    }
+  });
+  form = { ...form, running: false };
+  $('welcomeProgress').hidden = true;
+  if (back) {
+    clearJob('welcome');
+    $('welcomeDetails').hidden = true;
+    settingsData.stale();
+    await Promise.all([loadStatus(), loadSections()]);
+    loadSetup();
+  }
+  draw();
 }
 
 // The install's own steps, in plain words, on the same bar.

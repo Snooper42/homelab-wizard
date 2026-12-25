@@ -18,6 +18,7 @@ import { afterCleanup, type CleanupRow, CleanupRows, cleanupRows } from './Clean
 import { MoveInRows, type MoveRow, moveRows, moveStates } from './MoveInRows';
 import { pageOpener } from './actions';
 import { openAt } from './openAt';
+import { ToSave } from '../setup/ToSave';
 
 // Open on a phone: the app's address as a QR code for the phone's camera.
 export async function showQR(a) {
@@ -115,6 +116,23 @@ export async function showSignIn(a: api.AppStatus) {
     close: closeCli,
   }));
   panel.scrollIntoView({ block: 'nearest' });
+}
+
+/** The passwords still to save, all in one list; done is called when it closes. */
+export function showToSave(secrets: kept.Secret[], done: () => void) {
+  if (sheetBusy()) return;
+  if (cliStop) cliStop();
+  freshSheet();
+  $('cliPanel').hidden = false;
+  $('cliTitle').textContent = 'Save your passwords';
+  $('cliLog').hidden = true;
+  mountSheet($('cliActions'), vnode(ToSave, {
+    secrets,
+    copy: (key) => (key.startsWith('app:') ? go().CopyAppKey(key.slice(4)) : go().CopySetting(key)),
+    keep: (key, on) => go().MarkKept(key, on),
+    close: () => { closeCli(); refreshUnkept(); done(); },
+    key: String(Date.now()),
+  }));
 }
 
 export const actionTitle = { start: 'Starting', stop: 'Stopping', restart: 'Restarting', update: 'Updating', rollback: 'Rolling back' };
