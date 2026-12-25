@@ -1065,4 +1065,21 @@ export const financesDashboardSmokes = [
     if (tops.length !== 3 || new Set(tops).size !== 1) throw new Error(`the month's figures at ${tops.join(', ')}`);
     await assertCleanLayout(page);
   } },
+  // An open folding phone (669 x 867): no card on Today is left tall and mostly empty beside a longer one, and no part
+  // ends on a lone half-width card.
+  { name: 'The phone: the Dashboard fills an open folding phone', screen: 'finances', phone: ['companion', 'finances'], mock: { ledger: ledgerMonths }, run: async (page) => {
+    await page.setViewportSize({ width: 669, height: 867 });
+    for (const part of ['Today', 'Spending']) {
+      await page.click(`#finRoot .fx-payviews button:text-is("${part}")`, { timeout: 5000 });
+      await page.waitForSelector(part === 'Today' ? '#finRoot .fx-comingup' : '#finRoot .fx-spend', { timeout: 5000 });
+      const bad = await page.$eval('#finRoot .fx-board', (board) => {
+        const w = board.getBoundingClientRect(), cards = [...board.children].filter((c) => c.getClientRects().length);
+        const box = (c) => c.getBoundingClientRect(), named = (c) => c.querySelector('h2, h3')?.textContent;
+        const last = cards.at(-1), lone = cards.filter((c) => Math.abs(box(c).top - box(last).top) < 2).length === 1 && box(last).width < w.width * 0.9;
+        const empty = cards.filter((c) => { const end = Math.max(...[...c.children].map((x) => box(x).bottom)); return box(c).bottom - end > 120; });
+        return [lone && `${named(last)} is alone in half the width`, ...empty.map((c) => `${named(c)} is mostly empty`)].filter(Boolean);
+      });
+      if (bad.length) throw new Error(`${part}: ${bad.join('; ')}`);
+    }
+  } },
 ];

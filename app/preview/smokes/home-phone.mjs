@@ -659,6 +659,8 @@ export const homePhoneSmokes = [
     if (!m.foot || m.side || (home ? m.tiles !== 1 || m.rows !== 1 : m.cards !== 1)) said(m, 'closed');
     m = await at(594, 368);
     if (!m.side || m.foot || m.room < 366 || m.over > 0) said(m, 'turned');
+    // Spending's cards pair up; Today's are lists, each the full width (finances-dashboard.mjs checks those).
+    if (!home) await page.click('#finRoot .fx-payviews button:text-is("Spending")', { timeout: 5000 });
     m = await at(669, 867);
     if (!m.foot || m.side || m.over > 0 || (home ? m.tiles !== 2 || m.rows !== 2 : m.cards !== 2)) said(m, 'open');
     // A wider phone turned, or an iPad, has the sidebar: no bar at its foot.

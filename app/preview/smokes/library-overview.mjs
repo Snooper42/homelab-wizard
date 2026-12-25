@@ -926,4 +926,18 @@ export const libraryOverviewSmokes = [
     await page.waitForSelector('#tidyRoot .tidylibs', { timeout: 5000 });
     if (await page.locator('.fx-arrangebtn').isVisible().catch(() => false)) throw new Error('a phone has the arranging button');
   } },
+  // An open folding phone (669 x 867): Tonight's covers sit beside their words, and a list's filter shares a line with its search.
+  { name: "The phone: Library fits an open folding phone, covers beside their words", screen: 'status', phone: ['companion', 'can-change'], mock: { tidy }, run: async (page) => {
+    await page.setViewportSize({ width: 669, height: 867 });
+    await page.click('nav button[data-screen="tidy"]');
+    await page.waitForSelector('#tidy .tidytonight li', { timeout: 5000 });
+    for (const [width, height] of [[594, 368], [669, 867]]) {
+      await page.setViewportSize({ width, height });
+      const tall = await page.$$eval('#tidy .tidytonight li', (ls) => ls.map((l) => l.getBoundingClientRect().height).filter((h) => h > 140));
+      if (tall.length) throw new Error(`${width}: Tonight's rows are ${tall}px tall`);
+    }
+    await tidyTab(page, 'Music');
+    const [show, find] = await page.evaluate(() => ['.tidyshow', '.catfind'].map((q) => { const r = document.querySelector('#tidy .tidyalbumsbar ' + q).getBoundingClientRect(); return { mid: (r.top + r.bottom) / 2, w: r.width }; }));
+    if (Math.abs(show.mid - find.mid) > 4 || find.w < 250) throw new Error(`the filter and search: ${JSON.stringify([show, find])}`);
+  } },
 ];

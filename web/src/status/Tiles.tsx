@@ -138,6 +138,12 @@ function tryRead<T>(read: () => T): T | null {
   try { return read(); } catch { return null; }
 }
 
+/** The fix in a phone's words: what helps from here, and where the rest is done, never a command to type. */
+export function dnsAway(fix: string) {
+  const said = fix.split(/(?<=\.) (?=[A-Z])/).filter((s) => s && !/homelab [a-z]/.test(s));
+  return [...said, 'Fix it on the Mac, on AdGuard Home’s page.'].join(' ');
+}
+
 export function Tiles(props: TilesProps) {
   const { status: st, failed, onChoose, backups, openBackups, mac, machine, appsMemory, dns, dnsActions } = props;
   // No app yet: no 0-of-0 tiles, but what to do first (the empty list hides with it).
@@ -157,7 +163,7 @@ export function Tiles(props: TilesProps) {
   const dnsCut = dns ? dns.indexOf('. ') : -1;
   const [dnsWhat, dnsFixed] = dns ? (dnsCut > 0 ? [dns.slice(0, dnsCut + 1), dns.slice(dnsCut + 2)] : [dns, '']) : ['', ''];
   // On a Mac the fix is a button on AdGuard Home's page, so this window doesn't spell out its command.
-  const dnsFix = dnsActions ? dnsFixed.replace(/: homelab adguard names tailnet\.$/, '.') : dnsFixed;
+  const dnsFix = dnsActions ? dnsFixed.replace(/: homelab adguard names tailnet\.$/, '.') : dnsAway(dnsFixed);
   const machineWord = thisMachine.replace(/^This/, 'this');
   // The relay is the fix only where the watchdog offers it: never on a Mac (ISSUE-0029), whose words lead to Tailscale.
   const relayFixes = !!dns && /reaches it at/.test(dns) && /adguard relay on/.test(dns);

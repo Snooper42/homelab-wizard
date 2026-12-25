@@ -215,7 +215,7 @@ function Watchlist({ v, keep, follow, find }: { v: finance.View; keep?: Investme
   return (
     <div class="fx-watch">
       <div class="fx-watchhead">
-        <div><h3>Watchlist</h3>{!!list.length && <p class="fx-sub">Followed, not owned: not in your worth</p>}</div>
+        <div><h3>Watchlist</h3><p class="fx-sub">{list.length ? 'Followed, not owned: not in your worth' : 'Prices of what you don’t own'}</p></div>
         {can && <button type="button" class="small" aria-expanded={adding} onClick={() => { setAdding(!adding); setProblem(''); }}>Follow a ticker</button>}
       </div>
       {adding && <div class="fx-watchadd">
@@ -235,7 +235,7 @@ function Watchlist({ v, keep, follow, find }: { v: finance.View; keep?: Investme
             {!!w.from && !amountsHidden() && <span class={'fx-change ' + (ch >= 0 ? 'fx-in' : 'fx-out')}>{ch >= 0 ? '+' : '−'}{Math.abs(ch * 100).toFixed(1)}% since {w.since ? dayShort(w.since) : 'today'}</span>}
             {keep && can && <button type="button" class="small" onClick={() => unfollow(w.symbol)}>Unfollow</button>}</>}
           when={moneyIn(w.price || 0, w.currency)} whenPlain />;
-      })}</Rows> : <p class="fx-say">Follow a ticker to see its price here without owning it.</p>}
+      })}</Rows> : null}
     </div>
   );
 }

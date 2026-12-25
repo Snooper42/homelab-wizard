@@ -277,6 +277,20 @@ export const financesGoalsSmokes = [
     await page.click('.fx-transactions [role=menuitem]:text-is("Categories")', { timeout: 5000 });
     await page.waitForSelector('#finSheet:not([hidden]) h2:text-is("Categories")', { timeout: 5000 });
   } },
+  // A goal's amount runs whole on one line under its name, close to it, with the mark on the name's own line.
+  { name: "The phone: a goal's name, mark and amount each keep to one line", screen: 'finances', phone: ['companion', 'finances'], run: async (page) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await finTab(page, 'Goals', { timeout: 5000 });
+    await page.waitForSelector('.fx-goaltop .fx-goalpill', { timeout: 5000 });
+    const bad = await page.$$eval('.fx-goaltop', (tops) => tops.flatMap((t) => {
+      const box = (q) => t.querySelector(q)?.getBoundingClientRect();
+      const name = box('.fx-goalname strong'), saved = box('.fx-goalsaved'), pill = box('.fx-goalpill');
+      const said = t.textContent;
+      return [saved.height > 24 && `${said}: its amount wraps`, name.height > 30 && `${said}: its name wraps`, saved.top - name.bottom > 14 && `${said}: ${saved.top - name.bottom}px under its name`,
+        pill && Math.abs((pill.top + pill.bottom) / 2 - (name.top + name.bottom) / 2) > 5 && `${said}: its mark is off the name's line`].filter(Boolean);
+    }));
+    if (bad.length) throw new Error(bad.join('; '));
+  } },
   { name: 'The phone, view only: goals shown, none added or opened', screen: 'finances', phone: ['companion', 'finances'], mock: { finances: { ...finances, readOnly: true } }, run: async (page) => {
     // The Dashboard's goals: none opened, only the ↗ to Goals.
     await finTab(page, 'Dashboard › Worth');

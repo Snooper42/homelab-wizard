@@ -60,9 +60,12 @@ export const homeDnsSmokes = [
     await page.waitForSelector('#appDNS .dnsip:text-is("10.0.0.30")', { timeout: 10000 });
     if (!(await page.evaluate(() => window.__MOCK.homelabRan || [])).includes('dns-relay-on')) throw new Error('relay on never ran');
   } },
-  { name: "Home's DNS banner: no buttons on the phone", screen: 'status', phone: ['companion'], mock: { homeDNS: dnsUnreached, watchdog: { ...watchdog, failing: [{ name: 'home dns', since: hoursAgo(0.3), problem: dnsUnreached.problem + '.' }] } }, run: async (page) => {
+  { name: "Home's DNS banner: no buttons on the phone", screen: 'status', phone: ['companion'], mock: { homeDNS: dnsUnreached, watchdog: { ...watchdog, failing: [{ name: 'home dns', since: hoursAgo(0.3), problem: dnsUnreached.problem + ". Keep your devices' DNS on Automatic for now. Or have this Mac answer the house itself: homelab adguard relay on. Or reach it through Tailscale: homelab install tailnet-dns." }] } }, run: async (page) => {
     await page.waitForSelector('#statusDNS', { timeout: 8000 });
     if (await page.locator('#statusDNS button').count()) throw new Error('a relay button on the phone');
+    // No button can fix it from here, so it says where the fix is, with no command to type.
+    const words = await page.innerText('#statusDNS');
+    if (!words.includes('Fix it on the Mac, on AdGuard Home’s page.') || !words.includes('on Automatic for now.') || /homelab [a-z]/.test(words)) throw new Error('its words: ' + words);
   } },
   // AdGuard Home's page says which address to give the devices (the owner, Nov 30: "make it easy for me to locate the
   // DNS that I have to configure manually on every device"): large, with Copy, and how to set it on each device.
