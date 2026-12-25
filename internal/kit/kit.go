@@ -348,7 +348,7 @@ func writeManifest(root string, m Manifest) error {
 // share/homelab-wizard on Linux (and in the AppImage). "" when this
 // program came without one (a source build).
 func Bundled() string {
-	exe, err := executable()
+	exe, err := Executable()
 	if err != nil {
 		return ""
 	}
@@ -364,8 +364,8 @@ func Bundled() string {
 	return ""
 }
 
-// executable is this program's path; tests replace it.
-var executable = os.Executable
+// Executable is this program's path; tests replace it.
+var Executable = os.Executable
 
 // Edited lists the kit's files changed in root since it was extracted or
 // last updated.

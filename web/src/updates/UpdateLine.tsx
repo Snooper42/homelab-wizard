@@ -27,11 +27,14 @@ const running = (step: app.UpdateStep | null) => !!step && step.step !== 'done' 
 export const lineShown = (s: app.UpdateState | null, step: app.UpdateStep | null) =>
   !!step || !!s && (s.state === 'ready' || s.state === 'blocked' || !!s.updated || !!s.notInstalled);
 
+/** As many of what's new as read at a glance. */
+const MOST = 5;
+
 function Notes({ notes }: { notes: string[] }) {
   return (
     <ul id="updateNotes">
-      {notes.slice(0, 12).map((n, i) => <li key={i}>{n}</li>)}
-      {notes.length > 12 && <li class="muted">{`and ${notes.length - 12} more`}</li>}
+      {notes.slice(0, MOST).map((n, i) => <li key={i}>{n}</li>)}
+      {notes.length > MOST && <li class="muted">{`and ${notes.length - MOST} more`}</li>}
     </ul>
   );
 }
@@ -40,7 +43,7 @@ export function UpdateLine({ s, step, download, log, part, update, later, close,
   const [more, setMore] = useState(false);
   const v = s.version;
   const whatsNew = (notes: string[]) => !!notes.length && (
-    <ActionLink id="updateWhatsNew" cls="small" onClick={() => setMore(!more)}>{more ? 'Hide' : 'What’s new'}</ActionLink>
+    <ActionLink id="updateWhatsNew" cls="small" onClick={() => setMore(!more)}>{more ? 'Less' : 'What’s new'}</ActionLink>
   );
   let mark = '↑', tone = 'ready', head = '', sub = '', end = null, below = null, bar = -1;
   if (running(step)) {

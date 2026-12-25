@@ -234,7 +234,7 @@ func (h *Cmd) libraryMethods() map[string]companion.Method {
 			if err := arg(args, 0, &at); err != nil {
 				return nil, err
 			}
-			if err := library.SetMediaRoot(at, save(ctx)); err != nil {
+			if err := library.SetMediaRoot(root, at, save(ctx)); err != nil {
 				return nil, err
 			}
 			return library.Read(ctx, root)

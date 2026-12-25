@@ -11,6 +11,8 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/Snooper42/homelab-wizard/internal/core"
+	"github.com/Snooper42/homelab-wizard/internal/diskspace"
 	"github.com/Snooper42/homelab-wizard/internal/media"
 )
 
@@ -57,7 +59,10 @@ func SetPace(pace string, save Save) error {
 // making the folder when its drive is there. The apps that read the
 // libraries run on the old folder until they're recreated: the screen
 // runs homelab fix next, which lists them and asks first.
-func SetMediaRoot(root string, save Save) error {
+//
+// From a drive that isn't here, the downloads on it follow; the photos only when that drive
+// never was, so Immich never starts on an empty folder beside photos that are only away.
+func SetMediaRoot(homelab, root string, save Save) error {
 	root = strings.TrimSpace(root)
 	if !filepath.IsAbs(root) {
 		return errors.New("choose a folder or a drive")
@@ -69,5 +74,29 @@ func SetMediaRoot(root string, save Save) error {
 	if err := os.MkdirAll(root, 0o755); err != nil {
 		return err
 	}
-	return save(map[string]string{"MEDIA_ROOT": root})
+	to := map[string]string{"MEDIA_ROOT": root}
+	env := core.Env(homelab)
+	home, _ := os.UserHomeDir()
+	old := mediaRoot(env, home)
+	if diskspace.MissingDrive([]string{old}) != "" {
+		move := []string{"DOWNLOADS_ROOT"}
+		if neverHere(old, media.LoadRecord(homelab), media.LoadSizes(home)) {
+			move = append(move, "IMMICH_UPLOAD_LOCATION")
+		}
+		for _, k := range move {
+			at := strings.TrimSpace(env[k])
+			if at == "" || !under(at, old) {
+				continue
+			}
+			rel, err := filepath.Rel(filepath.Clean(old), filepath.Clean(at))
+			if err != nil {
+				return err
+			}
+			to[k] = filepath.Join(root, rel)
+			if err := os.MkdirAll(to[k], 0o755); err != nil {
+				return err
+			}
+		}
+	}
+	return save(to)
 }

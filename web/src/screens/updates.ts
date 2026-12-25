@@ -23,7 +23,7 @@ const running = () => !!step && step.step !== 'done' && step.step !== 'failed';
 function draw() {
   const box = $('updateLine');
   if (companion() || !state) { box.hidden = true; mountUpdateLine(box, null); return; }
-  const hidden = !running() && step?.step !== 'failed' && ready() && laterKey === key(state) && !state.updated && !state.notInstalled;
+  const hidden = !running() && step?.step !== 'failed' && ready() && laterKey === key(state) && !state.notInstalled;
   const shown = lineShown(state, step) && !hidden;
   box.hidden = !shown;
   // Red when it failed: Update now's run, or a new build that did not go in place.
@@ -47,7 +47,14 @@ function set(s: app.UpdateState) {
   draw();
 }
 
-function later() { if (state) laterKey = key(state); draw(); }
+// The one before it, said to be in, goes with it: Later leaves nothing behind.
+function later() {
+  if (!state) return;
+  laterKey = key(state);
+  if (state.updated) { go().ClearUpdated(); state = { ...state, updated: undefined }; }
+  step = null;
+  draw();
+}
 function showLine() { laterKey = ''; draw(); }
 function close() { if (state && step?.step === 'failed') laterKey = key(state); go().ClearUpdated(); if (state) state = { ...state, updated: undefined, notInstalled: undefined }; step = null; draw(); }
 

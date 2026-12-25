@@ -215,7 +215,7 @@ func (h *Cmd) mineLibrary(fn func(shown []string, args []json.RawMessage) (any, 
 			return nil, cmp.Or(err, errNotHers)
 		}
 		lib, err := library.Read(ctx, h.Root)
-		if err != nil {
+		if err != nil || lib.WaitingFor != "" {
 			return nil, errors.New("the Library isn't there right now")
 		}
 		return fn(shownKinds(lib), args)

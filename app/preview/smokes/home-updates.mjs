@@ -193,6 +193,18 @@ export const homeUpdatesSmokes = [
     if (!ran) throw new Error('Update now did not run');
     if (!(await page.isVisible('#updateLine .head:text-is("Updating…")'))) throw new Error('the line does not say it is updating');
   } },
+  // A relative's Mac, Dec 25: the last update's Updated to was kept, and Later and Hide left the line where it was.
+  { name: 'Later puts an update away though the last one still says Updated, and What’s new folds with Less', screen: 'status', mock: { update: { ...update, notes: Array.from({ length: 8 }, (_, i) => `Change ${i + 1}`), updated: { version: '0.14.0', notes: [], at: new Date().toISOString() } } }, run: async (page) => {
+    await page.click('#updateWhatsNew');
+    if ((await page.innerText('#updateWhatsNew')).trim() !== 'Less') throw new Error('it reads ' + await page.innerText('#updateWhatsNew'));
+    await page.waitForSelector('#updateLine li:has-text("and 3 more")');
+    if (await page.locator('#updateLine button:text-is("Hide")').count()) throw new Error('Hide is still there');
+    await page.click('#updateLater', { timeout: 5000 });
+    await page.waitForSelector('#updateLine', { state: 'hidden', timeout: 3000 });
+    await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+    await page.waitForTimeout(400);
+    if (await page.isVisible('#updateLine')) throw new Error('it came back');
+  } },
   { name: 'After Later, the sidebar says an update is ready, and brings the line back', screen: 'status', mock: { update }, run: async (page) => {
     if (await page.isVisible('#footUpdate')) throw new Error('the sidebar repeats the line');
     await page.click('#updateLater', { timeout: 5000 });

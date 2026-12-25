@@ -633,7 +633,7 @@ export const homeAppPageSmokes = [
     if ((await page.evaluate(() => window.__MOCK.homelabRan)).length !== 1) throw new Error('it ran before the confirm');
     await page.click('#cliActions button:has-text("Back up and remove")');
     await page.waitForSelector('#cliActions button:has-text("Close")', { timeout: 5000 });
-    await page.waitForSelector('#app .pill:has-text("Not running")', { timeout: 5000 });
+    await page.waitForSelector('#app .pill:has-text("Not installed")', { timeout: 5000 });
   } },
   { name: "A stopped app's page offers Start, and uses nothing", screen: 'app:mealie', run: async (page) => {
     await page.waitForSelector('#app h1:text-is("Mealie")', { timeout: 5000 });

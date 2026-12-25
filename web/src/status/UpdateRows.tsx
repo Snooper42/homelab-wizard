@@ -67,6 +67,9 @@ export function updateTitle(v: UpdateView): string {
   return v.unknown.length && !v.rows.length ? 'No updates found' : 'Everything is up to date';
 }
 
+/** What homelab up says of an app whose media drive isn't there. */
+export const NO_DRIVE = /media drive .* is not mounted/i;
+
 /** Why an update didn't work, in a few words and what to do, from what the command said. */
 export function updateWhy(log: string): string {
   if (/no space left/i.test(log)) return 'The disk is full: free some space first';
@@ -75,6 +78,7 @@ export function updateWhy(log: string): string {
   if (/database is damaged/i.test(log)) return 'Its library’s database is damaged, so it was left as it is';
   if (/changed while it was copied/i.test(log)) return 'It was busy: try again in a minute';
   if (/operation not permitted|permission denied/i.test(log)) return 'Its files couldn’t be read: allow Homelab under Privacy & Security › Files & Folders';
+  if (NO_DRIVE.test(log)) return 'Its folders are on a drive that isn’t here';
   if (/source path does not exist|no such file or directory/i.test(log)) return 'One of its folders is missing: is its drive plugged in?';
   if (/the dump before/i.test(log)) return 'Its data couldn’t be copied first, so it was left as it is';
   return 'Something went wrong: try again';

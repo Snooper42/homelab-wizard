@@ -53,8 +53,12 @@ func (h *Cmd) UpgradeCmd(ctx context.Context, args []string) error {
 			u.Info("%d newer change(s) on %s come with the next release, once the project's release build has made it", c.Unreleased, c.Upstream)
 		}
 	}
+	// A folder the app made has no release tag: the kit inside the app is
+	// what it moves to (without this it never moved, and said so with exit 0).
 	where := c.Target
-	if c.Target == "" {
+	if c.Kit {
+		where = "the app's own copy"
+	} else if c.Target == "" {
 		if c.Channel == upgrade.Stable {
 			u.OK("no release on the stable channel yet (%s stays at %s); UPDATE_CHANNEL=testing takes every release of %s", c.Branch, c.Version, c.Upstream)
 		} else {
@@ -63,7 +67,7 @@ func (h *Cmd) UpgradeCmd(ctx context.Context, args []string) error {
 		waiting()
 		return nil
 	}
-	if c.Channel == upgrade.Stable {
+	if !c.Kit && c.Channel == upgrade.Stable {
 		where += " (stable)"
 	}
 	if c.Behind == 0 && c.Unfinished {

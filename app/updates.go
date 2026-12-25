@@ -96,7 +96,19 @@ func updateState(info UpgradeInfo, pending *PendingUpdate, looked time.Time) Upd
 		s.App = true
 		s.Version = strings.TrimPrefix(info.AppUpdate.Version, "v")
 	}
-	if s.Version == "" && info.NewVersion != "" && info.NewVersion != info.Version {
+	// The files of a folder the app made are this app's own, and a
+	// checkout's are its release's: the VERSION file is only the lowest
+	// number the next release may take, and named an old version (0.68.0,
+	// offered to 0.73) on a relative's Mac, Dec 25.
+	switch {
+	case s.Version != "":
+	case info.Kit:
+		if versionAtLeast(version, "0.0") {
+			s.Version = strings.TrimPrefix(version, "v")
+		}
+	case info.Target != "":
+		s.Version = strings.TrimPrefix(info.Target, "v")
+	case info.NewVersion != "" && info.NewVersion != info.Version:
 		s.Version = info.NewVersion
 	}
 	switch {
@@ -282,6 +294,10 @@ func (a *App) UpdateNow() error {
 		}
 	}
 	if !s.App {
+		// Done only when they are in: said to be, they came up as the same update again, without end.
+		if info, err := a.UpgradeCheck(true); err == nil && (info.Unfinished || info.Kit && info.Behind > 0) {
+			return fail(errors.New("the new files did not go in; your apps go on as they were"))
+		}
 		saveUpdated(Updated{Version: s.Version, Notes: s.Notes, At: time.Now()})
 		step("done", 100)
 		a.look()

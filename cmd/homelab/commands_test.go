@@ -2,6 +2,7 @@ package main
 
 import (
 	"bufio"
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
@@ -777,4 +778,76 @@ func followed(t *testing.T, methods map[string]companion.Method, args string) (s
 		}
 	}
 	return steps, append(lines, ""), last
+}
+
+// A folder the app made takes the files its new build carries, once: a
+// relative's Mac (Dec 25) was told "no release yet" and exit 0 for ever,
+// so the app said Updated and offered the same update again, without end.
+func TestUpgradeAFolderTheAppMade(t *testing.T) {
+	calls := clitest.FakeDocker(t, nil)
+	t.Setenv(asCLI, "1")
+	src, _ := clitest.RepoCopy(t)
+	git, _ := gitRepo(t, src)
+	git(src, "add", "compose", "stacks", "config", ".env.example")
+	pack := func(into, commit string, made int64) {
+		t.Helper()
+		list, err := exec.Command("git", "-C", src, "ls-files").Output()
+		if err != nil {
+			t.Fatal(err)
+		}
+		var buf bytes.Buffer
+		if _, err := kit.Pack(&buf, src, strings.Fields(string(list)), "0.68.0", commit, made); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(into, buf.Bytes(), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	bundle := t.TempDir()
+	bundled := filepath.Join(bundle, kit.FileName)
+	pack(bundled, strings.Repeat("a", 40), 100)
+	root := filepath.Join(t.TempDir(), "Homelab")
+	if _, err := kit.Extract(bundled, root); err != nil {
+		t.Fatal(err)
+	}
+	env, _ := os.ReadFile(filepath.Join(src, ".env"))
+	os.WriteFile(filepath.Join(root, ".env"), env, 0o600)
+
+	saved := kit.Executable
+	kit.Executable = func() (string, error) { return filepath.Join(bundle, "homelab"), nil }
+	t.Cleanup(func() { kit.Executable = saved })
+	if out, code := homelabCmd(t, root, "", "upgrade", "--apply"); code != 0 || !strings.Contains(out, "up to date") {
+		t.Fatalf("with nothing newer (exit %d):\n%s", code, out)
+	}
+
+	os.MkdirAll(filepath.Join(src, "docs"), 0o755)
+	os.WriteFile(filepath.Join(src, "docs", "New.md"), []byte("# New\n"), 0o644)
+	git(src, "add", "docs/New.md")
+	pack(bundled, strings.Repeat("b", 40), 200)
+	// The apps do not start the first time: that is said, and carried on from.
+	t.Setenv("FAKE_FAILS", "up --detach")
+	if out, code := homelabCmd(t, root, "", "upgrade", "--apply"); code == 0 || !strings.Contains(out, "carries on from here") {
+		t.Fatalf("an up that fails (exit %d):\n%s", code, out)
+	}
+	if _, err := os.Stat(filepath.Join(root, "docs", "New.md")); err != nil {
+		t.Fatalf("the new files are not there: %v", err)
+	}
+	t.Setenv("FAKE_FAILS", "")
+	before := len(clitest.ReadCalls(t, calls))
+	if out, code := homelabCmd(t, root, "", "upgrade", "--apply"); code != 0 {
+		t.Fatalf("finishing it (exit %d):\n%s", code, out)
+	}
+	if log := clitest.ReadCalls(t, calls)[before:]; !strings.Contains(log, "up --detach") {
+		t.Fatalf("finishing did not start the apps:\n%s", log)
+	}
+	c, err := upgrade.Inspect(context.Background(), root, false)
+	if err != nil || c.Behind != 0 || c.Unfinished {
+		t.Fatalf("the same update is offered again: %+v %v", c, err)
+	}
+	if out, code := homelabCmd(t, root, "", "upgrade", "--back", "--apply"); code != 0 {
+		t.Fatalf("going back (exit %d):\n%s", code, out)
+	}
+	if _, err := os.Stat(filepath.Join(root, "docs", "New.md")); !os.IsNotExist(err) {
+		t.Fatalf("the new files stayed after going back: %v", err)
+	}
 }
