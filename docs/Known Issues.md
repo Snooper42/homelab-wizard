@@ -149,6 +149,7 @@ Open issues, risks, and items to verify on the Mac. Close an issue by moving it 
 | ISSUE-0174 | Setup on the web page: steps with nothing to press, and no way to clear Home's card | Low | MERGED |
 | ISSUE-0175 | The web page's Face ID lock: another app answered in the phone's place, and it asked over and over | High | MERGED |
 | ISSUE-0176 | Small things that made people stop, screen by screen | Low | MERGED |
+| ISSUE-0177 | One app, several programs in Activity Monitor | Low | MERGED |
 | ISSUE-0136 | A photo and a paper added from an iPhone or iPad's Safari, not yet tried on real ones | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0137 | A backup started on the web page, followed to its end, not yet seen on a real iPad | High | READY FOR MAC VERIFICATION |
 | ISSUE-0135 | The web page updating Homelab Wizard, and an alert's buttons opening it, not yet tried on a real Mac, iPhone and iPad | Medium | READY FOR MAC VERIFICATION |
@@ -1914,6 +1915,16 @@ Paste back: `ISSUE-0141: the row says why and what to do: yes/no; gone after a g
 **On the Mac:** Open *Finances › Transactions*: the first list is headed by how many there are. Open *Settings* and search for *VPN*: *Search through the VPN* is a switch. Open an app to add that needs a key, such as SeerrNG: the key's box is above *Install*.
 
 **Receipt:** `ISSUE-0176: the count heads Transactions: yes/no; the VPN setting is a switch: yes/no; the key's box is above Install: yes/no`
+
+## ISSUE-0177: One app, several programs in Activity Monitor
+
+**What was wrong:** the background helper started the phone pages, keep awake and the DNS relay as programs of their own, all day. Activity Monitor listed several Homelab Wizard icons for one app.
+
+**What changed:** the three run inside the helper. Each still writes its own log, and one that fails is started again without the others noticing. What is left is the helper, the menu bar item, and the window while it is open.
+
+**On the Mac:** update, wait two minutes, close the window, and search *homelab* in Activity Monitor. Two rows: the helper and the menu bar item. The page on your phone still opens. Then *Quit and Stop* from the menu bar item: no row is left.
+
+**Receipt:** `ISSUE-0177: rows with the window closed: N; the phone page opens: yes/no; rows after Quit and Stop: N`
 
 ## ISSUE-0145: Dispatcharr: live TV in Jellyfin
 

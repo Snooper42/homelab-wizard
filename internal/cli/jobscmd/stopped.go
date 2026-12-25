@@ -110,8 +110,8 @@ func (h *Cmd) UndoDBUpgradeWhenDue(ctx context.Context) error {
 	if backupcmd.HalfDBUpgrade(h.Root) == "" || h.JobRunning() {
 		return nil
 	}
-	// Given back at the end: the awake job's process goes on for days.
-	release, err := turn.Take(ctx, h.Root, "Putting a database back", func(turn.Ticket) {})
+	// Given back at the end, and this part's alone: the agent's process goes on for days, starting other jobs.
+	release, err := turn.Hold(ctx, h.Root, "Putting a database back")
 	if err != nil {
 		return err
 	}

@@ -252,3 +252,31 @@ func TestATicketWhoseIDWasReusedHoldsNoOneUp(t *testing.T) {
 	}
 	_ = os.Remove(kept)
 }
+
+// A turn held by one part of a process is not one the process's other jobs, or its children, may take for theirs.
+func TestHoldIsThatPartsAlone(t *testing.T) {
+	root := t.TempDir()
+	t.Setenv(Env, "")
+	release, err := Hold(context.Background(), root, "Putting a database back")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if held := os.Getenv(Env); held != "" {
+		t.Errorf("the environment says %q has the turn", held)
+	}
+	ctx, stop := context.WithTimeout(context.Background(), 2*time.Second)
+	defer stop()
+	told := ""
+	if _, err := Take(ctx, root, "a backup", func(ahead Ticket) { told = ahead.What }); err == nil {
+		t.Error("another job of the same process went ahead beside it")
+	}
+	if told != "Putting a database back" {
+		t.Errorf("it waited for %q", told)
+	}
+	release()
+	if done, err := Take(context.Background(), root, "a backup", nil); err != nil {
+		t.Errorf("after it: %v", err)
+	} else {
+		done()
+	}
+}

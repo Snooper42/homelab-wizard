@@ -308,17 +308,37 @@ func TestAgentStops(t *testing.T) {
 	a, ran := newAgent(t)
 	ctx, stop := context.WithCancel(context.Background())
 	a.ctx = ctx
-	a.wg.Add(1)
-	go a.always("serve", "serve")
-	deadline := time.Now().Add(20 * time.Second)
-	for time.Now().Before(deadline) {
-		if data, _ := os.ReadFile(os.Getenv(agentCalls)); len(data) > 0 {
-			break
-		}
-		time.Sleep(20 * time.Millisecond)
+	up := make(chan string, 9)
+	a.h.Here = func(ctx context.Context, u *ui.UI, args ...string) error {
+		u.Info("serving")
+		up <- strings.Join(args, " ")
+		<-ctx.Done()
+		return nil
 	}
+	a.startAlwaysOn()
+	got := []string{<-up, <-up, <-up}
+	slices.Sort(got)
 	stop()
-	wantCalls(t, "stopped", ran(), "serve")
+	// Inside the agent: no program of their own was started for them.
+	wantCalls(t, "stopped", ran())
+	if want := []string{"adguard relay", "awake", "serve"}; !slices.Equal(got, want) || len(up) > 0 {
+		t.Errorf("ran %q inside the agent (and %d more), want %q", got, len(up), want)
+	}
+	if log, _ := os.ReadFile(filepath.Join(a.h.LogsDir(), "serve.log")); !strings.Contains(string(log), "serving") {
+		t.Errorf("serve's own log: %q", log)
+	}
+}
+
+// A part that panics is a part that failed: said in its log, and the agent goes on.
+func TestAnAlwaysOnPartThatPanicsFailsAlone(t *testing.T) {
+	a, _ := newAgent(t)
+	a.h.Here = func(context.Context, *ui.UI, ...string) error { panic("lost its way") }
+	if err := a.here("serve", "serve"); err == nil || !strings.Contains(err.Error(), "lost its way") {
+		t.Errorf("came back with %v", err)
+	}
+	if log, _ := os.ReadFile(filepath.Join(a.h.LogsDir(), "serve.log")); !strings.Contains(string(log), "lost its way") {
+		t.Errorf("its log: %q", log)
+	}
 }
 
 // A watchdog held for good is stopped, so the night's jobs still run after it.
