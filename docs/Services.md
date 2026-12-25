@@ -118,6 +118,8 @@ Databases and caches are not listed separately: they appear as Helpers in the no
 | [SABnzbd](<../services/media automation/SABnzbd.md>) | https://sabnzbd.example.com | Optional |
 | [DroppedNeedle](<../services/media automation/DroppedNeedle.md>) | https://droppedneedle.example.com | Optional |
 | [slskd](<../services/media automation/slskd.md>) | https://slskd.example.com | Optional |
+| [SeerrNG](<../services/media automation/SeerrNG.md>) | https://seerrng.example.com | Optional |
+| [ChaptarrNG](<../services/media automation/ChaptarrNG.md>) | https://chaptarrng.example.com | Optional |
 | [Pinchflat](<../services/media automation/Pinchflat.md>) | https://pinchflat.example.com | Optional |
 | [Decypharr](<../services/media automation/Decypharr.md>) | https://decypharr.example.com | Optional |
 | [Gluetun](<../services/media automation/Gluetun.md>) |  | Optional |

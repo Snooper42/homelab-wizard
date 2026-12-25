@@ -65,6 +65,8 @@ var apps = []realApp{
 	{id: "linkwarden", page: "/", seed: seedLinkwarden, check: checkLinkwarden},
 	// Its first setup needs Prowlarr with a site in it: here it only starts, on a database of its own.
 	{id: "readmeabook", page: "/api/health"},
+	// Its first setup needs Jellyfin and a Hardcover key: here it only starts, ChaptarrNG with it.
+	{id: "seerrng", page: "/api/v1/status"},
 	{id: "pinchflat", page: "/healthcheck"},
 	{id: "dispatcharr", page: "/api/core/version/"},
 	{id: "tdarr", page: "/", seed: seedTdarr, check: checkTdarr},

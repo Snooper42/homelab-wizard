@@ -24,8 +24,8 @@ import (
 // Tidy Up's ("tidy"), which everything that starts apps by itself skips.
 //
 //   - Pending (any keeps them all up, as they call each other): anything in
-//     a Sonarr, Radarr or Lidarr queue; a torrent not finished in
-//     qBittorrent; a Seerr request approved and not yet available; and 15
+//     a Sonarr, Radarr, Lidarr or ChaptarrNG queue; a torrent not finished in
+//     qBittorrent; a Seerr or SeerrNG request approved and not yet available; and 15
 //     minutes after any of these, or after they started.
 //   - Something that only waits doesn't: a queue in which nothing has moved
 //     for two hours, or a request not found an hour and a half after it was
@@ -47,7 +47,7 @@ import (
 //     12-hour wake; a stop made by a person is never undone here.
 //     TIDY_ARR_REST=false keeps them up.
 //
-// Seerr, Jellyfin and Navidrome stay up: the household opens them.
+// Seerr, SeerrNG, Jellyfin and Navidrome stay up: the household opens them.
 
 // arrCore rest together, in the order they stop; they start in the other.
 var arrCore = []string{"sonarr", "radarr", "lidarr", "bazarr", "prowlarr", "flaresolverr"}
@@ -74,9 +74,10 @@ var arrQueues = downloads.Queues
 // arrSearch is what each app is asked on a wake: an RSS sync, and a search
 // of what's missing.
 var arrSearch = map[string][]string{
-	"sonarr": {"RssSync", "MissingEpisodeSearch"},
-	"radarr": {"RssSync", "MissingMoviesSearch"},
-	"lidarr": {"RssSync", "MissingAlbumSearch"},
+	"sonarr":     {"RssSync", "MissingEpisodeSearch"},
+	"radarr":     {"RssSync", "MissingMoviesSearch"},
+	"lidarr":     {"RssSync", "MissingAlbumSearch"},
+	"chaptarrng": {"RssSync", "MissingBookSearch"},
 }
 
 // arrNow is what's on the way, as the apps that are up say.
@@ -165,7 +166,11 @@ func arrPending(ctx context.Context, apps map[string]wiring.App, env map[string]
 			now.Seeding = true
 		}
 	}
-	if a, ok := apps["seerr"]; ok {
+	for _, id := range downloads.RequestPages {
+		a, ok := apps[id]
+		if !ok {
+			continue
+		}
 		if key := seerrKey(a.ConfigDir); key != "" && a.URL != "" {
 			var page struct {
 				PageInfo struct {
@@ -174,10 +179,13 @@ func arrPending(ctx context.Context, apps map[string]wiring.App, env map[string]
 				Results []seerrAsked `json:"results"`
 			}
 			if err := arrGet(ctx, client, a.URL, "/api/v1/request?take=100&sort=added&filter=processing", key, &page); err != nil {
-				pending(fmt.Sprintf("Seerr's requests couldn't be read (%v)", err))
+				pending(fmt.Sprintf("%s's requests couldn't be read (%v)", a.Name, err))
 			} else if page.PageInfo.Results > 0 {
-				now.Requests, now.Asked = true, lastAsked(page.Results)
-				waits(fmt.Sprintf("Seerr has %d request(s) on the way", page.PageInfo.Results))
+				now.Requests = true
+				if t := lastAsked(page.Results); t.After(now.Asked) {
+					now.Asked = t
+				}
+				waits(fmt.Sprintf("%s has %d request(s) on the way", a.Name, page.PageInfo.Results))
 			}
 		}
 	}
@@ -347,12 +355,15 @@ func (h *Cmd) restArr(ctx context.Context, env map[string]string, now time.Time)
 	h.UI.Info("Resting: %s. Library starts them again every 12 hours, for a request, or for a job", strings.Join(resting, ", "))
 }
 
-// onlySeerr is apps with only Seerr in it: what's asked while the rest rest.
+// onlySeerr is apps with only the request pages in it (Seerr, SeerrNG): what's asked while the rest rest.
 func onlySeerr(apps map[string]wiring.App) map[string]wiring.App {
-	if a, ok := apps["seerr"]; ok {
-		return map[string]wiring.App{"seerr": a}
+	out := map[string]wiring.App{}
+	for _, id := range downloads.RequestPages {
+		if a, ok := apps[id]; ok {
+			out[id] = a
+		}
 	}
-	return nil
+	return out
 }
 
 // stopForTidy stops ids in order, each noted in data/stopped.json as Tidy
@@ -456,7 +467,8 @@ func (h *Cmd) wakeArr(ctx context.Context, say func(string), search bool) {
 	}
 	_ = rec.Save(h.Root)
 	if search && len(woke) > 0 {
-		h.arrSearch(ctx, woke)
+		// ChaptarrNG doesn't rest (SeerrNG's own search goes through it), but searches with what just woke.
+		h.arrSearch(ctx, append(woke, "chaptarrng"))
 	}
 }
 

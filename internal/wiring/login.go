@@ -16,7 +16,7 @@ import (
 // The app's ⚙ Sign-in details show it to copy into a password manager.
 
 // arrLoginApps are the apps that take ARR_USER and ARR_PASSWORD, in order.
-var arrLoginApps = []string{"prowlarr", "sonarr", "radarr", "lidarr"}
+var arrLoginApps = []string{"prowlarr", "sonarr", "radarr", "lidarr", "chaptarrng"}
 
 // arrUser is the login's user name; the apps keep it in lower case.
 func (w *Wirer) arrUser() string {
@@ -45,7 +45,7 @@ func (w *Wirer) arrLogin(ctx context.Context, id string) (string, string, error)
 	detail := ""
 	switch {
 	case str(host["authenticationMethod"]) == "forms" && str(host["authenticationRequired"]) == "enabled" &&
-		had == user && str(host["password"]) != "":
+		had == user && (str(host["password"]) != "" || id == bookArr): // ChaptarrNG never says it has one
 		ok, err := w.arrSignsIn(ctx, id, user, password)
 		if err != nil {
 			return "", "", err

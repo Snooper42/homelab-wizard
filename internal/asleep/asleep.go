@@ -38,6 +38,7 @@ var Apps = []App{
 	{ID: "komga", After: 3 * time.Hour},
 	{ID: "kavita", After: 3 * time.Hour},
 	{ID: "romm", After: 12 * time.Hour},
+	{ID: "seerrng", With: []string{"chaptarrng"}, After: 3 * time.Hour}, // not while a book is on its way (jobscmd)
 	{ID: "moneymatter-frontend", With: []string{"moneymatter-backend", "moneymatter-rates"}, After: 3 * time.Hour},
 }
 

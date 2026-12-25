@@ -465,6 +465,80 @@ services:
       requires: [SOULSEEK_USER, SOULSEEK_PASSWORD]
       releases: slskd/slskd
 
+  # Book and audiobook requests on one page, a fork of Seerr. Films and shows
+  # stay with Seerr: Connect apps turns on only books here.
+  seerrng:
+    <<: *service
+    image: ghcr.io/snapetech-org/seerrng:latest
+    profiles: [optional]
+    init: true
+    user: ${PUID:-501}:${PGID:-20} # as Seerr
+    environment:
+      TZ: ${TZ:-UTC}
+    # Jellyfin runs on this machine (ADR-0010): people sign in with it.
+    extra_hosts:
+      - host.docker.internal:${HOST_GATEWAY:-host-gateway}
+    ports:
+      - ${BIND_IP:-127.0.0.1}:${SEERRNG_PORT:-5056}:5055
+    volumes:
+      - ${APPDATA_ROOT:-./data/appdata}/seerrng:/app/config
+    depends_on: [chaptarrng]
+    x-homelab:
+      goes_with:
+        audiobookshelf: "Requests for the audiobooks Audiobookshelf plays."
+        calibre-web: "Requests for the books Calibre-Web shows."
+      same_job:
+        readmeabook: "Both take requests for audiobooks; SeerrNG takes books too. One is enough."
+      memory: 280
+      dump: sqlite:/app/config/db/db.sqlite3
+      name: SeerrNG
+      keyfile: settings.json
+      category: media-automation
+      description: Book and audiobook requests on one page
+      subdomain: seerrng
+      web: 5055
+      releases: snapetech-org/seerrng
+
+  # Finds and downloads what SeerrNG is asked for. It has no way to write to
+  # Books or Audiobooks: what it finishes goes in two folders of its own in
+  # downloads, which Library files.
+  chaptarrng:
+    <<: *service
+    image: ghcr.io/snapetech-org/chaptarrng:latest
+    cpu_shares: 256
+    profiles: [optional]
+    environment:
+      <<: *linuxserver
+      HARDCOVER_API_KEY: ${HARDCOVER_API_KEY:-}
+      # A key for SeerrNG alone: it can't delete, or change the settings.
+      CHAPTARR__AUTH__SEERRAPIKEY: ${CHAPTARRNG_SEERR_KEY:-}
+    ports:
+      - ${BIND_IP:-127.0.0.1}:${CHAPTARRNG_PORT:-8789}:8789
+    volumes:
+      - ${APPDATA_ROOT:-./data/appdata}/chaptarrng:/config
+      - type: bind
+        source: ${DOWNLOADS_ROOT:-/Volumes/Media/downloads}
+        target: /downloads
+        bind:
+          create_host_path: false
+    x-homelab:
+      goes_with:
+        prowlarr: "Searches the sites you added in Prowlarr."
+        qbittorrent: "Downloads the books people ask for."
+      same_job:
+        lazylibrarian: "Both find and download books. One is enough."
+      memory: 500
+      dump: sqlite:/config/chaptarr.db
+      name: ChaptarrNG
+      login: [ARR_USER, ARR_PASSWORD]
+      keyfile: config.xml
+      category: media-automation
+      description: Finds the books and audiobooks SeerrNG is asked for
+      subdomain: chaptarrng
+      web: 8789
+      requires: [HARDCOVER_API_KEY]
+      releases: snapetech-org/chaptarrng
+
   pinchflat:
     <<: *service
     # The community's fork: the original's last release was in September 2025.

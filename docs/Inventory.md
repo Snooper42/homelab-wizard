@@ -73,6 +73,8 @@ Every app, where it lives, and how to reach it. The tables are generated from th
 | [SABnzbd](<../services/media automation/SABnzbd.md>) | https://sabnzbd.example.com | http://localhost:8091 | `./homelab install sabnzbd` |
 | [DroppedNeedle](<../services/media automation/DroppedNeedle.md>) | https://droppedneedle.example.com | http://localhost:8688 | `./homelab install droppedneedle` |
 | [slskd](<../services/media automation/slskd.md>) | https://slskd.example.com | http://localhost:5030 | `./homelab install slskd` |
+| [SeerrNG](<../services/media automation/SeerrNG.md>) | https://seerrng.example.com | http://localhost:5056 | `./homelab install seerrng` |
+| [ChaptarrNG](<../services/media automation/ChaptarrNG.md>) | https://chaptarrng.example.com | http://localhost:8789 | `./homelab install chaptarrng` |
 | [Pinchflat](<../services/media automation/Pinchflat.md>) | https://pinchflat.example.com | http://localhost:8945 | `./homelab install pinchflat` |
 | [Decypharr](<../services/media automation/Decypharr.md>) | https://decypharr.example.com | http://localhost:8283 | `./homelab install decypharr` |
 | [Gluetun](<../services/media automation/Gluetun.md>) |  |  | `./homelab install gluetun` |

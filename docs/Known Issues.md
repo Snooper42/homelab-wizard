@@ -124,6 +124,7 @@ Open issues, risks, and items to verify on the Mac. Close an issue by moving it 
 | ISSUE-0149 | Library jobs left hidden browsers running | Low | MERGED |
 | ISSUE-0150 | Download apps kept running by one request nothing was found for | Medium | MERGED |
 | ISSUE-0151 | Apps nobody uses sleep, and wake when opened | Low | MERGED |
+| ISSUE-0152 | SeerrNG: one request for a book and its audiobook | Low | MERGED |
 | ISSUE-0136 | A photo and a paper added from an iPhone or iPad's Safari, not yet tried on real ones | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0137 | A backup started on the web page, followed to its end, not yet seen on a real iPad | High | READY FOR MAC VERIFICATION |
 | ISSUE-0135 | The web page updating Homelab Wizard, and an alert's buttons opening it, not yet tried on a real Mac, iPhone and iPad | Medium | READY FOR MAC VERIFICATION |
@@ -1643,6 +1644,15 @@ Paste back: `ISSUE-0141: the row says why and what to do: yes/no; gone after a g
 **On the Mac:** turn on Stirling-PDF, leave it alone for three hours, then `./homelab status | grep -i stirling` says it is stopped and Home says *Asleep*. Press Open: a small sheet says *Waking Stirling-PDF…*, then its page opens.
 
 **Receipt:** ISSUE-0151: asleep after … hours: yes/no; Open woke it in about … seconds; memory before … GB, after … GB
+
+## ISSUE-0152: SeerrNG: one request for a book and its audiobook
+
+**What changed:** SeerrNG is in the Store, with ChaptarrNG, which finds the books. One search, one press, and the book, the audiobook or both arrive in Books and Audiobooks. Tried with the real apps, a stand-in site and a stand-in Jellyfin; TorBox bringing a real book isn't tried.
+
+**On the Mac:** install SeerrNG (it asks for your free Hardcover key), then Home › More… › Connect apps. Open SeerrNG, sign in with your Jellyfin name, search a title, choose the book and the audiobook, press Request.
+
+**Receipt:** `ISSUE-0152: book in Books: yes/no; audiobook in Audiobooks: yes/no; request says Available: yes/no, after … minutes`
+
 ## ISSUE-0145: Dispatcharr: live TV in Jellyfin
 
 **What changed:** Dispatcharr is in the Store, for a home with a TV service or a tuner: its channels and guide in one list, played in Jellyfin. The homelab brings no channels.

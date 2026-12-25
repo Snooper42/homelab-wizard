@@ -268,12 +268,19 @@ func (w *Wirer) bazarr(ctx context.Context, arr string) (string, string, error) 
 // with Jellyfin, so its key cannot act yet.
 var errSeerrNotSetUp = errors.New("Seerr is not set up yet")
 
-const seerrSignIn = "open Seerr and sign in with Jellyfin (server host.docker.internal, port 8096, a Jellyfin administrator), then connect again"
+const seerrSignIn = "open Seerr" + seerrByHand
+
+const seerrByHand = " and sign in with Jellyfin (server host.docker.internal, port 8096, a Jellyfin administrator), then connect again"
 
 // seerrKey reads Seerr's API key from settings.json, and whether its
 // first-run setup (the Jellyfin sign-in) is done.
-func (w *Wirer) seerrKey() (string, bool) {
-	data, err := os.ReadFile(filepath.Join(w.Apps["seerr"].ConfigDir, "settings.json"))
+func (w *Wirer) seerrKey() (string, bool) { return w.seerrKeyOf("seerr") }
+
+// signInByHand is what to do in Seerr, or SeerrNG, when Connect apps can't.
+func (w *Wirer) signInByHand(app string) string { return "open " + w.name(app) + seerrByHand }
+
+func (w *Wirer) seerrKeyOf(app string) (string, bool) {
+	data, err := os.ReadFile(filepath.Join(w.Apps[app].ConfigDir, "settings.json"))
 	if err != nil {
 		return "", false
 	}

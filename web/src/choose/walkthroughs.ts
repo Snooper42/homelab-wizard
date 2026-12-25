@@ -28,6 +28,15 @@ export const walkthroughs: Record<string, Walkthrough> = {
     ],
     link: { url: 'https://torbox.app/settings', label: 'Open TorBox settings' },
   },
+  HARDCOVER_API_KEY: {
+    lead: 'Needed for SeerrNG, to find books and their covers. The account is free.',
+    steps: [
+      'Sign in at hardcover.app, or make an account.',
+      'Open Account settings, then Hardcover API.',
+      'Copy the key and paste it here.',
+    ],
+    link: { url: 'https://hardcover.app/account/api', label: 'Open Hardcover’s key page' },
+  },
   // Soulseek has no sign-up page: the server makes the account the first
   // time a name it doesn't know signs in.
   SOULSEEK_USER: {
