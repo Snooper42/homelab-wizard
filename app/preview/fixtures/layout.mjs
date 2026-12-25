@@ -186,7 +186,7 @@ async function assertCleanLayout(page, opts = {}) {
   if (found.length) throw new Error(`layout (${await page.evaluate(() => `${innerWidth}×${innerHeight}`)}): ` + found.slice(0, 6).join('; ') + (found.length > 6 ? ` and ${found.length - 6} more` : ''));
 }
 
-const household = { status: { ...status, apps: [...status.apps, { id: 'pocket-id', name: 'Pocket ID', state: 'running', health: 'healthy', url: 'http://localhost:1411' }] },
+const household = { status: { ...status, apps: [...status.apps.map((a) => (a.id === 'vikunja' ? { ...a, oneSignIn: 'off' } : a.id === 'paperless' ? { ...a, oneSignIn: 'on' } : a)), { id: 'pocket-id', name: 'Pocket ID', state: 'running', health: 'healthy', url: 'http://localhost:1411' }] },
   people: [{ username: 'anna', name: 'Anna Smith', email: 'anna@example.com', apps: ['immich-server', 'vikunja'], shares: ['bills'], lockFinances: true }, { username: 'sam', name: 'Sam Smith' }],
   phones: [{ id: 'p9', name: 'Anna’s phone', person: 'anna', personName: 'Anna Smith', paired: hoursAgo(300), lastSeen: hoursAgo(3) }], privateFinances: { anna: hoursAgo(28) } };
 const layoutScreens = [

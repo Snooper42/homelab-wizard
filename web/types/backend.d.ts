@@ -50,6 +50,7 @@ declare namespace api {
     pinned?: boolean;
     maySleep?: boolean;
     sleeps?: boolean;
+    oneSignIn?: string;
     asleep?: boolean;
     reach?: string;
     waitingFor?: string;

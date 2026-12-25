@@ -9,6 +9,8 @@ export interface PeopleActions extends PersonActions {
   installPocket: () => void;
   /** Opens a person's sheet. */
   open: (username: string) => void;
+  /** These apps sign in with Pocket ID from now on; false when one could not. */
+  connect: (ids: string[]) => Promise<boolean>;
   /** After adding someone: the list again, and their sheet. */
   added: (name: string) => void;
 }
@@ -19,6 +21,8 @@ export interface PeopleProps {
   pocket: boolean;
   /** The apps someone can be given: running ones with an address. */
   apps: { id: string; name: string }[];
+  /** The running apps that can sign in with Pocket ID, and whether each does; none without a domain. */
+  oneSignIn?: { id: string; name: string; on: boolean }[];
   phones: companion.Phone[];
   /** What the last command printed. */
   log: string;
@@ -60,7 +64,20 @@ function AddPerson({ apps, on }: { apps: { id: string; name: string }[]; on: Peo
   );
 }
 
-export function People({ people, pocket, apps, phones, log, on, privateFinances, shown }: PeopleProps) {
+/** One sign-in: the apps that take the household's passkeys, and a button for the ones that don't yet. */
+function OneSignIn({ apps, connect }: { apps: { id: string; name: string; on: boolean }[]; connect: PeopleActions['connect'] }) {
+  const [busy, setBusy] = useState(false);
+  const off = apps.filter((a) => !a.on);
+  const go = async () => { setBusy(true); await connect(off.map((a) => a.id)); setBusy(false); };
+  return (
+    <Box head="One sign-in" id="oneSignIn" foot={!!off.length && <button class="small" id="oneSignInConnect" disabled={busy} onClick={go}
+      title="Each is backed up and restarted, then opens with a face or fingerprint. Accounts with the same email are kept">{busy ? 'Connecting…' : 'Use passkeys'}</button>}>
+      {apps.map((a) => <BoxRow key={a.id} name={a.name} end={<span class="muted">{a.on ? 'Passkey' : 'Its own password'}</span>} />)}
+    </Box>
+  );
+}
+
+export function People({ people, pocket, oneSignIn, apps, phones, log, on, privateFinances, shown }: PeopleProps) {
   const here = people.filter(active);
   const open = shown && here.find((p) => p.username === shown.username);
   if (!pocket) {
@@ -81,6 +98,7 @@ export function People({ people, pocket, apps, phones, log, on, privateFinances,
         })}
       </Box>}
       <AddPerson apps={apps} on={on} />
+      {!!oneSignIn?.length && <OneSignIn apps={oneSignIn} connect={on.connect} />}
       {!!log && <details class="jobdetails"><summary>Show details</summary><pre id="peopleLog" role="log">{log}</pre></details>}
       <PersonSheet p={open || undefined} fresh={!!shown?.fresh} phones={phones} apps={apps} locked={open ? privateFinances?.[open.username] : undefined} on={on} />
     </>

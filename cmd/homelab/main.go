@@ -86,7 +86,7 @@ Domain:
                                        sign-in link, and a welcome page with their apps
   homelab person [list]|welcome|remove the household; remove turns sign-in off, data stays
   homelab person apps <name> [<app>…]  the apps they use: their welcome page and Homepage tab
-  homelab sso [setup]                  the apps that sign in with Pocket ID; setup connects the
+  homelab sso [setup [<app>...]]       the apps that sign in with Pocket ID; setup connects the
                                        rest (their clients in Pocket ID, their settings)
   homelab sso signin [<username>]      into Pocket ID without a passkey: where to make the first
                                        account, or a link that works once

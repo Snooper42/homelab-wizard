@@ -63,7 +63,8 @@ export async function loadPeople() {
   const catOf = Object.fromEntries((catalog?.apps || []).map((x) => [x.id, x]));
   const personal = st.apps.filter((a) => a.state === 'running' && usedByPeople(a, catOf[a.id]));
   peopleLog = '';
-  peopleView = { people: list || [], pocket: st.apps.some((a) => a.id === 'pocket-id' && a.state === 'running'), apps: personal.map((a) => ({ id: a.id, name: a.name })), phones: phones || [], log: '', on: peopleActions, privateFinances };
+  peopleView = { people: list || [], pocket: st.apps.some((a) => a.id === 'pocket-id' && a.state === 'running'), apps: personal.map((a) => ({ id: a.id, name: a.name })),
+    oneSignIn: st.apps.filter((a) => a.oneSignIn).map((a) => ({ id: a.id, name: a.name, on: a.oneSignIn === 'on' })), phones: phones || [], log: '', on: peopleActions, privateFinances };
   renderPeople();
 }
 const peopleActions: PeopleActions = {
@@ -77,6 +78,22 @@ const peopleActions: PeopleActions = {
       const off = window.runtime.EventsOn('cli:log', (line) => { peopleLog += line + '\n'; renderPeople(); });
       try { await go().PersonAction(action, who, mail, apps); } catch (e) { ok = false; showError(e); } finally { if (typeof off === 'function') off(); }
     }, (behind) => { peopleLog = `${waitWords(behind)}…\n`; renderPeople(); });
+    return ok;
+  },
+  connect: async (ids) => {
+    peopleLog = '';
+    renderPeople();
+    let ok = true;
+    await inTurn('One sign-in', async () => {
+      peopleLog = '';
+      const off = window.runtime.EventsOn('cli:log', (line) => { peopleLog += line + '\n'; renderPeople(); });
+      try { await go().Homelab('sso', ids.join(','), true); } catch (e) { ok = false; showError(e); } finally { if (typeof off === 'function') off(); }
+    }, (behind) => { peopleLog = `${waitWords(behind)}…\n`; renderPeople(); });
+    // What it printed stays: loadPeople starts a clean one.
+    const said = peopleLog;
+    await loadPeople();
+    peopleLog = said;
+    renderPeople();
     return ok;
   },
   openWelcome: (username) => { go().OpenWelcome(username).catch(showError); },

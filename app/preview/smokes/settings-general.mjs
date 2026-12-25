@@ -1,7 +1,7 @@
 // Settings' smokes: its pages, the settings themselves, search, Appearance and how it looks.
 // Each is { name, screen, mock?, phone?, run }: shoot.mjs opens the screen with the mock and runs it, in light and dark.
 import { hoursAgo } from '../fixtures/base.mjs';
-import { alertLog, alertLogRich, host, watchdog } from '../fixtures/home.mjs';
+import { alertLog, alertLogRich, host, status, watchdog } from '../fixtures/home.mjs';
 import { homeCount, phoneSettings, pickScreen, settingsPage, thisMachinePage, webSettingsPage } from '../fixtures/steps.mjs';
 
 export const settingsGeneralSmokes = [
@@ -28,7 +28,7 @@ export const settingsGeneralSmokes = [
       Access: { gone: ['empty: addresses on your tailnet', 'Home mode, every app'], kept: ['Home mode, every app'] },
       'Automatic care': { gone: ['Which homelab updates homelab upgrade gets'], kept: [] },
       Devices: { gone: ['Never on the internet. A device can only look', 'Lost or sold one'], kept: ['Never on the internet. A device can only look unless you allow changes.'] },
-      People: { gone: ['Adding people needs', '(the Pocket ID app)'], kept: [] },
+      People: { gone: ['Adding people needs', '(the Pocket ID app)', 'Its own password', 'Use passkeys'], kept: [] },
       'Other apps': { gone: ['save-space, hd or 4k', 'SSL; empty: 563', 'empty: 8', '(minutes)', '(hours)'], kept: [] },
     };
     for (const [name, { gone, kept }] of Object.entries(pages)) {
@@ -886,4 +886,18 @@ export const settingsGeneralSmokes = [
     const ends = new Set(rights.map(([, r]) => r));
     if (ends.size !== 1) throw new Error('fields end at ' + rights.map(([id, r]) => `${id.replace('setting-', '')} ${r}`).join(', '));
   } },
+  // Pocket ID's sign-in for the apps, in Settings and no longer a terminal's (homelab sso setup): the ones not on it yet
+  // connected with one button, each then said so; no box without Pocket ID, a domain, or an app that can.
+  ...[[], ['companion', 'can-change']].map((phone) => ({ name: `Settings › People${phone.length ? ' on the web page' : ''}: apps sign in with one passkey, from a button`, screen: 'settings', mock: { status: { ...status, apps: [...status.apps.map((a) => (a.id === 'vikunja' ? { ...a, oneSignIn: 'off' } : a.id === 'paperless' ? { ...a, oneSignIn: 'on' } : a)), { id: 'pocket-id', name: 'Pocket ID', state: 'running' }] } }, ...(phone.length ? { phone } : {}), run: async (page) => {
+    await (phone.length ? webSettingsPage : settingsPage)(page, 'People');
+    const row = (name) => page.locator('#oneSignIn .boxrow', { hasText: name }).locator('.boxend');
+    await page.waitForSelector('#oneSignIn', { timeout: 5000 });
+    if ((await page.locator('#oneSignIn .boxrow').count()) !== 2) throw new Error('not only the apps that can');
+    if ((await row('Paperless').textContent()) !== 'Passkey' || (await row('Vikunja').textContent()) !== 'Its own password') throw new Error('which are on it is wrong');
+    await page.click('#oneSignInConnect:text-is("Use passkeys")', { timeout: 5000 });
+    await page.waitForFunction(() => [...document.querySelectorAll('#oneSignIn .boxend')].every((x) => x.textContent === 'Passkey'), null, { timeout: 5000 });
+    if (await page.locator('#oneSignInConnect').count()) throw new Error('Connect stays with nothing left');
+    const ran = await page.evaluate(() => window.__MOCK.homelabFor);
+    if (JSON.stringify(ran) !== '[["sso","vikunja"]]') throw new Error('ran ' + JSON.stringify(ran));
+  } })),
 ];

@@ -21,6 +21,7 @@ import (
 	"github.com/Snooper42/homelab-wizard/internal/outside"
 	"github.com/Snooper42/homelab-wizard/internal/ports"
 	"github.com/Snooper42/homelab-wizard/internal/savings"
+	"github.com/Snooper42/homelab-wizard/internal/sso"
 	"github.com/Snooper42/homelab-wizard/internal/started"
 	"github.com/Snooper42/homelab-wizard/internal/tailnet"
 	"github.com/Snooper42/homelab-wizard/internal/updates"
@@ -116,6 +117,9 @@ func statusOf(ctx context.Context, c *catalog.Catalog, containers []docker.Conta
 	}
 	sleeps := asleep.On.Load(c.Root, nil)
 	tunnel := domainName != "" && env["TUNNEL_TOKEN"] != ""
+	// The apps' containers reach Pocket ID by its name on the domain, so without one none can use it.
+	pocketState, _ := report.State("pocket-id")
+	oneSignIn := domainName != "" && pocketState == detect.Running
 	for _, a := range c.Apps {
 		if a.Internal() && !all {
 			continue
@@ -187,6 +191,9 @@ func statusOf(ctx context.Context, c *catalog.Catalog, containers []docker.Conta
 		s.Quiet = quiet[a.ID]
 		_, s.MaySleep = asleep.Get(a.ID)
 		s.Sleeps = s.MaySleep && slices.Contains(sleeps, a.ID)
+		if oneSignIn && s.State == "running" {
+			s.OneSignIn = sso.State(c.Root, a.ID)
+		}
 		s.Pinned = pinned[a.ID]
 		if tunnel && a.Public() && (a.ID != "ntfy" || env["NTFY_PUBLISH_TOKEN"] != "") {
 			s.Reach = map[bool]string{true: "home", false: "away"}[homeOnly[a.ID]]

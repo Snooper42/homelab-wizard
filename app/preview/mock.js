@@ -686,6 +686,7 @@ try { if ((window.__MOCK || {}).tidyTab) localStorage.setItem('homelab.tidyTab',
         M.status = { ...M.status, apps: M.status.apps.map((a) => ((M.moveInSays || []).includes(`  ✓ ${a.name} moved in`) ? { ...a, state: 'running' } : a)) };
         if ((M.moveInSays || []).some((l) => l.includes('not moved'))) throw new Error('not moved');
       }
+      if (apply && action === 'sso') M.status = { ...M.status, apps: M.status.apps.map((a) => (target.split(',').includes(a.id) ? { ...a, oneSignIn: 'on' } : a)) };
       if (apply && action === 'cleanup') {
         if (M.cleanupFails) throw new Error(M.cleanupFails);
         M.cleanupPlan = M.cleanupAfter || { containers: [] };

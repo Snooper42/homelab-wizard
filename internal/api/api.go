@@ -346,6 +346,9 @@ type AppStatus struct {
 	// MaySleep is one that can sleep while nobody uses it, and Sleeps whether someone lets it (internal/asleep).
 	MaySleep bool `json:"maySleep,omitempty"`
 	Sleeps   bool `json:"sleeps,omitempty"`
+	// OneSignIn says whether a running app takes the household's Pocket ID passkeys: "on", or "off" for one that can and
+	// isn't connected yet (homelab sso setup); "" for the rest, and without Pocket ID running or a domain.
+	OneSignIn string `json:"oneSignIn,omitempty"`
 	// Asleep is one stopped for that now: opening it wakes it.
 	Asleep bool `json:"asleep,omitempty"`
 	// Reach is how a public app may be reached once the domain has the
