@@ -79,7 +79,7 @@ export const homeUpdatesSmokes = [
     const papers = await page.locator('#statusPanelCard .ovrow:has(strong:text-is("Documents"))').innerText({ timeout: 8000 });
     if (!/Runs elsewhere/.test(papers) || /\brunning/.test(papers)) throw new Error('Documents says ' + papers);
     await page.click('#statusMore', { timeout: 5000 });
-    await page.click('#moveIn');
+    await page.click('#moveApps');
     await page.waitForSelector('#cliApps .moverows li', { timeout: 5000 });
     const rows = () => page.$$eval('#cliApps .moverows li', (l) => l.map((e) => `${e.dataset.key}|${e.querySelector('.muted').textContent}|${e.querySelector('.fixdo').textContent.trim() || (e.querySelector('.switch').checked ? 'on' : 'off')}`));
     if ((await rows()).join('\n') !== 'vaultwarden|vaultwarden|on\npaperless|docs-app-1, docs-db-1|on\nsonarr|Its /tv is /mnt/shows, but Settings says /srv/media/tv|Stays') throw new Error((await rows()).join('\n'));
@@ -107,11 +107,11 @@ export const homeUpdatesSmokes = [
   } },
   { name: 'Move apps in: not offered with nothing to move, nor on a phone that only looks; one that may change things has it', screen: 'status', run: async (page) => {
     await page.click('#statusMore', { timeout: 5000 });
-    if (await page.isVisible('#moveIn')) throw new Error('offered with every app here already');
+    if (await page.isVisible('#moveApps')) throw new Error('offered with every app here already');
   } },
   { name: 'Move apps in on a phone that may change things', screen: 'status', phone: ['companion', 'can-change'], mock: moveMock, run: async (page) => {
     await page.click('#statusMore', { timeout: 5000 });
-    await page.click('#moveIn');
+    await page.click('#moveApps');
     await page.waitForSelector('#cliApps .moverows li:nth-child(3)', { timeout: 5000 });
     const wide = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
     if (wide > 0) throw new Error(`the page is ${wide}px too wide`);
@@ -119,7 +119,7 @@ export const homeUpdatesSmokes = [
   } },
   { name: 'Move apps in on a phone that only looks: not there', screen: 'status', phone: ['companion'], mock: moveMock, run: async (page) => {
     await page.waitForSelector('#statusPanelCard .ovrow', { timeout: 8000 });
-    if (await page.evaluate(() => !document.getElementById('moveIn').hidden)) throw new Error('offered to a phone that only looks');
+    if (await page.evaluate(() => !document.getElementById('moveApps').hidden)) throw new Error('offered to a phone that only looks');
   } },
   // The owner (Dec 19): Home "all jumpy too while it's updating in the background": each app restarts as it is updated,
   // and its category grew a stopped line, an amber "3 of 4", a Fix pill, then took them back. An app the job is updating

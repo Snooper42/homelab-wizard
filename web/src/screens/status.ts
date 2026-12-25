@@ -179,7 +179,7 @@ const summaries: Record<string, string> = {
   [automation]: automationSummary,
 };
 function renderAppList(st: api.Status) {
-  $('moveIn').hidden = !st.apps.some((a) => a.state === 'elsewhere') || (onPhone() && !document.documentElement.classList.contains('can-change'));
+  $('moveApps').hidden = !st.apps.some((a) => a.state === 'elsewhere') || (onPhone() && !document.documentElement.classList.contains('can-change'));
   if (!catalog) return; // no category is known yet: every app would be one of Your own
   const trouble = (a) => a.health === 'unhealthy' || a.health === 'restarting' || a.state === 'missing';
   const catOf = Object.fromEntries((catalog?.apps || []).map((x) => [x.id, x.category]));
@@ -410,7 +410,7 @@ export function leftStatus() {
 }
 
 mountSheets($('sheets'), () => { if (missed) refreshStatus(); });
-$('moveIn').onclick = () => { closeMenu(); moveInFlow(); };
+$('moveApps').onclick = () => { closeMenu(); moveInFlow(); };
 $('cleanup').onclick = () => { closeMenu(); cleanupFlow(); };
 $('fixIt').onclick = () => fixFlow();
 $('updateAll').onclick = $('updateAllMenu').onclick = () => updateFlow();

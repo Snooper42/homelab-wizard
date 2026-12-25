@@ -149,4 +149,8 @@ if (tints.length < 16 || pale.length) {
   console.error(tints.length < 16 ? `read only ${tints.length} category tints from style.css (8 in light and 8 in dark)` : `category colours under 4.5:1 on their tints:\n  ${pale.join('\n  ')}`);
   process.exit(1);
 }
+// Two things under one id: a click on the second does nothing, since the page only ever finds the first.
+const pageIds = [...html.matchAll(/\sid="([^"]+)"/g)].map((m) => m[1]);
+const twice = [...new Set(pageIds.filter((id, i) => pageIds.indexOf(id) !== i))];
+if (twice.length) { console.error('index.html uses an id twice: ' + twice.join(', ')); process.exit(1); }
 console.log(`frontend ok: ${scripts.length} scripts parse, ${used.size} IDs found, app.ts ${appLines} lines, nothing built by hand, blocks drawn by web/src/parts, colours as tokens only, ${logos.length} logos and ${tints.length} category colours at 4.5:1`);
