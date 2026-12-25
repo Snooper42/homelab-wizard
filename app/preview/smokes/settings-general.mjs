@@ -804,12 +804,18 @@ export const settingsGeneralSmokes = [
       }
     }
   } },
-  { name: 'Transparency System keeps the save bar\'s blur', screen: 'settings', run: async (page) => {
+  { name: 'Transparency System keeps the save bar\'s blur, where there is a bar', screen: 'settings', run: async (page) => {
     await page.click('#settingsNav .pagebtn[data-page="Access"]', { timeout: 5000 });
     await page.fill('#setting-HOMELAB_DOMAIN input', 'home.example.org');
     await page.waitForSelector('#saveSettings:not([hidden])', { timeout: 2000 });
-    const blur = await page.evaluate(() => getComputedStyle(document.querySelector('.savebar')).backdropFilter);
-    if (!blur || blur === 'none') throw new Error('no blur with Transparency System: ' + blur);
+    // Beside the title Save floats on its own, with no bar to blur; a narrow window has the bar, for the search over the page.
+    const bar = () => page.evaluate(() => { const b = document.querySelector('.savebar'); return { high: b.offsetHeight, blur: getComputedStyle(b).backdropFilter }; });
+    const wide = await bar();
+    if (wide.high) throw new Error(`a bar ${wide.high}px high beside the title`);
+    await page.setViewportSize({ width: 700, height: 800 });
+    await page.waitForSelector('.savebar #settingsSearch', { timeout: 2000 });
+    const { high, blur } = await bar();
+    if (!high || !blur || blur === 'none') throw new Error(`no blur with Transparency System: ${blur}, ${high}px high`);
   } },
   // The owner (Dec 20: "a legend and stacked chart with the different media types"): each disk's used part split by
   // what takes it, its legend under it; the folders line only for a disk not measured yet.
