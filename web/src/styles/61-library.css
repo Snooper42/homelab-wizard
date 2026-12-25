@@ -17,3 +17,8 @@
   #tidy .tidyfoldrows .boxrow:has(.hostonly) { flex-wrap:wrap; }
   #tidy .tidyfoldrows .boxrow:has(.hostonly) > .boxend { flex:1 0 100%; max-width:none; justify-content:flex-start; padding-left:32px; box-sizing:border-box; }
 }
+
+/* An album's songs or a show's seasons go under its buttons, which stay in sight. */
+#tidyItem { --foot:20px; }
+@media (max-width: 700px) { html.companion #tidyItem { --foot:calc(16px + env(safe-area-inset-bottom)); } }
+#tidyItem .actions { position:sticky; z-index:1; bottom:calc(-1 * var(--foot)); margin:4px -20px calc(-1 * var(--foot)); padding:12px 20px var(--foot); background:var(--panel); }

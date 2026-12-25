@@ -344,6 +344,24 @@ export const libraryOverviewSmokes = [
     const said = await page.$eval('#tidy .tidyshrink .grow', (e) => e.getBoundingClientRect().width);
     if (said < 240) throw new Error(`what's shrinking has ${said}px`);
   } },
+  // An album's Close and Open were under its songs, below the edge, on a phone turned on its side.
+  { name: 'The web page on a phone turned on its side: an album’s Close and Open are in sight', screen: 'status', phone: ['companion', 'can-change'], run: async (page) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.click('nav button[data-screen="tidy"]');
+    await page.waitForSelector('#tidy .tidytabs .sidedropbtn', { state: 'visible', timeout: 5000 });
+    await tidyTab(page, 'Music');
+    await page.locator('#tidy .tidytable .tidytr:has-text("OK Computer") [role=cell]').first().click({ timeout: 8000 });
+    await page.waitForSelector('#tidyItem .tidyitemfiles li', { timeout: 5000 });
+    for (const [width, height] of [[390, 844], [844, 390], [594, 368], [320, 568]]) {
+      await page.setViewportSize({ width, height });
+      await page.waitForTimeout(300);
+      const m = await page.evaluate(() => { const sheet = document.getElementById('tidyItem').getBoundingClientRect(); return [...document.querySelectorAll('#tidyItem .actions button')].map((b) => { const r = b.getBoundingClientRect(); return { says: b.textContent, in: r.top >= 0 && r.bottom <= Math.min(innerHeight, sheet.bottom) }; }); });
+      if (m.length < 2 || m.some((b) => !b.in)) throw new Error(`${width}×${height}: ${JSON.stringify(m)}`);
+    }
+    await page.evaluate(() => { document.getElementById('tidyItem').scrollTop = 1e6; });
+    const over = await page.evaluate(() => { const l = document.querySelector('#tidyItem .tidyitemfiles').getBoundingClientRect(), f = document.querySelector('#tidyItem .actions').getBoundingClientRect(); return Math.round(l.bottom - f.top); });
+    if (over > 0) throw new Error(`scrolled to the end, the buttons cover ${over}px of the songs`);
+  } },
   // A row opens its item's page, as any list on a phone does: its cover, what it is, its files, the app that plays it.
   { name: 'The web page on a phone: a film opens with its cover, and Library shows covers there too', screen: 'status', phone: ['companion', 'can-change'], run: async (page) => {
     await page.setViewportSize({ width: 390, height: 844 });

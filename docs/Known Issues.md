@@ -139,6 +139,7 @@ Open issues, risks, and items to verify on the Mac. Close an issue by moving it 
 | ISSUE-0164 | Phone: a stack's name broke in two, and a device's lists were cut | Low | MERGED |
 | ISSUE-0165 | Finances' forms: titles whole and level | Low | MERGED |
 | ISSUE-0166 | New stack on a phone turned on its side | Low | MERGED |
+| ISSUE-0167 | Library: an item's buttons on a phone turned on its side | Low | MERGED |
 | ISSUE-0136 | A photo and a paper added from an iPhone or iPad's Safari, not yet tried on real ones | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0137 | A backup started on the web page, followed to its end, not yet seen on a real iPad | High | READY FOR MAC VERIFICATION |
 | ISSUE-0135 | The web page updating Homelab Wizard, and an alert's buttons opening it, not yet tried on a real Mac, iPhone and iPad | Medium | READY FOR MAC VERIFICATION |
@@ -1804,6 +1805,16 @@ Paste back: `ISSUE-0141: the row says why and what to do: yes/no; gone after a g
 **On the Mac:** on the iPhone turned on its side, Home › All apps › *New stack*: *Make stack* is in sight.
 
 **Receipt:** `ISSUE-0166: Make stack in sight on its side: yes/no`
+
+## ISSUE-0167: Library: an item's buttons on a phone turned on its side
+
+**What was wrong:** on a phone turned on its side, an album's or a show's page in Library had its *Close* and *Open* below the edge, under the songs.
+
+**What changed:** the two buttons stay in sight, and the list goes under them.
+
+**On the Mac:** on the iPhone turned on its side, Library › Music › an album: *Close* and *Open* are in sight.
+
+**Receipt:** `ISSUE-0167: Close and Open in sight on its side: yes/no`
 
 ## ISSUE-0145: Dispatcharr: live TV in Jellyfin
 
