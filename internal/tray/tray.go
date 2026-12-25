@@ -1,3 +1,5 @@
+//go:build !darwin || cgo
+
 // Package tray is the menu bar item (macOS) or tray icon (Windows, Linux):
 // how the homelab is doing, quick links to its apps, a backup, and a way
 // back into Homelab Wizard. One at a time: inside the background agent on a
