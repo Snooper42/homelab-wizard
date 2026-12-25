@@ -69,6 +69,10 @@ type Record struct {
 	ArrWoke    time.Time `json:"arrWoke,omitzero"`
 	ArrBusy    time.Time `json:"arrBusy,omitzero"`
 	ArrLeftUp  bool      `json:"arrLeftUp,omitempty"`
+	// ArrQueue is what their queues held when last read, and ArrMoved since
+	// when: a queue in which nothing moves doesn't keep them up.
+	ArrQueue string    `json:"arrQueue,omitempty"`
+	ArrMoved time.Time `json:"arrMoved,omitzero"`
 }
 
 // Activity is one line of Tidy Up's Recent activity.

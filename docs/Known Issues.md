@@ -120,6 +120,7 @@ Open issues, risks, and items to verify on the Mac. Close an issue by moving it 
 | ISSUE-0147 | Analytics on an iPad counted the processor in single cores | Low | MERGED |
 | ISSUE-0148 | The homelab's memory is one figure | Low | MERGED |
 | ISSUE-0149 | Library jobs left hidden browsers running | Low | MERGED |
+| ISSUE-0150 | Download apps kept running by one request nothing was found for | Medium | MERGED |
 | ISSUE-0136 | A photo and a paper added from an iPhone or iPad's Safari, not yet tried on real ones | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0137 | A backup started on the web page, followed to its end, not yet seen on a real iPad | High | READY FOR MAC VERIFICATION |
 | ISSUE-0135 | The web page updating Homelab Wizard, and an alert's buttons opening it, not yet tried on a real Mac, iPhone and iPad | Medium | READY FOR MAC VERIFICATION |
@@ -1611,6 +1612,16 @@ Paste back: `ISSUE-0141: the row says why and what to do: yes/no; gone after a g
 **On the Mac:** restart it once, so what earlier versions left is gone. Run Library › Books › **Check**, wait for it to end, then open Activity Monitor › Memory and search *calibre*, then *camoufox*. Expected: nothing for either. macOS keeps other makers' programs in rows of their own, so OrbStack, OrbStack Helper, Jellyfin Server and homelab stay.
 
 **Receipt:** `ISSUE-0149: after a Books check, calibre or camoufox rows: none/N`
+
+## ISSUE-0150: Download apps kept running by one request nothing was found for
+
+**What was wrong:** the download apps rest when there is nothing to do, but one request nothing was found for, or one download that no longer moved, kept all of them running for good: about 1.9 GB on a 16 GB Mac.
+
+**What changed:** a new request or a download on its way keeps them up, as before. A request not found within an hour and a half, or a queue in which nothing has moved for two hours, doesn't. They look again every 6 hours, and at once for a new request.
+
+**On the Mac:** leave it alone for three hours with nothing downloading, then `docker ps --format '{{.Names}}' | grep -c 'sonarr\|radarr\|lidarr\|prowlarr\|bazarr'` shows `0`. Ask for a film in Seerr: within two minutes the same line shows `5`.
+
+**Receipt:** ISSUE-0150: after three quiet hours: … running; after a new request: … running
 
 ## ISSUE-0136: A photo and a paper added from an iPhone or iPad's Safari, not yet tried on real ones
 
