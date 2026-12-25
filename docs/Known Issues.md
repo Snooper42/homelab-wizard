@@ -118,6 +118,8 @@ Open issues, risks, and items to verify on the Mac. Close an issue by moving it 
 | ISSUE-0143 | Home kept every app under Your own apps after a lost answer | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0146 | An off-site backup that failed could only be tried again, with nothing to say how far it was | High | MERGED |
 | ISSUE-0147 | Analytics on an iPad counted the processor in single cores | Low | MERGED |
+| ISSUE-0148 | The homelab's memory is one figure | Low | MERGED |
+| ISSUE-0149 | Library jobs left hidden browsers running | Low | MERGED |
 | ISSUE-0136 | A photo and a paper added from an iPhone or iPad's Safari, not yet tried on real ones | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0137 | A backup started on the web page, followed to its end, not yet seen on a real iPad | High | READY FOR MAC VERIFICATION |
 | ISSUE-0135 | The web page updating Homelab Wizard, and an alert's buttons opening it, not yet tried on a real Mac, iPhone and iPad | Medium | READY FOR MAC VERIFICATION |
@@ -1589,6 +1591,26 @@ Paste back: `ISSUE-0141: the row says why and what to do: yes/no; gone after a g
 **On the iPad:** Home › Analytics: Processor says *in use*, Memory has a bar. Tap **Processor**.
 
 **Receipt:** `ISSUE-0147: Processor is under 100% and says in use: yes/no; each card opens its screen: yes/no`
+
+## ISSUE-0148: The homelab's memory is one figure
+
+**What was wrong:** Analytics counted only the apps' containers as the homelab's memory. The container engine around them, Jellyfin, and what a Library job opens (Calibre, its browser) were in *Everything else*, or a dozen rows in Activity Monitor.
+
+**What changed:** Memory's card says one figure, *Your whole homelab · 11.7 GB*. Its screen says of what: your apps, the engine's own part, Jellyfin, jobs running now, and the app itself. It is counted as Activity Monitor counts it. A Calibre you opened yourself isn't in it. A part that can't be read is named, never shown as 0. On Linux and Windows, and with Docker Desktop's newer engine, the engine's part can't be told, so the apps' sum stands there.
+
+**On the Mac:** open Home › Analytics › Memory, wait ten seconds, and open Activity Monitor › Memory beside it. Add up OrbStack Helper, OrbStack, Jellyfin Server and homelab. The one figure should be within about 1 GB of that, when no Library job runs.
+
+**Receipt:** `ISSUE-0148: the Your whole homelab figure: … GB; Activity Monitor's rows added up: … GB`
+
+## ISSUE-0149: Library jobs left hidden browsers running
+
+**What was wrong:** when Library stopped a book lookup that took too long, the browser Calibre had opened for it kept running, with nothing left to close it: up to a row for each of its tabs in the Mac's own list, and close to 1 GB a browser.
+
+**What changed:** a Library job closes what its tools opened, as soon as the tool that opened it has ended, and everything left when the job is over or stopped. Only what that job was seen to open: a Calibre or a browser of your own is never touched, nor the container engine. On Windows nothing changes.
+
+**On the Mac:** restart it once, so what earlier versions left is gone. Run Library › Books › **Check**, wait for it to end, then open Activity Monitor › Memory and search *calibre*, then *camoufox*. Expected: nothing for either. macOS keeps other makers' programs in rows of their own, so OrbStack, OrbStack Helper, Jellyfin Server and homelab stay.
+
+**Receipt:** `ISSUE-0149: after a Books check, calibre or camoufox rows: none/N`
 
 ## ISSUE-0136: A photo and a paper added from an iPhone or iPad's Safari, not yet tried on real ones
 

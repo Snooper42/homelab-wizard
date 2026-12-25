@@ -169,6 +169,8 @@ func Execute(ctx context.Context, j Job) (Run, error) {
 	if err := c.Start(); err != nil {
 		return run, fmt.Errorf("can't start Python (%s): %w", argv[0], err)
 	}
+	// Whatever its tools opened (Calibre's browser) goes with it.
+	defer tidyUp(c.Process.Pid)()
 	if a.Power {
 		// Read the package's settings here, not in the goroutine, which can
 		// outlive a job that finishes before its first tick.

@@ -99,7 +99,7 @@ export function drawStatusPart() {
       part: antParts[state.statusHere], open: (part) => pickStatusPart('analytics-' + part), disks: remote() ? undefined : machineNow()?.i.disks,
       stats: state.lastStats, totals, // The homelab's own machine, on a browser too: never the phone's or iPad's cores.
       cores: state.phoneMachine?.cores || (remote() ? undefined : navigator.hardwareConcurrency) || undefined, ram: state.phoneMachine?.memory || undefined,
-      memUsed: state.phoneMachine?.memoryUsed || undefined,
+      memUsed: state.phoneMachine?.memoryUsed || undefined, homelab: state.phoneMachine?.homelab || undefined,
       cpuUsed: state.phoneMachine?.cpuUsed || undefined,
       disk: disk && disk.total ? { free: disk.free, total: disk.total, low: disk.low, filling: 'filling' in disk ? !!disk.filling : false, ...('parts' in disk ? { name: disk.name, parts: disk.parts } : {}) } : null, storage: state.lastStorage,
       apps: state.lastStatus?.apps || [], catalog, icons, page: (a) => pageOpener.open(a.id),

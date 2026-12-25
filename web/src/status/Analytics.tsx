@@ -6,7 +6,7 @@ import { AppMark } from '../parts/AppMark';
 import { Card } from '../parts/Card';
 import { Row, Rows } from '../parts/Row';
 import { ago, bytes, diskBytes } from '../format';
-import { formatMem, helperOwners, memoryByApp } from './memory';
+import { formatMem, helperOwners, homelabMemory, memoryByApp, type Footprint } from './memory';
 import { segments, StorageLegend, StorageParts } from '../parts/storage';
 import { AnalyticsPart, type PartKey } from './AnalyticsPart';
 
@@ -43,6 +43,8 @@ export interface AnalyticsProps {
   pressure?: health.Memory | null;
   /** The machine's memory in use, as its own monitor says (Activity Monitor), in bytes; none where it can't be told. */
   memUsed?: number;
+  /** What the homelab itself takes of the memory (its engine, Jellyfin, the app, its jobs), where the computer can tell. */
+  homelab?: Footprint;
   /** The machine's processor in use, 0 to 100, as its own monitor says (every process, not the apps' alone). */
   cpuUsed?: number;
   /** Stops an app by its id: Stop beside each of the biggest. */
@@ -168,7 +170,7 @@ export function diskByApp(storage: storage.Record | null, catalog: api.Catalog |
 }
 
 /** What the samples add up to, the same on Analytics and on each of its own screens. */
-export function readings({ stats, cores, storage, apps, catalog, memUsed, cpuUsed }: Pick<AnalyticsProps, 'stats' | 'cores' | 'storage' | 'apps' | 'catalog' | 'memUsed' | 'cpuUsed'>) {
+export function readings({ stats, cores, storage, apps, catalog, memUsed, cpuUsed, homelab }: Pick<AnalyticsProps, 'stats' | 'cores' | 'storage' | 'apps' | 'catalog' | 'memUsed' | 'cpuUsed' | 'homelab'>) {
   const byId = Object.fromEntries(apps.map((a) => [a.id, a]));
   const info = (id: string) => catalog?.apps.find((a) => a.id === id);
   const nameOf = (id: string) => byId[id]?.name || info(id)?.name || id;
@@ -185,6 +187,10 @@ export function readings({ stats, cores, storage, apps, catalog, memUsed, cpuUse
   const totalCpu = stats.reduce((s, x) => s + x.cpu, 0), totalMem = Object.values(mem).reduce((s, n) => s + n, 0);
   // The machine's own figure once it is read and holds the apps' (it always should); the apps' sum before that.
   const inUse = memUsed && memUsed >= totalMem ? memUsed : totalMem;
+  // The homelab's own part of it, all that it runs in one figure (the owner, Dec 24), the apps' sum where it can't be told.
+  const mine = stats.length ? homelabMemory(homelab, totalMem) : null;
+  // Counted with what the computer has compressed, it can come to more than is in use: the bar holds the one in the other.
+  const mineShare = Math.min(mine ? mine.total : totalMem, inUse), mineName = mine ? 'Your whole homelab' : 'Apps', mineText = mine ? usedText(mine.total) : formatMem(totalMem);
   const inUseText = inUse === memUsed ? usedText(inUse) : formatMem(inUse);
   // An app's processor as a share of the whole machine, as the card's figure and the chart are.
   const share = (v: number) => (cores ? v / cores : v);
@@ -192,13 +198,13 @@ export function readings({ stats, cores, storage, apps, catalog, memUsed, cpuUse
   // 3.6% on a Mac at 61% (the owner, Dec 20). The apps' sum where the machine's can't be told.
   const appsCpu = share(totalCpu);
   const cpuNow = cores && cpuUsed && cpuUsed >= appsCpu ? cpuUsed : appsCpu;
-  return { byId, info, nameOf, mem, cpu, disked, ids, totalMem, inUse, inUseText, share, appsCpu, cpuNow, read: stats.length > 0 };
+  return { byId, info, nameOf, mem, cpu, disked, ids, totalMem, inUse, inUseText, mine, mineShare, mineName, mineText, share, appsCpu, cpuNow, read: stats.length > 0 };
 }
 
 /** What the lines cover: totals keep an hour, so a full hour is the last hour, less is everything since this window opened. */
 export const spanOf = (t: Totals) => (minutesOf(t) >= 59 ? 'Last hour' : 'Since launch');
 
-export function Analytics({ open, stats, totals, cores, ram, disk, storage, apps, catalog, icons, page, pressure, stop, memUsed, cpuUsed }: AnalyticsProps) {
+export function Analytics({ open, stats, totals, cores, ram, disk, storage, apps, catalog, icons, page, pressure, stop, memUsed, cpuUsed, homelab }: AnalyticsProps) {
   const [all, setAll] = useState(false);
   const [sort, setSortNow] = useState(keptSort);
   // The header picked stays where it was on the screen as the rows reorder: WebKit has no scroll anchoring, and the
@@ -218,7 +224,7 @@ export function Analytics({ open, stats, totals, cores, ram, disk, storage, apps
   const [cat, setCat] = useState('');
   const [stack, setStack] = useState('');
   const [find, setFind] = useState('');
-  const { byId, info, nameOf, mem, cpu, disked, ids, totalMem, inUse, inUseText, share, appsCpu, cpuNow } = readings({ stats, cores, storage, apps, catalog, memUsed, cpuUsed });
+  const { byId, info, nameOf, mem, cpu, disked, ids, inUse, inUseText, mine, mineShare, mineName, mineText, share, appsCpu, cpuNow } = readings({ stats, cores, storage, apps, catalog, memUsed, cpuUsed, homelab });
   const busiest = [...ids].sort((a, b) => (cpu[b] || 0) - (cpu[a] || 0))[0];
   const heaviest = [...ids].sort((a, b) => (mem[b] || 0) - (mem[a] || 0))[0];
   const read = stats.length > 0;
@@ -274,10 +280,10 @@ export function Analytics({ open, stats, totals, cores, ram, disk, storage, apps
           {/* The machine's memory in use, as Activity Monitor says it, the apps' part of it in the bar: the apps' sum alone
               read 1.6 GB of 16 GB on a Mac using 12.5 GB (the owner, Dec 19). */}
           <div class="antfig">{read ? <>{inUseText.replace(/ (\w+)$/, '')}<small>{inUseText.replace(/^[^ ]+/, '')}</small> <span class="muted">in use</span></> : '—'}</div>
-          <div class="antline muted">{read && heaviest ? top(heaviest, formatMem(mem[heaviest] || 0)) : top(undefined, '')}</div>
+          <div class="antline muted">{mine ? <span class="antwho" id="antMine">{mineName}<span class="antfigs"> · {mineText}</span></span> : read && heaviest ? top(heaviest, formatMem(mem[heaviest] || 0)) : top(undefined, '')}</div>
           <div class="antfoot">{read && ram ? <Meter label={`${Math.round((inUse / ram) * 100)}% of memory in use`} parts={[
-            { share: (totalMem / ram) * 100, kind: 'mem', title: `Apps · ${formatMem(totalMem)}` },
-            { share: ((inUse - totalMem) / ram) * 100, kind: 'other', title: `Everything else · ${formatMem(inUse - totalMem)}` }]} /> : <span class="antempty" />}</div>
+            { share: (mineShare / ram) * 100, kind: 'mem', title: `${mineName} · ${mineText}` },
+            { share: ((inUse - mineShare) / ram) * 100, kind: 'other', title: `Everything else · ${mine ? usedText(inUse - mineShare) : formatMem(inUse - mineShare)}` }]} /> : <span class="antempty" />}</div>
         </Card>
         <Card kind={'anttile' + (open ? ' opens' : '')} id="antDisk">
           <div class="anthead"><h2>{open ? <button type="button" class="antopen" onClick={() => open('disk')}>Drives</button> : 'Drives'}</h2><span class="muted">{disk?.total ? formatDisk(disk.total) : ''}</span></div>

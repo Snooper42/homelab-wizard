@@ -22,6 +22,8 @@ var macWords = []string{"menu bar", "Finder", "this Mac", "This Mac", "OrbStack"
 // code compares against.
 var macWordsAllowed = []struct{ file, text, why string }{
 	{"internal/host/host.go", "", "each system's profile; the Mac's is chosen by its GOOS"},
+	{"internal/host/footprint.go", "OrbStack", "recognises each system's engine by where it is installed"},
+	{"internal/media/leftovers.go", "OrbStack", "recognises each system's engine, never closed after a job"},
 	{"internal/docker/docker.go", "OrbStack", "recognises OrbStack's engine by name"},
 	{"internal/docker/fake.go", "OrbStack", "the fake engine answers as OrbStack"},
 	{"internal/cli/carecmd/runtime.go", "on a Mac install OrbStack", "says what each system uses instead"},
