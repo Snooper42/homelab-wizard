@@ -184,6 +184,12 @@ export const homeBackupsSmokes = [
     await page.waitForSelector('#offsiteTile #leftOut', { timeout: 5000 });
     const said = (await page.textContent('#leftOut')).replace(/\s+/g, ' ').trim();
     if (!/^Not backed up: music, films/.test(said)) throw new Error(`Off-site says: ${said}`);
+    // Its ⓘ is never alone on a line, however narrow the card.
+    for (const width of [1180, 1100, 1024]) {
+      await page.setViewportSize({ width, height: 760 });
+      const [text, i] = await page.$eval('#leftOut .lastword', (e) => { const r = document.createRange(); r.selectNodeContents(e.firstChild); return [r.getBoundingClientRect().bottom, e.querySelector('.hovers').getBoundingClientRect().top]; });
+      if (i >= text) throw new Error(`the i is on a line of its own at ${width}`);
+    }
     await page.hover('#leftOut .hovers');
     const tip = await (await page.waitForSelector('#leftOut [role=tooltip]', { state: 'visible', timeout: 3000 })).innerText();
     if (!/media drive is too large for the nightly backup/.test(tip)) throw new Error(`its ⓘ says: ${tip}`);

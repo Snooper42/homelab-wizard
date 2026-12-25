@@ -1215,4 +1215,12 @@ export const homeAddSmokes = [
     await page.waitForSelector('#statusPart .catpage h1:text-is("Media")', { timeout: 5000 });
     if ((await none()).length < 3) throw new Error('Media lost its counts or its search: ' + (await none()).join(', '));
   } },
+  { name: "A stack's apps end where the plan above them does, in a narrow window", screen: 'status', run: async (page) => {
+    await page.setViewportSize({ width: 760, height: 700 });
+    await findApp(page, '');
+    await openSet(page, 'files');
+    const [plan, list] = await Promise.all(['#storePlan', '.storeapps.card'].map((q) => page.locator(q).boundingBox()));
+    if (Math.abs(plan.x + plan.width - list.x - list.width) > 1) throw new Error(`the plan ends at ${plan.x + plan.width}, the apps at ${list.x + list.width}`);
+    if (await page.$$eval('.storeapps.card .muted', (l) => l.some((e) => e.scrollWidth > e.clientWidth))) throw new Error('what an app does is cut off');
+  } },
 ];
