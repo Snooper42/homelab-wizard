@@ -71,9 +71,9 @@ html.companion #settings .setbox > .setting > .quietpick { justify-self:end; }
 /* Each page's name over its boxes, in line with their words' edge; Storage's Measure now at its right. */
 #settingsTitle { margin:0 0 16px; }
 html #settings .settingsmain { position:relative; }
-#storageDisks .disksbar { position:absolute; top:4px; right:0; margin:0; }
+#storageDisks .disksbar { position:absolute; top:0; right:0; margin:0; }
 #settingsTitle[hidden] { display:none; }
-@container window (max-width: 700px) { #settings:not(.listed) #settingsTitle { display:none; } #storageDisks .disksbar { position:static; margin:0 0 8px; } } /* its drop-down says it */
+@container window (max-width: 700px) { #settings:not(.listed) #settingsTitle { display:none; } #settings:not(.listed) #storageDisks .disksbar { position:static; margin:0 0 8px; } } /* its drop-down says it */
 /* A switch at the end of a row ends where the pop-up over it does. */
 html #settings :is(.boxend > input.switch, #installOnQuit) { margin:0; }
 /* People: a row each, and a person's own sheet (PersonSheet.tsx) in Connect apps' shape. */
@@ -122,7 +122,11 @@ html #settings .setbox > .setting > .fixedvalue { grid-column:2 / -1; grid-row:1
 }
 /* On a phone, what kind an alert is and when it came start under its words, not under its mark. */
 @media (max-width: 700px) {
-  html.companion #settings #phonesCard .alertlist > li > :is(select, button) { flex:1 1 calc(50% - 5px); max-width:none; min-width:0; height:38px; min-height:0; margin:0; justify-content:center; } /* a device's, two by two */
+  /* A device's name with Remove beside it, then its lists two by two; how long it keeps them only where it has something to end. */
+  html.companion #settings #phonesCard .alertlist > li > select { order:2; flex:1 1 calc(50% - 5px); max-width:none; min-width:0; height:38px; min-height:0; margin:0; }
+  html.companion #settings #phonesCard .alertlist > li > select.untilpick:disabled { display:none; }
+  html.companion #settings #phonesCard .alertlist > li > button { order:1; flex:none; margin:0; }
+  html.companion #settings #phonesCard .alertlist > li:has(> .deviceicon) > .grow { flex:1 1 calc(100% - 160px); min-width:0; } /* the icon and Remove beside it */
   html.companion #alertHistoryCard .alertlist li > .grow + * { margin-left:22px; }
   html.companion #alertHistoryCard .alertlist li > .grow ~ .when:not(.grow + .when) { margin-left:0; }
 }
