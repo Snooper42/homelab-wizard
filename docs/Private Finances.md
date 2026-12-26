@@ -58,7 +58,7 @@ The phone's page is served by the homelab computer. Someone who changed the home
 
 ## Backups
 
-Your locked file is in the nightly backup of the homelab's records (the encrypted Homelab Secrets job), as the rest of `data/members/` is. The copies of your plain Finances from before you turned privacy on are in the last 7 nights' backups, and age out on their own.
+Your locked file is in the nightly backup of the homelab's records (the encrypted Homelab Secrets job), as the rest of `data/members/` is. The copies of your plain Finances from before you turned privacy on stay in the older off-site backups until they age out, up to 12 months. Those backups are encrypted, but whoever runs the homelab has their passphrase. The surest way is to turn privacy on before you type anything in.
 
 ## For the curious
 
