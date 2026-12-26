@@ -3,7 +3,6 @@ package servecmd
 import (
 	"context"
 	"encoding/json"
-	"maps"
 	"slices"
 	"strings"
 	"testing"
@@ -287,8 +286,13 @@ func TestADeviceGivesNoMoreThanItHas(t *testing.T) {
 	day := time.Now().Add(24 * time.Hour)
 	full, look := pair("full", companion.FinancesEdit, time.Time{}), pair("look", companion.FinancesView, time.Time{})
 	none, guest := pair("none", "", time.Time{}), pair("guest", companion.FinancesEdit, day)
-	methods := h.webPhoneMethods()
-	maps.Copy(methods, h.webMethods())
+	methods := h.ServedMethods()
+	money := ""
+	for _, a := range h.Catalog.Apps {
+		if a.Category() == "finance" {
+			money = a.ID
+		}
+	}
 	for _, c := range []struct {
 		by      companion.Device
 		name    string
@@ -315,6 +319,12 @@ func TestADeviceGivesNoMoreThanItHas(t *testing.T) {
 		{full, "PairPhone", []any{"third", true, "edit"}, false},
 		{none, "CopySetting", []any{"SIMPLEFIN_ACCESS_SECRET"}, true},
 		{look, "CopySetting", []any{"PLAID_SECRET"}, true},
+		// Not through a household member either, whose own phone may change Finances.
+		{none, "PairPerson", []any{"anna"}, true},
+		{none, "SetPhonePerson", []any{full.ID, ""}, true},
+		{none, "PersonAction", []any{"share", "anna", "", []string{"bills"}}, true},
+		{look, "CopySignIn", []any{money, "KEY"}, true},
+		{look, "CopyAppKey", []any{money}, true},
 	} {
 		var raw []json.RawMessage
 		for _, a := range c.args {
@@ -324,6 +334,25 @@ func TestADeviceGivesNoMoreThanItHas(t *testing.T) {
 		_, _, err := methods[c.name].Call(companion.WithCaller(context.Background(), c.by), raw)
 		if refused := err != nil && strings.Contains(err.Error(), "on the computer"); refused != c.refused || !c.refused && err != nil {
 			t.Errorf("%s by %q %v: %v", c.name, c.by.Name, c.args, err)
+		}
+	}
+}
+
+// Who has which phone is for a device that may send to one; an app's log is not for a wall screen.
+func TestAWallScreenReadsNoNamesOrLogs(t *testing.T) {
+	root, _ := clitest.RepoCopy(t)
+	h, err := newCmd(&ui.UI{Out: &strings.Builder{}}, root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	methods := h.ServedMethods()
+	if m := methods["SendTargets"]; !m.Change || !m.Private || m.Member {
+		t.Errorf("SendTargets: %+v", m)
+	}
+	wall := companion.WithCaller(context.Background(), companion.Device{Name: "Kitchen", Kiosk: true})
+	for _, name := range []string{"Logs", "LogProblems"} {
+		if _, _, err := methods[name].Call(wall, []json.RawMessage{json.RawMessage(`"jellyfin"`)}); err == nil || !strings.Contains(err.Error(), "wall screen") {
+			t.Errorf("%s on a wall screen: %v", name, err)
 		}
 	}
 }

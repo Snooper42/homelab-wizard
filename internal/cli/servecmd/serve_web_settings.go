@@ -60,6 +60,11 @@ func (h *Cmd) webSettingsMethods() map[string]companion.Method {
 			if err != nil {
 				return nil, nil, err
 			}
+			if action == "share" { // the household's money, with a member
+				if err := mayGive(ctx, true, companion.FinancesEdit); err != nil {
+					return nil, nil, err
+				}
+			}
 			lines, err := h.runSelf(ctx, cmd...)
 			return nil, append([]string{"$ homelab " + strings.Join(cmd, " ")}, lines...), err
 		}},
@@ -207,7 +212,8 @@ func (h *Cmd) webPhoneMethods() map[string]companion.Method {
 			if err != nil {
 				return nil, nil, errors.New("PairPerson takes a person")
 			}
-			if err := mayGive(ctx, true, ""); err != nil {
+			// A member's phone may change Finances: theirs, and what is shared with them.
+			if err := mayGive(ctx, true, companion.FinancesEdit); err != nil {
 				return nil, nil, err
 			}
 			who, err := people.Member(root, a[0])
@@ -227,7 +233,7 @@ func (h *Cmd) webPhoneMethods() map[string]companion.Method {
 			if err != nil {
 				return nil, nil, err
 			}
-			if err := mayGive(ctx, true, ""); err != nil {
+			if err := mayGive(ctx, true, companion.FinancesEdit); err != nil {
 				return nil, nil, err
 			}
 			st := store()

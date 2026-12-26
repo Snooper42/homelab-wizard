@@ -530,6 +530,10 @@ func (s *Store) SetPerson(idOrName, username, name string) (Device, error) {
 		if username != "" && d.Kiosk {
 			return fmt.Errorf("%s %w", d.Name, ErrKiosk)
 		}
+		// A member's phone may change their own Finances: given back, that would be the household's.
+		if d.Person != "" && username == "" {
+			d.Finances = ""
+		}
 		d.Person, d.PersonName = username, name
 		if username != "" {
 			d.CanChange = false
