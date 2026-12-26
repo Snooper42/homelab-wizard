@@ -11,6 +11,7 @@ import (
 
 	"github.com/Snooper42/homelab-wizard/internal/kit"
 	"github.com/Snooper42/homelab-wizard/internal/progress"
+	"github.com/Snooper42/homelab-wizard/internal/selfupdate"
 	"github.com/Snooper42/homelab-wizard/internal/tray"
 	"github.com/Snooper42/homelab-wizard/internal/upgrade"
 )
@@ -200,7 +201,7 @@ func TestUpdateNowFiles(t *testing.T) {
 	delete(w.events, "update:step")
 	w.mu.Unlock()
 	a.upgradeMu.Lock()
-	a.lastUpgrade = &upgrade.Check{Behind: 2, Version: "0.14.0", NewVersion: "0.15.0", Notes: []string{"Backups, tidied."}}
+	a.lastUpgrade = &upgrade.Check{Behind: 2, Version: "0.14.0", NewVersion: "0.15.0", Notes: []string{"Backups, tidied."}, News: []selfupdate.News{{Kind: "improved", Title: "Backups", Text: "Tidied."}}}
 	a.upgradeMu.Unlock()
 	if s := a.UpdateState(); s.State != "ready" || s.Files != 2 {
 		t.Fatalf("before: %+v", s)
@@ -225,7 +226,14 @@ func TestUpdateNowFiles(t *testing.T) {
 	if f := tray.LoadFound(); f.Looked.IsZero() {
 		t.Error("the menu bar item was not told")
 	}
+	if len(s.Updated.News) != 1 || s.Updated.News[0].Title != "Backups" {
+		t.Errorf("What's new: %+v", s.Updated.News)
+	}
 	a.ClearUpdated()
+	// Closed, its notes can still be read from Settings.
+	if l := a.UpdateState().Last; l == nil || l.Version != "0.15.0" || len(l.News) != 1 {
+		t.Errorf("the last update's notes went with the line: %+v", l)
+	}
 	if a.UpdateState().Updated != nil {
 		t.Error("Updated to shows again after it was closed")
 	}

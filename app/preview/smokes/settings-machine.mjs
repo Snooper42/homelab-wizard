@@ -2,7 +2,7 @@
 // Each is { name, screen, mock?, phone?, run }: shoot.mjs opens the screen with the mock and runs it, in light and dark.
 import { assertCleanLayout } from '../fixtures/layout.mjs';
 import { hoursAgo } from '../fixtures/base.mjs';
-import { host, status, update, upgrade, watchdog } from '../fixtures/home.mjs';
+import { host, lastUpdate, status, update, upgrade, watchdog } from '../fixtures/home.mjs';
 import { homeCount, settingsPage, thisMachinePage, webSettingsPage } from '../fixtures/steps.mjs';
 
 export const settingsMachineSmokes = [
@@ -348,6 +348,18 @@ export const settingsMachineSmokes = [
     if (backInk !== redInk) throw new Error(`Roll back to 0.13.0 is not in red: ${backInk}, red is ${redInk}`);
     await page.click('#upgradeBack');
     await page.waitForSelector('#setupLog:not([hidden])', { state: 'attached' });
+  } },
+  ...[[undefined, { update: { last: lastUpdate } }], [['companion'], { wizard: { ready: false, last: lastUpdate } }]].map(([phone, mock]) => (
+    { name: `What’s new of the last update, from Settings › This Mac${phone ? ', on the web page' : ''}`, screen: 'settings', ...(phone ? { phone } : {}), mock, run: async (page) => {
+      await (phone ? webSettingsPage(page, 'This Mac') : thisMachinePage(page));
+      await page.click('#versionRows #showWhatsNew', { timeout: 5000 });
+      await page.waitForSelector('#whatsNewSheet .newshead p:has-text("Version 0.14.0")');
+      if (await page.locator('#whatsNewUpdate').count()) throw new Error('an update that is in is offered');
+    } })),
+  { name: 'No What’s new in Settings before the first update', screen: 'settings', run: async (page) => {
+    await thisMachinePage(page);
+    await page.waitForSelector('#versionRows #versionNumber', { timeout: 5000 });
+    if (await page.locator('#showWhatsNew').count()) throw new Error('What’s new with nothing to show');
   } },
   // The web page (the owner, Dec 24: "full feature parity across every platform"): Homelab Wizard's own update, put in
   // place by the app on the computer; this page says so until it's in.

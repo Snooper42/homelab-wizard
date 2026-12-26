@@ -23,6 +23,8 @@ type Found struct {
 	Drive string `json:"drive,omitempty"`
 	// Notes is what it brings, in words.
 	Notes []string `json:"notes,omitempty"`
+	// News is the same for What's new: grouped, a title and a sentence each.
+	News []News `json:"news,omitempty"`
 	// Step is how far putting it in place has come (files, wait, app), with
 	// Percent of the whole, for a page that isn't the app's window; ""
 	// when nobody is. Error says why the last try stopped.
@@ -58,12 +60,14 @@ func LoadFound() Found {
 }
 
 // SaveFound keeps f for the next reading.
-func SaveFound(f Found) error {
-	path := FoundPath()
+func SaveFound(f Found) error { return saveWhole(FoundPath(), f) }
+
+// saveWhole writes one of the app's small files beside appearance.json.
+func saveWhole(path string, v any) error {
 	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil { // #nosec G301 -- holds a version number, nothing private
 		return err
 	}
-	data, _ := json.MarshalIndent(f, "", "  ")
+	data, _ := json.MarshalIndent(v, "", "  ")
 	// Whole or not at all: a page reading half of it would take the update
 	// for gone in.
 	tmp, err := os.CreateTemp(filepath.Dir(path), "found-*.tmp")

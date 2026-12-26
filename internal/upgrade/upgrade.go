@@ -47,6 +47,8 @@ type Check struct {
 	FetchError      string   `json:"fetchError,omitempty"`
 	// Notes are the CHANGELOG entries the update brings (first sentences).
 	Notes []string `json:"notes,omitempty"`
+	// News is the same entries for What's new, grouped and titled.
+	News []selfupdate.News `json:"news,omitempty"`
 	// Channel is UPDATE_CHANNEL: stable (the newest vX.Y.0 release tag on
 	// the upstream branch) or testing (its newest release tag, every build
 	// of main). Target is that tag, what an upgrade moves to; "" before the
@@ -145,7 +147,7 @@ func Inspect(ctx context.Context, root string, fetch bool) (Check, error) {
 		}
 		cur, _ := git(ctx, root, "show", "HEAD:CHANGELOG.md")
 		next, _ := git(ctx, root, "show", target+":CHANGELOG.md")
-		c.Notes = NewNotes(cur, next)
+		c.Notes, c.News = NewNotes(cur, next), NewNews(cur, next)
 		changed, _ := git(ctx, root, append([]string{"diff", "--name-only", "HEAD..." + target, "--"}, append(appPaths, ".env.example")...)...)
 		for _, f := range strings.Fields(changed) {
 			if f == ".env.example" {
@@ -190,7 +192,7 @@ func inspectKit(c Check, root string, installed kit.Manifest, bundled string) (C
 	c.SettingsChanged = next.Files[".env.example"] != installed.Files[".env.example"]
 	if data, err := kit.ReadFile(bundled, "CHANGELOG.md"); err == nil {
 		cur, _ := os.ReadFile(filepath.Join(root, "CHANGELOG.md"))
-		c.Notes = NewNotes(string(cur), string(data))
+		c.Notes, c.News = NewNotes(string(cur), string(data)), NewNews(string(cur), string(data))
 	}
 	return c, nil
 }

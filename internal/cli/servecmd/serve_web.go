@@ -99,7 +99,12 @@ func (h *Cmd) webStatusMethods() map[string]companion.Method {
 		}},
 		// Whether Homelab Wizard itself has an update, as the app last found it, and putting it in place: the app does
 		// it, on the computer, as its own Update does; a device only says go (companion.AskUpdate).
-		"WizardUpdate": webRead(func(context.Context, []json.RawMessage) (any, error) { return selfupdate.LoadFound(), nil }),
+		"WizardUpdate": webRead(func(context.Context, []json.RawMessage) (any, error) {
+			return struct {
+				selfupdate.Found
+				Last *selfupdate.Last `json:"last,omitempty"` // the last one that went in, for What's new
+			}{selfupdate.LoadFound(), selfupdate.LoadLast()}, nil
+		}),
 		"UpdateWizard": {Change: true, Call: func(ctx context.Context, _ []json.RawMessage) (any, []string, error) {
 			switch f := selfupdate.LoadFound(); {
 			case !f.Ready:

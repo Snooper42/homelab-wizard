@@ -169,6 +169,7 @@ Open issues, risks, and items to verify on the Mac. Close an issue by moving it 
 | ISSUE-0194 | Checking Downloads sat full at 15 of 15 | Low | MERGED |
 | ISSUE-0195 | Login Items kept a black "homelab" while Homelab Wizard was off there | Low | MERGED |
 | ISSUE-0196 | An app installed from the web page had no secure address | High | MERGED |
+| ISSUE-0199 | What's new's own page, not yet seen after a real update | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0197 | Analytics' arrow slid down between its rows | Low | MERGED |
 | ISSUE-0136 | A photo and a paper added from an iPhone or iPad's Safari, not yet tried on real ones | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0137 | A backup started on the web page, followed to its end, not yet seen on a real iPad | High | READY FOR MAC VERIFICATION |
@@ -2146,6 +2147,16 @@ Tried with a real Nginx Proxy Manager and all 73 Store apps with a page.
 **On the Mac:** Fifteen minutes after the update, open an app you installed from the browser. Then run `./homelab domain repair`: it says every app opens at its secure address.
 
 **Receipt:** `ISSUE-0196: the app that failed opens: yes/no; domain repair says: …`
+
+## ISSUE-0199: What's new's own page, not yet seen after a real update
+
+**What was wrong:** An update's notes opened as a plain list under its line, the first five only, and were gone once the line was closed.
+
+**What changed:** *What's new* opens a page: the version, then *New*, *Improved* and *Fixed*, a title and a sentence each. Settings › This Mac › Updates › *What's new* opens the last update's again. The update that brings this page was found by the version before it, so its own notes are still one plain list; the one after it is grouped.
+
+**On the Mac:** from the second update on, press **What's new** on the line, then **Update now**. After it opens again, Settings › This Mac › *What's new* › **Show**. The same on the phone.
+
+**Receipt:** `ISSUE-0199: grouped notes before the update: yes/no; Show in Settings after it: yes/no; on the phone: yes/no`
 
 ## ISSUE-0197: Analytics' arrow slid down between its rows
 

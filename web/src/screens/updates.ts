@@ -1,4 +1,5 @@
 import { lineShown, mountUpdateLine, mountUpdateSettings } from '../updates/UpdateLine';
+import { openWhatsNew } from '../updates/WhatsNew';
 import { drawFoot, loadHost } from './setup';
 import { $, go, mayChange, showError } from '../core';
 import { overall } from '../job/Apps';
@@ -29,15 +30,30 @@ function draw() {
   // Red when it failed: Update now's run, or a new build that did not go in place.
   const failed = step?.step === 'failed' || (!!state.notInstalled && !step && !state.updated);
   box.className = 'updateline' + (failed ? ' failed' : state.updated && !ready() && !running() ? ' done' : '');
-  mountUpdateLine(box, shown ? { s: state, step, download, log, part, update: companion() ? updateFromPhone : updateNow, later, close, open: (url) => go().Open(url), drive: found?.drive, away } : null);
+  mountUpdateLine(box, shown ? { s: state, step, download, log, part, update: companion() ? updateFromPhone : updateNow, later, close, open: (url) => go().Open(url), whatsNew, drive: found?.drive, away } : null);
   if (companion()) return;
   drawFoot({ update: running() ? 'finishing' : ready() && hidden ? 'ready' : '', openSetup: showLine });
   const settings = $('updatesSettings');
   if (settings) mountUpdateSettings(settings, { s: state, looking, look: lookNow, setInstallOnQuit });
 }
 
+/** What's new, from the line: the update that waits, or the one just in. */
+function whatsNew() {
+  if (!state) return;
+  if (state.state === 'ready') openWhatsNew({ version: state.version, notes: state.notes || [], news: state.news, update: companion() ? updateFromPhone : updateNow });
+  else if (state.updated) openWhatsNew(state.updated);
+}
+
+/** Settings › This Mac's What's new: the last update that went in, however long ago; none before the first. */
+export function lastNews() {
+  const last = companion() ? found?.last : state?.last;
+  return last ? { version: last.version || '', open: () => openWhatsNew(last) } : undefined;
+}
+
 function set(s: app.UpdateState) {
+  const had = state?.last?.at;
   state = s;
+  if (s.last?.at !== had) told.forEach((fn) => fn());
   // The new app brought the files for the folder it made: they go in
   // place by themselves, once while the window is open: after that it is a button, never a loop.
   if (s.finish && s.state === 'ready' && !finishing && !running()) {
@@ -75,9 +91,9 @@ type Found = Awaited<ReturnType<NonNullable<ReturnType<typeof go>['WizardUpdate'
 const LATER = 'homelab.updateLater', DONE = 'homelab.updated';
 const every = 2000, giveUp = 10 * 60e3;
 let found: Found | null = null;
+const told = new Set<() => void>(); // drawn again when what they show changed
 let away = false; // the computer doesn't answer: the app is opening again
 let watching = false;
-const told = new Set<() => void>();
 /** Settings › This Mac's row follows the same update: what waits, whether it goes in now, and Update. */
 export const phoneUpdate = () => (found && (found.ready || running())
   ? { version: found.version || '', busy: running(), drive: found.drive, go: mayChange() && !found.asks ? () => void updateFromPhone() : undefined } : undefined);
@@ -85,7 +101,7 @@ export function onPhoneUpdate(fn: () => void) { told.add(fn); }
 
 const drawPhone = () => { draw(); told.forEach((fn) => fn()); };
 const waits = (f: Found): app.UpdateState | null => (f.ready && mayChange() && !f.asks
-  ? { state: 'ready', version: f.version, notes: f.notes || [], files: 0, app: true, downloaded: false, installOnQuit: false, canInstallOnQuit: false, looked: '' } : null);
+  ? { state: 'ready', version: f.version, notes: f.notes || [], news: f.news, files: 0, app: true, downloaded: false, installOnQuit: false, canInstallOnQuit: false, looked: '' } : null);
 
 /** Reads what waits, and follows an update already going in, whoever pressed it. */
 export async function readPhoneUpdate() {
@@ -139,10 +155,10 @@ async function follow() {
 
 // In: this page is still the old one, so it opens again on the new, saying so; not over something being typed.
 function arrived(was: Found) {
-  found = { ready: false };
+  found = { ready: false, last: was.last };
   step = null;
   away = false;
-  const updated = { version: was.version, notes: was.notes || [], at: new Date().toISOString() };
+  const updated = { version: was.version, notes: was.notes || [], news: was.news, at: new Date().toISOString() };
   state = { ...waits({ ...was, ready: true, asks: false })!, state: '', updated };
   drawPhone();
   loadHost().catch(() => {}); // the version it is now

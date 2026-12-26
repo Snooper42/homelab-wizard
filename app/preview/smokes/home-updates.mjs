@@ -185,7 +185,11 @@ export const homeUpdatesSmokes = [
     if (!(await page.isVisible('#backups.screen.active'))) throw new Error('the update took the window to another screen');
     if (await page.isVisible('#setupLog')) throw new Error('the update showed a log');
     await page.click('#updateWhatsNew');
-    await page.waitForSelector('#updateNotes li:has-text("Settings, organized by category")');
+    await page.waitForSelector('#whatsNewSheet .newsgroup.improved li:has(strong:text-is("Settings, organized by category"))');
+    if (!/^Version 0\.15\.0 · /.test(await page.textContent('#whatsNewSheet .newshead p'))) throw new Error('not the version and its day: ' + await page.textContent('#whatsNewSheet .newshead p'));
+    if (await page.locator('#whatsNewUpdate').count()) throw new Error('an update that is in is offered');
+    await page.keyboard.press('Escape');
+    await page.waitForSelector('#whatsNewSheet', { state: 'hidden' });
     await page.click('#updateClose');
     await page.waitForSelector('#updateLine', { state: 'hidden' });
   } },
@@ -197,10 +201,12 @@ export const homeUpdatesSmokes = [
     if (!(await page.isVisible('#updateLine .head:text-is("Updating to 0.15.0…")'))) throw new Error('the line does not say it is updating');
   } },
   // A relative's Mac, Dec 25: the last update's Updated to was kept, and Later and Hide left the line where it was.
-  { name: 'Later puts an update away though the last one still says Updated, and What’s new folds with Less', screen: 'status', mock: { update: { ...update, notes: Array.from({ length: 8 }, (_, i) => `Change ${i + 1}`), updated: { version: '0.14.0', notes: [], at: new Date().toISOString() } } }, run: async (page) => {
+  { name: 'Later puts an update away though the last one still says Updated, and an update with no groups lists all its notes', screen: 'status', mock: { update: { ...update, news: undefined, notes: Array.from({ length: 8 }, (_, i) => `Change ${i + 1}`), updated: { version: '0.14.0', notes: [], at: new Date().toISOString() } } }, run: async (page) => {
     await page.click('#updateWhatsNew');
-    if ((await page.innerText('#updateWhatsNew')).trim() !== 'Less') throw new Error('it reads ' + await page.innerText('#updateWhatsNew'));
-    await page.waitForSelector('#updateLine li:has-text("and 3 more")');
+    await page.waitForSelector('#whatsNewSheet li:has-text("Change 8")');
+    if (await page.locator('#whatsNewSheet h3').count()) throw new Error('a heading over one plain list');
+    if (await page.locator('#updateLine li').count() || (await page.innerText('#updateWhatsNew')).trim() !== 'What’s new') throw new Error('the notes still open under the line');
+    await page.click('#whatsNewSheet .newsfoot button:text-is("Close")');
     if (await page.locator('#updateLine button:text-is("Hide")').count()) throw new Error('Hide is still there');
     await page.click('#updateLater', { timeout: 5000 });
     await page.waitForSelector('#updateLine', { state: 'hidden', timeout: 3000 });
@@ -278,9 +284,14 @@ export const homeUpdatesSmokes = [
   } },
   { name: 'An update found in the background: What’s new, no Check again needed', screen: 'status', mock: { update }, run: async (page) => {
     await page.waitForSelector('#updateLine:not([hidden]):has-text("Homelab Wizard 0.15.0 is ready")', { timeout: 5000 });
-    if (await page.isVisible('#updateNotes')) throw new Error('the notes show before What’s new');
+    if (await page.isVisible('#whatsNewSheet')) throw new Error('the notes show before What’s new');
     await page.click('#updateWhatsNew');
-    await page.waitForSelector('#updateNotes li:has-text("Updates are found by themselves")');
+    await page.waitForSelector('#whatsNewSheet li:has-text("Updates are found by themselves")');
+    const heads = (await page.locator('#whatsNewSheet h3').allTextContents()).join();
+    if (heads !== 'New,Improved,Fixed') throw new Error('the groups: ' + heads);
+    if (await page.locator('#updateLine ul').count()) throw new Error('the notes still open under the line');
+    await page.keyboard.press('Escape');
+    await page.waitForSelector('#whatsNewSheet', { state: 'hidden' });
     // The window coming forward looks again (at most every 10 minutes, app/updates.go).
     const before = await page.evaluate(() => window.__MOCK.looks || 0);
     await page.evaluate(() => window.dispatchEvent(new Event('focus')));
@@ -547,9 +558,10 @@ export const homeUpdatesSmokes = [
     await assertCleanLayout(page);
     await shooter(page)('flow-phone-ready');
     await page.click('#updateWhatsNew');
-    await page.waitForSelector('#updateNotes li:has-text("Backups finish sooner")');
-    await page.click('#updateWhatsNew');
-    await page.click('#updateNow');
+    await page.waitForSelector('#whatsNewSheet li:has-text("Backups finish sooner")');
+    await assertCleanLayout(page);
+    await page.click('#whatsNewUpdate');
+    await page.waitForSelector('#whatsNewSheet', { state: 'hidden' });
     await line('Updating to 0.74.0…');
     if (await page.locator('#updateNow, #updateLater').count()) throw new Error('still offered while it goes in');
     await line('Downloading');
