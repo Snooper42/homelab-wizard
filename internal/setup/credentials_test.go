@@ -284,3 +284,20 @@ func TestHardcoversKeyIsTestedAndNeverSaid(t *testing.T) {
 		t.Errorf("no key: %+v", r)
 	}
 }
+
+// The heartbeat's address is a secret: whoever has it can say the homelab is up. No error repeats it.
+func TestHeartbeatsAddressIsNeverSaid(t *testing.T) {
+	refused := httptest.NewServer(http.NotFoundHandler())
+	gone := refused.URL
+	refused.Close()
+	answersNo := httptest.NewServer(http.NotFoundHandler())
+	defer answersNo.Close()
+	for _, u := range []string{gone + "/made-up-ping-key", answersNo.URL + "/made-up-ping-key", "https://hc-ping.com/made-up-ping-key\x7f"} {
+		_, err := Tester{Env: map[string]string{"HEARTBEAT_URL": u}}.heartbeat(context.Background())
+		if err == nil {
+			t.Errorf("%q: no error", u)
+		} else if strings.Contains(err.Error(), "made-up-ping-key") {
+			t.Errorf("the error says the address: %v", err)
+		}
+	}
+}

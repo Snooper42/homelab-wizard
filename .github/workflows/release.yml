@@ -47,7 +47,7 @@ concurrency:
   cancel-in-progress: ${{ github.ref == 'refs/heads/main' }}
 
 env:
-  WAILS: github.com/wailsapp/wails/v2/cmd/wails@v2.16.0
+  WAILS: github.com/wailsapp/wails/v2/cmd/wails@v2.17.2
   # The menu bar item's package, for its build's commit and repository.
   TRAY: github.com/Snooper42/homelab-wizard/internal/tray
 
@@ -86,13 +86,10 @@ jobs:
     # macOS 14 images retire on November 2, 2026; their brownouts cancelled
     # the Mac build (and with it the release) of 0.16.0.
     runs-on: macos-15
+    # Only whether there are secrets: each goes to the step that uses it, never to what builds the app (npm, go install).
     env:
-      MACOS_CERT_P12: ${{ secrets.MACOS_CERT_P12 }}
-      MACOS_CERT_PASSWORD: ${{ secrets.MACOS_CERT_PASSWORD }}
-      MACOS_SIGN_IDENTITY: ${{ secrets.MACOS_SIGN_IDENTITY }}
-      APPLE_ID: ${{ secrets.APPLE_ID }}
-      APPLE_APP_PASSWORD: ${{ secrets.APPLE_APP_PASSWORD }}
-      APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+      SIGNED: ${{ secrets.MACOS_CERT_P12 != '' }}
+      NOTARIZED: ${{ secrets.MACOS_CERT_P12 != '' && secrets.APPLE_ID != '' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
@@ -150,7 +147,11 @@ jobs:
           # step below re-signs over it.
           codesign --force --deep --sign - "$app"
       - name: Sign with the Developer ID certificate
-        if: env.MACOS_CERT_P12 != ''
+        if: env.SIGNED == 'true'
+        env:
+          MACOS_CERT_P12: ${{ secrets.MACOS_CERT_P12 }}
+          MACOS_CERT_PASSWORD: ${{ secrets.MACOS_CERT_PASSWORD }}
+          MACOS_SIGN_IDENTITY: ${{ secrets.MACOS_SIGN_IDENTITY }}
         run: |
           kc="$RUNNER_TEMP/build.keychain-db"; pw="$(uuidgen)"
           echo "$MACOS_CERT_P12" | base64 --decode > "$RUNNER_TEMP/cert.p12"
@@ -163,13 +164,15 @@ jobs:
           # A Developer ID (APPLE_ID set too): the hardened runtime and a timestamp, for notarizing. A certificate of
           # your own (no APPLE_ID; docs/Releasing.md, "A lasting signature for free"): the same signer on every build,
           # so macOS keeps what you allowed (the drives, the agent at login) across updates; nothing to notarize.
-          flags=""; [ -n "$APPLE_ID" ] && flags="--options runtime --timestamp"
+          flags=""; [ "$NOTARIZED" = true ] && flags="--options runtime --timestamp"
           sign() { codesign --force $flags --sign "$MACOS_SIGN_IDENTITY" "$@"; }
           sign app/build/bin/*.app/Contents/Helpers/homelab-tray
           sign app/build/bin/*.app/Contents/Library/LoginItems/*.app
           sign app/build/bin/*.app build/cli/*
           rm "$RUNNER_TEMP/cert.p12"
       - name: Package
+        env:
+          MACOS_SIGN_IDENTITY: ${{ secrets.MACOS_SIGN_IDENTITY }}
         run: |
           app="$(ls -d app/build/bin/*.app)"
           # The app beside a shortcut to Applications, to drag it onto.
@@ -179,19 +182,23 @@ jobs:
           ln -s /Applications "$stage/Applications"
           hdiutil create -volname "Homelab Wizard" -srcfolder "$stage" -ov -format UDZO dist/Homelab-Wizard-macOS.dmg
           for f in build/cli/*; do ditto -c -k "$f" "dist/$(basename "$f").zip"; done
-          if [ -n "$MACOS_CERT_P12" ]; then
-            stamp=""; [ -n "$APPLE_ID" ] && stamp="--timestamp"
+          if [ "$SIGNED" = true ]; then
+            stamp=""; [ "$NOTARIZED" = true ] && stamp="--timestamp"
             codesign --force $stamp --sign "$MACOS_SIGN_IDENTITY" dist/Homelab-Wizard-macOS.dmg
           fi
       - name: Notarize
-        if: env.MACOS_CERT_P12 != '' && env.APPLE_ID != ''
+        if: env.NOTARIZED == 'true'
+        env:
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_APP_PASSWORD: ${{ secrets.APPLE_APP_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
         run: |
           for f in dist/*; do
             xcrun notarytool submit "$f" --apple-id "$APPLE_ID" --password "$APPLE_APP_PASSWORD" --team-id "$APPLE_TEAM_ID" --wait
           done
           xcrun stapler staple dist/Homelab-Wizard-macOS.dmg
       - name: Note unsigned build
-        if: env.MACOS_CERT_P12 == ''
+        if: env.SIGNED != 'true'
         run: echo "macOS files are unsigned (no MACOS_CERT_P12 secret)." >> "$GITHUB_STEP_SUMMARY"
       - name: The DMG opened, the app dragged to Applications and started
         run: app/packaging/dmg-smoke.sh dist/Homelab-Wizard-macOS.dmg build/dmg-smoke.png
@@ -215,8 +222,7 @@ jobs:
     if: github.event_name == 'push' || contains(fromJSON('["all", "windows"]'), inputs.platforms)
     runs-on: windows-2022
     env:
-      WINDOWS_CERT_PFX: ${{ secrets.WINDOWS_CERT_PFX }}
-      WINDOWS_CERT_PASSWORD: ${{ secrets.WINDOWS_CERT_PASSWORD }}
+      SIGNED: ${{ secrets.WINDOWS_CERT_PFX != '' }}
     defaults:
       run:
         shell: bash
@@ -261,8 +267,11 @@ jobs:
           bin="$(cygpath -w "$PWD/app/build/bin")"
           (cd app/build/windows/installer && makensis "-DARG_WAILS_AMD64_BINARY=$bin\homelab-wizard-amd64.exe" "-DARG_WAILS_ARM64_BINARY=$bin\homelab-wizard-arm64.exe" project.nsi)
       - name: Sign the app, rebuild the installer around it, and sign the installer
-        if: env.WINDOWS_CERT_PFX != ''
+        if: env.SIGNED == 'true'
         shell: pwsh
+        env:
+          WINDOWS_CERT_PFX: ${{ secrets.WINDOWS_CERT_PFX }}
+          WINDOWS_CERT_PASSWORD: ${{ secrets.WINDOWS_CERT_PASSWORD }}
         run: |
           $pfx = "$env:RUNNER_TEMP\cert.pfx"
           [IO.File]::WriteAllBytes($pfx, [Convert]::FromBase64String($env:WINDOWS_CERT_PFX))
@@ -298,7 +307,7 @@ jobs:
             cp app/build/bin/homelab-kit.tar.gz "build/portable-$arch/"
             (cd "build/portable-$arch" && 7z a -tzip "../../dist/$zip" homelab-wizard.exe homelab.exe homelab-run.exe homelab-kit.tar.gz)
           done
-          if [ -z "$WINDOWS_CERT_PFX" ]; then
+          if [ "$SIGNED" != true ]; then
             echo "Windows files are unsigned (no WINDOWS_CERT_PFX secret)." >> "$GITHUB_STEP_SUMMARY"
           fi
       - name: The installer run silently, the CLI found beside the app, and the app started
