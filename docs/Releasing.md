@@ -80,13 +80,13 @@ macOS signing with a Developer ID needs the Apple Developer Program. Without it,
 
 ### A lasting signature for free
 
-A build signed ad hoc gets a new signature each time, so macOS takes every update for a new app: it asks again to read the drives, and the agent waits for approval at login (*Looks after the homelab: Stopped*). A self-signed certificate is the same signer on every build, so what you allowed stays allowed. It's made once, on the Mac, in about five minutes:
+A build signed ad hoc gets a new signature each time, so macOS takes every update for a new app: it asks again to read the drives, and the agent waits for approval at login (*Looks after the homelab: Stopped*). A self-signed certificate is the same signer on every build, so what you allowed stays allowed. It's made once. In Terminal on the Mac:
 
-1. **Keychain Access › Certificate Assistant › Create a Certificate…**: name it `Homelab Wizard Signing`, Identity Type **Self Signed Root**, Certificate Type **Code Signing**, then **Create**.
-2. In Keychain Access, **login › My Certificates**: right-click **Homelab Wizard Signing › Export…**, save it as `HomelabSigning.p12`, and give it a password.
-3. In Terminal: `base64 -i HomelabSigning.p12 | pbcopy` (from the folder you saved it in) copies it.
-4. On GitHub, **Settings › Secrets and variables › Actions › New repository secret**, three times: `MACOS_CERT_P12` (paste), `MACOS_CERT_PASSWORD` (the password), and `MACOS_SIGN_IDENTITY` (`Homelab Wizard Signing`). Leave `APPLE_ID` unset: the release then signs with your certificate, without the hardened runtime or a timestamp, and skips notarizing.
-5. Delete `HomelabSigning.p12` from where you saved it; the certificate stays in your keychain.
+```sh
+bash <(curl -fsSL https://raw.githubusercontent.com/Snooper42/homelab-wizard/main/scripts/signing-cert.sh)
+```
+
+It makes the certificate and saves it as three Actions secrets: `MACOS_CERT_P12`, `MACOS_CERT_PASSWORD` and `MACOS_SIGN_IDENTITY`. With `gh` signed in it does that by itself; without, it opens GitHub's page three times, with the value to paste on the clipboard. The key is never shown, and no copy stays on the Mac. Leave `APPLE_ID` unset: the release then signs with your certificate, without the hardened runtime or a timestamp, and skips notarizing. Run it again only to replace the certificate: macOS then asks once more.
 
 The first update signed this way asks once more (the signer changed); every update after keeps what you allowed. macOS still stops the app the first time it's downloaded (Open Anyway, as above), since only a Developer ID removes that. The self-updater keeps a Developer ID's team from build to build; a self-signed build has no team, so it takes updates as before. On Windows, code-signing certificates issued since mid-2023 keep their key on hardware or in a cloud signing service, so most cannot be exported as .pfx. With one of those, replace the "Sign the app" step with the provider's signing tool (for example Microsoft's cloud signing service and its GitHub action). The Microsoft Store is the other route: the Store signs MSIX packages itself, so no certificate is needed, but the MSIX package is not built yet.
 

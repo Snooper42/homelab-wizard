@@ -159,9 +159,11 @@ Open issues, risks, and items to verify on the Mac. Close an issue by moving it 
 | ISSUE-0184 | An app waiting for a key said it twice, and Other apps was one long list | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0185 | On an iPhone, Goals, Calendar, the Watchlist and Music's steps wrapped or left gaps | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0186 | On an iPhone, the ad-blocking warning gave commands to type | Low | READY FOR MAC VERIFICATION |
-| ISSUE-0187 | An update to a folder the app made never went in, and came up again without end | High | MERGED |
-| ISSUE-0188 | Library was a blank page while the Mac waited for Allow on a drive | Medium | MERGED |
-| ISSUE-0189 | A Mac without the media drive could not use its own disk, and Duplicati would not install | High | MERGED |
+| ISSUE-0187 | An update to a folder the app made never went in, and came up again without end | High | READY FOR MAC VERIFICATION |
+| ISSUE-0188 | Library was a blank page while the Mac waited for Allow on a drive | Medium | READY FOR MAC VERIFICATION |
+| ISSUE-0189 | A Mac without the media drive could not use its own disk, and Duplicati would not install | High | READY FOR MAC VERIFICATION |
+| ISSUE-0190 | An update from a phone left the Mac asking about its drive, with nobody told | Medium | MERGED |
+| ISSUE-0191 | On a phone an update was hard to find, and gave no sign of how far it was | Low | MERGED |
 | ISSUE-0136 | A photo and a paper added from an iPhone or iPad's Safari, not yet tried on real ones | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0137 | A backup started on the web page, followed to its end, not yet seen on a real iPad | High | READY FOR MAC VERIFICATION |
 | ISSUE-0135 | The web page updating Homelab Wizard, and an alert's buttons opening it, not yet tried on a real Mac, iPhone and iPad | Medium | READY FOR MAC VERIFICATION |
@@ -2041,6 +2043,18 @@ macOS asks again whether Homelab Wizard may use an external drive after an updat
 A `.env` that names a media drive the Mac never had (`/Volumes/Media`) hid *Where should your libraries live?*, which offers the Mac's own disk: Library only said to plug the drive in. Duplicati wasn't installed for want of that drive, and *Fix it* said only *Didn't work*, with *Logs* of an app that has none, while its page read *Outside the homelab*. Library now asks where the libraries live when the drive was never seen, with *This Mac* to pick; downloads and photos on that drive follow. A drive that was here even once still reads *Drive not plugged in*, and the photos on it stay set to it. *Fix it* says the drive isn't here and offers *Choose folder…*, and an app with no container reads *Not installed*, with *Install*.
 
 **To check, on a Mac with no media drive:** Library opens on *Where should your libraries live?*. Press *Use This Mac*, then *Restart them*: Duplicati is installed and runs.
+
+## ISSUE-0190: An update from a phone left the Mac asking about its drive, with nobody told
+
+Pressed from a phone, an update went in on the Mac, and macOS then asked there about the external drive with nobody to answer. The phone's Settings › This Mac now says so under *Update* (*Then click Allow on your Mac*, and which drive), only when macOS will ask: a build with no lasting signature, and media on an external drive. [A lasting signature](Releasing.md#a-lasting-signature-for-free) ends the question, and the line with it.
+
+**To check, on an iPhone with an update waiting:** Settings › This Mac: the line shows under *Update* and names your drive.
+
+## ISSUE-0191: On a phone an update was hard to find, and gave no sign of how far it was
+
+On the web page an update was only to be found in Settings › This Mac, and once pressed it said *Updating…* and nothing more while the app on the computer closed and opened again. The same quiet card as in the app's window is now at the top of the web page, on a device that may make changes: *Update now*, *What's new* and *Later* (which holds until a newer one). It follows the update as it goes: the apps, the download, *Homelab Wizard opens again by itself*, then *Updated to* the version, on the new page. An update begun on the Mac is followed too. In both places the card names the version it is going to, and its last part says the app opens again, so it doesn't look like a crash.
+
+**To check, on an iPhone with an update waiting:** the card is on Home. Press *Update now*: the bar moves, and it ends with *Updated to* the new version and nothing to press.
 
 ## ISSUE-0145: Dispatcharr: live TV in Jellyfin
 

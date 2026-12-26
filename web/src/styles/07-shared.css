@@ -96,29 +96,34 @@ html.kiosk:not(.unpaired) #kioskClock { display:block; position:fixed; top:18px;
   html.companion td:nth-child(3) .local { display:none; }
   html.companion td.rowActions { flex:none; width:auto; padding-top:0; }
 }
-.updateline { container-type:inline-size; margin:0 0 16px; border-radius:var(--radius); background:var(--accent-soft); box-shadow:0 0 0 1px var(--line); overflow:hidden; position:relative; z-index:3; /* above Settings' sticky header, whose blurred backdrop reaches up over it */ }
-.updateline.done { background:var(--ok-soft); }
+/* An update, quietly: the app with its icon and what's new under its name, on the page's own white; only a failure is coloured. */
+.updateline { container-type:inline-size; margin:0 0 16px; border-radius:var(--radius); background:var(--panel); box-shadow:0 0 0 1px var(--line); overflow:hidden; position:relative; z-index:3; /* above Settings' sticky header, whose blurred backdrop reaches up over it */ }
 .updateline.failed { background:var(--bad-soft); }
-.updateline .line { display:flex; align-items:center; gap:10px; min-height:44px; padding:6px 10px 6px 14px; }
-.updateline .mark { flex:none; width:16px; text-align:center; font-weight:700; color:var(--link); }
-.updateline .line.done .mark { color:var(--ok); }
-.updateline .line.failed .mark, .updateline .line.blocked .mark { color:var(--bad); }
-.updateline .line.blocked .mark { color:var(--warn); }
-.updateline .head { white-space:nowrap; }
-.updateline .sub { flex:1 1 auto; min-width:0; font-size:13px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-.updateline .bar { flex:none; width:180px; height:4px; border-radius:2px; background:var(--line); overflow:hidden; }
+.updateline .line { display:flex; align-items:center; gap:8px; padding:9px 12px; }
+.updateline .wizardmark { width:34px; height:34px; border-radius:8px; margin-right:4px; }
+.updateline .upwords { flex:1 1 0; min-width:0; display:flex; flex-direction:column; gap:1px; }
+.updateline .head { min-width:0; font-weight:600; overflow-wrap:anywhere; }
+.updateline .sub { font-size:12px; overflow-wrap:anywhere; }
+.updateline .line.failed .sub { color:var(--bad); }
+.updateline .line.blocked .sub { color:var(--warn); }
+.updateline .updrive { display:block; }
+.updateline .bar { width:100%; max-width:320px; height:4px; margin-top:5px; border-radius:2px; background:var(--line); overflow:hidden; }
 .updateline .bar .fill { display:block; height:100%; background:var(--accent); transition:width .3s ease; }
 .updateline .line > button, .updateline .line > a { flex:none; font-size:13px; }
+.updateline #updateLater { background:none; border-color:transparent; box-shadow:none; color:var(--muted); }
+.updateline #updateLater:hover { color:var(--text); }
 .updateline #updateClose { width:26px; height:26px; font-size:16px; }
-.updateline ul { margin:0; padding:0 16px 12px 48px; font-size:13px; }
+.updateline ul { margin:0; padding:0 16px 12px 72px; font-size:13px; }
 .updateline ul li { margin:2px 0; }
-.updateline pre { margin:0 14px 12px 40px; max-height:220px; overflow:auto; font-family:var(--mono); font-size:12px; background:var(--panel); border:1px solid var(--line); border-radius:6px; padding:8px 10px; white-space:pre-wrap; }
-@container (max-width: 640px) { .updateline .sub { display:none; } .updateline .bar { width:90px; } }
-.updateline .head { min-width:0; white-space:normal; overflow-wrap:anywhere; }
+.updateline pre { margin:0 12px 12px 58px; max-height:220px; overflow:auto; font-family:var(--mono); font-size:12px; background:var(--panel); border:1px solid var(--line); border-radius:6px; padding:8px 10px; white-space:pre-wrap; }
 @container (max-width: 520px) {
   .updateline .line { flex-wrap:wrap; row-gap:6px; }
-  .updateline .head { white-space:normal; flex:1 1 calc(100% - 30px); }
-  .updateline .line > .sub + :is(button, a, details) { margin-left:26px; }
+  .updateline .upwords { flex:1 1 calc(100% - 54px); }
+  /* Its buttons under the words, at the right; × stays in the corner. */
+  .updateline .upwords + :is(button, a):not(#updateClose) { margin-left:auto; }
+  .updateline .line:has(#updateClose) .upwords { flex-basis:calc(100% - 100px); }
+  .updateline .line > :is(button, a) { order:2; }
+  .updateline .line > #updateClose { order:1; align-self:flex-start; }
 }
 #thisMacCard .subhead { margin:16px 0 4px; font-size:13px; font-weight:600; }
 

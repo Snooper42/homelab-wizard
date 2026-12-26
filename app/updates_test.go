@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"errors"
 	"os"
 	"path/filepath"
@@ -9,6 +10,7 @@ import (
 	"time"
 
 	"github.com/Snooper42/homelab-wizard/internal/kit"
+	"github.com/Snooper42/homelab-wizard/internal/progress"
 	"github.com/Snooper42/homelab-wizard/internal/tray"
 	"github.com/Snooper42/homelab-wizard/internal/upgrade"
 )
@@ -100,8 +102,34 @@ func TestUpdateState(t *testing.T) {
 	}
 }
 
-// Update now with only the homelab files: they are put in place, the
-// window stays, and says what it was once.
+// Updated from a phone, macOS's question about the drive waited on the Mac with nobody there (Dec 25):
+// the phone is told before Update is pressed.
+func TestAnUpdateNamesTheDriveMacOSAsksAboutAgain(t *testing.T) {
+	a, _ := testApp(t)
+	ready := UpdateState{State: "ready", App: true}
+	forgets := func(context.Context) bool { return true }
+	set := func(line string) {
+		t.Helper()
+		if err := os.WriteFile(filepath.Join(a.root, ".env"), []byte(line+"\n"), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	set("MEDIA_ROOT=/mnt/hobbies")
+	if got := a.driveAsked(ready, forgets); got != "hobbies" {
+		t.Errorf("an external drive: %q", got)
+	}
+	if got := a.driveAsked(ready, func(context.Context) bool { return false }); got != "" {
+		t.Errorf("a build whose signer stays: %q", got)
+	}
+	if got := a.driveAsked(UpdateState{State: "ready", Files: 2}, forgets); got != "" {
+		t.Errorf("the homelab's files alone: %q", got)
+	}
+	set("MEDIA_ROOT=" + filepath.Join(t.TempDir(), "Media"))
+	if got := a.driveAsked(ready, forgets); got != "" {
+		t.Errorf("the computer's own disk: %q", got)
+	}
+}
+
 // Files that did not go in are never called Updated: they came up as the same update again,
 // without end, with Later and Hide doing nothing (a relative's Mac, Dec 25).
 func TestUpdateNowSaysWhenTheFilesDidNotGoIn(t *testing.T) {
@@ -152,6 +180,8 @@ func TestUpdateNowSaysWhenTheFilesDidNotGoIn(t *testing.T) {
 	}
 }
 
+// Update now with only the homelab files: they are put in place, the
+// window stays, and says what it was once.
 func TestUpdateNowFiles(t *testing.T) {
 	a, w := testApp(t)
 	// Nothing waiting (Try again after the update went in by hand): no
@@ -376,5 +406,59 @@ func TestNotInstalledOffersTheReleasePage(t *testing.T) {
 	s := (&App{}).UpdateState()
 	if s.NotInstalled == "" || s.Page != "https://github.com/Snooper42/homelab-wizard/releases/latest" {
 		t.Fatalf("not installed %q, page %q", s.NotInstalled, s.Page)
+	}
+}
+
+// The web page on a phone follows Update now in found.json: how far, why it
+// stopped, and, as the new build opens, that it is in.
+func TestThePhoneFollowsAnUpdate(t *testing.T) {
+	config := t.TempDir()
+	for _, k := range []string{"HOME", "XDG_CONFIG_HOME", "AppData"} {
+		t.Setenv(k, config)
+	}
+	was := version
+	t.Cleanup(func() { version = was })
+	if err := tray.SaveFound(tray.Found{Looked: time.Now(), Ready: true, Version: "0.74.0", Notes: []string{"Tidier"}}); err != nil {
+		t.Fatal(err)
+	}
+	var u updateShare
+	u.at("files", true)
+	noteStep("files", 5, "")
+	u.app(progress.Update{App: "a", Percent: -1})
+	u.app(progress.Update{App: "a", Done: true})
+	f := tray.LoadFound()
+	if f.Step != "files" || f.Percent != 54 || !f.Ready || len(f.Notes) != 1 {
+		t.Fatalf("the files' part: %+v", f)
+	}
+	u.app(progress.Update{App: "b", Percent: 0}) // met later: the whole is longer, the bar never shorter
+	if got := tray.LoadFound().Percent; got != 54 {
+		t.Fatalf("the bar went back to %d", got)
+	}
+	u.at("app", true)
+	u.download(50)
+	if f = tray.LoadFound(); f.Step != "app" || f.Percent != 77 {
+		t.Fatalf("the download: %+v", f)
+	}
+	version = "0.73.9" // opened again on the old build: not in
+	updateIsIn()
+	if f = tray.LoadFound(); !f.Ready || f.Step != "app" {
+		t.Fatalf("said to be in on the old build: %+v", f)
+	}
+	noteStep("failed", 0, "no room")
+	if f = tray.LoadFound(); !f.Ready || f.Step != "" || f.Error != "no room" {
+		t.Fatalf("stopped: %+v", f)
+	}
+	noteStep("app", 60, "")
+	version = "0.74.0"
+	updateIsIn()
+	if f = tray.LoadFound(); f.Ready || f.Step != "" || f.Error != "" {
+		t.Fatalf("in: %+v", f)
+	}
+	// Closed halfway: after a while nothing is under way.
+	if err := tray.SaveFound(tray.Found{Ready: true, Step: "app", Percent: 70, StepAt: time.Now().Add(-time.Hour)}); err != nil {
+		t.Fatal(err)
+	}
+	if f = tray.LoadFound(); f.Step != "" || !f.Ready {
+		t.Fatalf("an hour later: %+v", f)
 	}
 }

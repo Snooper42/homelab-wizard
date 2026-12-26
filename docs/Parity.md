@@ -223,7 +223,7 @@ Each phone sees Finances at the level it was paired with: none, the money card, 
 | The lock (Face ID), the widget's switch, **Alerts From** | — | — | yes | yes | |
 | **Lock After**: how long the app may be away before Face ID again (Right Away, 1, 5 or 15 minutes) | — | — | yes, 5 minutes unless changed (a change still asks; the screen locking locks it) | yes | |
 | Appearance, start at login, the menu bar or tray | yes ([Host](<Host.md>)) | on purpose: the phone's own | on purpose | on purpose | |
-| Update Homelab Wizard | yes | yes, from a device that may make changes, while the app is open on the computer: Settings › This Mac; one that asks for the computer's password is put in place there | on purpose | on purpose | `WizardUpdate`, `UpdateWizard` |
+| Update Homelab Wizard | yes | yes, from a device that may make changes, while the app is open on the computer: the card at the top, or Settings › This Mac, followed to its end; one that asks for the computer's password is put in place there | on purpose | on purpose | `WizardUpdate`, `UpdateWizard` |
 | Uninstall | yes | on purpose | on purpose | on purpose | |
 
 ## Choose apps

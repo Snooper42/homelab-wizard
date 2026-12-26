@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -12,6 +13,8 @@ import (
 	"sync"
 	"time"
 
+	"github.com/Snooper42/homelab-wizard/internal/core"
+	"github.com/Snooper42/homelab-wizard/internal/diskspace"
 	"github.com/Snooper42/homelab-wizard/internal/selfupdate"
 	"github.com/Snooper42/homelab-wizard/internal/tray"
 )
@@ -240,7 +243,7 @@ func (a *App) look() {
 	a.looks.busy, a.looks.looked = false, time.Now()
 	a.looks.mu.Unlock()
 	s := a.UpdateState()
-	saveFound(s)
+	saveFound(s, a.driveAsked(s, selfupdate.Current().ForgetsDrives))
 	emitEvent(a.ctx, "update:state", s)
 }
 
@@ -266,11 +269,18 @@ func (a *App) UpdateNow() error {
 		// Nothing newer (Try again after the update went in by hand): this
 		// is the newest, so the line goes, with no failure to show.
 		_ = os.Remove(updatedPath())
+		noteStep("done", 100, "")
 		emitEvent(a.ctx, "update:step", UpdateStep{Step: "done", Percent: 100})
 		return nil
 	}
-	step := func(name string, pct int) { emitEvent(a.ctx, "update:step", UpdateStep{Step: name, Percent: pct}) }
+	step := func(name string, pct int) {
+		a.share.at(name, s.App)
+		noteStep(name, pct, "")
+		emitEvent(a.ctx, "update:step", UpdateStep{Step: name, Percent: pct})
+	}
 	fail := func(err error) error {
+		a.share.at("failed", s.App)
+		noteStep("failed", 0, err.Error())
 		emitEvent(a.ctx, "update:step", UpdateStep{Step: "failed", Error: err.Error()})
 		return err
 	}
@@ -356,10 +366,25 @@ func loadUpdated(now time.Time) (Updated, bool) {
 	return u, true
 }
 
+// driveAsked names the external drive macOS asks about again after this
+// update: "" when there is none, or the build's signer is kept.
+func (a *App) driveAsked(s UpdateState, forgets func(context.Context) bool) string {
+	if s.State != "ready" || !s.App {
+		return ""
+	}
+	drive := diskspace.ExternalDrive(core.Env(a.root)["MEDIA_ROOT"])
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+	if drive == "" || !forgets(ctx) {
+		return ""
+	}
+	return filepath.Base(drive)
+}
+
 // saveFound leaves what the look found for the menu bar item, which runs
 // apart from the window.
-func saveFound(s UpdateState) {
-	_ = tray.SaveFound(tray.Found{Looked: s.Looked, Ready: s.State == "ready", Version: s.Version, Asks: s.App && selfupdate.Current().AsksPermission()})
+func saveFound(s UpdateState, drive string) {
+	_ = tray.SaveFound(tray.Found{Drive: drive, Looked: s.Looked, Ready: s.State == "ready", Version: s.Version, Asks: s.App && selfupdate.Current().AsksPermission(), Notes: s.Notes, Error: s.NotInstalled})
 }
 
 func writeJSON(path string, v any) {

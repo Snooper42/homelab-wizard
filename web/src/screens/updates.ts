@@ -1,6 +1,6 @@
 import { lineShown, mountUpdateLine, mountUpdateSettings } from '../updates/UpdateLine';
-import { drawFoot } from './setup';
-import { $, go, showError } from '../core';
+import { drawFoot, loadHost } from './setup';
+import { $, go, mayChange, showError } from '../core';
 import { overall } from '../job/Apps';
 
 let state: app.UpdateState | null = null;
@@ -22,14 +22,15 @@ const running = () => !!step && step.step !== 'done' && step.step !== 'failed';
 
 function draw() {
   const box = $('updateLine');
-  if (companion() || !state) { box.hidden = true; mountUpdateLine(box, null); return; }
+  if (!state) { box.hidden = true; mountUpdateLine(box, null); return; }
   const hidden = !running() && step?.step !== 'failed' && ready() && laterKey === key(state) && !state.notInstalled;
   const shown = lineShown(state, step) && !hidden;
   box.hidden = !shown;
   // Red when it failed: Update now's run, or a new build that did not go in place.
   const failed = step?.step === 'failed' || (!!state.notInstalled && !step && !state.updated);
   box.className = 'updateline' + (failed ? ' failed' : state.updated && !ready() && !running() ? ' done' : '');
-  mountUpdateLine(box, shown ? { s: state, step, download, log, part, update: updateNow, later, close, open: (url) => go().Open(url) } : null);
+  mountUpdateLine(box, shown ? { s: state, step, download, log, part, update: companion() ? updateFromPhone : updateNow, later, close, open: (url) => go().Open(url), drive: found?.drive, away } : null);
+  if (companion()) return;
   drawFoot({ update: running() ? 'finishing' : ready() && hidden ? 'ready' : '', openSetup: showLine });
   const settings = $('updatesSettings');
   if (settings) mountUpdateSettings(settings, { s: state, looking, look: lookNow, setInstallOnQuit });
@@ -51,12 +52,116 @@ function set(s: app.UpdateState) {
 function later() {
   if (!state) return;
   laterKey = key(state);
-  if (state.updated) { go().ClearUpdated(); state = { ...state, updated: undefined }; }
+  if (companion()) { try { localStorage.setItem(LATER, laterKey); } catch { /* until the page goes */ } }
+  if (!companion() && state.updated) { go().ClearUpdated(); state = { ...state, updated: undefined }; }
   step = null;
   draw();
 }
 function showLine() { laterKey = ''; draw(); }
-function close() { if (state && step?.step === 'failed') laterKey = key(state); go().ClearUpdated(); if (state) state = { ...state, updated: undefined, notInstalled: undefined }; step = null; draw(); }
+function close() {
+  if (companion()) {
+    if (step?.step === 'failed') later();
+    else { state = null; draw(); }
+    return;
+  }
+  if (state && step?.step === 'failed') laterKey = key(state); go().ClearUpdated(); if (state) state = { ...state, updated: undefined, notInstalled: undefined };
+  step = null;
+  draw();
+}
+
+// ---- The web page: the app on the computer does it, and leaves how far it is in what WizardUpdate reads.
+
+type Found = Awaited<ReturnType<NonNullable<ReturnType<typeof go>['WizardUpdate']>>>;
+const LATER = 'homelab.updateLater', DONE = 'homelab.updated';
+const every = 2000, giveUp = 10 * 60e3;
+let found: Found | null = null;
+let away = false; // the computer doesn't answer: the app is opening again
+let watching = false;
+const told = new Set<() => void>();
+/** Settings › This Mac's row follows the same update: what waits, whether it goes in now, and Update. */
+export const phoneUpdate = () => (found && (found.ready || running())
+  ? { version: found.version || '', busy: running(), drive: found.drive, go: mayChange() && !found.asks ? () => void updateFromPhone() : undefined } : undefined);
+export function onPhoneUpdate(fn: () => void) { told.add(fn); }
+
+const drawPhone = () => { draw(); told.forEach((fn) => fn()); };
+const waits = (f: Found): app.UpdateState | null => (f.ready && mayChange() && !f.asks
+  ? { state: 'ready', version: f.version, notes: f.notes || [], files: 0, app: true, downloaded: false, installOnQuit: false, canInstallOnQuit: false, looked: '' } : null);
+
+/** Reads what waits, and follows an update already going in, whoever pressed it. */
+export async function readPhoneUpdate() {
+  if (watching) return;
+  const f = await go().WizardUpdate?.().catch(() => null);
+  if (!f || watching) return;
+  found = f;
+  if (state?.updated || step?.step === 'failed') { drawPhone(); return; }
+  state = waits(f);
+  if (f.step) void follow();
+  else drawPhone();
+}
+
+async function updateFromPhone() {
+  if (watching || !found) return;
+  laterKey = '';
+  state = waits(found);
+  step = { step: 'files', percent: 3 };
+  drawPhone();
+  watching = true;
+  try { await go().UpdateWizard!(); } catch (e) { watching = false; stopped(String((e && e.message) || e)); return; }
+  watching = false;
+  await follow();
+}
+
+function stopped(why: string) {
+  step = { step: 'failed', percent: 0, error: why };
+  away = false;
+  drawPhone();
+}
+
+async function follow() {
+  watching = true;
+  const was = found!;
+  let moved = Date.now(), last = '';
+  try {
+    for (;;) {
+      const f = await go().WizardUpdate!().catch(() => null);
+      away = !f;
+      if (f?.error) return stopped(f.error);
+      if (f && !f.ready && !f.step) return arrived(was);
+      if (f?.step) step = { step: f.step, percent: f.percent || 0 };
+      const now = `${away}|${f?.step}|${f?.percent}`;
+      if (now !== last) { last = now; moved = Date.now(); }
+      if (Date.now() - moved > giveUp) return stopped('Look at Homelab Wizard on the computer');
+      drawPhone();
+      await new Promise((r) => { setTimeout(r, every); });
+    }
+  } finally { watching = false; }
+}
+
+// In: this page is still the old one, so it opens again on the new, saying so; not over something being typed.
+function arrived(was: Found) {
+  found = { ready: false };
+  step = null;
+  away = false;
+  const updated = { version: was.version, notes: was.notes || [], at: new Date().toISOString() };
+  state = { ...waits({ ...was, ready: true, asks: false })!, state: '', updated };
+  drawPhone();
+  loadHost().catch(() => {}); // the version it is now
+  const at = document.activeElement;
+  if (document.querySelector('.panel.sheet:not([hidden])') || at?.matches('input, textarea, select, [contenteditable]')) return;
+  try { sessionStorage.setItem(DONE, JSON.stringify(updated)); } catch { return; }
+  location.reload();
+}
+
+function startPhone() {
+  try {
+    laterKey = localStorage.getItem(LATER) || '';
+    const updated = JSON.parse(sessionStorage.getItem(DONE) || 'null');
+    sessionStorage.removeItem(DONE);
+    if (updated) state = { state: '', notes: [], files: 0, app: true, downloaded: false, installOnQuit: false, canInstallOnQuit: false, looked: '', updated };
+  } catch { /* nothing kept */ }
+  void readPhoneUpdate();
+}
+
 
 /** Update now: the files, then the app, which opens again by itself. */
 export async function updateNow() {
@@ -91,7 +196,8 @@ async function setInstallOnQuit(on: boolean) {
 
 // The window came forward: look again if the last look is 10 minutes old.
 function cameForward() {
-  if (document.hidden || companion()) return;
+  if (document.hidden) return;
+  if (companion()) { void readPhoneUpdate(); return; }
   go().LookForUpdates(false).then(set).catch(() => {});
 }
 
@@ -104,7 +210,7 @@ export function updateFromMenu() {
 /** Setup's Check again looks for updates too. */
 export function lookForUpdates() { return lookNow(); }
 
-if (window.runtime?.EventsOn) {
+if (window.runtime?.EventsOn && !companion()) {
   window.runtime.EventsOn('update:state', set);
   window.runtime.EventsOn('update:step', async (e: app.UpdateStep) => {
     step = e;
@@ -126,4 +232,5 @@ if (window.runtime?.EventsOn) {
 }
 window.addEventListener('focus', cameForward);
 document.addEventListener('visibilitychange', cameForward);
-if (!companion()) go().UpdateState().then(set).catch(() => {}); // the phone has no app to update
+if (companion()) startPhone();
+else go().UpdateState().then(set).catch(() => {});

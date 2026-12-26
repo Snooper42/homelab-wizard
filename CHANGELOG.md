@@ -18,6 +18,11 @@ Notes are grouped as **New**, **Improved**, and **Fixed**, one line each, in pla
 - **Library on the iPhone and iPad:** a tab of its own with your music, films, shows, books and games: what came lately, how the drive is filled, a search across all of them, and a page for each with its cover, files and missing episodes. **Open** starts it in Jellyfin, Navidrome or its own app. It only looks; nothing there changes a file.
 - **Storage with logos and fewer words:** on the iPhone and iPad, Settings › Storage shows each app's logo beside its folder's size, and says when it was measured (*5 hours ago*) instead of *Each app's folder, as the nightly backup measured it… Photos and films on their own drive aren't counted.* An app whose logo ships under its part's name (Immich, MoneyMatter) shows it everywhere, as on the computer.
 <!-- Lane A (the system side): add a line just below this one. -->
+- **Updating from a phone, start to finish:** the update shows on Home, with real progress, and ends with *Updated to* the new version (ISSUE-0191).
+- **Update from a phone says what the Mac asks next:** *Then click Allow on your Mac*, naming the drive, before you press it (ISSUE-0190).
+- **An update is quieter:** its line is the app's icon, *What's new* and *Update now* on a plain card, in place of a blue bar.
+- **Settings › This Mac, Updates:** the app with its icon, the version that's ready and the one you have, and one Update button.
+- **A free signing certificate in one line** (`scripts/signing-cert.sh`): builds signed with it are the same app to macOS, so an update no longer asks to read the drives again.
 - **No external drive needed:** Library offers the Mac's own disk when the media drive was never there, and *Fix it* says when a missing drive is why an app won't install (ISSUE-0189).
 - **Library says *Click Allow on your Mac*** when macOS is asking about the drive, on the phone too, and opens by itself after (ISSUE-0188).
 - **An update goes in, once:** a homelab folder the app made never got its new files, so the same update (called 0.68.0) came back without end. *Later* now always puts it away (ISSUE-0187).
