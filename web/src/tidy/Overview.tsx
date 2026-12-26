@@ -115,5 +115,5 @@ export function frontLead(d: library.TidyUp) {
   if (!l?.shrinking) return null;
   const on = l.shrinking.on[0], now = Date.now() / 1000;
   const after = l.shrinking.left - 1;
-  return <span class="tidyshrinkline" role="status"><i class="dot" aria-hidden="true" /><strong>Shrinking {on.name}</strong>{[`${on.percent}%`, on.doneAt ? about(on.doneAt - now) : '', after > 0 ? `${after} after it` : ''].filter(Boolean).map((f) => <>{' '}<span class="tidykeep">· {f}</span></>)}</span>;
+  return <span class="tidyshrinkline" role="status"><i class="dot" aria-hidden="true" /><strong>Shrinking {on.name}</strong>{[`${on.percent}%`, on.doneAt ? about(on.doneAt - now) : '', after > 0 ? `${after} after it` : ''].filter(Boolean).map((f) => <>{' '}<span class="tidyjobfact"><span class="tidyjobdot">· </span>{f}</span></>)}</span>;
 }
