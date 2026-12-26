@@ -538,7 +538,7 @@ export const homeUpdatesSmokes = [
   } },
   // The owner (Dec 25): "the update flow should feel perfect and polished". On a phone: said on Home, pressed there, followed
   // through the app closing and opening again on the computer, and said to be in, on the new page.
-  { name: 'The web page: an update is said on Home, followed to its end, and said to be in', screen: 'status', phone: ['companion', 'can-change'], mock: { wizard: { ready: true, version: '0.74.0', drive: 'Hobbies', notes: ['Updates look tidier', 'Backups finish sooner'] },
+  { name: 'The web page: an update is said on Home, followed to its end, and said to be in', screen: 'status', served: true, phone: ['companion', 'can-change'], mock: { wizard: { ready: true, version: '0.74.0', drive: 'Hobbies', notes: ['Updates look tidier', 'Backups finish sooner'] },
     wizardSteps: [{ step: 'files', percent: 20 }, { step: 'app', percent: 72 }, 'away', 'away'] }, run: async (page) => {
     const line = (words) => page.waitForSelector(`#updateLine:has-text("${words}")`, { timeout: 9000 });
     await line('Homelab Wizard 0.74.0 is ready');
@@ -591,7 +591,7 @@ export const homeUpdatesSmokes = [
     await page.click('#updateRetry');
     await page.waitForSelector('#updateLine:has-text("Updated to 0.74.0")', { timeout: 12000 });
   } },
-  { name: 'The web page: an update begun on the computer is followed, not offered', screen: 'status', phone: ['companion', 'can-change'], mock: { wizard: { ready: true, version: '0.74.0', step: 'files', percent: 40 } }, run: async (page) => {
+  { name: 'The web page: an update begun on the computer is followed, not offered', screen: 'status', served: true, phone: ['companion', 'can-change'], mock: { wizard: { ready: true, version: '0.74.0', step: 'files', percent: 40 } }, run: async (page) => {
     await page.waitForSelector('#updateLine:has-text("Updating to 0.74.0…")', { timeout: 9000 });
     if (await page.locator('#updateNow').count()) throw new Error('offered while it goes in');
     if (await page.evaluate(() => window.__MOCK.wizardAsked)) throw new Error('asked for by itself');
