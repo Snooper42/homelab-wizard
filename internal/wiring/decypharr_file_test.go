@@ -18,6 +18,7 @@ import (
 type fakeArrFiling struct {
 	mu       sync.Mutex
 	imported map[string]bool
+	broken   map[string]bool // download IDs whose history it fails on
 	commands []map[string]any
 }
 
@@ -35,6 +36,10 @@ func (f *fakeArrFiling) serve(t *testing.T, key string) string {
 			w.Write([]byte(`{}`))
 		case strings.HasSuffix(r.URL.Path, "/history"):
 			records := []map[string]any{}
+			if f.broken[r.URL.Query().Get("downloadId")] {
+				http.Error(w, "database disk image is malformed", http.StatusInternalServerError)
+				return
+			}
 			if id := r.URL.Query().Get("downloadId"); f.imported[id] {
 				records = append(records, map[string]any{"eventType": "grabbed"}, map[string]any{"eventType": "downloadFolderImported"})
 			} else if id != "" {
@@ -169,10 +174,142 @@ func TestFileLinksGivesUp(t *testing.T) {
 	}
 }
 
+// A grab the app fails on doesn't hold back the ones after it, and is given up on like one it can't match.
+func TestFileLinksGoesPastOneThatFails(t *testing.T) {
+	sonarr := &fakeArrFiling{imported: map[string]bool{}, broken: map[string]bool{"AAAA": true}}
+	dx := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Write([]byte(`{"total":2,"torrents":[{"info_hash":"aaaa","category":"sonarr","is_complete":true,"content_path":"/downloads/sonarr/Bad.Show"},
+			{"info_hash":"bbbb","category":"sonarr","is_complete":true,"content_path":"/downloads/sonarr/Good.Show"}]}`))
+	}))
+	t.Cleanup(dx.Close)
+	w := &Wirer{
+		Apps: map[string]App{
+			"sonarr":    {ID: "sonarr", Name: "Sonarr", URL: sonarr.serve(t, "skey"), ConfigDir: configDir(t, "skey")},
+			"decypharr": {ID: "decypharr", Name: "Decypharr", URL: dx.URL},
+		},
+		Env:  map[string]string{"DECYPHARR_API_TOKEN": "dtoken"},
+		Wait: time.Second,
+	}
+	f := LoadFiled(FiledPath(t.TempDir()))
+	at := time.Date(2026, 12, 17, 16, 0, 0, 0, time.UTC)
+	r, err := w.FileLinks(context.Background(), &f, at)
+	if err == nil || !strings.Contains(err.Error(), "Bad.Show") || r.Asked != 1 || len(sonarr.commands) != 1 || sonarr.commands[0]["downloadClientId"] != "BBBB" {
+		t.Fatalf("%+v, %v, asked %v", r, err, sonarr.commands)
+	}
+	// A minute later is the same try.
+	if _, err := w.FileLinks(context.Background(), &f, at.Add(time.Minute)); err == nil || f.Tries["AAAA"].Count != 1 {
+		t.Fatalf("a minute on: %v, %+v", err, f.Tries)
+	}
+	// Not answering at all is no try.
+	w.Apps["sonarr"] = App{ID: "sonarr", Name: "Sonarr", URL: "http://127.0.0.1:1", ConfigDir: configDir(t, "skey")}
+	if _, err := w.FileLinks(context.Background(), &f, at.Add(time.Hour)); err == nil || f.Tries["AAAA"].Count != 1 || f.Tries["BBBB"].Count != 1 {
+		t.Fatalf("with Sonarr down: %v, %+v", err, f.Tries)
+	}
+}
+
 // Without Decypharr in the homelab, nothing is asked.
 func TestFileLinksWithoutDecypharr(t *testing.T) {
 	f := LoadFiled(FiledPath(t.TempDir()))
 	if r, err := (&Wirer{Apps: map[string]App{}}).FileLinks(context.Background(), &f, time.Now()); err != nil || r != (FileReport{}) {
 		t.Fatalf("%+v, %v", r, err)
+	}
+}
+
+// Decypharr v2.7 with link files alone takes a grab out of its queue as it
+// finishes: it's found among all it holds, on whatever page, and filed. Of
+// a title's grabs the newest that came is the one; nothing grabbed before
+// the title was last filed, long ago, or still coming is asked about.
+func TestFileLinksFindsWhatLeftTheQueue(t *testing.T) {
+	now := time.Date(2026, 12, 26, 16, 0, 0, 0, time.UTC)
+	ago := func(d time.Duration) string { return now.Add(-d).Format(time.RFC3339) }
+	rec := func(event, id string, episode int, d time.Duration) map[string]any {
+		return map[string]any{"eventType": event, "downloadId": id, "episodeId": episode, "date": ago(d)}
+	}
+	history := []any{
+		rec("grabbed", "COMING", 1, time.Minute), // newer, but not there yet
+		rec("grabbed", "NEW1", 1, 10*time.Minute),
+		rec("grabbed", "OLD1", 1, 20*time.Minute),
+		rec("downloadFolderImported", "X", 2, 5*time.Minute),
+		rec("grabbed", "OLD2", 2, 10*time.Minute),
+		rec("grabbed", "PACK", 3, 15*time.Minute),
+		rec("grabbed", "PACK", 4, 15*time.Minute),
+		rec("grabbed", "ONE4", 4, 10*time.Minute), // newer for one of the pack's two
+		rec("grabbed", "AGES", 5, 8*24*time.Hour),
+		rec("grabbed", "QUEUED", 6, 10*time.Minute),
+	}
+	var asked []map[string]any
+	sonarr := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch strings.TrimPrefix(r.URL.Path, "/api/v3/") {
+		case "history":
+			if r.URL.Query().Get("downloadId") != "" {
+				w.Write([]byte(`{"records":[{"eventType":"grabbed"}]}`))
+				return
+			}
+			json.NewEncoder(w).Encode(map[string]any{"records": history})
+		case "command":
+			var b map[string]any
+			json.NewDecoder(r.Body).Decode(&b)
+			asked = append(asked, b)
+			w.Write([]byte(`{}`))
+		default:
+			w.Write([]byte(`{}`))
+		}
+	}))
+	t.Cleanup(sonarr.Close)
+	browsed, down := 0, false
+	dx := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch {
+		case r.URL.Path == "/api/torrents":
+			w.Write([]byte(`{"total":2,"torrents":[{"info_hash":"queued","category":"sonarr","is_complete":true,"content_path":"/downloads/sonarr/Queued"},
+				{"info_hash":"new1","category":"sonarr","is_complete":false,"content_path":"/downloads/sonarr/New.One"}]}`))
+		case r.URL.Path == "/api/browse/__all__" && !down:
+			browsed++
+			names := map[string]string{"1": "old1 old2 ages", "2": "new1 pack one4 someoneelses"}[r.URL.Query().Get("page")]
+			entries := []any{}
+			for _, n := range strings.Fields(names) {
+				entries = append(entries, map[string]any{"name": "Folder." + n, "info_hash": n})
+			}
+			json.NewEncoder(w).Encode(map[string]any{"entries": entries, "total_pages": 2})
+		default:
+			http.Error(w, "no", http.StatusBadGateway)
+		}
+	}))
+	t.Cleanup(dx.Close)
+	w := &Wirer{
+		Apps: map[string]App{
+			"sonarr":    {ID: "sonarr", Name: "Sonarr", URL: sonarr.URL, ConfigDir: configDir(t, "skey")},
+			"decypharr": {ID: "decypharr", Name: "Decypharr", URL: dx.URL},
+		},
+		Env: map[string]string{"DECYPHARR_API_TOKEN": "dtoken"}, Wait: time.Second,
+	}
+	paths := func() string {
+		var out []string
+		for _, c := range asked {
+			out = append(out, c["downloadClientId"].(string)+" "+c["path"].(string))
+		}
+		asked = nil
+		return strings.Join(out, "\n")
+	}
+
+	// What it holds can't be read: the queue's own is still filed, and it says so.
+	down = true
+	f := LoadFiled("nowhere")
+	if _, err := w.FileLinks(context.Background(), &f, now); err == nil || paths() != "QUEUED /downloads/strm/Queued" {
+		t.Fatalf("%v", err)
+	}
+	down, f = false, LoadFiled("nowhere")
+	if r, err := w.FileLinks(context.Background(), &f, now); err != nil || r.Asked != 4 {
+		t.Fatalf("%+v, %v", r, err)
+	}
+	if got, want := paths(), "NEW1 /downloads/strm/Folder.new1\nONE4 /downloads/strm/Folder.one4\nPACK /downloads/strm/Folder.pack\nQUEUED /downloads/strm/Queued"; got != want {
+		t.Fatalf("asked:\n%s\nwant:\n%s", got, want)
+	}
+	// With every one filed or given up on, what it holds isn't read again.
+	for _, id := range []string{"COMING", "OLD1", "NEW1", "PACK", "ONE4"} {
+		f.Done[id] = now
+	}
+	browsed = 0
+	if _, err := w.FileLinks(context.Background(), &f, now.Add(time.Minute)); err != nil || browsed != 0 || len(asked) != 0 {
+		t.Fatalf("%v, read %d times, asked %v", err, browsed, asked)
 	}
 }

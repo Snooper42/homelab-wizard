@@ -75,8 +75,12 @@ func TestLinksBest(t *testing.T) {
 		u, _ := url.Parse(srv.URL)
 		return u.Port()
 	}
+	// One old download Radarr fails on each time: what's asked for is looked for all the same.
+	const broken = `{"info_hash":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","category":"radarr","is_complete":true,"content_path":"/downloads/radarr/Old"}`
 	radarr := serve(func(w http.ResponseWriter, r *http.Request) {
 		switch p := strings.TrimPrefix(r.URL.Path, "/api/v3/"); {
+		case p == "history" && strings.HasPrefix(r.URL.Query().Get("downloadId"), "AAAA"):
+			http.Error(w, "{}", http.StatusInternalServerError)
 		case p == "movie":
 			w.Write([]byte(`[{"id":7,"title":"Film","monitored":true,"isAvailable":true}]`))
 		case p == "movie/7":
@@ -101,10 +105,10 @@ func TestLinksBest(t *testing.T) {
 	})
 	dx := serve(func(w http.ResponseWriter, _ *http.Request) {
 		if len(sent) == 0 {
-			w.Write([]byte(`{"total":0,"torrents":[]}`))
+			w.Write([]byte(`{"total":1,"torrents":[` + broken + `]}`))
 			return
 		}
-		w.Write([]byte(`{"total":1,"torrents":[{"info_hash":"` + hash + `","category":"radarr","is_complete":true,"content_path":"/downloads/radarr/Film"}]}`))
+		w.Write([]byte(`{"total":2,"torrents":[` + broken + `,{"info_hash":"` + hash + `","category":"radarr","is_complete":true,"content_path":"/downloads/radarr/Film"}]}`))
 	})
 	jellyfin := serve(func(w http.ResponseWriter, r *http.Request) {
 		b, _ := io.ReadAll(r.Body)

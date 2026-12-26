@@ -89,6 +89,9 @@ type Wirer struct {
 	// Swaps, when given, is what the releases homelab links best sent are
 	// for, by infohash (best.go).
 	Swaps map[string]Swap
+	// Filed is the record of filing, for whether what was sent ever came;
+	// nil takes it that it did.
+	Filed *Filed
 	// Gone is the library's links TorBox no longer has, at the last check
 	// (GoneAt), for homelab links best to renew.
 	Gone   []string
