@@ -96,7 +96,7 @@ export function todosFor(l: library.TidyLibrary, d: library.TidyUp, act: TidyAct
   } else if (k === 'movies' || k === 'tv') {
     const c = l.counts || {}, bloated = n(c.bloated), withTdarr = n(c.queued) + n(l.waiting);
     const reasons = Object.keys((scan?.reasons || {}) as Record<string, number>).slice(0, 2).map((r) => r.replace(/\b([Hh])\.?26([45])\b/g, 'H.26$2')).join(', ');
-    if (!scan) out.push({ kind: k, title: `Look at your ${k === 'tv' ? 'TV' : 'films'} first`, sub: '', go: { label: 'Scan', run: () => act.run(k, 'scan') } });
+    if (!scan) out.push({ kind: k, title: `Look at your ${k === 'tv' ? 'shows' : 'films'} first`, sub: '', go: { label: 'Scan', run: () => act.run(k, 'scan') } });
     else if (bloated && !d.tdarr?.[k]) out.push({ kind: k, title: `Set up Tdarr to shrink ${things(k, bloated)}`, sub: '', gain: n(scan.saving), go: { label: 'Set up Tdarr', run: () => act.run('tdarr', 'setup', ['--apply']) } });
     else if (bloated) out.push({ kind: k, title: `Shrink ${things(k, bloated)}`, sub: reasons ? lead(reasons) : '', gain: n(scan.saving), go: { label: 'Shrink', onHost: hostOnlyJob(k, 'run'), run: () => act.run(k, 'run') } });
     // The same film or episode twice, as the last scan found (until the extras are removed).

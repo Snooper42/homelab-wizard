@@ -3,7 +3,7 @@
 // a table, narrowed by genre, with no state column and no tabs over it (To do says what could shrink). Decypharr's links and .strm streams are never counted in a size or shrunk.
 import type { TidyActions, TidyJob } from './types';
 import { about, count, factsOf, languages, last, n, size, tdarrAway } from './words';
-import { Go, LibIcon, OnHost } from './shared';
+import { Go, LibIcon } from './shared';
 import { Fold, FoldRow } from './Fold';
 import { Hover } from '../parts/Hover';
 import { Segmented } from '../parts/Segmented';
@@ -12,6 +12,7 @@ import { DoneWidget, PACES } from './widgets';
 import { ItemTable } from './Table';
 import { BestStrip } from './BestSheet';
 import { Sets } from './Sets';
+import { TodoFold } from './TodoFold';
 
 /** What Tdarr is shrinking, in one line: the video, how far, how long, how many after it; how fast it goes; Apply. */
 function ShrinkStrip({ l, d, job, act, pace }: { l: library.TidyLibrary; d: library.TidyUp; job: TidyJob | null; act: TidyActions; pace?: string }) {
@@ -52,13 +53,7 @@ export function VideoPage({ l, d, job, act, rows, pace }: { l: library.TidyLibra
       {act.best && <BestStrip kind={l.kind} best={act.best} />}
       <ShrinkStrip l={l} d={d} job={job} act={act} pace={pace} />
       <div class="tidyfolds">
-        {!!rows.length && (
-          <Fold id="tidyTodo" kind="tidyneeds tidytodo" head="To do" sub={count(rows.length, 'thing')}>
-            {rows.map((t, i) => <FoldRow key={t.kind + t.title + i} lead={<LibIcon kind={t.kind} />} name={t.hint ? <>{t.title}<Hover label="" cls="helptip tidyhint" lazy tip={t.hint} /></> : t.title}
-              sub={t.sub ? <span class={t.warn ? 'warn' : undefined}>{t.sub}</span> : undefined}
-              end={<>{!!t.gain && <span class="tidygain">{size(t.gain)}</span>}{t.also && <button type="button" class="small" onClick={t.also.run}>{t.also.label}</button>}{t.go && (t.go.onHost ? <OnHost /> : <Go label={t.go.label} primary={t === main} job={job} onClick={t.go.run} />)}</>} />)}
-          </Fold>
-        )}
+        <TodoFold rows={rows} job={job} main={main} />
         {!!missing && (
           <Fold id="tidyMissing" kind="tidymissing" head="Missing episodes"
             sub={<span title={scan?.missing_from === 'sonarr' ? 'From Sonarr: monitored, aired, no file' : 'From gaps in the file names'}>{missing.toLocaleString()}, in {count(shows, 'show')}</span>}>

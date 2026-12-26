@@ -2,7 +2,7 @@
 // Each is { name, screen, mock?, phone?, run }: shoot.mjs opens the screen with the mock and runs it, in light and dark.
 import { toStatusPart } from '../fixtures/steps.mjs';
 import { hoursAgo } from '../fixtures/base.mjs';
-import { logTrouble, pageMock, protection, qbit, sampleIcon, status, stoppedByItself, tinyIcon, watchdog } from '../fixtures/home.mjs';
+import { linksBroken, linksHeld, logTrouble, pageMock, protection, qbit, runningToo, sampleIcon, status, stoppedByItself, tinyIcon, watchdog } from '../fixtures/home.mjs';
 import { homeRows, openAppPage } from '../fixtures/steps.mjs';
 import { assertCleanLayout } from '../fixtures/layout.mjs';
 
@@ -11,7 +11,25 @@ const pocket = { ...status.apps.find((a) => a.id === 'vaultwarden'), id: 'pocket
 const pocketIn = { ...status, apps: [...status.apps, pocket] };
 const pocketNew = { ...status, apps: [...status.apps, { ...pocket, start: '/setup' }] };
 
+const linkApps = runningToo('decypharr', 'sonarr', 'radarr');
+
 export const homeAppPageSmokes = [
+  { name: 'Decypharr’s page: Fix has the links TorBox dropped fetched again, and goes once they are', screen: 'app:decypharr', mock: { status: linkApps, links: linksBroken, homelabDelay: 400 }, run: async (page) => {
+    const fix = page.locator('#appLinks li:has-text("Broken") button');
+    await fix.waitFor({ timeout: 5000 });
+    await page.evaluate(() => { const l = window.__MOCK.links; window.__MOCK.links = { ...l, links: { ...l.links, refetching: 3, words: '3 fetching again', warn: false } }; });
+    await fix.click();
+    await page.waitForSelector('#appLinks button:disabled:text-is("Fixing…")', { timeout: 3000 });
+    await fix.waitFor({ state: 'detached', timeout: 8000 });
+    const ran = await page.evaluate(() => window.__MOCK.homelabFor);
+    if (JSON.stringify(ran) !== '[["links-check",""]]') throw new Error(JSON.stringify(ran));
+    if (await page.locator('#appLinks .linksword.warn').count()) throw new Error('still yellow with all three being fetched again');
+  } },
+  { name: 'Decypharr’s page: a check held back can be run again', screen: 'app:decypharr', mock: { status: linkApps, links: linksHeld }, run: async (page) => {
+    await page.click('#appLinks li:has-text("Last checked") button:text-is("Check again")', { timeout: 5000 });
+    await page.waitForFunction(() => window.__MOCK.homelabFor?.[0]?.[0] === 'links-check', null, { timeout: 5000 });
+    if (await page.locator('#appLinks li:has-text("Broken") button').count()) throw new Error('Fix on counts taken in an outage');
+  } },
   { name: 'Open an app on a phone, from its page', screen: 'app:vaultwarden', run: async (page) => {
     await page.click('#app button:has-text("Open on a phone")', { timeout: 5000 });
     await page.waitForSelector('#cliTitle:has-text("Open Vaultwarden on a phone")');

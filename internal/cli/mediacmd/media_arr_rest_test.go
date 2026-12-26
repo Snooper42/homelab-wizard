@@ -15,6 +15,7 @@ import (
 	"github.com/Snooper42/homelab-wizard/internal/cli/clitest"
 	"github.com/Snooper42/homelab-wizard/internal/docker"
 	"github.com/Snooper42/homelab-wizard/internal/library"
+	"github.com/Snooper42/homelab-wizard/internal/links"
 	"github.com/Snooper42/homelab-wizard/internal/media"
 	"github.com/Snooper42/homelab-wizard/internal/stopped"
 	"github.com/Snooper42/homelab-wizard/internal/ui"
@@ -321,6 +322,49 @@ func TestArrRestsWithOnlyWaiting(t *testing.T) {
 	on.Asked = again.Add(time.Minute)
 	if log := tick(false, again.Add(2*time.Minute)); !strings.Contains(log, "start radarr") {
 		t.Fatalf("a new request waits:\n%s", log)
+	}
+}
+
+// TestArrStaysUpWhileLinksAreRenewed: homelab links best renews what TorBox
+// dropped through Sonarr and Radarr, so they wake for it and stay up until
+// each could be sent; with the best versions off nothing would use them.
+func TestArrStaysUpWhileLinksAreRenewed(t *testing.T) {
+	root, _ := clitest.RepoCopy(t)
+	h, err := newCmd(&ui.UI{Out: &bytes.Buffer{}}, root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	was := arrPendingNow
+	arrPendingNow = func(context.Context, map[string]wiring.App, map[string]string) arrNow { return arrNow{} }
+	t.Cleanup(func() { arrPendingNow = was })
+	tick := func(up bool, at time.Time) string {
+		t.Helper()
+		calls := clitest.FakeDocker(t, []docker.FakeContainer{{Name: "homelab_media_automation-radarr-1", Image: "x", Running: up, Health: "healthy", Project: "homelab_media_automation", Service: "radarr"}})
+		h.restArr(context.Background(), h.EnvMap(), at)
+		return clitest.ReadCalls(t, calls)
+	}
+	now := time.Now()
+	if log := tick(true, now); !strings.Contains(log, "stop radarr") {
+		t.Fatalf("not resting to begin with:\n%s", log)
+	}
+	check := now.Add(time.Hour)
+	if err := links.SaveReport(links.CheckPath(root), links.Report{CheckedAt: check, Links: 90, Broken: 30, Gone: make([]string, 30)}); err != nil {
+		t.Fatal(err)
+	}
+	if log := tick(false, check); strings.Contains(log, "start") {
+		t.Fatalf("woken with the best versions off:\n%s", log)
+	}
+	if err := wiring.SaveBest(wiring.BestPath(root), wiring.Best{On: true}); err != nil {
+		t.Fatal(err)
+	}
+	if log := tick(false, check); !strings.Contains(log, "start radarr") {
+		t.Fatalf("30 links gone, and Radarr rests on:\n%s", log)
+	}
+	if log := tick(true, check.Add(100*time.Minute)); strings.Contains(log, "stop") {
+		t.Fatalf("rested with links still to renew:\n%s", log)
+	}
+	if log := tick(true, check.Add(3*time.Hour)); !strings.Contains(log, "stop radarr") {
+		t.Fatalf("up for good after renewing:\n%s", log)
 	}
 }
 
