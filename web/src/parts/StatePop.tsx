@@ -1,7 +1,7 @@
 // The mark on each of Home's cards, and what it opens (the owner, Dec 26: no words beside the mark; a click on it says what
 // is wrong, with one press that fixes it or a way further in). One small panel under the mark, the same on every device.
 import { type ComponentChildren } from 'preact';
-import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
+import { useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { mayChange } from '../core';
 import { AppMark } from './AppMark';
 import { putInside } from './place';
@@ -60,7 +60,8 @@ export function StateButton({ of, state, rows, good, all, more }: Props) {
   }, [open]);
   // What it lists changed under it (an app came up): it stays whole beside its mark.
   useLayoutEffect(() => { if (open) place(); });
-  useEffect(() => {
+  // Before it is drawn, so a press or Esc right after it opens counts.
+  useLayoutEffect(() => {
     if (!open) return;
     const from = at.current!.getBoundingClientRect().top;
     const press = (e: Event) => { const t = e.target as Node; if (!box.current?.contains(t) && !at.current?.contains(t)) close(); };
