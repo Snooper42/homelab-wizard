@@ -545,7 +545,7 @@ export const homeOverviewSmokes = [
           if (!flat && Math.abs(mid(mark) - mid(c.querySelector('h2').getBoundingClientRect())) > 1.5) out.push(`${name}: the icon is off its name`);
           if (!flat && Math.abs(mid(s) - mid(fig)) > 3) out.push(`${name}: the mark is ${mid(s) - mid(fig)} off its figure`);
           if (b.width < 44 || b.height < 44) out.push(`${name}: a mark ${b.width} by ${b.height} to press`);
-          if (Math.abs(s.width - 30) > 0.5 || s.right > box.right - 8 || s.bottom > box.bottom - 6) out.push(`${name}: the mark is cut or runs out of its card`);
+          if (Math.abs(s.width - 20) > 0.5 || s.right > box.right - 8 || s.bottom > box.bottom - 6) out.push(`${name}: the mark is cut or runs out of its card`);
           if (f.scrollWidth > f.clientWidth + 1) out.push(`${name}: the figure is cut`);
           const g = document.createRange(); g.selectNodeContents(f);
           const t = g.getBoundingClientRect();
