@@ -255,11 +255,12 @@ jobs:
           [ "$(free)" -ge 20 ]
       - name: The page, built from web/src
         uses: ./.github/actions/frontend
+      # 30 minutes a package, as CLAUDE.md's rule 9 has it: Windows took 9 of Go's usual 10 for cmd/homelab, and then more.
       - name: The CLI and the engine
-        run: go test ./...
+        run: go test -timeout 30m ./...
       - name: The desktop app
         working-directory: app
-        run: go test ./...
+        run: go test -timeout 30m ./...
       # Tidy Up's Python engines on each system's own file system: case-insensitive APFS and
       # NTFS, drive letters, and the Recycle Bin are only real here (make check runs them on Ubuntu).
       - name: Tidy Up's engines
