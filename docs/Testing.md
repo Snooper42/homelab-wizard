@@ -424,6 +424,356 @@ Before a step reaches this page, CI tries it against a real Docker Engine on a L
 
 Upgrades are proven on every pull request: `testdata/upgrades` keeps the files a homelab folder of each release keeps (`.env` as `homelab.env`, the paired phones, the update history with ntfy's updates held, Setup's steps, the restore tests, the watchdog's state, the savings, the household, and Finances in releases that had them), made by that release's own code (`testdata/upgrades/make.sh`). `TestEachReleasesFolderUpgrades` opens each with this build, runs install, Setup, and Home, and fails on a question asked, a setting changed or lost, or a file that no longer reads back. `TestAnEarlierReleasesFinancesKeepEverything` (`internal/finance`) saves each release's Finances with this build and fails on anything typed that is gone or reads as another number.
 
+## Short sittings, for Known Issues
+
+What waits in [Known Issues](<Known Issues.md>) to be seen on a real Mac, in the fewest steps. The last column is the item's number there, with the details.
+
+**First, the command.** `./homelab mac-check` answers what a command can. It only reads. Paste back all it prints; an *ok* is checked against its item before that is closed.
+
+**Then a sitting at a time**, in any order, a few minutes each. Skip what you don't have. Answer with one line: the sitting, then *all right*, or the steps that weren't and what they showed: `Home 1: all right but 3, still says Can't read`. Leave out names, titles, amounts and addresses.
+
+✎ marks a step that changes something of yours. It says what, or how it goes back.
+
+### Fix all
+
+Library is plugged in, and Radarr, Jellyfin and Audiobookshelf run. **Fix all renames films, songs and books, and makes collections.** Each kind has its own **Undo** in *Recently done*.
+
+| Step | Do | Right when | Item |
+|---|---|---|---|
+| 1 | Library › **Check** | It says how many things there are, and changes nothing | 0305 |
+| 2 | **Fix all…**, and read the list before going on | No film, book or album in it loses its own name, *Deluxe*, *Live* or a year | 0304, 0307 |
+| 3 | ✎ **Fix all** | The bar moves; **Hide** leaves it running | 0305 |
+| 4 | Play a film it renamed | Radarr shows the same quality, and it plays | 0305 |
+| 5 | Look in Audiobookshelf, then Jellyfin | Authors have the right pictures; Collections has authors, genres and film series | 0308, 0309 |
+| 6 | Look in Navidrome | Songs it named are right, and no album ends in *(clean)* | 0310 |
+| 7 | ✎ **Undo** on *Film names*, *Audiobook collections* and *Film series* | The old names are back, every film is there, and a collection of your own is too | 0305, 0308, 0309 |
+
+Answer: `Fix all: ___ found, ___ fixed, all right but ___`
+
+### Home
+
+| Step | Do | Right when | Item |
+|---|---|---|---|
+| 1 | ✎ Press the mark on each of the three cards | It says what's wrong, with a button; *Start* on a stopped app turns it green | 0198 |
+| 2 | Click an empty part of each card | All apps, Backups, and Settings › Storage open | 0125 |
+| 3 | Rest the pointer on *Network*, scroll, then rest on *System* | One bubble at a time, and it goes as you scroll | 0113 |
+| 4 | Make the window narrow, with *Apply new settings* waiting | Every category's name can be read | 0163 |
+| 5 | Home › All apps | Your own apps are in sight without a long scroll | 0160 |
+| 6 | Use Home for a day, on the iPad too | Apps stay under their categories | 0143 |
+
+Answer: `Home: all right but ___`
+
+### Home's pop-ups
+
+| Step | Do | Right when | Item |
+|---|---|---|---|
+| 1 | Home › More… › Connect apps | One row for each app that needs you; **Open Settings** opens at its box | 0054 |
+| 2 | ✎ **Update apps › Update** on one | Only that app restarts, and its row says *Updated*; when it fails the old version comes back | 0112, 0114 |
+| 3 | ✎ **Fix it**, when Home offers it | No row of the update; the title ends *Fixed 3 apps* | 0112 |
+| 4 | Subscriptions › *Free software*: untick one, tick it, click its name | *Saved* follows, its page opens, and the ticks are there after a restart of the app | 0215 |
+| 5 | Press `=`, type `12.50+30*2`, Return, click the answer, paste it | 72.5 | 0217 |
+| 6 | ✎ **Quit OrbStack: every app stops.** Then **Start OrbStack** on Home | Apps says *Can't read*, the other cards stay, and the count comes back by itself | 0104 |
+
+Answer: `Pop-ups: all right but ___`
+
+### An app's page
+
+| Step | Do | Right when | Item |
+|---|---|---|---|
+| 1 | Open Nginx Proxy Manager | *Version* shows a number | 0052 |
+| 2 | ✎ **Set its Updates to *Sundays only***, run `./homelab updates`, then set *Nightly* again | It is listed under *On their own days* | 0052 |
+| 3 | Open slskd in All apps, not installed | Only the boxes to fill in, no orange line | 0184 |
+| 4 | Settings › Apps › *Other apps* | Headings, and a grey icon | 0184 |
+| 5 | ✎ **Install Open WebUI, if you want it**; Uninstall takes it off | Nothing covers its name; after *Done* the button says *Open* | 0106 |
+| 6 | ✎ **Drop a photo and a PDF on Home, then Add 2 files.** They are copied | Each says *Added*, is in Immich and Paperless-ngx, and is still on the Mac; the same photo again says *Already there* | 0130 |
+| 7 | AdGuard Home's page | *Your devices' DNS* says which address to give | 0029 |
+
+Answer: `App pages: all right but ___`
+
+### Settings
+
+| Step | Do | Right when | Item |
+|---|---|---|---|
+| 1 | Settings › Library: turn a switch off, then on again, without saving | The page holds still, *Save 1 change* is beside the title, and *Hidden libraries* are picked by name | 0169 |
+| 2 | Settings › This Mac | The version, *Checked just now* after **Check now**, and *Remove homelab…* alone at the foot. Don't press it | 0065 |
+| 3 | Settings › Setup | One line a step; *Save them* lists every password still to save, and *Not needed* clears one from Home | 0108, 0174 |
+| 4 | Search Settings for *VPN* | *Search through the VPN* is a switch | 0176 |
+| 5 | An app to add that needs a key | The key's box is above *Install* | 0176 |
+| 6 | ✎ **Alerts › Quiet hours, 11 PM to 6 AM, Save**, then `grep QUIET_HOURS .env`. Set yours again after | `QUIET_HOURS=23-6` | 0071 |
+| 7 | *Alerts sent*: click an app's name, then *Errors* | Its page opens at its log; only red ones show | 0071 |
+
+Answer: `Settings: all right but ___`
+
+### Settings, more
+
+| Step | Do | Right when | Item |
+|---|---|---|---|
+| 1 | Settings › Storage › **Measure now** (a few minutes) | Each disk's sizes are near Finder's *Get Info*, and the fields under Folders line up in a narrow window | 0079 |
+| 2 | Open Backups | What needs a look is first with its button, and *Up to date* opens to the rest | 0173 |
+| 3 | Settings › General › *Finances demo* › **Try it**, then turn it off | *Demo* above Finances, then your own numbers | 0173 |
+| 4 | ✎ **Turn Finances off in Settings › General, then on.** Nothing is deleted | It goes from every device, and comes back whole | 0142 |
+| 5 | ✎ With an update waiting: **What's new**, **Update now** | Notes in *New*, *Improved* and *Fixed*; after it, Settings › This Mac › *What's new* shows them again | 0199 |
+| 6 | ✎ With the next update, press it on the iPhone's Home | The bar moves and ends *Updated to*; if the drive needs *Allow*, Settings › This Mac says so first | 0190, 0191 |
+
+Answer: `Settings more: all right but ___`
+
+### The window and Analytics
+
+| Step | Do | Right when | Item |
+|---|---|---|---|
+| 1 | Open Home, Library, Settings; swipe two fingers diagonally, then level to the right | Diagonal stays; level goes back one page | 0098 |
+| 2 | Double-click beside the red, yellow and green buttons, twice | It fills the screen, then goes back; dragging there moves the window | 0117 |
+| 3 | Customize the sidebar: move a row, hide one, choose *Right*, reopen the app, then *Reset* and *Left* | Kept after reopening, and nothing is under the window's buttons | 0110 |
+| 4 | Press the arrow beside *Analytics* | It stays beside *Analytics* | 0197 |
+| 5 | Make the window narrow: Budgets, Podcasts, Books | Names can be read | 0161 |
+| 6 | Analytics beside Activity Monitor | Processor within a few points; Memory near *Memory Used*; Drives near System Settings › Storage | 0059, 0080 |
+| 7 | Analytics › Memory, and Activity Monitor's OrbStack, OrbStack Helper, Jellyfin Server and homelab added up | Within about 1 GB | 0148 |
+| 8 | Analytics on the iPad; tap **Processor** | Under 100%, *in use*, and its screen opens | 0147 |
+| 9 | Open All apps, then in Activity Monitor search *Homelab Wizard* | Say the figures added up; it was 430 MB | 0062 |
+
+Answer: `Window: all right but ___, step 7 ___ and ___ GB, step 9 ___ MB`
+
+### Library, looking
+
+| Step | Do | Right when | Item |
+|---|---|---|---|
+| 1 | Open Library | *New* has sharp covers, newest first; the drive's bar names Games and Podcasts | 0204, 0220 |
+| 2 | Click the number beside Library | It is how many wait, and goes down as you use one's button | 0278 |
+| 3 | *Needs you* › **Show** | *Blocked* first; alike downloads are one line | 0204, 0281 |
+| 4 | ✎ Press **Leave it** on one far down | It goes, and the page holds still | 0280 |
+| 5 | *Carry on*: click one | It is something you started, and opens there | 0245 |
+| 6 | *Tonight*: under 90 minutes, and a mood | It fits, and nobody here has seen it | 0242 |
+| 7 | Click the drive | It says when it fills, if within a year, and what grew this week | 0225 |
+
+Answer: `Library: all right but ___`
+
+### Library, movies and TV
+
+| Step | Do | Right when | Item |
+|---|---|---|---|
+| 1 | Movies › More › **Scan again** | Sizes near Finder's, a *Picture* column, and a streamed film never offered for shrinking | 0089, 0220 |
+| 2 | *Genres not counted yet* › **Count**, then *Drama* | Only dramas | 0205 |
+| 3 | The menu beside genres › **Not watched** | The biggest first, none that somebody here has seen | 0222 |
+| 4 | ✎ *Complete a set* › **Show**, and **Request one you want** | The films are really missing, and Seerr lists the request | 0252 |
+| 5 | TV › More › **Scan again**, then *Missing episodes* | One row a show, as many as Sonarr's *Wanted › Missing* that have aired | 0034, 0100 |
+| 6 | TV › *To do* | *Remove extras…*, if there, lists only real copies. Say how many unfinished shrinks | 0090 |
+
+Answer: `Movies and TV: all right but ___`
+
+### Library, music, books and games
+
+| Step | Do | Right when | Item |
+|---|---|---|---|
+| 1 | Music: sort by *Album*, type an artist, open an album | It sorts and finds, and songs have names | 0088, 0183 |
+| 2 | Podcasts | The same as Audiobookshelf's, newest first | 0101 |
+| 3 | Games › *Platforms* | Counts as RomM's, and typing finds a game | 0097 |
+| 4 | Books › **Check**; when it ends, search Activity Monitor for *calibre* and *camoufox* | Neither is there | 0149 |
+| 5 | ✎ **Put two albums in Downloads, then Tidy up now.** They are filed; *Undo* in *What I did today* | The count is of downloads, and it ends by itself | 0194 |
+| 6 | With a job running, open two pages of Library on the iPad | One line on its own page, the small bar on the others | 0296 |
+| 7 | On the phone, with something waiting | Big jobs say *Only on the Mac*; a download can still be left | 0211 |
+
+Answer: `Music, books, games: all right but ___`
+
+### Library, one job at a time
+
+Each is a sitting of its own, and **each changes your library or an app**. The steps are in the item. Only what you would use anyway:
+
+| Job | What it changes | Goes back by | Item |
+|---|---|---|---|
+| Match an audiobook | Details in Audiobookshelf | `./homelab media audiobooks undo` | 0035 |
+| Eject the media drive | The apps that use it wait | Plugging it in | 0084 |
+| Lidarr through TorBox | Downloads one album | Removing it in Lidarr | 0115 |
+| A language to keep | Settings and Tdarr | Taking it out again | 0157 |
+| A game in Downloads | Files it for RomM | *Undo* | 0202 |
+| Games already there | Nothing, unless you file | `./homelab media games undo --apply` | 0208 |
+| A book to one Kindle | Calibre-Web, and a mail | Deleting it there | 0213 |
+| A book in Downloads | Calibre-Web | *Undo* | 0216 |
+| Let go of a film | The Trash and Radarr | *Undo* | 0248 |
+| Music cleanup, one copy | The Trash | *Undo* | 0260 |
+| Best versions | Downloads better copies | Turning it off stops it; the copies stay | 0300 |
+| Swap clean albums | Downloads, up to two hours | *Undo* | 0302 |
+
+Answer with the item's own receipt line.
+
+### Finances, looking
+
+| Step | Do | Right when | Item |
+|---|---|---|---|
+| 1 | Click down the sidebar, in and out of Bills & paychecks | The title, **Add** and the sidebar hold still | 0285 |
+| 2 | Dashboard, narrow then wide | No empty space beside a card, no figure touching another | 0182 |
+| 3 | Dashboard › *Spending so far* | Two lines, and the figure is right | 0272 |
+| 4 | Point at a row under *Where the money went* | Its piece of the ring is lit | 0240 |
+| 5 | Calendar, Investments and Reports, wide to narrow | Every day and column stays whole | 0262 |
+| 6 | Paychecks: point along *Forecast*, pick another paycheck | The card reads clearly, the bold date follows | 0263 |
+| 7 | Hide amounts, then Budgets, Investments, a transaction | Dots, and no percentage, red or green | 0267 |
+| 8 | Transactions and Bills & paychecks | An emblem on each row, no name squeezed in a circle | 0259 |
+
+Answer: `Finances: all right but ___`
+
+### Finances, transactions
+
+Remove what you add after, or press **Undo**.
+
+| Step | Do | Right when | Item |
+|---|---|---|---|
+| 1 | Transactions: scroll to the end, then search a shop | The history is whole, and the list follows as you type | 0257, 0258 |
+| 2 | ✎ Reopen the app, press **N** at once, add a small one | It is there with all the others | 0258 |
+| 3 | ✎ **Add**: type `Chipotle`, a place near you, a friend's name | *Eating out* twice; the name asks once, then is known | 0228 |
+| 4 | Open one | A narrow card, all in sight; **Split it** opens its parts | 0235 |
+| 5 | ✎ Change its category, tick **Do this every time**, click in *Names* | You can type at the first click | 0279 |
+| 6 | ✎ Select two, **Add tag…**, **Undo** | On both, then off both | 0218 |
+| 7 | Type `>100`, then *eating out this month* | Only over $100; then the same figure as Reports | 0218, 0247 |
+| 8 | Search a shop you use monthly, click a bar | Only that month is listed | 0226 |
+
+Answer: `Transactions: all right but ___`
+
+### Finances, plan and budgets
+
+The plan is as it was once you press **Undo** or **Clear**.
+
+| Step | Do | Right when | Item |
+|---|---|---|---|
+| 1 | Budgets, back one month; Bills & paychecks | That month's own budgets; what this month's bills come to is right | 0218 |
+| 2 | ✎ Change a planned amount, Return, **Undo** | Changed in place, *left to budget* is right, then back | 0273 |
+| 3 | ✎ **Cover … from** on one gone over, **Undo** | Both move, then both are back | 0226 |
+| 4 | Paychecks: **By month**, then **Try a change**, then **Clear** | It starts with checking's balance, shows the difference, then is as it was | 0236 |
+| 5 | ✎ Goals: **Reserve**, **Undo** | A card each, with *On track* or *Behind* | 0207, 0255 |
+| 6 | ✎ Recurring: **Skip**, **Undo**; **Add** one that is due | It goes and comes back; the added one is on its day | 0207, 0227 |
+| 7 | ✎ Mark a purchase **Money back**, **Got it**, **Undo** | It is in *To chase*, then in Transactions, then back | 0243 |
+| 8 | Reports › Last month, and that month's Budgets | A mortgage counts as spent in both | 0283 |
+
+Answer: `Plan: all right but ___`
+
+### Finances, accounts and investments
+
+| Step | Do | Right when | Item |
+|---|---|---|---|
+| 1 | Net worth › *What moved it* › **Loans** | They add up to the change, and no list repeats every account | 0255 |
+| 2 | ✎ **The years ahead › Add an event**, drag it ten years earlier, reopen, then remove it | The figure follows, and it is still there | 0270 |
+| 3 | ✎ **Credit scores › Add a score**, an earlier day and today | Both kept, with a line, and on the Dashboard | 0269 |
+| 4 | ✎ Accounts › **Arrange**: drag one; Reports: move a card; Library, the same, then *Reset to the usual* | Each keeps its order | 0266 |
+| 5 | Open an investment account, the cards' account, then checking › **Add** | Holdings; the cards; checking already picked | 0268 |
+| 6 | Investments: pick two accounts, tick *S&P 500* and *Bonds* | The line follows the ones picked, and each holding has a gain bar | 0207, 0271 |
+| 7 | After a contribution, that account over *1M* | *Put in* is the contribution | 0221 |
+| 8 | Add an account › Credit card: *BestBuy*, *JC Penny*, **Cancel** | Both are found | 0264 |
+| 9 | ✎ Reports: *This year*, one account, **Save report**; open it again, then on the phone | The same stretch and account | 0223 |
+
+Answer: `Accounts: all right but ___`
+
+### Finances, banks and people
+
+**A bank connection made with Plaid's free keys uses 1 of 10 for good:** skip step 3 unless you want that bank.
+
+| Step | Do | Right when | Item |
+|---|---|---|---|
+| 1 | Settings › **Connections**, press the button by one, close it | It lists what you use, and comes back to Settings | 0276 |
+| 2 | From the bank › **Your banks** | Each says *Read every day* or has **Reconnect** | 0207 |
+| 3 | ✎ **Connect a bank** | Connected in a few seconds, its accounts matched right | 0275 |
+| 4 | A day after a small card purchase, then a few days later | Under *Pending* if your bank says so, then once among the days | 0209 |
+| 5 | ✎ **Add $5.00 twice to checking**, then **Update balance** with what the bank shows | It says one is in twice; **Remove one**, **Save**, and the balance is the bank's. Remove the other after | 0237 |
+| 6 | ✎ Set **Whose** on an account, with two people paid | *All*, each name and *Shared*, and the parts add up | 0210 |
+| 7 | The arrow beside Add › **Try it with made-up numbers**, add one, **Turn off** | *Demo* on every page, then your own numbers without it | 0282 |
+
+Answer: `Banks: all right but ___`
+
+### Finances on the iPhone
+
+Remove what you don't want after.
+
+| Step | Do | Right when | Item |
+|---|---|---|---|
+| 1 | Dashboard: tap **Safe to spend** | It is first, and adds up | 0239 |
+| 2 | ✎ **Add**: tap a place, type an amount, **Save**; again with **Today**, then **Transfer** | One tap and an amount; a calendar; both accounts | 0230 |
+| 3 | ✎ **Add › Scan a receipt** | Place, amount and day are right, and a mixed one offers *Split* | 0249 |
+| 4 | ✎ Tailscale off, away from home Wi-Fi: add one, reopen, Tailscale on | *Waiting for home*, still there, then saved once | 0232 |
+| 5 | ✎ With the Mac open too, add one on each | Both are there | 0286 |
+| 6 | ✎ Change a budget there and something in Finances' Settings on the Mac | Both kept | 0284 |
+| 7 | ✎ Type two cards' rewards, add groceries on the lesser one | The better card is offered | 0244 |
+| 8 | ✎ Transactions › Manage › Apple Pay › **Set it up**, then pay by phone | It is in Transactions within a minute | 0250 |
+
+Answer: `Finances iPhone: all right but ___`
+
+### The iPhone, reading
+
+| Step | Do | Right when | Item |
+|---|---|---|---|
+| 1 | Tap Home, then Settings, open a page | Home's first page from its top; a list, and *‹ Settings* goes back | 0132 |
+| 2 | Backups, then All apps | Folded lines that open; apps to add are rows that say what they do | 0158, 0159 |
+| 3 | Finances › Transactions, **Manage**, then Reports | Two lines a purchase; *Select* is in Manage; the dates fit | 0253 |
+| 4 | Recurring, to its end, then Calendar and swipe left | *Show later paychecks*; the next month; a day opens under it | 0251, 0256 |
+| 5 | Goals, Investments, Library › Music | Nothing wraps oddly | 0185 |
+| 6 | Library, then TV and a streamed show | Two across; seasons folded, episodes in order | 0241, 0256 |
+| 7 | Library › Books: tap **Size**; close and reopen | It sorts at the first tap, and the list stays put | 0288 |
+| 8 | Home › Subscriptions | *Saved* has two columns | 0186 |
+
+Answer: `iPhone: all right but ___`
+
+### The iPhone on its side
+
+| Step | Do | Right when | Item |
+|---|---|---|---|
+| 1 | Library, Budgets, Net worth | Nothing printed over anything else | 0162 |
+| 2 | A stack of yours, then Settings › Devices | Its name and the lists are whole | 0164 |
+| 3 | All apps › *New stack* | *Make stack* is in sight | 0166 |
+| 4 | Library › Music › an album | *Close* and *Open* are in sight | 0167 |
+| 5 | *Keep or let go* › Go through, and swipe nothing | The cover and every button show | 0168 |
+| 6 | *Needs you* › **Show**, turn the phone and back | The list is still open | 0289 |
+
+Answer: `On its side: all right but ___`
+
+### The iPhone, doing
+
+| Step | Do | Right when | Item |
+|---|---|---|---|
+| 1 | ✎ Settings › Devices: *Lock with Face ID* off, on, then reopen the page | Face ID's own pop-up, then it opens | 0175 |
+| 2 | ✎ **Home › ⋯ › Add files…: a photo and a PDF.** They are copied | *Added*, and in Immich and Paperless-ngx | 0136 |
+| 3 | ✎ **Stop an app that alerts you**, then use the alert's buttons | *Show Logs* opens its log; *Restart* waits for a tap, then starts it | 0135 |
+| 4 | After an update, leave the Mac's drive question open, and open Library | It says to click *Allow*, and fills in once you do | 0188 |
+| 5 | On mobile data with Tailscale on, open the passwords address and a news site | Both open, and the site has no ads | 0030 |
+| 6 | The iPhone app, newest build: Status, Finances with amounts hidden | One line a card; `$•••` with no plus or minus | 0111 |
+| 7 | The same app's Library, a film, then Settings › Setup › Update Apps | Every library with its size, a cover, and only apps with an update | 0118 |
+| 8 | ✎ With another person's iPhone: Settings › People › **Add**, scan the code | Their name and apps alone; Finances asks for Face ID and shows 16 words. **They must keep those** | 0126 |
+
+Answer: `iPhone doing: all right but ___`
+
+### The iPad
+
+| Step | Do | Right when | Item |
+|---|---|---|---|
+| 1 | Close the homelab's tabs, open its page in a new one | The tab shows the shield. Don't clear Safari's data for it | 0140 |
+| 2 | Accounts, an account, Reports, then back twice | The account, then Accounts | 0265 |
+| 3 | Add a transaction: *Paid to*, then *Pick a category* | Nothing covers the form, and the whole list scrolls | 0261, 0265 |
+| 4 | Open a transaction | **Delete**, **Cancel** and **Save** are whole | 0291 |
+| 5 | Dashboard › **Month** › *Still to come* | Three amounts side by side, the list edge to edge | 0290 |
+| 6 | A film that plays from TorBox, then a book's **Send to Kindle** | It says its picture and sound; Calibre-Web opens that book | 0293 |
+| 7 | ✎ Library › Comics, **Add key…** | Covers show, and the key is taken | 0298 |
+| 8 | On the Mac, Comics › **Check** | Most are matched, no line on ComicTagger. Say how many | 0299 |
+| 9 | Home › Send a report, and close the share sheet | It counts up, then offers the report | 0131 |
+| 10 | ✎ Add the page to the Home Screen, turn *Notifications* on, lock it, and run `./homelab notify test` | The alert shows on the locked screen | 0119 |
+
+Answer: `iPad: all right but ___`
+
+### On their own
+
+Each stops something or takes a while; the steps are in the item.
+
+| What | What it does | Item |
+|---|---|---|
+| Unplug the Mac for 15 minutes, then for 25 | The heavy apps pause after 20 minutes, and start again once it is plugged in | 0099 |
+| An export | Writes a folder of your data in the homelab's folder; put it in the Trash after | 0123 |
+| Quit OrbStack and run the watchdog twice | Every app stops until OrbStack opens again | 0124 |
+| One sign-in with a passkey | Changes how the apps listed sign in | 0170 |
+
+### On another Mac
+
+A Mac, or a new user account on one, with no homelab yet. Never the Mac your homelab runs on.
+
+| What | Item |
+|---|---|
+| Set it up from the Welcome ([a new Mac, from zero](<Runbooks.md#a-new-mac-from-zero>)) | 0107 |
+| Restore a backup there, and don't leave both running | 0171 |
+| Press *Update ready*, then *Update now*; it ends *Updated to*, and isn't offered again | 0192 |
+
 ## Waiting for real hardware
 
 What only the Mac, the Windows PC, or the Steam Machine can prove: each row of the parity table in [Host](<Host.md#the-same-on-every-system>) that CI shows only against fakes, and each change made since without the machine to run it on. Work down a machine's list in one session; each step says what to do and what you should see. When a step does not match, make a report (`homelab report`), note the step's number, and go on to the next. When a step passes, write *Passed* and the day in its Result column; Host's *Proven by* names the steps, and this column is where they are marked.
