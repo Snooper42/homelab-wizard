@@ -6,7 +6,7 @@
 
 <p align="center">
   <strong>Your household's photos, passwords, documents, money, music, and books, on a computer you own.</strong><br>
-  A desktop app and a small CLI that install, connect, back up, update, and watch over 70+ self-hosted apps.
+  A desktop app and a small CLI that install, connect, back up, update, and watch over 80+ self-hosted apps.
 </p>
 
 <p align="center">
@@ -49,7 +49,7 @@ Homelab Wizard turns a computer you already own (a Mac mini, a desktop PC, a Ste
 - **A watchdog every 15 minutes** that restarts what hangs, and an alert on your phone when something needs you.
 - **Nothing published to the internet.** Your phones and computers reach the apps over Tailscale's private network, at home and away.
 
-Two parts are its own: **Finances**, the household's money paycheck by paycheck, and **Library**, which keeps the music, films, and books you download sorted. No command line is needed: install the app, click **Set it up for me**, tick what you want, and it does the rest.
+Two parts are its own: **Finances**, the household's money paycheck by paycheck, and **Library**, which keeps the music, films, shows, books, comics, and games you download sorted. Leave either off if you don't want it. No command line is needed: install the app, click **Set it up for me**, pick what you want, and it does the rest.
 
 ## What it looks like
 
@@ -63,13 +63,13 @@ The pictures are the real app on made-up data, in light or dark to match your Gi
 </picture></td>
 <td width="50%" valign="top"><a href="docs/Tour.md#an-apps-page"><strong>An app's page</strong></a><br>Restart it, read its log in plain words (explained by the AI on this computer), and undo an update.<br><br><picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/app-page-dark.png">
-  <img alt="Vikunja's page: its address, its week up, its last backup, its log explained, and its last update with Roll back" src="docs/images/app-page.png">
+  <img alt="Vikunja's page: its address, its week up, its last backup, no problems today, and its last update with Roll back" src="docs/images/app-page.png">
 </picture></td>
 </tr>
 <tr>
-<td valign="top"><a href="docs/Tour.md#library"><strong>Library</strong></a><br>Drop in a download and it's filed in the right place: music, films, shows, books, audiobooks. Undo for every change.<br><br><picture>
+<td valign="top"><a href="docs/Tour.md#library"><strong>Library</strong></a><br>Drop in a download and it's filed in the right place: music, films, shows, books, audiobooks, comics, games. Undo for every change.<br><br><picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/app-tidy-dark.png">
-  <img alt="Library: what needs your OK, the space each library could win back, and the drive's free space" src="docs/images/app-tidy.png">
+  <img alt="Library: your libraries, what came in lately, and something for tonight" src="docs/images/app-tidy.png">
 </picture></td>
 <td valign="top"><a href="docs/Tour.md#finances"><strong>Finances</strong></a><br>What each paycheck leaves once the bills are paid, and net worth month by month. Typed in by you, or read from your bank if you connect one; kept at home.<br><br><picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/app-finances-dark.png">
@@ -83,7 +83,7 @@ The pictures are the real app on made-up data, in light or dark to match your Gi
 </picture></td>
 <td valign="top"><a href="docs/Tour.md#settings"><strong>Settings</strong></a><br>Every setting as a form, the everyday ones first. Passwords and tokens are tested, never shown.<br><br><picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/app-settings-dark.png">
-  <img alt="Settings › Reaching the apps: the domain, and a Cloudflare token that tested well" src="docs/images/app-settings.png">
+  <img alt="Settings › Access: the domain, and a Cloudflare token that tested well" src="docs/images/app-settings.png">
 </picture></td>
 </tr>
 </table>
@@ -108,7 +108,7 @@ You need a computer that stays on (a Mac, a Windows 10 or 11 PC, a Linux machine
 
    Both download the newest build from [Releases](https://github.com/Snooper42/homelab-wizard/releases/latest), check it against GitHub's SHA-256 checksum, install it, and open it. The line is there because the builds aren't signed yet: a browser download gets blocked, a download from Terminal or PowerShell doesn't. Both scripts are short enough to read first ([install.sh](install.sh), [install.ps1](install.ps1)).
 2. **Open it and choose Set it up for me.** It makes the homelab folder (`~/Homelab`), with a strong password for every app, and starts the essentials (updates, backups, alerts).
-3. **Pick what you want** with **Find an app** on Home (Photos, Passwords, Movies and TV, Music, Files, or anything from the full list) and click **Install** on its page.
+3. **Pick what to start with** on the Welcome (Photos, Passwords, Movies and TV, Music, Files) and click **Start**. Anything else, any time: **Find an app** on Home, then **Install** on its page.
 4. **Finish in Settings › Setup.** **Do the N I can do for you** runs every step that is ready; the rest say in one line what they give you. Signing in to Tailscale and installing it on your phones is the part only you can do.
 
 You are done when every step of Setup is ticked and every app on **Home** is running. Then put Tailscale and the apps' own phone apps on each phone ([Getting Started › Set up each person's phone](docs/Getting%20Started.md#4-set-up-each-persons-phone)).
@@ -157,7 +157,7 @@ flowchart TB
   wizard -- "every night,<br/>an encrypted copy" --> backup
 ```
 
-The apps are free, open-source projects (Immich, Vaultwarden, Paperless-ngx, Jellyfin, Navidrome, and 60-odd more), each running in its own container through Docker, or OrbStack on a Mac. Homelab Wizard is the part that picks them, sets them up with a strong password each, connects them to each other, and keeps them running. The traffic paths, the engine, and a night of jobs, drawn out: [Architecture](docs/Architecture.md).
+The apps are free, open-source projects (Immich, Vaultwarden, Paperless-ngx, Jellyfin, Navidrome, and nearly 80 more), each running in its own container through Docker, or OrbStack on a Mac. Homelab Wizard is the part that picks them, sets them up with a strong password each, connects them to each other, and keeps them running. The traffic paths, the engine, and a night of jobs, drawn out: [Architecture](docs/Architecture.md).
 
 The code, in three parts:
 
@@ -171,9 +171,9 @@ Each change is tested in CI on macOS, Windows, and Linux against stand-ins for D
 
 ## Where things stand
 
-- **Proven on a Mac.** It runs a real household every day. The last full pass of the Mac's checklist passed 13 of its 18 steps; the rest are in [Testing](docs/Testing.md).
+- **Proven on a Mac.** It runs a real household every day. 13 of the 18 steps of the Mac's checklist passed on Nov 3, 2026, and the nightly jobs, the off-site backups, and a restore were checked on the Mac on Dec 11 and 12. Most of what is newer has passed its tests but not yet its check there ([Known Issues](docs/Known%20Issues.md)).
 - **Built and tested, not yet tried on real machines:** Windows, Linux, and SteamOS. [Host › The same on every system](docs/Host.md#the-same-on-every-system) shows what each system has shown so far.
-- **On its way to 1.0:** the native iPhone and iPad app ([`apple-client/`](apple-client)), built with Xcode on your own Mac. Any phone can also use the phone's page in its browser: Settings › **Devices** › **Pair a phone**.
+- **On its way to 1.0:** the native iPhone and iPad app ([`apple-client/`](apple-client)), built with Xcode on your own Mac. Any phone or tablet can use the homelab's own web page instead, with alerts and a Face ID lock: Settings › **Devices** › **Pair a phone**.
 - **Releases** come out with each change to main, and the app updates itself from GitHub's Latest release ([Releasing](docs/Releasing.md)).
 
 What works today, in detail: [Where things stand](docs/Where%20Things%20Stand.md). Open problems: [Known Issues](docs/Known%20Issues.md). What changed in each version: [CHANGELOG](CHANGELOG.md).
@@ -192,6 +192,8 @@ A small private cloud on a computer at home. It does the jobs you would otherwis
 | Plan the budget, and track investments | MoneyMatter or Actual Budget, Ghostfolio | YNAB, a portfolio tracker |
 | Watch your movies and shows | Jellyfin | Netflix and others, for what you own |
 | Listen to your music, audiobooks, and podcasts | Navidrome, Audiobookshelf | Spotify Family, Audible |
+| Ask for a film, a show, a book, or a game, and have it turn up | Seerr, SeerrNG | |
+| Keep your notes on every device | CouchDB or Syncthing, with Obsidian | Obsidian Sync |
 | Recipes, groceries, chores, and to-dos | Mealie, Grocy, Vikunja | Plan to Eat, a list app, Todoist |
 | Run the lights, locks, sensors, and cameras | Home Assistant, Frigate | each device's own cloud app |
 | Reach everything while away, with ads blocked | Tailscale, AdGuard Home | a VPN, NextDNS |
@@ -238,7 +240,7 @@ The app looks for updates every 15 minutes and when its window comes forward. A 
 <details>
 <summary><strong>Does anything leave the house?</strong></summary>
 
-From Homelab Wizard itself: the backups (encrypted, to the place you pick), the outside heartbeat if you set one up, and what it asks GitHub (homelab and app updates, and the release notes of the apps you run). **Explain this** uses the Ollama on this computer. The apps do what they always do online (image downloads, film and book details, CrowdSec's community blocklist), and Tailscale's coordination server knows your devices; your files, photos, and passwords stay home.
+From Homelab Wizard itself: the backups (encrypted, to the place you pick), the outside heartbeat if you set one up, and what it asks GitHub (homelab and app updates, and the release notes of the apps you run). **Explain this** uses the Ollama on this computer. What you turn on yourself asks its own service: a bank connection, **Ask about your money** with a key of yours, logos. [Security](docs/Security.md#what-leaves-this-computer-and-on-whose-click-november-2026) lists each request. The apps do what they always do online (image downloads, film and book details, CrowdSec's community blocklist), and Tailscale's coordination server knows your devices; your files, photos, and passwords stay home.
 
 </details>
 
@@ -251,7 +253,7 @@ From Homelab Wizard itself: the backups (encrypted, to the place you pick), the 
 
 ## What runs
 
-Over 70 apps in nine categories: the baseline ones start with the homelab, the rest are an **Install** on their page (Home › **Find an app**, or `./homelab install <app>`) away. Each name links to the app's own page: ports, data folders, everyday use, useful commands, its API, and how it is backed up and fixed.
+Over 80 apps in nine categories: the baseline ones start with the homelab, the rest are an **Install** on their page (Home › **Find an app**, or `./homelab install <app>`) away. Each name links to the app's own page: ports, data folders, everyday use, useful commands, its API, and how it is backed up and fixed.
 
 <details>
 <summary><strong>Every app, by category: what it does, how it starts, its address, and what it replaces</strong></summary>

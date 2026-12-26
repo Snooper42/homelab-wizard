@@ -16,35 +16,35 @@ This page walks through the app screen by screen. The pictures are the real app 
 | [Setup](#setup) | What's left to finish, and can it do it for me? |
 | [Backups](#backups) | Is everything copied, and does a restore really work? |
 | [Finances](#finances) | What does each paycheck leave once the bills are paid? |
-| [Library](#library) | Are the music, films, and books sorted, and where did the space go? |
+| [Library](#library) | Are the music, films, books, and games sorted, and where did the space go? |
 | [Settings](#settings) | How do I change a setting, add a person, or pair a phone? |
 | [Updates](#updates) | Is there a newer version, and what changed? |
 
 ## Home
 
-The screen the app opens on. Three tiles say how many apps run, how many were copied last night, and how much space is free, each with its last seven days. Under them, each kind of app (Network, Media, Household…) is one row with how many run; what needs a look comes first, in yellow or red. Home's menu in the sidebar opens each kind's page, **All apps**, **Analytics**, **Subscriptions**, and **Backups**.
+The screen the app opens on. Three cards say how many apps run, how many were copied last night, and how much space is free. Under them, each kind of app (Network, Media, Household…) is one row with how many run; what needs a look comes first, in yellow or red. Home's menu in the sidebar opens each kind's page, **All apps**, **Analytics**, **Subscriptions**, and **Backups**.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="images/app-status-dark.png">
   <img alt="Home: 22 apps running, 12 of 12 copied last night, 412 GB free, and each category of apps with how many run" src="images/app-status.png">
 </picture>
 
-**Analytics** shows the processor, memory and drives, this week's use, and what each app uses.
+**Analytics** shows the processor, memory and drives, their use over the day, week or month, and what each app uses. **Subscriptions** adds up the paid services your apps stand in for.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="images/app-status-analytics-dark.png">
-  <img alt="Analytics: the processor, memory and drives as three cards, this week's processor and memory, and what each app uses, heaviest first" src="images/app-status-analytics.png">
+  <img alt="Analytics: the processor, memory and drives as three cards, processor and memory over time, and what each app uses, heaviest first" src="images/app-status-analytics.png">
 </picture>
 
-When something is wrong, **Fix it** shows a plan and puts it right. **More…** has **Connect apps**, **Clean up old containers**, and **Pause updates**. More: [Monitoring](<Monitoring.md>), [Troubleshooting](<Troubleshooting.md>).
+When something is wrong, **Fix it** shows a plan and puts it right. **More…** has **Add files…**, **Connect apps**, **Move apps in**, **Clean up old containers**, and **Pause updates**. More: [Monitoring](<Monitoring.md>), [Troubleshooting](<Troubleshooting.md>).
 
 ## An app's page
 
-A click on any app on Home. Everything about one app: its state with **Restart**, **Stop**, and **Open**; its address (with a QR code to open it on a phone); what it uses now and its week as the watchdog saw it; its last backup; its log, with **Explain this** to have the AI on this computer say in plain words what it shows; its updates, with **Roll back**; who in the household uses it; and its own settings.
+A click on any app on Home. Everything about one app: its state with **Restart**, **Stop**, and **Open**; its address (with a QR code to open it on a phone); what it uses now and its week as the watchdog saw it; its last backup; its **Problems**, what its log says is wrong in plain words, with **Explain this** to ask the AI on this computer; its updates, with **Roll back**; who in the household uses it; and its own settings.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="images/app-page-dark.png">
-  <img alt="Vikunja's page: running for 8 hours, its address, memory and processor use, up 99.5% of the week, its last backup, its log explained in plain words, its last update with Roll back, and the two people who use it" src="images/app-page.png">
+  <img alt="Vikunja's page: running for 8 hours, its address, memory and processor use, up 99.5% of the week, its last backup, no problems today, its last update with Roll back, and the two people who use it" src="images/app-page.png">
 </picture>
 
 The log never leaves the house: **Explain this** uses Ollama on this computer, never a cloud service.
@@ -58,18 +58,18 @@ More: [Monitoring](<Monitoring.md>), [Automation](<Automation.md#nightly-updates
 
 ## Adding an app
 
-Where the homelab grows, on Home. Each kind of app in Home's menu (Media, Network, …) has a page: the apps you have as tiles, then every app of that kind you could add. **Find an app** at the top of Home opens **All apps**: what goes with the apps you run, the sets most homes want first (Photos, Passwords, Movies and TV, Music, Files, Household…), and every app, found by name or by what it replaces (*spotify* finds Navidrome). An app you could add has a page of its own, as an installed app's: what it does, what it replaces, what it goes with, what to know, and beside them the plan, which says in one line what it will install, asks for any setting first, and warns if the apps wouldn't fit in this computer's memory. Then **Install**. **Your own apps** has *Add your own app* for any container image.
+Where the homelab grows, on Home. Each kind of app in Home's menu (Media, Network, …) has a page: the apps you have as tiles, then every app of that kind you could add. **Find an app** at the top of Home opens **All apps**: what goes with the apps you run, the stacks most homes want first (Photos, Passwords, Movies and TV, Music, Files, Household…, and **New stack** for your own), and every app, found by name or by what it replaces (*spotify* finds Navidrome). An app you could add has a page of its own, as an installed app's: what it does, what it replaces, what it goes with, what to know, and beside them the plan, which says in one line what it will install, asks for any setting first, and warns if the apps wouldn't fit in this computer's memory. Then **Install**. **Your own apps** has *Add your own app* for any container image.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="images/app-choose-dark.png">
-  <img alt="The Household set's page: its apps, and the plan with Install beside them" src="images/app-choose.png">
+  <img alt="The Household stack's page: its apps, and the plan with Install beside them" src="images/app-choose.png">
 </picture>
 
 More: [Services](<Services.md>), every app's own page.
 
 ## Setup
 
-On a new computer, Setup is where the app opens: it checks for the container engine, then **Set it up for me** makes the homelab folder, with a strong password for every app.
+On a new computer, Setup is where the app opens: it checks for the container engine, then **Set it up for me** makes the homelab folder, with a strong password for every app. A **Welcome** then asks what to start with (Photos, Passwords, Movies and TV, Music, Files), or brings a homelab back with **Restore it from a backup**.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="images/app-firstrun-dark.png">
@@ -98,7 +98,7 @@ More: [Backups](<Backups.md>), [Disaster Recovery](<Disaster Recovery.md>).
 
 ## Finances
 
-A screen of the app itself, not a separate app: the household's money, typed in by hand or read from a bank's file, and kept on this computer. A bank connection (**From the bank**, through SimpleFIN) is there only when it's turned on, at the computer. Its pages are in the sidebar: Dashboard, Transactions, Budgets, Bills & paychecks, Calendar, Goals, Accounts, Net worth, Investments, Collection and Reports. The Dashboard takes one paycheck at a time. It leads with what's left in checking after that paycheck's bills, against the paycheck before, with checking through the paycheck as a chart and, under it, checking now, after payday, and the bills left; beside it the latest transactions; then net worth, cash flow, where the money went, what's coming up, the budgets to watch, and the investments with this month's change. Each paycheck's accounts and bills are under Bills & paychecks.
+A screen of the app itself, not a separate app: the household's money, typed in by hand, read from a bank's file, or from the bank itself, and kept on this computer. The bank connection (SimpleFIN, or Plaid with your own keys) is off until you turn it on, at the computer. Its pages are in the sidebar: Dashboard, Transactions, Budgets, Bills & paychecks, Goals, Accounts, Net worth, Investments, Collection and Reports. The Dashboard takes one paycheck at a time. It leads with what's safe to spend and what's left in checking after that paycheck's bills, against the paycheck before, with checking through the paycheck as a chart and, under it, checking now, after payday, and the bills left; beside it the latest transactions; then net worth, cash flow, where the money went, what's coming up, the budgets to watch, and the investments with this month's change. Each paycheck's accounts and bills are under Bills & paychecks.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="images/app-finances-dark.png">
@@ -123,11 +123,11 @@ A screen of the app itself, not a separate app: the household's money, typed in 
 
 ## Library
 
-Also a screen of the app itself. It keeps the music, films, shows, books, and audiobooks on the media drive sorted, tagged, and lean. Drop a download into a folder it watches and it works out what it is, cleans it up, and files it in the right library, as things arrive, once a day, or when you click **Tidy up now**.
+Also a screen of the app itself. It keeps the music, films, shows, books, audiobooks, comics, and games on the media drive sorted, tagged, and lean, with a page for podcasts. Drop a download into a folder it watches and it works out what it is, cleans it up, and files it in the right library, as things arrive, once a day, or when you click **Tidy up now**.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="images/app-tidy-dark.png">
-  <img alt="Library: your libraries, what each takes on the drive, and what needs you" src="images/app-tidy.png">
+  <img alt="Library: your libraries, what came in lately, and something for tonight" src="images/app-tidy.png">
 </picture>
 
 Its front page shows what came in the last month and finds a title in every library at once. Each library lists what it holds, narrowed by genre, by picture (4K, 1080p) or by what you type; a row opens its own page.
@@ -148,11 +148,11 @@ More: [Library](<Tidy Up.md>).
 
 ## Settings
 
-Every setting of the homelab as a form, searchable, laid out as a Mac's System Settings: the everyday pages first (**Setup**, **General**, **People**, **Devices**, **Automatic care**, **Alerts**, **Reaching the apps**), then **This Mac** (the machine and its updates), **Storage**, **Appearance**, and **Library**, then each kind of app's settings under **Advanced**. Passwords and tokens are never shown back: **Test** checks one, **Copy** hands it to the password manager.
+Every setting of the homelab as a form, searchable, laid out as a Mac's System Settings: the everyday pages first (**Setup**, **General**, **People**, **Devices**, **Connections**, **Automatic care**, **Alerts**, **Access**), then **This Mac** (the machine and its updates), **Storage**, **Appearance**, and **Library**, then **Apps**, each app's own settings. Passwords and tokens are never shown back: **Test** checks one, **Copy** hands it to the password manager.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="images/app-settings-dark.png">
-  <img alt="Settings › Reaching the apps: the domain, and a Cloudflare token that tested well" src="images/app-settings.png">
+  <img alt="Settings › Access: the domain, and a Cloudflare token that tested well" src="images/app-settings.png">
 </picture>
 
 **Alerts** has the last 12 hours of alerts, with **Snooze…** beside a failing check. **People** gives each person their own sign-in and a welcome page. **Devices** pairs a phone with a QR code: any phone opens the homelab's page in its browser. A phone can only look until you let it make changes, and sees Finances only if you choose that for it.

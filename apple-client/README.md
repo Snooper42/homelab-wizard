@@ -272,7 +272,7 @@ hash. The client receives the token itself, once.
 
 ## Not built yet
 
-- Update. The phone method list (`phoneMethods` in cmd/homelab/serve.go) has no `ReleaseNotes` and no way to learn that an update exists. The computer offers Update only behind its release notes, so the phone doesn't offer a blind update. This needs a backend method first.
+- Update. The phone method list (`phoneMethods` in internal/cli/servecmd/serve.go) has no `ReleaseNotes` and no way to learn that an update exists. The computer offers Update only behind its release notes, so the phone doesn't offer a blind update. This needs a backend method first.
 - Finances editing beyond balances, budgets, goal targets, payment amounts and transactions: a payment's schedule and accounts, adding or removing payments, accounts, goal shares, transfers and split transactions. What's built:
   - turning the plan's Hide amounts on or off for every device (as ⌘⇧H on the computer);
   - typing in an account's balance or the cushion (the least checking should hold), changing a budget's amount, a goal's target or what a planned payment costs (not a card payoff, whose amount means the card's other spending), and marking a paycheck or payment as not in the balances yet (Taken as done) (`SaveFinances`, edit level). This edits the plan as the raw JSON the computer sent and sends it back whole, with its `rev`. Nothing the phone doesn't show is lost, and the computer refuses the save if another device saved first;

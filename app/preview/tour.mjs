@@ -111,11 +111,18 @@ await mark('backups'); await wait(2800);
 await click(side('find'), 0); await page.click(side('find'));
 await wait(1200);
 const household = '#statusPart .cattile.set[data-set="household"] .catname';
-await click(household, 0); await page.click(household);
+// A line of each kind shows first: the rest wait behind Show all.
+const more = page.locator('#statusPart .shelfall');
+while (await more.count()) await more.first().click();
+await page.locator(household).first().scrollIntoViewIfNeeded();
+await wait(800);
+await click(household, 0); // the cursor's click opens its page
 await mark('choose'); await wait(3000);
 await click('nav button[data-screen=settings]', 0); await page.click('nav button[data-screen=settings]');
 await mark('settings'); await wait(2800);
 await click('nav button[data-screen=status]', 0); await page.click('nav button[data-screen=status]');
+await wait(400);
+await click(side('overview'), 0); await page.click(side('overview'));
 await wait(1500);
 const video = page.video();
 await ctx.close();

@@ -22,7 +22,7 @@ Music requests and discovery.
 
 ## Purpose
 
-Music requests and discovery: search for an album or a single, follow artists, and get a weekly list of new music, from a phone or a computer. DroppedNeedle fetches what's asked from [slskd](<slskd.md>), or from Usenet through [SABnzbd](<SABnzbd.md>) and [Prowlarr](<Prowlarr.md>), and [Tidy Up](<../../docs/Tidy Up.md>) files it into Music, with Undo, like any download. Navidrome then plays it.
+Music requests and discovery: search for an album or a single, follow artists, and get a weekly list of new music, from a phone or a computer. DroppedNeedle fetches what's asked from [slskd](<slskd.md>), or from Usenet through [SABnzbd](<SABnzbd.md>) and [Prowlarr](<Prowlarr.md>), and [Library](<../../docs/Tidy Up.md>) files it into Music, with Undo, like any download. Navidrome then plays it.
 
 It never writes to Music: Music is mounted read only, so it knows what you own and nothing more.
 
@@ -40,7 +40,7 @@ It never writes to Music: Music is mounted read only, so it knows what you own a
 
 ## How it works
 
-- A request goes to slskd first, then Usenet. The finished song lands in slskd's folder (`${DOWNLOADS_ROOT}/soulseek`) or SABnzbd's (`droppedneedle-usenet`); Tidy Up's inbox leaves both alone while DroppedNeedle is installed, stopped or running, and DroppedNeedle moves each song into `${DOWNLOADS_ROOT}/droppedneedle`, named by its naming script. Tidy Up's inbox files that folder into Music, after 5 minutes without changes.
+- A request goes to slskd first, then Usenet. The finished song lands in slskd's folder (`${DOWNLOADS_ROOT}/soulseek`) or SABnzbd's (`droppedneedle-usenet`); Library's inbox leaves both alone while DroppedNeedle is installed, stopped or running, and DroppedNeedle moves each song into `${DOWNLOADS_ROOT}/droppedneedle`, named by its naming script. Library's inbox files that folder into Music, after 5 minutes without changes.
 - Downloads and its folder are one mount (`/data`), so its move is a rename, not a copy.
 - Your ripped music is never renamed, retagged, replaced or deleted by it: it has no way to write there.
 - Downloads you start yourself on slskd's page also wait for DroppedNeedle while it's installed.
@@ -51,11 +51,11 @@ It never writes to Music: Music is mounted read only, so it knows what you own a
 |---|---|
 | Accounts, settings, library index | `/app/cache/library.db`, in the Docker volume `droppedneedle-cache`: its database refuses a folder shared from the Mac |
 | Its encryption key | `data/appdata/droppedneedle/config` |
-| What it has fetched, until Tidy Up files it | `${DOWNLOADS_ROOT}/droppedneedle` |
+| What it has fetched, until Library files it | `${DOWNLOADS_ROOT}/droppedneedle` |
 
 ## Backup
 
-Its database is dumped each night with the others (`homelab backup`); `data/appdata/droppedneedle` is in the Homelab AppData job. The music it fetched is in Music once Tidy Up files it.
+Its database is dumped each night with the others (`homelab backup`); `data/appdata/droppedneedle` is in the Homelab AppData job. The music it fetched is in Music once Library files it.
 
 ## Troubleshooting
 
@@ -64,7 +64,7 @@ Its database is dumped each night with the others (`homelab backup`); `data/appd
 | Connect apps: *its first account was made by hand* | Put that account's password in Settings (`DROPPEDNEEDLE_PASSWORD`), then connect again |
 | Connect apps: *it asks for the code in its log* | It found a backup from version 2: open its page and make the first account with the login in Sign-in details |
 | A request waits on Downloads | slskd or SABnzbd isn't running; start it, or connect apps again |
-| An album shows twice in DroppedNeedle | Once from its folder in downloads, once from Music after Tidy Up filed it. Its scan marks the first missing; if it holds that back because most of the folder went at once, confirm it under Library Management › Scanning |
+| An album shows twice in DroppedNeedle | Once from its folder in downloads, once from Music after Library filed it. Its scan marks the first missing; if it holds that back because most of the folder went at once, confirm it under Library Management › Scanning |
 
 ## Learn more
 

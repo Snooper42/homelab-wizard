@@ -19,7 +19,7 @@ version: 0.68.0
 | Container runtime | OrbStack on a Mac, Docker Desktop on Windows, Docker Engine on Linux |
 | Repository / root | `~/Homelab` |
 | Desktop app | Homelab Wizard for macOS, Windows, and Linux. Every build of main is a numbered release (Releases › Latest), and the app updates itself ([app/README.md](<../app/README.md>)) |
-| Version numbers | Three you may see, and why they differ. **The app's version** (the README's release badge, Settings › This Mac) goes up with every build of main: 0.35.6, then 0.35.7, and after .10 the next minor by itself. **`version:` at the top of each page** is the version line the docs were last checked against, the `VERSION` file (0.17.0): the floor the builds count up from, raised only for a new minor version by hand. **The pictures** show the newest release at the time they were taken. More: [Releasing › Version numbers](<Releasing.md#version-numbers>) |
+| Version numbers | Three you may see, and why they differ. **The app's version** (the README's release badge, Settings › This Mac) goes up with every build of main: 0.73.9, then 0.73.10, and after .10 the next minor by itself. **`version:` at the top of each page** is the `VERSION` file: the floor the builds count up from, raised only by hand, so it is usually behind the app's. **The pictures** show the newest release at the time they were taken. More: [Releasing › Version numbers](<Releasing.md#version-numbers>) |
 | Domain | None by default (Home mode: every app on the tailnet), or your domain on Cloudflare (`example.com` in these docs) |
 | External access | Home mode: Tailscale Serve. With a domain: Cloudflare Tunnel → Nginx Proxy Manager. No open router ports either way |
 | LAN access | With a domain: AdGuard Home answers `*.example.com` with this computer's address → Nginx Proxy Manager |
@@ -27,8 +27,8 @@ version: 0.68.0
 | Backups | Duplicati → `BACKUP_DESTINATION` (a cloud drive folder such as Proton Drive, or an external drive); databases dumped nightly by `./homelab backup` |
 | Alerts | ntfy (topics: `watchtower`, `duplicati-alerts`, `uptime-kuma`, `tunnel-watchdog`, `reminders`), plus a healthchecks.io heartbeat |
 | Media | An external drive (`/Volumes/Media` on a Mac) |
-| Household money | **Finances**, a screen of the app itself: typed in by hand, kept in `data/finance.json`, on the phones you allow |
-| Media libraries | **Tidy Up**, a screen of the app itself: files downloads into the music, film, TV, book, and audiobook libraries on the media drive ([Tidy Up](<Tidy Up.md>)) |
+| Household money | **Finances**, a screen of the app itself: typed in by hand or read from your bank if you connect one, kept in `data/finance.json`, on the phones you allow |
+| Media libraries | **Library**, a screen of the app itself: files downloads into the music, film, TV, book, audiobook, comic, and game libraries on the media drive ([Library](<Tidy Up.md>); its engines and settings are still named *Tidy Up*) |
 
 The full app list with addresses and ports is in [Inventory](<Inventory.md>). It is generated from the compose files, so it is always current.
 
@@ -52,7 +52,7 @@ The full app list with addresses and ports is in [Inventory](<Inventory.md>). It
 | [Automation](<Automation.md>) | Scheduled jobs, the nightly updates, the Duplicati jobs, and alert topics |
 | [Monitoring](<Monitoring.md>) | The watchdog, ntfy, Uptime Kuma, the heartbeat, and CrowdSec |
 | [Backups](<Backups.md>) | What is backed up, how, and the restore test |
-| [Tidy Up](<Tidy Up.md>) | The media libraries: the Inbox that files each download, every library's clean-up, and the engines behind them |
+| [Library](<Tidy Up.md>) | The media libraries: the Inbox that files each download, every library's clean-up, and the engines behind them |
 | [Private Finances](<Private Finances.md>) | A household member's own Finances, locked on her phone so only she can open them: what it means, how she opens them, and what whoever runs the homelab can and can't do |
 | [Disaster Recovery](<Disaster Recovery.md>) | Rebuilding a lost machine from the backups in one command (`homelab rebuild`), moving to a new one, and the recovery kit |
 | [Troubleshooting](<Troubleshooting.md>) | Symptoms and their usual fixes, by where you notice them |
@@ -95,7 +95,7 @@ The full app list with addresses and ports is in [Inventory](<Inventory.md>). It
 | [Decisions](<Decisions.md>) | Architecture decisions and why they were made |
 | [Contributing](<Contributing.md>) | Changing the homelab safely; adding a service |
 | [Standards](<Standards.md>) | Engineering standards |
-| [Release process](<Release Process.md>) | How a version is cut and published by hand, after 1.0 |
+| [Release process](<Release Process.md>) | How a version is cut and published by hand, from 1.0 on |
 | [Releasing](<Releasing.md>) | Building and publishing the desktop app, numbered releases and their patch notes, and self-update |
 | [Homelab Manifest](<Homelab Manifest.md>) | Mission, values, and rules |
 | [Homelab Context](<Homelab Context.md>) | The household, host, and network the project is designed around, and the code layout |
@@ -118,11 +118,11 @@ services/
   network/                proxy, DNS, tunnel, Tailscale, ad blocking on the tailnet, speed tests
   security/               Vaultwarden, CrowdSec, Uptime Kuma, ntfy, Pocket ID, Frigate
   system/                 backups (Duplicati, Kopia), updates, logs, start pages, Beszel, the phone companion, databases
-  cloud and files/        Immich, Nextcloud, Syncthing, File Browser, Baikal, PairDrop, PsiTransfer, Dawarich
+  cloud and files/        Immich, Nextcloud, Syncthing, CouchDB, File Browser, Baikal, PairDrop, PsiTransfer, Dawarich
   documents/              Paperless-ngx and Paperless-AI, Stirling PDF, Karakeep, Linkwarden, FreshRSS, Open WebUI, Memos, Docmost, Kiwix, Changedetection.io
   finance/                MoneyMatter, Actual Budget, Firefly III, Ghostfolio, Wallos
-  media/                  Jellyfin, music, audiobooks, books, comics, RomM
-  media automation/       the *arr apps, Seerr, Tdarr, qBittorrent with Gluetun
+  media/                  Jellyfin, music, audiobooks, books, comics, live TV (Dispatcharr), games (RomM)
+  media automation/       the *arr apps, requests (Seerr, SeerrNG, ReadMeABook, DroppedNeedle), Decypharr, Kapowarr, Pinchflat, Tdarr, and qBittorrent, SABnzbd and slskd behind Gluetun
   household/              Home Assistant, Grocy, Mealie, Tandoor, Vikunja, Homebox
 ```
 
