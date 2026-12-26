@@ -64,14 +64,15 @@ def skip_unmatched():
 class Beet:
     def __init__(self, d):
         self.env = dict(os.environ, BEETSDIR=str(d))
+        self.wait = 3600
         self.cmd = [sys.executable, "-c", "import sys; from beets.ui import main; sys.exit(main())"]
 
     def __call__(self, *args):
-        try:  # an hour: a big album with every lookup, and never for good on a file built to hang a decoder
+        try:  # ten minutes and half a minute a song: every lookup has time, and one album never holds the rest for an hour
             r = subprocess.run(self.cmd + list(args), env=self.env, stdin=subprocess.DEVNULL, capture_output=True,
-                               text=True, encoding="utf-8", errors="replace", timeout=3600)
+                               text=True, encoding="utf-8", errors="replace", timeout=self.wait)
         except subprocess.TimeoutExpired:
-            raise RuntimeError("beet %s took longer than an hour" % args[0])
+            raise RuntimeError("beet %s took longer than %s" % (args[0], "an hour" if self.wait >= 3600 else "%d minutes" % (self.wait // 60)))
         ui.to_log("       $ beet %s\n%s" % (" ".join(args), (r.stdout + r.stderr)[-2000:]))
         if r.returncode != 0:
             raise RuntimeError("beet %s failed: %s" % (args[0], (r.stderr or r.stdout).strip()[-300:]))
@@ -235,6 +236,7 @@ def file_music(args):
             continue
         if album_id:
             name_album(item, files, album_id, apply)
+        beet.wait = min(3600, 600 + 30 * len(files))
         artist, album = album_key(files)
         by_sound = False
         if not (artist and album) and not album_id:
@@ -323,6 +325,7 @@ def file_music(args):
     if not apply:
         ui.result(action="file", ok=not (unnamed or partial or dupes), media="music", preview=True, unnamed=unnamed, partial=partial, dupes=dupes)
         return
+    beet.wait = 3600
     new_paths = [Path(l.split("\t", 1)[1]) for l in beet("ls", "-f", "$id\t$path", "added:%s.." % started)
                  if "\t" in l]
     regenred = 0

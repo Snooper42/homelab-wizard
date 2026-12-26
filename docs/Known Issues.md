@@ -166,6 +166,7 @@ Open issues, risks, and items to verify on the Mac. Close an issue by moving it 
 | ISSUE-0191 | On a phone an update was hard to find, and gave no sign of how far it was | Low | MERGED |
 | ISSUE-0192 | On a Mac, the app's new homelab files never went in | High | MERGED |
 | ISSUE-0193 | Backups into a cloud drive's folder failed on old files kept online only | High | MERGED |
+| ISSUE-0194 | Checking Downloads sat full at 15 of 15 | Low | MERGED |
 | ISSUE-0136 | A photo and a paper added from an iPhone or iPad's Safari, not yet tried on real ones | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0137 | A backup started on the web page, followed to its end, not yet seen on a real iPad | High | READY FOR MAC VERIFICATION |
 | ISSUE-0135 | The web page updating Homelab Wizard, and an alert's buttons opening it, not yet tried on a real Mac, iPhone and iPad | Medium | READY FOR MAC VERIFICATION |
@@ -2079,6 +2080,16 @@ Back up now sat at *Checking 1 of 3*, and the off-site jobs failed night after n
 **On the Mac:** press the number beside Home, then **Back up now**. Each backup ends, and the row goes. With Proton Drive open and signed in, `./homelab restore-test --auto` then restores a few files.
 
 **Receipt:** ISSUE-0193: Back up now finished all: yes/no; the next morning none failed: yes/no; Proton Drive shows no error: yes/no; the restore test passed: yes/no
+
+## ISSUE-0194: Checking Downloads sat full at 15 of 15
+
+**What was wrong:** *Checking Downloads* said *15 of 15*, full, and stayed there. That was the lyrics of the last album it filed, not the job: nothing took its place while the next download was looked up and filed, which could take up to an hour for one album. *Stop* ended the job above, and cut off the tool doing the work under it, which could leave the songs an album was to replace in the Trash.
+
+**What changed:** the bar counts downloads (*2 of 15*), says which one is in hand, and is full only once all are done. One album has ten minutes and half a minute a song, not an hour. *Stop* reaches the tool too: what it had set aside goes back first. On a phone the line keeps turning, and its ⓘ names the download in hand.
+
+**On the Mac or the phone:** put two or more albums in Downloads, then Library › **Tidy up now**. Expected: the count is of downloads and never sits full.
+
+**Receipt:** `ISSUE-0194: counts downloads: yes/no; names the one in hand: yes/no; ended by itself: yes/no`
 
 ## ISSUE-0145: Dispatcharr: live TV in Jellyfin
 

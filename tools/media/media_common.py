@@ -17,6 +17,7 @@ import json
 import os
 import re
 import shutil
+import signal
 import subprocess
 import sys
 import time
@@ -329,6 +330,26 @@ def run(cmd, timeout=None, check=False, env=None):
     if check and r.returncode != 0:
         raise RuntimeError("%s failed: %s" % (Path(str(cmd[0])).name, (r.stderr or r.stdout).strip()[-400:]))
     return r
+
+
+def stop_child(p):
+    """Ctrl-C or the app's Stop, for an engine another one runs: it stops at its own safe point (songs set aside for
+    a replacement go back), rather than being killed in the middle. In a terminal it heard Ctrl-C itself."""
+    try:
+        p.wait(timeout=1)
+        return
+    except subprocess.TimeoutExpired:
+        pass
+    if IS_WINDOWS:
+        p.terminate()
+    else:
+        p.send_signal(signal.SIGINT)
+    try:
+        p.wait(timeout=12)
+        return
+    except subprocess.TimeoutExpired:
+        pass
+    p.kill()
 
 
 def which(name, setting=None):
