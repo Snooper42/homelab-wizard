@@ -55,7 +55,7 @@ export const financesDashboardSmokes = [
     await demoSmoke(page);
   } })),
   { name: 'The phone: Finances’ demo, on and off', screen: 'finances', phone: ['companion', 'finances', 'can-change'], mock: empty, run: demoSmoke },
-  { name: 'Finances: back to an account of the demo’s once it has ended opens Accounts', screen: 'finances', phone: ['companion', 'finances', 'can-change'], mock: empty, run: demoAccountSmoke },
+  { name: 'Finances: back to an account of the demo’s once it has ended opens Accounts', screen: 'finances', mock: empty, run: demoAccountSmoke },
   { name: 'The phone: no demo where it may only look', screen: 'finances', phone: ['companion', 'finances'], mock: { ...empty, finances: { ...empty.finances, readOnly: true } }, run: async (page) => {
     await page.waitForSelector('#finRoot .finstart', { timeout: 5000 });
     if (await page.locator('.fx-trydemo').count()) throw new Error('the demo is offered to one who may only look');
