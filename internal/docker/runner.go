@@ -58,6 +58,9 @@ func failed(name string, args []string, stderr string, err error) error {
 	if _, ok := briefLimit(msg); ok {
 		return fmt.Errorf("%s %s: %s (%w)", filepath.Base(name), strings.Join(args, " "), msg, ErrRegistryBusy)
 	}
+	if askedToSignIn(msg) {
+		return fmt.Errorf("%s %s: %s (%w)", filepath.Base(name), strings.Join(args, " "), msg, ErrRegistryRefused)
+	}
 	return fmt.Errorf("%s %s: %s", filepath.Base(name), strings.Join(args, " "), msg)
 }
 
@@ -81,6 +84,9 @@ func (r ExecRunner) Stream(ctx context.Context, dir, name string, args ...string
 	if err != nil {
 		if _, ok := briefLimit(tail.String()); ok {
 			return fmt.Errorf("%w (%w)", ErrRegistryBusy, err)
+		}
+		if askedToSignIn(tail.String()) {
+			return fmt.Errorf("%w (%w)", ErrRegistryRefused, err)
 		}
 		if why := Why(tail.String()); why != "" {
 			return fmt.Errorf("%s (%w)", why, err)
@@ -108,6 +114,20 @@ func briefLimit(out string) (time.Duration, bool) {
 	return d, err == nil && d <= time.Minute
 }
 
+// ErrRegistryRefused is a registry asking for a sign-in it doesn't need:
+// Docker Hub does it now and then for a public image, and gives the image
+// a moment later (the nightly run of Dec 26, 2026). An image that really
+// needs one gets the same answer, so a download tries only twice more.
+var ErrRegistryRefused = errors.New("the image registry refused the download; try again in a few minutes")
+
+// askedToSignIn reports that answer. A wrong password is another one.
+func askedToSignIn(out string) bool {
+	return strings.Contains(strings.ToLower(out), "unauthorized: authentication required")
+}
+
+// refusedTries are how many times more a refused download is tried.
+const refusedTries = 2
+
 // RegistryBusyWaits are how long a download waits before each try again
 // after ErrRegistryBusy, a little longer each time. The limit is a count
 // per minute shared by every machine behind the same address (CI's
@@ -117,11 +137,13 @@ func briefLimit(out string) (time.Duration, bool) {
 var RegistryBusyWaits = []time.Duration{10 * time.Second, 30 * time.Second, 60 * time.Second, 120 * time.Second}
 
 // whileBusy runs try, and again after each of RegistryBusyWaits while the
-// registry is busy; any other failure, or the last, is returned.
+// registry is busy, or after the first refusedTries of them when it refused;
+// any other failure, or the last, is returned.
 func whileBusy(ctx context.Context, try func() error) error {
 	for i := 0; ; i++ {
 		err := try()
-		if !errors.Is(err, ErrRegistryBusy) || i == len(RegistryBusyWaits) {
+		again := errors.Is(err, ErrRegistryBusy) || i < refusedTries && errors.Is(err, ErrRegistryRefused)
+		if !again || i == len(RegistryBusyWaits) {
 			return err
 		}
 		select {

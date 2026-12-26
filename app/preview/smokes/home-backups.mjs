@@ -3,7 +3,7 @@
 import { assertCleanLayout } from '../fixtures/layout.mjs';
 import { dayAt, hoursAgo } from '../fixtures/base.mjs';
 import { backups, duplicatiJobs, pageMock, status, watchdog } from '../fixtures/home.mjs';
-import { cardMark, cardSays, findApp } from '../fixtures/steps.mjs';
+import { cardMark, cardSays, findApp, toBackups } from '../fixtures/steps.mjs';
 
 // How far a copy's note starts from its app's name, in px.
 const noteOff = (row) => row.locator('td.name').evaluate((td) => { const at = (n) => { const r = document.createRange(); r.selectNodeContents(n); return r.getBoundingClientRect().left; };
@@ -15,6 +15,15 @@ const openJobs = async (page) => { await page.waitForSelector('#dupCard .jobsfol
 
 export const homeBackupsSmokes = [
   // In the app's smallest window (app/window.go) "3 days ago" took three lines, with room beside it.
+  // A small phone, Dec 26: "Kept 7 nights" wrapped alone under the other two facts.
+  ...[[390, 844], [320, 568]].map(([width, height]) => ({ name: `Backups on a phone: the copy's three facts share one row at ${width}`, screen: 'status', phone: ['companion', 'can-change'], run: async (page) => {
+    await page.setViewportSize({ width, height });
+    await toBackups(page);
+    await page.waitForSelector('.bkfacts > div', { timeout: 5000 });
+    const at = await page.$$eval('.bkfacts', (all) => { const f = all.find((x) => x.checkVisibility()); const own = f.getBoundingClientRect(); return { tops: [...f.children].map((c) => Math.round(c.getBoundingClientRect().top)), past: [...f.children].some((c) => c.getBoundingClientRect().right > own.right + 1 || c.scrollWidth > c.clientWidth + 1) }; });
+    if (at.tops.length !== 3 || new Set(at.tops).size !== 1) throw new Error('its facts start at ' + at.tops.join(', '));
+    if (at.past) throw new Error('a fact is cut off or past the card');
+  } })),
   { name: 'Backups › Each app in the smallest window: when a copy was made is one line, and so are the columns’ names', screen: 'backups', run: async (page) => {
     await page.setViewportSize({ width: 860, height: 560 });
     await openCopies(page);
