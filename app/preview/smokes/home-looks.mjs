@@ -2,7 +2,7 @@
 // Each is { name, screen, mock?, phone?, run }: shoot.mjs opens the screen with the mock and runs it, in light and dark.
 import { host, otherContainers, pageMock, status, update } from '../fixtures/home.mjs';
 import { movingNow } from '../fixtures/browser.mjs';
-import { findApp, homeRows, openAppPage, pickScreen, settingsPage, toBackups, toStatusPart } from '../fixtures/steps.mjs';
+import { cardSays, findApp, homeRows, openAppPage, pickScreen, settingsPage, toBackups, toStatusPart } from '../fixtures/steps.mjs';
 import { finAt, finTab } from '../fixtures/steps-finances.mjs';
 import { tidyItem, tidyTab } from '../fixtures/steps-library.mjs';
 
@@ -1020,11 +1020,11 @@ export const homeLooksSmokes = [
   // says ⌘K; a hover card goes when the page scrolls under it.
   { name: 'Home: a disk getting full in the warning\'s colour, said in a word, ⌘K in Find an app', screen: 'status', mock: { host: { ...host, disks: host.disks.map((d, i) => (i ? d : { ...d, filling: true })) } }, run: async (page) => {
     await page.waitForSelector('#statusMac .antfig.warn', { timeout: 5000 });
-    await page.waitForSelector('#statusMac .antline .warn.diskfull', { timeout: 5000 });
-    const [fig, word] = await page.evaluate(() => [getComputedStyle(document.querySelector('#statusMac .antfig.warn')).color, getComputedStyle(document.querySelector('#statusMac .antline .warn')).color]);
-    if (fig !== word) throw new Error(`the figure is ${fig}, the word ${word}`);
-    // The warning says it; no used line, no bar beside it.
-    if (await page.locator('#statusMac .antused, #statusMac .diskline, #statusMac .antbar').count()) throw new Error('a used line or bar beside the warning');
+    // Its mark turns with it, and says it in a word when pressed; no used line, no bar.
+    await page.waitForSelector('#statusMac .statemark.warn', { timeout: 5000 });
+    const said = (await cardSays(page, '#statusMac')).map((r) => `${r.name}: ${r.why}`).join();
+    if (said !== 'Storage: Getting full') throw new Error('its mark opens: ' + said);
+    if (await page.locator('#statusMac :is(.antused, .antline, .diskline, .antbar)').count()) throw new Error('words or a bar beside the mark');
     if ((await page.textContent('#statusFindKey')).trim() !== '⌘K') throw new Error(`the hint: ${await page.textContent('#statusFindKey')}`);
   } },
   // Settings › Appearance › Motion and Transparency, on every screen.

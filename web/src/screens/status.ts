@@ -113,6 +113,12 @@ function drawTiles(st: api.Status | null, failed = '') {
     // On a wall screen the card's title is its name, not a button (the wall shows none).
     openBackups: document.documentElement.classList.contains('kiosk') ? undefined : () => navigate('backups'),
     openStorage: document.documentElement.classList.contains('kiosk') ? undefined : () => { navigate('settings'); showSettingsPage('Storage'); },
+    does: {
+      backUp: () => { navigate('backups'); $('backupNow').click(); },
+      keepAwake: () => saved(go().SaveSettings({ KEEP_AWAKE: 'true' })),
+      resumeUpdates: () => saved(go().SetUpdatesPaused(false)),
+      memory: () => pickStatusPart('analytics-mem'),
+    },
     mac: remote() ? undefined : thisMac,
     machine: () => (remote() || state.phoneMachine?.memory ? state.phoneMachine : null),
     appsMemory: () => state.lastStats.reduce((n, x) => n + parseMem(x.mem), 0),
@@ -122,6 +128,11 @@ function drawTiles(st: api.Status | null, failed = '') {
   });
   // The Backups card's numbers: Backups' own read, asked from here at most once a minute (and kept ten minutes).
   if (!backupsData.value && Date.now() - backupsAsked > 60000) { backupsAsked = Date.now(); backupsData.fresh(10 * 60000); }
+}
+/** A switch turned from a card: what it says is read again, or why it could not. */
+async function saved(change: Promise<unknown>) {
+  try { await change; } catch (e) { showError(e); }
+  await Promise.all([healthData.load(), loadStatus()].map((p) => Promise.resolve(p).catch(() => {})));
 }
 /** The cards again, as their own figures change. */
 function redrawTiles() {

@@ -3,7 +3,7 @@
 import { assertCleanLayout } from '../fixtures/layout.mjs';
 import { hoursAgo } from '../fixtures/base.mjs';
 import { host, status, update, upgrade, watchdog } from '../fixtures/home.mjs';
-import { homeCount, settingsPage, thisMachinePage, webSettingsPage } from '../fixtures/steps.mjs';
+import { cardSays, homeCount, settingsPage, thisMachinePage, webSettingsPage } from '../fixtures/steps.mjs';
 
 export const settingsMachineSmokes = [
   // It was a box for codes: "English" typed there matched no track, so Tdarr took every subtitle.
@@ -139,7 +139,7 @@ export const settingsMachineSmokes = [
     const fig = page.locator('#statusMac .antfig');
     await fig.waitFor({ timeout: 5000 });
     if ((await fig.getAttribute('title')) !== 'About 46 GB more macOS can free') throw new Error("Home's hover: " + await fig.getAttribute('title'));
-    const used = await page.textContent('#statusMac .antused');
+    const used = (await cardSays(page, '#statusMac'))[0].why;
     if (!used.includes('of 494 GB used')) throw new Error('This Mac counts 1024 to a KB: ' + used);
   } },
   // What the tray needs on each system is in Start at login's ⓘ (General), not under it.

@@ -1,4 +1,4 @@
-import { Fragment, type ComponentChildren } from 'preact';
+import { type ComponentChildren } from 'preact';
 import type { Footprint } from './memory';
 import { diskTone, diskWord } from '../parts/diskState';
 import { render } from '../parts/guard';
@@ -8,8 +8,9 @@ import { diskBytes, purgeableWords } from '../format';
 import { Card } from '../parts/Card';
 import { keptRestarting } from './stopFor';
 import { dismiss, isDismissed, reason } from './dismissed';
-import { AppMark } from '../parts/AppMark';
-import { othersLine, othersWrong } from './Others';
+import { type State } from '../parts/StateMark';
+import { StateButton, type Trouble } from '../parts/StatePop';
+import { othersWrong } from './Others';
 import { HomeMark, type homeMarks } from './HomeMark';
 import { Icon } from '../Icon';
 import { CardGuard, Unread } from './CardGuard';
@@ -72,14 +73,6 @@ export function fixAction(apps: api.AppStatus[]): { verb: string; more: string }
   if ([...whys].every((w) => w !== 'missing' && w !== 'settings')) return { verb: 'Restart', more: '' };
   return { verb: 'Fix', more: '' };
 }
-/** The apps Fix has something for, and what, in a few words that fit the card: "AdGuard Home · settings changed",
- * or "3 apps · settings changed" (names on hover: a list of three was cut before the words that say what's wrong). */
-export function fixLine(apps: api.AppStatus[]): string {
-  const said: Record<string, string> = { missing: 'not installed', unhealthy: 'unwell', restarting: 'restarting', 'not-answering': 'not answering', settings: 'settings changed' };
-  const whys = new Set(apps.map(reason));
-  const who = apps.length === 1 ? apps[0].name : `${apps.length} apps`;
-  return `${who} · ${whys.size === 1 ? said[[...whys][0]] || 'need a look' : 'need a look'}`;
-}
 /** What Home shows in amber: what Fix repairs, less the warnings closed with × (status/dismissed.ts). */
 export const attention = (a: api.AppStatus) => needsFix(a) && !isDismissed(a);
 export const troubled = (a: api.AppStatus, held: Record<string, stopped.Stop> = {}) => a.health === 'unhealthy' || a.health === 'restarting' || !!a.notAnswering || a.state === 'missing' || (a.state === 'stopped' && (!held[a.id] || keptRestarting(held[a.id])));
@@ -121,6 +114,9 @@ export interface TilesProps {
   mac?: () => HealthProps | null;
   /** On a phone: the computer's free space and power as it sends them (the machine card), for This machine. */
   machine?: () => MachineFacts | null;
+  /** The presses on what each card's mark lists: a new copy of everything, keep the machine awake, its nightly updates on
+   * again, and where its memory goes. */
+  does?: { backUp: () => void; keepAwake: () => unknown; resumeUpdates: () => unknown; memory: () => void };
   /** What the apps hold in memory now, in bytes (the usage reading's sum), on the machine card's hover; 0 before it's read. */
   appsMemory?: () => number;
 }
@@ -167,9 +163,6 @@ export function Tiles(props: TilesProps) {
   const machineWord = thisMachine.replace(/^This/, 'this');
   // The relay is the fix only where the watchdog offers it: never on a Mac (ISSUE-0029), whose words lead to Tailscale.
   const relayFixes = !!dns && /reaches it at/.test(dns) && /adguard relay on/.test(dns);
-  // One main button in view: a warning across the top with its own (Answer the house, Start them) has it, and the
-  // Apps card's Start is a plain one under it.
-  const topMain = (!!dns && !!dnsActions && relayFixes) || agentDown;
   return (
     <>
       {dns && (
@@ -192,10 +185,10 @@ export function Tiles(props: TilesProps) {
           <StartAgent id="startAgentMac" start={here!.startAgent} label="Start them" cls="primary small" />
         </Card>
       )}
-      {st ? <CardGuard id="statusApps" name="Apps"><AppsCard {...props} status={st} plainMain={topMain} /></CardGuard>
+      {st ? <CardGuard id="statusApps" name="Apps"><AppsCard {...props} status={st} /></CardGuard>
         : <Unread id="statusApps" name="Apps" why={failed || 'Not read yet'} />}
-      <CardGuard id="statusBackups" name="Backups"><BackupsCard read={backups} open={openBackups} stopped={agentDown} /></CardGuard>
-      <CardGuard id={mac ? 'statusMac' : 'statusMachine'} name={thisMachine}><MachineTile mac={mac} machine={machine} appsMemory={appsMemory} updates={st?.updates} failed={st ? '' : failed} open={props.openStorage} /></CardGuard>
+      <CardGuard id="statusBackups" name="Backups"><BackupsCard read={backups} open={openBackups} now={props.does?.backUp} stopped={agentDown} start={here?.startAgent} apps={st?.apps || []} startApp={props.start} /></CardGuard>
+      <CardGuard id={mac ? 'statusMac' : 'statusMachine'} name={thisMachine}><MachineTile mac={mac} machine={machine} appsMemory={appsMemory} updates={st?.updates} failed={st ? '' : failed} open={props.openStorage} does={props.does} /></CardGuard>
     </>
   );
 }
@@ -206,68 +199,71 @@ function CardTitle({ name, mark, open, children }: { name: string; mark: keyof t
   return <div class="anthead"><HomeMark of={mark} /><h2>{open ? <button type="button" class="linkbtn ovtitle" onClick={open}>{name}</button> : name}</h2>{children}{open && <Icon name="chevron" />}</div>;
 }
 
-function AppsCard({ status: st, week: readWeek, words, start, open, startAll, seeAll, seeOthers, fix, plainMain }: TilesProps & { plainMain: boolean }) {
+/** What an app that needs you says for itself, in two or three words. */
+const appWhy = (a: api.AppStatus) => (a.state === 'missing' ? 'Not installed' : a.state !== 'running' ? 'Stopped' : a.notAnswering ? 'Not answering' : a.health === 'restarting' ? 'Restarting' : a.health === 'unhealthy' ? 'Unwell' : 'New settings');
+
+function AppsCard({ status: st, week: readWeek, words, start, open, startAll, seeAll, seeOthers, fix }: TilesProps) {
   const week = readWeek?.();
   // The other containers it watches count too, as their row does.
   const others = (st.others || []).filter((o) => o.watched), wrong = othersWrong(others);
   const running = st.apps.filter((a) => a.state === 'running').length + others.length - wrong.length;
   const counted = st.apps.filter((a) => !awaitingJobs(a)).length + others.length;
   const trouble = st.apps.filter((a) => troubled(a, st.stopped));
-  const fixing = st.apps.filter(attention);
-  const one = trouble.length === 1 ? trouble[0] : null;
+  const down = trouble.filter((a) => a.state === 'stopped');
+  // Running, but Fix has something for them (new settings to apply): amber too, with × to close it (the owner, Dec 1).
+  const fixing = st.apps.filter((a) => attention(a) && !trouble.includes(a));
   const outages = week ? week.days.filter((d) => d === 'warn' || d === 'bad').length : 0;
   const span = week && week.days.length > 7 ? 'in two weeks' : 'this week';
-  const main = plainMain ? 'btn small' : 'primary small';
+  // Its page has when it stopped and why, and its log; on hover here.
+  const row = (a: api.AppStatus): Trouble => {
+    const stopped = a.state !== 'running' && a.state !== 'missing', can = !stopped && !!fix && needsFix(a);
+    return { key: a.id, app: a.id, name: a.name, why: appWhy(a), tip: whyOf(a) || (words ? words(a) : undefined), open: open && (() => open(a)),
+      fix: stopped ? start && { label: 'Start', run: () => start(a) } : can ? { label: fixAction([a]).verb, run: () => fix!([a]) } : undefined,
+      hide: fixing.includes(a) ? () => dismiss([a]) : undefined };
+  };
+  const mend = [...trouble.filter(needsFix), ...fixing];
+  const rows = [...[...trouble, ...fixing].map(row), ...wrong.map((o) => ({ key: 'own:' + o.name, name: o.name, why: 'Not running', tip: o.wrong, tone: 'warn' as State, open: seeOthers }))];
   return (
     <Card kind="tile ovcard" id="statusApps">
       <CardTitle mark="apps" name="Apps" open={seeAll} />
       <div class={'antfig' + (trouble.length + wrong.length ? ' warn' : '')}>{trouble.length + wrong.length > 0 && running < counted ? <>{running}<span class="muted"> of {counted} running</span></> : <>{running}<span class="muted"> running</span></>}</div>
-      <div class="antline muted">
-        {st.missing && !(fixing.length && fix) ? <span class="bad">{st.missing === 1 ? "1 of the homelab's own apps is down" : `${st.missing} of the homelab's own apps are down`}</span>
-          // One line whatever stopped (the owner, Dec 21): its name, which opens its page, and Start beside it. When it
-          // stopped and why are on hover and on its page, where its log is.
-          : one && one.state !== 'missing' ? <span class="antwho"><AppMark id={one.id} name={one.name} icon="" small />
-            {open ? <button type="button" class="linkbtn antname" title={whyOf(one) || (words ? words(one) : undefined)} onClick={() => open(one)}>{troubleLine([one])}</button>
-              : <span class="antname" title={whyOf(one)}>{troubleLine([one])}</span>}
-            {start && one.state !== 'running' && <button type="button" class={main + ' antgo'} onClick={() => start(one)}>Start</button>}</span>
-          : trouble.length && !trouble.every((a) => a.state === 'missing') ? <span class="antwho">
-            {seeAll ? <button type="button" class="linkbtn antname" title={troubleLine(trouble)} onClick={seeAll}>{trouble.length} need a look</button>
-              : <span class="antname" title={troubleLine(trouble)}>{troubleLine(trouble)}</span>}
-            {startAll && trouble.some((a) => a.state === 'stopped') && <button type="button" class={main + ' antgo'} onClick={() => startAll(trouble)}>Start all</button>}</span>
-          // Running, but Fix has something for them: named in amber, with × to close it (the owner, Dec 1).
-          : fixing.length ? <span class="antwho antfix">{fix
-            ? <button type="button" class="pillgo warn" title={fixing.map((a) => a.name).join(', ')} onClick={() => fix(fixing)}>{(({ verb, more }) => `${verb}${more}`)(fixAction(fixing))} · {fixing.length === 1 ? fixing[0].name : `${fixing.length} apps`}</button>
-            : <span class="antname warn" title={fixing.map((a) => a.name).join(', ')}>{fixLine(fixing)}</span>}
-            <button type="button" class="pillx warn" aria-label="Hide this warning" title="Hide this warning until something new goes wrong" onClick={() => dismiss(fixing)}><Icon name="x" /></button></span>
-          : wrong.length ? <span class="antwho" id="othersWrong" title={wrong.map((o) => `${o.name}: ${o.wrong}`).join('\n')}>{seeOthers
-            ? <button type="button" class="linkbtn antname warn" onClick={seeOthers}>{othersLine(wrong)}</button> : <span class="antname warn">{othersLine(wrong)}</span>}</span>
-          // All well: two words, the last days' outages on hover (the owner, Dec 21: the cards were busy; one line each).
-          : <span class="antok" title={week ? (outages ? `${outages} ${outages === 1 ? 'day' : 'days'} with an outage ${span}` : `No outage ${span}`) : undefined}><Icon name="check" />All good</span>}
-      </div>
+      <StateButton of="Apps" state={st.missing ? 'bad' : rows.length ? 'warn' : 'ok'} rows={rows}
+        good={week ? (outages ? `${outages} ${outages === 1 ? 'day' : 'days'} with an outage ${span}` : `No outage ${span}`) : undefined}
+        all={down.length > 1 && down.length === trouble.length && startAll ? { label: 'Start all', run: () => startAll(down) }
+          : mend.length > 1 && !down.length && fix ? { label: `${fixAction(mend).verb} all`, run: () => fix(mend) } : undefined}
+        more={seeAll && { label: 'All apps', go: seeAll }} />
     </Card>
   );
 }
 
-function BackupsCard({ read, open: openBackups, stopped: agentDown }: { read?: () => LastNight | null; open?: () => void; stopped: boolean }) {
-  const backups = read?.();
+function BackupsCard({ read, open: openBackups, now, stopped: agentDown, start, apps, startApp }: { read?: () => LastNight | null; open?: () => void; now?: () => void; stopped: boolean; start?: () => Promise<void>; apps: api.AppStatus[]; startApp?: (a: api.AppStatus) => void }) {
+  const b = read?.();
+  const skipped = b?.skipped || [], notYet = b?.notYet || [], short = b ? b.of - b.copied - skipped.length - notYet.length : 0;
+  // An app that is stopped has nothing new to copy: starting it is the fix, not another backup.
+  const missed = (n: string, why: string): Trouble => {
+    const a = apps.find((x) => x.name === n), off = a?.state === 'stopped';
+    return { key: 'copy:' + n, name: n, app: a?.id, tone: 'warn', why: off ? `${why}: it’s stopped` : why, fix: off && startApp ? { label: 'Start', run: () => startApp(a) } : undefined };
+  };
+  const rows: Trouble[] = [
+    ...(agentDown ? [{ key: 'agent', name: 'Nightly backups', why: 'Stopped', tone: 'bad' as State, fix: start && { label: 'Start', run: start } }] : []),
+    ...skipped.map((n) => missed(n, 'No new copy')), ...notYet.map((n) => missed(n, 'Not copied yet')),
+    ...(short > 0 && !skipped.length && !notYet.length ? [{ key: 'short', name: `${short} ${short === 1 ? 'app' : 'apps'}`, why: 'Not copied', tone: 'warn' as State }] : []),
+  ];
   return (
     <Card kind="tile ovcard" id="statusBackups">
       <CardTitle mark="backups" name="Backups" open={openBackups} />
-      <div class={'antfig' + (backups?.skipped.length || backups?.notYet?.length || agentDown ? ' warn' : '')}>{backups ? <>{backups.copied}<span class="muted"> of {backups.of} copied</span></> : '—'}</div>
-      <div class="antline muted">{agentDown ? <span class="bad">None tonight: backups are stopped</span> : backups?.skipped.length || backups?.notYet?.length
-        // A count in a word or two, the names on hover (the owner, Dec 21: four names ran over three lines).
-        ? <span class="antwhat">{[backups.skipped.length ? <span key="s" class="warn" id="backupsSkipped" title={backups.skipped.join(', ')}>{backups.skipped.length} skipped</span> : null,
-            backups.notYet?.length ? <span key="n" class="warn" id="backupsNotYet" title={backups.notYet.join(', ')}>{backups.notYet.length} not copied yet</span> : null]
-            .filter(Boolean).map((el, i) => <Fragment key={i}>{i ? ' · ' : ''}{el}</Fragment>)}</span> : null}</div>
+      <div class={'antfig' + (rows.length ? ' warn' : '')}>{b ? <>{b.copied}<span class="muted"> of {b.of} copied</span></> : '—'}</div>
+      {(agentDown || !!b?.of) && <StateButton of="Backups" state={agentDown ? 'bad' : rows.length ? 'warn' : 'ok'} rows={rows} good={b?.at}
+        all={!agentDown && rows.some((r) => !r.fix) && now ? { label: 'Back up now', run: now } : undefined} more={openBackups && { label: 'Backups', go: openBackups }} />}
     </Card>
   );
 }
 
 /** This Mac as Setup read it, or the computer as a phone's page has it; the updates' word where neither is known. */
-function MachineTile({ mac: readMac, machine: readMachine, appsMemory: readMemory, updates: u, failed, open }: Pick<TilesProps, 'mac' | 'machine' | 'appsMemory'> & { updates?: api.Status['updates']; failed?: string; open?: () => void }) {
+function MachineTile({ mac: readMac, machine: readMachine, appsMemory: readMemory, updates: u, failed, open, does }: Pick<TilesProps, 'mac' | 'machine' | 'appsMemory' | 'does'> & { updates?: api.Status['updates']; failed?: string; open?: () => void }) {
   const mac = readMac?.(), m = readMachine?.(), appsMemory = readMemory?.();
-  if (mac) return <MacCard mac={mac} facts={m} appsMemory={appsMemory} updates={u} open={open} />;
-  if (m?.total) return <MachineCard m={m} appsMemory={appsMemory} updates={u} open={open} />;
+  if (mac) return <MacCard mac={mac} facts={m} appsMemory={appsMemory} updates={u} open={open} does={does} />;
+  if (m?.total) return <MachineCard m={m} appsMemory={appsMemory} updates={u} open={open} does={does} />;
   if (!u && failed) return <Unread id="statusMachine" name={thisMachine} why={failed} />;
   return (
     <Card kind="tile ovcard" id="statusMachine">
@@ -277,49 +273,49 @@ function MachineTile({ mac: readMac, machine: readMachine, appsMemory: readMemor
   );
 }
 
-function MachineCard({ m, appsMemory, updates: u, open }: { m: MachineFacts; appsMemory?: number; updates?: api.Status['updates']; open?: () => void }) {
-  const power = m.power === 'battery' ? { words: 'On battery', tone: 'warn' } : m.power === 'plugged' && !m.keptAwake ? { words: 'May sleep', tone: 'warn' } : null;
+type MachineProps = { appsMemory?: number; updates?: api.Status['updates']; open?: () => void; does?: TilesProps['does'] };
+
+function MachineCard({ m, ...rest }: MachineProps & { m: MachineFacts }) {
+  const rows: Trouble[] = m.power === 'battery' ? [onBattery] : m.power === 'plugged' && !m.keptAwake ? [maySleep(rest.does)] : [];
   // A mirror names the Mac as the Mac's own window does (This Mac); the phone's page, the computer.
-  return <Machine id="statusMachine" name={mirrored() ? thisMachine : 'This machine'} free={m.free} total={m.total} low={m.low} line={power ? <span class={power.tone}>{power.words}</span> : null} u={u} memory={m.memory} memoryUsed={m.memoryUsed} appsMemory={appsMemory} open={open} />;
+  return <Machine id="statusMachine" name={mirrored() ? thisMachine : 'This machine'} free={m.free} total={m.total} disk={{ low: m.low }} rows={rows} m={m} {...rest} />;
 }
 
-function MacCard({ mac, facts: m, appsMemory, updates: u, open }: { mac: HealthProps; facts?: MachineFacts | null; appsMemory?: number; updates?: api.Status['updates']; open?: () => void }) {
-  const all = facts(mac);
+const onBattery: Trouble = { key: 'power', name: 'On battery', why: 'Plug it in', tone: 'warn', tip: 'The apps sleep when it does' };
+const maySleep = (does: TilesProps['does']): Trouble => ({ key: 'power', name: 'May sleep', why: 'The apps stop with it', tone: 'warn', fix: does && { label: 'Keep awake', run: does.keepAwake } });
+
+function MacCard({ mac, facts: m, ...rest }: MachineProps & { mac: HealthProps; facts?: MachineFacts | null }) {
   const stopped = mac.h.agent === 'stopped' || mac.h.agent === 'quit';
-  const wrong = all.filter((f) => f.tone !== 'ok' && f.key !== 'disk' && !(stopped && f.key === 'agent')); // a stopped agent is the banner's
-  const d = (mac.i.disks || [])[0];
-  const name = mac.machine.charAt(0).toUpperCase() + mac.machine.slice(1);
-  // A disk down to DISK_WARN_PERCENT free: a few words in yellow, the details on hover (the owner, Dec 2: say little,
-  // as System Settings does). Its own disk is the yellow figure above; a drive is named.
-  const filling = (mac.i.disks || []).filter((x) => diskTone(x));
-  const hover = (x: app.Disk) => [x.space, x.grew && `Grew this week: ${x.grew}`].filter(Boolean).join('. ');
-  return (
-    <Machine id="statusMac" name={name} free={d?.free || 0} total={d?.total || 0} purgeable={d?.purgeable} low={!!d?.low} filling={!!d?.filling} u={u}
-      line={!filling.length && !wrong.length ? null : <>{[...filling.map((x) => <span key={x.label} class={diskTone(x) + ' diskfull'} title={hover(x)}>{x === d ? diskWord(x) : d && filling.includes(d) && diskWord(x) === diskWord(d) ? `${x.name || 'Drive'} too` : `${x.name || 'Drive'} ${diskWord(x).toLowerCase()}`}</span>),
-        ...wrong.map((f) => <span key={f.key} class={f.tone}>{f.short}</span>)].map((el, i) => <Fragment key={i}>{i ? ' · ' : ''}{el}</Fragment>)}</>}
-      memory={m?.memory} memoryUsed={m?.memoryUsed} appsMemory={appsMemory} open={open} />
-  );
+  const wrong = facts(mac).filter((f) => f.tone !== 'ok' && f.key !== 'disk' && !(stopped && f.key === 'agent')); // a stopped agent is the banner's, and Backups'
+  const [d, ...drives] = mac.i.disks || [];
+  // Its own disk is the figure above; a drive is named.
+  const rows = [...drives.filter((x) => diskTone(x)).map((x): Trouble => ({ key: 'disk:' + x.label, name: x.name || 'Drive', why: diskWord(x), tone: diskTone(x) as State, tip: grew(x), open: rest.open })),
+    ...wrong.map((f): Trouble => f.key !== 'power' ? { key: f.key, name: f.label, why: f.value, tone: f.tone as State, tip: f.sub } : mac.h.power === 'battery' ? onBattery : maySleep(rest.does))];
+  return <Machine id="statusMac" name={mac.machine.charAt(0).toUpperCase() + mac.machine.slice(1)} free={d?.free || 0} total={d?.total || 0} purgeable={d?.purgeable} disk={d} tip={d && grew(d)} rows={rows} m={m} {...rest} />;
 }
+const grew = (x: app.Disk) => [x.space, x.grew && `Grew this week: ${x.grew}`].filter(Boolean).join('. ');
 
-function Machine({ id, name, free, total, purgeable, low, filling, line, u, extra, memory, memoryUsed, appsMemory, open }: { open?: () => void; id: string; name: string; free: number; total: number; purgeable?: number; low: boolean; filling?: boolean; line: ComponentChildren; u?: api.Status['updates']; extra?: ComponentChildren; memory?: number; memoryUsed?: number; appsMemory?: number }) {
+function Machine({ id, name, free, total, purgeable, disk, tip, rows: more, m, appsMemory, updates: u, open, does }: MachineProps & { id: string; name: string; free: number; total: number; purgeable?: number; disk?: { low?: boolean; filling?: boolean }; tip?: string; rows: Trouble[]; m?: MachineFacts | null }) {
   // The machine's memory in use, as its own monitor says (the apps' alone read 1.7 of 16 GB on a Mac using 12.5, the
   // owner, Dec 19); the apps' sum where the machine's can't be told, and the apps' part beside it.
+  const { memory, memoryUsed } = m || {};
   const inUse = memoryUsed && memoryUsed >= (appsMemory || 0) ? memoryUsed : appsMemory;
-  const share = memory && inUse ? Math.min(1, inUse / memory) : 0;
-  // One line under the free space: what's wrong, else what's used. No bars: the storage and memory bars were two
-  // lengths of track side by side (the owner, Dec 21: busy, and uneven). Memory and the parts are on hover and in
-  // Settings › Storage.
-  const memWords = memory ? `Memory: ${inUse ? `${gb(inUse)} of ${gb(memory)} GB` : `${gb(memory)} GB`}${appsMemory && inUse !== appsMemory ? ` · Apps: ${gb(appsMemory)} GB` : ''}` : '';
-  const tight = share > 0.85;
-  const tone = diskTone({ low, filling });
+  const memWords = memory ? `${inUse ? `${gb(inUse)} of ${gb(memory)} GB` : `${gb(memory)} GB`} memory` : '';
+  const memTip = appsMemory && inUse !== appsMemory ? `Apps: ${gb(appsMemory)} GB` : undefined;
+  const tone = diskTone(disk);
+  const rows: Trouble[] = [
+    ...(tone ? [{ key: 'disk', name: 'Storage', why: diskWord(disk), tone: tone as State, tip, open }] : []),
+    ...more,
+    ...(memory && inUse && inUse / memory > 0.85 ? [{ key: 'memory', name: 'Memory', why: `${gb(inUse)} of ${gb(memory)} GB`, tone: 'warn' as State, tip: memTip, open: does?.memory }] : []),
+    ...(u?.paused ? [{ key: 'updates', name: 'Updates', why: 'Paused', tone: 'warn' as State, fix: does && { label: 'Resume', run: does.resumeUpdates } }] : []),
+  ];
   return (
     <Card kind="tile ovcard" id={id}>
-      <CardTitle mark="machine" name={name} open={open}>{u?.paused ? <span class="warn">Updates paused</span> : null}</CardTitle>
+      <CardTitle mark="machine" name={name} open={open} />
       <div class={'antfig' + (tone ? ' ' + tone : '')} title={purgeableWords(purgeable) || undefined}>{total ? <>{diskBytes(free).replace(/ \S+$/, '')}<span class="muted"> {diskBytes(free).replace(/^\S+ /, '')} free</span></> : '—'}</div>
-      <div class="antline muted" id={id + 'Line'} title={memWords || undefined}><span class="antsay">{line}{extra}
-        {tight ? <>{line ? ' · ' : ''}<span class="warn" id="memoryTight">Memory nearly full</span></> : null}
-        {!line && !tight && total ? <span class="antused">{diskBytes(total - free)} of {diskBytes(total)} used</span> : null}
-        {!line && !tight && !total && memory ? <span class="antused">{memWords.replace(/^Memory: /, '')} memory</span> : null}</span></div>
+      {total || memory ? <StateButton of={name} state={rows.some((r) => r.tone === 'bad') ? 'bad' : rows.length ? 'warn' : 'ok'} rows={rows}
+        good={<>{total ? <span class="antused">{diskBytes(total - free)} of {diskBytes(total)} used</span> : null}{memWords && <span title={memTip}>{memWords}</span>}</>}
+        more={open && { label: 'Storage', go: open }} /> : null}
     </Card>
   );
 }

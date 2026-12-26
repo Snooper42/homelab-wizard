@@ -3,7 +3,7 @@
 import { assertCleanLayout } from '../fixtures/layout.mjs';
 import { dayAt, hoursAgo } from '../fixtures/base.mjs';
 import { backups, duplicatiJobs, pageMock, status, watchdog } from '../fixtures/home.mjs';
-import { findApp } from '../fixtures/steps.mjs';
+import { cardMark, cardSays, findApp } from '../fixtures/steps.mjs';
 
 // How far a copy's note starts from its app's name, in px.
 const noteOff = (row) => row.locator('td.name').evaluate((td) => { const at = (n) => { const r = document.createRange(); r.selectNodeContents(n); return r.getBoundingClientRect().left; };
@@ -238,8 +238,10 @@ export const homeBackupsSmokes = [
     if ((await page.textContent('tr.copygroup.none .n')).trim() !== '1') throw new Error('Not copied yet does not count it');
     await page.click('nav button[data-screen="status"]');
     await page.click('#statusSide button[data-key="overview"]');
-    // Home counts it in a few words, the name on hover (the owner, Dec 21).
-    await page.waitForSelector(`#backupsNotYet:text-is("1 not copied yet")[title="${name}"]`, { timeout: 5000 });
+    // Home's mark names it when pressed.
+    await cardMark(page, '#statusBackups', name);
+    const said = (await cardSays(page, '#statusBackups')).map((r) => `${r.name}: ${r.why}`).join();
+    if (said !== `${name}: Not copied yet`) throw new Error('its mark opens: ' + said);
   } },
   { name: 'Backups: copies paused while their apps wait for a drive, the place named, one line a copy', screen: 'backups', run: async (page) => {
     await page.waitForSelector('tr.copygroup.paused:has-text("Waiting for the Hobbies drive")', { timeout: 5000 });
@@ -495,14 +497,14 @@ export const homeBackupsSmokes = [
   } })),
   // The owner, Dec 21: four skipped names ran over three lines of the card. A count, in the warning's colour, the names
   // on hover; no strip of nights (Backups has them).
-  { name: 'Home: the Backups card says how many were skipped, the names on hover, no strip', screen: 'status', mock: { statusOpen: '', backups: { ...backups, nights: backups.nights.map((n, k) => ({ ...n, apps: k < 10 ? Object.fromEntries(Object.keys(n.apps).map((id) => [id, 'none'])) : k === 12 ? { ...n.apps, mealie: 'failed' } : n.apps })) } }, run: async (page) => {
-    const skipped = page.locator('#statusBackups #backupsSkipped');
-    await skipped.waitFor({ timeout: 8000 });
-    const said = (await skipped.textContent()).trim();
-    if (!/^\d+ skipped$/.test(said)) throw new Error('the card says: ' + said);
-    const names = await skipped.getAttribute('title') || '';
-    if (names.split(', ').length !== Number(said.split(' ')[0]) || !names) throw new Error(`"${said}" with ${names} on hover`);
-    if ((await page.textContent('#statusBackups .antline')).includes(names.split(', ')[0])) throw new Error('a name is on the card, not on hover');
+  { name: 'Home: the Backups card shows only its mark, the skipped ones a press away with Back up now, no strip', screen: 'status', mock: { statusOpen: '', backups: { ...backups, nights: backups.nights.map((n, k) => ({ ...n, apps: k < 10 ? Object.fromEntries(Object.keys(n.apps).map((id) => [id, 'none'])) : k === 12 ? { ...n.apps, mealie: 'failed' } : n.apps })) } }, run: async (page) => {
+    await page.waitForSelector('#statusBackups .statemark.warn', { timeout: 8000 });
+    const card = (await page.textContent('#statusBackups')).replace(/\s+/g, ' ').trim();
+    if (!/^Backups ?\d+ of \d+ copied$/.test(card)) throw new Error('words beside the mark: ' + card);
+    const [copied, of] = card.match(/\d+/g).map(Number), rows = await cardSays(page, '#statusBackups', true);
+    if (rows.length !== of - copied || rows.some((r) => !/^No new copy/.test(r.why))) throw new Error(`${card}, and its mark opens ${JSON.stringify(rows)}`);
+    // Stopped, an app has nothing new to copy: it is started from here.
+    await page.evaluate(() => { window.__MOCK.status.apps = window.__MOCK.status.apps.map((a) => ({ ...a, state: 'running' })); });
     if (await page.locator('#statusBackups .ovdays, #statusBackups .antfoot').count()) throw new Error('the strip of nights is still there');
   } },
   // The phone's Backups: a copy's when, size, and how many are kept on one line under its name, not three lines with
@@ -549,7 +551,8 @@ export const homeBackupsSmokes = [
     const [b, apps] = await Promise.all([banner.boundingBox(), page.locator('#statusApps').boundingBox()]);
     if (b.y + b.height > apps.y || b.width < apps.width * 2) throw new Error('the banner is not across the top');
     if (await page.locator('#statusMac :text("Backups and checks stopped")').count()) throw new Error("This Mac's card still says it");
-    await page.waitForSelector('#statusBackups .antline .bad:has-text("None tonight")', { timeout: 5000 });
+    await page.waitForSelector('#statusBackups .statemark.bad', { timeout: 5000 });
+    if ((await cardSays(page, '#statusBackups'))[0].name !== 'Nightly backups') throw new Error("Backups' mark doesn't say they are stopped");
     await banner.locator('button:has-text("Start them")').click();
     await page.waitForFunction(() => window.__MOCK.agentStarted, null, { timeout: 5000 });
   } },

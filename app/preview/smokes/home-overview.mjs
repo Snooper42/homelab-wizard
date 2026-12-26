@@ -1,7 +1,7 @@
 // Home's smokes: the overview: its cards, the yellow and Fix it, crash notes, Setup's steps, media automation's place.
 // Each is { name, screen, mock?, phone?, run }: shoot.mjs opens the screen with the mock and runs it, in light and dark.
-import { crashed, setup, status, stoppedByItself, watchdog } from '../fixtures/home.mjs';
-import { findApp, homeCards, homeCount, homeRows, tileWords, toSetup, toStatusPart } from '../fixtures/steps.mjs';
+import { backups, crashed, host, setup, status, stoppedByItself, watchdog } from '../fixtures/home.mjs';
+import { cardMark, cardSays, findApp, homeCards, homeCount, homeRows, tileWords, toSetup, toStatusPart } from '../fixtures/steps.mjs';
 import { finAdd } from '../fixtures/steps-finances.mjs';
 import { assertCleanLayout } from '../fixtures/layout.mjs';
 
@@ -139,7 +139,8 @@ export const homeOverviewSmokes = [
     actionLog: { restart: [' Image crocodilestick/calibre-web-automated:latest Pulling'] }, actionDelay: 900,
     actionError: 'homelab restart: open /Volumes/Media/Books/metadata.db: operation not permitted' }, run: async (page) => {
     await page.evaluate(() => localStorage.removeItem('homelab.dismissed'));
-    await page.click('#statusApps .pillgo:has-text("Apply new settings")', { timeout: 5000 });
+    await cardSays(page, '#statusApps', true);
+    await page.click('.statepop button:text-is("Apply")');
     const row = page.locator('#cliPanel .fixrows li[data-key="navidrome"]');
     await row.locator('.fixdo:has-text("Downloading…")').waitFor({ timeout: 5000 });
     if ((await page.textContent('#cliTitle')) !== 'Applying new settings') throw new Error(`the title: ${await page.textContent('#cliTitle')}`);
@@ -402,23 +403,62 @@ export const homeOverviewSmokes = [
   } },
   // The Apps card (the owner's web-wide pictures, Nov 25; never "needs you"): one app stopped is named with what
   // happened, with Start; two or more, Start all; all well, how many run and the week.
-  { name: 'Status: the Apps card names the app that stopped, with Start, on the one line the other cards have', screen: 'status', mock: (() => { const m = stoppedByItself(); m.status.apps = m.status.apps.map((a) => (a.id === 'vikunja' ? { ...a, state: 'running', health: 'healthy' } : a)); return m; })(), run: async (page) => {
+  { name: "Status: the Apps card's mark opens the app that stopped, with Start, and no words beside it", screen: 'status', mock: (() => { const m = stoppedByItself(); m.status.apps = m.status.apps.map((a) => (a.id === 'vikunja' ? { ...a, state: 'running', health: 'healthy' } : a)); return m; })(), run: async (page) => {
     const card = '#statusApps';
     await page.waitForSelector(`${card} .antfig.warn`, { timeout: 5000 });
-    const name = page.locator(`${card} .antname:text-is("Mealie stopped")`);
-    await name.waitFor({ timeout: 5000 });
-    // When and why are on hover (they ran over three lines), and on its page.
-    if (!/Stopped at 3:12 AM: it ran out of memory/.test(await name.getAttribute('title') || '')) throw new Error('the hover: ' + await name.getAttribute('title'));
-    if (/needs? you|ran out of memory/i.test(await page.textContent(card))) throw new Error('the card says more than its name and state');
-    // Start is on that line, so the three cards are level (the owner, Dec 21: one line each); no row of buttons under it.
-    if (await page.locator(`${card} :is(.antfoot, .ovacts), ${card} button:has-text("Logs")`).count()) throw new Error('the row of buttons is still there');
-    const cards = await page.$$eval('#tiles > .ovcard', (cs) => cs.map((c) => { const l = c.querySelector('.antline').getBoundingClientRect(), r = c.getBoundingClientRect(); return { h: Math.round(r.height), under: Math.round(r.bottom - l.bottom) }; }));
-    if (cards.some((c) => c.h !== cards[0].h || c.under > 24)) throw new Error('empty room under a card’s line: ' + JSON.stringify(cards));
-    await page.click(`${card} button:text-is("Start")`);
+    if (!/^Apps ?\d+ of \d+ running$/.test((await page.textContent(card)).replace(/\s+/g, ' ').trim())) throw new Error('words beside the mark: ' + await page.textContent(card));
+    if (await page.locator('#tiles .ovcard :is(.antline, .antname, .antok, .antused, .btn, .primary)').count()) throw new Error("a card's old line is still there");
+    // The three cards are level: the same height and place.
+    const tops = await page.$$eval('#tiles > .ovcard', (cs) => new Set(cs.map((c) => { const r = c.getBoundingClientRect(); return `${Math.round(r.top)} ${Math.round(r.height)}`; })).size);
+    if (tops !== 1) throw new Error('the cards differ');
+    // When and why are on hover, and on its page.
+    const [mealie, ...more] = await cardSays(page, card, true);
+    if (mealie.name !== 'Mealie' || mealie.why !== 'Stopped' || more.length) throw new Error('it opens: ' + JSON.stringify([mealie, ...more]));
+    if (!/Stopped at 3:12 AM: it ran out of memory/.test(mealie.tip)) throw new Error('the hover: ' + mealie.tip);
+    await assertCleanLayout(page, { root: '.statepop' });
+    // A press outside closes it, and so does a second one on the mark; Esc gives the mark the focus back.
+    await page.mouse.click(700, 760);
+    await page.waitForSelector('.statepop', { state: 'detached', timeout: 5000 });
+    await page.click(`${card} .statebtn`); await page.waitForSelector('.statepop'); await page.click(`${card} .statebtn`);
+    await page.waitForSelector('.statepop', { state: 'detached', timeout: 5000 });
+    await cardSays(page, card);
+    if (!(await page.evaluate(() => document.activeElement?.matches('#statusApps .statebtn')))) throw new Error('Esc leaves the focus nowhere');
+    if (!(await page.isVisible('#status.active #tiles'))) throw new Error("the mark opened the card's page");
+    await cardSays(page, card, true);
+    await page.click('.statepop button:text-is("Start")');
     await page.waitForFunction(() => window.__MOCK.calls.AppAction >= 1, null, { timeout: 5000 });
+    if (await page.locator('.statepop').count()) throw new Error('it stayed open over what it started');
     if (!(await page.isVisible('#status.active #tiles'))) throw new Error('Start left the page');
-    await name.click();
+  } },
+  { name: "Home's marks: an app's name opens its page, the foot the card's own", screen: 'status', mock: stoppedByItself(), run: async (page) => {
+    await cardSays(page, '#statusApps', true);
+    await page.click('.statepop .linkbtn:text-is("Mealie")');
     await page.waitForSelector('#app.active h1:has-text("Mealie")', { timeout: 5000 });
+    await page.click('nav button[data-screen="status"]');
+    await toStatusPart(page, 'overview');
+    await cardSays(page, '#statusMac', true);
+    await page.click('.statepop .statefoot .linkbtn:has-text("Storage")');
+    await page.waitForSelector('#settings.active #storageDisks', { state: 'visible', timeout: 5000 });
+  } },
+  { name: "Home's marks: Back up now, Keep awake, Resume and Hide each do it from there", screen: 'status', phone: ['companion', 'can-change'], mock: { statusOpen: '', backups: { ...backups, copies: backups.copies.map((c, i) => (i ? { ...c, state: 'fresh' } : { ...c, state: 'none' })) }, machine: { free: 412e9, total: 994e9, low: false, power: 'plugged', keptAwake: false, memory: 16 * 2 ** 30, memoryUsed: 15 * 2 ** 30 },
+    status: { ...status, missing: 0, stopped: {}, updates: { ...status.updates, paused: true }, apps: status.apps.map((a) => ({ ...a, state: 'running', health: 'healthy', notAnswering: '', settingsChanged: a.id === 'navidrome' })) } }, run: async (page) => {
+    await page.evaluate(() => localStorage.removeItem('homelab.dismissed'));
+    await page.setViewportSize({ width: 390, height: 844 });
+    const machine = (await cardSays(page, '#statusMachine', true)).map((r) => `${r.name}: ${r.why}`).join(', ');
+    if (machine !== 'May sleep: The apps stop with it, Memory: 15 of 16 GB, Updates: Paused') throw new Error('This machine: ' + machine);
+    await assertCleanLayout(page, { root: '.statepop' });
+    await page.click('.statepop button:text-is("Keep awake")');
+    await page.waitForFunction(() => window.__MOCK.saved?.KEEP_AWAKE === 'true', null, { timeout: 5000 });
+    await cardSays(page, '#statusMachine', true);
+    await page.click('.statepop button:text-is("Resume")');
+    await page.waitForFunction(() => window.__MOCK.status.updates.paused === false, null, { timeout: 5000 });
+    const [app] = await cardSays(page, '#statusApps', true);
+    if (app.name !== 'Navidrome' || app.why !== 'New settings') throw new Error('Apps: ' + JSON.stringify(app));
+    await page.click('.statepop .statehide');
+    await page.waitForSelector('#statusApps .statemark.ok', { timeout: 5000 });
+    await cardSays(page, '#statusBackups', true);
+    await page.click('.statepop button:text-is("Back up now")');
+    await page.waitForSelector('#backups.active', { timeout: 5000 });
   } },
   // Each card opens what it's about wherever it is clicked, with a › saying so, as the rows below; This Mac had no way in.
   ...[['statusApps', "#statusPart .catpage h1:text-is('All apps')"], ['statusBackups', '#backups.active'], ['statusMac', '#settings.active #storageDisks']].map(([id, there]) => ({
@@ -426,7 +466,7 @@ export const homeOverviewSmokes = [
       const card = page.locator('#' + id);
       await card.locator('.anthead > .icon').waitFor({ timeout: 5000 });
       const b = await card.boundingBox();
-      await page.mouse.click(b.x + b.width - 30, b.y + b.height - 12);
+      await page.mouse.click(b.x + b.width - 80, b.y + b.height - 12);
       await page.waitForSelector(there, { state: 'visible', timeout: 5000 });
     } })),
   // Quiet while all is well: a dot and the count; only trouble has a coloured pill. No line under the last row.
@@ -442,15 +482,16 @@ export const homeOverviewSmokes = [
     }
   } },
   { name: 'Status: the Apps card with two stopped offers Start all, and opens them all', screen: 'status', mock: stoppedByItself(), run: async (page) => {
-    const line = page.locator('#statusApps .antname:text-is("2 need a look")');
-    await line.waitFor({ timeout: 5000 });
-    if ((await line.getAttribute('title')) !== 'Mealie, Vikunja stopped') throw new Error('the hover: ' + await line.getAttribute('title'));
+    await cardMark(page, '#statusApps', 'Mealie: Stopped, Vikunja: Stopped');
     // All apps, where every app is.
-    await line.click();
+    await cardSays(page, '#statusApps', true);
+    await page.click('.statepop .statefoot .linkbtn:has-text("All apps")');
     await page.waitForSelector('#statusPart .catpage h1:text-is("All apps")', { timeout: 5000 });
     await page.waitForSelector('#statusPart .cattile:has(.catname:text-is("Vikunja"))', { state: 'visible', timeout: 5000 });
     await toStatusPart(page, 'overview');
-    await page.click('#statusApps button:has-text("Start all")');
+    await cardSays(page, '#statusApps', true);
+    if (await page.locator('.statepop .primary').count() !== 1) throw new Error('more than one main button');
+    await page.click('.statepop button:text-is("Start all")');
     await page.waitForFunction(() => window.__MOCK.calls.AppAction >= 1, null, { timeout: 5000 });
   } },
   { name: "On an iPad with its sidebar, Home's three cards are side by side, each in its own colour, and the categories in two columns", screen: 'status', phone: ['companion', 'can-change'], run: async (page) => {
@@ -461,16 +502,16 @@ export const homeOverviewSmokes = [
       if (new Set(cards.map((c) => c.mark)).size !== 3) throw new Error('the marks: ' + cards.map((c) => c.mark));
       const rows = await page.$$eval('#statusPanel .ovli', (l) => new Set(l.map((r) => Math.round(r.getBoundingClientRect().left))).size);
       if (rows !== 2) throw new Error(`${width}px: the categories are in ${rows} columns`);
-      const cut = await page.$$eval('#tiles .antfig, #tiles .antname, #statusPanel .ovname strong', (l) => l.filter((e) => e.scrollWidth > e.clientWidth + 1).map((e) => e.textContent));
+      const cut = await page.$$eval('#tiles .antfig, #statusPanel .ovname strong', (l) => l.filter((e) => e.scrollWidth > e.clientWidth + 1).map((e) => e.textContent));
       if (cut.length) throw new Error(`${width}px: cut: ${cut.join(', ')}`);
     }
     await assertCleanLayout(page, { root: '#status' });
   } },
-  { name: 'Status: the Apps card when all is well says so, the week on hover', screen: 'status', mock: { statusOpen: '', status: { ...status, apps: status.apps.map((a) => ({ ...a, state: 'running', health: a.health === 'unhealthy' ? 'healthy' : a.health })) } }, run: async (page) => {
+  { name: 'Status: the Apps card when all is well is a figure and a green mark, the week a press away', screen: 'status', mock: { statusOpen: '', status: { ...status, apps: status.apps.map((a) => ({ ...a, state: 'running', health: a.health === 'unhealthy' ? 'healthy' : a.health })) } }, run: async (page) => {
     await page.waitForSelector('#statusApps .antfig', { timeout: 5000 });
-    // Two words with nothing wrong (the owner, Dec 21: one line each), the week's outages on hover; no strip of days.
-    if ((await page.textContent('#statusApps .antline')).trim() !== 'All good') throw new Error('the line: ' + await page.textContent('#statusApps .antline'));
-    if (!/outage this week$/.test(await page.getAttribute('#statusApps .antok', 'title') || '')) throw new Error('the week is not on hover: ' + await page.getAttribute('#statusApps .antok', 'title'));
+    if (/good/.test(await page.textContent('#tiles'))) throw new Error('words beside a mark: ' + await page.textContent('#tiles'));
+    const [fine] = await cardSays(page, '#statusApps');
+    if (fine.name !== 'All good' || !/outage this week$/.test(fine.why)) throw new Error('its mark opens: ' + JSON.stringify(fine));
     const fig = (await page.textContent('#statusApps .antfig')).replace(/\s+/g, ' ').trim();
     if (!/^\d+ running$/.test(fig)) throw new Error(fig);
     if (await page.locator('#tiles .ovdays, #tiles .ovstrip').count()) throw new Error('a strip of days is still on Home');
@@ -481,16 +522,58 @@ export const homeOverviewSmokes = [
     await page.click('#statusPanel .ovrow[data-key="media"]');
     await page.waitForSelector('#statusPart .catpage h1:text-is("Media")', { timeout: 5000 });
   } },
+  // The owner, Dec 26: each card's line has an icon for how it stands: a green shield, an amber triangle, a red octagon.
+  // The owner, Dec 26: the coloured cards and their marks were off centre at many sizes.
+  ...[['a Mac', null, 1280, 800], ['a small window', null, 900, 640], ['an iPad', 1, 1180, 820], ['an iPad upright', 1, 820, 1180], ['an iPhone', 1, 390, 844], ['a small iPhone', 1, 320, 568], ['an iPhone turned', 1, 844, 390], ['an opened Duo', 1, 669, 867]]
+    .map(([on, web, w, h]) => ({ name: `Home's cards: marks centred, figures whole, on ${on}`, screen: 'status', phone: web ? ['companion', 'can-change', 'finances'] : undefined, run: async (page) => {
+      await page.setViewportSize({ width: w, height: h });
+      await page.waitForSelector('#tiles .statemark', { timeout: 8000 });
+      await page.waitForTimeout(250);
+      const bad = await page.evaluate(() => {
+        const out = [], mid = (r) => (r.top + r.bottom) / 2;
+        for (const c of document.querySelectorAll('#tiles .ovcard')) {
+          const box = c.getBoundingClientRect(), name = c.querySelector('h2').textContent, mark = c.querySelector('.homemark').getBoundingClientRect(), fig = c.querySelector('.antfig').getBoundingClientRect();
+          const f = c.querySelector('.antfig'), flat = mark.height > 34, s = c.querySelector('.statebtn svg')?.getBoundingClientRect(), b = c.querySelector('.statebtn')?.getBoundingClientRect();
+          if (!s) { out.push(`${name}: no mark for how it stands`); continue; }
+          if (flat && Math.abs(mid(mark) - mid(box)) > 1) out.push(`${name}: the icon is ${mid(mark) - mid(box)} off the card's middle`);
+          if (flat && Math.abs(mid(s) - mid(box)) > 1) out.push(`${name}: the mark is ${mid(s) - mid(box)} off the card's middle`);
+          if (!flat && Math.abs(mid(mark) - mid(c.querySelector('h2').getBoundingClientRect())) > 1.5) out.push(`${name}: the icon is off its name`);
+          if (!flat && Math.abs(mid(s) - mid(fig)) > 3) out.push(`${name}: the mark is ${mid(s) - mid(fig)} off its figure`);
+          if (b.width < 44 || b.height < 44) out.push(`${name}: a mark ${b.width} by ${b.height} to press`);
+          if (Math.abs(s.width - 30) > 0.5 || s.right > box.right - 8 || s.bottom > box.bottom - 6) out.push(`${name}: the mark is cut or runs out of its card`);
+          if (f.scrollWidth > f.clientWidth + 1) out.push(`${name}: the figure is cut`);
+          const g = document.createRange(); g.selectNodeContents(f);
+          const t = g.getBoundingClientRect();
+          if (t.right > s.left - 4 && t.bottom > s.top && t.top < s.bottom) out.push(`${name}: the figure runs into the mark`);
+        }
+        const b = document.querySelector('nav button[data-screen="status"]'), i = b.querySelector('svg').getBoundingClientRect(), n = b.querySelector('.count').getBoundingClientRect();
+        if (n.height !== 16 || n.width < 16) out.push(`Home's number is ${n.width} by ${n.height}`);
+        if (Math.abs(n.left - (i.right - 7)) > 0.6 || n.top >= i.top || n.bottom <= i.top) out.push(`Home's number is off the icon's corner: ${n.left - i.right}, ${n.top - i.top}`);
+        return out;
+      });
+      if (bad.length) throw new Error(bad.join('; '));
+    } })),
+  ...[['', undefined], [', on the phone', ['companion', 'can-change']]].map(([where, phone]) => ({ name: `Status: each card's icon says good or needs attention${where}`, screen: 'status', phone, mock: { statusOpen: '', status: { ...status, apps: status.apps.map((a) => ({ ...a, state: 'running', health: a.health === 'unhealthy' ? 'healthy' : a.health })) } }, run: async (page) => {
+    const marks = () => page.$$eval('#tiles > .ovcard', (cs) => cs.map((c) => [...c.querySelectorAll('.statemark')].map((m) => m.classList[1]).join('+')).join());
+    const is = (want) => page.waitForFunction((w) => [...document.querySelectorAll('#tiles > .ovcard')].map((c) => [...c.querySelectorAll('.statemark')].map((m) => m.classList[1]).join('+')).join() === w, want, { timeout: 5000 }).catch(async () => { throw new Error(`the icons: ${await marks()}, not ${want}`); });
+    await is('ok,warn,ok');
+    // One mark a card, and nothing written beside it.
+    if (await page.locator('#tiles .antline').count()) throw new Error("a card's old line is still there");
+    await assertCleanLayout(page, { root: '#status' });
+  } })),
+  { name: "Status: a card's icon turns critical for an app of the homelab's own that is down, backups stopped, a drive nearly full", screen: 'status', mock: { status: { ...status, missing: 1, apps: status.apps.map((a) => ({ ...a, state: 'running', health: '' })) }, health: { agent: 'stopped', lastCheck: '0001-01-01T00:00:00Z', power: 'plugged', keptAwake: true }, host: { ...host, disks: host.disks.map((d, i) => (i ? d : { ...d, low: true })) } }, run: async (page) => {
+    await page.waitForFunction(() => document.querySelectorAll('#tiles > .ovcard .statemark.bad').length === 3, null, { timeout: 5000 }).catch(async () => { throw new Error('the marks: ' + await page.$$eval('#tiles .statebtn', (l) => l.map((e) => e.getAttribute('aria-label')).join(' | '))); });
+    if (await page.locator('#tiles .statemark').count() !== 3) throw new Error('more than one icon in a card');
+  } },
   // The owner's picture has 14 squares (lane D, D3): from the watchdog's daily summary, two weeks, each with its day's
   // words on hover; a day it didn't run is grey, a day an app was down amber.
-  { name: 'Status: the Apps card says the last two weeks\' outages on hover', screen: 'status', mock: {
+  { name: 'Status: the Apps card says the last two weeks\' outages when its mark is pressed', screen: 'status', mock: {
     status: { ...status, apps: status.apps.map((a) => ({ ...a, state: 'running', health: a.health === 'unhealthy' ? 'healthy' : a.health })) },
     watchdog: { ...watchdog, failing: [], daily: Array.from({ length: 14 }, (_, i) => { const d = new Date(); d.setDate(d.getDate() - (13 - i)); return { date: d.toISOString().slice(0, 10), failed: i === 9 ? 1 : 0, runs: i === 3 ? 0 : 96 }; }) },
   }, run: async (page) => {
-    await page.waitForSelector('#statusApps .antok', { timeout: 5000 });
     // One day of the fourteen had an app down; the day the watchdog didn't run is no outage.
-    await page.waitForFunction(() => document.querySelector('#statusApps .antok')?.getAttribute('title') === '1 day with an outage in two weeks', null, { timeout: 5000 })
-      .catch(async () => { throw new Error('the hover: ' + await page.getAttribute('#statusApps .antok', 'title')); });
+    await cardSays(page, '#statusApps', true);
+    await page.waitForSelector('.statepop :text-is("1 day with an outage in two weeks")', { timeout: 5000 }).catch(async () => { throw new Error('it opens: ' + await page.textContent('.statepop')); });
     if (await page.locator('#statusApps .ovdays').count()) throw new Error('the fourteen squares are still there');
     const boxes = await page.$$eval('#tiles > .ovcard', (cs) => cs.map((c) => { const r = c.getBoundingClientRect(); return [Math.round(r.top), Math.round(r.height)].join(); }));
     if (new Set(boxes).size !== 1) throw new Error('the cards differ: ' + boxes.join(' | '));
@@ -518,10 +601,10 @@ export const homeOverviewSmokes = [
     if (bad.length) throw new Error(bad.join('; '));
   } })),
   { name: 'A running app that does not answer needs a look', screen: 'status', mock: { status: { ...status, apps: status.apps.map((a) => (a.id === 'vikunja' ? { ...a, notAnswering: 'HTTP 502' } : a)) } }, run: async (page) => {
-    // With Mealie stopped beside it, the card counts them on its one line and names both on hover.
-    const said = page.locator('#statusApps .antname:text-is("2 need a look")');
-    await said.waitFor({ timeout: 5000 });
-    if (!/Vikunja not answering/.test(await said.getAttribute('title'))) throw new Error('the card’s hover: ' + await said.getAttribute('title'));
+    // With Mealie stopped beside it, the card's mark names both; the check's own word is on hover.
+    await cardMark(page, '#statusApps', 'Vikunja: Not answering');
+    const rows = await cardSays(page, '#statusApps');
+    if (rows.length !== 2 || rows.find((r) => r.name === 'Vikunja').tip !== 'Not answering: HTTP 502') throw new Error('it opens: ' + JSON.stringify(rows));
     await page.waitForSelector('#fixIt:not([hidden])');
     // Its category says the same of it: it runs, so it never "stopped" (Mealie, beside it, did).
     const line = await page.textContent('.ovrow[data-key="household"] .ovname .muted');
@@ -541,7 +624,8 @@ export const homeOverviewSmokes = [
     if (!/^\d+ running$/.test(pill)) throw new Error(`its pill: ${pill}`);
     const big = (await page.textContent('#statusApps .antfig')).trim();
     if (!/^\d+ running$/.test(big)) throw new Error(`the Apps card: ${big}`);
-    if ((await page.textContent('#statusApps .antname')).trim() !== 'Navidrome not answering' || /HTTP/.test(await page.innerText('main'))) throw new Error('Home shows the check’s own words, not only on hover');
+    await cardMark(page, '#statusApps', 'Navidrome: Not answering');
+    if (/HTTP/.test(await page.innerText('main'))) throw new Error('Home shows the check’s own words, not only on hover');
   } },
   { name: 'Fix it is a button in the toolbar, not a bar across it', screen: 'status', mock: { status: { ...status, apps: status.apps.map((a) => (a.id === 'mealie' ? { ...a, health: 'unhealthy' } : a)) } }, run: async (page) => {
     for (const w of [1280, 1100]) {
@@ -555,10 +639,8 @@ export const homeOverviewSmokes = [
     if (await page.$('#overnightLine, .overnight')) throw new Error('an Overnight line');
   } },
   { name: 'A crash loop shows first, in red', screen: 'status', mock: { status: { ...status, apps: status.apps.map((a) => (a.id === 'navidrome' ? { ...a, health: 'restarting', restarts: 7 } : a)) } }, run: async (page) => {
-    // The Apps card names it first, on hover; Media's row on the overview is amber, with its fix; its tile says it's restarting, in red.
-    const said = page.locator('#statusApps .antname:text-is("2 need a look")');
-    await said.waitFor({ timeout: 5000 });
-    if (!/^Navidrome /.test(await said.getAttribute('title'))) throw new Error('the card’s hover: ' + await said.getAttribute('title'));
+    // The Apps card's mark names it first; Media's row on the overview is amber, with its fix; its tile says it's restarting, in red.
+    await cardMark(page, '#statusApps', 'Apps: Navidrome: Restarting');
     await page.waitForSelector('#statusPanel .ovli:has(.ovrow[data-key="media"]) .ovfix', { timeout: 3000 });
     await findApp(page, '');
     await page.waitForSelector('#statusPart .cattile:has(.catname:text-is("Navidrome")) .catline.bad:has-text("Restarting")', { timeout: 3000 });

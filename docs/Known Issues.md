@@ -170,6 +170,7 @@ Open issues, risks, and items to verify on the Mac. Close an issue by moving it 
 | ISSUE-0195 | Login Items kept a black "homelab" while Homelab Wizard was off there | Low | MERGED |
 | ISSUE-0196 | An app installed from the web page had no secure address | High | MERGED |
 | ISSUE-0197 | Analytics' arrow slid down between its rows | Low | MERGED |
+| ISSUE-0198 | Home's cards show a mark, and pressing it fixes what's wrong, not yet seen on the Mac | Low | MERGED |
 | ISSUE-0136 | A photo and a paper added from an iPhone or iPad's Safari, not yet tried on real ones | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0137 | A backup started on the web page, followed to its end, not yet seen on a real iPad | High | READY FOR MAC VERIFICATION |
 | ISSUE-0135 | The web page updating Homelab Wizard, and an alert's buttons opening it, not yet tried on a real Mac, iPhone and iPad | Medium | READY FOR MAC VERIFICATION |
@@ -2156,6 +2157,16 @@ Tried with a real Nginx Proxy Manager and all 73 Store apps with a page.
 **On the Mac:** Home › press the arrow beside *Analytics*: it stays beside *Analytics*.
 
 **Receipt:** `ISSUE-0197: the arrow stays beside Analytics: yes/no`
+
+## ISSUE-0198: Home's cards show a mark, and pressing it fixes what's wrong, not yet seen on the Mac
+
+**What was wrong:** nothing: the owner asked for it (Dec 26). A thin tick or coloured words said how a card on Home stands, and putting it right was somewhere else.
+
+**Now:** a green shield when all is well, an amber triangle for what needs attention, a red octagon for what is critical, and no words beside it. Pressing it opens a small panel: what is wrong, a button that fixes it (*Start*, *Back up now*, *Keep awake*), and the way to the page.
+
+**Check:** open Home on the Mac and on the iPhone, and press each of the three marks. If an app is stopped, *Start* in the panel starts it, and the mark turns green.
+
+**Receipt:** `ISSUE-0198: the marks look right: yes/no; pressing one says what's wrong: yes/no; its button fixed it: yes/no`
 
 ## ISSUE-0145: Dispatcharr: live TV in Jellyfin
 
