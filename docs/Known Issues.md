@@ -157,8 +157,11 @@ Open issues, risks, and items to verify on the Mac. Close an issue by moving it 
 | ISSUE-0182 | The Dashboard left empty space beside its cards at some widths | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0183 | Songs listed as file names, and three smaller things | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0184 | An app waiting for a key said it twice, and Other apps was one long list | Low | READY FOR MAC VERIFICATION |
-| ISSUE-0185 | On an iPhone, Goals, Calendar, the Watchlist and Music's steps wrapped or left gaps | Low | MERGED |
-| ISSUE-0186 | On an iPhone, the ad-blocking warning gave commands to type | Low | MERGED |
+| ISSUE-0185 | On an iPhone, Goals, Calendar, the Watchlist and Music's steps wrapped or left gaps | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0186 | On an iPhone, the ad-blocking warning gave commands to type | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0187 | An update to a folder the app made never went in, and came up again without end | High | MERGED |
+| ISSUE-0188 | Library was a blank page while the Mac waited for Allow on a drive | Medium | MERGED |
+| ISSUE-0189 | A Mac without the media drive could not use its own disk, and Duplicati would not install | High | MERGED |
 | ISSUE-0136 | A photo and a paper added from an iPhone or iPad's Safari, not yet tried on real ones | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0137 | A backup started on the web page, followed to its end, not yet seen on a real iPad | High | READY FOR MAC VERIFICATION |
 | ISSUE-0135 | The web page updating Homelab Wizard, and an alert's buttons opening it, not yet tried on a real Mac, iPhone and iPad | Medium | READY FOR MAC VERIFICATION |
@@ -2020,6 +2023,24 @@ On a phone, Home's ad-blocking warning ended with commands to type and no way to
 On a phone turned on its side, Settings › Alerts squeezed the first of the quiet hours down to its arrow: both are whole, on one line. *Tonight*'s covers are small beside their words there too.
 
 **To check, on an iPhone:** open Home › Subscriptions: the list under *Saved* has two columns. Turn it on its side in Settings › Alerts: both quiet hours can be read.
+
+## ISSUE-0187: An update to a folder the app made never went in, and came up again without end
+
+A homelab folder the desktop app made has no release tag, and `homelab upgrade --apply` stopped at *no release … yet* with exit 0. So the files inside each new app never went in, the app said *Updated to*, and the same update was there again. It was called 0.68.0 (the `VERSION` file's lowest number, not the app's), and *Later* and *Hide* left the line up while *Updated to* was kept. The files now go in, the line names the app's own version, *Later* puts it away, *What's new* folds with *Less* and lists five changes in plain words, and an update whose files didn't go in says so once.
+
+**To check, on a Mac whose homelab folder the app made:** update the app and open it. The update line shows once, then *Updated to* with the app's version, and doesn't come back. `homelab upgrade` in that folder says *up to date with the app's own copy*.
+
+## ISSUE-0188: Library was a blank page while the Mac waited for Allow on a drive
+
+macOS asks again whether Homelab Wizard may use an external drive after an update, and holds every read of it until someone answers. Updated from a phone, Library waited with it and was a blank page. Library now asks the drive first, gives it three seconds, and says *Click Allow on your Mac*; it opens by itself after that. The page also says *Reading…* from the first moment. [A lasting signature](Releasing.md#a-lasting-signature-for-free) stops macOS asking at each update.
+
+**To check, on the Mac and a phone:** after an update, leave the Mac's question open and open Library on the phone: it says to click *Allow*, and fills in once you do.
+
+## ISSUE-0189: A Mac without the media drive could not use its own disk, and Duplicati would not install
+
+A `.env` that names a media drive the Mac never had (`/Volumes/Media`) hid *Where should your libraries live?*, which offers the Mac's own disk: Library only said to plug the drive in. Duplicati wasn't installed for want of that drive, and *Fix it* said only *Didn't work*, with *Logs* of an app that has none, while its page read *Outside the homelab*. Library now asks where the libraries live when the drive was never seen, with *This Mac* to pick; downloads and photos on that drive follow. A drive that was here even once still reads *Drive not plugged in*, and the photos on it stay set to it. *Fix it* says the drive isn't here and offers *Choose folder…*, and an app with no container reads *Not installed*, with *Install*.
+
+**To check, on a Mac with no media drive:** Library opens on *Where should your libraries live?*. Press *Use This Mac*, then *Restart them*: Duplicati is installed and runs.
 
 ## ISSUE-0145: Dispatcharr: live TV in Jellyfin
 

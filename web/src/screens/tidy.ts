@@ -90,6 +90,8 @@ const FOLLOW_MS = 3000;
 function pickTab(t: TidyTab) { if (t !== 'books') reviewing = false; tab = t; try { localStorage.setItem('homelab.tidyTab', t); } catch { /* none */ } if (t === 'books' && !review) loadReview(); draw(); tabChanged(); }
 /** Library's front page with its Needs you open: where a tapped number leads. */
 export function showNeeds() { pickTab('overview'); openFold('tidyNeeds'); }
+/** Library with Where should your libraries live? open. */
+export function showPlaces() { placing = true; navigate('tidy'); pickTab('overview'); }
 export const redrawTidy = () => draw();
 /** Draws, and keeps what is being read where it is: a job's card coming or going at the top moves nothing under your finger. */
 function draw() {
@@ -105,10 +107,11 @@ function draw() {
 }
 function drawAll() {
   hearStaged();
-  const d = tidyData.value || null;
+  // Its drive can't be read yet: nothing of it is known, so nothing is said to be gone (tidy/Waiting.tsx).
+  const waiting = tidyData.value?.waitingFor, d = (!waiting && tidyData.value) || null;
   const onHost = remote();
   const props: Parameters<typeof mountTidy>[1] = {
-    d, error: tidyData.error ? errorText(tidyData.error) : undefined, tab, job, review, reviewError, skip, running, placing, stoppingElsewhere, staged, reviewing,
+    d, waiting, error: tidyData.error ? errorText(tidyData.error) : undefined, tab, job, review, reviewError, skip, running, placing, stoppingElsewhere, staged, reviewing,
     reload: () => { tidyData.load(); },
     reloadReview: () => { loadReview(); },
     pick: (t) => pickTab(t),
@@ -214,7 +217,8 @@ function drawAll() {
       },
     },
   };
-  mountTidyMenu($('tidyMenu'), { tab, d, pick: (t) => pickTab(t), act: props.act, review });
+  // Its rows once they are known: drawn sooner, Games and Podcasts would come in after the others.
+  if (tidyData.value || tidyData.error) mountTidyMenu($('tidyMenu'), { tab, d, pick: (t) => pickTab(t), act: props.act, review });
   mountTidy($('tidyRoot'), props);
   // The button that started a job waits while it runs, which takes the keyboard's place with it: it goes to the job's own button.
   if (job && (!document.activeElement || document.activeElement === document.body) && $('tidy').classList.contains('active')) (document.querySelector('#tidyJob button:not([disabled])') as HTMLElement | null)?.focus({ preventScroll: true });
@@ -255,6 +259,12 @@ function drawSheet() { mountTidySheet($('tidySheetBox'), confirm, () => { const 
 }); }
 
 tidyData.watch(draw);
+// While its drive can't be read, it is asked again every few seconds, so clicking Allow opens Library by itself.
+let asking: number | undefined;
+tidyData.watch(() => {
+  if (!tidyData.value?.waitingFor || asking !== undefined) return;
+  asking = window.setTimeout(() => { asking = undefined; if ($('tidy').classList.contains('active')) tidyData.load(); }, FOLLOW_MS);
+});
 // An iPad turned, or its window made a phone's width: the page is laid out for it at once, as Finances is.
 narrowScreen.addEventListener('change', () => { if (onPhone()) draw(); });
 // Best versions is read again each time Library is.
@@ -265,6 +275,8 @@ tidyData.watch(() => { if (tidyData.at && tidyData.at !== bestAt) { bestAt = tid
 window.addEventListener('focus', () => {
   if ($('tidy').classList.contains('active') && (!job || job.ended) && (tidyData.value?.checks || []).some((c) => !c.ok && c.needs)) tidyData.load();
 });
+/** Library is drawn at once, before its first answer: one that was slow left the page blank. */
+export function openTidy(maxAge: number) { if (!tidyData.value && !tidyData.error) draw(); tidyData.fresh(maxAge); }
 export function loadTidy() { hearStaged(); running = null; if (tab === 'books' && !review) loadReview(); return tidyData.load(); }
 async function loadReview() {
   reviewError = '';

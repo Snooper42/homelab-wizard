@@ -1,6 +1,7 @@
 package upgrade
 
 import (
+	"regexp"
 	"strings"
 	"unicode"
 )
@@ -33,14 +34,20 @@ func NewNotes(current, next string) []string {
 			continue
 		}
 		have[e] = true // the same entry twice is listed once
-		// Shown as plain text, so without the bold.
-		out = append(out, strings.ReplaceAll(firstSentence(e), "**", ""))
+		out = append(out, plain(firstSentence(e)))
 		if len(out) == MaxNotes {
 			break
 		}
 	}
 	return out
 }
+
+// marks are what an entry is written with and a line of plain text is not:
+// bold, italics, code, and the issue it closes.
+var marks = strings.NewReplacer("*", "", "`", "")
+var issue = regexp.MustCompile(` ?\((?:ISSUE-\d+(?:, )?|to \d+|\d{4}(?:, )?)+\)`)
+
+func plain(s string) string { return issue.ReplaceAllString(marks.Replace(s), "") }
 
 // version is a released version's heading ("## [0.9.0-beta] - …"), not
 // Unreleased's.

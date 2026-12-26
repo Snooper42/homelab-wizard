@@ -260,7 +260,7 @@ func (a *App) TidyPlace(root string) (library.TidyPlace, error) {
 // libraries run on the old folder until they're recreated: the screen
 // runs homelab fix next, which lists them and asks first.
 func (a *App) TidySetMediaRoot(root string) (library.TidyUp, error) {
-	if err := library.SetMediaRoot(root, a.save); err != nil {
+	if err := library.SetMediaRoot(a.root, root, a.save); err != nil {
 		return library.TidyUp{}, err
 	}
 	return a.TidyUp()

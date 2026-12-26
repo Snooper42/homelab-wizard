@@ -20,7 +20,7 @@ export function Standing({ d, kind, act }: { d: library.TidyUp; kind: string; ac
       <strong>{names[kind]}: {word.toLowerCase()}<Hover label="" cls="helptip tidyhint" lazy tip={tip} /></strong>
       <span class="muted">{l.folder}</span>
       <span class="tidystandingacts">
-        {word !== 'Drive not plugged in' && <button type="button" class="btn small" onClick={() => act.places(true)}>{word === 'Not set up' ? 'Choose folder…' : 'Choose another…'}</button>}
+        {(word !== 'Drive not plugged in' || d.neverHere) && <button type="button" class="btn small" onClick={() => act.places(true)}>{word === 'Folder not found' ? 'Choose another…' : 'Choose folder…'}</button>}
         <HideButton kind={kind} inUse={l.inUse} act={act} />
       </span>
     </Card>

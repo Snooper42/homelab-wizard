@@ -66,7 +66,7 @@ func TestExtractAndUpdate(t *testing.T) {
 		t.Fatal(err)
 	}
 	if fi, err := os.Stat(filepath.Join(dest, "homelab")); err != nil || (runtime.GOOS != "windows" && fi.Mode()&0o111 == 0) { // Windows has no execute bit (homelab.cmd runs there)
-		t.Errorf("the launcher should be executable: %v", err)
+		t.Errorf("the launcher should be Executable: %v", err)
 	}
 	for _, gone := range []string{"app/main.go", "docs/images/x.png", ".env", "stacks/custom/compose.yaml"} {
 		if _, err := os.Stat(filepath.Join(dest, gone)); err == nil {
@@ -175,8 +175,8 @@ func TestReadFileAndEdited(t *testing.T) {
 
 // The kit beside the program, where each system's package puts it.
 func TestBundled(t *testing.T) {
-	old := executable
-	t.Cleanup(func() { executable = old })
+	old := Executable
+	t.Cleanup(func() { Executable = old })
 	for _, c := range []struct{ name, exe, kit string }{
 		{"macOS", "Homelab Wizard.app/Contents/MacOS/homelab-wizard", "Homelab Wizard.app/Contents/Resources/" + FileName},
 		{"Windows", "Homelab Wizard/homelab-wizard.exe", "Homelab Wizard/" + FileName},
@@ -186,7 +186,7 @@ func TestBundled(t *testing.T) {
 		exe := filepath.Join(root, filepath.FromSlash(c.exe))
 		os.MkdirAll(filepath.Dir(exe), 0o755)
 		os.WriteFile(exe, nil, 0o755)
-		executable = func() (string, error) { return exe, nil }
+		Executable = func() (string, error) { return exe, nil }
 		if got := Bundled(); got != "" {
 			t.Errorf("%s: a kit before there is one: %s", c.name, got)
 		}
@@ -197,7 +197,7 @@ func TestBundled(t *testing.T) {
 			t.Errorf("%s: %q, want %q", c.name, got, kit)
 		}
 	}
-	executable = func() (string, error) { return "", os.ErrNotExist }
+	Executable = func() (string, error) { return "", os.ErrNotExist }
 	if Bundled() != "" {
 		t.Error("a kit without a program")
 	}

@@ -6,6 +6,41 @@ import { tidy } from '../fixtures/library.mjs';
 import { tidyTab } from '../fixtures/steps-library.mjs';
 
 export const libraryPlacesSmokes = [
+  // The owner, Dec 25: updated from an iPhone away from home, the Mac asked whether it may use the drive, and Library was
+  // a blank page. It says so, asks nothing of what it couldn't read, and opens by itself once Allow is clicked.
+  ...[undefined, ['companion', 'can-change']].map((phone) => ({ name: `Library${phone ? ' on a phone' : ''}: while the Mac asks about the drive it says so, then opens by itself`, screen: phone ? 'status' : 'tidy', phone,
+    mock: { tidy: { ...tidy, waitingFor: 'Hobbies', libraries: tidy.libraries.map((l) => ({ kind: l.kind, folder: l.folder, found: false })), checks: [], needs: [], today: [], games: undefined, podcastsFolder: undefined, drive: undefined }, tidyThen: tidy }, run: async (page) => {
+      if (phone) await page.click('nav button[data-screen="tidy"]');
+      await page.waitForSelector('#tidyWaiting:has-text("Waiting for the Hobbies drive")', { timeout: 5000 });
+      await page.waitForSelector('#tidyWaiting:has-text("click Allow there")');
+      if (await page.locator('#tidy .tidylibs, #tidy .tidyneeds, #tidy .tidyplaces, #tidy .tidystanding').count()) throw new Error('it says something of a drive it could not read');
+      if (/not plugged in|Not set up|not found/i.test(await page.innerText('#tidy'))) throw new Error('it says the drive is gone');
+      await assertCleanLayout(page);
+      await page.waitForSelector('#tidyWaiting strong:text-is("Click Allow on your Mac")', { timeout: 14000 });
+      await page.evaluate(() => { window.__MOCK.tidy = window.__MOCK.tidyThen; });
+      await page.waitForSelector('#tidy .tidylibs', { timeout: 8000 });
+      if (await page.locator('#tidyWaiting').count()) throw new Error('it still says it waits');
+    } })),
+  // Library was wholly blank until its first answer.
+  { name: 'Library says Reading… from the first moment', screen: 'status', mock: { tidyNever: true }, run: async (page) => {
+    await page.click('nav button[data-screen="tidy"]');
+    await page.waitForSelector('#tidy :text("Reading…")', { timeout: 3000 });
+  } },
+  // A relative's Mac, Dec 25: the settings name a drive that never was there, and Library only said to plug it in.
+  { name: "Library: a drive that was never here asks where the libraries live, with the Mac's own disk", screen: 'tidy',
+    mock: { tidy: { ...tidy, neverHere: true, drive: undefined, libraries: tidy.libraries.map((l) => ({ ...l, found: false, last: {} })), checks: tidy.checks.map((c) => (c.id === 'drive' ? { ...c, ok: false, note: "/Volumes/Hobbies isn't there" } : c)) },
+      tidyDrives: [{ root: '/Users/you/Media', name: '', internal: true, free: 71e9, total: 494e9, found: [] }] }, run: async (page) => {
+      const card = '#tidy .tidyplaces';
+      await page.waitForSelector(`${card} .tidydrive[aria-checked="true"]:has(strong:text-is("This Mac")):has-text("No drive needed")`, { timeout: 5000 });
+      await page.waitForSelector(`${card} .tidyplacenote:has-text("Downloads and photos go there too")`);
+      if (await page.locator('#tidy :text("Plug in")').count()) throw new Error('it still asks for the drive');
+      await assertCleanLayout(page);
+      await tidyTab(page, 'Music');
+      await page.click('#tidy .tidystanding button:text-is("Choose folder…")', { timeout: 3000 });
+      await page.click(`${card} button:text-is("Use This Mac")`);
+      await page.waitForFunction(() => (window.__MOCK.mediaRoots || [])[0] === '/Users/you/Media', null, { timeout: 3000 });
+      await page.waitForSelector('#cliPanel:not([hidden]) button:text-is("Restart them")', { timeout: 5000 });
+    } },
   // The drive: its name, how much is used of how much, what is free in the bar, and each library's size under it.
   { name: 'Tidy Up: the drive card names the drive and what each library takes', screen: 'tidy', run: async (page) => {
     await tidyTab(page, 'Inbox');
@@ -137,8 +172,14 @@ export const libraryPlacesSmokes = [
     if (over.length) throw new Error('printed over the name: ' + over.join(', '));
     await page.setViewportSize({ width: 390, height: 844 });
     await tidyTab(page, 'Movies');
+    // Shrink's gain and Only on the Mac under its name, which keeps its room.
+    await page.waitForSelector('#tidyTodoRows .hostonly', { timeout: 5000 });
+    const squeezed = await page.$$eval('#tidyTodoRows .boxrow:has(.hostonly):has(.tidygain)', (rows) => rows.map((r) => [r.querySelector('.boxname'), r.querySelector('.boxend')].map((e) => e.getBoundingClientRect())).filter(([n, e]) => n.width < 200 || e.top < n.bottom - 1).length);
+    if (squeezed) throw new Error('what a job frees squeezes its name');
     await page.setViewportSize({ width: 320, height: 568 });
     await page.waitForSelector('#tidyTodoRows .hostonly', { timeout: 5000 });
+    // Whatever the time is as this runs: a long one ran off the edge, a short one didn't (Dec 25).
+    await page.$$eval('#tidyDoneRows .tidywhen', (all) => { if (!all.length) throw new Error('no time in Recently done'); for (const e of all) e.textContent = '10:58 PM'; });
     await assertCleanLayout(page);
   } },
 ];

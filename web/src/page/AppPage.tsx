@@ -140,8 +140,8 @@ function Facts({ p }: { p: AppPageProps }) {
         sub={a.state === 'elsewhere' ? 'Not measured' : a.state !== 'running' ? 'Not running' : ''} />
       <Tile label="This week" value={days.some((d) => d.all) ? weekValue : <span class="muted">{weekValue}</span>} tone={weekShare(days) < 0.99 ? 'warn' : ''} title={weekWhy || undefined} sub={<Week days={days} outages={p.outages} />} />
       <Tile label="Last backup" tone={late ? 'warn' : ''} id="appBackup"
-        value={!container ? <span class="muted">Outside the homelab</span> : !o ? <span class="muted">…</span> : never(last) ? <span class="muted">Not yet</span> : <>{when(last)}{!late && <span class="ok"> <Icon name="check" /></span>}</>}
-        sub={<>{o && !never(o.restoreTest?.lastTest) ? `Tested ${dayText(new Date(o.restoreTest.lastTest), { day: 'numeric', month: 'short' })}` : o ? 'Not tested yet' : ''}<ActionLink onClick={on.openBackups}>Backups ›</ActionLink></>} />
+        value={!container ? <span class="muted">{a.state === 'missing' ? 'None' : 'Outside the homelab'}</span> : !o ? <span class="muted">…</span> : never(last) ? <span class="muted">Not yet</span> : <>{when(last)}{!late && <span class="ok"> <Icon name="check" /></span>}</>}
+        sub={<>{a.state === 'missing' ? 'Not installed' : o && !never(o.restoreTest?.lastTest) ? `Tested ${dayText(new Date(o.restoreTest.lastTest), { day: 'numeric', month: 'short' })}` : o ? 'Not tested yet' : ''}<ActionLink onClick={on.openBackups}>Backups ›</ActionLink></>} />
     </div>
   );
 }

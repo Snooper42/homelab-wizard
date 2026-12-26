@@ -10,7 +10,7 @@ import { backupsData, gapsData, jobsData, loadBackups, resumeBackup } from './sc
 import { openApp, openedApp, refreshApp } from './screens/apppage';
 import { updateFromMenu } from './screens/updates';
 import { financesData, ledgerData, loadFinances, sharedData, toggleHideAmounts } from './screens/finances';
-import { loadTidy, tidyData } from './screens/tidy';
+import { loadTidy, openTidy } from './screens/tidy';
 import { followJobs } from './jobs';
 import { openPalette } from './palette/Palette';
 import { openShortcuts } from './palette/Shortcuts';
@@ -71,7 +71,7 @@ function freshen(name) {
   // Settings' list beside it in the sidebar, with Setup lit: read for it too.
   if (name === 'setup') { hostData.fresh(minute); stepsData.fresh(minute); healthData.fresh(minute); statusData.fresh(minute); if (!Object.keys(changed).length) settingsData.fresh(minute); }
   if (name === 'settings') { hostData.fresh(minute); if (!Object.keys(changed).length) settingsData.fresh(minute); }
-  if (name === 'tidy') tidyData.fresh(minute);
+  if (name === 'tidy') openTidy(minute);
   if (name === 'finances') { financesData.fresh(minute); ledgerData.fresh(minute); if (onPhone()) sharedData.fresh(5 * minute); }
   // The sidebar's Finances count shows on every screen (not on a phone): the
   // plan is read for it too, at most every five minutes off Finances.

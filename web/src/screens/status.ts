@@ -153,7 +153,7 @@ export function renderTiles(st: api.Status) {
   const fixN = Math.max(fixable.length, st.missing || 0);
   $('fixIt').hidden = !fixN;
   $('fixIt').textContent = fixN === 1 ? 'Fix 1 app' : `Fix ${fixN} apps`;
-  $('fixIt').title = fixable.map((a) => `${a.name}: ${a.settingsChanged && a.state === 'running' && a.health !== 'unhealthy' && !a.notAnswering ? 'its settings changed' : a.state === 'missing' ? 'missing' : a.notAnswering ? 'not answering' : 'unwell'}`).join('\n');
+  $('fixIt').title = fixable.map((a) => `${a.name}: ${a.settingsChanged && a.state === 'running' && a.health !== 'unhealthy' && !a.notAnswering ? 'its settings changed' : a.state === 'missing' ? 'not installed' : a.notAnswering ? 'not answering' : 'unwell'}`).join('\n');
 }
 
 // A household member's own Homelab, on their phone: after every screen is there, as it draws in Home's and Library's places.

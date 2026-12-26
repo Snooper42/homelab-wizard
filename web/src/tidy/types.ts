@@ -177,6 +177,8 @@ export interface TidyProps {
   running?: library.TidyRunning | null;
   /** That job was asked to stop: when it took the lock, so a job after it isn't shown stopping. */
   stoppingElsewhere?: string;
+  /** The drive the Mac doesn't let be read yet; d is none meanwhile. */
+  waiting?: string;
   error?: string;
   tab: TidyTab;
   pick: (t: TidyTab) => void;

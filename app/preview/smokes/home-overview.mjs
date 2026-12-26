@@ -117,6 +117,20 @@ export const homeOverviewSmokes = [
     await page.waitForSelector('#cliPanel', { state: 'hidden', timeout: 3000 });
     await page.waitForSelector('#logSheet .applog .line', { timeout: 5000 });
   } },
+  // A relative's Mac, Dec 25: Duplicati couldn't be installed for want of the media drive, and Fix it said only Didn't
+  // work, with Logs of an app that has none.
+  { name: 'Fix it: an app whose drive isn’t there says so, and offers where the media lives', screen: 'status', mock: { status: { ...status, missing: 1, apps: status.apps.map((a) => (a.id === 'navidrome' ? { ...a, state: 'missing', health: undefined } : a)) },
+    fixPlan: { runtime: true, items: [{ kind: 'down', apps: [{ id: 'navidrome', name: 'Navidrome' }] }] }, fixPlanAfter: { runtime: true, items: [{ kind: 'down', apps: [{ id: 'navidrome', name: 'Navidrome' }] }] },
+    cliLog: { fix: ['  Skip (1)', '    =  navidrome  the media drive /Volumes/Media is not mounted'] } }, run: async (page) => {
+    await page.click('#fixIt');
+    await page.click('#cliActions button:has-text("Fix 1 app")', { timeout: 5000 });
+    const row = '#cliPanel .fixrows li[data-key="down:navidrome"]';
+    await page.waitForSelector(`${row} .fixname .muted:has-text("Its folders are on a drive that isn’t here")`, { timeout: 8000 });
+    if (await page.locator(`${row} button:has-text("Logs")`).count()) throw new Error('Logs of an app with none');
+    await page.click(`${row} button:text-is("Choose folder…")`);
+    await page.waitForSelector('#tidy.active .tidyplaces', { timeout: 5000 });
+    if (await page.isVisible('#cliPanel')) throw new Error('the sheet stays over it');
+  } },
   // The owner (Dec 22, 0.69.1): Apply new settings, pressed for Calibre-Web Automated, showed nothing: its new image was
   // coming down, and a failure would have said nothing either. It opens a sheet that says how it goes, then why it
   // didn't work in a few words, what the command said on hover and never in the row (negative), with Try again.
@@ -604,5 +618,13 @@ export const homeOverviewSmokes = [
     await page.waitForSelector('#statusMenu button:text-is("Pause updates")', { timeout: 3000 });
     // This Mac says what's used in one line, no bars (the owner, Dec 21: busy, and uneven).
     if (await page.locator('#statusMac .ovbar, #statusMac .antbar, #statusMac .storagebar').count()) throw new Error("This Mac still has its bars");
+  } },
+  // A relative's Mac, Dec 25: Duplicati's container never came up, and its row said Not running beside Install.
+  { name: 'Home: an app with no container says Not installed, and every button for it says Install', screen: 'status', mock: { statusOpen: '', status: { ...status, missing: 1, apps: status.apps.filter((a) => a.state === 'running' && !a.settingsChanged && !['unhealthy', 'restarting'].includes(a.health) && !a.notAnswering).map((a) => (a.id === 'navidrome' ? { ...a, state: 'missing', health: undefined, since: undefined } : a)) } }, run: async (page) => {
+    await page.waitForSelector('#statusApps .antfix .pillgo:text-is("Install · Navidrome")', { timeout: 8000 });
+    if (await page.locator('#statusApps :text-is("Start")').count()) throw new Error('the Apps card offers Start');
+    await toStatusPart(page, 'media');
+    const words = await page.innerText('.cattile[data-app="navidrome"]');
+    if (!words.includes('Not installed') || !words.includes('Install') || /Not running|Start/.test(words)) throw new Error('its tile: ' + words);
   } },
 ];

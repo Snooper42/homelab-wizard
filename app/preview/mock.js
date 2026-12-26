@@ -800,7 +800,7 @@ try { if ((window.__MOCK || {}).tidyTab) localStorage.setItem('homelab.tidyTab',
     ReportLive: () => (M.reportError ? Promise.reject(new Error(M.reportError)) : later({ text: 'Homelab report\n', helper: '' }, 1500)),
     // Tidy Up (M.tidy): what the screen reads, and its jobs: each run is kept
     // in M.tidyRuns and plays M.tidyEvents["kind action"] as media:event.
-    TidyUp: () => later(M.tidy),
+    TidyUp: () => (M.tidyNever ? new Promise(() => {}) : later(M.tidy)),
     TidyReview: () => later(M.tidyReview || []),
     TidyCover: () => later(''),
     // A library's items (app/tidy.go's TidyItems): made-up albums (or films, books…), M.tidyItemCount of them (60 unless

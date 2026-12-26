@@ -1730,6 +1730,8 @@ declare namespace library {
     podcasts?: media.Run | null;
     games?: library.TidyGames | null;
     podcastsFolder?: library.TidyPodcasts | null;
+    waitingFor?: string;
+    neverHere?: boolean;
   }
   interface TidyVideoOn {
     name: string;
