@@ -60,7 +60,7 @@ Every question for the owner goes through the pop-up question tool (`AskUserQues
 | **Lead** | Everything not named below: `internal/`, `cmd/`, `app/`, `web/src`, `tools/media`, `apple-client/`, the catalog (`compose/`, `stacks/`, `services/`), `install.sh`, `ci.yml` and `release.yml` | 0314 |
 | **Requests** | `internal/bestlinks`, `internal/links`, `internal/cli/linkscmd`, `best*.go` and `decypharr*.go` in `internal/wiring`, `requests.go` and `media_stalled.go` in `internal/cli/mediacmd`, `web/src/tidy/BestSheet.tsx`, `internal/logwatch/known.go` | From 0315 |
 | **Mac checks** | `docs/Testing.md`, `scripts/verify-mac-live.sh`, and the Status column of `docs/Known Issues.md` | |
-| **Repository** | `README.md`, the rest of `docs/`, `CONTRIBUTING.md`, `SECURITY.md`, `CLAUDE.md`, the issue and pull request templates, Dependabot's settings, the repo hygiene scripts and workflow, the docs' pictures | 0330 to 0339 |
+| **Repository** | `README.md`, the rest of `docs/`, `CONTRIBUTING.md`, `SECURITY.md`, `CLAUDE.md`, the issue and pull request templates, Dependabot's settings, the repo hygiene scripts and workflow, the docs website (`tools/site`), the docs' pictures | 0330 to 0339 |
 
 - **Branches:** each session has one branch on GitHub, reused for its next pull request after each merge. Nothing else is pushed: no hand-off, helper or spare branches. A branch whose work is on main goes, with the owner's yes.
 - **Merging:** one small pull request at a time from each session, squash-merged once every check is green. Tell Lead its number first, and whether it makes a release (a push to main that changes `app/`, `web/`, `cmd/`, `internal/` or `tools/media` does). Start again from main after each merge.
