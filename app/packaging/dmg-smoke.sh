@@ -93,3 +93,32 @@ screencapture -x "$shot"
 pkill -x "$name" || true
 pkill -f "$bundle/Contents/Helpers/" || true
 echo "The DMG's app starts from Applications; screenshot: $shot"
+
+# One Homelab Wizard: macOS starts the app at login, with no window or Dock icon, and it stays. Opened, that same
+# program shows its window: never a second one.
+while pgrep -x "$name" >/dev/null; do sleep 0.5; done
+label=com.homelab.agent
+plist="$bundle/Contents/Library/LaunchAgents/$label.plist"
+program="$(plutil -extract BundleProgram raw "$plist")"
+[ "$program" = "Contents/MacOS/$name" ] || { echo "The login item starts $program, not the app's own program." >&2; exit 1; }
+job="$work/$label.plist"
+cp "$plist" "$job"
+plutil -replace Program -string "$bundle/$program" "$job"
+plutil -remove BundleProgram "$job"
+kind() { lsappinfo info -only ApplicationType "$1" | tr -d '"' | sed 's/.*=//'; }
+launchctl bootstrap "gui/$(id -u)" "$job"
+trap 'launchctl bootout "gui/$(id -u)/$label" 2>/dev/null || true; hdiutil detach "$mnt" -quiet || true' EXIT
+sleep 10
+pid="$(pgrep -x "$name")" || { echo "The login item did not start." >&2; exit 1; }
+[ "$(kind "$pid")" = UIElement ] || { echo "Started at login it is $(kind "$pid"): it shows in the Dock." >&2; exit 1; }
+for turn in first second; do
+	open "$bundle"
+	sleep 6
+	[ "$(pgrep -x "$name")" = "$pid" ] || { echo "The $turn open left $(pgrep -x "$name" | tr '\n' ' ')running, not $pid alone." >&2; exit 1; }
+	[ "$(kind "$pid")" = Foreground ] || { echo "The $turn open showed no window: it is $(kind "$pid")." >&2; exit 1; }
+done
+screencapture -x "${shot%.png}-one.png"
+launchctl kill SIGTERM "gui/$(id -u)/$label"
+for _ in $(seq 1 30); do pgrep -x "$name" >/dev/null || break; sleep 1; done
+if pgrep -x "$name" >/dev/null; then echo "Asked to quit, it stayed." >&2; exit 1; fi
+echo "One Homelab Wizard: started at login, opened twice, one program throughout"

@@ -68,7 +68,7 @@ const (
 // each part with its own log, and one that fails is started again. A job
 // (the watchdog, a backup) still runs as its own process, and ends.
 func (h *Cmd) Agent(ctx context.Context, args []string) error {
-	self, err := os.Executable()
+	self, err := cli.Program()
 	if err != nil {
 		return err
 	}

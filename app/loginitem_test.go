@@ -179,7 +179,7 @@ func TestLoginItemFirst(t *testing.T) {
 }
 
 // The login item's plist (fixed in the app) is the same job as homelab
-// schedule install's: the agent's label, kept running, started at login.
+// schedule install's: the agent's label, kept running, started at login; run by the app's own program (onerow.go).
 func TestLoginItemPlistIsTheAgentsJob(t *testing.T) {
 	data, err := os.ReadFile(filepath.Join("agent", schedule.LoginItemPlist))
 	if err != nil {
@@ -189,8 +189,9 @@ func TestLoginItemPlistIsTheAgentsJob(t *testing.T) {
 	text := string(data)
 	for _, want := range []string{
 		"<key>Label</key>\n\t<string>" + job.Label + "</string>",
-		"<string>Contents/Library/LoginItems/Homelab Wizard Agent.app/Contents/MacOS/homelab</string>",
-		"<string>" + job.Args[0] + "</string>\n\t\t<string>--login-item</string>",
+		"<string>Contents/MacOS/homelab-wizard</string>",
+		"<array>\n\t\t<string>homelab-wizard</string>\n\t\t<string>" + loginItemArg + "</string>\n\t</array>", // staysOpen: it runs the agent itself
+		"<key>AbandonProcessGroup</key>\n\t<true/>",                                                           // a backup outlives a window that crashes
 		"<key>RunAtLoad</key>\n\t<true/>",
 		"<key>SuccessfulExit</key>\n\t\t<false/>",
 	} {

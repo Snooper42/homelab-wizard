@@ -54,8 +54,12 @@ func Run(openWizard func(screen string)) {
 	show(openWizard, 0, func() {})
 }
 
-// run is the item itself, until it is quit; tests stand in for it.
-var run = systray.Run
+// run is the item itself, until it is quit, and quit ends it; tests stand in for run, and an item inside the app's own
+// window process (InWindow) has its own two: there systray.Quit would quit the app, asking first.
+var (
+	run  = systray.Run
+	quit = systray.Quit
+)
 
 // show is the item until Quit; ended runs once as it goes. An item already
 // there has wait to go first (it was just asked to quit); false when it
@@ -100,7 +104,7 @@ func quitWhenAsked(l net.Listener) {
 		n, _ := c.Read(buf)
 		c.Close()
 		if strings.TrimSpace(string(buf[:n])) == "quit" {
-			systray.Quit()
+			quit()
 			return
 		}
 	}
@@ -129,7 +133,9 @@ func setIcon(a Appearance, attention bool) {
 }
 
 func onReady(openWizard func(string)) {
-	hideDockIcon()
+	if !inWindow {
+		hideDockIcon()
+	}
 	m := newMenu(core.Root())
 	// A change the engine reports refreshes the menu at once; the minute's
 	// tick is for what it does not report (backups, alerts, updates).

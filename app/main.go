@@ -8,6 +8,7 @@ import (
 	"io/fs"
 	"log"
 	"net/http"
+	"os"
 
 	"github.com/Snooper42/homelab-wizard/internal/core"
 	"github.com/Snooper42/homelab-wizard/web"
@@ -29,11 +30,18 @@ func main() {
 		return
 	}
 	app := &App{}
+	if staysOpen(os.Args[1:]) {
+		app.row = startRow()
+		app.row.waitTurn()
+	} else {
+		// Taken over, wails.Run's single instance says this one was opened, and ends it.
+		handOver()
+	}
 	opts := &options.App{
 		Title: "Homelab Wizard",
 		// A mirror of another computer's homelab (mirror.go) opens its page marked so.
 		AssetServer: &assetserver.Options{Assets: web.Files(), Middleware: func(next http.Handler) http.Handler {
-			return coverFiles(app, mirrorPage(func() ([]byte, error) { return fs.ReadFile(web.Files(), "index.html") })(next))
+			return app.emptyWhileAway(coverFiles(app, mirrorPage(func() ([]byte, error) { return fs.ReadFile(web.Files(), "index.html") })(next)))
 		}},
 		OnStartup:     app.startup,
 		OnDomReady:    app.domReady,
@@ -67,8 +75,15 @@ func main() {
 	}
 	windowOptions(opts)
 	zoomHooks()
+	if app.row != nil {
+		opts.StartHidden, opts.WindowStartState = true, options.Normal
+		rowWindow(app)
+	}
 	err := wails.Run(opts)
 	if err != nil {
 		log.Fatal(err)
+	}
+	if app.row != nil {
+		app.row.end()
 	}
 }

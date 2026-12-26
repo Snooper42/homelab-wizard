@@ -195,6 +195,30 @@ func (l Launchd) FromApp(label string) bool {
 // login item off.
 func (l Launchd) Enable(label string) { _, _ = l.Run("enable", l.Domain+"/"+label) }
 
+// Runs reports whether label's job is loaded and runs program, a path inside the app (Contents/MacOS/…).
+func (l Launchd) Runs(label, program string) bool {
+	out, err := l.Run("print", l.Domain+"/"+label)
+	if err != nil {
+		return false
+	}
+	for _, line := range strings.Split(string(out), "\n") {
+		key, value, _ := strings.Cut(strings.TrimSpace(line), " = ")
+		value, _, _ = strings.Cut(value, " (mode")
+		if (key == "program" || key == "program identifier") && (value == program || strings.HasSuffix(value, "/"+program)) {
+			return true
+		}
+	}
+	return false
+}
+
+// Start starts a loaded job that isn't running; one that runs is left alone.
+func (l Launchd) Start(label string) error {
+	if out, err := l.Run("kickstart", l.Domain+"/"+label); err != nil {
+		return fmt.Errorf("launchctl kickstart %s: %v %s", label, err, strings.TrimSpace(string(out)))
+	}
+	return nil
+}
+
 // inApp reports whether `launchctl print` names a plist inside an app.
 func inApp(print string) bool {
 	m := pathRe.FindStringSubmatch(print)
