@@ -216,6 +216,7 @@ Library and Finances from Dec 21, 2026 (Lane B, ISSUE-0200 to 0299); the table a
 | ISSUE-0350 | Install got no ffmpeg on a Mac without Homebrew | Medium | MERGED |
 | ISSUE-0353 | The green button on a wide screen, not yet seen on the owner's | Low | MERGED |
 | ISSUE-0355 | Home's second column on a wide window, not yet seen on a real homelab | Low | MERGED |
+| ISSUE-0352 | One Homelab Wizard with its window open too, not yet seen on the owner's Mac | High | MERGED |
 | ISSUE-0314 | A music setup made on Python 3.10 moves to a newer one, not yet seen on a real computer | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0354 | An app that lost its drive for a moment kept running with its library gone | High | MERGED |
 | ISSUE-0313 | Links TorBox dropped went unseen while the download apps rested | High | READY FOR MAC VERIFICATION |
@@ -378,6 +379,16 @@ Best versions sends another copy when TorBox refuses one, tells Sonarr which sho
 4. A new episode that came as *1080p TV*: a day or two later the sheet's *Arrived* has it better, if TorBox has one.
 
 **Receipt:** `ISSUE-0315: list on the iPhone yes/no; Look now: ___ arrived of ___; old errors left: ___; new episode better yes/no`
+
+## ISSUE-0352: One Homelab Wizard with its window open too, not yet seen on the owner's Mac
+
+**What was wrong:** with its window open, Activity Monitor listed two Homelab Wizards: the window and the background helper.
+
+**What changed:** macOS starts the app itself at login, and its window opens and closes in that one program. Closing the window empties its page, which gives its memory back; backups, the phone's link, keep awake and the menu bar icon carry on. An older install moves over at its first opening. The window's page is still drawn by macOS's own web processes, listed under their own names while it is open.
+
+**On the Mac:** update, open the app, and search *homelab* in Activity Monitor: one row. Close the window: the same row, using less memory a minute later, and the icon stays in the menu bar. Log out and in: one row, no window. Then open the app from the Dock.
+
+**Receipt:** `ISSUE-0352: rows with the window open ___, closed ___, memory open ___ closed ___, after logging in ___, opened from the Dock yes/no`
 
 ## ISSUE-0314: A music setup made on Python 3.10 moves to a newer one, not yet seen on a real computer
 
