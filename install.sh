@@ -50,9 +50,6 @@ trap cleanup EXIT INT TERM
 # The release's JSON is split one key per line, so it is read without jq:
 # each asset lists its name before its digest and download address.
 fetch() {
-  [ -f "$tmp/release.json" ] || curl -fsSL -H "Accept: application/vnd.github+json" \
-    "https://api.github.com/repos/$repo/releases/latest" -o "$tmp/release.json" ||
-    fail "GitHub could not be reached."
   fields="$(tr ',{}[]' '\n\n\n\n\n' <"$tmp/release.json" | awk -v pre="$1" -v suf="$2" '
     /"name": *"/ { n = $0; sub(/.*"name": *"/, "", n); sub(/".*/, "", n)
       mine = index(n, pre) == 1 && substr(n, length(n) - length(suf) + 1) == suf; if (mine) name = n }
@@ -72,10 +69,17 @@ fetch() {
 }
 
 say "Looking up the newest build..."
+curl -fsSL -H "Accept: application/vnd.github+json" "https://api.github.com/repos/$repo/releases/latest" -o "$tmp/release.json" ||
+  fail "GitHub could not be reached."
 
 if [ "$os" = Darwin ]; then
   name="Homelab Wizard.app"
-  dmg="$(fetch Homelab-Wizard-macOS.dmg .dmg)"
+  # This Mac's own build, with everything Library needs in it. (A shell under Rosetta calls an Apple chip Intel.)
+  chip=Intel
+  if [ "$(uname -m)" = arm64 ] || [ "$(sysctl -n hw.optional.arm64 2>/dev/null)" = 1 ]; then chip=Apple-Silicon; fi
+  build="Homelab-Wizard-macOS-$chip.dmg"
+  grep -q "\"$build\"" "$tmp/release.json" || build=Homelab-Wizard-macOS.dmg # a release from before they were apart
+  dmg="$(fetch "$build" .dmg)"
   mkdir "$mnt"
   hdiutil attach -quiet -nobrowse -readonly -mountpoint "$mnt" "$dmg" || fail "the disk image could not be opened."
   [ -d "$mnt/$name" ] || fail "the disk image holds no $name."

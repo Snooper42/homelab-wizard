@@ -370,6 +370,21 @@ func Bundled() string {
 	return ""
 }
 
+// App is the Mac app this program is in, the outermost one, "" outside any.
+func App() string {
+	exe, err := Executable()
+	if err != nil {
+		return ""
+	}
+	if real, err := filepath.EvalSymlinks(exe); err == nil {
+		exe = real
+	}
+	if i := strings.Index(filepath.ToSlash(exe), ".app/Contents/"); i >= 0 {
+		return exe[:i+len(".app")]
+	}
+	return ""
+}
+
 // Executable is this program's path; tests replace it.
 var Executable = os.Executable
 

@@ -147,10 +147,12 @@ jobs:
           # The homelab files, so the app can make ~/Homelab on a Mac
           # without git (internal/kit); a resource, sealed by the signature.
           go run ./cmd/homelab kit pack --commit "$GITHUB_SHA" -o "$app/Contents/Resources/homelab-kit.tar.gz"
+          # Each processor's own app: half the programs, and Library's Python in it.
+          for arch in arm64 amd64; do app/packaging/mac-one-arch.sh "$app" $arch "build/mac/$arch"; done
           # Adding the helpers broke wails' ad-hoc signature; without one an
           # Apple Silicon Mac calls the download "damaged". The Developer ID
           # step below re-signs over it.
-          codesign --force --deep --sign - "$app"
+          for a in "$app" build/mac/*/*.app; do codesign --force --deep --sign - "$a"; done
       - name: Sign with the Developer ID certificate
         if: env.SIGNED == 'true'
         env:
@@ -171,25 +173,38 @@ jobs:
           # so macOS keeps what you allowed (the drives, the agent at login) across updates; nothing to notarize.
           flags=""; [ "$NOTARIZED" = true ] && flags="--options runtime --timestamp"
           sign() { codesign --force $flags --sign "$MACOS_SIGN_IDENTITY" "$@"; }
-          sign app/build/bin/*.app/Contents/Helpers/homelab-tray
-          sign app/build/bin/*.app/Contents/Library/LoginItems/*.app
-          sign app/build/bin/*.app build/cli/*
+          for app in app/build/bin/*.app build/mac/*/*.app; do
+            # Library's Python (scripts/pack-python.sh): each program and library in it, signed as the app is.
+            [ ! -d "$app/Contents/Resources/python" ] ||
+              find "$app/Contents/Resources/python" -type f \( -name '*.so' -o -name '*.dylib' -o -perm -u+x \) -exec sh -c 'for f; do file -b "$f" | grep -q Mach-O && printf "%s\0" "$f"; done; true' sh {} + |
+              xargs -0 codesign --force $flags --sign "$MACOS_SIGN_IDENTITY"
+            sign "$app/Contents/Helpers/homelab-tray"
+            sign "$app"/Contents/Library/LoginItems/*.app
+            sign "$app"
+          done
+          sign build/cli/*
           rm "$RUNNER_TEMP/cert.p12"
       - name: Package
         env:
           MACOS_SIGN_IDENTITY: ${{ secrets.MACOS_SIGN_IDENTITY }}
         run: |
-          app="$(ls -d app/build/bin/*.app)"
           # The app beside a shortcut to Applications, to drag it onto.
-          stage="$RUNNER_TEMP/dmg"
-          mkdir -p "$stage"
-          ditto "$app" "$stage/$(basename "$app")"
-          ln -s /Applications "$stage/Applications"
-          hdiutil create -volname "Homelab Wizard" -srcfolder "$stage" -ov -format UDZO dist/Homelab-Wizard-macOS.dmg
+          dmg() {
+            stage="$(mktemp -d)"
+            ditto "$1" "$stage/$(basename "$1")"
+            ln -s /Applications "$stage/Applications"
+            hdiutil create -volname "Homelab Wizard" -srcfolder "$stage" -ov -format UDZO "dist/$2.dmg"
+            rm -rf "$stage"
+          }
+          # The one for either processor is what apps before 0.75 update to.
+          dmg "$(ls -d app/build/bin/*.app)" Homelab-Wizard-macOS
+          dmg "$(ls -d build/mac/arm64/*.app)" Homelab-Wizard-macOS-Apple-Silicon
+          dmg "$(ls -d build/mac/amd64/*.app)" Homelab-Wizard-macOS-Intel
+          ls -l dist/*.dmg
           for f in build/cli/*; do ditto -c -k "$f" "dist/$(basename "$f").zip"; done
           if [ "$SIGNED" = true ]; then
             stamp=""; [ "$NOTARIZED" = true ] && stamp="--timestamp"
-            codesign --force $stamp --sign "$MACOS_SIGN_IDENTITY" dist/Homelab-Wizard-macOS.dmg
+            codesign --force $stamp --sign "$MACOS_SIGN_IDENTITY" dist/*.dmg
           fi
       - name: Notarize
         if: env.NOTARIZED == 'true'
@@ -201,12 +216,15 @@ jobs:
           for f in dist/*; do
             xcrun notarytool submit "$f" --apple-id "$APPLE_ID" --password "$APPLE_APP_PASSWORD" --team-id "$APPLE_TEAM_ID" --wait
           done
-          xcrun stapler staple dist/Homelab-Wizard-macOS.dmg
+          for f in dist/*.dmg; do xcrun stapler staple "$f"; done
       - name: Note unsigned build
         if: env.SIGNED != 'true'
         run: echo "macOS files are unsigned (no MACOS_CERT_P12 secret)." >> "$GITHUB_STEP_SUMMARY"
       - name: The DMG opened, the app dragged to Applications and started
-        run: app/packaging/dmg-smoke.sh dist/Homelab-Wizard-macOS.dmg build/dmg-smoke.png
+        run: |
+          app/packaging/dmg-smoke.sh dist/Homelab-Wizard-macOS.dmg build/dmg-smoke.png
+          app/packaging/dmg-smoke.sh dist/Homelab-Wizard-macOS-Apple-Silicon.dmg build/dmg-smoke.png
+          NO_OPEN=1 app/packaging/dmg-smoke.sh dist/Homelab-Wizard-macOS-Intel.dmg
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:

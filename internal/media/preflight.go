@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/Snooper42/homelab-wizard/internal/host"
+	"github.com/Snooper42/homelab-wizard/internal/kit"
 	"github.com/Snooper42/homelab-wizard/internal/procattr"
 )
 
@@ -36,13 +37,15 @@ type Probe struct {
 	Stat     func(string) (os.FileInfo, error)
 	// Runtime reports whether the container runtime answers.
 	Runtime func(ctx context.Context) error
+	// Bundled is the Python the app ships with, "" without one.
+	Bundled func() string
 	// Power reports whether this machine runs on battery now.
 	Power func() (onBattery, known bool)
 }
 
 // DefaultProbe looks at this machine.
 func DefaultProbe() Probe {
-	return Probe{GOOS: runtime.GOOS, GOARCH: runtime.GOARCH, LookPath: exec.LookPath, Stat: os.Stat,
+	return Probe{GOOS: runtime.GOOS, GOARCH: runtime.GOARCH, LookPath: exec.LookPath, Stat: os.Stat, Bundled: BundledPython,
 		Output: func(ctx context.Context, name string, args ...string) (string, error) {
 			ctx, cancel := context.WithTimeout(ctx, 20*time.Second)
 			defer cancel()
@@ -54,10 +57,32 @@ func DefaultProbe() Probe {
 
 var onBatteryKnown = func() (bool, bool) { return onBattery(), true }
 
-// Python finds Python 3.8 or newer: on Windows the py launcher or python;
+// BundledPython is Library's own Python, which the app ships with (scripts/pack-python.sh) and nothing on this computer
+// changes: in the app's Resources, for this processor. "" in a build without one.
+func BundledPython() string {
+	app := kit.App()
+	if app == "" {
+		return ""
+	}
+	py := filepath.Join(app, "Contents", "Resources", "python", runtime.GOARCH, "bin", "Homelab Wizard Library")
+	if fi, err := os.Stat(py); err != nil || !fi.Mode().IsRegular() {
+		return ""
+	}
+	return py
+}
+
+// Python finds Python 3.8 or newer: the app's own first; then on Windows the py launcher or python;
 // on a Mac Homebrew's first, and Apple's only when its developer tools are
 // installed (running /usr/bin/python3 without them opens an install prompt).
 func (p Probe) Python(ctx context.Context) ([]string, string) {
+	if p.Bundled != nil {
+		// One that doesn't start (a Mac without Rosetta, a damaged copy) leaves the computer's own.
+		if b := p.Bundled(); b != "" {
+			if out, err := p.Output(ctx, b, "-c", "import sys; print('%d.%d' % sys.version_info[:2])"); err == nil && versionAtLeast(strings.TrimSpace(out), 3, 8) {
+				return []string{b}, strings.TrimSpace(out)
+			}
+		}
+	}
 	var cands [][]string
 	switch p.GOOS {
 	case "windows":
@@ -164,12 +189,12 @@ func atoi(s string) int {
 	return n
 }
 
-// LocalEngine reports whether Python can make the venv beets installs into.
+// LocalEngine reports whether Python has beets (the app's own does), or can make the venv it installs into.
 func (p Probe) LocalEngine(ctx context.Context, py []string) bool {
 	if py == nil {
 		return false
 	}
-	_, err := p.Output(ctx, py[0], append(py[1:], "-c", "import venv, ensurepip")...)
+	_, err := p.Output(ctx, py[0], append(py[1:], "-c", "import importlib.util as u; u.find_spec('beets') or (__import__('venv'), __import__('ensurepip'))")...)
 	return err == nil
 }
 
