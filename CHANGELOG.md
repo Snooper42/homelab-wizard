@@ -316,7 +316,7 @@ Finances: picking a kind of payment no longer moves the page, and the Dashboard,
 - **Remove old containers, as a list:** Home's *More… › Clean up old containers* shows a row per old container (its app's logo, name and old image) with *Remove N*, then *Removed ✓* on each; the command's words wait under *Show details*.
 - **Bills on the Homelab app shows a pay period as the computer does:** on the iPhone and iPad, each pay period starts with whose paycheck it is, says what checking holds on payday once its own payments are out and what the period itself comes to, lists every account after it with what changed, and says under each bill how it's paid: its kind, on a card, from another account, or from someone else.
 <!-- Lane A (the system side): add a line just below this one. -->
-- **Every small warning is a clear mark:** an amber triangle or a red octagon with its sign, the same on every page, in place of a tiny rough shape.
+- **Every small warning is one clear, quiet mark:** a thin amber triangle or red octagon with its sign, the same on every page, in place of a rough shape.
 - **Home's cards show one mark each, and pressing it fixes what's wrong:** a green shield, an amber triangle or a red octagon. Press it to see what's wrong, with *Start*, *Back up now* or *Keep awake* right there.
 - **The web page does what was the Mac's alone:** in Safari on an iPhone or iPad, update Homelab Wizard, measure your drives again, send the report after a crash, set up a device for AdGuard Home on that very device, and see how your Obsidian vaults sync.
 - **An alert's buttons open the web page:** *Show Logs* goes to the app's log and *Restart* to its button, ready to tap, with no iPhone app needed.
