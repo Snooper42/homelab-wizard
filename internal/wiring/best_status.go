@@ -1,7 +1,12 @@
 package wiring
 
 import (
+	"encoding/json"
+	"errors"
+	"os"
+	"path/filepath"
 	"sort"
+	"strings"
 	"time"
 )
 
@@ -38,6 +43,63 @@ type BestWaiting struct {
 	// Coming is a version found and on its way; Next is the next look.
 	Coming bool      `json:"coming,omitempty"`
 	Next   time.Time `json:"next"`
+}
+
+// ReadBest is the "links-best" line of homelab links best --json, or what
+// its "error" line says; failed is how the command ended.
+func ReadBest(out []byte, failed error) (BestData, error) {
+	for _, line := range strings.Split(string(out), "\n") {
+		var l struct {
+			Type string          `json:"type"`
+			Data json.RawMessage `json:"data"`
+		}
+		if json.Unmarshal([]byte(line), &l) != nil {
+			continue
+		}
+		var d BestData
+		var e struct {
+			Message string `json:"message"`
+		}
+		switch {
+		case l.Type == "links-best" && failed == nil && json.Unmarshal(l.Data, &d) == nil:
+			return d, nil
+		case l.Type == "error" && json.Unmarshal(l.Data, &e) == nil && e.Message != "":
+			return d, errors.New(e.Message)
+		}
+	}
+	return BestData{}, errors.New("the best versions' status was empty")
+}
+
+// againPath is the ask to look now. It has a file of its own, as a round
+// under way writes the record whole when it ends.
+func againPath(best string) string { return filepath.Join(filepath.Dir(best), "links-again") }
+
+// AskAgain has the next round, within a minute, look for all that's missing.
+func AskAgain(best string) error {
+	if err := os.MkdirAll(filepath.Dir(best), 0o755); err != nil {
+		return err
+	}
+	return os.WriteFile(againPath(best), nil, 0o600)
+}
+
+// Asked is whether AskAgain was, and no round began since.
+func Asked(best string) bool { _, err := os.Stat(againPath(best)); return err == nil }
+
+// TakeAgain does as AskAgain asked, once. What is on its way is left alone.
+func (b *Best) TakeAgain(best string) {
+	if Asked(best) && os.Remove(againPath(best)) == nil {
+		b.LookNow()
+	}
+}
+
+// LookNow makes every title still missing due.
+func (b *Best) LookNow() {
+	for k, t := range b.Titles {
+		if len(t.Sent) == 0 {
+			t.Looks, t.Next = 0, time.Time{}
+			b.Titles[k] = t
+		}
+	}
 }
 
 // Status is it all from the record: nothing is asked of any app.

@@ -12,6 +12,9 @@ const kindOf = (app: string) => (app === 'sonarr' ? 'tv' : 'movies');
 /** "Season 2", "Specials"; nothing for a film. */
 export const seasonWords = (season?: number | null) => (season == null ? '' : season === 0 ? 'Specials' : `Season ${season}`);
 
+/** Whether its next look is due: the homelab looks every minute. */
+const soon = (next: string) => Date.parse(next) < Date.now() + 60_000;
+
 /** A quality as people say it: Bluray-2160p Remux and Remux-2160p are both 4K Remux. */
 export function qualityWords(q?: string): string {
   if (!q) return '';
@@ -42,6 +45,8 @@ export interface BestSheetProps {
   /** Bumped each time the sheet opens: what was opened in it starts closed. */
   opened: number;
   set: (on: boolean) => void;
+  /** Looks for all that is missing now, not at its next time. */
+  again: () => void;
   /** Settings at the TorBox key, the sheet closed. */
   settings: () => void;
   close: () => void;
@@ -84,10 +89,11 @@ function Body(p: BestSheetProps) {
         {!on && <p class="muted">Requests, and the links you have, get the best version TorBox has ready. Files on your drive stay as they are.</p>}
         {on && !waiting.length && !done.length && <p class="muted">Nothing requested is missing.</p>}
         <Part id="bestComing" head="On the way" n={coming.length} open>{coming.map((w) => <Row key={w.app + w.name + w.season} {...w} end="Minutes away" />)}</Part>
-        <Part id="bestLooking" head="Not ready yet" n={looking.length} open={!coming.length}>{looking.map((w) => <Row key={w.app + w.name + w.season} {...w} end={`Looks again ${untilText(w.next)}`} />)}</Part>
+        <Part id="bestLooking" head="Not ready yet" n={looking.length} open={!coming.length}>{looking.map((w) => <Row key={w.app + w.name + w.season} {...w} end={soon(w.next) ? 'Looking…' : `Looks again ${untilText(w.next)}`} />)}</Part>
         <Part id="bestDone" head="Arrived" n={done.length} open={!waiting.length}>{done.map((x) => <Row key={x.app + x.name + x.season + x.at} {...x} end={[qualityWords(x.quality), ago(x.at)].filter(Boolean).join(' · ')} />)}</Part>
       </div>
       <div class="row bestfoot">
+        {on && looking.some((w) => !soon(w.next)) && <button type="button" class="btn" id="bestAgain" disabled={p.busy} onClick={p.again}>Look now</button>}
         <span class="grow" />
         {on ? <>
           <button type="button" class="btn" id="bestOff" disabled={p.busy} onClick={() => p.set(false)}>Turn off</button>

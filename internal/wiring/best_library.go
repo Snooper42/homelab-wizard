@@ -26,6 +26,8 @@ import (
 const (
 	betterAnHour = 30                  // of bestAnHour: the rest is kept for requests
 	betterEvery  = 30 * 24 * time.Hour // before a title is looked at again
+	freshFor     = 14 * 24 * time.Hour // after it comes out, better versions keep turning up
+	freshEvery   = 6 * time.Hour       // so it's looked at again this often meanwhile
 	dayApart     = 24 * time.Hour      // between looks for a link that is gone, and at a show with nothing due
 	showsAtOnce  = 5                   // shows read in one round, to find a season
 	seasonLinks  = 100                 // links opened in a season's folder, at most
@@ -85,10 +87,14 @@ func (l Look) missed(id, grade int, now time.Time) (string, bool) {
 	return "", len(l.Picks) == 0
 }
 
-// again is how long until a title that isn't the best is looked at again.
-func (l Look) again() time.Duration {
+// again is how long until a title that isn't the best is looked at again;
+// fresh is one just out.
+func (l Look) again(fresh bool) time.Duration {
 	if l.Misses > 0 {
 		return afterAMiss
+	}
+	if fresh {
+		return freshEvery
 	}
 	return betterEvery
 }
@@ -113,8 +119,8 @@ func (w *Wirer) betterOne(ctx context.Context, b *Best, r *BestReport, ready fun
 		return err
 	}
 	client, err := w.linkClient(ctx, t.app)
-	if err != nil || client == 0 {
-		return err
+	if err != nil || client == 0 || !t.lost && w.limited(ctx, t.app) {
+		return err // what a resting site still takes is for requests
 	}
 	r.Bettered++
 	look := Look{At: now}
@@ -136,18 +142,34 @@ func (w *Wirer) betterOne(ctx context.Context, b *Best, r *BestReport, ready fun
 }
 
 // due is the first film or season to look at; nil with none. One whose
-// link is gone, which nobody can play, comes before any that could be better.
+// link is gone, which nobody can play, comes first, then what is just out.
 func (w *Wirer) due(ctx context.Context, b *Best, top int, now time.Time) (*wanted, error) {
 	if len(w.Gone) > 0 {
-		if t, err := w.dueOf(ctx, b, top, now, true); err != nil || t != nil {
+		if t, err := w.dueOf(ctx, b, top, now, lost); err != nil || t != nil {
 			return t, err
 		}
 	}
-	return w.dueOf(ctx, b, top, now, false)
+	if t, err := w.dueOf(ctx, b, top, now, fresh); err != nil || t != nil {
+		return t, err
+	}
+	return w.dueOf(ctx, b, top, now, rest)
 }
 
-// dueOf is due among the titles with a link gone (lost), or among all.
-func (w *Wirer) dueOf(ctx context.Context, b *Best, top int, now time.Time, lost bool) (*wanted, error) {
+// Which titles dueOf looks among: those with a link gone, those just out, or
+// the others.
+type among int
+
+const (
+	rest among = iota
+	fresh
+	lost
+)
+
+// isFresh is whether something that came out then is just out.
+func isFresh(out, now time.Time) bool { return !out.After(now) && now.Sub(out) < freshFor }
+
+// dueOf is due among some of the titles.
+func (w *Wirer) dueOf(ctx context.Context, b *Best, top int, now time.Time, of among) (*wanted, error) {
 	highest := 80
 	if top >= 2160 {
 		highest = 90
@@ -175,7 +197,7 @@ func (w *Wirer) dueOf(ctx context.Context, b *Best, top int, now time.Time, lost
 			}
 			return g, true, true
 		}
-		return g, !seen || last.Failed || now.Sub(last.At) >= last.again(), false
+		return g, !seen || last.Failed || now.Sub(last.At) >= last.again(of == fresh), false
 	}
 	if w.has("radarr") {
 		key, err := w.ready(ctx, "radarr")
@@ -183,20 +205,23 @@ func (w *Wirer) dueOf(ctx context.Context, b *Best, top int, now time.Time, lost
 			return nil, err
 		}
 		var movies []struct {
-			ID    int         `json:"id"`
-			Title string      `json:"title"`
-			File  libraryFile `json:"movieFile"`
+			ID       int         `json:"id"`
+			Title    string      `json:"title"`
+			File     libraryFile `json:"movieFile"`
+			Digital  time.Time   `json:"digitalRelease"`
+			Physical time.Time   `json:"physicalRelease"`
 		}
 		if err := w.call(ctx, "radarr", key, http.MethodGet, "movie", nil, &movies); err != nil {
 			return nil, err
 		}
 		for _, m := range movies {
 			k := "film-" + strconv.Itoa(m.ID)
-			if !isLink(m.File.Path) || lost && !gone[m.File.Path] {
+			if !isLink(m.File.Path) || of == lost && !gone[m.File.Path] ||
+				of != lost && (of == fresh) != (isFresh(m.Digital, now) || isFresh(m.Physical, now)) {
 				continue
 			}
 			if g, due, missed := grade(k, m.ID, m.File); due {
-				return &wanted{app: "radarr", key: k, name: m.Title, better: true, missed: missed, id: m.ID, ids: map[int]int{m.ID: g}}, nil
+				return &wanted{app: "radarr", key: k, name: m.Title, better: true, lost: of == lost, missed: missed, id: m.ID, ids: map[int]int{m.ID: g}}, nil
 			}
 		}
 	}
@@ -208,9 +233,10 @@ func (w *Wirer) dueOf(ctx context.Context, b *Best, top int, now time.Time, lost
 		return nil, err
 	}
 	var shows []struct {
-		ID    int    `json:"id"`
-		Title string `json:"title"`
-		Path  string `json:"path"`
+		ID    int       `json:"id"`
+		Title string    `json:"title"`
+		Path  string    `json:"path"`
+		Aired time.Time `json:"previousAiring"`
 	}
 	if err := w.call(ctx, "sonarr", key, http.MethodGet, "series", nil, &shows); err != nil {
 		return nil, err
@@ -218,14 +244,21 @@ func (w *Wirer) dueOf(ctx context.Context, b *Best, top int, now time.Time, lost
 	read := 0
 	for _, s := range shows {
 		k := "show-" + strconv.Itoa(s.ID)
-		if lost {
+		every := dayApart
+		switch of {
+		case fresh:
+			if !isFresh(s.Aired, now) {
+				continue
+			}
+			k, every = "new-"+k, freshEvery
+		case lost:
 			if !slices.ContainsFunc(w.Gone, func(p string) bool { return strings.HasPrefix(p, strings.TrimRight(s.Path, "/")+"/") }) {
 				continue
 			}
 			k = "lost-" + k // read once a check, and again the next day
 		}
 		last := b.Looked[k].At
-		if now.Sub(last) < dayApart && (!lost || !last.Before(w.GoneAt)) {
+		if now.Sub(last) < every && (of != lost || !last.Before(w.GoneAt)) {
 			continue
 		}
 		if read++; read > showsAtOnce {
@@ -238,13 +271,16 @@ func (w *Wirer) dueOf(ctx context.Context, b *Best, top int, now time.Time, lost
 		seasons := map[int]*wanted{}
 		for _, e := range episodes {
 			f, ok := files[e.FileID]
-			if !ok || !isLink(f.Path) || lost && !gone[f.Path] {
+			if !ok || !isLink(f.Path) || of == lost && !gone[f.Path] || of != lost && (of == fresh) != isFresh(e.Aired, now) {
 				continue
 			}
 			sk := fmt.Sprintf("season-%d-%d", s.ID, e.Season)
+			if of == fresh {
+				sk = "new-" + sk // the season's other episodes keep their own time
+			}
 			if g, due, missed := grade(sk, e.ID, f); due {
 				if seasons[e.Season] == nil {
-					seasons[e.Season] = &wanted{app: "sonarr", key: sk, name: s.Title, better: true, id: s.ID, season: e.Season, ids: map[int]int{}}
+					seasons[e.Season] = &wanted{app: "sonarr", key: sk, name: s.Title, better: true, lost: of == lost, id: s.ID, season: e.Season, ids: map[int]int{}}
 				}
 				seasons[e.Season].ids[e.ID] = g
 				seasons[e.Season].missed = seasons[e.Season].missed || missed
@@ -265,12 +301,13 @@ func (w *Wirer) dueOf(ctx context.Context, b *Best, top int, now time.Time, lost
 }
 
 type episode struct {
-	ID      int    `json:"id"`
-	FileID  int    `json:"episodeFileId"`
-	Season  int    `json:"seasonNumber"`
-	Number  int    `json:"episodeNumber"`
-	Title   string `json:"title"`
-	Runtime int    `json:"runtime"`
+	ID      int       `json:"id"`
+	FileID  int       `json:"episodeFileId"`
+	Season  int       `json:"seasonNumber"`
+	Number  int       `json:"episodeNumber"`
+	Title   string    `json:"title"`
+	Runtime int       `json:"runtime"`
+	Aired   time.Time `json:"airDateUtc"`
 }
 
 // season is a show's files by their number, and its episodes.

@@ -51,8 +51,6 @@ var OnlyOnHost = []string{
 	"AcceptNotesDevice", "AddNotesVault",
 	// Decypharr's Links card (homelab links): read from the host's Decypharr, beside its page.
 	"Links",
-	// Best versions (homelab links best): it steers Seerr, and what the libraries' links are swapped for.
-	"BestVersions", "SetBestVersions",
 	// Pocket ID's No passkey?: a link that signs its admin in, so only at the host.
 	"WayIntoPocketID",
 	// Drop anything (app/drop.go): files on the host, dropped on its own window, and the key it adds photos with.

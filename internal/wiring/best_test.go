@@ -20,10 +20,14 @@ import (
 type bestHomelab struct {
 	w        *Wirer
 	films    string
-	episodes string // missing
-	files    string // the show's
-	known    string // its episodes
-	refuse   int    // what a grab answers; 0 takes it
+	episodes string          // missing
+	files    string          // the show's
+	known    string          // its episodes
+	refuse   int             // what a grab answers; 0 takes it
+	refused  map[string]bool // the releases it answers that for; nil is all
+	tv       string          // Sonarr's releases, in place of its one
+	shows    string
+	health   string
 	noClient bool
 	told     []string
 }
@@ -34,7 +38,7 @@ func bestRelease(n, quality string, res int, covers string) string {
 
 func newBestHomelab(t *testing.T) *bestHomelab {
 	t.Helper()
-	b := &bestHomelab{files: "[]", known: "[]",
+	b := &bestHomelab{files: "[]", known: "[]", health: "[]", shows: `[{"id":3,"path":"/tv/Show"}]`,
 		films:    `[{"id":7,"monitored":true,"hasFile":false,"isAvailable":true},{"id":8,"monitored":true,"hasFile":true,"isAvailable":true},{"id":9,"monitored":false,"isAvailable":true},{"id":10,"monitored":true,"isAvailable":false}]`,
 		episodes: `{"totalRecords":3,"records":[{"id":21,"seriesId":3,"seasonNumber":2},{"id":22,"seriesId":3,"seasonNumber":2},{"id":23,"seriesId":3,"seasonNumber":2}]}`,
 	}
@@ -46,7 +50,9 @@ func newBestHomelab(t *testing.T) *bestHomelab {
 			case p == "movie/7" || p == "series/3":
 				w.Write([]byte(`{"path":"/movies/Film (2002)"}`))
 			case p == "series":
-				w.Write([]byte(`[{"id":3,"path":"/tv/Show"}]`))
+				w.Write([]byte(b.shows))
+			case p == "health":
+				w.Write([]byte(b.health))
 			case p == "episodefile":
 				w.Write([]byte(b.files))
 			case p == "episode":
@@ -64,13 +70,17 @@ func newBestHomelab(t *testing.T) *bestHomelab {
 				fmt.Fprintf(w, "[%s,%s]", bestRelease("1", "WEBDL-1080p", 1080, `"mappedMovieId":7`), bestRelease("2", "Remux-2160p", 2160, `"mappedMovieId":7`))
 			case p == "release" && r.Method == http.MethodGet:
 				b.told = append(b.told, "search "+r.URL.RawQuery)
+				if b.tv != "" {
+					w.Write([]byte(b.tv))
+					return
+				}
 				fmt.Fprintf(w, "[%s]", bestRelease("3", "WEBDL-1080p", 1080, `"mappedEpisodeInfo":[{"id":21},{"id":22},{"id":23}]`))
 			case p == "release" || p == "command":
 				var body map[string]any
 				json.NewDecoder(r.Body).Decode(&body)
 				data, _ := json.Marshal(body)
 				b.told = append(b.told, p+" "+string(data))
-				if p == "release" && b.refuse != 0 {
+				if g, _ := body["guid"].(string); p == "release" && b.refuse != 0 && (b.refused == nil || b.refused[g]) {
 					w.WriteHeader(b.refuse)
 				}
 				w.Write([]byte(`{}`))

@@ -121,9 +121,15 @@ func (t Torrent) Unshared() bool {
 	return t.Progress < 1 && (t.State == "stalledDL" || t.State == "metaDL")
 }
 
-// Stuck is whether t is Unshared and hasn't moved for after.
+// Broken is whether qBittorrent gave up on it partway, and won't go on by itself. One
+// whose files are missing isn't: its drive may only be away.
+func (t Torrent) Broken() bool {
+	return t.Progress < 1 && t.State == "error"
+}
+
+// Stuck is whether t is Unshared or Broken and hasn't moved for after.
 func (t Torrent) Stuck(now time.Time, after time.Duration) bool {
-	if !t.Unshared() {
+	if !t.Unshared() && !t.Broken() {
 		return false
 	}
 	last := max(t.LastActivity, t.AddedOn)

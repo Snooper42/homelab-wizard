@@ -54,9 +54,26 @@ export const libraryBestSmokes = [
     await page.waitForTimeout(400);
     if (await page.locator('#tidyBest').count()) throw new Error('offered with no Decypharr running');
   } },
-  { name: 'The mirror: no Best versions', screen: 'tidy', mock: { ...bestMock(best), mirror: { host: 'Mac mini', os: 'darwin' } }, run: async (page) => {
+  { name: 'Library: Best versions looks now when asked', screen: 'tidy', mock: bestMock(best), run: async (page) => {
+    await tidyTab(page, 'TV');
+    await page.click('#tidyBest button', { timeout: 5000 });
+    await page.click('#bestLooking button');
+    await page.waitForSelector('#bestLooking :text("Looks again")', { timeout: 5000 });
+    await page.click('#bestAgain');
+    await page.waitForSelector('#bestAgain', { state: 'detached', timeout: 5000 });
+    const text = await page.textContent('#bestLooking');
+    if (!text.includes('Looking…') || text.includes('Looks again')) throw new Error(text);
+    if (JSON.stringify(await said(page)) !== '["again"]') throw new Error(JSON.stringify(await said(page)));
+  } },
+  { name: 'Library: Best versions has no Look now while off', screen: 'tidy', mock: bestMock({ ...best, on: false }), run: async (page) => {
     await tidyTab(page, 'Movies');
-    await page.waitForTimeout(400);
-    if (await page.locator('#tidyBest').count()) throw new Error('offered away from the Mac');
+    await page.click('#tidyBest button', { timeout: 5000 });
+    await page.waitForSelector('#bestOn', { timeout: 5000 });
+    if (await page.locator('#bestAgain').count()) throw new Error('offered while off');
+  } },
+  { name: 'The mirror: Best versions, as on the Mac', screen: 'tidy', mock: { ...bestMock(best), mirror: { host: 'Mac mini', os: 'darwin' } }, run: async (page) => {
+    await tidyTab(page, 'Movies');
+    await page.click('#tidyBest button', { timeout: 5000 });
+    await page.waitForSelector('#bestSheet:not([hidden]) #bestComing', { timeout: 5000 });
   } },
 ];

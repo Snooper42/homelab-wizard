@@ -2403,6 +2403,7 @@ interface Backend {
     LogProblems(arg1: string): Promise<api.LogReport>;
     LoginItemOff(): Promise<boolean>;
     Logs(arg1: string, arg2: number): Promise<string>;
+    LookAgain(): Promise<wiring.BestData>;
     LookForUpdates(arg1: boolean): Promise<app.UpdateState>;
     MarkKept(arg1: string, arg2: boolean): Promise<void>;
     MarkSetupDone(arg1: string, arg2: boolean): Promise<setup.Step[]>;

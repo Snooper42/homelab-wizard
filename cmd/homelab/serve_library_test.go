@@ -18,6 +18,7 @@ import (
 	"github.com/Snooper42/homelab-wizard/internal/library"
 	"github.com/Snooper42/homelab-wizard/internal/media"
 	"github.com/Snooper42/homelab-wizard/internal/ui"
+	"github.com/Snooper42/homelab-wizard/internal/wiring"
 )
 
 // libraryHost is a homelab with Library's engines stubbed (mediaHomelab), served as homelab serve
@@ -347,5 +348,29 @@ func TestLibraryStopsFromTheMirror(t *testing.T) {
 		}
 	case <-time.After(time.Minute):
 		t.Fatal("Stop from the other computer didn't stop the job on the host")
+	}
+}
+
+// Best versions, from an iPhone or a browser: how it stands, and look now, as this homelab's own command says.
+func TestBestVersionsFromAnotherDevice(t *testing.T) {
+	l := newLibraryHost(t, pythonFixture{})
+	t.Setenv(fakePython, "") // the command itself answers
+	if a := l.call(t, "BestVersions"); a.status != http.StatusOK || !strings.HasPrefix(string(a.result), `{"on":false`) {
+		t.Fatalf("%d %s %q", a.status, a.result, a.err)
+	}
+	if a := l.call(t, "LookAgain"); a.err != "Best versions is off" {
+		t.Errorf("look now while off: %d %s %q", a.status, a.result, a.err)
+	}
+	p := wiring.BestPath(l.root)
+	b := wiring.LoadBest(p)
+	b.On, b.Titles["film-7"] = true, wiring.BestTry{App: "radarr", Name: "Film", Looks: 7, Next: time.Now().Add(time.Hour)}
+	if err := wiring.SaveBest(p, b); err != nil {
+		t.Fatal(err)
+	}
+	if a := l.call(t, "LookAgain"); a.status != http.StatusOK || !strings.Contains(string(a.result), `"next":"0001-01-01`) || !wiring.Asked(p) {
+		t.Errorf("look now: %d %s %q", a.status, a.result, a.err)
+	}
+	if a := l.call(t, "SetBestVersions", "yes"); a.status == http.StatusOK {
+		t.Error("took a wrong argument")
 	}
 }

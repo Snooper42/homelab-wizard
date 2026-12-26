@@ -15,6 +15,7 @@ import (
 	"github.com/Snooper42/homelab-wizard/internal/media"
 	"github.com/Snooper42/homelab-wizard/internal/procattr"
 	"github.com/Snooper42/homelab-wizard/internal/settings"
+	"github.com/Snooper42/homelab-wizard/internal/wiring"
 )
 
 // libraryJob is the one Library job homelab serve runs for another computer, for its Stop.
@@ -153,6 +154,16 @@ func (h *Cmd) libraryMethods() map[string]companion.Method {
 			}
 			return library.BookState(root, file, since)
 		}),
+		// Best versions (homelab links best), as the desktop app runs it.
+		"BestVersions": read(func(ctx context.Context, _ []json.RawMessage) (any, error) { return h.bestVersions(ctx, "--status") }),
+		"LookAgain":    change(func(ctx context.Context, _ []json.RawMessage) (any, error) { return h.bestVersions(ctx, "--again") }),
+		"SetBestVersions": change(func(ctx context.Context, args []json.RawMessage) (any, error) {
+			var on bool
+			if err := arg(args, 0, &on); err != nil {
+				return nil, err
+			}
+			return h.bestVersions(ctx, map[bool]string{true: "--on", false: "--off"}[on])
+		}),
 		"TidyDrives": read(func(context.Context, []json.RawMessage) (any, error) { return library.Drives(root), nil }),
 		"TidyPlace": read(func(_ context.Context, args []json.RawMessage) (any, error) {
 			var at string
@@ -274,6 +285,19 @@ func (h *Cmd) libraryMethods() map[string]companion.Method {
 				result(nil, h.runLibraryJob(context.WithoutCancel(ctx), kind, action, rest, yes, func(ev map[string]any) { event("media:event", ev) }))
 			}},
 	}
+}
+
+// bestVersions is homelab links best with one of its flags.
+func (h *Cmd) bestVersions(ctx context.Context, flag string) (wiring.BestData, error) {
+	exe, err := os.Executable()
+	if err != nil {
+		return wiring.BestData{}, err
+	}
+	c := procattr.Hide(exec.CommandContext(ctx, exe, "--root", h.Root, "--no-color", "--json", "links", "best", flag))
+	c.Dir = h.Root
+	c.Env = append(os.Environ(), cli.ActorEnv+"="+cli.WhoAsked(ctx))
+	out, err := c.Output()
+	return wiring.ReadBest(out, err)
 }
 
 // runLibraryJob runs one of Library's jobs here for another computer: homelab media …, as the
