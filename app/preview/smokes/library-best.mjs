@@ -91,5 +91,8 @@ export const libraryBestSmokes = [
     if (wide > 0) throw new Error(`it runs over by ${wide}`);
     const squeezed = await page.$$eval('#bestSheet .bestname', (ns) => ns.filter((n) => n.clientWidth < 130).map((n) => n.textContent));
     if (squeezed.length) throw new Error('names squeezed: ' + squeezed.join(', '));
+    await page.click('#bestUnreleased button');
+    const cut = await page.$$eval('#bestSheet .bestname strong', (els) => els.filter((e) => e.scrollWidth > e.clientWidth + 1).map((e) => e.textContent));
+    if (cut.length) throw new Error('names cut: ' + cut);
   } },
 ];
