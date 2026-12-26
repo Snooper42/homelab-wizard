@@ -126,8 +126,7 @@ function remember() {
   arriveSection(next, moving);
   if (moving) { settle(trail, next); keepHistory(); stepIsAt(next); return; }
   const moved = trail.move(next);
-  if (moved) keepHistory();
-  if (moved) stepTaken(next); else stepIsAt(next);
+  if (moved) { keepHistory(); stepTaken(next); } else stepIsAt(next);
 }
 // The web page (the phone companion in a browser): the browser's Back and Forward, and Safari's edge swipe, walk the
 // same list (the owner, Nov 26: "why don't my back and forth buttons work on the web page?"). Each step the page takes
