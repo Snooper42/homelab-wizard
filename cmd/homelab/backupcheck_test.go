@@ -3,9 +3,12 @@ package main
 import (
 	"bytes"
 	"context"
+	"io/fs"
 	"net"
 	"net/http"
 	"net/http/httptest"
+	"os"
+	"path/filepath"
 	"strings"
 	"sync"
 	"testing"
@@ -97,6 +100,62 @@ func TestBackupCheck(t *testing.T) {
 	}
 	if p := watch(); p != "" {
 		t.Fatalf("still failing once a check passed: %q", p)
+	}
+}
+
+// TestBackupCheckLeavesOnlineOnlyFilesToTheRestoreTest: Duplicati's check opens files the cloud drive keeps online only,
+// which fails on a sound backup. It isn't run on those; what it said before for that reason goes, a damaged file stays.
+func TestBackupCheckLeavesOnlineOnlyFilesToTheRestoreTest(t *testing.T) {
+	verified := 0
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch r.URL.Path {
+		case "/api/v1/auth/login":
+			w.Write([]byte(`{"AccessToken":"tok"}`))
+		case "/api/v1/backups":
+			w.Write([]byte(`[{"Backup":{"ID":"1","Name":"Homelab Databases","Metadata":{"LastBackupFinished":"` + time.Now().UTC().Add(-2*time.Hour).Format("20060102T150405Z") + `"}}}]`))
+		case "/api/v1/backup/1/verify":
+			verified++
+			w.Write([]byte(`{"ID":9}`))
+		case "/api/v1/task/9":
+			w.Write([]byte(`{"ID":9,"Status":"Completed"}`))
+		default:
+			w.WriteHeader(http.StatusNotFound)
+		}
+	}))
+	defer srv.Close()
+	_, port, _ := net.SplitHostPort(strings.TrimPrefix(srv.URL, "http://"))
+	clitest.FakeDocker(t, []docker.FakeContainer{{Name: "homelab_system-duplicati-1", Image: "lscr.io/linuxserver/duplicati:latest", Running: true, Project: "homelab_system", Service: "duplicati"}})
+	dest := t.TempDir()
+	if err := os.MkdirAll(filepath.Join(dest, "databases"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(dest, "databases", "duplicati-b1.dblock.zip.aes"), []byte("x"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	root, _ := clitest.RepoCopy(t, "DUPLICATI_PASSWORD=pw", "DUPLICATI_PORT="+port, "BACKUP_DESTINATION="+filepath.ToSlash(dest))
+	online := true
+	was := backupcmd.DatalessFile
+	t.Cleanup(func() { backupcmd.DatalessFile = was })
+	backupcmd.DatalessFile = func(fs.FileInfo) bool { return online }
+	path := duplicati.CheckPath(root)
+	for before, after := range map[string]string{
+		`Input/output error : '/destination/databases/duplicati-b1.dblock.zip.aes'`: "",
+		`Hash mismatch on file "duplicati-b1.dblock.zip.aes"`:                       `Hash mismatch on file "duplicati-b1.dblock.zip.aes"`,
+	} {
+		c := duplicati.Checks{Jobs: map[string]duplicati.Check{"Homelab Databases": {When: time.Now().Add(-time.Hour), Problem: before}}}
+		if err := c.Save(path); err != nil {
+			t.Fatal(err)
+		}
+		if out, code := homelabCmd(t, root, "", "backup-check"); code != 0 || !strings.Contains(out, "the restore test checks it") {
+			t.Fatalf("online only (exit %d):\n%s", code, out)
+		}
+		if got := duplicati.LoadChecks(path).Jobs["Homelab Databases"].Problem; got != after || verified != 0 {
+			t.Errorf("after %q: kept %q, opened %d times", before, got, verified)
+		}
+	}
+	online = false
+	if out, _ := homelabCmd(t, root, "", "backup-check"); verified != 1 {
+		t.Errorf("a backup whole on this machine wasn't checked:\n%s", out)
 	}
 }
 

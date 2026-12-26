@@ -60,6 +60,9 @@ type App struct {
 	shownMu sync.Mutex // the apps Status last showed, for Answers
 	shown   []api.AppStatus
 
+	loginItemTurn sync.Mutex  // one move to the login item at a time
+	share         updateShare // how far Update now is, for the web page (updating.go)
+
 	quitting atomic.Bool // Quit and Stop was chosen: close without asking again
 	asking   atomic.Bool // the close's question is open (Windows asks it after the close is held)
 	// uninstalled: homelab uninstall --app took the app off. It closes
@@ -85,6 +88,7 @@ func (a *App) startup(ctx context.Context) {
 		_ = crash.Watch(filepath.Join(a.root, "scripts", "logs"), "app", version)
 	}
 	followAppImage()
+	updateIsIn()
 	startTray()
 	// Files dropped wait to be added to an app (drop.go), or to be organized by Library (tidydrop.go).
 	onFileDrop(ctx, func(_, _ int, paths []string) { a.droppedAnywhere(paths) })
@@ -112,10 +116,13 @@ func (a *App) startup(ctx context.Context) {
 	})
 	// Update, pressed on the web page: the update this app finds itself, as its own Update puts it in place.
 	go companion.FollowUpdateAsk(ctx, a.root, time.Second, func(companion.UpdateAsked) {
+		noteStep("files", 3, "")
 		if a.UpdateState().State != "ready" {
 			a.LookForUpdates(true)
 		}
-		_ = a.UpdateNow()
+		if err := a.UpdateNow(); err != nil {
+			noteStep("failed", 0, err.Error())
+		}
 	})
 	a.windowTheme(tray.LoadAppearance())
 	// What Quit and Stop stopped starts again when the app opens (not when

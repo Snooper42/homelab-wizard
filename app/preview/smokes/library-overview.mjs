@@ -90,7 +90,7 @@ export const libraryOverviewSmokes = [
     await tidyTab(page, 'Inbox');
     await page.waitForSelector('#tidy .tidyneeds li', { timeout: 5000 });
     const rows = await page.$$eval('#tidy .tidyneeds li:not(.tidygroup)', (ls) => ls.map((l) => [l.querySelector('strong')?.textContent.trim(), l.querySelector('button')?.textContent.trim() || '']));
-    const want = [['Free the old music library', 'Free it…'], ['2,402 songs could get lyrics', 'Add lyrics'], ['Shrink 42 films', 'Shrink'], ['Making 4 films smaller', 'Apply smaller files'], ['2 books could look tidier', 'Look…'], ['Look at your TV first', 'Scan'], ['Audiobooks: folder not found', 'Choose another…']]; // its drive is plugged in (Library audit L3); said, not counted
+    const want = [['Free the old music library', 'Free it…'], ['2,402 songs could get lyrics', 'Add lyrics'], ['Shrink 42 films', 'Shrink'], ['Making 4 films smaller', 'Apply smaller files'], ['2 books could look tidier', 'Look…'], ['Look at your shows first', 'Scan'], ['Audiobooks: folder not found', 'Choose another…']]; // its drive is plugged in (Library audit L3); said, not counted
     const sorted = (a) => JSON.stringify([...a].sort((x, y) => x[0].localeCompare(y[0])));
     if (sorted(rows) !== sorted(want)) throw new Error('rows: ' + JSON.stringify(rows));
     if (!(await page.textContent('#tidy .tidyneeds li:has-text("Shrink 42 films")')).includes('380 GB')) throw new Error('the shrink does not say what it wins back');
@@ -102,7 +102,7 @@ export const libraryOverviewSmokes = [
     if (await page.locator('#tidy .tidykpi').count()) throw new Error('Overview still has its figures');
     const lead = await page.locator('#tidy .header .lead').textContent().catch(() => '');
     if (lead && !lead.startsWith('Shrinking ')) throw new Error('the line under the title says ' + lead);
-    await page.click('#tidy .tidyneeds li:has-text("Look at your TV first") button:text-is("Scan")');
+    await page.click('#tidy .tidyneeds li:has-text("Look at your shows first") button:text-is("Scan")');
     await page.waitForFunction(() => (window.__MOCK.tidyRuns || []).length === 1, null, { timeout: 5000 });
     const runs = await page.evaluate(() => window.__MOCK.tidyRuns);
     if (JSON.stringify(runs[0]) !== JSON.stringify(['tv', 'scan', [], false])) throw new Error(JSON.stringify(runs));
@@ -120,7 +120,7 @@ export const libraryOverviewSmokes = [
     const row = '#tidy .tidyneeds li:has-text("Install ffmpeg")';
     await page.waitForSelector(`${row} button:text-is("Install")`, { timeout: 5000 });
     if (!(await page.textContent(row)).includes('from ffmpeg.martin-riedl.de')) throw new Error('the row does not say where it comes from');
-    await page.click('#tidy .tidyneeds li:has-text("Look at your TV first") button:text-is("Scan")');
+    await page.click('#tidy .tidyneeds li:has-text("Look at your shows first") button:text-is("Scan")');
     await page.waitForSelector('#tidyJob h2:text-is("Scanning your TV: didn\'t finish")', { timeout: 5000 });
     const why = (await page.textContent('#tidyJob .jobcause')).trim();
     if (!why.startsWith('ffmpeg and ffprobe: Not installed.')) throw new Error('the card says ' + why);
@@ -307,6 +307,17 @@ export const libraryOverviewSmokes = [
   } },
   // On a phone, one dropdown that opens as a list, not a grid of nine tabs (the owner, Dec 22).
   // Eight libraries one under another took a phone's whole screen before anything new showed: two across, a full name each.
+  { name: 'The web page on a phone: what Library is shrinking breaks between its facts, never inside one', screen: 'status', phone: ['companion', 'can-change'], run: async (page) => {
+    for (const width of [390, 320]) {
+      await page.setViewportSize({ width, height: 844 });
+      await page.click('nav button[data-screen="tidy"]');
+      await page.waitForSelector('#tidy .tidyshrinkline .tidyjobfact', { timeout: 5000 });
+      // The film on the first line; its facts on the second, a space apart, with no dot to start it.
+      const [film, ...facts] = await page.$$eval('#tidy .tidyshrinkline > :is(strong, .tidyjobfact)', (els) => els.map((e) => { const c = getComputedStyle(e); return { says: e.innerText.trim(), tops: [...new Set([...e.getClientRects()].map((r) => Math.round(r.top)))], left: e.getBoundingClientRect().left, padded: c.display !== 'inline' || c.paddingLeft !== '0px' }; }));
+      if (facts.length !== 3 || facts.some((f) => f.tops.length !== 1 || f.tops[0] !== facts[0].tops[0] || f.padded) || facts[0].tops[0] <= film.tops[0]) throw new Error(`at ${width}: ${JSON.stringify([film, ...facts])}`);
+      if (facts.map((f) => f.says).join(' ') !== '40% · about 30 min · 3 after it') throw new Error('it says ' + facts.map((f) => f.says).join(' '));
+    }
+  } },
   { name: 'The web page on a phone: Library’s libraries are two across, in under half a screen', screen: 'status', phone: ['companion', 'can-change'], run: async (page) => {
     await page.setViewportSize({ width: 320, height: 640 });
     await page.click('nav button[data-screen="tidy"]');
@@ -803,7 +814,7 @@ export const libraryOverviewSmokes = [
   // Needs your OK is a queue: a thing's name opens its library; its button still does the thing, and opens nothing.
   { name: 'Library: a name in Needs your OK opens its library, its button runs the job', screen: 'tidy', run: async (page) => {
     await page.waitForSelector('#tidy .tidyneeds li', { timeout: 5000 });
-    await page.click('#tidy .tidyneeds li:has-text("Look at your TV first") button:text-is("Scan")');
+    await page.click('#tidy .tidyneeds li:has-text("Look at your shows first") button:text-is("Scan")');
     await page.waitForFunction(() => (window.__MOCK.tidyRuns || []).length === 1, null, { timeout: 5000 });
     if (await page.locator('#tidyMenu .tidymenuitem[data-tab="tv"].on').count()) throw new Error('Scan opened TV');
     await page.click('#tidyJob button:text-is("Done")', { timeout: 5000 }).catch(() => {});
@@ -868,10 +879,13 @@ export const libraryOverviewSmokes = [
     await page.waitForSelector('#tidyNeeds li:has-text("2,402 songs could get lyrics") button:text-is("Add lyrics")', { timeout: 3000 });
     if ((await page.textContent('#tidyNeeds .tidyfoldshow')).trim() !== 'Hide') throw new Error('an open fold does not offer Hide');
     if (await page.locator('#tidyUndo li').count()) throw new Error('opening Needs you opened Undo too');
-    // The next visit opens as this one was left: a new page of the same window (one sharing its localStorage). Not a
-    // reload of this one: under CI's load Chromium sometimes drops a file:// page's write across its own reload ('open'
-    // before, nothing after, while another page of it reads 'open'), which the Mac's window never does.
+    // The next visit opens as this one was left. What this page kept is handed to the next one: the preview is a file://
+    // page, and under CI's load Chromium now and then gives neither a reload nor a new page of it what it wrote, which
+    // the Mac's window never does. That it was kept is checked here, on the page that kept it.
+    const kept = await page.evaluate(() => ({ ...localStorage }));
+    if (!Object.keys(kept).length) throw new Error('opening Needs you kept nothing for the next visit');
     const again = await page.context().newPage();
+    await again.addInitScript((all) => { for (const [k, v] of Object.entries(all)) localStorage.setItem(k, v); }, kept);
     const broke = [];
     again.on('pageerror', (e) => broke.push(String(e)));
     await again.goto(page.url());

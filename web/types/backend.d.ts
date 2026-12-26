@@ -395,6 +395,7 @@ declare namespace app {
     state: string;
     version?: string;
     notes: string[];
+    news?: selfupdate.News[];
     files: number;
     app: boolean;
     downloaded: boolean;
@@ -405,6 +406,7 @@ declare namespace app {
     canInstallOnQuit: boolean;
     looked: string;
     updated?: app.Updated | null;
+    last?: selfupdate.Last | null;
     notInstalled?: string;
   }
   interface UpdateStep {
@@ -415,6 +417,7 @@ declare namespace app {
   interface Updated {
     version?: string;
     notes: string[];
+    news?: selfupdate.News[];
     at: string;
     commit?: string;
   }
@@ -431,6 +434,7 @@ declare namespace app {
     newVersion: string;
     fetchError?: string;
     notes?: string[];
+    news?: selfupdate.News[];
     channel: string;
     target: string;
     unreleased?: number;
@@ -2044,6 +2048,20 @@ declare namespace savings {
   }
 }
 
+declare namespace selfupdate {
+  interface Last {
+    version?: string;
+    notes: string[];
+    news?: selfupdate.News[];
+    at: string;
+  }
+  interface News {
+    kind?: string;
+    title?: string;
+    text?: string;
+  }
+}
+
 declare namespace servicelogo {
   interface Logos {
     on: boolean;
@@ -2383,6 +2401,7 @@ interface Backend {
     LastStatus(): Promise<api.Reading | null>;
     Links(): Promise<app.LinksView>;
     LogProblems(arg1: string): Promise<api.LogReport>;
+    LoginItemOff(): Promise<boolean>;
     Logs(arg1: string, arg2: number): Promise<string>;
     LookForUpdates(arg1: boolean): Promise<app.UpdateState>;
     MarkKept(arg1: string, arg2: boolean): Promise<void>;
@@ -2517,6 +2536,7 @@ interface Backend {
     UpgradeCheck(arg1: boolean): Promise<app.UpgradeInfo>;
     Usage(): Promise<docker.Stat[]>;
     UsageHistory(arg1: number): Promise<usage.History>;
+    UseLoginItem(arg1: boolean): Promise<boolean>;
     WatchContainer(arg1: string, arg2: boolean): Promise<void>;
     Watchdog(): Promise<health.Summary>;
     WayIntoPocketID(): Promise<api.SignInWay>;

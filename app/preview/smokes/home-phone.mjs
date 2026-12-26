@@ -305,11 +305,11 @@ export const homePhoneSmokes = [
       if (first !== 'overview') throw new Error(`${id} starts on ${first}`);
     }
   } },
-  { name: 'On a phone, each of Home\'s cards is one short row in its own colour: its name at the left, its figure at the right', screen: 'status', phone: ['companion', 'can-change'], run: async (page) => {
+  { name: 'On a phone, each of Home\'s cards is one short row in its own colour: its icon, its name over its figure, and its mark at the right', screen: 'status', phone: ['companion', 'can-change'], run: async (page) => {
     const cards = await homeCards(page);
     for (const c of cards) {
-      if (c.figure.left < c.name.right) throw new Error(`${c.id}: its figure starts at ${c.figure.left}, its name ends at ${c.name.right}`);
-      if (Math.abs(c.name.mid - c.figure.mid) > 6) throw new Error(`${c.id}: its name and figure are on two lines`);
+      if (Math.abs(c.name.left - c.figure.left) > 2 || c.figure.mid <= c.name.mid) throw new Error(`${c.id}: its figure isn't under its name: ${JSON.stringify([c.name, c.figure])}`);
+      if (c.state.left < c.figure.right || c.box.left + c.box.width - c.state.right > 30) throw new Error(`${c.id}: its mark isn't at the right: ${JSON.stringify([c.figure, c.state])}`);
       if (c.name.left > 90) throw new Error(`${c.id}: its name starts at ${c.name.left}`);
       if (c.box.height > 115) throw new Error(`${c.id} is ${c.box.height}px high`);
     }

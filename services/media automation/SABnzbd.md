@@ -49,7 +49,7 @@ SABnzbd's first-run wizard doesn't show once Connect apps has added the server.
 - It runs inside Gluetun's network (`network_mode: service:gluetun`), so it has no address of its own. Its page is published on Gluetun's ports (`SABNZBD_PORT`, 8091), and the apps reach it at `gluetun:8080`.
 - The apps send it an `.nzb` with their category through its API (with its API key, in `sabnzbd.ini`), watch its queue, and import from `/downloads/<category>` once it's done, as with qBittorrent.
 - Once it has a login, SABnzbd answers any address its page is opened at; without one (`ARR_PASSWORD` cleared by hand) it answers only `localhost`, addresses, `.local` names and its `host_whitelist`, to which Connect apps adds `gluetun`.
-- Tidy Up's rest stops it with qBittorrent and Gluetun when nothing is pending (a Usenet download is in an app's queue, so it keeps them up), and the battery saver pauses it.
+- Library's rest stops it with qBittorrent and Gluetun when nothing is pending (a Usenet download is in an app's queue, so it keeps them up), and the battery saver pauses it.
 
 ## Where things live
 

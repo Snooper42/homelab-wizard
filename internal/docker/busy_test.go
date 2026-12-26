@@ -79,6 +79,72 @@ func TestStreamKnowsABusyRegistry(t *testing.T) {
 	}
 }
 
+// refusingRunner answers as Docker Hub does when it asks for a sign-in: for
+// the first streams and pulls, then not.
+type refusingRunner struct {
+	FakeRunner
+	refuses, tries int
+}
+
+func (r *refusingRunner) Stream(context.Context, string, string, ...string) error {
+	if r.tries++; r.tries <= r.refuses {
+		return ErrRegistryRefused
+	}
+	return nil
+}
+
+func (r *refusingRunner) Output(ctx context.Context, name string, args ...string) ([]byte, error) {
+	if len(args) > 0 && args[0] == "pull" {
+		return nil, r.Stream(ctx, "", name, args...)
+	}
+	return r.FakeRunner.Output(ctx, name, args...)
+}
+
+// Docker Hub asked for a sign-in for a public image, once, and the whole
+// install stopped (the nightly run of Dec 26, 2026). It is tried again; an
+// image that really needs one says so after two more tries, not five.
+func TestARefusedDownloadIsTriedAgainTwice(t *testing.T) {
+	old := RegistryBusyWaits
+	RegistryBusyWaits = []time.Duration{time.Millisecond, time.Millisecond, time.Millisecond, time.Millisecond}
+	defer func() { RegistryBusyWaits = old }()
+	ctx, p := context.Background(), Project{Name: "homelab_security", Dir: t.TempDir(), ComposeFile: "compose.yaml"}
+	for name, get := range map[string]func(*Client) error{
+		"compose": func(c *Client) error { return c.Compose(ctx, p, nil, "up", "--detach", "vaultwarden") },
+		"pull":    func(c *Client) error { return c.Pull(ctx, "vaultwarden/server:latest") },
+	} {
+		r := &refusingRunner{refuses: 1}
+		if err := get(&Client{Runner: r, Bin: "docker"}); err != nil || r.tries != 2 {
+			t.Errorf("%s, refused once: %v after %d tries", name, err, r.tries)
+		}
+		r = &refusingRunner{refuses: 10}
+		if err := get(&Client{Runner: r, Bin: "docker"}); !errors.Is(err, ErrRegistryRefused) || r.tries != 3 {
+			t.Errorf("%s, always refused: %v after %d tries", name, err, r.tries)
+		}
+	}
+}
+
+// Every way docker is run knows that answer in docker's own words, and does
+// not take a wrong password for it.
+func TestARefusedDownloadIsKnownByDockersWords(t *testing.T) {
+	if say := os.Getenv("HOMELAB_FAKE_REFUSED"); say != "" {
+		fmt.Fprintln(os.Stderr, " vaultwarden Pulling \n vaultwarden Error "+say+"\nError response from daemon: "+say)
+		os.Exit(1)
+	}
+	for say, want := range map[string]bool{
+		"unauthorized: authentication required":        true,
+		"unauthorized: incorrect username or password": false,
+	} {
+		t.Setenv("HOMELAB_FAKE_REFUSED", say)
+		ctx, r, run := context.Background(), ExecRunner{Stdout: io.Discard, Stderr: io.Discard}, "-test.run=TestARefusedDownloadIsKnownByDockersWords"
+		_, out := r.Output(ctx, os.Args[0], run)
+		for how, err := range map[string]error{"Output": out, "Pipe": r.Pipe(ctx, io.Discard, os.Args[0], run), "Stream": r.Stream(ctx, t.TempDir(), os.Args[0], run)} {
+			if err == nil || errors.Is(err, ErrRegistryRefused) != want {
+				t.Errorf("%s, %q: %v; known as refused should be %v", how, say, err, want)
+			}
+		}
+	}
+}
+
 // The limit is a count per minute shared with everyone behind the same
 // address (CI runners, a household behind its provider's shared address):
 // the nightly runs of Nov 4 and 5, 2026 hit it on all four tries within

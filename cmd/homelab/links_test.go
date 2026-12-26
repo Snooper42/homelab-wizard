@@ -7,6 +7,7 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -164,6 +165,15 @@ func TestLinks(t *testing.T) {
 	if r := links.LoadReport(links.CheckPath(root)); r == nil || r.Links != 3 || r.Playing != 2 || r.Broken != 1 || r.Refetched != 1 || r.Held != "" {
 		t.Fatalf("linkKept: %+v", r)
 	}
+
+	// Resting, as they mostly do at 05:00, Sonarr and Radarr still say where the library is: never an empty one.
+	resting := append([]docker.FakeContainer{}, running...)
+	resting[1].Running, resting[2].Running = false, false
+	clitest.FakeDocker(t, resting)
+	if out, code = homelabCmd(t, root, "", "links", "check"); code != 0 || !regexp.MustCompile(`Playing\s+2`).MatchString(out) || !regexp.MustCompile(`Broken\s+1`).MatchString(out) {
+		t.Fatalf("with Sonarr and Radarr resting (exit %d):\n%s", code, out)
+	}
+	clitest.FakeDocker(t, running)
 
 	// No TorBox key: the check says so, and reads nothing.
 	nokey, _ := clitest.RepoCopy(t, "DECYPHARR_PORT="+u.Port(), "DECYPHARR_API_TOKEN=dtok")

@@ -159,9 +159,19 @@ Open issues, risks, and items to verify on the Mac. Close an issue by moving it 
 | ISSUE-0184 | An app waiting for a key said it twice, and Other apps was one long list | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0185 | On an iPhone, Goals, Calendar, the Watchlist and Music's steps wrapped or left gaps | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0186 | On an iPhone, the ad-blocking warning gave commands to type | Low | READY FOR MAC VERIFICATION |
-| ISSUE-0187 | An update to a folder the app made never went in, and came up again without end | High | MERGED |
-| ISSUE-0188 | Library was a blank page while the Mac waited for Allow on a drive | Medium | MERGED |
-| ISSUE-0189 | A Mac without the media drive could not use its own disk, and Duplicati would not install | High | MERGED |
+| ISSUE-0187 | An update to a folder the app made never went in, and came up again without end | High | READY FOR MAC VERIFICATION |
+| ISSUE-0188 | Library was a blank page while the Mac waited for Allow on a drive | Medium | READY FOR MAC VERIFICATION |
+| ISSUE-0189 | A Mac without the media drive could not use its own disk, and Duplicati would not install | High | READY FOR MAC VERIFICATION |
+| ISSUE-0190 | An update from a phone left the Mac asking about its drive, with nobody told | Medium | READY FOR MAC VERIFICATION |
+| ISSUE-0191 | On a phone an update was hard to find, and gave no sign of how far it was | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0192 | On a Mac, the app's new homelab files never went in | High | READY FOR MAC VERIFICATION |
+| ISSUE-0193 | Backups into a cloud drive's folder failed on old files kept online only | High | READY FOR MAC VERIFICATION |
+| ISSUE-0194 | Checking Downloads sat full at 15 of 15 | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0195 | Login Items kept a black "homelab" while Homelab Wizard was off there | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0196 | An app installed from the web page had no secure address | High | READY FOR MAC VERIFICATION |
+| ISSUE-0197 | Analytics' arrow slid down between its rows | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0198 | Home's cards show a mark, and pressing it fixes what's wrong, not yet seen on the Mac | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0199 | What's new's own page, not yet seen after a real update | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0136 | A photo and a paper added from an iPhone or iPad's Safari, not yet tried on real ones | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0137 | A backup started on the web page, followed to its end, not yet seen on a real iPad | High | READY FOR MAC VERIFICATION |
 | ISSUE-0135 | The web page updating Homelab Wizard, and an alert's buttons opening it, not yet tried on a real Mac, iPhone and iPad | Medium | READY FOR MAC VERIFICATION |
@@ -203,12 +213,15 @@ Library and Finances from Dec 21, 2026 (Lane B, ISSUE-0200 to 0299); the table a
 
 | ID | Title | Severity | Status |
 |---|---|---|---|
-| ISSUE-0305 | Fix all in Library, not yet run on the real libraries | Medium | READY FOR MAC VERIFICATION |
+| ISSUE-0313 | Links TorBox dropped went unseen while the download apps rested | High | READY FOR MAC VERIFICATION |
+| ISSUE-0312 | Nothing said so when no request arrived | Medium | READY FOR MAC VERIFICATION |
+| ISSUE-0311 | Requested movies and shows never arrived | High | READY FOR MAC VERIFICATION |
 | ISSUE-0306 | A better film that never arrived is tried again from another copy, not yet seen on the real homelab | Medium | READY FOR MAC VERIFICATION |
-| ISSUE-0307 | Book names from the real title, not yet run on the real Calibre library | Medium | READY FOR MAC VERIFICATION |
-| ISSUE-0308 | Author pictures, narrator names and collections in Audiobookshelf, not yet run on the real one | Low | READY FOR MAC VERIFICATION |
-| ISSUE-0310 | Songs named, and *(clean)* off album names, not yet run on the real library | Low | READY FOR MAC VERIFICATION |
-| ISSUE-0309 | Film series collections in Jellyfin, not yet run on the real one or seen in Infuse | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0305 | Fix all in Library, not yet run on the real libraries | Medium | MERGED |
+| ISSUE-0307 | Book names from the real title, not yet run on the real Calibre library | Medium | MERGED |
+| ISSUE-0308 | Author pictures, narrator names and collections in Audiobookshelf, not yet run on the real one | Low | MERGED |
+| ISSUE-0310 | Songs named, and *(clean)* off album names, not yet run on the real library | Low | MERGED |
+| ISSUE-0309 | Film series collections in Jellyfin, not yet run on the real one or seen in Infuse | Low | MERGED |
 | ISSUE-0300 | Best versions: requests, the library's links and dropped links, not yet run on the real homelab | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0304 | Album names lose notes about the copy, not yet run on the real library | Low | MERGED |
 | ISSUE-0303 | Links TorBox dropped, found every day and renewed first, not yet seen on the real library | Medium | READY FOR MAC VERIFICATION |
@@ -317,6 +330,35 @@ Library and Finances from Dec 21, 2026 (Lane B, ISSUE-0200 to 0299); the table a
 
 ---
 
+## ISSUE-0313: Links TorBox dropped went unseen while the download apps rested
+
+**What was wrong:** The check at 05:00 found the library through Sonarr and Radarr, and only while they ran. They mostly rest then, so it saw no links at all and forgot the ones it knew were gone. What it did find was renewed only in the few minutes a day the two were up.
+
+**What changed:** The check reads the library while they rest. When something is gone they start, and stay up until each title could be sent (30 an hour, 23 hours at most). Decypharr's page has *Fix* beside *Broken*, and *Check again* when a check was held back.
+
+**On the Mac:** the morning after updating, run `./homelab links`. *Playing* is about as many as your films and episodes from TorBox, not 0, and *Last checked* is this morning.
+
+**Receipt:** `ISSUE-0313: playing: …, broken: …, checked this morning: yes/no; Fix pressed: yes/no, broken after: …`
+
+## ISSUE-0312: Nothing said so when no request arrived
+
+**What was wrong:** When everything sent to Decypharr got stuck, requests sat at *Processing* for days. Nothing said so, and nothing tried to put it right.
+
+**What changed:** With requests sent several times and nothing at all arriving for three hours, Decypharr is restarted by itself, at most once a day and never while something plays. If nothing comes in the next hour and a half, Home's *Needs you* says *Requests: Nothing arrives*, with *Fix*. A TorBox key that stopped working is said as that, and opens its field.
+
+**On the Mac:** Nothing to do while requests arrive. If that line ever shows, press *Fix* and watch whether requests arrive within the hour.
+
+**Receipt:** `ISSUE-0312: the line showed: yes/no; Fix helped: yes/no`
+
+## ISSUE-0311: Requested movies and shows never arrived
+
+**What was wrong:** With link files only, Decypharr drops each grab from its queue the moment it finishes, and homelab looked only there. So it never saw a request arrive, set the good copy aside as bad, and asked for a worse one, again and again. One download that failed to file also held back every request after it.
+
+**What changed:** What was asked for comes from Sonarr's and Radarr's own history, and is found among everything Decypharr holds. A failed one no longer stops the rest. While nothing at all arrives, the best copy is sent again, never a worse one. Copies set aside by mistake are free again. The shape of Decypharr's answer was checked against a real Decypharr 2.7.2; a finished download was only tried with stand-ins.
+
+**On the Mac:** Update, and wait 15 minutes. Films and shows that sat at *Processing* in Seerr start to appear in Infuse. A lower quality can come first and be replaced later.
+
+**Receipt:** `ISSUE-0311: requests that arrived: ___ of ___, after ___ minutes; still waiting: ___`
 ## ISSUE-0305: Fix all in Library, not yet run on the real libraries
 
 One press sets right film, episode and album names, extra copies, songs out of place and book details. Radarr and Sonarr keep what they know of a file (its quality) when it is renamed. Proved on made-up libraries: every file came back where it started after Undo.
@@ -2115,6 +2157,102 @@ A `.env` that names a media drive the Mac never had (`/Volumes/Media`) hid *Wher
 
 **To check, on a Mac with no media drive:** Library opens on *Where should your libraries live?*. Press *Use This Mac*, then *Restart them*: Duplicati is installed and runs.
 
+## ISSUE-0190: An update from a phone left the Mac asking about its drive, with nobody told
+
+Pressed from a phone, an update went in on the Mac, and macOS then asked there about the external drive with nobody to answer. The phone's Settings › This Mac now says so under *Update* (*Then click Allow on your Mac*, and which drive), only when macOS will ask: a build with no lasting signature, and media on an external drive. [A lasting signature](Releasing.md#a-lasting-signature-for-free) ends the question, and the line with it.
+
+**To check, on an iPhone with an update waiting:** Settings › This Mac: the line shows under *Update* and names your drive.
+
+## ISSUE-0191: On a phone an update was hard to find, and gave no sign of how far it was
+
+On the web page an update was only to be found in Settings › This Mac, and once pressed it said *Updating…* and nothing more while the app on the computer closed and opened again. The same quiet card as in the app's window is now at the top of the web page, on a device that may make changes: *Update now*, *What's new* and *Later* (which holds until a newer one). It follows the update as it goes: the apps, the download, *Homelab Wizard opens again by itself*, then *Updated to* the version, on the new page. An update begun on the Mac is followed too. In both places the card names the version it is going to, and its last part says the app opens again, so it doesn't look like a crash.
+
+**To check, on an iPhone with an update waiting:** the card is on Home. Press *Update now*: the bar moves, and it ends with *Updated to* the new version and nothing to press.
+
+## ISSUE-0192: On a Mac, the app's new homelab files never went in
+
+From December 19, 2026, the Mac app's CLI sat in the background agent's own bundle, with `Contents/Helpers/homelab` a link to it. It looked for the app's homelab files beside the program the link led to, where there are none, and called the folder up to date. So a homelab folder the app made took no new files on a Mac, and the same update was offered again and again; from v0.73.8 it said *The update stopped*. A git checkout was never affected.
+
+**Fixed (December 26, 2026):** the CLI finds the files in the app around it, and says so when there are none, never "up to date". Before a Mac build is released, the app on the DMG now has to offer its files to a folder an older app made.
+
+**On the Mac:** a homelab folder the app made, with *Update ready* under the sidebar: press it, then *Update now*. It ends with *Updated to*, and isn't offered again. In Terminal, `~/Homelab/homelab upgrade` then says *up to date*.
+
+**Receipt:** ISSUE-0192: the update went in: yes/no; offered again after opening the app anew: yes/no
+
+## ISSUE-0193: Backups into a cloud drive's folder failed on old files kept online only
+
+Back up now sat at *Checking 1 of 3*, and the off-site jobs failed night after night with *Couldn't read a backup file*. On the owner's Mac (December 26, 2026), the cloud drive's app kept 531 of AppData's backup files, 165 of Databases' and 4,021 of Photos' online only. From inside Docker those can't be opened. Duplicati put each new backup in, then opened a few old files to check them, and called the whole run failed. Tried here with the same Duplicati (2.4.1.1) and files that can't be opened: the same failure.
+
+**Fixed (December 26, 2026):** in a cloud drive's folder Duplicati only adds and deletes files, and opens none: it takes no samples, and an old version's files are deleted once all in them has expired, not read and packed again. The same trial then finished with nothing read back, after failed runs and one cut off halfway too, and restored whole. It is set for every job, at the next *Back up now* or that night. The space old versions take is freed a little later than before. *Back up now* first asks whether the folder answers, starts Duplicati again if not, and says so within two minutes. The weekly check leaves such a job to the restore test, which fetches the files first.
+
+**Not known:** in Databases and Photos the Mac itself couldn't open one of the files either, so the drive's app wasn't handing them over at that moment. Backups no longer depend on it; restoring does.
+
+**On the Mac:** press the number beside Home, then **Back up now**. Each backup ends, and the row goes. With Proton Drive open and signed in, `./homelab restore-test --auto` then restores a few files.
+
+**Receipt:** ISSUE-0193: Back up now finished all: yes/no; the next morning none failed: yes/no; Proton Drive shows no error: yes/no; the restore test passed: yes/no
+
+## ISSUE-0194: Checking Downloads sat full at 15 of 15
+
+**What was wrong:** *Checking Downloads* said *15 of 15*, full, and stayed there. That was the lyrics of the last album it filed, not the job: nothing took its place while the next download was looked up and filed, which could take up to an hour for one album. *Stop* ended the job above, and cut off the tool doing the work under it, which could leave the songs an album was to replace in the Trash.
+
+**What changed:** the bar counts downloads (*2 of 15*), says which one is in hand, and is full only once all are done. One album has ten minutes and half a minute a song, not an hour. *Stop* reaches the tool too: what it had set aside goes back first. On a phone the line keeps turning, and its ⓘ names the download in hand.
+
+**On the Mac or the phone:** put two or more albums in Downloads, then Library › **Tidy up now**. Expected: the count is of downloads and never sits full.
+
+**Receipt:** `ISSUE-0194: counts downloads: yes/no; names the one in hand: yes/no; ended by itself: yes/no`
+
+## ISSUE-0195: Login Items kept a black "homelab" while Homelab Wizard was off there
+
+**What was wrong:** With Homelab Wizard switched off in the Mac's Login Items, its background helper kept running as a black "homelab" beside it. Nothing in the app said so, and it tried to move over only once per version.
+
+**What changed:** Settings › General shows *Login Items: Homelab Wizard is off*, with *Turn on…*. It opens the Mac's list, and the app moves over by itself as you come back. While macOS refuses, the helper keeps running as before.
+
+**On the Mac:** Settings › General › Login Items › *Turn on…*, switch Homelab Wizard on, come back. The row goes; in System Settings the black "homelab" is gone and Homelab Wizard says *Running in background*.
+
+**Receipt:** `ISSUE-0195: the black homelab is gone: yes/no; Homelab Wizard runs in the background: yes/no`
+
+## ISSUE-0196: An app installed from the web page had no secure address
+
+**What was wrong:** An app installed from the web page (a phone, an iPad, another computer) was never given its secure address, so opening it said *Secure Connection Failed*. Only installs on the computer itself made one, and nothing looked for an app without it.
+
+**What changed:** Every install makes the address, from any device. Every 15 minutes the watchdog opens each running app's address through the proxy up to its certificate, and makes, or saves again, one that isn't served. One it can't mend is a row under *Needs you* with *Fix*. A proxy host switched off by hand stays off. By hand: `./homelab domain repair --apply`. In Home mode the tailnet's addresses are looked after the same way.
+
+Tried with a real Nginx Proxy Manager and all 73 Store apps with a page.
+
+**On the Mac:** Fifteen minutes after the update, open an app you installed from the browser. Then run `./homelab domain repair`: it says every app opens at its secure address.
+
+**Receipt:** `ISSUE-0196: the app that failed opens: yes/no; domain repair says: …`
+
+## ISSUE-0199: What's new's own page, not yet seen after a real update
+
+**What was wrong:** An update's notes opened as a plain list under its line, the first five only, and were gone once the line was closed.
+
+**What changed:** *What's new* opens a page: the version, then *New*, *Improved* and *Fixed*, a title and a sentence each. Settings › This Mac › Updates › *What's new* opens the last update's again. The update that brings this page was found by the version before it, so its own notes are still one plain list; the one after it is grouped.
+
+**On the Mac:** from the second update on, press **What's new** on the line, then **Update now**. After it opens again, Settings › This Mac › *What's new* › **Show**. The same on the phone.
+
+**Receipt:** `ISSUE-0199: grouped notes before the update: yes/no; Show in Settings after it: yes/no; on the phone: yes/no`
+
+## ISSUE-0197: Analytics' arrow slid down between its rows
+
+**What was wrong:** With Analytics opened in the sidebar, its arrow slid down between *Processor* and *Memory*.
+
+**What changed:** The arrow stays on Analytics' own row, folded or opened.
+
+**On the Mac:** Home › press the arrow beside *Analytics*: it stays beside *Analytics*.
+
+**Receipt:** `ISSUE-0197: the arrow stays beside Analytics: yes/no`
+
+## ISSUE-0198: Home's cards show a mark, and pressing it fixes what's wrong, not yet seen on the Mac
+
+**What was wrong:** nothing: the owner asked for it (Dec 26). A thin tick or coloured words said how a card on Home stands, and putting it right was somewhere else.
+
+**Now:** a green shield when all is well, an amber triangle for what needs attention, a red octagon for what is critical, and no words beside it. Pressing it opens a small panel: what is wrong, a button that fixes it (*Start*, *Back up now*, *Keep awake*), and the way to the page.
+
+**Check:** open Home on the Mac and on the iPhone, and press each of the three marks. If an app is stopped, *Start* in the panel starts it, and the mark turns green.
+
+**Receipt:** `ISSUE-0198: the marks look right: yes/no; pressing one says what's wrong: yes/no; its button fixed it: yes/no`
+
 ## ISSUE-0145: Dispatcharr: live TV in Jellyfin
 
 **What changed:** Dispatcharr is in the Store, for a home with a TV service or a tuner: its channels and guide in one list, played in Jellyfin. The homelab brings no channels.
@@ -2354,7 +2492,6 @@ The owner (Dec 22): customize and move the sidebar everywhere in the app. The sl
 The owner (Dec 21): 13 apps read *not known*. Their images are `:latest` with no version label, so their releases can't be placed. Now `homelab update --all --json` also asks each image's registry for the digest its tag has, without pulling, and compares it with the one the app runs (`internal/cli/appscmd/update_images.go`; the plan's new `image` field, `ready` or `current`). An answer is kept an hour while it says the same (`data/digests.json`), as Docker Hub counts questions. The sheet has a row per app with *Update ready*, *Up to date* or *Can't check*. Nginx Proxy Manager and LazyLibrarian now name where their releases are; Tdarr's GitHub page stopped at version 1, so it has no *What's new*. Proved against a fake `docker` only.
 
 **Verify on the Mac (READY FOR MAC VERIFICATION, from v0.68.0):** Home › Update apps: the line under the list says at most a couple of apps couldn’t be checked. Press Update all: each row turns to *Updated ✓*. Open Update apps again: those apps are now among the ones up to date.
-
 
 ## ISSUE-0104: Home's cards, one line each, and back by themselves after the apps couldn't be read, not yet seen on the real Mac
 

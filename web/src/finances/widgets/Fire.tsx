@@ -54,7 +54,7 @@ export function FireWidget({ v, L, keep, tryChange }: { v: finance.View; L: Look
         <strong>{f.months === 0 ? 'There already' : f.months === null ? 'Not within 100 years' : `About ${when(v.today, f.months)}`}</strong>
         <div class="fx-sub">An estimate, not advice</div></div>} />
       <span class="fx-budgetbar" role="img" aria-label={`${compact(have)} of ${compact(f.target)}`}><span style={{ width: `${Math.max(share, have > 0 ? 1 : 0)}%` }} /></span>
-      <p class="fx-firesays fx-sub">{compact(have)} of {compact(f.target)} · {compact(spend * 12)} a year to live on · {compact(monthly)} a month put by</p>
+      <p class="fx-firesays fx-sub"><span class="fx-firehave">{compact(have)} of {compact(f.target)}<span class="sep"> · </span></span>{compact(spend * 12)} a year to live on · {compact(monthly)} a month put by</p>
       {keep && open && <div class="fx-firecounts">
         <ul class="fx-fireaccts" aria-label="Accounts it counts">
           {could.map((a) => <li key={a.id}><label class="fcheckbox"><input type="checkbox" checked={counted.includes(a.id)} onChange={(e) => count(a.id, (e.target as HTMLInputElement).checked)} /> <AcctMark a={a} size="sm" /> {a.name} <span class="fx-sub"><Amount value={todayOf(v, a)} form="whole" /></span></label></li>)}

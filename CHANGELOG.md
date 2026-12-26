@@ -18,6 +18,18 @@ Notes are grouped as **New**, **Improved**, and **Fixed**, one line each, in pla
 - **Library on the iPhone and iPad:** a tab of its own with your music, films, shows, books and games: what came lately, how the drive is filled, a search across all of them, and a page for each with its cover, files and missing episodes. **Open** starts it in Jellyfin, Navidrome or its own app. It only looks; nothing there changes a file.
 - **Storage with logos and fewer words:** on the iPhone and iPad, Settings › Storage shows each app's logo beside its folder's size, and says when it was measured (*5 hours ago*) instead of *Each app's folder, as the nightly backup measured it… Photos and films on their own drive aren't counted.* An app whose logo ships under its part's name (Immich, MoneyMatter) shows it everywhere, as on the computer.
 <!-- Lane A (the system side): add a line just below this one. -->
+- **What's new has a page of its own:** the app and its version, then what is new, improved and fixed, a card each, in place of a list under the update's line. Settings › This Mac opens the last update's again (ISSUE-0199).
+- In Home's sidebar, Analytics' arrow stays beside it when opened (ISSUE-0197).
+- Every app gets its secure address when it is installed, from any device. One that goes missing is noticed and made again by itself, and *Needs you* has a *Fix* for the rest (ISSUE-0196). One address the proxy refuses no longer keeps the apps after it from theirs.
+- **The black "homelab" in the Mac's Login Items goes.** When Homelab Wizard is switched off there, Settings › General says so and moves it over once you turn it on (ISSUE-0195).
+- *Checking Downloads* counts downloads and names the one in hand, instead of sitting full at one album's last song; *Stop* lets that album finish safely, and one slow album no longer holds up the rest for an hour (ISSUE-0194).
+- **Backups to Proton Drive finish again.** They failed, or sat at *Checking*, because Duplicati opened old backup files the drive keeps online only. It now only adds files there, and *Back up now* says within two minutes if the folder doesn't answer (ISSUE-0193).
+- **An update really goes in on a Mac:** a homelab the app made takes the new files again; since December 19 it was told it was up to date, and offered the same update without end (ISSUE-0192). An account's page left open when the demo ends opens Accounts, not an empty page.
+- **Updating from a phone, start to finish:** the update shows on Home, with real progress, and ends with *Updated to* the new version (ISSUE-0191).
+- **Update from a phone says what the Mac asks next:** *Then click Allow on your Mac*, naming the drive, before you press it (ISSUE-0190).
+- **An update is quieter:** its line is the app's icon, *What's new* and *Update now* on a plain card, in place of a blue bar.
+- **Settings › This Mac, Updates:** the app with its icon, the version that's ready and the one you have, and one Update button.
+- **A free signing certificate in one line** (`scripts/signing-cert.sh`): builds signed with it are the same app to macOS, so an update no longer asks to read the drives again.
 - **No external drive needed:** Library offers the Mac's own disk when the media drive was never there, and *Fix it* says when a missing drive is why an app won't install (ISSUE-0189).
 - **Library says *Click Allow on your Mac*** when macOS is asking about the drive, on the phone too, and opens by itself after (ISSUE-0188).
 - **An update goes in, once:** a homelab folder the app made never got its new files, so the same update (called 0.68.0) came back without end. *Later* now always puts it away (ISSUE-0187).
@@ -130,12 +142,14 @@ Notes are grouped as **New**, **Improved**, and **Fixed**, one line each, in pla
 - **Warned weeks before a disk fills:** the watchdog keeps each disk's free space once a day, and when one is filling fast enough to be full within two weeks, an alert says which, how fast, and about when, before a full disk can stop the apps or damage their databases.
 - **Gold Tier apps:** `homelab apps` marks the household's core apps (Immich, Vaultwarden, Paperless-ngx, Jellyfin, Navidrome, Seerr, Sonarr, Radarr, Prowlarr, AdGuard Home, Tailscale, Duplicati) as *gold* and every other as *experimental*, and `homelab apps --gold` lists only the core; `--json` gives each app's `tier`. Nothing is removed.
 <!-- Lane B (Library, Finances): add a line just below this one. -->
+- **Fix for broken links.** Decypharr's page has *Fix* beside *Broken*, and *Check again* when a check was held back.
+- **When no request arrives,** Homelab Wizard restarts Decypharr by itself. If that doesn't help, *Needs you* says so, with *Fix* (ISSUE-0312).
+- **Requested movies and shows arrive.** Decypharr drops each finished link from its list, so homelab never saw them come and asked for a worse copy instead. It now finds them, and the good copies set aside by mistake are free again.
+- **Requests keep coming:** one finished download that couldn't be filed held back every request after it. Now it's tried a few times by itself, and the rest go on.
+- **Best versions notices a film that never arrived** and tries another copy, instead of waiting on the first one.
 - **Songs named:** a download site's name (*The Weeknd [mp3xa.fm]*) goes from a song, and one with no artist or album gets its real ones from MusicBrainz. *(clean)* goes from album names too; those albums are still offered for swapping. Part of Fix all, with Undo.
 - **Fix all in Library:** one button for film, episode and album names, extra copies, songs out of place and book details, with a bar while it works. For audiobooks it adds the missing author pictures, sets misspelt narrators right, and makes collections by author and genre. It runs from the Mac, a phone, an iPad or a browser that may make changes. What fails is tried again, a run cut off carries on after a restart, and what still couldn't be fixed is listed once with why, apart from the next run's. After that, what's new is set right by itself each night. Nothing is deleted, and each part has Undo.
 - **Film series:** Fix all collects the films of a series in Jellyfin, by Radarr's own list. A collection of yours is never touched.
-- **Requests keep coming:** one finished download that couldn't be filed held back every request after it. Now it's tried a few times by itself, and the rest go on.
-- **Requested movies and shows arrive.** Decypharr drops each finished link from its list, so homelab never saw them come and asked for a worse copy instead. It now finds them, and the good copies set aside by mistake are free again.
-- **Best versions notices a film that never arrived** and tries another copy, instead of waiting on the first one.
 - **Books keep their real names:** cleaning up a book no longer cuts its title to its series, and the list of books to tidy no longer fails to open.
 - **Library › Comics:** collected editions (*Masterworks Vol. 3*) are matched by their volume in place of *no issue number*, comics are filed with nothing to install, one damaged comic no longer stops the rest, and what needs a look is one entry a series.
 - **Comics:** add the Comic Vine key right on the page, on the Mac, iPad and iPhone; it is tried before it is kept. Covers come from each series' own first page.
@@ -307,6 +321,10 @@ Finances: picking a kind of payment no longer moves the page, and the Dashboard,
 - **Remove old containers, as a list:** Home's *More… › Clean up old containers* shows a row per old container (its app's logo, name and old image) with *Remove N*, then *Removed ✓* on each; the command's words wait under *Show details*.
 - **Bills on the Homelab app shows a pay period as the computer does:** on the iPhone and iPad, each pay period starts with whose paycheck it is, says what checking holds on payday once its own payments are out and what the period itself comes to, lists every account after it with what changed, and says under each bill how it's paid: its kind, on a card, from another account, or from someone else.
 <!-- Lane A (the system side): add a line just below this one. -->
+- **The sidebar's last line** says only your free space, and *on battery* when it is; the button beside it lines up with the ones above.
+- **Backups on a phone** keeps its three facts on one row.
+- **Every small warning is one clear, quiet mark:** a thin amber triangle or red octagon with its sign, the same on every page, in place of a rough shape.
+- **Home's cards show one mark each, and pressing it fixes what's wrong:** a green shield, an amber triangle or a red octagon. Press it to see what's wrong, with *Start*, *Back up now* or *Keep awake* right there.
 - **The web page does what was the Mac's alone:** in Safari on an iPhone or iPad, update Homelab Wizard, measure your drives again, send the report after a crash, set up a device for AdGuard Home on that very device, and see how your Obsidian vaults sync.
 - **An alert's buttons open the web page:** *Show Logs* goes to the app's log and *Restart* to its button, ready to tap, with no iPhone app needed.
 - **Backups, Setup and an app's page on an iPhone:** Backups has Home's page menu at its top and one short line for each app, Setup has *‹ Settings*, and an app's address, week, memory and last backup fit in four small squares. Pop-ups come up from the bottom.
@@ -392,6 +410,11 @@ Finances: picking a kind of payment no longer moves the page, and the Dashboard,
 - **Duplicati stays on the version the backups were proven with:** its image is pinned (`DUPLICATI_VERSION`, `v2.4.1.1_stable_2026-11-25-ls320`, what `:latest` is today), so the nightly update no longer moves it and a new machine or a rebuild runs the same one. A newer Duplicati is chosen by hand: change the version, `./homelab update duplicati`, then Backups › Test a restore.
 - **Finish setting up says how many are left:** on a phone's Status, the card reads *8 left* instead of *2 of 10 done · 8 left*, as the iPhone's *8 steps left*.
 <!-- Lane B (Library, Finances): add a line just below this one. -->
+- Finances: in a narrow card, a figure's comparison (*+3.8% this month*) sits right under it on one line, and small headings such as *Recorded today* and *Paycheck* sit with their rows.
+- **Library on a phone:** the line saying what is being shrunk no longer breaks in the middle of its time.
+- **Transactions and Goals, tidier:** *In* and *Out* sit right under the filters, and on a phone what your goals are short by no longer breaks in the middle of its amounts.
+- **Financial independence on a phone** says how far you are on a line of its own.
+- **Library's To do on a phone:** what you can do there comes first; what only the Mac runs is under one heading.
 - **Accounts and the year ahead read better on a phone:** names stay whole, and each month's figures say what they are.
 - **Logos for subscriptions and payees:** some 640 services, shops, restaurants, airlines, banks and bills have their own logo, in colour, sharp at every size, with nothing fetched. YouTube TV, YouTube Music and Apple One no longer take YouTube's and Apple's, and a person or a plumber whose name is also a brand's keeps their own letter. *Add a payment* opens at once: its logos are drawn as you scroll to them.
 - **Library's big jobs start at the Mac only.** Shrinking, the music swap, a batch of book fixes and filing everything that waits say *Only on the Mac* on a phone, a browser or another computer. Those still look, name and file one download, and stop a job.
@@ -432,6 +455,8 @@ Finances: picking a kind of payment no longer moves the page, and the Dashboard,
 - **Finances' cards in a narrow window:** cards picked a third wide go two across, then one, as the window narrows, instead of staying three across with each name a letter a line.
 - **This Month on the Homelab app's Transactions reads the computer's month:** it took the phone's own date where the rest of Finances takes the computer's, said *-$0* when nothing had gone out, and showed three zeros on a month with nothing in it yet. Now it follows the computer's today, nothing out is $0, and an empty month says *Nothing yet this month.* At the largest text its heading no longer fills the screen.
 <!-- Lane A (the system side): add a line just below this one. -->
+- **Nothing is forgotten on a busy computer.** When many parts of the homelab saved the same small record at once, one could give up and lose its change; now it waits its turn.
+- **An install goes on when Docker Hub refuses for a moment.** It now and then asks for a sign-in for an app that needs none; the download is tried again instead of the install stopping there.
 - **Home's number is put right from its own list, on the iPad too:** *Website certificate* has **Renew**, which asks for a new Cloudflare token only when the saved one is refused, and a backup that failed has **Back up now**. *Open* went to Home itself, to a page that said *Only on the Mac*, or to no place with the fix. The certificate, its proxy's log and its token are one row where they were up to three, and every other row opens the place that has its fix.
 - **Immich's errors in plain words:** its **Problems** say *A photo or video is missing*, *A photo is damaged* or *A video has no thumbnail*, each once, where they were lines of its log, each twice.
 - **Lock with Face ID says when the passkey wasn't saved,** and on an iPhone or iPad which app to pick in the pop-up. The switch just went back off before.
@@ -572,6 +597,8 @@ Finances: picking a kind of payment no longer moves the page, and the Dashboard,
 - **A restore from Proton Drive on a new Mac gets whole files:** `homelab rebuild` and the restore test first download each backup file Proton Drive (or any cloud drive) still keeps online only, and say how many, so Duplicati never reads a placeholder; a drive that doesn't hand one over stops it with what to do.
 - **Connect apps sends Seerr's requests to Sonarr and Radarr again:** a Seerr that already had them, set up by hand or by an older homelab, refused the correction (*request/body/id is read-only*), so both steps failed. A step an app turns down now says what the app said, in its own words, not the address it was sent to and its raw reply.
 <!-- Lane B (Library, Finances): add a line just below this one. -->
+- A page in Library or Finances opens at its top, not as far down as the one before it was scrolled. Back takes you to where you were on it.
+- **Films and shows TorBox dropped come back sooner.** The daily check missed them while Sonarr and Radarr rested. It now sees them, and both stay up until each is fetched again.
 - **Customizing the sidebar:** an arrow key pressed as soon as the rows show moves the row you picked, not the first one.
 - **Editing an account keeps its history:** changing an account's name or anything else in its form dropped its balance over time and its link to the bank. Both stay now.
 - A phone allowed only to look at Finances opens *Budgets*; it stayed on the Dashboard.

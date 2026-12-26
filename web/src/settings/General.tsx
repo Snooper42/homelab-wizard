@@ -26,6 +26,8 @@ export interface GeneralProps {
   /** Saves one setting at once. */
   set: (key: string, value: string) => void;
   setAtLogin: (on: boolean) => void;
+  /** Homelab Wizard is switched off in the Mac's Login Items: opens them, and moves over. */
+  loginItem?: () => Promise<void>;
   /** Library and Finances on or off, for every device (sections.ts). */
   section: (which: 'library' | 'finances', on: boolean) => void;
 }
@@ -58,6 +60,9 @@ export function General(p: GeneralProps) {
           </select>} />
         {p.atLogin !== null && <BoxRow name={<Named name={loginWord} tip={`Opens the ${p.tray} at ${p.signIn}, with alerts and the homelab's state, before the window is.${p.trayNote ? ' ' + p.trayNote : ''}`} />}
           end={<input id="trayAtLogin" type="checkbox" class="switch" role="switch" aria-label={loginWord} checked={p.atLogin} disabled={p.readOnly} onChange={(e) => p.setAtLogin(e.currentTarget.checked)} />} />}
+        {/* The owner, Dec 26, on Login Items' black "homelab": "shouldn't the extra ones have dropped off?" */}
+        {p.loginItem && <BoxRow name={<Named name="Login Items" tip="Switch Homelab Wizard on in the list that opens. The black “homelab” then leaves it." />}
+          sub="Homelab Wizard is off" end={<button type="button" id="loginItemOn" class="small" onClick={p.loginItem}>Turn on…</button>} />}
         {p.appearance !== false && <BoxRow name="Appearance" onOpen={() => p.open('Appearance')} />}
       </Box>
       <Box id="genSections">

@@ -310,6 +310,10 @@ func (w *watchRun) engineChecks(ctx context.Context) error {
 	w.results = append(w.results, h.problemChecks(h.look(ctx, client, report, env, !w.scheduled, time.Now()), health.LoadState(health.StatePath(h.Root)))...)
 	// The certificate the addresses are served with, in its last weeks.
 	w.results = append(w.results, h.Domain().CertificateCheck(ctx, report, env, time.Now())...)
+	// Every app opens at its own https address; one that doesn't is given it.
+	w.results = append(w.results, h.Domain().AddressCheck(ctx, report, env, w.scheduled)...)
+	// What is requested arrives; with nothing coming, Decypharr is restarted first.
+	w.results = append(w.results, h.Links().ArrivalCheck(ctx, report, env, w.scheduled, time.Now())...)
 	w.publicNames(ctx, containers)
 	return nil
 }

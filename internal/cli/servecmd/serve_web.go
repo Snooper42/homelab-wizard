@@ -99,13 +99,20 @@ func (h *Cmd) webStatusMethods() map[string]companion.Method {
 		}},
 		// Whether Homelab Wizard itself has an update, as the app last found it, and putting it in place: the app does
 		// it, on the computer, as its own Update does; a device only says go (companion.AskUpdate).
-		"WizardUpdate": webRead(func(context.Context, []json.RawMessage) (any, error) { return selfupdate.LoadFound(), nil }),
+		"WizardUpdate": webRead(func(context.Context, []json.RawMessage) (any, error) {
+			return struct {
+				selfupdate.Found
+				Last *selfupdate.Last `json:"last,omitempty"` // the last one that went in, for What's new
+			}{selfupdate.LoadFound(), selfupdate.LoadLast()}, nil
+		}),
 		"UpdateWizard": {Change: true, Call: func(ctx context.Context, _ []json.RawMessage) (any, []string, error) {
 			switch f := selfupdate.LoadFound(); {
 			case !f.Ready:
 				return nil, nil, errors.New("no update is waiting")
 			case f.Asks:
 				return nil, nil, errors.New("this update asks for a password on the computer: update it there")
+			case f.Step != "":
+				return nil, nil, nil // under way, pressed on the computer or another device: the page follows it
 			}
 			if err := companion.AskUpdate(ctx, root, cli.WhoAsked(ctx), 6*time.Second); err != nil {
 				return nil, nil, err
@@ -353,6 +360,12 @@ func (h *Cmd) webHomelab(phone companion.Method) companion.Method {
 			cmd, apply = []string{"signups", "close"}, false
 		case "domain-renew":
 			log, err := h.phoneRun(ctx, "domain", "renew", "--apply")
+			return nil, log, err
+		case "domain-repair":
+			log, err := h.phoneRun(ctx, "domain", "repair", "--apply")
+			return nil, log, err
+		case "links-unstick":
+			log, err := h.phoneRun(ctx, "links", "unstick", "--apply")
 			return nil, log, err
 		case "duplicati-run":
 			// Only a name: Duplicati's own list says which job, and one it doesn't have is refused.

@@ -1,0 +1,80 @@
+/* Home's coloured cards (the owner, Dec 26: off centre at many sizes, and no words beside the mark): the name, the figure,
+   and one mark for how it stands, which opens what is wrong (status/StatePop.tsx). Lying flat, on a phone and an upright
+   iPad, the icon and the mark sit on the card's middle, the name over the figure between them. */
+#tiles .statebtn { all:unset; position:absolute; z-index:1; right:10px; bottom:14px; box-sizing:border-box; display:grid; place-items:center; width:44px; height:44px; border-radius:50%; cursor:pointer; -webkit-tap-highlight-color:transparent; }
+#tiles span.statebtn { cursor:default; }
+#tiles .statebtn .statemark svg { transition:opacity .15s; }
+#tiles .statebtn .statemark.ok svg { opacity:.75; }
+@media (hover: hover) { #tiles button.statebtn:hover { background:color-mix(in srgb, var(--text) 6%, transparent); } #tiles button.statebtn:hover .statemark svg { opacity:1; } }
+#tiles button.statebtn:focus-visible { outline:2px solid var(--accent); outline-offset:-3px; }
+#tiles .ovcard .antfig { padding-right:44px; }
+@media (min-width: 701px) { @container (max-width: 760px) { #tiles .ovcard { padding-inline:16px 12px; } #tiles .ovcard .antfig { padding-right:36px; font-size:24px; } #tiles .ovcard .antfig .muted { font-size:13px; } #tiles .statebtn { right:4px; bottom:10px; } } }
+@media (max-width: 700px) {
+  html.companion #tiles .ovcard { grid-template-columns:auto minmax(0, 1fr) auto; column-gap:14px; row-gap:1px; align-content:center; min-height:76px; padding:12px 10px 12px 16px; }
+  html.companion #tiles .ovcard .anthead { display:contents; }
+  html.companion #tiles .ovcard .homemark { grid-area:1 / 1 / span 2 / auto; align-self:center; width:40px; height:40px; border-radius:11px; }
+  html.companion #tiles .ovcard .homemark .icon { width:22px; height:22px; }
+  html.companion #tiles .ovcard .anthead > h2 { grid-area:1 / 2; align-self:end; min-width:0; margin:0; color:var(--muted); font-size:14px; font-weight:500; line-height:20px; }
+  html.companion #tiles .ovcard .antfig { grid-area:2 / 2; align-self:start; margin:0; padding:0; font-size:21px; line-height:26px; text-align:left; }
+  html.companion #tiles .ovcard .antfig .muted { font-size:15px; }
+  html.companion #tiles .statebtn { position:relative; grid-area:1 / 3 / span 2 / auto; inset:auto; }
+  html.companion #tiles .antline { grid-area:3 / 2; min-height:0; margin:0; }
+}
+@media (min-width: 701px) { @container (max-width: 640px) {
+  html.companion #tiles .ovcard { grid-template-columns:auto minmax(0, 1fr) auto; column-gap:14px; row-gap:1px; align-content:center; min-height:76px; padding:12px 10px 12px 16px; }
+  html.companion #tiles .ovcard .anthead { display:contents; }
+  html.companion #tiles .ovcard .homemark { grid-area:1 / 1 / span 2 / auto; align-self:center; width:40px; height:40px; border-radius:11px; }
+  html.companion #tiles .ovcard .homemark .icon { width:22px; height:22px; }
+  html.companion #tiles .ovcard .anthead > h2 { grid-area:1 / 2; align-self:end; min-width:0; margin:0; color:var(--muted); font-size:14px; font-weight:500; line-height:20px; }
+  html.companion #tiles .ovcard .antfig { grid-area:2 / 2; align-self:start; margin:0; padding:0; font-size:21px; line-height:26px; text-align:left; }
+  html.companion #tiles .ovcard .antfig .muted { font-size:15px; }
+  html.companion #tiles .statebtn { position:relative; grid-area:1 / 3 / span 2 / auto; inset:auto; }
+  html.companion #tiles .antline { grid-area:3 / 2; min-height:0; margin:0; }
+} }
+/* A phone zoomed far in: less beside the figure, and it breaks between words rather than being cut. */
+@media (max-width: 300px) {
+  html.companion #tiles .ovcard { column-gap:10px; padding:12px 4px 12px 12px; }
+  html.companion #tiles .ovcard .homemark { width:32px; height:32px; border-radius:9px; }
+  html.companion #tiles .ovcard .homemark .icon { width:18px; height:18px; }
+  html.companion #tiles .ovcard .anthead > h2 { text-align:left; }
+  html.companion #tiles .ovcard .antfig { white-space:normal; font-size:19px; line-height:23px; }
+  html.companion #tiles .ovcard .antfig .muted { font-size:14px; }
+}
+/* Two columns of categories in a small window: smaller logos and less between the columns, so a name keeps clear of its dot. */
+@media (min-width: 701px) { @container (max-width: 760px) { #statusPanelCard .ovrows { column-gap:24px; } #statusPanelCard .ovrow { gap:8px; } #statusPanelCard .ovname { margin-left:4px; } #statusPanelCard .ovlogos { width:64px; } #statusPanelCard .ovlogos .appmark.mini { width:28px; height:28px; border-radius:8px; } #statusPanelCard .ovrow .pill { padding-inline:7px; } } }
+/* What a mark opens: a small panel under it, in front of everything. */
+.statepop { position:fixed; z-index:60; inset:auto; box-sizing:border-box; width:min(320px, calc(100vw - 16px)); max-height:min(420px, calc(100vh - 16px)); max-height:min(420px, calc(100dvh - 16px)); margin:0; padding:6px 0; overflow-y:auto; border:1px solid var(--line-strong); border-radius:16px; background:var(--panel); box-shadow:0 12px 36px color-mix(in srgb, black 28%, transparent); color:var(--text); font-size:14px; line-height:1.3; text-align:left; outline:none; animation:statepop .16s ease-out; }
+@keyframes statepop { from { opacity:0; transform:translateY(-4px); } }
+.statepop ul { list-style:none; margin:0; padding:0; }
+.statepop :is(li, .statefine) { display:flex; align-items:center; gap:10px; min-height:48px; box-sizing:border-box; padding:6px 14px; }
+.statepop li + li { border-top:1px solid var(--line); }
+.statepop .appmark { flex:none; width:28px; height:28px; margin:0; }
+.statepop .statewhat { flex:1; min-width:0; display:flex; flex-direction:column; gap:1px; }
+.statepop .statewhat :is(strong, .linkbtn) { padding:0; color:var(--text); font-size:14px; font-weight:600; text-align:left; overflow-wrap:anywhere; }
+.statepop .statewhat .muted { font-size:13px; }
+.statepop .statewhat .muted > span { display:block; }
+.statepop :is(li, .statefoot) > button.small { flex:none; width:auto; margin:0; }
+.statepop .statehide { all:unset; box-sizing:border-box; flex:none; display:grid; place-items:center; width:28px; height:28px; margin-right:-6px; border-radius:50%; color:var(--muted); cursor:pointer; }
+.statepop .statehide .icon { width:12px; height:12px; }
+.statepop .statehide:focus-visible { outline:2px solid var(--accent); }
+.statepop li.statemore { min-height:36px; font-size:13px; }
+.statepop .statefoot { display:flex; align-items:center; justify-content:space-between; gap:10px; min-height:44px; padding:4px 14px; border-top:1px solid var(--line); }
+.statepop .statefoot .linkbtn { display:inline-flex; align-items:center; gap:4px; min-height:36px; padding:0; }
+.statepop .statefoot .linkbtn .icon { width:13px; height:13px; }
+@media (hover: none) { .statepop .statehide { width:40px; height:40px; } .statepop :is(li, .statefoot) > button.small { min-height:36px; } }
+@media (prefers-reduced-motion: reduce) { .statepop { animation:none; } #tiles .statebtn .statemark svg { transition:none; } }
+:root { --count-bad:color-mix(in srgb, var(--tint-red) 82%, black); }
+/* The number on a section's icon: one round badge, on the icon's top right corner at every size and on every system. --half
+   is half the icon, --up how far the icon's top is above the button's middle. */
+html nav[aria-label="Screens"] > button:is([data-screen="status"], [data-screen="tidy"], [data-screen="finances"]) .count { --half:9px; --up:16.5px; position:absolute; z-index:1; top:calc(50% - var(--up) - 6px); left:calc(50% + var(--half) - 7px); right:auto; box-sizing:border-box; min-width:16px; height:16px; margin:0; padding:0 3.5px; border:0; border-radius:8px; background:var(--amber); box-shadow:none; color:var(--amber-ink); font-size:10.5px; font-weight:700; line-height:16px; letter-spacing:0; text-align:center; font-variant-numeric:normal; }
+html nav[aria-label="Screens"] > button:is([data-screen="tidy"], [data-screen="finances"]) .count { background:var(--muted); color:var(--panel); }
+html nav[aria-label="Screens"] #statusCount.mild { background:var(--amber); box-shadow:none; color:var(--amber-ink); }
+html nav[aria-label="Screens"] #statusCount.bad { background:var(--count-bad); box-shadow:none; color:var(--white); }
+@container window (max-width: 700px) { html:not(.companion) nav[aria-label="Screens"] > button:is([data-screen="status"], [data-screen="tidy"], [data-screen="finances"]) .count { --up:9px; top:calc(50% - var(--up) - 5px); } }
+@media (max-width: 700px) { html.companion nav[aria-label="Screens"] > button:is([data-screen="status"], [data-screen="tidy"], [data-screen="finances"]) .count { --half:12px; --up:22.75px; top:calc(50% - var(--up) - 4px); } }
+/* The digit sits in the middle by its own shape, whatever the system's letters: the space a line keeps under them is cut off. */
+@supports (text-box: trim-both cap alphabetic) and (height: 1cap) {
+  html nav[aria-label="Screens"] > button:is([data-screen="status"], [data-screen="tidy"], [data-screen="finances"]) .count { padding-block:calc((16px - 1cap) / 2); line-height:1; text-box:trim-both cap alphabetic; }
+}
+nav[aria-label="Screens"] > button .count.working::after { border-color:color-mix(in srgb, var(--amber-ink) 30%, transparent); border-top-color:var(--amber-ink); }
+@media (forced-colors: active) { html nav[aria-label="Screens"] > button:is([data-screen="status"], [data-screen="tidy"], [data-screen="finances"]) .count { border:1px solid CanvasText; line-height:14px; } }

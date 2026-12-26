@@ -129,12 +129,13 @@ async function backUpJobs({ jobs = [] }: Fix, at: (words: string) => void, again
   if (jobs.length > 1) at(`Backing up 1 of ${jobs.length}…`);
   const off = window.runtime.EventsOn('cli:log', (line: string) => {
     if (/is still being backed up/.test(line)) still = true;
-    if (/starting Duplicati again/.test(line)) at('Restarting Duplicati…');
+    if (/starting Duplicati again/.test(line)) return at('Restarting Duplicati…');
     const i = jobs.findIndex((j) => line.includes(`${j}: `));
     if (i < 0) return;
     const now = line.slice(line.indexOf(`${jobs[i]}: `) + jobs[i].length + 2), of = jobs.length > 1 ? ` ${i + 1} of ${jobs.length}` : '';
     if (/^\d+%$/.test(now)) at(`Backing up${of} · ${now}`);
     else if (/^backing up/.test(now)) at(`Backing up${of}…`);
+    else if (now === 'checking the folder') at(`Checking the backup folder${of && ` ·${of}`}`);
     else if (now === 'checking' || now === 'finishing') at(`${sentence(now)}${of}…`);
     // What comes first, and what it waits behind: neither said a word before, which looked stuck (the owner, Dec 25).
     else if (/^fetching/.test(now)) at(`Getting files ready${of} · ${now.slice(9)}`);
@@ -150,6 +151,8 @@ async function backUpJobs({ jobs = [] }: Fix, at: (words: string) => void, again
 /** Each fix: its words while it runs, once done, and what it runs. */
 const fixes: Record<Fix['does'], { busy: string; done: string; run: (f: Fix, at: (words: string) => void, again?: () => Promise<unknown>) => Promise<unknown> }> = {
   renew: { busy: 'Renewing…', done: 'Renewed', run: () => go().Homelab('domain-renew', '', true) },
+  addresses: { busy: 'Fixing…', done: 'Fixed', run: () => go().Homelab('domain-repair', '', true) },
+  requests: { busy: 'Restarting Decypharr…', done: 'Sent again', run: () => go().Homelab('links-unstick', '', true) },
   token: { busy: 'Checking…', done: 'Saved', run: async () => {} },
   job: { busy: 'Backing up…', done: 'Backed up', run: backUpJobs },
   backup: { busy: 'Backing up…', done: 'Backed up', run: () => backUpNow() },

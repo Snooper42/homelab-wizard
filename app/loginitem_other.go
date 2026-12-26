@@ -15,4 +15,6 @@ const (
 
 func loginItemState() int { return itemNone }
 
+func loginItemsOpen() {}
+
 func loginItemSet(bool) error { return errors.New("login items are the Mac's") }

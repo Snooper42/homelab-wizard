@@ -8,7 +8,7 @@ import { tidy, tidyAt, tidyRun, tidyYesterday } from '../fixtures/library.mjs';
 import { acctForm, finAdd, finPart, finTab, keptInPage, makePrivate } from '../fixtures/steps-finances.mjs';
 import { tidyTab } from '../fixtures/steps-library.mjs';
 import { assertCleanLayout, popupsWhole } from '../fixtures/layout.mjs';
-import { phoneSettings } from '../fixtures/steps.mjs';
+import { cardSays, phoneSettings } from '../fixtures/steps.mjs';
 import { mirrorSmokes } from '../fixtures/mirror.mjs';
 
 /** Pictures of a smoke's states, when they're asked for (SMOKE_SHOTS). */
@@ -982,14 +982,14 @@ export const shellSmokes = [
   } },
   // The machine card's bar: the apps' memory of the machine's. No uptime, no schedule.
   ...[['computer', '#statusMac', undefined], ['phone', '#statusMachine', ['companion']]].map(([who, card, phone]) => ({
-    name: `The ${who}'s machine card: what's used in a line, its memory on hover, nothing more`, screen: 'status', phone,
+    name: `The ${who}'s machine card: what's used and its memory a press away, nothing more on it`, screen: 'status', phone,
     mock: { machine: { free: 412 * 2 ** 30, total: 994 * 2 ** 30, low: false, power: 'plugged', keptAwake: true, memory: 32 * 2 ** 30, booted: new Date(Date.now() - 23.5 * 86400000).toISOString() },
       usage: [{ name: 'immich-server', cpu: 3, mem: '9GiB' }, { name: 'jellyfin', cpu: 1, mem: '2GiB' }] },
     run: async (page) => {
-      // One line, what's used of the drive; the memory on its hover (the owner, Dec 21: the two bars were busy and uneven).
-      await page.waitForFunction((c) => /^Memory: 11 of 32 GB/.test(document.querySelector(c + 'Line')?.getAttribute('title') || ''), card, { timeout: 8000 })
-        .catch(async () => { throw new Error('the hover: ' + await page.getAttribute(card + 'Line', 'title')); });
-      if (!(await page.locator(`${card} .antused:has-text("used")`).count())) throw new Error("what's used of the drive is gone");
+      // What's used of the drive and the memory are in what its mark opens (the owner, Dec 26: no words beside the mark).
+      await cardSays(page, card, true);
+      await page.waitForSelector('.statepop :text("11 of 32 GB memory")', { timeout: 8000 }).catch(async () => { throw new Error('its mark opens: ' + await page.textContent('.statepop')); });
+      if (!(await page.locator('.statepop :text("used")').count())) throw new Error("what's used of the drive is gone");
       if (await page.locator(`${card} .memline, ${card} .diskline, ${card} .antbar`).count()) throw new Error('a bar is still on the card');
       if (/Up 23 days|daily at|Updates /.test(await page.textContent(card))) throw new Error(`the card says more than its figure: ${await page.textContent(card)}`);
     } })),

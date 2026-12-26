@@ -1,5 +1,5 @@
 import { render } from './guard';
-import { useEffect, useRef, useState } from 'preact/hooks';
+import { useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { arrange, useSideKept, type SideSection } from './sideOrder';
 
 export interface SideItem {
@@ -110,7 +110,7 @@ export function SideMenu({ label, items: all, here, pick, fold: folded, section 
 export function SideDropdown({ label, items, here, pick, shown }: SideMenuProps) {
   const [open, setOpen] = useState(false);
   const wrap = useRef<HTMLDivElement>(null);
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!open) return;
     const outside = (e: Event) => { if (!wrap.current?.contains(e.target as Node)) setOpen(false); };
     const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') { setOpen(false); wrap.current?.querySelector<HTMLButtonElement>('.sidedropbtn')?.focus(); } };

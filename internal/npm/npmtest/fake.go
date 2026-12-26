@@ -46,9 +46,11 @@ type FakeServer struct {
 	Certs     []npm.Certificate
 	// RefuseCerts fails every request for a new certificate; Others are the hosts of the other kinds, by path.
 	RefuseCerts bool
-	Others      map[string][]map[string]any
-	nextID      int
-	Requests    []string
+	// InUse is a name some other kind of host holds: a proxy host for it is refused.
+	InUse    string
+	Others   map[string][]map[string]any
+	nextID   int
+	Requests []string
 }
 
 // NewFakeServer starts a fake NPM whose only account is email/password.
@@ -112,6 +114,10 @@ func (f *FakeServer) handle(w http.ResponseWriter, r *http.Request) {
 		}
 		var h npm.ProxyHost
 		decode(&h)
+		if f.InUse != "" && slices.Contains(h.DomainNames, f.InUse) {
+			fail(400, f.InUse+" is already in use")
+			return
+		}
 		if r.Method == http.MethodPost {
 			h.ID = f.nextID
 			f.nextID++

@@ -184,7 +184,7 @@ export function CardPage({ v, id, done, edit, read, prices }: CardPageProps) {
   const c = (v.plan.collection || []).find((x) => x.id === id);
   const [points, setPoints] = useState<finance.Point[]>([]);
   useEffect(() => { let live = true; prices?.().then((h) => { if (live) setPoints(h?.[id] || []); }, () => {}); return () => { live = false; }; }, [id, prices, c?.priceOn]);
-  if (!c) return <Empty>This card isn't in the collection any more. <button class="small" onClick={done}>Collection</button></Empty>;
+  if (!c) return null; // Finances opens the Collection instead
   const account = (v.plan.accounts || []).find((a) => a.id === c.account);
   return (
     <div class="fin fx-card">

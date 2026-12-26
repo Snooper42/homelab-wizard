@@ -2,7 +2,7 @@
 // Each is { name, screen, mock?, phone?, run }: shoot.mjs opens the screen with the mock and runs it, in light and dark.
 import { actionLog, host, pageMock, protection, status, stoppedByItself, usage } from '../fixtures/home.mjs';
 import { backendCalls, diffCalls, open } from '../fixtures/browser.mjs';
-import { appTile, findApp, homeRows, openAppPage, tileWords, toStatusPart } from '../fixtures/steps.mjs';
+import { appTile, cardMark, findApp, homeRows, openAppPage, tileWords, toStatusPart } from '../fixtures/steps.mjs';
 
 export const homeAppsSmokes = [
   // Leaner on memory (the owner, Dec 19): a logo is decoded no bigger than it's drawn. All apps shows every logo; at
@@ -135,8 +135,8 @@ export const homeAppsSmokes = [
   // A restart that keeps failing: the watchdog stopped it, and unlike one stopped by you it needs a look: its row
   // says why with a red dot, the headline names it, its group opens, and the group menu does not call it yours.
   { name: 'Stopped for restarting over and over: its tile says so, and it needs a look', screen: 'status', mock: { statusOpen: '', status: { ...status, stopped: { mealie: { since: new Date().toISOString(), why: 'restarting', restarts: 5 } } } }, run: async (page) => {
-    // The Apps card names it, and Household's row on the overview is amber.
-    await page.waitForSelector('#statusApps .antline:has-text("Mealie")', { timeout: 5000 });
+    // The Apps card's mark names it, and Household's row on the overview is amber.
+    await cardMark(page, '#statusApps', 'Mealie: Stopped');
     await page.waitForSelector('#statusPanel .ovrow[data-key="household"] .pill.warn', { timeout: 3000 });
     if (!(await tileWords(page, 'Mealie')).includes('Stopped: it restarted 5 times in an hour')) throw new Error('Mealie says: ' + await tileWords(page, 'Mealie'));
     const mealie = await appTile(page, 'Mealie');
@@ -147,7 +147,7 @@ export const homeAppsSmokes = [
   // error, a port taken), with a red dot, and the headline names it; one Docker gave no reason for says only when.
   // Its own row still offers Start.
   { name: 'Stopped by itself: its tile says when and why, and it needs a look', screen: 'status', mock: stoppedByItself(), run: async (page) => {
-    await page.waitForSelector('#statusApps .antname[title*="Mealie"]', { timeout: 5000 });
+    await cardMark(page, '#statusApps', 'Mealie: Stopped');
     if (!(await tileWords(page, 'Mealie')).includes('Stopped at 3:12 AM: it ran out of memory')) throw new Error('Mealie says: ' + await tileWords(page, 'Mealie'));
     const mealie = await appTile(page, 'Mealie');
     if (!(await mealie.locator('.dot.bad').count())) throw new Error('an app that ran out of memory has no red dot');

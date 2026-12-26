@@ -16,6 +16,7 @@ import (
 
 	"github.com/Snooper42/homelab-wizard/internal/backup"
 	"github.com/Snooper42/homelab-wizard/internal/cli"
+	"github.com/Snooper42/homelab-wizard/internal/detect"
 	"github.com/Snooper42/homelab-wizard/internal/duplicati"
 	"github.com/Snooper42/homelab-wizard/internal/envfile"
 	"github.com/Snooper42/homelab-wizard/internal/ui"
@@ -109,7 +110,23 @@ func (h *Cmd) duplicatiRun(ctx context.Context, name string) error {
 	var first error
 	// The wait is for all of them: past it, the rest are still handed to Duplicati, which goes on by itself.
 	until := time.Now().Add(runWait)
+	h.onlyAdds(ctx, c)
+	again := false // Duplicati was started again for its folder: once a run
 	for _, j := range chosen {
+		if !h.folderAnswers(ctx, j) {
+			// It sees the folder as it was when it started: a cloud drive's app that opened again since leaves it with one
+			// that no longer answers. Never while it runs another backup.
+			if !again && c.Still(ctx) == "" {
+				again = true
+				h.UI.Info("starting Duplicati again: the backup folder doesn't answer")
+				if c, err = h.recreateDuplicati(ctx); err != nil {
+					return err
+				}
+			}
+			if !h.folderAnswers(ctx, j) {
+				return errors.New(strings.ReplaceAll(errFolder, "the backup folder's app", cmp.Or(h.cloudApp(), "the backup folder's app")))
+			}
+		}
 		err := h.duplicatiRunJob(ctx, c, j, checks, nameOf, max(time.Until(until), time.Second))
 		if errors.Is(err, duplicati.ErrStuck) {
 			// The others would only wait behind it.
@@ -129,12 +146,11 @@ func (h *Cmd) duplicatiRun(ctx context.Context, name string) error {
 // duplicatiRunJob runs one job. A backup whose files failed their check has them checked again after it: that is what the
 // failure was.
 func (h *Cmd) duplicatiRunJob(ctx context.Context, c *duplicati.Client, j duplicati.Job, checks duplicati.Checks, nameOf func(string) string, wait time.Duration) error {
-	h.fetchIndex(ctx, j.Name, duplicati.Unread(j.ErrorMessage))
 	h.UI.Info("%s: backing up…", j.Name)
 	far := func(words string) { h.UI.Info("%s: %s", j.Name, words) }
 	failed, ended, err := c.RunNow(ctx, j.ID, wait, nameOf, far)
 	// One more try for a file it found it couldn't read, once that file is here.
-	if err == nil && failed != "" && h.fetchIndex(ctx, j.Name, duplicati.Unread(failed)) > 0 {
+	if unread := duplicati.Unread(failed); err == nil && len(unread) > 0 && h.fetchIndex(ctx, j.Name, unread) > 0 {
 		h.UI.Info("%s: backing up again…", j.Name)
 		failed, ended, err = c.RunNow(ctx, j.ID, wait, nameOf, far)
 	}
@@ -150,10 +166,15 @@ func (h *Cmd) duplicatiRunJob(ctx context.Context, c *duplicati.Client, j duplic
 		return nil
 	}
 	if j.CheckProblem != "" {
-		h.UI.Info("%s: checking its files…", j.Name)
-		problem, err := c.Verify(ctx, j.ID, verifyWait)
-		if err != nil {
-			return err
+		problem, away := "", h.keptOnline(j.Name)
+		if !away {
+			h.UI.Info("%s: checking its files…", j.Name)
+			if problem, err = c.Verify(ctx, j.ID, verifyWait); err != nil {
+				return err
+			}
+		} else if len(duplicati.Unread(j.CheckProblem)) == 0 {
+			h.UI.OK("%s backed up", j.Name) // what the check found still stands
+			return nil
 		}
 		problem = duplicati.ShortProblem(problem)
 		k := duplicati.Check{When: time.Now(), Problem: problem}
@@ -170,6 +191,66 @@ func (h *Cmd) duplicatiRunJob(ctx context.Context, c *duplicati.Client, j duplic
 	}
 	h.UI.OK("%s backed up", j.Name)
 	return nil
+}
+
+// errFolder is a backup folder that doesn't answer Duplicati, seen before a backup would wait half an hour on it.
+const errFolder = "Docker can't use the backup folder. Open the backup folder's app on the Mac and let it finish syncing, then try again"
+
+// keptOnline reports whether the cloud drive keeps any of a job's backup online only. Duplicati's own check opens a
+// sample of it, so there it fails on a sound backup; the restore test, which fetches the files first, checks it instead.
+func (h *Cmd) keptOnline(job string) bool {
+	i := slices.IndexFunc(duplicati.HomelabJobs, func(k duplicati.HomelabJob) bool { return strings.EqualFold(k.Name, job) })
+	dest := h.EnvMap()["BACKUP_DESTINATION"]
+	return i >= 0 && dest != "" && OnlineOnly(filepath.Join(h.hostPath(dest), duplicati.HomelabJobs[i].Folder)) > 0
+}
+
+// folderWait is how long Duplicati's own look at the backup folder may take.
+var folderWait = 40 * time.Second
+
+// folderLook lists a job's folder from inside Duplicati, and writes there.
+const folderLook = `cd "/destination/$1" && ls >/dev/null && : > .homelab-look && rm .homelab-look && echo answers || echo "no answer"`
+
+// folderAnswers reports whether Duplicati can list and write a job's backup folder, in under a minute: one that doesn't
+// answer keeps a backup at "Checking" until it is given up on. What can't be asked (no such container) is left to the
+// backup to say.
+func (h *Cmd) folderAnswers(ctx context.Context, j duplicati.Job) bool {
+	i := slices.IndexFunc(duplicati.HomelabJobs, func(k duplicati.HomelabJob) bool { return k.Name == j.Name })
+	if i < 0 {
+		return true
+	}
+	folder := duplicati.HomelabJobs[i].Folder
+	if _, err := os.Stat(filepath.Join(h.hostPath(h.EnvMap()["BACKUP_DESTINATION"]), folder)); err != nil {
+		return true // nothing backed up there yet
+	}
+	client, err := h.Docker(ctx)
+	if err != nil {
+		return true
+	}
+	containers, err := client.Containers(ctx)
+	if err != nil {
+		return true
+	}
+	ctr, ok := cli.RunningContainer(detect.Analyze(h.Catalog, containers), "duplicati")
+	if !ok {
+		return true
+	}
+	h.UI.Info("%s: checking the folder", j.Name)
+	look, stop := context.WithTimeout(ctx, folderWait)
+	defer stop()
+	out, _ := client.Exec(look, ctr.Name, "sh", "-c", folderLook, "sh", folder)
+	return look.Err() == nil && !strings.Contains(string(out), "no answer")
+}
+
+// onlyAdds has Duplicati only add and delete files in a cloud drive's folder, never open an old one: the drive's app
+// keeps those online only, and from inside Docker they can't be opened (duplicati.CloudOptions). It is every job's, so
+// the ones that run by themselves too. Best effort, said when it can't.
+func (h *Cmd) onlyAdds(ctx context.Context, c *duplicati.Client) {
+	if h.cloudApp() == "" {
+		return
+	}
+	if err := c.SetOptions(ctx, duplicati.CloudOptions); err != nil {
+		h.UI.Warn("Duplicati still opens old backup files, which the cloud drive may keep online only: %v", err)
+	}
 }
 
 // stuckPath notes, by its sum, what Duplicati was stuck on when a run gave
@@ -663,6 +744,7 @@ func (h *Cmd) hostPath(p string) string {
 // back up an unplugged drive's empty folder (internal/duplicati/guard.go).
 // Best effort, said when it can't: the job runs as before.
 func (h *Cmd) ensureGuards(ctx context.Context, c *duplicati.Client, existing []duplicati.Job) {
+	h.onlyAdds(ctx, c)
 	if err := duplicati.WriteGuards(h.StagingDir()); err != nil {
 		h.UI.Warn("the large backup jobs' guards: %v", err)
 		return

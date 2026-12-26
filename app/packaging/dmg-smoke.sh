@@ -45,6 +45,25 @@ for f in Contents/Helpers/homelab-tray Contents/Resources/homelab-kit.tar.gz Con
 	[ -e "$bundle/$f" ] || { echo "$f is missing from the app" >&2; exit 1; }
 done
 
+# A homelab folder an older app made is offered this one's files, by the
+# CLI as it sits in the bundle: it once looked beside itself only, found
+# none, and called the old files up to date.
+old="$work/Homelab"
+mkdir -p "$old"
+tar -xzf "$bundle/Contents/Resources/homelab-kit.tar.gz" -C "$old"
+python3 - "$old/.homelab-kit.json" <<'PY'
+import json, sys
+m = json.load(open(sys.argv[1]))
+m.update(version="0.17.0", commit="0" * 40)
+m.pop("made", None)
+json.dump(m, open(sys.argv[1], "w"))
+PY
+offered="$("$bundle/Contents/Helpers/homelab" --root "$old" --no-color upgrade || true)"
+case "$offered" in
+	*"from this build of the app"*) echo "an older app's folder is offered the new files" ;;
+	*) echo "$offered" >&2; echo "An older app's folder is not offered this app's files." >&2; exit 1 ;;
+esac
+
 # Each program runs on the oldest macOS the builds have run on (the menu
 # bar helper's 14.0), whatever macOS built it.
 oldest=14.0

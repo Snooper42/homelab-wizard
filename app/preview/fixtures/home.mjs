@@ -221,7 +221,16 @@ const runningToo = (...ids) => ({ ...status, apps: [...status.apps, ...ids.map((
   ...(tooAddresses[id] ? { url: tooAddresses[id], address: tooAddresses[id] } : {}) }))] });
 const withWallos = { ...status, apps: [...status.apps, { id: 'wallos', name: 'Wallos', state: 'running', health: 'healthy', url: 'http://localhost:8282' }] };
 // The update the last look found (app/updates.go): the files and the app.
-const update = { state: 'ready', version: '0.15.0', files: 3, app: true, downloaded: true, notes: ['Backups: copies paused while their apps wait for a drive', 'Settings, organized by category', 'Updates are found by themselves, and take one step'] };
+const update = { state: 'ready', version: '0.15.0', files: 3, app: true, downloaded: true, notes: ['Backups: copies paused while their apps wait for a drive', 'Settings, organized by category', 'Updates are found by themselves, and take one step'],
+  news: [
+    { kind: 'new', title: 'Look around before you pair', text: 'The iPhone and iPad app opens a sample homelab, every page filled with made-up data.' },
+    { kind: 'new', title: 'Add an app from the iPhone and iPad', text: 'What it does, the settings it needs, then Install, step by step.' },
+    { kind: 'improved', title: 'Settings, organized by category', text: 'Each page holds one thing, with its mark in a colour of its own.' },
+    { kind: 'improved', text: 'Updates are found by themselves, and take one step.' },
+    { kind: 'fixed', title: 'Backups to Proton Drive finish again', text: 'Copies pause while their apps wait for a drive, and go on by themselves.' },
+  ] };
+// The last update that went in, a while ago: read again from Settings › This Mac.
+const lastUpdate = { version: '0.14.0', at: hoursAgo(70), notes: update.notes, news: update.news };
 const upgrade = {
   branch: 'main', upstream: 'origin/main', behind: 3, ahead: 0, appChanged: true, settingsChanged: false, version, newVersion: version, checked: hoursAgo(0),
   changes: [
@@ -339,7 +348,7 @@ const noEngineSteps = [
 const firstSteps = [{ id: 'started', title: 'The homelab is started', why: "Your homelab's own apps start.", state: 'todo', run: [['up', '--apply']], runLabel: 'Start the homelab' }];
 // An app the computer installs itself, as the plan says it on a Mac without Homebrew.
 const byHand = { jellyfin: 'runs natively on this Mac, so you install it yourself: see https://jellyfin.org/downloads/server' };
-export { alertLogRich, byHand, firstSteps, freeSoftware, noEngineSteps, linksBroken, linksDown, linksHeld, linksNone, linksPlaying, linksUnchecked, notesAsked, notesNone, notesView, actionLog, alertLog, alerts, apps, backups, blocked, cliLog, cliPreview, cliSteps, crashed, dnsOnMac, dnsReached, dnsUnreached, done, dumped, duplicatiJobs, envFor, fillingDisks, health, help, history, host, installed, logs, longWeek, memoryHigh, navidromeLog, ownStack, pageMock, pastedRead, people, phones, protection, qbit, redDot, runningToo, sampleIcon, savingsHistory, savingsRows, section, settings, setup, status, stoppedByItself, tests, tinyIcon, update, upgrade, usage, usageSeries, watchdog, withOwnStack, withWallos , otherContainers };
+export { alertLogRich, byHand, firstSteps, freeSoftware, noEngineSteps, linksBroken, linksDown, linksHeld, linksNone, linksPlaying, linksUnchecked, notesAsked, notesNone, notesView, actionLog, alertLog, alerts, apps, backups, blocked, cliLog, cliPreview, cliSteps, crashed, dnsOnMac, dnsReached, dnsUnreached, done, dumped, duplicatiJobs, envFor, fillingDisks, health, help, history, host, installed, logs, longWeek, memoryHigh, navidromeLog, ownStack, pageMock, pastedRead, people, phones, protection, qbit, redDot, runningToo, sampleIcon, savingsHistory, savingsRows, section, settings, setup, status, stoppedByItself, tests, tinyIcon, lastUpdate, update, upgrade, usage, usageSeries, watchdog, withOwnStack, withWallos , otherContainers };
 /** What homelab problems says of a proxy whose certificate stopped renewing. */
 export const logTrouble = { app: 'vikunja', name: 'Vikunja', help: 'Vikunja: running, healthy\n\nWrong in the last day:\n- Cloudflare refused the token\n', problems: [
   { known: 'cloudflare-token', title: 'Cloudflare refused the token', text: 'Unknown X-Auth-Key or X-Auth-Email, Invalid access token (code 9109)', count: 24, first: hoursAgo(23), last: hoursAgo(0.4), repeating: true, fix: { label: 'Open Settings', go: 'setting:CLOUDFLARE_API_TOKEN' } },

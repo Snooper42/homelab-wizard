@@ -4,7 +4,7 @@ version: 0.68.0
 
 # beets
 
-Tags, renames, and organizes music into the library Navidrome plays. It comes with the Music pick in Choose apps, beside Navidrome and Feishin.
+Tags, renames, and organizes music into the library Navidrome plays. It comes with the Music pick, beside Navidrome and Feishin.
 
 <!-- BEGIN homelab:generated (./homelab docs rewrites this block) -->
 | | |

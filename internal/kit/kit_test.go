@@ -179,6 +179,7 @@ func TestBundled(t *testing.T) {
 	t.Cleanup(func() { Executable = old })
 	for _, c := range []struct{ name, exe, kit string }{
 		{"macOS", "Homelab Wizard.app/Contents/MacOS/homelab-wizard", "Homelab Wizard.app/Contents/Resources/" + FileName},
+		{"macOS, the CLI in the agent's bundle", "Homelab Wizard.app/Contents/Library/LoginItems/Homelab Wizard Agent.app/Contents/MacOS/homelab", "Homelab Wizard.app/Contents/Resources/" + FileName},
 		{"Windows", "Homelab Wizard/homelab-wizard.exe", "Homelab Wizard/" + FileName},
 		{"Linux", "usr/bin/homelab-wizard", "usr/share/homelab-wizard/" + FileName},
 	} {

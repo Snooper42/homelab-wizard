@@ -23,7 +23,7 @@ Book and audiobook requests on one page.
 
 ## Purpose
 
-Asking for a book, an audiobook or both, from a phone or a computer: search for a title, press **Request**, and it turns up in Books and Audiobooks. [ChaptarrNG](<ChaptarrNG.md>) finds and downloads it, and [Tidy Up](<../../docs/Tidy Up.md>) files it.
+Asking for a book, an audiobook or both, from a phone or a computer: search for a title, press **Request**, and it turns up in Books and Audiobooks. [ChaptarrNG](<ChaptarrNG.md>) finds and downloads it, and [Library](<../../docs/Tidy Up.md>) files it.
 
 It is a fork of [Seerr](<Seerr.md>), which keeps films and shows: Connect apps turns on only books here, and games when [ROMarrNG](<ROMarrNG.md>) is installed.
 

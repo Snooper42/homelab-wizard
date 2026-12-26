@@ -28,15 +28,53 @@ const demoSmoke = async (page) => {
   if (left.demo || left.named) throw new Error(`the demo is still there: ${JSON.stringify(left)}`);
 };
 
+// Back, once the demo has ended, to one of its accounts' pages: Accounts, never an empty page.
+const demoAccountSmoke = async (page) => {
+  await page.click('.fx-trydemo button');
+  await page.waitForSelector('.fx-demo', { timeout: 5000 });
+  await finTab(page, 'Accounts', { timeout: 5000 });
+  const name = demo.view.plan.accounts[0].name;
+  await page.click(`#finRoot .fx-accts button:has-text(${JSON.stringify(name)}), #finRoot button:has-text(${JSON.stringify(name)})`);
+  await page.waitForSelector(`.fx-account h2:text-is(${JSON.stringify(name)})`, { timeout: 5000 });
+  await page.click('.fx-demo button');
+  await page.waitForSelector('.fx-trydemo', { timeout: 5000 });
+  await page.evaluate(() => document.getElementById('finRoot').dispatchEvent(new MouseEvent('mouseup', { button: 3, bubbles: true, cancelable: true })));
+  await page.waitForSelector('h1:text-is("Accounts")', { timeout: 5000 });
+  await page.waitForSelector('#finRoot button:text-is("Add an account")', { timeout: 5000 });
+  const said = await page.textContent('#finRoot');
+  if (/any more/.test(said) || said.includes(name)) throw new Error(`a page of the demo's is still open: ${said.slice(0, 200)}`);
+  await assertCleanLayout(page);
+};
+
 // The layout list's own Budgets, with every note a row can have.
 const budgetsOpen = () => { const [, screen, go, extra] = layoutScreens.find(([label]) => label === 'Finances › Budgets, everything else open'); return { screen, go, ...(extra || {}) }; };
 
 export const financesDashboardSmokes = [
+  // A section opened as far down as the one before it was scrolled (Dec 26): it is at its top, and stays there; Back finds
+  // the one before where it was left.
+  { name: 'Finances: a page opens at its top, and Back finds the one before where it was', screen: 'finances', mock: { finances: demo.view, ledger: demo.ledger }, run: async (page) => {
+    const top = () => page.evaluate(() => Math.round(document.querySelector('main').scrollTop));
+    // Its place through the next second: what is drawn a moment later moves it neither.
+    const stays = async (want, what) => { for (let i = 0; i < 8; i++) { const at = await top(); if (Math.abs(at - want) > 1) throw new Error(`${what} is ${at}px down, not ${want}`); await page.waitForTimeout(120); } };
+    await page.waitForSelector('.fx-widget', { timeout: 5000 });
+    await page.waitForTimeout(500);
+    await page.evaluate(() => { document.querySelector('main').scrollTop = 200; });
+    await page.waitForTimeout(300);
+    const left = await top();
+    if (left < 150) throw new Error(`only scrolls to ${left}: the case proves nothing`);
+    await finTab(page, 'Transactions');
+    await stays(0, 'Transactions');
+    await page.evaluate(() => window.dispatchEvent(new MouseEvent('mouseup', { button: 3, bubbles: true, cancelable: true })));
+    await page.waitForSelector('.fx-widget', { timeout: 5000 });
+    await page.waitForTimeout(300);
+    await stays(left, 'the page Back went to');
+  } },
   ...[1280, 1024].map((width) => ({ name: `Finances: the demo, on and off, at ${width}`, screen: 'finances', mock: empty, run: async (page) => {
     await page.setViewportSize({ width, height: width === 1280 ? 800 : 720 });
     await demoSmoke(page);
   } })),
   { name: 'The phone: Finances’ demo, on and off', screen: 'finances', phone: ['companion', 'finances', 'can-change'], mock: empty, run: demoSmoke },
+  { name: 'Finances: back to an account of the demo’s once it has ended opens Accounts', screen: 'finances', mock: empty, run: demoAccountSmoke },
   { name: 'The phone: no demo where it may only look', screen: 'finances', phone: ['companion', 'finances'], mock: { ...empty, finances: { ...empty.finances, readOnly: true } }, run: async (page) => {
     await page.waitForSelector('#finRoot .finstart', { timeout: 5000 });
     if (await page.locator('.fx-trydemo').count()) throw new Error('the demo is offered to one who may only look');
@@ -95,6 +133,13 @@ export const financesDashboardSmokes = [
           const a = box(f.querySelector('.card-figurevalue')), b = chip.getBoundingClientRect();
           return a.right > b.left - 4 && a.bottom > b.top + 1 && a.top < b.bottom - 1;
         }).map((f) => f.textContent);
+        // Under its figure, the comparison starts where the figure does, its words beside it.
+        for (const f of document.querySelectorAll('#finRoot .fx-widget > .card-figure')) {
+          const chip = f.querySelector('.card-figurechip'), words = chip?.querySelector('.chip-words');
+          if (!chip?.offsetWidth || chip.getBoundingClientRect().top < f.querySelector('.card-figuremain').getBoundingClientRect().bottom - 1) continue;
+          if (Math.abs(chip.getBoundingClientRect().left - f.getBoundingClientRect().left) > 1) out.push('hangs away from its figure: ' + f.textContent);
+          if (words && words.offsetTop > chip.querySelector('.chip-pill').offsetTop + 12) out.push('its words on another line: ' + f.textContent);
+        }
         for (const s of document.querySelectorAll('.fx-insights .line .fx-keep')) if (s.previousSibling?.textContent.trim() === '·') out.push('a dot by itself: ' + s.parentElement.textContent);
         return out;
       });

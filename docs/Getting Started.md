@@ -13,7 +13,7 @@ From an empty computer to a homelab the whole household uses, without reading an
 
 | | Why | Cost |
 |---|---|---|
-| A computer that stays on | Every app runs on it: a Mac (a Mac mini, or a MacBook kept plugged in), a Windows 10 or 11 PC, a Linux machine, or a Steam Machine. 16 GB of memory is comfortable; 8 GB runs the *Start here* apps. | Already owned |
+| A computer that stays on | Every app runs on it: a Mac (a Mac mini, or a MacBook kept plugged in), a Windows 10 or 11 PC, a Linux machine, or a Steam Machine. 16 GB of memory is comfortable; 8 GB runs the apps **Welcome** picks. | Already owned |
 | A free Tailscale account | Gives every app a private `https://` address that opens on your own phones and computers, at home and away. Nothing is published to the internet. | Free |
 | A cloud folder for backups | Encrypted copies of everything leave the house every night. Proton Drive is what this homelab uses. | An existing plan |
 | An external drive (optional) | Movies, music, books, and photos that do not fit on the computer. | Already owned |
@@ -57,7 +57,7 @@ On a Mac:
    git clone git@github.com:Snooper42/homelab-wizard.git ~/Homelab
    ```
 
-Either way, Homelab Wizard finds `~/Homelab` on its own and opens on **Setup**. Every new homelab starts in **Home mode**: no domain, and every app at an address on your tailnet.
+Either way, Homelab Wizard finds `~/Homelab` on its own and opens on **Setup**. Once the engine runs and the files are in place, **Welcome** asks what to start with (Photos, Passwords, Movies and TV, Music, Files); **Start** installs the picks, or **Restore it from a backup** brings a homelab back. Every new homelab starts in **Home mode**: no domain, and every app at an address on your tailnet.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="images/app-firstrun-dark.png">
@@ -107,7 +107,7 @@ The steps are grouped as **Needs you**, **Can wait**, and **Done**.
 | **Scheduled jobs** | The homelab starts again after a restart, backs up at night, and checks itself every 15 minutes. | Click **Install the jobs**. |
 | **Alerts when this machine is down** | An email when the Mac itself stops, which the homelab cannot report on its own. | Create a free check at healthchecks.io (15-minute period and grace) and put its ping address in **Settings**. |
 | **Tailscale on phones and computers** | The apps open on each device, at home and away. | Install the Tailscale app on each phone and computer, sign in with the same account, then tick **Done**. |
-| **Ad blocking on every device** | Ads and trackers blocked on every device signed in to Tailscale, with no router change. Shown once the *Ad blocking* set is installed (Find an app on Home). | Click **Set up ad blocking**, then in the Tailscale admin console › DNS add the address it shows as a custom nameserver and turn on **Override DNS servers**. |
+| **Ad blocking on every device** | Ads and trackers blocked on every device signed in to Tailscale, with no router change. Shown once the *Ad blocking* stack is installed (Find an app on Home). | Click **Set up ad blocking**, then in the Tailscale admin console › DNS add the address it shows as a custom nameserver and turn on **Override DNS servers**. |
 
 If a step does not turn green, open Settings › This Mac (This PC, This machine) and click **Make a diagnostics report**. It writes one file with every check and log, with all passwords and tokens removed, that you can share when asking for help.
 
@@ -131,16 +131,16 @@ Home mode needs no domain. When you want short addresses such as `photos.example
 
 Click **Find an app** at the top of Home (or pick a kind of app, such as Media, in Home's menu).
 
-1. **Sets** have what most homes want first: Photos, Passwords, Movies and TV, Music, Files, and bundles such as *Household* (smart home, groceries, to-dos, saved links, and a start page) or *Media automation* (the *arr apps, Seerr for requests, and qBittorrent behind a VPN). Click one to see its page.
+1. **Stacks** have what most homes want first: Photos, Passwords, Movies and TV, Music, Files, and bundles such as *Household* (smart home, groceries, to-dos, saved links, and a start page) or *Media automation* (the *arr apps, Seerr for requests, and qBittorrent behind a VPN). Click one to see its page, or make your own with **New stack**.
 2. Every other app is below, and **Find an app** finds one by name or by what it replaces. Click an app to open its page: what it does, what it replaces, what it goes with, and what to know.
 3. Read the plan beside it. It says in one line how many apps it installs; helpers, port moves, and settings written wait under **Details**. When an app needs a setting first (the VPN key for qBittorrent, for example), the plan asks for it, with where to find it.
 4. Click **Install**.
 
-If the apps would need more memory than the Mac has room for beside macOS and everyday apps, the plan says so and names the heaviest to leave out. On an 8 GB Mac the *Start here* picks fit; Immich's face and smart search (machine learning) is the one to add with care.
+If the apps would need more memory than the Mac has room for beside macOS and everyday apps, the plan says so and names the heaviest to leave out. On an 8 GB Mac the **Welcome** picks fit; Immich's face and smart search (machine learning) is the one to add with care.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="images/app-choose-dark.png">
-  <img alt="The Household set's page: its apps, and the plan with Install beside them" src="images/app-choose.png">
+  <img alt="The Household stack's page: its apps, and the plan with Install beside them" src="images/app-choose.png">
 </picture>
 
 Already running some of these in Docker on this machine? Home › More… › **Move apps in** brings them into the homelab with their data, and shows what it will do first.
@@ -159,7 +159,7 @@ In Home mode, first install the **Tailscale** app on the phone and sign in with 
 | Jellyfin or Infuse | Watch the movies and shows you own | the Jellyfin address |
 | Any Subsonic music app, or Feishin in a browser | Listen to your music | the music address |
 
-To open an app on a phone without typing its address, click it on **Home** and then **Open on a phone** on its page: it shows the address as a QR code for the phone's camera, with what the phone needs (home Wi-Fi or Tailscale) and the app's phone app. Everything else opens in a web browser. Install **Homepage** from Choose apps for one start page with every app on it, kept up to date by the homelab; the [Inventory](<Inventory.md>) lists every address too.
+To open an app on a phone without typing its address, click it on **Home** and then **Open on a phone** on its page: it shows the address as a QR code for the phone's camera, with what the phone needs (home Wi-Fi or Tailscale) and the app's phone app. Everything else opens in a web browser. Install **Homepage** for one start page with every app on it, kept up to date by the homelab; the [Inventory](<Inventory.md>) lists every address too.
 
 Each person can have their own sign-in, through **Pocket ID**, the household's sign-in app (without it, the card offers **Set up the household's sign-in** first):
 
@@ -175,12 +175,12 @@ For the person who looks after the homelab: Settings › **Devices** › **Pair 
 
 ## 5. Day to day
 
-- **Home** shows how many apps run, last night's backups, and the free space, then each kind of app as one row; what needs a look comes first. A kind's page has each app with one button, Open (or Start when stopped); a click on the app opens its page, where it can be restarted, updated, stopped, or removed, its log read, and its nightly updates and alerts switched off. The key on every app's page shows its **sign-in details**: its address, the login the homelab made for it (the proxy, AdGuard, Duplicati, Kopia, qBittorrent…), the API key Sonarr, Radarr and the other download apps keep themselves, and what opens the backups, each with **Copy** to keep in your password manager (Proton Pass); a password is only ever copied, never shown. Tick **Saved in Proton Pass** once it's in, and the ⚙'s dot goes; Setup counts what's left, the ones that open the backups first. When something is down, **Fix it** shows a plan and puts it right. The menu bar icon shows the same at a glance.
+- **Home** shows how many apps run, last night's backups, and the free space, then each kind of app as one row; what needs a look comes first. A kind's page has each app with one button, Open (or Start when stopped); a click on the app opens its page, where it can be restarted, updated, stopped, or removed, its log read, and its nightly updates and alerts switched off. **Sign-in details** on every app's page shows its address, the login the homelab made for it (the proxy, AdGuard, Duplicati, Kopia, qBittorrent…), the API key Sonarr, Radarr and the other download apps keep themselves, and what opens the backups, each with **Copy** to keep in your password manager (Proton Pass); a password is only ever copied, never shown. Tick **Saved in Proton Pass** once it's in; Setup counts what's left, the ones that open the backups first. When something is down, **Fix it** shows a plan and puts it right. The menu bar icon shows the same at a glance.
 - **Analytics** in Home's menu shows the processor, memory and drives, and what each app uses, its folder included; tap a card, or the arrow beside it in the menu, for a screen each. An app that was down part of the week says so on its page (for example *96.2% up this week*), and `./homelab digest` prints the Sunday summary at any time.
 - **Updates** to the apps install themselves at night. Pause them with Home › More… › **Pause updates**, or from the menu bar, before something important. If an update breaks an app, **Roll back** on its page puts the previous version back (kept for a week), and an app that stays unwell after an update is put back by itself.
 - **Updates to the homelab itself** show by themselves as one line at the top of the window (and *Update to …* in the menu bar): the app looks every 15 minutes and downloads what it finds. **Update now** puts the homelab files in place, then the newest Homelab Wizard, checked, and opens it again (on Windows, asking for an administrator's approval only when the app is in Program Files; on Linux, when it was installed from a package). If it cannot go in place, the line says why, with the release page to install it by hand.
-- **Finances** in the sidebar is the household's money, typed in by hand and kept on this computer: who gets paid and when, the accounts and cards, and the payments that repeat. Its dashboard shows checking over the next month, which paycheck covers each bill, and every account after each paycheck; **Net worth** draws it month by month, with your home's and car's equity. A bank is connected only if you choose to ([Bank Sync](<Bank Sync.md>)), and the file goes off-site with the nightly backup, encrypted.
-- **Library** at the top of the sidebar keeps the music, films, shows, books, and audiobooks on the media drive in order. Drop a download into a folder it watches (Downloads, to start) and it works out what it is, cleans it up, and files it into the right library; **What I did today** lists each one with **Undo**, and each library's tab has its own clean-up. Anything it throws away goes to the Trash ([Tidy Up](<Tidy Up.md>)).
+- **Finances** in the sidebar is the household's money, kept on this computer: who gets paid and when, the accounts and cards, and the payments that repeat. Its dashboard shows checking over the next month, which paycheck covers each bill, and every account after each paycheck; **Net worth** draws it month by month, with your home's and car's equity. A bank is connected only if you choose to ([Bank Sync](<Bank Sync.md>)), and the file goes off-site with the nightly backup, encrypted.
+- **Library** in the sidebar's top row keeps the music, films, shows, books, audiobooks, comics, and games on the media drive in order. Drop a download into a folder it watches (Downloads, to start) and it works out what it is, cleans it up, and files it into the right library; **What I did today** lists each one with **Undo**, and each library's tab has its own clean-up. Anything it throws away goes to the Trash ([Tidy Up](<Tidy Up.md>)).
 - **Backups** run at night. The **Backups** screen shows each app's newest copy and when a restore was last proven; once a month, click **Test a restore** to prove they work ([Backups](<Backups.md>)), and the homelab reminds you.
 - **When something breaks**, an alert arrives on the phone. Open Home and click **Fix it**, or read the app's log and restart it; with Ollama on this computer, **Explain this** under the log says in plain words what it shows. If that does not help, make a diagnostics report.
 - **Text too small?** Cmd and + or − (Ctrl on Windows and Linux) makes the whole app bigger or smaller, and Cmd and 0 goes back.

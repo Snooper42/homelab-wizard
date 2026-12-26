@@ -12,15 +12,13 @@ The **Home** screen is the everyday view; nothing below needs Terminal.
 
 | Where | What it tells you |
 |---|---|
-| The app list | Each app's state, as it changes. A running app whose page on this machine does not answer shows *Not answering* with why (*HTTP 502*, *nothing answers on its port*, *no answer in time*): Status asks each running app's address whenever it loads, as the watchdog does every 15 minutes, past an app's first 90 seconds. An app whose settings (`.env`, or its compose file after an upgrade) changed since its container was made shows *settings changed*: it still runs the old ones until **Fix it** (or `up`) recreates it; Compose's own configuration hash says so. An app that passed fewer than 99% of the watchdog's checks in the last 7 days gets a badge such as *96.2% up this week* |
-| **Watchdog** | The last run: all checks passed, or each failing check with what it said and since when. **Fix it** appears when a check fails |
-| **This week** | The Sunday summary at any time: apps, backups, restore test, attacks caught, disk space, with what needs a look marked (`./homelab digest`) |
-| **What’s using power** | While apps work hard: each busy app's share of a processor core now, with a line of the last five minutes (sampled every 10 seconds while Status is open) |
-| **What the apps keep** | The six largest app folders, and **Photos per person**, as last night's backup measured them |
-| **Protection** | While CrowdSec and the proxy run: bans enforced or not, attacks caught this week, addresses banned now. When bans are not enforced, **Fix** reconnects the proxy to CrowdSec |
-| **Recent alerts** | The last 12 hours of alerts from ntfy, each line of an alert on its own, less those whose problem has cleared: a watchdog alert once a later run passed every check it named, a backup's once each app it skipped runs again. **Check again** reads them now |
+| Home's apps, and an app's page | Each app's state, as it changes. A running app whose page on this machine does not answer shows *Not answering* with why (*HTTP 502*, *nothing answers on its port*, *no answer in time*): Home asks each running app's address whenever it loads, as the watchdog does every 15 minutes, past an app's first 90 seconds. An app whose settings (`.env`, or its compose file after an upgrade) changed since its container was made shows *settings changed*: it still runs the old ones until **Fix it** (or `up`) recreates it; Compose's own configuration hash says so. An app's page has its week: the share of the watchdog's checks it passed, day by day |
+| Home's cards | How many apps run and what needs a look, last night's copies, and the room on this computer. **Needs a look** opens to what failed and its fix; the small reload icon beside **Find an app** runs the watchdog's checks at once |
+| Home › **Analytics** | Processor, memory, and drives, and what each app uses, with each one's own screen for the day, week, and month. While memory is nearly full, the biggest apps each have **Stop** |
+| An app's page › **Problems** | What its log says is wrong, in plain words, with the way to fix it ([Problems in the logs](#problems-in-the-logs)). CrowdSec's and the proxy's pages say whether bans are enforced |
+| Settings › **Alerts** | The last alerts, whether the watchdog's check behind each still fails, **Snooze…**, and every alert of the last 90 days |
 
-The cards come in the same answer as Status, each drawn the moment it is read, so a slow one (the week asks several apps) holds up none of the rest. While the background agent runs, it reads them once for the window and the phone companion together.
+The background agent reads the cards once for the window and every phone together, so a slow one holds up none of the rest.
 
 **Fix it** (`./homelab fix`) shows its plan first, then starts the runtime if it is stopped, starts or restarts apps that are down or unwell, recreates apps whose settings changed since they started, frees disk space when a disk is low, installs missing scheduled jobs, and reconnects the proxy to CrowdSec when bans are not enforced.
 
@@ -42,7 +40,7 @@ Add monitors only for the apps you have installed. Uptime Kuma is on the `homela
 | Navidrome | HTTP | `http://navidrome:4533/ping` |
 | Feishin | HTTP | `http://feishin:9180` |
 | Audiobookshelf | HTTP | `http://audiobookshelf:80/healthcheck` |
-| Calibre-Web | HTTP | `http://calibre-web:8083` |
+| Calibre-Web Automated | HTTP | `http://calibre-web:8083` |
 | Komga | HTTP | `http://komga:25600` |
 | Immich | HTTP | `http://immich-server:2283/api/server/ping` |
 | Paperless-ngx | HTTP | `http://paperless:8000` |

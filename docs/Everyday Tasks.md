@@ -10,7 +10,7 @@ What you do with the homelab once it runs: each in the app, then the same from a
 
 | To… | In the app | In a terminal | More |
 |---|---|---|---|
-| Add an app | Choose apps › tick it › **Install** | `./homelab install <app>` | [Services](<Services.md>) |
+| Add an app | Home › **Find an app** › its page › **Install** | `./homelab install <app>` | [Services](<Services.md>) |
 | Open an app on a phone | Home › the app's page › **Open on a phone** (a QR code) | `./homelab status` lists the addresses | [Inventory](<Inventory.md>) |
 | Put right what is down | Home › **Fix it** (the plan first) | `./homelab fix` | [Troubleshooting](<Troubleshooting.md>) |
 | See what went wrong in an app | Home › the app's page › **Problems** | `./homelab problems <app>` (`--copy`: the text to paste to whoever helps) | [Monitoring](<Monitoring.md#problems-in-the-logs>) |
@@ -18,7 +18,7 @@ What you do with the homelab once it runs: each in the app, then the same from a
 | Update an app now, or undo an update | The app's page › **Check for an update**, or **Roll back** | `./homelab update <app>`, `./homelab rollback <app>` | [Automation](<Automation.md#nightly-updates-the-background-agent>) |
 | Pause the nightly updates | Home › More… › **Pause updates** | `./homelab updates pause` (and `resume`) | [Automation](<Automation.md>) |
 | See what's left after each paycheck | **Finances** in the sidebar (on a phone too, once allowed in Settings › Devices) | — | [Phone companion](<../services/system/Phone companion.md>) |
-| File a download into the right library, or free space | **Library** › **Tidy up now**, or a library's tab | `./homelab media inbox --apply`, `./homelab media <library> scan` | [Tidy Up](<Tidy Up.md>) |
+| File a download into the right library, or free space | **Library** › **Tidy up now**, or a library's tab | `./homelab media inbox --apply`, `./homelab media <library> scan` | [Library](<Tidy Up.md>) |
 | Bring in apps that already run here | Home › More… › **Move apps in**: each keeps its data | `./homelab detect`, then `./homelab adopt <app>` | [Upgrading](<Upgrading.md>) |
 | Back up now, or prove a restore works | Backups › **Back up now**, **Test a restore** | `./homelab backup --apply`, `./homelab restore-test --auto` | [Backups](<Backups.md>) |
 | Update Homelab Wizard and the homelab | **Update now** on the line at the top of the window | `./homelab upgrade` | [Upgrading](<Upgrading.md>) |
@@ -32,7 +32,7 @@ What you do with the homelab once it runs: each in the app, then the same from a
 
 ## Add your own app, or one to the catalog
 
-The quick way, for any container image: **Add your own app** at the bottom of the app's Choose apps screen, or
+The quick way, for any container image: **Add your own app** on Home › **Your own apps**, or
 
 ```bash
 ./homelab custom add wiki --image ghcr.io/requarks/wiki:2 --port 3000 --volume /wiki/data --install

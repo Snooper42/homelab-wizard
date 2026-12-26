@@ -145,7 +145,9 @@ type Download struct {
 
 // downloading tells the window how far the app's download is.
 func (a *App) downloading(done, total int64) {
-	emitEvent(a.ctx, "app:download", Download{Done: done, Total: total, Percent: transfer.Percent(done, total)})
+	pct := transfer.Percent(done, total)
+	emitEvent(a.ctx, "app:download", Download{Done: done, Total: total, Percent: pct})
+	a.share.download(pct)
 }
 
 // PendingUpdate is the newer build the background check found.

@@ -24,7 +24,7 @@ YouTube channels and playlists, saved for Jellyfin.
 
 Following YouTube channels and playlists without YouTube: each new video is saved to a folder of its own on the media drive (`${MEDIA_ROOT}/youtube`), and [Jellyfin](<../media/Jellyfin.md>) plays it there. Pinchflat looks for new videos by itself; there is nothing to press after a channel is added.
 
-It sees no other folder of the drive, and [Tidy Up](<../../docs/Tidy Up.md>) leaves this one alone.
+It sees no other folder of the drive, and [Library](<../../docs/Tidy Up.md>) leaves this one alone.
 
 The image is a community fork, as the original's last release was in September 2025. It opens the original's data.
 

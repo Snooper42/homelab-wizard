@@ -73,6 +73,25 @@ func TestRoutes(t *testing.T) {
 	}
 }
 
+// A name some other host already has is said, and the apps after it still get theirs (a real proxy's answer, Dec 26).
+func TestSyncGoesPastARefusedName(t *testing.T) {
+	srv := npmtest.NewFakeServer("homelab@example.com", "pw")
+	defer srv.Close()
+	srv.InUse = "passwords.example.com"
+	c := npm.New(srv.URL)
+	ctx := context.Background()
+	if err := c.Login(ctx, "homelab@example.com", "pw"); err != nil {
+		t.Fatal(err)
+	}
+	res, err := Sync(ctx, c, Routes(apps(t, "vaultwarden", "navidrome"), "example.com", compose.MapLookup(nil)), Settings{})
+	if err == nil || !strings.Contains(err.Error(), "passwords.example.com") || strings.Contains(err.Error(), "navidrome") {
+		t.Errorf("what was refused: %v", err)
+	}
+	if len(res) != 1 || res[0].Route.Host != "navidrome.example.com" || res[0].Action != "created" || len(srv.Hosts) != 1 {
+		t.Errorf("the rest: %+v, hosts %v", res, srv.Hosts)
+	}
+}
+
 func TestSyncIsIdempotent(t *testing.T) {
 	srv := npmtest.NewFakeServer("homelab@example.com", "pw")
 	defer srv.Close()

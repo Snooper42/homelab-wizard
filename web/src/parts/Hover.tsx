@@ -24,7 +24,9 @@ export function useHoverCard<T extends HTMLElement>(tip: ComponentChildren, { wi
   useLayoutEffect(() => {
     const t = at.current, c = box.current;
     if (!open || !t || !c) return;
-    const r = t.getBoundingClientRect(), cr = c.getBoundingClientRect(), w = cr.width, h = cr.height, pad = 8;
+    const r = t.getBoundingClientRect(), pad = 8;
+    c.style.maxWidth = '';
+    let { width: w, height: h } = c.getBoundingClientRect();
     let left: number, top: number;
     if (side === 'right') {
       left = Math.min(r.right + 8, innerWidth - w - pad);
@@ -38,6 +40,10 @@ export function useHoverCard<T extends HTMLElement>(tip: ComponentChildren, { wi
         const b = e.getBoundingClientRect();
         lo = Math.max(lo, b.left + pad); hi = Math.min(hi, b.right - pad);
         break;
+      }
+      if (w > hi - lo) { // wider than there is room for (the smallest phone): narrower, over more lines
+        c.style.maxWidth = `${Math.floor((hi - lo) * c.offsetWidth / w)}px`;
+        ({ width: w, height: h } = c.getBoundingClientRect());
       }
       left = Math.max(lo, Math.min(r.left, hi - w));
       const below = r.bottom + 6;

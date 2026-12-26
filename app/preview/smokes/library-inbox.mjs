@@ -162,7 +162,7 @@ export const libraryInboxSmokes = [
     const pickKind = (name) => page.click(`#tidyNeeds .seg button:text-is("${name}")`);
     const listed = () => page.$$eval('#tidyNeeds li strong', (ss) => ss.map((x) => x.textContent));
     await pickKind('TV');
-    if (JSON.stringify(await listed()) !== JSON.stringify(['stuff', 'Look at your TV first'])) throw new Error('TV lists ' + JSON.stringify(await listed()));
+    if (JSON.stringify(await listed()) !== JSON.stringify(['stuff', 'Look at your shows first'])) throw new Error('TV lists ' + JSON.stringify(await listed()));
     await pickKind('Podcasts');
     await page.waitForSelector('#tidyNeeds .tidynone:text-is("Nothing for Podcasts")', { timeout: 2000 });
     if ((await listed()).length || await page.locator('#tidyNeeds h3').count()) throw new Error('Podcasts lists something');

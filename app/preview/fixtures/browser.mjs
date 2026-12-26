@@ -31,7 +31,10 @@ async function open(browser, s, look = {}) {
   // about the fold itself asks for them folded.
   if (!s.mock?.folded) await ctx.addInitScript(() => { try { for (const id of ['tidyNeeds', 'tidyToday', 'tidyUndo', 'tidyTodo', 'tidyDone', 'tidyMissing']) localStorage.setItem('tidy.fold.' + id, 'open'); } catch { /* none */ } });
   if (!s.mock?.overnight) await ctx.addInitScript(() => { try { localStorage.setItem('homelab.overnightHidden', new Date().toDateString()); } catch { /* none */ } });
-  await page.goto(pathToFileURL(join(root, 'web', 'dist', 'index.html')).href);
+  // served: from an address, as a phone gets the page, for a case whose page opens itself again: Chromium now and then
+  // gives a file:// page a new window as it reloads, with nothing in its sessionStorage.
+  if (s.served) await ctx.route('http://preview.test/**', (r) => r.fulfill({ path: join(root, 'web', 'dist', ...new URL(r.request().url()).pathname.split('/').filter((x) => x !== '..')) }).catch(() => r.abort()));
+  await page.goto(s.served ? 'http://preview.test/index.html' : pathToFileURL(join(root, 'web', 'dist', 'index.html')).href);
   await page.evaluate((c) => document.documentElement.classList.add('preview', ...c), s.phone || []);
   await page.waitForTimeout(600);
   return { ctx, page, errors };

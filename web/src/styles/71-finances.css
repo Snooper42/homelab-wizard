@@ -1,0 +1,6 @@
+/* Transactions: In and Out sit under the filters they add up, not adrift between two gaps (Dec 26). */
+.fx-transactions .fx-txfilters:has(~ .fx-txsummary) { margin-bottom:0; }
+.fx-transactions .fx-txsummary { margin-top:2px; margin-bottom:0; }
+/* What the goals are short by, and the sums behind it, each on its own line where they don't fit on one. */
+.fx-goalsshort { display:flex; flex-wrap:wrap; gap:2px 12px; }
+.fx-goalsshort .fx-keep { margin-left:0; }

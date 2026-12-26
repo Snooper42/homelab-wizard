@@ -167,3 +167,23 @@ func TestCheckLeavesTheGoneToRenew(t *testing.T) {
 		t.Fatalf("%+v, %v", r, err)
 	}
 }
+
+func TestRenewingUntilAllCouldBeSent(t *testing.T) {
+	at := time.Date(2026, 12, 26, 5, 0, 0, 0, time.UTC)
+	var none *Report
+	if none.Renewing(at) || (&Report{CheckedAt: at, Broken: 3}).Renewing(at) {
+		t.Fatal("renewing with nothing left to renew")
+	}
+	few, many := &Report{CheckedAt: at, Gone: make([]string, 30)}, &Report{CheckedAt: at, Gone: make([]string, 1481)}
+	if !few.Renewing(at.Add(119*time.Minute)) || few.Renewing(at.Add(2*time.Hour)) {
+		t.Fatal("30 links take an hour, and one more")
+	}
+	if !many.Renewing(at.Add(22*time.Hour)) || many.Renewing(at.Add(23*time.Hour)) {
+		t.Fatal("a library's worth takes until the next day's check, no longer")
+	}
+	at = time.Now()
+	st := Read(context.Background(), nil, "http://127.0.0.1:0", "", &Report{CheckedAt: at, Links: 5, Playing: 2, Broken: 3, Gone: []string{"a", "b", "c"}}, true, time.Time{})
+	if st.Refetching != 3 {
+		t.Fatalf("being renewed, yet %d are said to be", st.Refetching)
+	}
+}

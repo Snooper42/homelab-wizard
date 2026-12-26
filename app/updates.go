@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -12,6 +13,8 @@ import (
 	"sync"
 	"time"
 
+	"github.com/Snooper42/homelab-wizard/internal/core"
+	"github.com/Snooper42/homelab-wizard/internal/diskspace"
 	"github.com/Snooper42/homelab-wizard/internal/selfupdate"
 	"github.com/Snooper42/homelab-wizard/internal/tray"
 )
@@ -41,8 +44,10 @@ type UpdateState struct {
 	State   string   `json:"state"`
 	Version string   `json:"version,omitempty"` // "0.15.0", when known
 	Notes   []string `json:"notes"`             // what it brings, in words
-	Files   int      `json:"files"`             // homelab changes waiting
-	App     bool     `json:"app"`               // a newer build replaces this app
+	// News is the same for What's new: grouped, a title and a sentence each.
+	News  []selfupdate.News `json:"news,omitempty"`
+	Files int               `json:"files"` // homelab changes waiting
+	App   bool              `json:"app"`   // a newer build replaces this app
 	// Downloaded: the app's new build is here already, so the update
 	// takes seconds.
 	Downloaded bool `json:"downloaded"`
@@ -58,6 +63,8 @@ type UpdateState struct {
 	Looked           time.Time `json:"looked"`
 	// Updated is the update just put in place, shown once after it.
 	Updated *Updated `json:"updated,omitempty"`
+	// Last is the last update that went in, for Settings' What's new.
+	Last *selfupdate.Last `json:"last,omitempty"`
 	// NotInstalled says why the update last asked for did not go in
 	// place: the app opened again on the build it was (Windows blocked
 	// the new one, a password was not given). Shown once, with Page.
@@ -66,9 +73,10 @@ type UpdateState struct {
 
 // Updated is an update just put in place: what it was, for "Updated to …".
 type Updated struct {
-	Version string    `json:"version,omitempty"`
-	Notes   []string  `json:"notes"`
-	At      time.Time `json:"at"`
+	Version string            `json:"version,omitempty"`
+	Notes   []string          `json:"notes"`
+	News    []selfupdate.News `json:"news,omitempty"`
+	At      time.Time         `json:"at"`
 	// Commit is the build the app was updating to: an app that opens on
 	// another one knows the update did not go in place.
 	Commit string `json:"commit,omitempty"`
@@ -113,7 +121,7 @@ func updateState(info UpgradeInfo, pending *PendingUpdate, looked time.Time) Upd
 	}
 	switch {
 	case len(info.Notes) > 0:
-		s.Notes = info.Notes
+		s.Notes, s.News = info.Notes, info.News
 	case pending != nil && len(pending.Notes) > 0:
 		for _, n := range pending.Notes {
 			s.Notes = append(s.Notes, prNumber.ReplaceAllString(n, ""))
@@ -179,8 +187,10 @@ func (a *App) UpdateState() UpdateState {
 			}
 		} else {
 			s.Updated = &u
+			keepLast(u)
 		}
 	}
+	s.Last = selfupdate.LoadLast()
 	return s
 }
 
@@ -240,7 +250,7 @@ func (a *App) look() {
 	a.looks.busy, a.looks.looked = false, time.Now()
 	a.looks.mu.Unlock()
 	s := a.UpdateState()
-	saveFound(s)
+	saveFound(s, a.driveAsked(s, selfupdate.Current().ForgetsDrives))
 	emitEvent(a.ctx, "update:state", s)
 }
 
@@ -266,11 +276,18 @@ func (a *App) UpdateNow() error {
 		// Nothing newer (Try again after the update went in by hand): this
 		// is the newest, so the line goes, with no failure to show.
 		_ = os.Remove(updatedPath())
+		noteStep("done", 100, "")
 		emitEvent(a.ctx, "update:step", UpdateStep{Step: "done", Percent: 100})
 		return nil
 	}
-	step := func(name string, pct int) { emitEvent(a.ctx, "update:step", UpdateStep{Step: name, Percent: pct}) }
+	step := func(name string, pct int) {
+		a.share.at(name, s.App)
+		noteStep(name, pct, "")
+		emitEvent(a.ctx, "update:step", UpdateStep{Step: name, Percent: pct})
+	}
 	fail := func(err error) error {
+		a.share.at("failed", s.App)
+		noteStep("failed", 0, err.Error())
 		emitEvent(a.ctx, "update:step", UpdateStep{Step: "failed", Error: err.Error()})
 		return err
 	}
@@ -298,7 +315,7 @@ func (a *App) UpdateNow() error {
 		if info, err := a.UpgradeCheck(true); err == nil && (info.Unfinished || info.Kit && info.Behind > 0) {
 			return fail(errors.New("the new files did not go in; your apps go on as they were"))
 		}
-		saveUpdated(Updated{Version: s.Version, Notes: s.Notes, At: time.Now()})
+		saveUpdated(Updated{Version: s.Version, Notes: s.Notes, News: s.News, At: time.Now()})
 		step("done", 100)
 		a.look()
 		return nil
@@ -308,7 +325,7 @@ func (a *App) UpdateNow() error {
 	if r := a.pendingRelease(); r != nil {
 		to = r.Commit
 	}
-	saveUpdated(Updated{Version: s.Version, Notes: s.Notes, At: time.Now(), Commit: to})
+	saveUpdated(Updated{Version: s.Version, Notes: s.Notes, News: s.News, At: time.Now(), Commit: to})
 	if err := a.InstallAppUpdate(); err != nil {
 		_ = os.Remove(updatedPath())
 		return fail(err)
@@ -343,6 +360,14 @@ func saveUpdated(u Updated) {
 	writeJSON(updatedPath(), u)
 }
 
+// keepLast keeps an update that did go in for What's new, once.
+func keepLast(u Updated) {
+	if l := selfupdate.LoadLast(); l != nil && l.At.Equal(u.At) {
+		return
+	}
+	_ = selfupdate.SaveLast(selfupdate.Last{Version: u.Version, Notes: u.Notes, News: u.News, At: u.At})
+}
+
 // loadUpdated is the update put in place in the last hour, if any.
 func loadUpdated(now time.Time) (Updated, bool) {
 	var u Updated
@@ -356,10 +381,25 @@ func loadUpdated(now time.Time) (Updated, bool) {
 	return u, true
 }
 
+// driveAsked names the external drive macOS asks about again after this
+// update: "" when there is none, or the build's signer is kept.
+func (a *App) driveAsked(s UpdateState, forgets func(context.Context) bool) string {
+	if s.State != "ready" || !s.App {
+		return ""
+	}
+	drive := diskspace.ExternalDrive(core.Env(a.root)["MEDIA_ROOT"])
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+	if drive == "" || !forgets(ctx) {
+		return ""
+	}
+	return filepath.Base(drive)
+}
+
 // saveFound leaves what the look found for the menu bar item, which runs
 // apart from the window.
-func saveFound(s UpdateState) {
-	_ = tray.SaveFound(tray.Found{Looked: s.Looked, Ready: s.State == "ready", Version: s.Version, Asks: s.App && selfupdate.Current().AsksPermission()})
+func saveFound(s UpdateState, drive string) {
+	_ = tray.SaveFound(tray.Found{Drive: drive, Looked: s.Looked, Ready: s.State == "ready", Version: s.Version, Asks: s.App && selfupdate.Current().AsksPermission(), Notes: s.Notes, News: s.News, Error: s.NotInstalled})
 }
 
 func writeJSON(path string, v any) {

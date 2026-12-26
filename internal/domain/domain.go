@@ -136,7 +136,12 @@ func Sync(ctx context.Context, c *npm.Client, routes []Route, s Settings) ([]Res
 		}
 	}
 	var results []Result
+	// One the proxy refuses (its name is on a redirection someone made by hand, say) doesn't keep the rest from theirs.
+	var refused []error
 	for _, r := range routes {
+		if ctx.Err() != nil {
+			return results, ctx.Err()
+		}
 		want := ProxyHostFor(r, s)
 		cur, ok := byHost[r.Host]
 		if ok && s.CertificateID == 0 && cur.CertificateID > 0 {
@@ -145,7 +150,8 @@ func Sync(ctx context.Context, c *npm.Client, routes []Route, s Settings) ([]Res
 		switch {
 		case !ok:
 			if _, err := c.CreateProxyHost(ctx, want); err != nil {
-				return results, fmt.Errorf("%s: %w", r.Host, err)
+				refused = append(refused, fmt.Errorf("%s: %w", r.Host, err))
+				continue
 			}
 			results = append(results, Result{r, "created"})
 		case cur.Same(want):
@@ -163,12 +169,13 @@ func Sync(ctx context.Context, c *npm.Client, routes []Route, s Settings) ([]Res
 				continue
 			}
 			if err := c.UpdateProxyHost(ctx, cur.ID, want); err != nil {
-				return results, fmt.Errorf("%s: %w", r.Host, err)
+				refused = append(refused, fmt.Errorf("%s: %w", r.Host, err))
+				continue
 			}
 			results = append(results, Result{r, "updated"})
 		}
 	}
-	return results, nil
+	return results, errors.Join(refused...)
 }
 
 // Withdraw removes the proxy hosts of apps kept to this computer (local),

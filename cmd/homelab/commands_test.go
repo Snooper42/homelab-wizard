@@ -814,8 +814,12 @@ func TestUpgradeAFolderTheAppMade(t *testing.T) {
 	os.WriteFile(filepath.Join(root, ".env"), env, 0o600)
 
 	saved := kit.Executable
-	kit.Executable = func() (string, error) { return filepath.Join(bundle, "homelab"), nil }
 	t.Cleanup(func() { kit.Executable = saved })
+	kit.Executable = func() (string, error) { return filepath.Join(t.TempDir(), "homelab"), nil }
+	if out, code := homelabCmd(t, root, "", "upgrade", "--apply"); code == 0 || strings.Contains(out, "up to date") {
+		t.Fatalf("without the app's files beside it (exit %d):\n%s", code, out)
+	}
+	kit.Executable = func() (string, error) { return filepath.Join(bundle, "homelab"), nil }
 	if out, code := homelabCmd(t, root, "", "upgrade", "--apply"); code != 0 || !strings.Contains(out, "up to date") {
 		t.Fatalf("with nothing newer (exit %d):\n%s", code, out)
 	}

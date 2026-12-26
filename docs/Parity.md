@@ -4,7 +4,7 @@ version: 0.68.0
 
 # What each device can do
 
-One page that says what works on each device, and why something doesn't. It was read from the code on Nov 11, 2026: the computer's screens (`web/src/screens`), what a phone may call (`phoneMethods` in `cmd/homelab/serve.go`), what the phone's page hides (`html.companion` and `.can-change` in `web/dist/style.css`), and the Apple app's views (`apple-client/Shared/Views`). Where a description elsewhere disagreed with the code, the code won, and the row says so.
+One page that says what works on each device, and why something doesn't. It was read from the code on Nov 11, 2026: the computer's screens (`web/src/screens`), what a phone may call (`phoneMethods` in `internal/cli/servecmd/serve.go`), what the phone's page hides (`html.companion` and `.can-change` in `web/dist/style.css`), and the Apple app's views (`apple-client/Shared/Views`). Where a description elsewhere disagreed with the code, the code won, and the row says so.
 
 **Keep it true:** a pull request that adds or changes a feature changes its row here. `TestParityNamesEveryPhoneCall` (`cmd/homelab/contract_test.go`) fails until every call a phone may make is named on this page, in backticks, in the row of the feature it serves.
 
@@ -14,7 +14,7 @@ One page that says what works on each device, and why something doesn't. It was 
 - **Phone's page:** the phone companion (`homelab serve`) in a phone's browser. It is the computer's own screens (the same bundle, drawn under `html.companion`), with only the calls in `phoneMethods`. Any phone works: Android, a partner's, a visitor's.
 - **iPhone:** the Homelab app (`apple-client`), on an iPhone. Part of 1.0 again since Dec 21, 2026 (on hold from Nov 29); its columns below can lag the computer's until it's level.
 - **iPad:** the same app on an iPad, in a split view with a sidebar.
-- **Another computer (the mirror):** Homelab Wizard on a second computer, paired with the Mac's code as a phone is (`app/mirror.go`). It draws the computer's own screens, 1:1, and every call goes to the Mac: the phone's and the web page's calls, and `AppGuide`, `HomeDNS`, `Weekly`, `MarkSetupDone` and `StartAgent` beside them (`cmd/homelab/serve_mirror.go`), and Library's (`cmd/homelab/serve_library.go`, from `internal/library`, which the desktop app answers from too). What acts on the second computer itself stays there (`companion.OnTheMirror`); what needs someone at the Mac says *Only on the Mac* and the Mac refuses it (`companion.OnlyOnHost`: taking the homelab off or moving it, its folder pickers, Library's Show in Finder and what was dropped on the Mac's window; and `companion.OnlyOnHostJobs`: Library's jobs that remove media or change many files at once, and every Undo). `TestEveryAppMethodIsServedOrHostOnly` fails on a computer method that is none of the three.
+- **Another computer (the mirror):** Homelab Wizard on a second computer, paired with the Mac's code as a phone is (`app/mirror.go`). It draws the computer's own screens, 1:1, and every call goes to the Mac: the phone's and the web page's calls, and `AppGuide`, `HomeDNS`, `Weekly`, `MarkSetupDone` and `StartAgent` beside them (`internal/cli/servecmd/serve_mirror.go`), and Library's (`internal/cli/servecmd/serve_library.go`, from `internal/library`, which the desktop app answers from too). What acts on the second computer itself stays there (`companion.OnTheMirror`); what needs someone at the Mac says *Only on the Mac* and the Mac refuses it (`companion.OnlyOnHost`: taking the homelab off or moving it, its folder pickers, Library's Show in Finder and what was dropped on the Mac's window; and `companion.OnlyOnHostJobs`: Library's jobs that remove media or change many files at once, and every Undo). `TestEveryAppMethodIsServedOrHostOnly` fails on a computer method that is none of the three.
 
 What a phone may do also depends on how it was paired, on every phone (the phone's page and the app alike):
 
@@ -223,7 +223,7 @@ Each phone sees Finances at the level it was paired with: none, the money card, 
 | The lock (Face ID), the widget's switch, **Alerts From** | — | — | yes | yes | |
 | **Lock After**: how long the app may be away before Face ID again (Right Away, 1, 5 or 15 minutes) | — | — | yes, 5 minutes unless changed (a change still asks; the screen locking locks it) | yes | |
 | Appearance, start at login, the menu bar or tray | yes ([Host](<Host.md>)) | on purpose: the phone's own | on purpose | on purpose | |
-| Update Homelab Wizard | yes | yes, from a device that may make changes, while the app is open on the computer: Settings › This Mac; one that asks for the computer's password is put in place there | on purpose | on purpose | `WizardUpdate`, `UpdateWizard` |
+| Update Homelab Wizard | yes | yes, from a device that may make changes, while the app is open on the computer: the card at the top, or Settings › This Mac, followed to its end; one that asks for the computer's password is put in place there | on purpose | on purpose | `WizardUpdate`, `UpdateWizard` |
 | Uninstall | yes | on purpose | on purpose | on purpose | |
 
 ## Choose apps

@@ -62,7 +62,17 @@ def need(modules):
         finally:
             music_setup.relaunch = real
     env = dict(os.environ, MUSIC_TIDY_CHILD="1")
-    sys.exit(subprocess.call([str(py), TIDY] + sys.argv[1:], env=env))
+    sys.exit(restart([str(py), TIDY] + sys.argv[1:], env))
+
+
+def restart(cmd, env):
+    """Runs to its end in the beets environment, and its exit code. Stopped, it gets to put back what it set aside."""
+    p = subprocess.Popen(cmd, env=env)
+    try:
+        return p.wait()
+    except KeyboardInterrupt:
+        mc.stop_child(p)
+        raise
 
 
 def music_lib(args=None):

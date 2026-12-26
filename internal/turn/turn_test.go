@@ -280,3 +280,25 @@ func TestHoldIsThatPartsAlone(t *testing.T) {
 		done()
 	}
 }
+
+// Two jobs of one process that ask in the same instant, as Windows' clock reads it, are still one after the other.
+func TestTwoJobsAskingAtOnceTakeTurns(t *testing.T) {
+	root := t.TempDir()
+	t.Setenv(Env, "")
+	at := time.Now()
+	now = func() time.Time { return at }
+	t.Cleanup(func() { now = time.Now })
+	release, err := Hold(context.Background(), root, "Putting a database back")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer release()
+	ctx, stop := context.WithTimeout(context.Background(), 300*time.Millisecond)
+	defer stop()
+	if _, err := Take(ctx, root, "a backup", nil); err == nil {
+		t.Error("both had the turn at once")
+	}
+	if q := Queue(root); len(q) != 1 || q[0].What != "Putting a database back" {
+		t.Errorf("the first job's ticket: %+v", q)
+	}
+}

@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { guides, hoursAgo } from './base.mjs';
-import { duplicatiJobs, logTrouble, alertLogRich, byHand, firstSteps, setup, noEngineSteps, dnsOnMac, dnsReached, dnsUnreached, fillingDisks, host, linksBroken, linksDown, linksHeld, linksNone, linksPlaying, linksUnchecked, notesAsked, notesNone, notesView, otherContainers, pastedRead, runningToo, status, upgrade, usageSeries, watchdog, withOwnStack } from './home.mjs';
+import { duplicatiJobs, logTrouble, alertLogRich, byHand, firstSteps, setup, noEngineSteps, dnsOnMac, dnsReached, dnsUnreached, fillingDisks, host, linksBroken, linksDown, linksHeld, linksNone, linksPlaying, linksUnchecked, lastUpdate, notesAsked, notesNone, notesView, otherContainers, pastedRead, runningToo, status, update, upgrade, usageSeries, watchdog, withOwnStack } from './home.mjs';
 import { finances, insightLedger, ledger as ledgerData, reviewLedger, financesPending, financesTwo } from './finances.mjs';
 import { openUpdateAllRunning, storeGuide, updateAllRunning, wiredLinks, openUpdateAllGetting, updateFour } from '../smokes/home-add.mjs';
 import { tidy, absMatched, absTidy, gamesBiosTidy, gamesFiled, gamesToFile, gamesUnseen, comicsBooks, comicsChecked, comicsFiled, comicsLeft, comicsNoKey, comicsNoTagger, comicsUnchecked, arrNeeds, mirrorTidyBusy, podsBehind, podsDown, podsUp, tidyAway } from './library.mjs';
@@ -201,6 +201,10 @@ const layoutScreens = [
     await page.hover('.ovrow[data-key="network"]', { timeout: 5000, position: { x: 90, y: 20 } });
     await page.waitForSelector('.tip:not([hidden])', { timeout: 3000 });
   }],
+  // What's new: an update that waits, one long plain list, and the last one from Settings.
+  ["What's new, an update waiting", 'status', async (page) => { await page.click('#updateWhatsNew', { timeout: 5000 }); await page.waitForSelector('#whatsNewSheet .newsgroup.fixed', { timeout: 3000 }); }, { mock: { update } }],
+  ["What's new, twenty plain notes", 'status', async (page) => { await page.click('#updateWhatsNew', { timeout: 5000 }); await page.waitForSelector('#whatsNewSheet li:nth-child(20)', { timeout: 3000 }); },
+    { mock: { update: { ...update, news: undefined, notes: Array.from({ length: 20 }, (_, i) => `Change ${i + 1}, said in one plain sentence`) } } }],
   // The sidebar dragged to its widest (the owner, Dec 18): each page reflows in what is left, nothing clipped.
   ...[['Home', 'status', async (page) => { await toStatusPart(page, 'overview'); await page.waitForSelector('#statusApps', { timeout: 8000 }); }],
     ['Install slskd', 'status', async (page) => { await pick(page, 'slskd'); await page.click('#inputs button.info', { timeout: 5000 }); await page.waitForSelector('#inputs .walk', { timeout: 5000 }); }],
@@ -257,7 +261,7 @@ const layoutScreens = [
   ['Update apps, one that didn’t update', 'status', async (page) => { await page.click('#updateAll', { timeout: 5000 }); await page.click('#cliActions button:text-is("Update all")', { timeout: 5000 }); await page.waitForSelector('#cliApps .bad', { timeout: 10000 }); }, { mock: { updatePlan: layoutUpdatePlan, homelabFails: { 'update-all': 'not updated: immich (the rest were)' }, cliLog: { 'update-all': ['✗ immich: could not reach ghcr.io; check the internet connection'] } } }],
   // Home's amber button at work, its image coming down, and one that failed (the owner, Dec 22).
   ...[['downloading', { actionDelay: 60000 }, '.fixdo:has-text("Downloading…")'], ['one that didn’t work', { actionError: 'open /Volumes/Media/Books/metadata.db: operation not permitted' }, '.bad']].map(([state, more, there]) =>
-    [`Apply new settings, ${state}`, 'status', async (page) => { await page.evaluate(() => localStorage.removeItem('homelab.dismissed')); await page.click('#statusApps .pillgo', { timeout: 5000 }); await page.waitForSelector(`#cliPanel .fixrows ${there}`, { timeout: 8000 }); },
+    [`Apply new settings, ${state}`, 'status', async (page) => { await page.evaluate(() => localStorage.removeItem('homelab.dismissed')); await page.click('#statusApps .statebtn', { timeout: 5000 }); await page.click('.statepop button:text-is("Apply")', { timeout: 5000 }); await page.waitForSelector(`#cliPanel .fixrows ${there}`, { timeout: 8000 }); },
       { mock: { ...more, actionLog: { restart: [' Image example/app:latest Pulling'] }, status: { ...status, missing: 0, apps: status.apps.map((a) => ({ ...a, state: 'running', health: 'healthy', notAnswering: '', settingsChanged: a.id === 'navidrome' })) } } }]),
   ['Update from an app’s page', 'app:vikunja', async (page) => { await page.click('#appUpdates button:has-text("Check for an update")', { timeout: 5000 }); await page.waitForSelector('#cliApps .updnews pre', { timeout: 5000 }); }, { mock: { appUpdatePlan: { vikunja: { id: 'vikunja', name: 'Vikunja', news: 'new', image: 'ready', running: 'v0.24.4', newest: 'v0.24.6', releases: 1, page: 'https://github.com/go-vikunja/vikunja/releases' } }, releaseNotes: { vikunja: { app: 'vikunja', repo: 'go-vikunja/vikunja', running: 'v0.24.4', placed: true, page: 'https://github.com/go-vikunja/vikunja/releases', releases: [{ tag: 'v0.24.6', when: '2026-10-12T09:00:00Z', url: 'https://github.com/go-vikunja/vikunja/releases/tag/v0.24.6', notes: '- Reminders are sent once again' }] } } } }],
   ['Update from an app’s page, not checked', 'app:vikunja', async (page) => { await page.click('#appUpdates button:has-text("Check for an update")', { timeout: 5000 }); await page.waitForSelector('#cliApps .updrows', { timeout: 5000 }); }, { mock: { appUpdatePlan: { vikunja: { id: 'vikunja', name: 'Vikunja', news: '' } } } }],
@@ -312,13 +316,15 @@ const layoutScreens = [
   ['The mirror › Library, with what is Mac-only in its lists', 'tidy', async (page) => { await page.waitForSelector('#tidy .tidyneedslook li', { timeout: 5000 }); }, { mock: mirrorTidyBusy }],
   ['The mirror › Library › Books, applied', 'tidy', async (page) => { await tidyTab(page, 'Books'); await page.waitForSelector('#tidyReview .hostonly', { timeout: 5000 }); }, { mock: mirrorTidyBusy }],
   ['The mirror › Library › Folders and when', 'tidy', async (page) => { await page.waitForSelector('#tidyRoot .tidyneeds li', { timeout: 5000 }); await page.click('#tidy .tidyfoldersbtn'); await page.waitForSelector('#tidy .tidyinbox .hostonly', { timeout: 3000 }); }, { mock: mirrorMock }],
-  ['Home › Overview, disks getting full', 'status', async (page) => { await toStatusPart(page, 'overview'); await page.waitForSelector('#statusMac .diskfull', { timeout: 5000 }); }, { mock: { host: { ...host, disks: fillingDisks } } }],
+  ['Home › Overview, disks getting full', 'status', async (page) => { await toStatusPart(page, 'overview'); await page.waitForSelector('#statusMac .statemark.warn', { timeout: 5000 }); }, { mock: { host: { ...host, disks: fillingDisks } } }],
+  ["Home › Overview, a card's mark open", 'status', async (page) => { await toStatusPart(page, 'overview'); await page.click('#statusBackups .statebtn', { timeout: 8000 }); await page.waitForSelector('.statepop li', { timeout: 5000 }); }],
   // The web page on a laptop's browser: Finances as the desktop app draws it (its menu in the sidebar).
   ...['Dashboard', 'Transactions', 'Net worth'].map((t) => [`The web page › Finances › ${t}`, 'finances', async (page) => { await finTab(page, t, { timeout: 5000 }); await page.waitForTimeout(300); }, { phone: ['companion', 'finances', 'can-change'] }]),
   // Library on the web page (the owner, Dec 10), as the desktop app draws it, with Only on the Mac in place of what removes media.
   ...['Overview', 'Music', 'Inbox'].map((t) => [`The web page › Library › ${t}`, 'tidy', async (page) => { if (t !== 'Overview') await tidyTab(page, t); await page.waitForSelector('#tidy.active :is(.card, .setgroup)', { timeout: 5000 }); await page.waitForTimeout(300); }, { phone: ['companion', 'can-change'] }]),
   // Home on the web page, as the desktop app draws it: Pause updates in More… only.
   ['The web page › Home', 'status', async (page) => { await toStatusPart(page, 'overview'); await page.waitForSelector('#statusApps', { timeout: 8000 }); }, { phone: ['companion', 'can-change'] }],
+  ["The web page › Home, a card's mark open", 'status', async (page) => { await toStatusPart(page, 'overview'); await page.click('#statusMachine .statebtn', { timeout: 8000 }); await page.waitForSelector('.statepop', { timeout: 5000 }); }, { phone: ['companion', 'can-change'] }],
   ['Settings › Storage', 'settings', async (page) => { await page.click('#settingsNav .pagebtn[data-page="Storage"]', { timeout: 5000 }); await page.waitForSelector('#setting-DISK_CLEANUP', { state: 'visible', timeout: 5000 }); }],
   // Every page of Settings (the owner, Dec 2: said little, as System Settings does).
   // Settings › Apps (the Settings handoff, PR 1): the installed apps, then every app with Show uninstalled.
@@ -425,7 +431,7 @@ const layoutScreens = [
     ['checked', comicsChecked, 'File 196 comics'], ['some left for the next hour', comicsLeft, '60 comics left to check'],
     ['ComicTagger missing', comicsNoTagger, 'File 196 comics'], ['collected editions wait', comicsBooks, '48 comics need a look'], ['filed', comicsFiled, 'Comics filed']].map(([state, t, row]) => [`Library › Comics, ${state}`, 'tidy',
     async (page) => { await tidyTab(page, 'Comics'); await page.waitForSelector(`#tidy li:has-text("${row}")`, { timeout: 5000 }); }, { mock: { tidy: t } }]),
-  ['The mirror › Library › Comics, checked', 'tidy', async (page) => { await tidyTab(page, 'Comics'); await page.waitForSelector('#tidy li:has-text("File 196 comics") .hostonly', { timeout: 5000 }); },
+  ['The mirror › Library › Comics, checked', 'tidy', async (page) => { await tidyTab(page, 'Comics'); await page.waitForSelector('#tidyTodoRows .tidygroup:has(h3:text-is("Only on the Mac")) ~ li:has-text("File 196 comics")', { timeout: 5000 }); },
     { mock: { ...mirrorMock, tidy: comicsChecked } }],
   ...[['all keeping up', podsUp, '#tidyDone'], ['two behind', podsBehind, '#tidyTodo li'], ['Audiobookshelf stopped', podsDown, '#tidyTodo li']].map(([state, t, sel]) => [`Library › Podcasts, ${state}`, 'tidy',
     async (page) => { await tidyTab(page, 'Podcasts'); await page.waitForSelector(sel, { timeout: 5000 }); await page.waitForSelector('#tidy .tidypodcasttable .tidytr[title]', { timeout: 5000 }); }, { mock: { tidy: t } }]),
@@ -505,12 +511,14 @@ const layoutScreens = [
     const rows = await page.locator('#appLinks .linksrows strong').allTextContents();
     if (rows.join('|') !== 'Playing|Broken|On their way|Last checked') throw new Error('the rows read ' + rows.join(', '));
     if (await page.locator('#appLinks .linksword.warn').count()) throw new Error('a word is yellow with all playing');
+    if (await page.locator('#appLinks button').count()) throw new Error('a button with nothing to fix');
     if (!(await page.locator('#appLinks :text("1,104")').count())) throw new Error('1104 is not written 1,104');
   }, { mock: { status: runningToo('decypharr', 'sonarr', 'radarr'), links: linksPlaying } }],
   ["Decypharr's page, Links, some broken", 'app:decypharr', async (page) => {
     await page.waitForSelector('#appLinks .linksword.warn', { timeout: 5000 });
     const rows = await page.locator('#appLinks .linksrows strong').allTextContents();
     if (rows.length !== 4) throw new Error('the card has ' + rows.length + ' rows with some broken, not the same four');
+    if ((await page.locator('#appLinks li:has-text("Broken") button:text-is("Fix")').count()) !== 1 || (await page.locator('#appLinks button').count()) !== 1) throw new Error('no one Fix beside Broken');
   }, { mock: { status: runningToo('decypharr', 'sonarr', 'radarr'), links: linksBroken } }],
   ["Decypharr's page, Links, check held", 'app:decypharr', async (page) => {
     await page.waitForSelector('#appLinks .linksword.warn:text-is("Held")', { timeout: 5000 });
@@ -622,6 +630,7 @@ const webLayoutScreens = [
     { id: 'password-manager', title: "3 passwords aren't in your password manager yet", why: 'x', state: 'todo', stage: 3, home: true, keep: [
       { app: 'duplicati', key: 'DUPLICATI_PASSPHRASE', label: 'Duplicati: passphrase', recovery: true }, { app: 'sonarr', key: 'app:sonarr', label: 'Sonarr: its API key', recovery: false }, { app: 'vaultwarden', key: 'VAULTWARDEN_ADMIN_TOKEN', label: 'Vaultwarden: admin page password', recovery: false }] }] } }],
   ['Setup', 'setup', async (page) => { await page.waitForSelector('#checklist li.grouphead[data-stage]', { timeout: 5000 }); }],
+  ["What's new, the last update", 'settings', async (page) => { await webSettingsPage(page, 'This Mac'); await page.click('#showWhatsNew', { timeout: 5000 }); await page.waitForSelector('#whatsNewSheet .newsgroup.fixed', { timeout: 3000 }); }, { mock: { wizard: { ready: false, last: lastUpdate } } }],
   ['Settings › This Mac, an update waiting', 'settings', async (page) => { await webSettingsPage(page, 'This Mac'); await page.waitForSelector('#updateWizard', { timeout: 5000 }); }, { mock: { wizard: { ready: true, version: '0.72.0' } } }],
   ['Add files, a photo and a paper waiting', 'status', async (page) => {
     await page.evaluate(() => dispatchEvent(new Event('homelab:drop')));

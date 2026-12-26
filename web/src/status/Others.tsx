@@ -12,6 +12,8 @@ export const capital = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 export const nameOf = (o: outside.Other) => capital(o.name.replace(/[-_.]+/g, ' ').trim() || o.name);
 /** Its state in a word or two; why, in full, is on hover. */
 const words: Record<string, string> = { stopped: 'stopped', restarting: 'keeps restarting', unhealthy: 'unwell', gone: 'gone' };
+/** The same with a capital, alone on a line: Stopped. */
+export const otherWhy = (o: outside.Other) => capital(words[o.state] || 'stopped');
 
 /** Those with something wrong, of the ones watched: "bot stopped · 2 more". One nobody watches is nobody's worry. */
 export const othersWrong = (others: outside.Other[] = []) => others.filter((o) => o.watched && o.wrong);
@@ -33,7 +35,7 @@ export const OtherMark = ({ o }: { o: outside.Other }) => (shippedLogo(imageApp(
 
 function OtherRow({ o, change, watch }: { o: outside.Other; change: boolean; watch: (name: string, on: boolean) => Promise<void> }) {
   const [busy, setBusy] = useState(false);
-  const line = o.wrong ? capital(words[o.state] || 'stopped') : o.since ? upFor(o.since) : 'Running';
+  const line = o.wrong ? otherWhy(o) : o.since ? upFor(o.since) : 'Running';
   const press = async (e: Event) => {
     const box = e.currentTarget as HTMLInputElement;
     setBusy(true);

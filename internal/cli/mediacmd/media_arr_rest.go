@@ -10,9 +10,12 @@ import (
 	"time"
 
 	"github.com/Snooper42/homelab-wizard/internal/battery"
+	"github.com/Snooper42/homelab-wizard/internal/catalog"
 	"github.com/Snooper42/homelab-wizard/internal/cli"
 	"github.com/Snooper42/homelab-wizard/internal/detect"
 	"github.com/Snooper42/homelab-wizard/internal/downloads"
+	"github.com/Snooper42/homelab-wizard/internal/library"
+	"github.com/Snooper42/homelab-wizard/internal/links"
 	"github.com/Snooper42/homelab-wizard/internal/media"
 	"github.com/Snooper42/homelab-wizard/internal/stopped"
 	"github.com/Snooper42/homelab-wizard/internal/wiring"
@@ -27,6 +30,7 @@ import (
 //     a Sonarr, Radarr, Lidarr or ChaptarrNG queue; a torrent not finished in
 //     qBittorrent; a Seerr or SeerrNG request approved and not yet available; and 15
 //     minutes after any of these, or after they started.
+//   - Links TorBox dropped, while they are renewed (links.Report.Renewing).
 //   - Something that only waits doesn't: a queue in which nothing has moved
 //     for two hours, or a request not found an hour and a half after it was
 //     made. One film nobody has kept 1.9 GB in use for good (the owner's
@@ -61,6 +65,7 @@ var (
 	arrRestAfter = 15 * time.Minute
 	arrWakeEvery = 12 * time.Hour
 	arrStartWait = 2 * time.Minute
+	arrAsk       = 2 * time.Second // how often a starting one is asked
 	// arrStillAfter is how long a queue in which nothing moves keeps them up.
 	arrStillAfter = 2 * time.Hour
 	// askedFresh is how long a request keeps them up: a release often turns
@@ -283,6 +288,8 @@ func (h *Cmd) restArr(ctx context.Context, env map[string]string, now time.Time)
 	}
 	path := stopped.Path(h.Root)
 	rec := media.LoadRecord(h.Root)
+	// Links TorBox dropped are renewed through them, a few an hour.
+	renewing := links.LoadReport(links.CheckPath(h.Root)).Renewing(now) && wiring.LoadBest(wiring.BestPath(h.Root)).On
 	if rec.ArrResting {
 		rest := stopped.Load(path)
 		for _, id := range rec.ArrStopped {
@@ -299,11 +306,17 @@ func (h *Cmd) restArr(ctx context.Context, env map[string]string, now time.Time)
 		switch {
 		case now.Sub(rec.ArrRested) >= arrWakeEvery:
 			h.wakeArr(ctx, func(string) {}, true)
+		case renewing:
+			h.wakeArr(ctx, func(string) {}, false)
 		default:
 			if on := arrPendingNow(ctx, onlySeerr(apps), env); on.Requests && requestsWake(on.Asked, rec.ArrRested, now) {
 				h.wakeArr(ctx, func(string) {}, true)
 			}
 		}
+		return
+	}
+	// Library's Fix all asks Radarr and Sonarr to its end, which may be hours.
+	if library.LoadFix(h.Root).Running() != "" {
 		return
 	}
 	if rec.ArrLeftUp {
@@ -330,6 +343,11 @@ func (h *Cmd) restArr(ctx context.Context, env map[string]string, now time.Time)
 		}
 	}
 	if now.Sub(rec.ArrWoke) < arrRestAfter || now.Sub(rec.ArrBusy) < arrRestAfter {
+		return
+	}
+	if renewing {
+		rec.ArrBusy = now.UTC()
+		_ = rec.Save(h.Root)
 		return
 	}
 	state := arrPendingNow(ctx, apps, env)
@@ -439,6 +457,9 @@ func (h *Cmd) wakeArr(ctx context.Context, say func(string), search bool) {
 	}
 	order := slices.Concat(arrCore, arrTorrent)
 	slices.Reverse(order)
+	// Prowlarr searching through the VPN has no network but Gluetun's: it can't start without it, on battery either.
+	env := h.EnvMap()
+	tunnel := slices.Contains(rec.ArrStopped, catalog.SearchApp) && catalog.SearchThroughVPN(func(k string) (string, bool) { v, ok := env[k]; return v, ok })
 	var still []string
 	var woke []string
 	for _, id := range order {
@@ -449,7 +470,7 @@ func (h *Cmd) wakeArr(ctx context.Context, say func(string), search bool) {
 		if !ok || s.Why != WhyTidy {
 			continue // started by someone, or stopped by a person since
 		}
-		if saver && slices.Contains(arrTorrent, id) {
+		if saver && slices.Contains(arrTorrent, id) && !(id == catalog.VPNApp && tunnel) {
 			still = append(still, id)
 			continue
 		}
@@ -484,6 +505,10 @@ func (h *Cmd) wakeArr(ctx context.Context, say func(string), search bool) {
 	}
 }
 
+// UseArr is useArr for homelab links check, which has Sonarr and Radarr
+// fetch again what TorBox dropped.
+func (h *Cmd) UseArr(ctx context.Context, say func(string)) { h.useArr(ctx, say) }
+
 // useArr is called before Tidy Up's job that hands the *arr apps the
 // libraries: resting ones are started first, and they rest only a while
 // after.
@@ -492,6 +517,37 @@ func (h *Cmd) useArr(ctx context.Context, say func(string)) {
 	rec := media.LoadRecord(h.Root)
 	rec.ArrBusy, rec.ArrLeftUp = time.Now().UTC(), false
 	_ = rec.Save(h.Root)
+}
+
+// arrStarted waits for a starting app to answer, up to arrStartWait.
+func arrStarted(ctx context.Context, client *http.Client, url, api, key string) bool {
+	for deadline := time.Now().Add(arrStartWait); ctx.Err() == nil && time.Now().Before(deadline); time.Sleep(arrAsk) {
+		var status map[string]any
+		if arrGet(ctx, client, url, "/api/"+api+"/system/status", key, &status) == nil {
+			return true
+		}
+	}
+	return false
+}
+
+// arrUp starts the resting apps and waits until those with a queue answer: what comes next asks them at once.
+func (h *Cmd) arrUp(ctx context.Context) {
+	if !media.LoadRecord(h.Root).ArrResting {
+		return
+	}
+	h.wakeArr(ctx, func(string) {}, false)
+	apps, _, err := h.arrRunning(ctx)
+	if err != nil {
+		return
+	}
+	client := &http.Client{Timeout: 10 * time.Second}
+	for _, q := range arrQueues {
+		if a, ok := apps[q.ID]; ok && a.URL != "" {
+			if key := arrKey(a.ConfigDir); key != "" {
+				arrStarted(ctx, client, a.URL, q.API, key)
+			}
+		}
+	}
 }
 
 // arrSearch asks each woken app with a queue for an RSS sync and a search
@@ -511,12 +567,7 @@ func (h *Cmd) arrSearch(ctx context.Context, woke []string) {
 		if key == "" || a.URL == "" {
 			continue
 		}
-		for deadline := time.Now().Add(arrStartWait); ctx.Err() == nil && time.Now().Before(deadline); time.Sleep(2 * time.Second) {
-			var status map[string]any
-			if arrGet(ctx, client, a.URL, "/api/"+q.API+"/system/status", key, &status) == nil {
-				break
-			}
-		}
+		arrStarted(ctx, client, a.URL, q.API, key)
 		for _, name := range arrSearch[q.ID] {
 			body := strings.NewReader(`{"name":"` + name + `"}`)
 			req, err := http.NewRequestWithContext(ctx, http.MethodPost, strings.TrimRight(a.URL, "/")+"/api/"+q.API+"/command", body)

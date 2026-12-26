@@ -110,8 +110,19 @@ button.primary.small { width:auto; margin:0; padding:6px 14px; font-size:13px; }
 .badge.ok { color:var(--ok); background:var(--ok-soft); border-color:transparent; } .badge.warn { color:var(--warn); background:var(--warn-soft); border-color:transparent; }
 .dot { display:inline-block; width:8px; height:8px; border-radius:50%; margin-right:8px; background:var(--muted); vertical-align:1px; }
 .dot.ok { background:var(--ok); box-shadow:0 0 0 3px var(--ok-soft); } .dot.warn { background:var(--warn); box-shadow:0 0 0 3px var(--warn-soft); } .dot.bad { background:var(--bad); box-shadow:0 0 0 3px var(--bad-soft); }
-.dot.warn { border-radius:0; clip-path:polygon(50% 0, 100% 100%, 0 100%); }
-.dot.bad { border-radius:0; clip-path:polygon(20% 0, 50% 30%, 80% 0, 100% 20%, 70% 50%, 100% 80%, 80% 100%, 50% 70%, 20% 100%, 0 80%, 30% 50%, 0 20%); }
+/* One that needs a look, or fails: Home's marks at the size of a line, a thin amber triangle and red octagon with their
+ * sign, so each reads without its colour. Drawn over the dot's own place: nothing beside it moves. */
+.dot:is(.warn, .bad):not(.nights .dot) { --mark:14px; box-shadow:none !important; background:none !important; }
+:where(.dot:is(.warn, .bad)) { position:relative; }
+.dot:is(.warn, .bad):not(.nights .dot)::before { content:""; position:absolute; left:50%; top:50%; width:var(--mark); height:var(--mark); transform:translate(-50%, -50%); -webkit-mask:var(--sign) center / contain no-repeat; mask:var(--sign) center / contain no-repeat; }
+.dot.warn { --sign:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 4 21 19.6H3zM12 9.6v4M12 16.4v.01'/%3E%3C/svg%3E"); }
+.dot.warn::before { background:var(--warn); }
+.dot.bad { --sign:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M8.2 2.8h7.6l5.4 5.4v7.6l-5.4 5.4H8.2l-5.4-5.4V8.2zM12 7.4v5.2M12 16.3v.01'/%3E%3C/svg%3E"); }
+.dot.bad::before { background:var(--tint-red); }
+@media (forced-colors: active) { .dot:is(.warn, .bad):not(.nights .dot) { border:0; } }
+/* A strip of nights is too small for a sign: their shape alone. */
+.nights .dot.warn { border-radius:0; clip-path:polygon(50% 0, 100% 100%, 0 100%); }
+.nights .dot.bad { border-radius:0; clip-path:polygon(20% 0, 50% 30%, 80% 0, 100% 20%, 70% 50%, 100% 80%, 80% 100%, 50% 70%, 20% 100%, 0 80%, 30% 50%, 0 20%); }
 .saving { display:inline-block; padding:4px 10px; border-radius:8px; background:var(--ok-soft); color:var(--ok); font-weight:500; }
 
 .tiles { display:grid; grid-template-columns:repeat(4, minmax(0,1fr)); gap:14px; margin:4px 0 18px; }

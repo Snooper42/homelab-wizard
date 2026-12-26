@@ -27,7 +27,7 @@ type Status struct {
 
 	Playing    int `json:"playing"`    // TorBox has them, at the last check
 	Broken     int `json:"broken"`     // TorBox no longer has them, at the last check
-	Refetching int `json:"refetching"` // fetched again at the last check
+	Refetching int `json:"refetching"` // being fetched again since the last check
 	Fetching   int `json:"fetching"`   // TorBox is still getting them
 	Failed     int `json:"failed"`     // TorBox gave up on them
 
@@ -60,6 +60,9 @@ func Read(ctx context.Context, client *http.Client, base, token string, last *Re
 		at := last.CheckedAt
 		st.CheckedAt = &at
 		st.Playing, st.Broken, st.Refetching, st.Held = last.Playing, last.Broken, last.Refetched, last.Held
+		if last.Renewing(time.Now()) {
+			st.Refetching = st.Broken
+		}
 	}
 	if token == "" {
 		st.Problem = ErrNoToken.Error()

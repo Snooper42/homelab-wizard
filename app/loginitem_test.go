@@ -91,6 +91,49 @@ func TestLoginItem(t *testing.T) {
 	}
 }
 
+// Homelab Wizard switched off in Login Items keeps the launchd job, and
+// Settings says so. A try that macOS refuses leaves the agent running, and
+// one after it's switched on moves it over, this same version (the owner's
+// Mac, Dec 26: it would have waited for the next one).
+func TestLoginItemSwitchedOnLater(t *testing.T) {
+	jobs, state, allowed := &fakeJobs{loaded: true}, itemNotRegistered, false
+	li := loginItem{jobs: jobs, state: func() int { return state },
+		set: func(on bool) error {
+			switch {
+			case !on:
+				state = itemNotRegistered
+			case !allowed:
+				state = itemRequiresApproval
+				return errors.New("Operation not permitted")
+			default:
+				state = itemEnabled
+			}
+			return nil
+		},
+		fallback: func() error { jobs.loaded = true; return nil }}
+	path := filepath.Join(t.TempDir(), "login-item.json")
+	li.once(path, "1.0")
+	for i := 0; i < 2; i++ {
+		if li.now(path, "1.0") || !li.off() || !jobs.loaded {
+			t.Fatalf("refused: state %d, off %v, agent running %v", state, li.off(), jobs.loaded)
+		}
+	}
+	allowed = true
+	if li.once(path, "1.0"); state == itemEnabled {
+		t.Fatal("the once-per-version try went again")
+	}
+	if !li.now(path, "1.0") || li.off() || jobs.loaded {
+		t.Fatalf("switched on: state %d, off %v, launchd job left %v", state, li.off(), jobs.loaded)
+	}
+	// One waiting for approval from before counts as off too, and macOS 12 never does.
+	jobs.loaded = true
+	for st, want := range map[int]bool{itemRequiresApproval: true, itemNotFound: true, itemEnabled: false, itemNone: false} {
+		if state = st; li.off() != want {
+			t.Errorf("state %d: off %v", st, li.off())
+		}
+	}
+}
+
 // On a Mac with no jobs yet the agent is the login item from the start, so
 // macOS never lists a bare "homelab" (a relative's Mac, Dec 25). One macOS
 // does not take is taken back, for the launchd job the install then adds.

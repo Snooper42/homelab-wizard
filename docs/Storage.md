@@ -41,7 +41,7 @@ version: 0.68.0
 | File | Written by | Holds |
 |---|---|---|
 | `data/backup-nights.json` | the nightly backup | Each of the last fourteen nights, each app's result: copied, failed, stopped, outside the homelab, or no database yet; Backups shows them |
-| `data/storage.json` | the nightly backup | Photos per person (Immich, read from its database) and the size of each app folder in `data/appdata` and `appdata`, largest first; Status shows them |
+| `data/storage.json` | the nightly backup | Photos per person (Immich, read from its database) and the size of each app folder in `data/appdata` and `appdata`, largest first; Settings › **Storage** and Home › **Analytics** show them |
 | `data/growth.json` | the nightly backup | Each app folder's and each library's size, one reading a day for two weeks, for what grew this week (Home's *getting full*, the Sunday summary). Safe to delete: it starts again |
 | `data/disk-filling.json` | the watchdog | The disks already said to be getting full, so each is said once. Safe to delete: each is said once more |
 | `data/updates.json` | the watchdog, `homelab rollback` | The image each app ran before its update, kept a week (`homelab-rollback/<app>:previous`); its data from just before is in `recovery-staging/before-update` |
@@ -61,8 +61,8 @@ version: 0.68.0
 | `data/alerts-snoozed.json` | `homelab notify snooze <check> 1h\|1d\|off`, or Settings › Alerts › **Snooze…** beside a failing check | Each snoozed check and when it wakes: the watchdog still checks it but does not alert about it until then, and alerts then if it still fails. Safe to delete (every check alerts again) |
 | `data/alerts-unsent.json` | An alert ntfy couldn’t take; the watchdog sends it once ntfy answers, within 12 hours, and removes the file |
 | `data/signups-open.json` | `homelab signups open`: until when Vaultwarden takes new accounts; removed once it runs with them closed |
-| `data/media-health.json` | Tidy Up's pass | Which of the media apps' health problems were seen, since when, and which were said (arr item 4). Safe to delete: each problem still there is said once more |
-| `data/pinned.json` | `homelab pin\|unpin <app>` (a row's right-click › **Pin to the top**, or a phone) | The apps at the top of Status and of the menu bar's Open an app, in the order pinned. It used to be `APPS_PINNED` in `.env`: the first install or `homelab pin` after an upgrade moves it here and takes the key out |
+| `data/media-health.json` | Library's pass | Which of the media apps' health problems were seen, since when, and which were said (arr item 4). Safe to delete: each problem still there is said once more |
+| `data/pinned.json` | `homelab pin\|unpin <app>` (a row's right-click › **Pin to the top**, or a phone) | The apps under **Pinned** on Home and of the menu bar's Open an app, in the order pinned. It used to be `APPS_PINNED` in `.env`: the first install or `homelab pin` after an upgrade moves it here and takes the key out |
 | `data/watched.json` | `homelab outside watch\|unwatch <container>` (Home › Your own apps › *Alerts*, or a phone) | The containers that aren't the homelab's which the watchdog checks and alerts about |
 | `data/savings-history.json` | the nightly backup | The yearly savings over time |
 | `data/usage-history.json` | the agent, every 5 minutes | What the apps took from the processor and memory, in all and each app's own, and when the nightly jobs started, for the last 31 days (1 to 2 MB); Analytics draws its Day, Week and Month from it |
@@ -74,8 +74,8 @@ version: 0.68.0
 | `scripts/logs/digest.json` | the nightly backup | When the weekly summary was last sent |
 | `scripts/logs/<part>.log`, `<part>.1.log` | the background agent | Each part's output (the watchdog, the backup, startup, …); at 5 MB the older half moves to `<part>.1.log`, replacing the one before |
 | `scripts/logs/crash-<date>.log` | the app, the menu bar item, the background agent | What a part was doing when it stopped unexpectedly, a file a day; kept 90 days |
-| `scripts/logs/media/<kind>-<action>-<time>.jsonl`, `background.log` | Tidy Up | Each job's events, a file a job (kept 30 days); the jobs run in the background write `background.log`, which at 5 MB moves its older half to `background.1.log` |
-| `data/media-trash.jsonl` | Tidy Up's jobs | What each run put in the Trash, for **Undo**. A line stays while Tidy Up still offers Undo for its run (Recent activity, or an action's last run), and at least a week |
+| `scripts/logs/media/<kind>-<action>-<time>.jsonl`, `background.log` | Library | Each job's events, a file a job (kept 30 days); the jobs run in the background write `background.log`, which at 5 MB moves its older half to `background.1.log` |
+| `data/media-trash.jsonl` | Library's jobs | What each run put in the Trash, for **Undo**. A line stays while Library still offers Undo for its run (Recent activity, or an action's last run), and at least a week |
 
 The nightly backup copies the `.json` files here, `data/people`, and `data/sso` into `recovery-staging/secrets/data`, which the Homelab Secrets job takes off-site with `.env`; the rest of `data/` is in `data/appdata` (the AppData job) or rebuilt by itself.
 

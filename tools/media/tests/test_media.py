@@ -48,10 +48,10 @@ VENDORED = {
     "books_config.py": "fbe7abb0993ba95c984fefceffc76815a6116e6b2ca7628847ca535a60ab1137",
     "books_covers.py": "adb28575869942e05c77476129b9b72a364f1e6c394c8f3b6389c7ae8447ffc5",
     "books_docker.py": "08da5d23c1b97c4699d1a410fb8450ce87fc297c26887246b395f29bc751def0",
-    "books_plan.py": "e9502aeefd4c6269c085d4ee42b0471738ce411cc05779c05dc595ebeb3a3c2c",
+    "books_plan.py": "e4a04a0b1cde9735610483855946152c877b32f0b6934f77a2102e33c5e40758",
     "books_review.py": "529ced7bad96ea409ee4660c4ccf2461d2abe267f59b42ebf2c26c2d6290780d",
     "books_ui.py": "7edc0451aa58eb0e406e17c529107819ce2ee28e5e7c810340096f9f85fb04ca",
-    "books_words.py": "0468720aab15a79dc032d8ca47f6e9fb8d95a9b642c0991663b233515406c907",
+    "books_words.py": "e8f1ffd74bb635c2709460f0e7b3857d347b28ce94eb6bbf2f20aafa5c8d8a88",
 }
 
 

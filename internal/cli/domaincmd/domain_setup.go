@@ -583,13 +583,11 @@ func (p *domainPlan) proxyHosts(ctx context.Context, api *npm.Client, settings d
 	}
 	settings.CompanionKey = companionKey
 	results, err := domain.Sync(ctx, api, p.routes, settings)
+	if newKey && len(results) > 0 {
+		err = errors.Join(err, h.SetEnv("COMPANION_PROXY_KEY", companionKey))
+	}
 	if err != nil {
 		return nil, err
-	}
-	if newKey {
-		if err := h.SetEnv("COMPANION_PROXY_KEY", companionKey); err != nil {
-			return nil, err
-		}
 	}
 	removed, err := domain.Withdraw(ctx, api, h.Catalog.Apps, dom)
 	if err != nil {

@@ -458,3 +458,28 @@ class TitlesKeepWhatTellsThemApart(Base):
         self.assertEqual(self.plan(["Sapiens: A Brief History of Humankind"]), ["Sapiens"])
         both = ["Rome: A History of the City", "Rome: A History of the Empire"]
         self.assertEqual(self.plan(both), both)
+
+    def test_a_numbered_series_is_not_the_title(self):
+        """The owner's test run, Dec 26: "River Saga [07]: The Glass Harbor" was to be "River Saga [07]"."""
+        import books_plan
+        for title, want in {"River Saga [07]: The Glass Harbor": ("The Glass Harbor", "River Saga", 7),
+                            "River Saga [07]_ The Glass Harbor": ("The Glass Harbor", "River Saga", 7),
+                            "Mistborn, Book 2 - The Well of Ascension": ("The Well of Ascension", "Mistborn", 2),
+                            "Discworld #13: Small Gods": ("Small Gods", "Discworld", 13)}.items():
+            changes = books_plan.plan_book({"title": title, "authors": "Someone", "tags": []}, None, False)[0]
+            self.assertEqual((changes["title"][1], changes["series"][1], changes["series_index"][1]), want, title)
+        # Its own series, chosen before, stays; one alone keeps its number.
+        kept = books_plan.plan_book({"title": "Discworld #13: Small Gods", "authors": "Someone", "tags": [], "series": "Gods"}, None, False)[0]
+        self.assertNotIn("series", kept)
+        for t in ("Fahrenheit 451: The Authorized Adaptation", "Catch-22: 50th Anniversary", "1984: Deluxe", "Blade Runner 2049: Interlinked", "The 48 Laws of Power"):
+            changes = books_plan.plan_book({"title": t, "authors": "Someone", "tags": []}, None, False)[0]
+            self.assertNotIn("series", changes, t)
+            self.assertNotIn("title", changes, t)
+
+    def test_the_author_is_not_in_the_title(self):
+        import books_plan
+        plan = lambda t, a: books_plan.plan_book({"title": t, "authors": a, "tags": []}, None, False)[0].get("title", ("", t))[1]  # noqa: E731
+        self.assertEqual(plan("Maria Elana Lopez - Letters From the Quiet Coast", "Maria Elena L\u00f3pez"), "Letters from the Quiet Coast")
+        # Someone else's name, or a title of its own before the dash, stays.
+        for t in ("Alex Jordan - The Whole Story", "Harbor Lights - An Oral History"):
+            self.assertEqual(plan(t, "Walter Isaacson"), t)

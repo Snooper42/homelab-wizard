@@ -126,10 +126,13 @@ def sweep(apply):
         tried[key] = {k: v for k, v in (tried.get(key) or {}).items()
                       if not is_app_folder(k) and not any(is_recycle(k, f) for f in inbox_folders())}
     holds = torrent_holds()
-    for folder in inbox_folders():
+    found = [(f, downloads_in(f, holds)) for f in inbox_folders()]
+    looked = inbox_file.counting(sum(len(items) for _, items in found) if apply else 0)
+    for folder, items in found:
         temp_root = folder / ".tidy-unzip"
-        for item in downloads_in(folder, holds):
-            if skip(item) or item.is_symlink():
+        for item in items:
+            looked += 1
+            if skip(item) or item.is_symlink() or not item.exists():
                 continue
             ok, why = settled(item, minutes)
             if ok:
@@ -172,6 +175,7 @@ def sweep(apply):
                     ui.kv(item.name, "→ packed (%s): open it, and what's inside is filed" % packed)
                 continue  # not media: an installer, a document. Left alone.
             all_ok = True
+            inbox_file.next_up(item.name, looked - 1)
             for kind, paths in kinds.items():
                 if kind == "books":
                     added, dupes = add_books(paths, apply, tried, waiting, item if zipped else None)
@@ -240,6 +244,7 @@ def sweep(apply):
             filed.setdefault("books", []).extend(add_books(rest, apply, tried, waiting)[0])
         note_waiting(tried, waiting)
         save(tried)
+        inbox_file.next_up("", looked)
     n = sum(len(v) for v in filed.values())
     if apply:
         ui.ok("Filed %s from the inbox%s" % (mc.fmt_n(n), "; %d waiting" % len(waiting) if waiting else ""))
@@ -258,12 +263,15 @@ def organize(want, paths, apply):
     if want != "auto" and want not in LIBRARY_KINDS:
         mc.die("Which library? %s, or auto" % ", ".join(LIBRARY_KINDS))
     filed, failed, nothing = {}, [], []
-    for raw in paths:
+    # One thing dropped shows its engine's own bar; several, how many of them are done.
+    inbox_file.counting(len(paths) if apply and len(paths) > 1 else 0)
+    for n, raw in enumerate(paths):
         item = Path(raw).expanduser()
         if not item.exists():
             ui.warn("%s isn't there any more" % item.name)
             failed.append(str(item))
             continue
+        inbox_file.next_up(item.name, n)
         kinds = classify(item)
         if want != "auto":
             kinds = {want: kinds[want]} if want in kinds else {}

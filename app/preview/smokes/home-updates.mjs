@@ -1,7 +1,7 @@
 // Home's smokes: the app's own updates and Update apps.
 // Each is { name, screen, mock?, phone?, run }: shoot.mjs opens the screen with the mock and runs it, in light and dark.
 import { host, status, update, upgrade } from '../fixtures/home.mjs';
-import { homeRows, openAppPage, settingsPage, thisMachinePage } from '../fixtures/steps.mjs';
+import { homeRows, openAppPage, settingsPage, thisMachinePage, webSettingsPage } from '../fixtures/steps.mjs';
 import { assertCleanLayout } from '../fixtures/layout.mjs';
 import { mkdirSync } from 'node:fs';
 
@@ -176,13 +176,20 @@ export const homeUpdatesSmokes = [
   } },
   { name: 'Update now: the homelab files, then Updated to, without leaving the screen', screen: 'backups', mock: { update: { ...update, app: false } }, run: async (page) => {
     await page.waitForSelector('#updateLine:not([hidden]) .head:text-is("Homelab Wizard 0.15.0 is ready")', { timeout: 5000 });
+    // The app's own icon on a plain card, with no arrow and no tint across the page.
+    if (!(await page.isVisible('#updateLine img.wizardmark')) || await page.locator('#updateLine .mark').count()) throw new Error('the line has no app icon, or its arrow is still there');
+    await assertCleanLayout(page);
     await page.click('#updateNow');
-    await page.waitForSelector('#updateLine .head:text-is("Updating…")', { timeout: 2000 });
+    await page.waitForSelector('#updateLine .head:text-is("Updating to 0.15.0…")', { timeout: 2000 });
     await page.waitForSelector('#updateLine.done .head:text-is("Updated to 0.15.0")', { timeout: 5000 });
     if (!(await page.isVisible('#backups.screen.active'))) throw new Error('the update took the window to another screen');
     if (await page.isVisible('#setupLog')) throw new Error('the update showed a log');
     await page.click('#updateWhatsNew');
-    await page.waitForSelector('#updateNotes li:has-text("Settings, organized by category")');
+    await page.waitForSelector('#whatsNewSheet .newsgroup.improved li:has(strong:text-is("Settings, organized by category"))');
+    if (!/^Version 0\.15\.0 · /.test(await page.textContent('#whatsNewSheet .newshead p'))) throw new Error('not the version and its day: ' + await page.textContent('#whatsNewSheet .newshead p'));
+    if (await page.locator('#whatsNewUpdate').count()) throw new Error('an update that is in is offered');
+    await page.keyboard.press('Escape');
+    await page.waitForSelector('#whatsNewSheet', { state: 'hidden' });
     await page.click('#updateClose');
     await page.waitForSelector('#updateLine', { state: 'hidden' });
   } },
@@ -191,13 +198,15 @@ export const homeUpdatesSmokes = [
     await page.waitForFunction(() => window.__MOCK.appInstalled === true, null, { timeout: 5000 });
     const ran = await page.evaluate(() => window.__MOCK.updating);
     if (!ran) throw new Error('Update now did not run');
-    if (!(await page.isVisible('#updateLine .head:text-is("Updating…")'))) throw new Error('the line does not say it is updating');
+    if (!(await page.isVisible('#updateLine .head:text-is("Updating to 0.15.0…")'))) throw new Error('the line does not say it is updating');
   } },
   // A relative's Mac, Dec 25: the last update's Updated to was kept, and Later and Hide left the line where it was.
-  { name: 'Later puts an update away though the last one still says Updated, and What’s new folds with Less', screen: 'status', mock: { update: { ...update, notes: Array.from({ length: 8 }, (_, i) => `Change ${i + 1}`), updated: { version: '0.14.0', notes: [], at: new Date().toISOString() } } }, run: async (page) => {
+  { name: 'Later puts an update away though the last one still says Updated, and an update with no groups lists all its notes', screen: 'status', mock: { update: { ...update, news: undefined, notes: Array.from({ length: 8 }, (_, i) => `Change ${i + 1}`), updated: { version: '0.14.0', notes: [], at: new Date().toISOString() } } }, run: async (page) => {
     await page.click('#updateWhatsNew');
-    if ((await page.innerText('#updateWhatsNew')).trim() !== 'Less') throw new Error('it reads ' + await page.innerText('#updateWhatsNew'));
-    await page.waitForSelector('#updateLine li:has-text("and 3 more")');
+    await page.waitForSelector('#whatsNewSheet li:has-text("Change 8")');
+    if (await page.locator('#whatsNewSheet h3').count()) throw new Error('a heading over one plain list');
+    if (await page.locator('#updateLine li').count() || (await page.innerText('#updateWhatsNew')).trim() !== 'What’s new') throw new Error('the notes still open under the line');
+    await page.click('#whatsNewSheet .newsfoot button:text-is("Close")');
     if (await page.locator('#updateLine button:text-is("Hide")').count()) throw new Error('Hide is still there');
     await page.click('#updateLater', { timeout: 5000 });
     await page.waitForSelector('#updateLine', { state: 'hidden', timeout: 3000 });
@@ -275,9 +284,14 @@ export const homeUpdatesSmokes = [
   } },
   { name: 'An update found in the background: What’s new, no Check again needed', screen: 'status', mock: { update }, run: async (page) => {
     await page.waitForSelector('#updateLine:not([hidden]):has-text("Homelab Wizard 0.15.0 is ready")', { timeout: 5000 });
-    if (await page.isVisible('#updateNotes')) throw new Error('the notes show before What’s new');
+    if (await page.isVisible('#whatsNewSheet')) throw new Error('the notes show before What’s new');
     await page.click('#updateWhatsNew');
-    await page.waitForSelector('#updateNotes li:has-text("Updates are found by themselves")');
+    await page.waitForSelector('#whatsNewSheet li:has-text("Updates are found by themselves")');
+    const heads = (await page.locator('#whatsNewSheet h3').allTextContents()).join();
+    if (heads !== 'New,Improved,Fixed') throw new Error('the groups: ' + heads);
+    if (await page.locator('#updateLine ul').count()) throw new Error('the notes still open under the line');
+    await page.keyboard.press('Escape');
+    await page.waitForSelector('#whatsNewSheet', { state: 'hidden' });
     // The window coming forward looks again (at most every 10 minutes, app/updates.go).
     const before = await page.evaluate(() => window.__MOCK.looks || 0);
     await page.evaluate(() => window.dispatchEvent(new Event('focus')));
@@ -533,4 +547,71 @@ export const homeUpdatesSmokes = [
     await page.click('#cliApps button[aria-label="Update Vikunja"]');
     await page.waitForSelector('#cliTitle:text-is("Vikunja is up to date")', { timeout: 10000 });
   } },
+  // The owner (Dec 25): "the update flow should feel perfect and polished". On a phone: said on Home, pressed there, followed
+  // through the app closing and opening again on the computer, and said to be in, on the new page.
+  { name: 'The web page: an update is said on Home, followed to its end, and said to be in', screen: 'status', served: true, phone: ['companion', 'can-change'], mock: { wizard: { ready: true, version: '0.74.0', drive: 'Hobbies', notes: ['Updates look tidier', 'Backups finish sooner'] },
+    wizardSteps: [{ step: 'files', percent: 20 }, { step: 'app', percent: 72 }, 'away', 'away'] }, run: async (page) => {
+    const line = (words) => page.waitForSelector(`#updateLine:has-text("${words}")`, { timeout: 9000 });
+    await line('Homelab Wizard 0.74.0 is ready');
+    await line('Then click Allow on your Mac, for the Hobbies drive');
+    await page.waitForTimeout(400);
+    await assertCleanLayout(page);
+    await shooter(page)('flow-phone-ready');
+    await page.click('#updateWhatsNew');
+    await page.waitForSelector('#whatsNewSheet li:has-text("Backups finish sooner")');
+    await assertCleanLayout(page);
+    await page.click('#whatsNewUpdate');
+    await page.waitForSelector('#whatsNewSheet', { state: 'hidden' });
+    await line('Updating to 0.74.0…');
+    if (await page.locator('#updateNow, #updateLater').count()) throw new Error('still offered while it goes in');
+    await line('Downloading');
+    if (Number(await page.getAttribute('#updateLine [role="progressbar"]', 'aria-valuenow')) !== 72) throw new Error('the bar is not where the update is');
+    await assertCleanLayout(page);
+    await shooter(page)('flow-phone-going');
+    await line('Homelab Wizard opens again by itself');
+    await line('Updated to 0.74.0');
+    await page.waitForFunction(() => !sessionStorage.getItem('homelab.updated'), null, { timeout: 9000 });
+    await line('Updated to 0.74.0');
+    await page.waitForTimeout(500);
+    await assertCleanLayout(page);
+    await shooter(page)('flow-phone-done');
+    await page.click('#updateClose');
+    await page.waitForSelector('#updateLine', { state: 'hidden' });
+  } },
+  { name: 'The web page: Later puts an update away until a newer one, and Settings keeps it', screen: 'status', phone: ['companion', 'can-change'], mock: { wizard: { ready: true, version: '0.74.0' } }, run: async (page) => {
+    await page.click('#updateLater', { timeout: 9000 });
+    await page.waitForSelector('#updateLine', { state: 'hidden' });
+    // What Later kept is what the next opening reads. (The preview is a file: Chromium now and then drops a file page's
+    // storage as it reloads, a marker of the test's own too, so it's put back as it was kept.)
+    const kept = await page.evaluate(() => localStorage.getItem('homelab.updateLater'));
+    if (!kept) throw new Error('Later kept nothing');
+    await page.addInitScript((v) => localStorage.setItem('homelab.updateLater', v), kept);
+    await page.reload();
+    await page.waitForSelector('#statusPanelCard .ovrow', { timeout: 9000 });
+    await page.waitForTimeout(500);
+    if (await page.isVisible('#updateLine')) throw new Error('it came back');
+    await page.click('nav button[data-screen="settings"]');
+    await webSettingsPage(page, 'This Mac');
+    await page.waitForSelector('#updateWizard', { timeout: 5000 });
+  } },
+  { name: 'The web page: an update that stops says why, and can be tried again', screen: 'status', phone: ['companion', 'can-change'], mock: { wizard: { ready: true, version: '0.74.0' }, wizardSteps: [{ step: 'app', percent: 60 }, { error: 'GitHub did not answer' }] }, run: async (page) => {
+    await page.click('#updateNow', { timeout: 9000 });
+    await page.waitForSelector('#updateLine.failed:has-text("GitHub did not answer")', { timeout: 9000 });
+    await page.waitForTimeout(300);
+    await assertCleanLayout(page);
+    await shooter(page)('flow-phone-failed');
+    await page.click('#updateRetry');
+    await page.waitForSelector('#updateLine:has-text("Updated to 0.74.0")', { timeout: 12000 });
+  } },
+  { name: 'The web page: an update begun on the computer is followed, not offered', screen: 'status', served: true, phone: ['companion', 'can-change'], mock: { wizard: { ready: true, version: '0.74.0', step: 'files', percent: 40 } }, run: async (page) => {
+    await page.waitForSelector('#updateLine:has-text("Updating to 0.74.0…")', { timeout: 9000 });
+    if (await page.locator('#updateNow').count()) throw new Error('offered while it goes in');
+    if (await page.evaluate(() => window.__MOCK.wizardAsked)) throw new Error('asked for by itself');
+  } },
+  ...[[['companion'], {}, 'a device that only looks'], [['companion', 'can-change'], { asks: true }, 'an update that needs the computer']].map(([phone, more, what]) => (
+    { name: `The web page: Home says nothing of an update to ${what}`, screen: 'status', phone, mock: { wizard: { ready: true, version: '0.74.0', ...more } }, run: async (page) => {
+      await page.waitForSelector('#statusPanelCard .ovrow', { timeout: 9000 });
+      await page.waitForTimeout(500);
+      if (await page.isVisible('#updateLine')) throw new Error(await page.textContent('#updateLine'));
+    } })),
 ];

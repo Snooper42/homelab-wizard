@@ -96,7 +96,19 @@ func attach(t *testing.T) (drive string, detach func()) {
 			t.Fatalf("hdiutil attach mounted it nowhere:\n%s", out)
 		}
 		drive = strings.TrimSpace(m[1])
-		detach = done(func() { run("hdiutil", "detach", drive) })
+		// macOS looks through a new volume for a moment (Spotlight), and one in use isn't ejected: asked again, as a
+		// person would. It has to go in the end.
+		detach = done(func() {
+			for end := time.Now().Add(15 * time.Second); ; time.Sleep(500 * time.Millisecond) {
+				out, err := exec.Command("hdiutil", "detach", drive).CombinedOutput()
+				if err == nil {
+					return
+				}
+				if !strings.Contains(string(out), "Resource busy") || time.Now().After(end) {
+					t.Fatalf("hdiutil detach %s: %v\n%s", drive, err, out)
+				}
+			}
+		})
 	case "linux":
 		img := filepath.Join(dir, "homelab-ci.img")
 		run("truncate", "-s", "32M", img)

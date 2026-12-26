@@ -24,7 +24,7 @@ Ad and tracker blocking on every phone and computer signed in to Tailscale, at h
 ## Setup
 
 1. Home mode working first ([Tailscale](<Tailscale.md>): Setup › **Addresses on your tailnet**, signing in when it opens Tailscale's page).
-2. Choose apps › **Ad blocking** › Install (or `./homelab install @adblock`). That brings AdGuard Home with it, and the install runs `./homelab adguard setup`: it answers AdGuard's first-run wizard with a generated login (saved as `ADGUARD_USER` and `ADGUARD_PASSWORD`) and shows this machine's tailnet address (`100.x.y.z`).
+2. Home › **All apps** › **Ad blocking** › Install (or `./homelab install @adblock`). That brings AdGuard Home with it, and the install runs `./homelab adguard setup`: it answers AdGuard's first-run wizard with a generated login (saved as `ADGUARD_USER` and `ADGUARD_PASSWORD`) and shows this machine's tailnet address (`100.x.y.z`).
 3. In the Tailscale admin console › DNS › Nameservers › Add nameserver › Custom: that address, then Save. Turn on **Override DNS servers**.
 4. On the phone, with Tailscale on and Wi-Fi off, an ad-heavy page loads without its ads, and AdGuard's dashboard counts the queries.
 
@@ -33,7 +33,7 @@ Ad and tracker blocking on every phone and computer signed in to Tailscale, at h
 - The container is `socat` in [Tailscale](<Tailscale.md>)'s network namespace (`network_mode: service:tailscale`). Tailscale runs in userspace mode, where a connection to its own tailnet address is handed to `127.0.0.1` inside that namespace; `socat` listens there on port 53 (UDP and TCP) and passes each query to `adguard-home:53` on the `homelab` network.
 - With **Override DNS servers** on, the Tailscale app on each device sends every lookup to that nameserver through the tailnet, so blocking works on mobile data too. MagicDNS names (`*.ts.net`) are still answered by Tailscale itself.
 - AdGuard sees every tailnet query as coming from the Tailscale container, so its per-device statistics lump them together.
-- When Tailscale restarts it gets a new network, and this container would be left on the old one. So it checks every 10 seconds that `adguard-home` still resolves; after 30 seconds without, it exits, and Docker starts it again inside Tailscale's new network. A health check makes the same test, so Status shows it as needing a look meanwhile (or while AdGuard is down).
+- When Tailscale restarts it gets a new network, and this container would be left on the old one. So it checks every 10 seconds that `adguard-home` still resolves; after 30 seconds without, it exits, and Docker starts it again inside Tailscale's new network. A health check makes the same test, so Home shows it as needing a look meanwhile (or while AdGuard is down).
 
 ## Where things live
 

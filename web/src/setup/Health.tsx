@@ -39,7 +39,7 @@ export function facts({ h, i, machine }: Pick<HealthProps, 'h' | 'i' | 'machine'
     : h.power === 'plugged'
       ? h.keptAwake
         ? { key: 'power', label: 'Power', value: 'Plugged in', tone: 'ok', sub: 'Kept awake', title: 'Kept awake while plugged in; the screen still sleeps', short: 'Plugged in' }
-        : { key: 'power', label: 'Power', value: 'Plugged in', tone: 'warn', sub: `${cap(machine)} may sleep: keeping it awake is off in Settings`, short: 'Plugged in, may sleep' }
+        : { key: 'power', label: 'Power', value: 'Plugged in', tone: 'warn', sub: `${cap(machine)} may sleep: keeping it awake is off in Settings`, short: 'May sleep' }
       : h.keptAwake
         ? { key: 'power', label: 'Sleep', value: 'Kept awake', tone: 'ok', sub: '', title: 'The screen still sleeps', short: 'Kept awake' }
         : { key: 'power', label: 'Sleep', value: 'May sleep', tone: 'warn', sub: 'Keeping it awake is off in Settings; the apps go away while it sleeps', short: 'May sleep' };
@@ -60,7 +60,8 @@ export function machineLine(p: Pick<HealthProps, 'h' | 'i' | 'machine'>): { word
   const bad = all.find((f) => f.tone === 'bad');
   if (bad) return { words: bad.short, tone };
   const of = (k: string) => all.find((f) => f.key === k)?.short;
-  const disk = of('disk'), power = of('power');
+  // How it gets its power is said only when something is off: on battery, or free to sleep.
+  const disk = of('disk'), power = all.find((f) => f.key === 'power' && (f.tone !== 'ok' || !of('disk')))?.short;
   const words = disk ? [disk, power && power.charAt(0).toLowerCase() + power.slice(1)].filter(Boolean).join(' · ') : power || '';
   return { words, tone };
 }

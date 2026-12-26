@@ -4,21 +4,47 @@ version: 0.68.0
 
 # Roadmap
 
-Where the app is, and what comes next. Every build of main has its own number, and since 0.17 the minor goes up by itself after each `.10` (0.47.2 on Nov 27, 2026; [Releasing](<Releasing.md#version-numbers>)). So the headings below (0.11, 0.15) name a body of work by the version it was planned for, not the build it lands in, and 1.0 is the stable release once the 0.x work has proven itself. Open problems live in [Known Issues](<Known Issues.md>); what changed, and when, in the [CHANGELOG](<../CHANGELOG.md>).
+Where the app is, and what comes next. Every build of main has its own number, and since 0.17 the minor goes up by itself after each `.10` (0.73.10 on Dec 26, 2026; [Releasing](<Releasing.md#version-numbers>)). So the headings below (0.11, 0.15) name a body of work by the version it was planned for, not the build it lands in, and 1.0 is the stable release once the 0.x work has proven itself. Open problems live in [Known Issues](<Known Issues.md>); what changed, and when, in the [CHANGELOG](<../CHANGELOG.md>).
 
 Each version says what it is for, then its items. An item is done when its **Done when** holds, not when the code is merged: a check that runs in CI, a number measured on a real machine, or a person doing it without help. Items marked ✓ are in the builds already; what they left open is listed under them.
 
-## Now (Nov 27, 2026)
+## Now (Dec 26, 2026)
 
-The work is on making the core flows reliable on the real Mac before anything new: backups and a restore from nothing, the jobs starting at boot, updates and rolling back, and the apps' wiring against live Docker. Each one is checked on the Mac, not only in CI. The rules are in `CLAUDE.md`. [Where things stand](<Where Things Stand.md>) says what has been tried on a real machine and what has only passed tests. It's the same ground as *Still open from the first months* below, and the 1.0 bar's first line.
+The riskiest flows were checked on the real Mac on Dec 11 and 12: the jobs under `launchd`, backups off-site and restores, and the apps' wiring. The work now is on the two halves of the app side by side, the system side (Home, Settings, backups, updates) and Library and Finances, and on the iPhone and iPad app, part of 1.0 again since Dec 21. What's newer than those checks waits for its own on the Mac. The rules are in `CLAUDE.md`. [Where things stand](<Where Things Stand.md>) says what has been tried on a real machine and what has only passed tests. It's the same ground as *Still open from the first months* below, and the 1.0 bar's first line.
 
 ## The releases
 
-Every version so far, as the [CHANGELOG](<../CHANGELOG.md>) has them, newest first, to v0.47.2 on Nov 27, 2026. Up to 0.17.0 a version was cut by hand when its work was done. Since then each build of main has been a release, and the minor goes up after each `.10`, so one row is the eleven builds of a minor, with how many lines the CHANGELOG has for them and the first of them. What each version below was *planned* to do and left open is under its own heading further down.
+Every version so far, as the [CHANGELOG](<../CHANGELOG.md>) has them, newest first, to v0.73.10 on Dec 26, 2026. Up to 0.17.0 a version was cut by hand when its work was done. Since then each build of main has been a release, and the minor goes up after each `.10`, so one row is the eleven builds of a minor, with how many lines the CHANGELOG has for them and a few of them. From 0.47 on those lines are still under the CHANGELOG's *Unreleased*, counted here by the release each one last changed in. What each version below was *planned* to do and left open is under its own heading further down.
 
 | Versions | Built (2026) | What they brought |
 |---|---|---|
-| 0.47.0 to 0.47.2 | Nov 27 | Still being built, so its lines are under the CHANGELOG's *Unreleased* until its `.10`; 5 changes so far, among them: An update that can't start goes back by itself; The nightly jobs find Docker Desktop's tools; `homelab doctor` says what happens after a restart. |
+| 0.73.0 to 0.73.10 | Dec 25 to 26 | 40 changes, among them: Updating from a phone, start to finish; Backups to Proton Drive finish again; No external drive needed. |
+| 0.72.0 to 0.72.10 | Dec 24 to 25 | 34 changes, among them: All apps starts with yours in sight; Less to scroll on a phone; Languages to keep, by name. |
+| 0.71.0 to 0.71.10 | Dec 23 to 24 | 76 changes, among them: Problems, in plain words; Add files from an iPhone or iPad; Copy for help. |
+| 0.70.0 to 0.70.10 | Dec 23 | 64 changes, among them: Look around before you pair; Finances on the iPhone and iPad, level with the Mac's; Add an app from the iPhone and iPad. |
+| 0.69.0 to 0.69.10 | Dec 22 to 23 | 75 changes, among them: Music from TorBox; Adding a transaction takes fewer taps; Hover bubbles don't stay behind. |
+| 0.68.0 to 0.68.10 | Dec 21 to 22 | 45 changes, among them: A finished install is one card; More from the phone; Price rises sooner. |
+| 0.67.0 to 0.67.10 | Dec 21 | 13 changes, among them: Finances reads your bank by itself, once a day; Games from Downloads go to RomM; Open a film, an album or a book. |
+| 0.66.0 to 0.66.10 | Dec 20 to 21 | 12 changes, among them: Update apps only touches the apps with a new image; A short walk unplugged stops nothing; Podcasts, a Library page of their own. |
+| 0.65.0 to 0.65.10 | Dec 20 | 16 changes, among them: Obsidian on a new device in one command; Games' box art; Library's front page, as Home's. |
+| 0.64.0 to 0.64.10 | Dec 19 to 20 | 11 changes, among them: What takes each disk; Jobs without the log; Subscriptions' logos. |
+| 0.63.0 to 0.63.10 | Dec 19 | 14 changes, among them: Update apps shows what each update brings; Collection sorts its cards; Remove old containers, as a list. |
+| 0.62.0 to 0.62.10 | Dec 18 to 19 | 15 changes, among them: Fix it shows what it will fix; Settings' sidebar, as a Mac's; Leaner on memory. |
+| 0.61.0 to 0.61.10 | Dec 18 | 14 changes, among them: OrbStack in one click, and Tailscale without the container; A first run that starts with apps; DroppedNeedle, for music requests. |
+| 0.60.0 to 0.60.10 | Dec 17 to 18 | 12 changes, among them: Decypharr's films and episodes filed for you; No foreign dubs by mistake; slskd, for music from Soulseek. |
+| 0.59.0 to 0.59.10 | Dec 11 to 17 | 2 changes, among them: Decypharr, for films and shows from TorBox; Decypharr connected for you. |
+| 0.58.0 to 0.58.10 | Dec 10 to 11 | 6 changes, among them: CouchDB, for Obsidian notes on the iPhone and iPad; Obsidian vaults from Terminal; A Comics tab in Library. |
+| 0.57.0 to 0.57.10 | Dec 6 to 10 | The commands moved into packages of their own (`internal/cli`), and Finances in a wide browser is drawn as the desktop app draws it. |
+| 0.56.0 to 0.56.10 | Dec 6 | Upkeep: Home's and the commands' code split by job, with nothing to notice. |
+| 0.55.0 to 0.55.10 | Dec 5 to 6 | Upkeep: the code, its tests and the docs split by part, with nothing to notice. |
+| 0.54.0 to 0.54.10 | Dec 5 | Main's history and the repository tidied, screen checks twice as fast, and one fix: Status could stop the homelab's command midway. |
+| 0.53.0 to 0.53.10 | Dec 4 to 5 | 10 changes, among them: Library on another computer; Logos look whole in Finances; From the bank. |
+| 0.52.0 to 0.52.10 | Dec 3 to 4 | 12 changes, among them: All apps and Pinned in Home's sidebar; Make your own stack; Finances tidied. |
+| 0.51.0 to 0.51.10 | Dec 3 | 14 changes, among them: The Mac's app on another computer; The web page, on an iPad, an iPhone and a browser, is the app's; Settings looks like a Mac's System Settings. |
+| 0.50.0 to 0.50.10 | Nov 30 to Dec 3 | 18 changes, among them: Check now on Home; Storage looks after itself, each part with its own switch; An app stopped outside the homelab is said. |
+| 0.49.0 to 0.49.10 | Nov 29 to 30 | 28 changes, among them: Set up your devices, step by step; The homelab can answer the house's DNS itself; The DNS relay is a switch. |
+| 0.48.0 to 0.48.10 | Nov 28 to 29 | 14 changes, among them: Library everywhere; Library, first pass; Backups adds up. |
+| 0.47.0 to 0.47.10 | Nov 27 to 28 | 18 changes, among them: One command checks the real thing; Warned weeks before a disk fills; Gold Tier apps. |
 | 0.46.0 to 0.46.10 | Nov 27 | 20 changes, among them: Storage with logos and fewer words; The iPad's sidebar says Homelab Wizard once; An app to add, never cut short. |
 | 0.45.0 to 0.45.10 | Nov 26 to 27 | 22 changes, among them: An app's page in the Homelab app says less; Settings' Setup row shows how many steps are left; Backups' Skipped list in a word, as on the computer. |
 | 0.44.0 to 0.44.10 | Nov 26 | 15 changes, among them: Status on the iPhone opens on the computer's Overview; Your own app's passwords stay private while it's added; The Mac app takes an update only from its own signer, with a certificate of your own too. |
@@ -86,17 +112,17 @@ Since October 2026 the work is organised around two goals. 0.11 (real Docker in 
 
 A heavy app (Nextcloud, Frigate, Tdarr) is optional and in no starter or preset a newcomer picks by default.
 
-## Where it stands (November 2026)
+## Where it stands (December 2026)
 
-A desktop app (macOS, Windows, Linux) and the `homelab` CLI that install, connect, back up, update, and watch over 73 self-hosted apps on one computer (the count in the README's generated table).
+A desktop app (macOS, Windows, Linux) and the `homelab` CLI that install, connect, back up, update, and watch over 84 self-hosted apps on one computer (the count in the README's generated table).
 
-- **Setting up:** Choose apps (starters, presets, every app by category, your own apps), a Setup checklist that runs the ready steps for you and leaves the sidebar once they are done, Home mode on the tailnet by default, and a domain with the proxy, AdGuard Home, Cloudflare Tunnel, and CrowdSec when wanted
-- **Running:** Status follows the container runtime live through Docker's own API (one engine, served by the background agent, which sends each change with the Status read after it and reads Status's cards once for every window and phone), says why an app failed to start or stopped answering, starts apps waiting for a drive, pauses heavy apps on battery, and gives background work a smaller CPU share
+- **Setting up:** a Welcome with the starter picks, **Find an app** (every app by category, stacks, your own apps), a Setup checklist that runs the ready steps for you and leaves the sidebar once they are done, Home mode on the tailnet by default, and a domain with the proxy, AdGuard Home, Cloudflare Tunnel, and CrowdSec when wanted
+- **Running:** Home follows the container runtime live through Docker's own API (one engine, served by the background agent, which sends each change with the state read after it and reads Home's cards once for every window and phone), says why an app failed to start or stopped answering, starts apps waiting for a drive, pauses heavy apps on battery, and gives background work a smaller CPU share
 - **Healing:** the watchdog every 15 minutes restarts an app that hangs, makes one whose container is gone again, rolls back an update that leaves an app unwell (with its data from before when it never came up well), and alerts through ntfy and an outside heartbeat
 - **Backups:** nightly database dumps and volume archives, Duplicati jobs off-site, a monthly restore test the app runs and times, moving the homelab to another machine, and rebuilding a lost one from the backups in one command (`homelab rebuild`), each app on the version that wrote its data (`<APP>_DIGEST` in `.env`)
 - **Updates:** the agent updates the apps nightly (each copied first; every app unless pinned, a database, or built here; held or paused from the app), the homelab files and the app itself found by themselves and put in place with one **Update now**, each app's release notes before it updates
-- **The household:** People with one sign-in (Pocket ID), **Finances** (the household's money, paycheck by paycheck, and net worth over time, typed in by hand and kept on this machine), a phone companion with Status, Backups, and Finances for the phones allowed them (in the browser, or the native iPhone and iPad app in `apple-client/`), kiosk mode for a wall screen, open-format export
-- **The media libraries:** **Tidy Up** files each download into its library (music, films, TV, books, audiobooks), cleans the music with beets, shrinks video with Tdarr, merges audiobooks, and tidies the books in Calibre, with Undo and the Trash behind every change ([Tidy Up](<Tidy Up.md>))
+- **The household:** People with one sign-in (Pocket ID), **Finances** (the household's money, paycheck by paycheck, and net worth over time, typed in by hand or read from a bank you connect, and kept on this machine), the app's own screens in any browser at home or on the tailnet, with Finances for the devices allowed them, the native iPhone and iPad app in `apple-client/`, kiosk mode for a wall screen, open-format export
+- **The media libraries:** **Library** files each download into its library (music, films, TV, books, audiobooks, comics, games), cleans the music with beets, shrinks video with Tdarr, merges audiobooks, and tidies the books in Calibre, with Undo and the Trash behind every change ([Library](<Tidy Up.md>))
 - **The app:** a typed Preact frontend, native look per system (accent, Mica, translucent sidebar, high contrast, VoiceOver landmarks), Settings › **Appearance** (theme, accent, contrast, Islands, motion, transparency, tray icon colour), every screen fitting big text in a small window, and an AI that explains a log on this machine only
 - **Safety:** a threat review of the app's own code, govulncheck, gosec, and npm audit in CI, pinned Actions, and checksummed self-updates
 
@@ -348,7 +374,7 @@ The job window already shows a bar and a row per app for an install, Fix it, Upd
 
 - [x] A bar wherever something waits on a download or a row of apps: the app's own update (now "Downloading…"), Setup's **Set up Docker for me** on SteamOS (one "Downloading …" line per file), the tray's **Update apps now** ("updating…", then "done"), and the CLI in a terminal (Docker's raw lines)
   - **Done when:** the app's update shows how much of its download is in; Docker's setup moves its bar through each file's download; the tray's item names the app it is at and how far along; `homelab up`, `install`, and `update` in a terminal print a line per app as its stage changes instead of Compose's own; and smoke checks (or unit tests, for the tray and the terminal) see each
-  - Done in October 2026: `internal/transfer` counts both downloads; the update banner and Setup's **Update now** show the app's (`app:download`), and a step can carry a percent (`ui.StepPercent`), which moves the window's bar within the step and draws a terminal's line again in place. The tray's two jobs follow the CLI's steps and Compose's rows into their title. In a terminal, Compose's output goes through `internal/progress` too (`cmd/homelab/rows.go`). Smoke checks for the banner, Update now, and Docker's setup; unit tests for the tray and the terminal rows, and the rows were run against a real Docker in a pseudo-terminal
+  - Done in October 2026: `internal/transfer` counts both downloads; the update banner and Setup's **Update now** show the app's (`app:download`), and a step can carry a percent (`ui.StepPercent`), which moves the window's bar within the step and draws a terminal's line again in place. The tray's two jobs follow the CLI's steps and Compose's rows into their title. In a terminal, Compose's output goes through `internal/progress` too (`internal/cli/rows.go`). Smoke checks for the banner, Update now, and Docker's setup; unit tests for the tray and the terminal rows, and the rows were run against a real Docker in a pseudo-terminal
 
 #### Proven on each runner
 

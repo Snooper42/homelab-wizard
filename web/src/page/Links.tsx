@@ -1,5 +1,6 @@
 // Decypharr's page: how its link files stand (homelab links), in four rows that are always there, the same in every
 // state: how many play, how many TorBox dropped, what's on its way, and when the homelab last checked. Details on hover.
+import { useState } from 'preact/hooks';
 import { ago } from '../format';
 import { Card, CardHead } from '../parts/Card';
 import { Hover } from '../parts/Hover';
@@ -14,9 +15,14 @@ function Count({ value, warn, tip }: { value: number; warn?: boolean; tip?: stri
 
 export interface LinksProps {
   links: app.LinksView | null | 'reading';
+  /** Looks at every link again now, and fetches again what TorBox dropped. */
+  check?: () => Promise<void>;
 }
 
-export function Links({ links: v }: LinksProps) {
+export function Links({ links: v, check }: LinksProps) {
+  const [busy, setBusy] = useState(false);
+  const act = (label: string, doing: string) => check && <button class="small" disabled={busy}
+    onClick={() => { setBusy(true); void check().finally(() => setBusy(false)); }}>{busy ? doing : label}</button>;
   const st = v && v !== 'reading' ? v.links : null;
   return (
     <Card kind="alerts pagecard" id="appLinks">
@@ -27,14 +33,15 @@ export function Links({ links: v }: LinksProps) {
         <Rows kind="linksrows">
           {/* A check held back counted an outage, not the links: no counts from it. */}
           <Row title="Playing" end={st.held ? <span class="linksword muted">—</span> : <Count value={st.playing} />} />
-          <Row title="Broken" end={st.held ? <span class="linksword muted">—</span> : <Count value={st.broken} warn={st.broken > st.refetching}
-            tip={st.broken ? `TorBox no longer has ${st.broken === 1 ? 'it' : 'them'}.${st.refetching ? ` ${n(st.refetching)} being fetched again.` : ''}` : undefined} />} />
+          <Row title="Broken" end={st.held ? <span class="linksword muted">—</span> : <><Count value={st.broken} warn={st.broken > st.refetching}
+            tip={st.broken ? `TorBox no longer has ${st.broken === 1 ? 'it' : 'them'}.${st.refetching ? ` ${n(st.refetching)} being fetched again.` : ''}` : undefined} />
+            {st.checkOn && st.broken > st.refetching && act('Fix', 'Fixing…')}</>} />
           <Row title="On their way" end={<Count value={st.fetching} warn={st.failed > 0}
             tip={st.failed ? `${n(st.failed)} TorBox couldn't get` : undefined} />} />
           <Row title="Last checked" end={!st.checkOn
             ? <Hover label={<span class="linksword warn">Off</span>} tip="Needs the TorBox key and Decypharr's sign-in token in Sign-in details." />
             : st.held
-              ? <Hover label={<span class="linksword warn">Held</span>} tip={`None fetched again: ${st.held}.`} />
+              ? <><Hover label={<span class="linksword warn">Held</span>} tip={`None fetched again: ${st.held}.`} />{act('Check again', 'Checking…')}</>
               : <Hover label={<span class="linksword">{st.checkedAt ? ago(st.checkedAt) : 'Not yet'}</span>} tip={st.nextCheck ? `Next: ${new Date(st.nextCheck).toLocaleString('en-US', { weekday: 'short', hour: 'numeric', minute: '2-digit' })}` : ''} />} />
         </Rows>
       ) : (

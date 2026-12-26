@@ -265,6 +265,64 @@ class Inbox(Base):
         self.assertEqual(eng.call_count, 1)
 
 
+class InboxCounts(Base):
+    """An album's finished lyrics, 15 of 15, stayed up as the whole job's bar while the next download was filed, for
+    so long it read as stuck (the owner, Dec 26)."""
+
+    def stand_in(self, code):
+        script = self.tmp / "engine.py"
+        script.write_text(code, encoding="utf-8")
+        mock.patch.dict(inbox_file.ENGINES, {"music": str(script)}).start()
+
+    def bars(self):
+        lines = [json.loads(l) for l in self.out.getvalue().splitlines() if l.startswith("{")]
+        return [(e["label"], e["done"], e["total"], e["note"]) for e in lines if e["type"] == "progress"]
+
+    def test_the_bar_counts_downloads_and_names_the_one_in_hand(self):
+        d = self.tmp / "Downloads"
+        for album in ("A - One", "B - Two"):
+            self.touch(d / album / "01 Song.mp3", age=600)
+        mock.patch.object(mc, "ffprobe", return_value=facts_info(codec="", audio=("mp3",), duration=200)).start()
+        self.stand_in("""import json
+for e in ({"type": "step", "n": 1, "total": 1, "text": "x"}, {"type": "progress", "label": "Lyrics", "done": 7, "total": 15},
+          {"type": "progress", "label": "Lyrics", "done": 15, "total": 15}, {"type": "ok", "text": "Filed"},
+          {"type": "result", "ok": True, "filed": []}):
+    print(json.dumps(e), flush=True)
+""")
+        inbox.sweep(apply=True)
+        self.assertEqual(self.bars(), [
+            ("Downloads", 0, 2, "A - One"), ("Downloads", 0, 2, "A - One · Lyrics 7 of 15"), ("Downloads", 0, 2, "A - One"),
+            ("Downloads", 1, 2, "B - Two"), ("Downloads", 1, 2, "B - Two · Lyrics 7 of 15"), ("Downloads", 1, 2, "B - Two"),
+            ("Downloads", 2, 2, "")])
+        self.assertNotIn('"step"', self.out.getvalue(), "one download's step isn't the job's")
+
+    def test_one_thing_dropped_keeps_its_engines_own_bar(self):
+        self.touch(self.tmp / "A - One" / "01 Song.mp3")
+        mock.patch.object(mc, "ffprobe", return_value=facts_info(codec="", audio=("mp3",), duration=200)).start()
+        self.stand_in("""import json
+print(json.dumps({"type": "progress", "label": "Lyrics", "done": 1, "total": 2, "note": "x"}))
+print(json.dumps({"type": "result", "ok": True, "filed": []}))
+""")
+        inbox.organize("music", [str(self.tmp / "A - One")], apply=True)
+        self.assertEqual(self.bars(), [("Lyrics", 1, 2, "x")])
+
+    def test_stop_lets_the_engine_reach_its_safe_point(self):
+        if os.name == "nt":
+            self.skipTest("Windows ends the engine outright")
+        back = self.tmp / "songs are back"
+        self.stand_in("""import pathlib, time
+print('{"type": "ok"}', flush=True)
+try:
+    time.sleep(60)
+except KeyboardInterrupt:
+    time.sleep(1)
+    pathlib.Path(%r).touch()
+""" % str(back))
+        with mock.patch.object(inbox_file, "heard", side_effect=KeyboardInterrupt), self.assertRaises(KeyboardInterrupt):
+            inbox_file.engine("music", [self.tmp], True)
+        self.assertTrue(back.exists(), "the engine was cut off with the library's songs still set aside")
+
+
 class InboxToday(Base):
     """What I did today: a plain line for each thing the inbox filed, with Undo. Each
     download filed leaves one record: what it is, where it went, what was done; Undo puts its files back

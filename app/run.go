@@ -60,5 +60,5 @@ func (a *App) trackApps(w *progress.Lines) {
 		return
 	}
 	w.Apps = progress.New(c, core.Env(a.root))
-	w.AppRow = func(u progress.Update) { emitEvent(a.ctx, "job:app", u) }
+	w.AppRow = func(u progress.Update) { emitEvent(a.ctx, "job:app", u); a.share.app(u) }
 }

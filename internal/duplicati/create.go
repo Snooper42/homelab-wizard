@@ -136,6 +136,21 @@ func HasBackup(folder string) bool {
 	return false
 }
 
+// CloudOptions keep a backup from opening the files it made before. On a Mac a
+// cloud drive's app (Proton Drive) keeps older files online only, and Duplicati,
+// inside Docker, gets an input/output error for them: every backup went in, and
+// then failed as it opened an old file to check a sample (the owner, Dec 26: 531
+// of 612 files online only). Tried on 2.4.1.1 with files that can't be opened:
+// no sample is taken, and old versions' files are deleted once all in them has
+// expired, rather than read and packed again. What the check found, the restore
+// test does: it has the Mac fetch the files first.
+var CloudOptions = map[string]string{
+	"backup-test-samples":  "0",
+	"threshold":            "100",
+	"small-file-size":      "1B",
+	"small-file-max-count": "1000000",
+}
+
 // SetOptions sets server-wide options that every job uses (Settings ›
 // Default options in the UI), such as send-http-url. Keys are given
 // without the leading dashes.

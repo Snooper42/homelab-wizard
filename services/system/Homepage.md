@@ -26,7 +26,7 @@ A start page for the household: one address with every app on it, kept up to dat
 ## Setup
 
 1. `./homelab install homepage` and open `https://<TAILSCALE_HOST>:3000` in Home mode, or `https://homepage.example.com` with a domain (after `./homelab domain setup`).
-2. The homelab writes `services.yaml` for you: every running app with its `https://` address, its icon, and what it does, grouped like Choose apps. It is rewritten after each install, start, stop, or removal (or with `./homelab homepage`), so the page always matches what runs.
+2. The homelab writes `services.yaml` for you: every running app with its `https://` address, its icon, and what it does, grouped by category, as on Home. It is rewritten after each install, start, stop, or removal (or with `./homelab homepage`), so the page always matches what runs.
 3. To keep your own list instead, delete the file's first line (the marker); from then on the homelab leaves `services.yaml` alone. `bookmarks.yaml` and `widgets.yaml` are always yours.
 4. For container status, install `docker-socket-proxy` and add it in `docker.yaml` as `host: docker-socket-proxy`, `port: 2375`.
 
@@ -60,7 +60,7 @@ A start page for the household: one address with every app on it, kept up to dat
 
 ## Connects to
 
-- Each tile links to the address Status shows: `https://<TAILSCALE_HOST>:<port>` in Home mode, or `https://<subdomain>.example.com` behind [Nginx Proxy Manager](<../network/Nginx Proxy Manager.md>) with a domain.
+- Each tile links to the address Home shows: `https://<TAILSCALE_HOST>:<port>` in Home mode, or `https://<subdomain>.example.com` behind [Nginx Proxy Manager](<../network/Nginx Proxy Manager.md>) with a domain.
 - An alternative to [Homarr](<../system/Homarr.md>); run one or the other.
 - Container status uses `docker-socket-proxy` (shared with [Dozzle](<../system/Dozzle.md>)). Homepage matches containers by name, and Compose names them `<project>-<service>-1`, for example `homelab_system-duplicati-1`.
 - Service widgets exist for many apps here, such as [Immich](<../cloud and files/Immich.md>), [Paperless-ngx](<../documents/Paperless-ngx.md>), [Sonarr](<../media automation/Sonarr.md>), [Radarr](<../media automation/Radarr.md>), [AdGuard Home](<../network/AdGuard Home.md>), and [Uptime Kuma](<../security/Uptime Kuma.md>). Each needs that app's API key in a `widget:` block, so keep your own `services.yaml` (remove the marker) to use them.

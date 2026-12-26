@@ -32,7 +32,7 @@ After the first install: the steps that only you can do, in order. For each test
 
 ## This month
 
-- [ ] Install the app with the one line in the [README](<../README.md#get-started>) (`install.sh`; it checks the download and needs no `xattr`), then check the app and the menu bar item start. Later builds come through **Update now** on the line at the top of the window.
+- [ ] Install the app with the one line in the [README](<../README.md#install>) (`install.sh`; it checks the download and needs no `xattr`), then check the app and the menu bar item start. Later builds come through **Update now** on the line at the top of the window.
 - [ ] Decide on signing: the Apple Developer Program for the Mac, and the Windows route ([Releasing](<Releasing.md>)).
 - [ ] Work through the "To verify" items in [Known Issues](<Known Issues.md>) and close each one that holds.
 
@@ -40,10 +40,10 @@ After the first install: the steps that only you can do, in order. For each test
 
 - [ ] Print the recovery kit (Backups › **Recovery kit**) and write the Secrets passphrase on it.
 - [ ] Add the household (Settings › **People**, or `./homelab person add`), then `./homelab sso setup` once Pocket ID has its admin (single sign-on needs a domain).
-- [ ] Pair your phone (Settings › **Phones**), and your partner's, each with the https link; pick **Sees Finances** or **Changes Finances** beside the ones that should have them.
+- [ ] Pair your phone (Settings › **Devices**), and your partner's, each with the https link; pick **Sees Finances** or **Changes Finances** beside the ones that should have them.
 - [ ] Type the household into **Finances**: checking and the cards, who gets paid and when, and the payments that repeat (a subscription on a card **charged to** that card). Then **Update balances** once a week.
 - [ ] Practise a rebuild once the Duplicati jobs have run: `./homelab rebuild <backup folder>` into a spare folder (another account, or a second machine), and note how long it took ([Disaster Recovery](<Disaster Recovery.md#scenario-full-mac-rebuild>)).
-- [ ] Ad blocking on every device: Choose apps › **Ad blocking**, then the nameserver it shows in Tailscale's DNS settings.
+- [ ] Ad blocking on every device: Home › **All apps** › **Ad blocking**, then the nameserver it shows in Tailscale's DNS settings.
 - [ ] Read the app with VoiceOver on the Mac, and have a second person read the [security review](<Security.md#review-october-2026>).
 
 ## Someday

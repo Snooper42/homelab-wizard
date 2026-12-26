@@ -24,7 +24,7 @@ Finds the games [SeerrNG](<SeerrNG.md>) is asked for.
 
 What Radarr is for films, for games: it searches the sites in [Prowlarr](<Prowlarr.md>), hands the download to [qBittorrent](<qBittorrent.md>), and takes the finished game. People don't need its page; they ask in SeerrNG, under Games.
 
-It can't write to Games. A finished game goes in `romarrng` in `${DOWNLOADS_ROOT}`, in a folder for its console, and [Tidy Up](<../../docs/Tidy Up.md>) files it where [RomM](<../media/RomM.md>) reads it.
+It can't write to Games. A finished game goes in `romarrng` in `${DOWNLOADS_ROOT}`, in a folder for its console, and [Library](<../../docs/Tidy Up.md>) files it where [RomM](<../media/RomM.md>) reads it.
 
 ## Setup
 
@@ -45,7 +45,7 @@ It can't write to Games. A finished game goes in `romarrng` in `${DOWNLOADS_ROOT
 |---|---|
 | Settings and its keys | `data/appdata/romarrng/romarr.json` |
 | Lists of games | `data/appdata/romarrng/dats` |
-| Games it fetched, until Tidy Up files them | `${DOWNLOADS_ROOT}/romarrng` |
+| Games it fetched, until Library files them | `${DOWNLOADS_ROOT}/romarrng` |
 
 ## Backup
 

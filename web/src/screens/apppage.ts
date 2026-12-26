@@ -228,6 +228,13 @@ function draw() {
         try { await inTurn('Names on Tailscale', () => go().Homelab('dns-names-tailnet', '', false)); } catch (e) { showError(e); }
         await homeDNSNow();
       },
+      checkLinks: companion || mirrored() ? undefined : async () => {
+        const at = id;
+        try { await inTurn('Checking the links', () => go().Homelab('links-check', '', true)); } catch (e) { showError(e); }
+        let read: typeof linksView = null;
+        try { read = await go().Links(); } catch { /* the card says it can't be read */ }
+        if (at === id) { linksView = read; draw(); }
+      },
       checkDNS: () => { void homeDNSNow(); },
       // Accept only in this window: on the web page a device that asked is shown, and joins at the computer (rule 6's spirit).
       acceptNotes: companion || mirrored() ? undefined : async (device: string) => {

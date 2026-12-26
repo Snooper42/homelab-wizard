@@ -61,7 +61,7 @@ export function AccountPage({ v, L, ledger, id, done, edit, update, toTx, editTx
   const [span, setSpan] = useState('90');
   const [allAhead, setAllAhead] = useState(false);
   const a = (v.plan.accounts || []).find((x) => x.id === id);
-  if (!a) return <Empty>This account isn't in the plan any more. <button class="small" onClick={done}>Accounts</button></Empty>;
+  if (!a) return null; // Finances opens Accounts instead
   const owes = owed(a.kind);
   const all = ledger?.transactions || [];
   // Newest first, and on a day the one entered last first, as Transactions lists them.

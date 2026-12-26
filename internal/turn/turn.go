@@ -18,6 +18,7 @@ import (
 	"os"
 	"path/filepath"
 	"sort"
+	"sync"
 	"time"
 
 	"github.com/Snooper42/homelab-wizard/internal/lockedfile"
@@ -54,6 +55,7 @@ var (
 	pid     = os.Getpid
 	alive   = proc.Alive
 	started = proc.Started
+	now     = time.Now
 	poll    = 250 * time.Millisecond
 	MaxAge  = 12 * time.Hour
 	// Ahead is how far a ticket's time may be ahead of this clock (another
@@ -94,18 +96,38 @@ func Hold(ctx context.Context, root, what string) (release func(), err error) {
 	return func() { _ = os.Remove(file) }, nil
 }
 
+// asking keeps two jobs of this process from being given the same ticket.
+var asking sync.Mutex
+
+// ticket puts a new ticket in dir. Tickets are named by when they asked, and
+// a clock can read the same for two jobs of one process (Windows' moves on
+// in steps): the later one asked a nanosecond after.
+func ticket(dir, what string) (string, error) {
+	asking.Lock()
+	defer asking.Unlock()
+	t := Ticket{PID: pid(), What: what, At: now().UTC(), Host: hostname()}
+	name := func() string { return filepath.Join(dir, fmt.Sprintf("%020d-%d.json", t.At.UnixNano(), t.PID)) }
+	file := name()
+	for {
+		if _, err := os.Lstat(file); err != nil {
+			break
+		}
+		t.At = t.At.Add(time.Nanosecond)
+		file = name()
+	}
+	data, _ := json.Marshal(t)
+	// Whole or not at all: a ticket read half-written would be taken for
+	// one a process left behind, and cleared.
+	return file, lockedfile.Write(file, data, 0o600)
+}
+
 // wait puts a ticket in and waits until it is first; file is the ticket.
 func wait(ctx context.Context, root, what string, waiting func(ahead Ticket)) (file string, err error) {
 	dir := Dir(root)
 	if err := os.MkdirAll(dir, 0o700); err != nil {
 		return "", err
 	}
-	t := Ticket{PID: pid(), What: what, At: time.Now().UTC(), Host: hostname()}
-	file = filepath.Join(dir, fmt.Sprintf("%020d-%d.json", t.At.UnixNano(), t.PID))
-	data, _ := json.Marshal(t)
-	// Whole or not at all: a ticket read half-written would be taken for
-	// one a process left behind, and cleared.
-	if err := lockedfile.Write(file, data, 0o600); err != nil {
+	if file, err = ticket(dir, what); err != nil {
 		return "", err
 	}
 	told := ""
