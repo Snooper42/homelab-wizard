@@ -48,12 +48,17 @@ func TestLibraryFilmBettered(t *testing.T) {
 	if s := b.Swaps[r.Sent[0].Hash]; s.ID != 7 || !strings.Contains(string(s.Quality), "Remux-2160p") {
 		t.Errorf("what it's for: %+v", s)
 	}
+	h.films = remuxFilm // it arrived
 	if r, _ := h.round(t, b, now.Add(29*24*time.Hour), "1", "2"); r.Bettered != 0 {
 		t.Error("looked again within the month")
 	}
-	// Only the same quality is ready: nothing is sent.
-	if r, _ := h.round(t, on(), now, "1"); r.Bettered != 1 || len(r.Sent) != 0 {
+	// Only the same quality is ready: nothing is sent, nor looked for within the month.
+	h.films, b = webFilm, on()
+	if r, _ := h.round(t, b, now, "1"); r.Bettered != 1 || len(r.Sent) != 0 {
 		t.Errorf("swapped for no better: %+v", r)
+	}
+	if r, _ := h.round(t, b, now.Add(29*24*time.Hour), "1", "2"); r.Bettered != 0 {
+		t.Error("looked again within the month")
 	}
 	// Requests keep their share of the hour.
 	full := on()
@@ -62,6 +67,63 @@ func TestLibraryFilmBettered(t *testing.T) {
 	}
 	if r, _ := h.round(t, full, now, "2"); r.Bettered != 0 {
 		t.Error("the library took the requests' share")
+	}
+}
+
+// A better release that never arrives doesn't leave the film as it was for a
+// month: another is sent in its place, and after three in a row it waits a
+// week.
+func TestLibraryNoticesWhatNeverArrived(t *testing.T) {
+	h, b, now := newBestHomelab(t), on(), time.Now()
+	h.episodes = `{}`
+	h.films = strings.NewReplacer("WEBDL-1080p", "HDTV-720p", "1080", "720").Replace(webFilm)
+	if r, _ := h.round(t, b, now, "1", "2"); len(r.Sent) != 1 || !strings.HasPrefix(r.Sent[0].Hash, "2") {
+		t.Fatalf("first: %+v", r)
+	}
+	if r, _ := h.round(t, b, now.Add(time.Hour), "1", "2"); r.Bettered != 0 {
+		t.Fatal("given up on while it could still arrive")
+	}
+	at := now.Add(arriveIn)
+	if r, _ := h.round(t, b, at, "1", "2"); len(r.Sent) != 1 || !strings.HasPrefix(r.Sent[0].Hash, "1") || b.Looked["film-7"].Misses != 1 {
+		t.Fatalf("the next best wasn't sent: %+v %+v", r, b.Looked)
+	}
+	// That one is there: a week later the better one, no longer set aside, is tried again.
+	h.films = webFilm
+	if r, _ := h.round(t, b, at.Add(6*24*time.Hour), "1", "2"); r.Bettered != 0 {
+		t.Fatal("looked again within the week")
+	}
+	if r, _ := h.round(t, b, at.Add(afterAMiss+time.Minute), "1", "2"); len(r.Sent) != 1 || !strings.HasPrefix(r.Sent[0].Hash, "2") || b.Looked["film-7"].Misses != 0 {
+		t.Fatalf("a week later: %+v %+v", r, b.Looked)
+	}
+	// Three in a row that didn't arrive: no more for a week.
+	last := Look{At: now, Sent: true, Misses: missesMax, Picks: []LookPick{{strings.Repeat("4", 40), 90, []int{7}}}}
+	b = on()
+	b.Looked["film-7"] = last
+	if r, _ := h.round(t, b, now.Add(24*time.Hour), "2"); r.Bettered != 0 {
+		t.Fatal("sent over and over")
+	}
+	if r, _ := h.round(t, b, now.Add(afterAMiss), "2"); len(r.Sent) != 1 {
+		t.Fatalf("never again: %+v", r)
+	}
+	// Sent before what was sent was kept: looked at again too.
+	b = on()
+	b.Looked["film-7"] = Look{At: now.Add(-3 * time.Hour), Sent: true}
+	if r, _ := h.round(t, b, now, "2"); len(r.Sent) != 1 {
+		t.Fatalf("an older record: %+v", r)
+	}
+}
+
+// Of a season, only the episodes that didn't get theirs count as missed.
+func TestLibraryNoticesAnEpisodeThatNeverArrived(t *testing.T) {
+	h, b, now := newBestHomelab(t), on(), time.Now()
+	h.films, h.episodes = `[]`, `{}`
+	h.known = `[{"id":21,"episodeFileId":1,"seasonNumber":2},{"id":22,"episodeFileId":2,"seasonNumber":2}]`
+	h.files = `[{"id":1,"path":"/tv/Show/a.strm","quality":{"quality":{"name":"WEBDL-1080p","resolution":1080}}},{"id":2,"path":"/tv/Show/b.strm","quality":{"quality":{"name":"HDTV-720p","resolution":720}}}]`
+	hash := strings.Repeat("4", 40)
+	b.Looked["season-3-2"] = Look{At: now.Add(-arriveIn), Sent: true, Picks: []LookPick{{hash, 42, []int{21, 22}}}}
+	r, err := h.round(t, b, now, "3")
+	if err != nil || len(r.Sent) != 1 || !slices.Equal(b.Swaps[r.Sent[0].Hash].IDs, []int{22}) || b.Bad[hash].IsZero() {
+		t.Fatalf("%+v %+v %+v, %v", r, b.Swaps, b.Bad, err)
 	}
 }
 
