@@ -3,9 +3,9 @@
    iPad, the icon and the mark sit on the card's middle, the name over the figure between them. */
 #tiles .statebtn { all:unset; position:absolute; z-index:1; right:10px; bottom:14px; box-sizing:border-box; display:grid; place-items:center; width:44px; height:44px; border-radius:50%; cursor:pointer; -webkit-tap-highlight-color:transparent; }
 #tiles span.statebtn { cursor:default; }
-#tiles .statebtn .statemark svg { width:30px; height:30px; transition:transform .18s cubic-bezier(.3, 1.6, .5, 1); }
-@media (hover: hover) { #tiles button.statebtn:hover .statemark svg { transform:scale(1.1); } }
-#tiles button.statebtn:active .statemark svg { transform:scale(.94); }
+#tiles .statebtn .statemark svg { transition:opacity .15s; }
+#tiles .statebtn .statemark.ok svg { opacity:.75; }
+@media (hover: hover) { #tiles button.statebtn:hover { background:color-mix(in srgb, var(--text) 6%, transparent); } #tiles button.statebtn:hover .statemark svg { opacity:1; } }
 #tiles button.statebtn:focus-visible { outline:2px solid var(--accent); outline-offset:-3px; }
 #tiles .ovcard .antfig { padding-right:44px; }
 @media (min-width: 701px) { @container (max-width: 760px) { #tiles .ovcard { padding-inline:16px 12px; } #tiles .ovcard .antfig { padding-right:36px; font-size:24px; } #tiles .ovcard .antfig .muted { font-size:13px; } #tiles .statebtn { right:4px; bottom:10px; } } }
@@ -31,6 +31,15 @@
   html.companion #tiles .statebtn { position:relative; grid-area:1 / 3 / span 2 / auto; inset:auto; }
   html.companion #tiles .antline { grid-area:3 / 2; min-height:0; margin:0; }
 } }
+/* A phone zoomed far in: less beside the figure, and it breaks between words rather than being cut. */
+@media (max-width: 300px) {
+  html.companion #tiles .ovcard { column-gap:10px; padding:12px 4px 12px 12px; }
+  html.companion #tiles .ovcard .homemark { width:32px; height:32px; border-radius:9px; }
+  html.companion #tiles .ovcard .homemark .icon { width:18px; height:18px; }
+  html.companion #tiles .ovcard .anthead > h2 { text-align:left; }
+  html.companion #tiles .ovcard .antfig { white-space:normal; font-size:19px; line-height:23px; }
+  html.companion #tiles .ovcard .antfig .muted { font-size:14px; }
+}
 /* Two columns of categories in a small window: smaller logos and less between the columns, so a name keeps clear of its dot. */
 @media (min-width: 701px) { @container (max-width: 760px) { #statusPanelCard .ovrows { column-gap:24px; } #statusPanelCard .ovrow { gap:8px; } #statusPanelCard .ovname { margin-left:4px; } #statusPanelCard .ovlogos { width:64px; } #statusPanelCard .ovlogos .appmark.mini { width:28px; height:28px; border-radius:8px; } #statusPanelCard .ovrow .pill { padding-inline:7px; } } }
 /* What a mark opens: a small panel under it, in front of everything. */
@@ -40,7 +49,6 @@
 .statepop :is(li, .statefine) { display:flex; align-items:center; gap:10px; min-height:48px; box-sizing:border-box; padding:6px 14px; }
 .statepop li + li { border-top:1px solid var(--line); }
 .statepop .appmark { flex:none; width:28px; height:28px; margin:0; }
-.statepop .statemark svg { width:26px; height:26px; }
 .statepop .statewhat { flex:1; min-width:0; display:flex; flex-direction:column; gap:1px; }
 .statepop .statewhat :is(strong, .linkbtn) { padding:0; color:var(--text); font-size:14px; font-weight:600; text-align:left; overflow-wrap:anywhere; }
 .statepop .statewhat .muted { font-size:13px; }

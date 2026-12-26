@@ -175,16 +175,12 @@ html .updrows .updrest .fixrows { max-height:none; }
 @media (prefers-color-scheme: dark) and (prefers-contrast: no-preference) {
   html #tiles .ovcard, html #status #setupOnStatusCard { background:radial-gradient(120% 130% at 0 0, color-mix(in srgb, var(--mark) 24%, transparent), transparent 62%), var(--glow-04); border-color:color-mix(in srgb, var(--mark) 26%, var(--glow-1)); }
 }
-/* How a card stands (parts/StateMark): one lit half, one shaded, a rounded edge and a soft glow of its own colour. */
-.statemark { --state:var(--tint-green); flex:none; display:inline-grid; filter:drop-shadow(0 1px 4px color-mix(in srgb, var(--state) 38%, transparent)); }
-.statemark.warn { --state:var(--amber); } .statemark.bad { --state:var(--tint-red); }
-.statemark svg { width:24px; height:24px; stroke-linecap:round; stroke-linejoin:round; }
-.statemark .body { fill:color-mix(in srgb, var(--state) 84%, var(--white)); stroke:color-mix(in srgb, var(--state) 84%, var(--white)); stroke-width:2.4; }
-.statemark .half { fill:var(--state); }
-.statemark .sign { fill:none; stroke:var(--white); stroke-width:2.3; }
-.statemark.warn .sign { stroke:var(--amber-ink); }
-@media (prefers-contrast: more) { .statemark { filter:none; } }
-@media (prefers-reduced-transparency: reduce) { .statemark { filter:none; } }
+/* How a card stands (parts/StateMark): a thin line over a breath of its colour, no shine and no glow. All good is fainter still. */
+.statemark { --state:var(--ok); flex:none; display:inline-grid; }
+.statemark.warn { --state:var(--warn); } .statemark.bad { --state:var(--bad); }
+.statemark svg { width:20px; height:20px; fill:none; stroke:var(--state); stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
+.statemark .body { fill:color-mix(in srgb, var(--state) 12%, transparent); }
+.statemark.ok .body { fill:none; }
 #setupOnStatus #setupOnStatusCard { padding:14px 20px 16px; border-radius:20px; }
 #setupOnStatus #setupOnStatusCard h2 { display:flex; align-items:center; gap:10px; }
 #setupOnStatus #setupOnStatusCard h2 .n { color:var(--muted); font-size:13px; font-weight:500; }
