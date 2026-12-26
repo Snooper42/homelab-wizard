@@ -61,6 +61,12 @@ type TidyUp struct {
 	// PodcastsFolder is Audiobookshelf's podcasts folder, read only: each podcast's episodes
 	// and size for the Podcasts page (Podcasts above is Library's last look through its API).
 	PodcastsFolder *TidyPodcasts `json:"podcastsFolder,omitempty"`
+	// WaitingFor is the media drive while the system doesn't let it be read yet
+	// (macOS asks, and someone has to click Allow): nothing else of it was read.
+	WaitingFor string `json:"waitingFor,omitempty"`
+	// NeverHere: the libraries are set to a drive this homelab has never seen, so
+	// where they live is asked, with this computer's own disk to choose.
+	NeverHere bool `json:"neverHere,omitempty"`
 }
 
 // TidyDrive is the media drive: its name ("Hobbies", "M:"; "" for the
@@ -177,7 +183,16 @@ func Read(ctx context.Context, root string) (TidyUp, error) {
 	} else if l.PID > 0 {
 		out.Stale = &l
 	}
+	out.MediaRoot = mediaRoot(env, home)
+	if out.WaitingFor = waitingFor(out.MediaRoot); out.WaitingFor != "" {
+		for _, kind := range media.Kinds {
+			out.Libraries = append(out.Libraries, TidyLibrary{Kind: kind, Folder: media.Library(env, home, kind), Last: rec.Last[kind]})
+		}
+		out.Checks, out.Today, out.Needs = []media.Check{}, []media.Filed{}, []media.Need{}
+		return out, nil
+	}
 	sizes := media.LoadSizes(home)
+	out.NeverHere = neverHere(out.MediaRoot, rec, sizes)
 	present := map[string]string{}
 	var locs []diskspace.Location
 	for _, kind := range media.Kinds {
@@ -246,7 +261,6 @@ func Read(ctx context.Context, root string) (TidyUp, error) {
 	}
 	out.Today = media.FiledToday(root, time.Now())
 	out.Needs = media.NeedsLook(root)
-	out.MediaRoot = mediaRoot(env, home)
 	out.Checks = media.Preflight(ctx, media.DefaultProbe(), env, home)
 	return out, nil
 }

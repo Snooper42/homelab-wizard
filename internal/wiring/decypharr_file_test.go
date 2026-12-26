@@ -18,6 +18,7 @@ import (
 type fakeArrFiling struct {
 	mu       sync.Mutex
 	imported map[string]bool
+	broken   map[string]bool // download IDs whose history it fails on
 	commands []map[string]any
 }
 
@@ -35,6 +36,10 @@ func (f *fakeArrFiling) serve(t *testing.T, key string) string {
 			w.Write([]byte(`{}`))
 		case strings.HasSuffix(r.URL.Path, "/history"):
 			records := []map[string]any{}
+			if f.broken[r.URL.Query().Get("downloadId")] {
+				http.Error(w, "database disk image is malformed", http.StatusInternalServerError)
+				return
+			}
 			if id := r.URL.Query().Get("downloadId"); f.imported[id] {
 				records = append(records, map[string]any{"eventType": "grabbed"}, map[string]any{"eventType": "downloadFolderImported"})
 			} else if id != "" {
@@ -166,6 +171,39 @@ func TestFileLinksGivesUp(t *testing.T) {
 	}
 	if len(sonarr.commands) != FileTries || last != (FileReport{GaveUp: 1}) {
 		t.Fatalf("asked %d times, last round %+v", len(sonarr.commands), last)
+	}
+}
+
+// A grab the app fails on doesn't hold back the ones after it, and is given up on like one it can't match.
+func TestFileLinksGoesPastOneThatFails(t *testing.T) {
+	sonarr := &fakeArrFiling{imported: map[string]bool{}, broken: map[string]bool{"AAAA": true}}
+	dx := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Write([]byte(`{"total":2,"torrents":[{"info_hash":"aaaa","category":"sonarr","is_complete":true,"content_path":"/downloads/sonarr/Bad.Show"},
+			{"info_hash":"bbbb","category":"sonarr","is_complete":true,"content_path":"/downloads/sonarr/Good.Show"}]}`))
+	}))
+	t.Cleanup(dx.Close)
+	w := &Wirer{
+		Apps: map[string]App{
+			"sonarr":    {ID: "sonarr", Name: "Sonarr", URL: sonarr.serve(t, "skey"), ConfigDir: configDir(t, "skey")},
+			"decypharr": {ID: "decypharr", Name: "Decypharr", URL: dx.URL},
+		},
+		Env:  map[string]string{"DECYPHARR_API_TOKEN": "dtoken"},
+		Wait: time.Second,
+	}
+	f := LoadFiled(FiledPath(t.TempDir()))
+	at := time.Date(2026, 12, 17, 16, 0, 0, 0, time.UTC)
+	r, err := w.FileLinks(context.Background(), &f, at)
+	if err == nil || !strings.Contains(err.Error(), "Bad.Show") || r.Asked != 1 || len(sonarr.commands) != 1 || sonarr.commands[0]["downloadClientId"] != "BBBB" {
+		t.Fatalf("%+v, %v, asked %v", r, err, sonarr.commands)
+	}
+	// A minute later is the same try.
+	if _, err := w.FileLinks(context.Background(), &f, at.Add(time.Minute)); err == nil || f.Tries["AAAA"].Count != 1 {
+		t.Fatalf("a minute on: %v, %+v", err, f.Tries)
+	}
+	// Not answering at all is no try.
+	w.Apps["sonarr"] = App{ID: "sonarr", Name: "Sonarr", URL: "http://127.0.0.1:1", ConfigDir: configDir(t, "skey")}
+	if _, err := w.FileLinks(context.Background(), &f, at.Add(time.Hour)); err == nil || f.Tries["AAAA"].Count != 1 || f.Tries["BBBB"].Count != 1 {
+		t.Fatalf("with Sonarr down: %v, %+v", err, f.Tries)
 	}
 }
 

@@ -548,4 +548,16 @@ export const financesInvestmentsSmokes = [
     if (!groups.some((g) => g.includes('Investments') && g.includes('$61.3k')) || groups.some((g) => g.includes('Retirement'))) throw new Error(`the groups: ${groups}`);
     if (!groups.some((g) => g.includes('Home & car'))) throw new Error(`the groups: ${groups}`);
   } },
+  // Nothing followed: the Watchlist's one line sits under its name, with none left over below it. On a phone a
+  // holding's gain is its percent alone, with no bar.
+  { name: 'The phone: an empty Watchlist is one line, and a holding has no gain bar', screen: 'finances', phone: ['companion', 'finances'], mock: { status: runningToo('ghostfolio') }, run: async (page) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await finTab(page, 'Investments', { timeout: 5000 });
+    const watch = page.locator('#finRoot .fx-watch');
+    await watch.waitFor({ timeout: 5000 });
+    const said = (await watch.locator('.fx-watchhead .fx-sub').textContent()).trim();
+    if (said !== 'Prices of what you don’t own') throw new Error('it says ' + said);
+    if (await watch.locator('.fx-say').count()) throw new Error('a second line is left under the Watchlist');
+    if (await page.locator('#finRoot .fx-gainbar:visible').count()) throw new Error('a bar shows under a gain');
+  } },
 ];

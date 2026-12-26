@@ -1769,6 +1769,8 @@ declare namespace library {
     games?: library.TidyGames | null;
     fix?: library.FixAll | null;
     podcastsFolder?: library.TidyPodcasts | null;
+    waitingFor?: string;
+    neverHere?: boolean;
   }
   interface TidyVideoOn {
     name: string;

@@ -15,7 +15,7 @@ func TestNewNotes(t *testing.T) {
 	cur := "# Changelog\n\n## [Unreleased]\n\n- Old thing. With detail.\n"
 	next := "# Changelog\n\n## [Unreleased]\n\n- Phone companion: `homelab serve` shows Status. More words.\n- Old thing. With detail.\n- Small fix\n  - a nested line\n"
 	got := NewNotes(cur, next)
-	if len(got) != 2 || got[0] != "Phone companion: `homelab serve` shows Status." || got[1] != "Small fix" {
+	if len(got) != 2 || got[0] != "Phone companion: homelab serve shows Status." || got[1] != "Small fix" {
 		t.Fatalf("%q", got)
 	}
 	if got := NewNotes(next, next); len(got) != 0 {
@@ -30,6 +30,10 @@ func TestNewNotes(t *testing.T) {
 	}
 	if got := NewNotes("", "- **SteamOS:** Setup installs Docker. More.\n"); len(got) != 1 || got[0] != "SteamOS: Setup installs Docker." {
 		t.Fatalf("bold: %q", got)
+	}
+	// Read on the update's line as plain text: no marks, no issue numbers.
+	if got := NewNotes("", "- *Back up now* says every stage (ISSUE-0172).\n- Two things (ISSUE-0104, 0105)\n- One of three (3 of 5)\n"); strings.Join(got, "|") != "Back up now says every stage.|Two things|One of three (3 of 5)" {
+		t.Fatalf("marks: %q", got)
 	}
 }
 
@@ -98,7 +102,7 @@ func TestBackInAKitFolder(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if _, err := kit.Pack(f, src, []string{"VERSION", "compose.yaml"}, version, commit); err != nil {
+		if _, err := kit.Pack(f, src, []string{"VERSION", "compose.yaml"}, version, commit, 0); err != nil {
 			t.Fatal(err)
 		}
 		f.Close()
@@ -193,7 +197,7 @@ func TestAMarkReplacesThePointWhole(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := kit.Pack(f, src, []string{"VERSION", "compose.yaml"}, "0.1.0", "aaaaaaaaaa"); err != nil {
+	if _, err := kit.Pack(f, src, []string{"VERSION", "compose.yaml"}, "0.1.0", "aaaaaaaaaa", 0); err != nil {
 		t.Fatal(err)
 	}
 	f.Close()
@@ -260,7 +264,7 @@ func TestAnUpdateRunAgainKeepsTheWayBack(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := kit.Pack(f, src, []string{"VERSION", "compose.yaml"}, "0.1.0", "aaaaaaaaaa"); err != nil {
+	if _, err := kit.Pack(f, src, []string{"VERSION", "compose.yaml"}, "0.1.0", "aaaaaaaaaa", 0); err != nil {
 		t.Fatal(err)
 	}
 	f.Close()

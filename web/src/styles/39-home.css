@@ -81,7 +81,7 @@
 .subrow .subgo { width:14px; height:14px; fill:none; stroke:var(--muted); stroke-width:2; }
 @container (max-width: 960px) { .subtop { grid-template-columns:1fr; } }
 @container (min-width: 640px) and (max-width: 960px) { #subWhere > .sublegend { grid-template-columns:repeat(3, minmax(0, 1fr)); } }
-@container (max-width: 640px) { .subtop { grid-template-columns:1fr; } #subNow .subrowbtn { grid-template-columns:28px minmax(0, 1fr) 6em 14px; } .subrow .subpills, .subrow .subapps { display:none; } }
+@container (max-width: 640px) { .subtop { grid-template-columns:1fr; } #subNow .subrowbtn { grid-template-columns:28px minmax(0, 1fr) auto 14px; } .subrow .subpills, .subrow .subapps { display:none; } }
 /* A phone zoomed in (a page near 213 px): the Schedule switch goes under its label, its choices wrapping, never past the card. */
 @container (max-width: 360px) {
   #appUpdates li:has(.updwhen) { flex-wrap:wrap; }

@@ -600,11 +600,10 @@ export const homeAddSmokes = [
   } },
   { name: 'The plan in a few lines, asking for what an app needs', screen: 'status', run: async (page) => {
     await pick(page, 'qbittorrent');
-    await page.waitForSelector('#plan li:has-text("qBittorrent · After Gluetun")', { timeout: 5000 });
-    await page.waitForSelector('#inputs .fieldName:has-text("ProtonVPN WireGuard key")');
+    await page.waitForSelector('#inputs .fieldName:has-text("ProtonVPN WireGuard key")', { timeout: 5000 });
     if ((await page.textContent('#settingsLeft')).trim() !== '1 left') throw new Error(`the settings left: ${await page.textContent('#settingsLeft')}`);
     // Said once: the settings' count, not a line in the plan as well.
-    if (await page.locator('#plan li:has-text("Waiting for a setting")').count()) throw new Error('the plan repeats the setting it waits for');
+    if (/Waiting|After Gluetun|waits for/.test(await page.textContent('#plan'))) throw new Error('the plan repeats the setting it waits for: ' + await page.textContent('#plan'));
     // The plan says it in a few words (the owner, Dec 18): no sentence telling you to fill in what is below.
     if (/Fill in the settings below|fill in .* below/.test(await page.textContent('#plan'))) throw new Error('the plan still says to fill in the settings below');
     // Its help is behind its ⓘ, not under the field (the owner, Dec 18).
@@ -673,8 +672,9 @@ export const homeAddSmokes = [
     }
     await field('Soulseek user name').fill('listener');
     await field('Soulseek password').fill('pw');
-    // With its login typed, it waits only on the VPN it runs inside.
-    await page.waitForSelector('#plan li:has-text("slskd · After Gluetun")', { timeout: 5000 });
+    // With its login typed, only the VPN's key is left: the count says so, and no line waits on Gluetun, which that key is for.
+    await page.waitForSelector('#storePlan :text-is("1 left")', { timeout: 5000 });
+    if (/Waiting|After Gluetun/.test(await page.textContent('#plan'))) throw new Error('a wait the key below settles: ' + await page.textContent('#plan'));
     if (/Soulseek/.test(await page.textContent('#plan'))) throw new Error('still waiting on the Soulseek login');
   } },
   // DroppedNeedle asks nothing at install (Connect apps makes its login), says it goes with slskd and Navidrome,

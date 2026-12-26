@@ -473,6 +473,10 @@ export const libraryOverviewSmokes = [
     await page.locator('#tidy .tidymusictable .tidyopen').first().press('Enter');
     await page.waitForSelector('#tidyItem:not([hidden]) .tidyitemfiles li', { timeout: 5000 });
     if (await page.locator('#tidyItem .tidyitemfiles li').count() !== 8) throw new Error('not the first eight tracks');
+    // A song is its number and name, never its file's name (that's on hover).
+    const song = await page.locator('#tidyItem .tidyitemfiles li').first().evaluate((l) => [...l.children].map((c) => c.textContent).join('|') + '|' + l.querySelector('.name').title);
+    if (song !== '1|Track 1|31 MB|01 Track 1.flac') throw new Error(`the first song: ${song}`);
+    if (/\.flac/.test(await page.textContent('#tidyItem .tidyitemfiles'))) throw new Error('a file name is on the page');
     await page.click('#tidyItem button:text-is("Show all 11")');
     if (await page.locator('#tidyItem .tidyitemfiles li').count() !== 11) throw new Error('not all its tracks');
     await page.waitForSelector('#tidyItem .actions button.primary:text-is("Open Navidrome")', { timeout: 5000 });
@@ -921,5 +925,19 @@ export const libraryOverviewSmokes = [
   { name: 'Library: no arranging button on a phone', screen: 'tidy', phone: ['companion', 'finances', 'can-change'], run: async (page) => {
     await page.waitForSelector('#tidyRoot .tidylibs', { timeout: 5000 });
     if (await page.locator('.fx-arrangebtn').isVisible().catch(() => false)) throw new Error('a phone has the arranging button');
+  } },
+  // An open folding phone (669 x 867): Tonight's covers sit beside their words, and a list's filter shares a line with its search.
+  { name: "The phone: Library fits an open folding phone, covers beside their words", screen: 'status', phone: ['companion', 'can-change'], mock: { tidy }, run: async (page) => {
+    await page.setViewportSize({ width: 669, height: 867 });
+    await page.click('nav button[data-screen="tidy"]');
+    await page.waitForSelector('#tidy .tidytonight li', { timeout: 5000 });
+    for (const [width, height] of [[594, 368], [669, 867]]) {
+      await page.setViewportSize({ width, height });
+      const tall = await page.$$eval('#tidy .tidytonight li', (ls) => ls.map((l) => l.getBoundingClientRect().height).filter((h) => h > 140));
+      if (tall.length) throw new Error(`${width}: Tonight's rows are ${tall}px tall`);
+    }
+    await tidyTab(page, 'Music');
+    const [show, find] = await page.evaluate(() => ['.tidyshow', '.catfind'].map((q) => { const r = document.querySelector('#tidy .tidyalbumsbar ' + q).getBoundingClientRect(); return { mid: (r.top + r.bottom) / 2, w: r.width }; }));
+    if (Math.abs(show.mid - find.mid) > 4 || find.w < 250) throw new Error(`the filter and search: ${JSON.stringify([show, find])}`);
   } },
 ];

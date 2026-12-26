@@ -26,7 +26,7 @@ func packKit(t *testing.T) string {
 		t.Fatal(err)
 	}
 	defer f.Close()
-	if _, err := kit.Pack(f, clitest.RepoDir(), append(strings.Fields(string(out)), kit.Built...), "1.0.0", strings.Repeat("a", 40)); err != nil {
+	if _, err := kit.Pack(f, clitest.RepoDir(), append(strings.Fields(string(out)), kit.Built...), "1.0.0", strings.Repeat("a", 40), 1); err != nil {
 		t.Fatal(err)
 	}
 	return archive

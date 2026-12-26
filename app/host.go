@@ -320,7 +320,7 @@ func (a *App) StartRuntime() error {
 // (DEV-11). Its lines go to the setup log, like a step's.
 func (a *App) InstallRuntime() error {
 	if !a.install.TryLock() {
-		return errors.New("another install or setup step is running")
+		return errBusy
 	}
 	defer a.install.Unlock()
 	return a.stream(core.CLI(a.root, "runtime", "install", "--apply"), "setup:log")

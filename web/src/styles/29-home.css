@@ -131,7 +131,8 @@
 .subfilter.on { background:var(--accent-soft); border-color:transparent; color:var(--link); font-weight:600; }
 .subfilter.on .n { color:inherit; }
 @container (max-width: 860px) { .subtop { grid-template-columns:1fr; } }
-@media (max-width: 700px) { .subtop { grid-template-columns:1fr; } .sublegend { grid-template-columns:1fr; } }
+@media (max-width: 700px) { .subtop { grid-template-columns:1fr; } .sublegend { gap:8px 18px; } }
+@media (max-width: 340px) { .sublegend { grid-template-columns:1fr; } }
 .subtiles { list-style:none; margin:8px 0 0; padding:0; display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:12px; }
 .subtile { display:flex; flex-direction:column; gap:10px; padding:14px 16px; border:1px solid var(--line); border-radius:16px; background:color-mix(in srgb, var(--panel) 60%, transparent); }
 .subtile.faded { border-style:dashed; }
@@ -194,3 +195,5 @@ html.companion, html.companion body { overscroll-behavior:none; overflow:hidden;
 html.companion main { overscroll-behavior:contain; overflow-x:hidden; overflow-x:clip; touch-action:pan-y pinch-zoom; -webkit-overflow-scrolling:touch; }
 html.companion main > .screen { max-width:100%; overflow-x:clip; }
 
+/* A card that can't be read has no › at its right: its name stays beside its mark all the same. */
+#tiles .unread .anthead h2 { margin-right:auto; }

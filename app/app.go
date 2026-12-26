@@ -45,6 +45,8 @@ type App struct {
 	signIn  banksync.SignIn
 	root    string
 	install sync.Mutex // one install at a time
+	// updating: the app's own update holds install (turnBusy).
+	updating atomic.Bool
 
 	upgradeMu   sync.Mutex // the last check against GitHub, kept 10 minutes
 	lastUpgrade *upgrade.Check

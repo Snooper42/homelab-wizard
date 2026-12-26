@@ -96,7 +96,19 @@ func updateState(info UpgradeInfo, pending *PendingUpdate, looked time.Time) Upd
 		s.App = true
 		s.Version = strings.TrimPrefix(info.AppUpdate.Version, "v")
 	}
-	if s.Version == "" && info.NewVersion != "" && info.NewVersion != info.Version {
+	// The files of a folder the app made are this app's own, and a
+	// checkout's are its release's: the VERSION file is only the lowest
+	// number the next release may take, and named an old version (0.68.0,
+	// offered to 0.73) on a relative's Mac, Dec 25.
+	switch {
+	case s.Version != "":
+	case info.Kit:
+		if versionAtLeast(version, "0.0") {
+			s.Version = strings.TrimPrefix(version, "v")
+		}
+	case info.Target != "":
+		s.Version = strings.TrimPrefix(info.Target, "v")
+	case info.NewVersion != "" && info.NewVersion != info.Version:
 		s.Version = info.NewVersion
 	}
 	switch {
@@ -234,10 +246,13 @@ func (a *App) look() {
 
 // UpdateStep is how far Update now has come, sent as "update:step".
 type UpdateStep struct {
-	Step    string `json:"step"`    // files, download, app, done, failed
+	Step    string `json:"step"`    // files, wait (behind an install), app, done, failed
 	Percent int    `json:"percent"` // the whole update's, 0 to 100
 	Error   string `json:"error,omitempty"`
 }
+
+// busyRetry is how often an update waiting for an install looks again.
+var busyRetry = 2 * time.Second
 
 // UpdateNow puts the update in place: the homelab files first, then the
 // app's new build, which quits this one and opens again. With only the
@@ -261,11 +276,28 @@ func (a *App) UpdateNow() error {
 	}
 	if s.Files > 0 {
 		step("files", 5)
-		if err := a.Homelab("upgrade", "", true); err != nil {
+		// Behind an install or a setup step under way: its turn comes.
+		err := a.Homelab("upgrade", "", true)
+		for errors.Is(err, errBusy) {
+			step("wait", 5)
+			select {
+			case <-a.ctx.Done():
+				return a.ctx.Err()
+			case <-time.After(busyRetry):
+			}
+			if err = a.Homelab("upgrade", "", true); err == nil {
+				break
+			}
+		}
+		if err != nil {
 			return fail(err)
 		}
 	}
 	if !s.App {
+		// Done only when they are in: said to be, they came up as the same update again, without end.
+		if info, err := a.UpgradeCheck(true); err == nil && (info.Unfinished || info.Kit && info.Behind > 0) {
+			return fail(errors.New("the new files did not go in; your apps go on as they were"))
+		}
 		saveUpdated(Updated{Version: s.Version, Notes: s.Notes, At: time.Now()})
 		step("done", 100)
 		a.look()

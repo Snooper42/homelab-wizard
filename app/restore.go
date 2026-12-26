@@ -46,7 +46,7 @@ func (a *App) RestoreFolder() (Restore, error) {
 // returns what lives on its own drive and isn't here (photos, books).
 func (a *App) RestoreBackup(from, passphrase string) ([]string, error) {
 	if !a.install.TryLock() {
-		return nil, errors.New("another install or setup step is running")
+		return nil, errBusy
 	}
 	defer a.install.Unlock()
 	c := core.CLI(a.root, "rebuild", from, "--apply")

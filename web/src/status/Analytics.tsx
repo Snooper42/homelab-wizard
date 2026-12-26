@@ -319,7 +319,7 @@ export function Analytics({ open, stats, totals, cores, ram, disk, storage, apps
             {stacks.length > 0 && <select id="antStack" aria-label="Stack" value={stack} onChange={(e) => setStack((e.target as HTMLSelectElement).value)}>
               <option value="">Stack</option>{stacks.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
             </select>}
-            <input type="search" id="antFind" placeholder="Search" aria-label="Search apps" value={find} onInput={(e) => setFind((e.target as HTMLInputElement).value)} />
+            {read && <input type="search" id="antFind" placeholder="Search" aria-label="Search apps" value={find} onInput={(e) => setFind((e.target as HTMLInputElement).value)} />}
           </span>
         </div>
         {filtered && <p class="antsub muted" id="antSubtotal">{[...what, `${shown.length} ${shown.length === 1 ? 'app' : 'apps'}`, formatMem(sum(mem)), sum(disked) ? formatDisk(sum(disked)) : ''].filter(Boolean).join(' · ')}</p>}

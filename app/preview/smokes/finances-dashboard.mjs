@@ -82,6 +82,25 @@ export const financesDashboardSmokes = [
     await page.waitForFunction((n) => document.querySelector('#finRoot').textContent.includes(n), real, { timeout: 5000 });
     if (await page.evaluate(() => document.documentElement.innerHTML.includes('$•••'))) throw new Error("the demo hid the real amounts");
   } },
+  // A relative's Mac, Dec 25: Investments' figure ran into its +2.7%, and a dot stood on a line of its own.
+  { name: 'Finances: a figure and what is beside it never touch, at any width', screen: 'finances', mock: { finances: demo.view, ledger: demo.ledger }, run: async (page) => {
+    for (const width of [860, 1024, 1150, 1175, 1230, 1280, 1366]) {
+      await page.setViewportSize({ width, height: 800 });
+      await page.waitForTimeout(250);
+      const bad = await page.evaluate(() => {
+        const box = (e) => { const r = document.createRange(); r.selectNodeContents(e); return r.getBoundingClientRect(); };
+        const out = [...document.querySelectorAll('#finRoot .card-figure')].filter((f) => {
+          const chip = f.querySelector('.card-figurechip');
+          if (!chip?.offsetWidth) return false;
+          const a = box(f.querySelector('.card-figurevalue')), b = chip.getBoundingClientRect();
+          return a.right > b.left - 4 && a.bottom > b.top + 1 && a.top < b.bottom - 1;
+        }).map((f) => f.textContent);
+        for (const s of document.querySelectorAll('.fx-insights .line .fx-keep')) if (s.previousSibling?.textContent.trim() === '·') out.push('a dot by itself: ' + s.parentElement.textContent);
+        return out;
+      });
+      if (bad.length) throw new Error(`at ${width}: ${bad.join(' | ')}`);
+    }
+  } },
   // The cards packed: no hole left beside a short one, none over another, on each page whose cards are of all heights.
   ...[1000, 1366].map((width) => ({ name: `Finances: cards leave no empty space between them at ${width}`, screen: 'finances', mock: { ledger: insightLedger }, run: async (page) => {
     await page.setViewportSize({ width, height: 800 });
@@ -376,7 +395,7 @@ export const financesDashboardSmokes = [
     const from = await box('networth'), over = await box('latest');
     await page.mouse.move(from.x + 90, from.y + 150);
     await page.mouse.down();
-    await page.mouse.move(over.x > from.x ? over.x + 190 : over.x - 10, Math.max(from.y - 200, 160), { steps: 12 }); // past the side it is on
+    await page.mouse.move(over.x >= from.x ? over.x + 190 : over.x - 10, Math.max(from.y - 200, 160), { steps: 12 }); // past the side it is on
     await settle();
     const held = await box('networth'), away = await box('latest');
     if (Math.abs(held.x - over.x) > 3) throw new Error(`the card held is at ${held.x}, the pointer took it past the side, ${over.x}`);
@@ -402,10 +421,13 @@ export const financesDashboardSmokes = [
     if ((await kept()) !== layout || JSON.stringify(await all()) !== JSON.stringify(first)) throw new Error('Escape did not put the card back');
     // A side pulled: it widens under the pointer, and lands on a width.
     await card('comingup').evaluate((e) => e.scrollIntoView({ block: 'start' }));
-    const s = await box('comingup'), grip = await card('comingup').locator('.fx-edge.right').boundingBox();
-    await page.mouse.move(grip.x + grip.width - 4, grip.y + 100);
+    const s = await box('comingup');
+    // The side with room beside it: at the board's right edge, its left one.
+    const wide = (await page.locator('#finRoot .fx-board').boundingBox()).width, last = s.l + s.width > wide - 20;
+    const grip = await card('comingup').locator(last ? '.fx-edge.left' : '.fx-edge.right').boundingBox(), at = last ? grip.x + 4 : grip.x + grip.width - 4;
+    await page.mouse.move(at, grip.y + 100);
     await page.mouse.down();
-    await page.mouse.move(grip.x + grip.width - 4 + 210, grip.y + 100, { steps: 10 });
+    await page.mouse.move(at + (last ? -210 : 210), grip.y + 100, { steps: 10 });
     await settle();
     const live = await box('comingup');
     if (Math.abs(live.width - s.width - 210) > 4) throw new Error(`the side pulled 210px made it ${live.width - s.width} wider`);
@@ -437,7 +459,8 @@ export const financesDashboardSmokes = [
     const cdp = await page.context().newCDPSession(page);
     await cdp.send('Emulation.setTouchEmulationEnabled', { enabled: true });
     const touch = (type, x, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] });
-    const card = page.locator('#finRoot .fx-slot[data-card="spent"]');
+    // Net worth starts level with the card beside it, so there is a place to land straight across.
+    const card = page.locator('#finRoot .fx-slot[data-card="networth"]');
     await card.evaluate((e) => e.scrollIntoView({ block: 'center' }));
     const top = () => card.evaluate((e) => e.getBoundingClientRect().top);
     const a = await card.boundingBox(), y0 = await top();
@@ -448,16 +471,16 @@ export const financesDashboardSmokes = [
     if (Math.abs((await top()) - y0) < 40) throw new Error('a swipe over a card did not scroll the page');
     if (await kept()) throw new Error('a swipe moved a card');
     // The swipe's own momentum first: a touch while the page still glides is the page's (on a busy machine it glides past 300ms).
-    await page.evaluate(() => new Promise((done) => { const at = () => document.querySelector('#finRoot .fx-slot[data-card="spent"]').getBoundingClientRect().top; let y = at(), still = 0; const t = setInterval(() => { const n = at(); still = n === y ? still + 1 : 0; y = n; if (still >= 6) { clearInterval(t); done(); } }, 50); }));
+    await page.evaluate(() => new Promise((done) => { const at = () => document.querySelector('#finRoot .fx-slot[data-card="networth"]').getBoundingClientRect().top; let y = at(), still = 0; const t = setInterval(() => { const n = at(); still = n === y ? still + 1 : 0; y = n; if (still >= 6) { clearInterval(t); done(); } }, 50); }));
     await card.evaluate((e) => e.scrollIntoView({ block: 'center' }));
     const b = await card.boundingBox(), y1 = await top();
     // To the other column, whichever it is not in: past the page's side a card does not go.
     const way = b.x > 400 ? -1 : 1;
     await touch('touchStart', b.x + 100, b.y + 200);
-    await page.waitForSelector('#finRoot .fx-slot[data-card="spent"].lifted', { timeout: 2000 });
+    await page.waitForSelector('#finRoot .fx-slot[data-card="networth"].lifted', { timeout: 2000 });
     for (let i = 1; i <= 10; i++) await touch('touchMove', b.x + 100 + way * i * 38, b.y + 200);
     // The last touch is drawn on the next frame: waited for, then measured.
-    await page.waitForFunction((x) => Math.abs(document.querySelector('#finRoot .fx-slot[data-card="spent"]').getBoundingClientRect().left - x) <= 4, b.x + way * 380, { timeout: 2000 }).catch(() => {});
+    await page.waitForFunction((x) => Math.abs(document.querySelector('#finRoot .fx-slot[data-card="networth"]').getBoundingClientRect().left - x) <= 4, b.x + way * 380, { timeout: 2000 }).catch(() => {});
     const now = await card.boundingBox();
     if (Math.abs(now.x - (b.x + way * 380)) > 4 || Math.abs((await top()) - y1) > 4) throw new Error(`held and moved 380px across, it went ${now.x - b.x}, and the page scrolled ${(await top()) - y1}`);
     await touch('touchEnd');
@@ -1041,5 +1064,22 @@ export const financesDashboardSmokes = [
     const tops = await page.$$eval('.fx-txsum .card-figurevalue', (l) => l.map((e) => Math.round(e.getBoundingClientRect().top)));
     if (tops.length !== 3 || new Set(tops).size !== 1) throw new Error(`the month's figures at ${tops.join(', ')}`);
     await assertCleanLayout(page);
+  } },
+  // An open folding phone (669 x 867): no card on Today is left tall and mostly empty beside a longer one, and no part
+  // ends on a lone half-width card.
+  { name: 'The phone: the Dashboard fills an open folding phone', screen: 'finances', phone: ['companion', 'finances'], mock: { ledger: ledgerMonths }, run: async (page) => {
+    await page.setViewportSize({ width: 669, height: 867 });
+    for (const part of ['Today', 'Spending']) {
+      await page.click(`#finRoot .fx-payviews button:text-is("${part}")`, { timeout: 5000 });
+      await page.waitForSelector(part === 'Today' ? '#finRoot .fx-comingup' : '#finRoot .fx-spend', { timeout: 5000 });
+      const bad = await page.$eval('#finRoot .fx-board', (board) => {
+        const w = board.getBoundingClientRect(), cards = [...board.children].filter((c) => c.getClientRects().length);
+        const box = (c) => c.getBoundingClientRect(), named = (c) => c.querySelector('h2, h3')?.textContent;
+        const last = cards.at(-1), lone = cards.filter((c) => Math.abs(box(c).top - box(last).top) < 2).length === 1 && box(last).width < w.width * 0.9;
+        const empty = cards.filter((c) => { const end = Math.max(...[...c.children].map((x) => box(x).bottom)); return box(c).bottom - end > 120; });
+        return [lone && `${named(last)} is alone in half the width`, ...empty.map((c) => `${named(c)} is mostly empty`)].filter(Boolean);
+      });
+      if (bad.length) throw new Error(`${part}: ${bad.join('; ')}`);
+    }
   } },
 ];

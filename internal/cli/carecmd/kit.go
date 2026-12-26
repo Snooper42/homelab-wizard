@@ -8,6 +8,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"slices"
+	"strconv"
 	"strings"
 
 	"github.com/Snooper42/homelab-wizard/internal/cli"
@@ -81,7 +82,18 @@ func (h *Cmd) kitPack(ctx context.Context, out, commit string) error {
 		}
 	}
 	var buf bytes.Buffer
-	m, err := kit.Pack(&buf, h.Root, files, h.RepoVersion(), commit)
+	// When it was made: an app never puts an older kit over a newer one.
+	at, err := git("show", "-s", "--format=%ct", commit)
+	if err != nil { // a checkout without that commit: its own is what it packs
+		if at, err = git("show", "-s", "--format=%ct", "HEAD"); err != nil {
+			return fmt.Errorf("when %s was made: %w", commit, err)
+		}
+	}
+	made, err := strconv.ParseInt(at, 10, 64)
+	if err != nil {
+		return fmt.Errorf("when %s was made: %w", commit, err)
+	}
+	m, err := kit.Pack(&buf, h.Root, files, h.RepoVersion(), commit, made)
 	if err != nil {
 		return err
 	}

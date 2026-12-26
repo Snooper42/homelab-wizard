@@ -19,6 +19,10 @@ import { MoveInRows, type MoveRow, moveRows, moveStates } from './MoveInRows';
 import { pageOpener } from './actions';
 import { openAt } from './openAt';
 import { ToSave } from '../setup/ToSave';
+import { showPlaces } from '../screens/tidy';
+
+/** Where the media lives, for an app whose drive isn't there: Library's own question. */
+const place = () => { $('cliPanel').hidden = true; showPlaces(); };
 
 // Open on a phone: the app's address as a QR code for the phone's camera.
 export async function showQR(a) {
@@ -316,7 +320,7 @@ export async function fixFlow(now = false) {
   let open = true;
   const close = () => { open = false; panel.hidden = true; };
   const logs = (id: string) => { close(); logAsked.id = id; pageOpener.open(id); logAsked.open(); };
-  const draw = (rows: FixRow[]) => mountSheet($('cliApps'), vnode(FixRows, { rows, logs }));
+  const draw = (rows: FixRow[]) => mountSheet($('cliApps'), vnode(FixRows, { rows, logs, place }));
   plan.textContent = 'Looking…';
   plan.hidden = false;
   cliButtons([{ label: 'Cancel', onClick: close }]);
@@ -385,7 +389,7 @@ export async function mendFlow(apps: api.AppStatus[]) {
   const settings = apps.every((a) => a.settingsChanged && a.state !== 'missing');
   const title = settings ? 'Applying new settings' : `Fixing ${apps.length === 1 ? apps[0].name : `${apps.length} apps`}`;
   let rows = mendRows(apps).map((r): FixRow => ({ ...r, state: 'working', doing: 'Waiting' }));
-  const set = (id: string, to: Partial<FixRow>) => { rows = rows.map((r) => (r.id === id ? { ...r, ...to } : r)); mountSheet($('cliApps'), vnode(FixRows, { rows, logs })); };
+  const set = (id: string, to: Partial<FixRow>) => { rows = rows.map((r) => (r.id === id ? { ...r, ...to } : r)); mountSheet($('cliApps'), vnode(FixRows, { rows, logs, place })); };
   $('cliTitle').textContent = title;
   runInSheet(title);
   set('', {});

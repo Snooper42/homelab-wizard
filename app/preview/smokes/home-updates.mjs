@@ -193,6 +193,18 @@ export const homeUpdatesSmokes = [
     if (!ran) throw new Error('Update now did not run');
     if (!(await page.isVisible('#updateLine .head:text-is("Updating…")'))) throw new Error('the line does not say it is updating');
   } },
+  // A relative's Mac, Dec 25: the last update's Updated to was kept, and Later and Hide left the line where it was.
+  { name: 'Later puts an update away though the last one still says Updated, and What’s new folds with Less', screen: 'status', mock: { update: { ...update, notes: Array.from({ length: 8 }, (_, i) => `Change ${i + 1}`), updated: { version: '0.14.0', notes: [], at: new Date().toISOString() } } }, run: async (page) => {
+    await page.click('#updateWhatsNew');
+    if ((await page.innerText('#updateWhatsNew')).trim() !== 'Less') throw new Error('it reads ' + await page.innerText('#updateWhatsNew'));
+    await page.waitForSelector('#updateLine li:has-text("and 3 more")');
+    if (await page.locator('#updateLine button:text-is("Hide")').count()) throw new Error('Hide is still there');
+    await page.click('#updateLater', { timeout: 5000 });
+    await page.waitForSelector('#updateLine', { state: 'hidden', timeout: 3000 });
+    await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+    await page.waitForTimeout(400);
+    if (await page.isVisible('#updateLine')) throw new Error('it came back');
+  } },
   { name: 'After Later, the sidebar says an update is ready, and brings the line back', screen: 'status', mock: { update }, run: async (page) => {
     if (await page.isVisible('#footUpdate')) throw new Error('the sidebar repeats the line');
     await page.click('#updateLater', { timeout: 5000 });
@@ -288,6 +300,33 @@ export const homeUpdatesSmokes = [
     await page.click('#updateDetails');
     await page.waitForSelector('#updateLog:has-text("homelab upgrade --apply")');
     await page.waitForSelector('#updateRetry');
+  } },
+  // A relative's Mac, Dec 25: two copies of the app, each with its own files for the folder, so there was always one to finish.
+  { name: 'An update that is never finished is finished by itself once, then is a button', screen: 'status', mock: { update: { ...update, app: false, finish: true }, updateNeverEnds: true }, run: async (page) => {
+    await page.waitForFunction(() => window.__MOCK.updateRuns === 1, null, { timeout: 5000 });
+    for (let i = 0; i < 3; i++) { await page.evaluate(() => window.dispatchEvent(new Event('focus'))); await page.waitForTimeout(250); }
+    const runs = await page.evaluate(() => window.__MOCK.updateRuns);
+    if (runs !== 1) throw new Error(`it ran ${runs} times by itself`);
+    await page.waitForSelector('#updateLine #updateNow', { timeout: 5000 });
+  } },
+  { name: 'An update behind an install waits, says so, then names the apps it starts', screen: 'status', mock: { update: { ...update, app: false }, updateWaits: 500, updateApps: [
+    { app: 'mealie', name: 'Mealie', stage: 'starting', words: 'Starting', percent: -1, done: false }, { app: 'vikunja', name: 'Vikunja', stage: 'waiting', words: 'Waiting for the apps it needs', percent: -1, done: false }] }, run: async (page) => {
+    await page.click('#updateNow', { timeout: 5000 });
+    await page.waitForSelector('#updateLine:has-text("Update waiting"):has-text("goes on after the install")', { timeout: 5000 });
+    const bar = () => page.$eval('#updateLine [role="progressbar"]', (e) => Number(e.getAttribute('aria-valuenow')));
+    await page.waitForSelector('#updateLine .sub:has-text("Mealie: starting")', { timeout: 5000 });
+    const first = await bar();
+    if (first < 50) throw new Error(`the bar stands at ${first}%`);
+    await page.waitForSelector('#updateLine .sub:has-text("Vikunja: waiting")', { timeout: 5000 });
+    if (await bar() < first) throw new Error('the bar went back');
+  } },
+  { name: 'An update that stopped can be put away', screen: 'status', mock: { update: { ...update, app: false }, updateFails: 'Docker isn’t running' }, run: async (page) => {
+    await page.click('#updateNow', { timeout: 5000 });
+    await page.click('#updateLine.failed #updateClose', { timeout: 5000 });
+    await page.waitForSelector('#updateLine', { state: 'hidden' });
+    await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+    await page.waitForTimeout(200);
+    if (await page.isVisible('#updateLine')) throw new Error('it came back at once');
   } },
   { name: 'Later hides the update line', screen: 'status', mock: { update: { ...update, notes: [] } }, run: async (page) => {
     if (await page.isVisible('#updateWhatsNew', { timeout: 5000 })) throw new Error('What’s new shows with no notes');

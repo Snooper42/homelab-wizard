@@ -148,10 +148,20 @@ Open issues, risks, and items to verify on the Mac. Close an issue by moving it 
 | ISSUE-0173 | Backups: what needs a look is first, with its button | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0174 | Setup on the web page: steps with nothing to press, and no way to clear Home's card | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0175 | The web page's Face ID lock: another app answered in the phone's place, and it asked over and over | High | READY FOR MAC VERIFICATION |
-| ISSUE-0176 | Small things that made people stop, screen by screen | Low | MERGED |
-| ISSUE-0177 | One app, several programs in Activity Monitor | Low | MERGED |
-| ISSUE-0178 | Checking the books opened a hidden browser | Low | MERGED |
-| ISSUE-0179 | The calendar's first week sat under the wrong weekdays | Medium | MERGED |
+| ISSUE-0176 | Small things that made people stop, screen by screen | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0177 | One app, several programs in Activity Monitor | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0178 | Checking the books opened a hidden browser | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0179 | The calendar's first week sat under the wrong weekdays | Medium | READY FOR MAC VERIFICATION |
+| ISSUE-0180 | An update ran again and again when two copies of the app were on one Mac, and blocked installing apps | High | READY FOR MAC VERIFICATION |
+| ISSUE-0181 | Login Items showed a black "homelab" on a new Mac | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0182 | The Dashboard left empty space beside its cards at some widths | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0183 | Songs listed as file names, and three smaller things | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0184 | An app waiting for a key said it twice, and Other apps was one long list | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0185 | On an iPhone, Goals, Calendar, the Watchlist and Music's steps wrapped or left gaps | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0186 | On an iPhone, the ad-blocking warning gave commands to type | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0187 | An update to a folder the app made never went in, and came up again without end | High | MERGED |
+| ISSUE-0188 | Library was a blank page while the Mac waited for Allow on a drive | Medium | MERGED |
+| ISSUE-0189 | A Mac without the media drive could not use its own disk, and Duplicati would not install | High | MERGED |
 | ISSUE-0136 | A photo and a paper added from an iPhone or iPad's Safari, not yet tried on real ones | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0137 | A backup started on the web page, followed to its end, not yet seen on a real iPad | High | READY FOR MAC VERIFICATION |
 | ISSUE-0135 | The web page updating Homelab Wizard, and an alert's buttons opening it, not yet tried on a real Mac, iPhone and iPad | Medium | READY FOR MAC VERIFICATION |
@@ -2020,6 +2030,90 @@ Paste back: `ISSUE-0141: the row says why and what to do: yes/no; gone after a g
 **On the Mac:** Open *Finances › Bills & paychecks › Calendar*. The 1st sits under its own weekday, and every week is the same height. The same on the iPad and iPhone.
 
 **Receipt:** `ISSUE-0179: the 1st is under the right weekday: yes/no`
+
+## ISSUE-0180: An update ran again and again when two copies of the app were on one Mac, and blocked installing apps
+
+**What was wrong:** Two copies of Homelab Wizard on one Mac (an old one in Downloads, a new one in Applications, on a relative's Mac, Dec 25) each put their own files into the homelab's folder, whichever was older, so the update ran again and again. While it did, no app could be installed, and an install made the update fail with "another install or setup step is running".
+
+**What changed:** The app's files carry the day they were made, and from this version on an older copy never puts its own over newer ones. A copy from before this version still would, so an old one is best deleted. An update still being finished runs by itself once each time the app is opened. It waits for an install rather than failing, and an install waits for it. Its line names the apps it is starting, its bar never goes back, and a stopped one can be closed.
+
+**On the Mac:** Delete any other copy of Homelab Wizard (look in Downloads), update the one in Applications, and open it twice.
+
+**Receipt:** `ISSUE-0180: no update starts by itself after the first time: yes/no; an app installs while an update finishes: yes/no`
+
+## ISSUE-0181: Login Items showed a black "homelab" on a new Mac
+
+**What was wrong:** On a new Mac, Login Items listed "homelab, from an unidentified developer" with a black icon until the app was opened a second time.
+
+**What changed:** Setup turns on Homelab Wizard's own login item, with its name and icon, before anything else would.
+
+**On the Mac:** System Settings › General › Login Items & Extensions, after setup or after opening the updated app once.
+
+**Receipt:** `ISSUE-0181: the background item is called Homelab Wizard, with its icon: yes/no`
+
+## ISSUE-0182: The Dashboard left empty space beside its cards at some widths
+
+**What was wrong:** At some window widths the Dashboard left empty space beside a card, a big figure ran into the pill beside it, and *Worth a look* had a dot by itself on a line.
+
+**What changed:** The cards are placed so that none leaves a hole, trying other places and wider cards before settling. A figure and its pill never touch: the pill goes under when there isn't room. The dot stays with its words.
+
+**On the Mac:** Finances › Dashboard; make the window narrower and wider.
+
+**Receipt:** `ISSUE-0182: no empty space beside a card, at any width: yes/no; no figure touches what is next to it: yes/no`
+
+## ISSUE-0183: Songs listed as file names, and three smaller things
+
+**What was wrong:** An album listed its songs by file name, Accounts didn't say whose accounts were shown, a long folder path broke in the middle of a word on the iPhone, and Analytics showed a search box before there was anything to search.
+
+**What changed:** Songs show their number and name, Accounts names the person picked, a path breaks after a slash, and the search box comes with the list.
+
+**On the Mac:** Library › Music, open an album.
+
+**Receipt:** `ISSUE-0183: an album lists its songs by name: yes/no`
+
+## ISSUE-0184: An app waiting for a key said it twice, and Other apps was one long list
+
+**What was wrong:** an app waiting only for a key said so twice: an orange *slskd · After Gluetun* above the very box that asks for Gluetun's key, and on a real homelab it read *waits for gluetun*. Settings › *Other apps* was one wall of eighteen rows under a red *OA*. On an iPhone, the names of the apps a person may use were cut off (*Audiobooksh…*).
+
+**What changed:** the plan names a wait only when nothing on the page settles it, by the app's name. *Other apps* is grouped (Finances, Downloads, Usenet) under a plain icon. A long app name goes on to a second line. A card on Home that can't be read keeps its name beside its mark.
+
+**Check it:** in the Store, open slskd: only the boxes to fill in and *3 left*, no orange line. Settings › Apps › *Other apps*: headings, and a grey icon.
+
+## ISSUE-0185: On an iPhone, Goals, Calendar, the Watchlist and Music's steps wrapped or left gaps
+
+On an iPhone, a goal's name and amount wrapped onto two lines beside its mark, Coming up and the calendar's day card had wide gaps between their parts, an empty Watchlist kept a second line far below its name, and Music's step bar put *Only on the Mac* on a line of its own.
+
+A goal's name and mark now share one line with its amount whole under them, each card keeps one gap between its parts, the Watchlist says *Prices of what you don't own* under its name, and Music's step bar is two short lines.
+
+On an iPhone Duo opened up, *Budgets to watch* was a tall empty card beside *Coming up*, the last card of *Spending* sat alone in half the width, *Tonight*'s covers took a third of the screen each, and a list's filter and search each had a line. Now the lists take the full width, the last card fills its row, covers sit beside their words, and the filter shares a line with the search. On an iPad, the four things to compare your investments with are four across, not three and one. In Settings, an empty box says *Not set*.
+
+**To check, on an iPhone:** open Finances › Goals, Investments and Recurring › Calendar, then Library › Music. Nothing wraps oddly or floats on its own.
+
+## ISSUE-0186: On an iPhone, the ad-blocking warning gave commands to type
+
+On a phone, Home's ad-blocking warning ended with commands to type and no way to act on it. It now says what helps from there (*Keep your devices' DNS on Automatic for now.*) and where the fix is: *Fix it on the Mac, on AdGuard Home's page.* Subscriptions' list of where the savings come from has two columns on a phone, half as tall.
+
+On a phone turned on its side, Settings › Alerts squeezed the first of the quiet hours down to its arrow: both are whole, on one line. *Tonight*'s covers are small beside their words there too.
+
+**To check, on an iPhone:** open Home › Subscriptions: the list under *Saved* has two columns. Turn it on its side in Settings › Alerts: both quiet hours can be read.
+
+## ISSUE-0187: An update to a folder the app made never went in, and came up again without end
+
+A homelab folder the desktop app made has no release tag, and `homelab upgrade --apply` stopped at *no release … yet* with exit 0. So the files inside each new app never went in, the app said *Updated to*, and the same update was there again. It was called 0.68.0 (the `VERSION` file's lowest number, not the app's), and *Later* and *Hide* left the line up while *Updated to* was kept. The files now go in, the line names the app's own version, *Later* puts it away, *What's new* folds with *Less* and lists five changes in plain words, and an update whose files didn't go in says so once.
+
+**To check, on a Mac whose homelab folder the app made:** update the app and open it. The update line shows once, then *Updated to* with the app's version, and doesn't come back. `homelab upgrade` in that folder says *up to date with the app's own copy*.
+
+## ISSUE-0188: Library was a blank page while the Mac waited for Allow on a drive
+
+macOS asks again whether Homelab Wizard may use an external drive after an update, and holds every read of it until someone answers. Updated from a phone, Library waited with it and was a blank page. Library now asks the drive first, gives it three seconds, and says *Click Allow on your Mac*; it opens by itself after that. The page also says *Reading…* from the first moment. [A lasting signature](Releasing.md#a-lasting-signature-for-free) stops macOS asking at each update.
+
+**To check, on the Mac and a phone:** after an update, leave the Mac's question open and open Library on the phone: it says to click *Allow*, and fills in once you do.
+
+## ISSUE-0189: A Mac without the media drive could not use its own disk, and Duplicati would not install
+
+A `.env` that names a media drive the Mac never had (`/Volumes/Media`) hid *Where should your libraries live?*, which offers the Mac's own disk: Library only said to plug the drive in. Duplicati wasn't installed for want of that drive, and *Fix it* said only *Didn't work*, with *Logs* of an app that has none, while its page read *Outside the homelab*. Library now asks where the libraries live when the drive was never seen, with *This Mac* to pick; downloads and photos on that drive follow. A drive that was here even once still reads *Drive not plugged in*, and the photos on it stay set to it. *Fix it* says the drive isn't here and offers *Choose folder…*, and an app with no container reads *Not installed*, with *Install*.
+
+**To check, on a Mac with no media drive:** Library opens on *Where should your libraries live?*. Press *Use This Mac*, then *Restart them*: Duplicati is installed and runs.
 
 ## ISSUE-0145: Dispatcharr: live TV in Jellyfin
 

@@ -1,12 +1,14 @@
 package main
 
 import (
+	"errors"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
 	"time"
 
+	"github.com/Snooper42/homelab-wizard/internal/kit"
 	"github.com/Snooper42/homelab-wizard/internal/tray"
 	"github.com/Snooper42/homelab-wizard/internal/upgrade"
 )
@@ -60,14 +62,28 @@ func TestUpdateState(t *testing.T) {
 		t.Errorf("both: %+v", s)
 	}
 	// A folder the app made gets its files with the new build.
-	kit := files
-	kit.Kit = true
-	if s = updateState(kit, app, looked); s.Files != 0 || !s.App || s.State != "ready" || s.Finish {
+	ours := files
+	ours.Kit = true
+	if s = updateState(ours, app, looked); s.Files != 0 || !s.App || s.State != "ready" || s.Finish {
 		t.Errorf("a folder the app made: %+v", s)
 	}
 	// Once the new app opens, its files go in place by themselves.
-	if s = updateState(kit, nil, looked); s.Files != 3 || s.App || s.State != "ready" || !s.Finish {
+	if s = updateState(ours, nil, looked); s.Files != 3 || s.App || s.State != "ready" || !s.Finish {
 		t.Errorf("the new app's files: %+v", s)
+	}
+	// Those files are this app's own: named by its version, never by the VERSION file's lowest
+	// number (0.68.0 offered to 0.73, a relative's Mac, Dec 25). A checkout's are its release's.
+	was := version
+	defer func() { version = was }()
+	version = "0.73.6"
+	ours.NewVersion = "0.68.0"
+	if s = updateState(ours, nil, looked); s.Version != "0.73.6" {
+		t.Errorf("the app's own files are called %q", s.Version)
+	}
+	checkout := files
+	checkout.Target, checkout.NewVersion = "v0.73.6", "0.68.0"
+	if s = updateState(checkout, nil, looked); s.Version != "0.73.6" {
+		t.Errorf("a release's files are called %q", s.Version)
 	}
 	ahead := files
 	ahead.Ahead = 1
@@ -86,6 +102,56 @@ func TestUpdateState(t *testing.T) {
 
 // Update now with only the homelab files: they are put in place, the
 // window stays, and says what it was once.
+// Files that did not go in are never called Updated: they came up as the same update again,
+// without end, with Later and Hide doing nothing (a relative's Mac, Dec 25).
+func TestUpdateNowSaysWhenTheFilesDidNotGoIn(t *testing.T) {
+	a, w := testApp(t)
+	src, bundle := t.TempDir(), t.TempDir()
+	for _, f := range []string{"compose.yaml", "VERSION"} {
+		if err := os.WriteFile(filepath.Join(src, f), []byte("0.68.0\n"), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	pack := func(commit string, made int64) {
+		t.Helper()
+		f, err := os.Create(filepath.Join(bundle, kit.FileName))
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer f.Close()
+		if _, err := kit.Pack(f, src, []string{"compose.yaml", "VERSION"}, "0.68.0", commit, made); err != nil {
+			t.Fatal(err)
+		}
+	}
+	pack(strings.Repeat("a", 40), 100)
+	root := filepath.Join(t.TempDir(), "Homelab")
+	if _, err := kit.Extract(filepath.Join(bundle, kit.FileName), root); err != nil {
+		t.Fatal(err)
+	}
+	was := kit.Executable
+	kit.Executable = func() (string, error) { return filepath.Join(bundle, "app"), nil }
+	defer func() { kit.Executable = was }()
+	pack(strings.Repeat("b", 40), 200)
+	launcher(t, root)
+	a.root = root
+	if _, err := a.UpgradeCheck(true); err != nil {
+		t.Fatal(err)
+	}
+	if s := a.UpdateState(); s.State != "ready" || s.Files == 0 {
+		t.Fatalf("before: %+v", s)
+	}
+	// The command ends well and changes nothing.
+	if err := a.UpdateNow(); err == nil || !strings.Contains(err.Error(), "did not go in") {
+		t.Fatalf("said to be done: %v", err)
+	}
+	if s := a.UpdateState(); s.Updated != nil {
+		t.Errorf("Updated to: %+v", s.Updated)
+	}
+	if steps := w.sent("update:step"); steps[len(steps)-1].(UpdateStep).Step != "failed" {
+		t.Errorf("steps: %v", steps)
+	}
+}
+
 func TestUpdateNowFiles(t *testing.T) {
 	a, w := testApp(t)
 	// Nothing waiting (Try again after the update went in by hand): no
@@ -152,6 +218,62 @@ func TestUpdateNowFinishesOneThatStoppedHalfway(t *testing.T) {
 	if !strings.Contains(w.lines("cli:log"), "homelab upgrade --apply") {
 		t.Errorf("it was not finished: %v", w.lines("cli:log"))
 	}
+}
+
+// An update that starts while an app is being installed waits for it, and
+// says so, in place of a red "another install or setup step is running" (a
+// relative's Mac, Dec 25); an install pressed while it runs waits its turn.
+func TestUpdateNowWaitsForAnInstall(t *testing.T) {
+	a, w := testApp(t)
+	busyRetry = 5 * time.Millisecond
+	t.Cleanup(func() { busyRetry = 2 * time.Second })
+	a.upgradeMu.Lock()
+	a.lastUpgrade = &upgrade.Check{Version: "0.15.0", Unfinished: true}
+	a.upgradeMu.Unlock()
+	a.install.Lock() // an app is being installed
+	done := make(chan error, 1)
+	go func() { done <- a.UpdateNow() }()
+	for deadline := time.Now().Add(10 * time.Second); ; time.Sleep(time.Millisecond) {
+		evs := w.sent("update:step")
+		if len(evs) > 1 && evs[len(evs)-1].(UpdateStep).Step == "wait" {
+			break
+		}
+		if time.Now().After(deadline) {
+			t.Fatalf("it does not say it waits: %v", evs)
+		}
+	}
+	a.install.Unlock()
+	if err := <-done; err != nil {
+		t.Fatal(err)
+	}
+	evs := w.sent("update:step")
+	if evs[len(evs)-1].(UpdateStep).Step != "done" || !strings.Contains(w.lines("cli:log"), "homelab upgrade --apply") {
+		t.Errorf("it did not go on: %v", evs)
+	}
+
+	// The other way round: behind another install it is refused, behind the
+	// update it waits.
+	a.install.Lock()
+	if err := a.turnBusy("install:log"); !errors.Is(err, errBusy) {
+		t.Fatalf("beside another install: %v", err)
+	}
+	a.updating.Store(true)
+	got := make(chan error, 1)
+	go func() { got <- a.turnBusy("install:log") }()
+	for !strings.Contains(w.lines("install:log"), "Finishing the update first") {
+		time.Sleep(time.Millisecond)
+	}
+	select {
+	case err := <-got:
+		t.Fatalf("it did not wait: %v", err)
+	default:
+	}
+	a.updating.Store(false)
+	a.install.Unlock()
+	if err := <-got; err != nil {
+		t.Fatal(err)
+	}
+	a.install.Unlock()
 }
 
 // Updated to … shows within the hour after the update, not later.

@@ -103,7 +103,7 @@ export function stateOf(a: api.AppStatus, batteryPaused: Set<string>, held: Reco
   }
   // The phone companion is homelab serve, which the scheduled jobs run.
   if (a.state === 'not running' && a.id === 'homelab-companion') return ['', 'Starts with the scheduled jobs (Setup)'];
-  const words: Record<string, [string, string]> = { stopped: ['warn', 'Stopped'], missing: ['bad', 'Not running'], elsewhere: ['warn', 'Runs elsewhere'], 'not running': ['warn', 'Not running'] };
+  const words: Record<string, [string, string]> = { stopped: ['warn', 'Stopped'], missing: ['bad', 'Not installed'], elsewhere: ['warn', 'Runs elsewhere'], 'not running': ['warn', 'Not running'] };
   return words[a.state] || ['', a.state];
 }
 

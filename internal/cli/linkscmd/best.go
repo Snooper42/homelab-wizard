@@ -99,8 +99,10 @@ func (h *Cmd) best(ctx context.Context, args []string) error {
 		_, err := w.FileLinks(ctx, &f, time.Now())
 		return errors.Join(err, wiring.SaveFiled(filedPath, f))
 	}
-	if err := file(); err != nil {
-		return err
+	if err := file(); ctx.Err() != nil {
+		return ctx.Err()
+	} else if err != nil {
+		h.UI.Warn("Filing: %v", err) // what's asked for is still looked for
 	}
 	if !able {
 		if h.UI.JSON {
@@ -133,8 +135,10 @@ func (h *Cmd) best(ctx context.Context, args []string) error {
 			return ctx.Err()
 		case <-time.After(FilePoll):
 		}
-		if err := file(); err != nil {
-			return err
+		if err := file(); ctx.Err() != nil {
+			return ctx.Err()
+		} else if err != nil {
+			h.UI.Warn("Filing: %v", err)
 		}
 	}
 	if len(r.Sent) > 0 {

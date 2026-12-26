@@ -91,6 +91,50 @@ func TestLoginItem(t *testing.T) {
 	}
 }
 
+// On a Mac with no jobs yet the agent is the login item from the start, so
+// macOS never lists a bare "homelab" (a relative's Mac, Dec 25). One macOS
+// does not take is taken back, for the launchd job the install then adds.
+func TestLoginItemFirst(t *testing.T) {
+	run := func(state int, loaded bool, registers int, setErr error) (bool, string, string) {
+		jobs := &fakeJobs{loaded: loaded}
+		var calls []string
+		li := loginItem{jobs: jobs, state: func() int { return state }, set: func(on bool) error {
+			if !on {
+				calls = append(calls, "unregister")
+				state = itemNotRegistered
+				return nil
+			}
+			calls = append(calls, "register")
+			if setErr == nil {
+				state = registers
+			}
+			return setErr
+		}}
+		ok := li.first()
+		return ok, strings.Join(jobs.did, " "), strings.Join(calls, " ")
+	}
+	for _, c := range []struct {
+		name       string
+		state      int
+		loaded     bool
+		after      int
+		err        error
+		ok         bool
+		did, calls string
+	}{
+		{"a new Mac", itemNotFound, false, itemEnabled, nil, true, "enable", "register"},
+		{"registered before", itemEnabled, false, itemEnabled, nil, true, "", ""},
+		{"its launchd job runs already", itemNotRegistered, true, itemEnabled, nil, false, "", ""},
+		{"refused", itemNotRegistered, false, itemNotRegistered, errors.New("Operation not permitted"), false, "enable", "register unregister"},
+		{"waiting for approval", itemNotRegistered, false, itemRequiresApproval, nil, false, "enable", "register unregister"},
+		{"macOS 12", itemNone, false, itemNone, nil, false, "", ""},
+	} {
+		if ok, did, calls := run(c.state, c.loaded, c.after, c.err); ok != c.ok || did != c.did || calls != c.calls {
+			t.Errorf("%s: %v, launchd %q, calls %q", c.name, ok, did, calls)
+		}
+	}
+}
+
 // The login item's plist (fixed in the app) is the same job as homelab
 // schedule install's: the agent's label, kept running, started at login.
 func TestLoginItemPlistIsTheAgentsJob(t *testing.T) {

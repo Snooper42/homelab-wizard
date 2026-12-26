@@ -51,7 +51,7 @@ export const awaitingJobs = (a: api.AppStatus) => a.id === 'homelab-companion' &
 
 /** Apps that need a look: unwell, not answering, or not running; not one stopped on purpose (held). */
 export function troubleLine(apps: api.AppStatus[]): string {
-  const kind = (a: api.AppStatus) => (a.state === 'missing' ? 'missing' : a.state === 'running' ? (a.notAnswering ? 'not answering' : 'unwell') : 'stopped');
+  const kind = (a: api.AppStatus) => (a.state === 'missing' ? 'not installed' : a.state === 'running' ? (a.notAnswering ? 'not answering' : 'unwell') : 'stopped');
   const by = new Map<string, string[]>();
   for (const a of apps) by.set(kind(a), [...(by.get(kind(a)) || []), a.name]);
   return [...by].map(([k, names]) => `${names.length > 3 ? `${names.slice(0, 2).join(', ')} +${names.length - 2}` : names.join(', ')} ${k}`).join(' · ');
@@ -63,19 +63,19 @@ export const whyOf = (a: api.AppStatus) => (a.state === 'running' && a.notAnswer
  * this one way (the owner, Nov 29: "Fix 3 apps" over rows that were all green ticks). */
 export const needsFix = (a: api.AppStatus) => a.state === 'missing' || a.health === 'unhealthy' || a.health === 'restarting' || !!a.notAnswering || !!a.settingsChanged;
 /** What the yellow does for these apps, as its label (the owner, Dec 1: "the yellow should be interactable and then
- * serve as a call to action"): Apply new settings when that is all, Restart for apps unwell or not answering, Start
- * for one missing, else Fix. `more` is the part a narrow window leaves out. */
+ * serve as a call to action"): Apply new settings when that is all, Restart for apps unwell or not answering, Install
+ * for one that has no container (its row and page say the same), else Fix. `more` is the part a narrow window leaves out. */
 export function fixAction(apps: api.AppStatus[]): { verb: string; more: string } {
   const whys = new Set(apps.map(reason));
   if (whys.size === 1 && whys.has('settings')) return { verb: 'Apply', more: ' new settings' };
-  if (whys.size === 1 && whys.has('missing')) return { verb: 'Start', more: '' };
+  if (whys.size === 1 && whys.has('missing')) return { verb: 'Install', more: '' };
   if ([...whys].every((w) => w !== 'missing' && w !== 'settings')) return { verb: 'Restart', more: '' };
   return { verb: 'Fix', more: '' };
 }
 /** The apps Fix has something for, and what, in a few words that fit the card: "AdGuard Home · settings changed",
  * or "3 apps · settings changed" (names on hover: a list of three was cut before the words that say what's wrong). */
 export function fixLine(apps: api.AppStatus[]): string {
-  const said: Record<string, string> = { missing: 'missing', unhealthy: 'unwell', restarting: 'restarting', 'not-answering': 'not answering', settings: 'settings changed' };
+  const said: Record<string, string> = { missing: 'not installed', unhealthy: 'unwell', restarting: 'restarting', 'not-answering': 'not answering', settings: 'settings changed' };
   const whys = new Set(apps.map(reason));
   const who = apps.length === 1 ? apps[0].name : `${apps.length} apps`;
   return `${who} · ${whys.size === 1 ? said[[...whys][0]] || 'need a look' : 'need a look'}`;
@@ -138,6 +138,12 @@ function tryRead<T>(read: () => T): T | null {
   try { return read(); } catch { return null; }
 }
 
+/** The fix in a phone's words: what helps from here, and where the rest is done, never a command to type. */
+export function dnsAway(fix: string) {
+  const said = fix.split(/(?<=\.) (?=[A-Z])/).filter((s) => s && !/homelab [a-z]/.test(s));
+  return [...said, 'Fix it on the Mac, on AdGuard Home’s page.'].join(' ');
+}
+
 export function Tiles(props: TilesProps) {
   const { status: st, failed, onChoose, backups, openBackups, mac, machine, appsMemory, dns, dnsActions } = props;
   // No app yet: no 0-of-0 tiles, but what to do first (the empty list hides with it).
@@ -157,7 +163,7 @@ export function Tiles(props: TilesProps) {
   const dnsCut = dns ? dns.indexOf('. ') : -1;
   const [dnsWhat, dnsFixed] = dns ? (dnsCut > 0 ? [dns.slice(0, dnsCut + 1), dns.slice(dnsCut + 2)] : [dns, '']) : ['', ''];
   // On a Mac the fix is a button on AdGuard Home's page, so this window doesn't spell out its command.
-  const dnsFix = dnsActions ? dnsFixed.replace(/: homelab adguard names tailnet\.$/, '.') : dnsFixed;
+  const dnsFix = dnsActions ? dnsFixed.replace(/: homelab adguard names tailnet\.$/, '.') : dnsAway(dnsFixed);
   const machineWord = thisMachine.replace(/^This/, 'this');
   // The relay is the fix only where the watchdog offers it: never on a Mac (ISSUE-0029), whose words lead to Tailscale.
   const relayFixes = !!dns && /reaches it at/.test(dns) && /adguard relay on/.test(dns);
@@ -217,14 +223,14 @@ function AppsCard({ status: st, week: readWeek, words, start, open, startAll, se
       <CardTitle mark="apps" name="Apps" open={seeAll} />
       <div class={'antfig' + (trouble.length + wrong.length ? ' warn' : '')}>{trouble.length + wrong.length > 0 && running < counted ? <>{running}<span class="muted"> of {counted} running</span></> : <>{running}<span class="muted"> running</span></>}</div>
       <div class="antline muted">
-        {st.missing ? <span class="bad">{st.missing === 1 ? "1 of the homelab's own apps is down" : `${st.missing} of the homelab's own apps are down`}</span>
+        {st.missing && !(fixing.length && fix) ? <span class="bad">{st.missing === 1 ? "1 of the homelab's own apps is down" : `${st.missing} of the homelab's own apps are down`}</span>
           // One line whatever stopped (the owner, Dec 21): its name, which opens its page, and Start beside it. When it
           // stopped and why are on hover and on its page, where its log is.
-          : one ? <span class="antwho"><AppMark id={one.id} name={one.name} icon="" small />
+          : one && one.state !== 'missing' ? <span class="antwho"><AppMark id={one.id} name={one.name} icon="" small />
             {open ? <button type="button" class="linkbtn antname" title={whyOf(one) || (words ? words(one) : undefined)} onClick={() => open(one)}>{troubleLine([one])}</button>
               : <span class="antname" title={whyOf(one)}>{troubleLine([one])}</span>}
             {start && one.state !== 'running' && <button type="button" class={main + ' antgo'} onClick={() => start(one)}>Start</button>}</span>
-          : trouble.length ? <span class="antwho">
+          : trouble.length && !trouble.every((a) => a.state === 'missing') ? <span class="antwho">
             {seeAll ? <button type="button" class="linkbtn antname" title={troubleLine(trouble)} onClick={seeAll}>{trouble.length} need a look</button>
               : <span class="antname" title={troubleLine(trouble)}>{troubleLine(trouble)}</span>}
             {startAll && trouble.some((a) => a.state === 'stopped') && <button type="button" class={main + ' antgo'} onClick={() => startAll(trouble)}>Start all</button>}</span>

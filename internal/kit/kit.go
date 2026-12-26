@@ -35,7 +35,15 @@ type Manifest struct {
 	Version string            `json:"version"`
 	Commit  string            `json:"commit"`
 	Files   map[string]string `json:"files"` // path → sha256 of its contents
+	// Made is when Commit was made (Unix seconds), which says which of two
+	// kits is the newer: Version is the same in many. 0 in kits from before
+	// it was noted.
+	Made int64 `json:"made,omitempty"`
 }
+
+// Older reports a kit made before other. One that notes no time is from
+// before any that does.
+func (m Manifest) Older(other Manifest) bool { return m.Made < other.Made }
 
 // Short is the commit's first 7 characters.
 func (m Manifest) Short() string {
@@ -82,9 +90,9 @@ func Included(p string) bool {
 }
 
 // Pack writes a kit of files (paths relative to root, slash-separated) to
-// w. Files outside the kit are skipped.
-func Pack(w io.Writer, root string, files []string, version, commit string) (Manifest, error) {
-	m := Manifest{Version: version, Commit: commit, Files: map[string]string{}}
+// w. Files outside the kit are skipped. made is when commit was made.
+func Pack(w io.Writer, root string, files []string, version, commit string, made int64) (Manifest, error) {
+	m := Manifest{Version: version, Commit: commit, Made: made, Files: map[string]string{}}
 	gz := gzip.NewWriter(w)
 	tw := tar.NewWriter(gz)
 	sort.Strings(files)
@@ -340,7 +348,7 @@ func writeManifest(root string, m Manifest) error {
 // share/homelab-wizard on Linux (and in the AppImage). "" when this
 // program came without one (a source build).
 func Bundled() string {
-	exe, err := executable()
+	exe, err := Executable()
 	if err != nil {
 		return ""
 	}
@@ -356,8 +364,8 @@ func Bundled() string {
 	return ""
 }
 
-// executable is this program's path; tests replace it.
-var executable = os.Executable
+// Executable is this program's path; tests replace it.
+var Executable = os.Executable
 
 // Edited lists the kit's files changed in root since it was extracted or
 // last updated.

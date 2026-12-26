@@ -23,8 +23,8 @@ import { segments, StorageLegend, StorageParts } from '../parts/storage';
 export function Overview({ d, job: at, act, review, pick, placing, folders, phone }: { phone?: boolean; d: library.TidyUp; job: TidyJob | null; act: TidyActions; review: library.TidyBook[] | null; pick: (t: TidyTab) => void; placing?: boolean; folders?: boolean }) {
   // While Fix all runs, everything else here waits for it.
   const job = act.fix?.job || at;
-  // The first time (no library anywhere, and no drive Tidy Up waits for), or when asked: where the libraries live, first.
-  const first = d.libraries.every((l) => !l.found) && !d.checks.some((c) => c.id === 'drive' && !c.ok);
+  // The first time (no library anywhere, and no drive Tidy Up waits for but one never seen here), or when asked: where the libraries live, first.
+  const first = d.libraries.every((l) => !l.found) && (d.neverHere || !d.checks.some((c) => c.id === 'drive' && !c.ok));
   if (first || placing) return <div class="fx-board"><PlacesWidget d={d} job={job} act={act} first={first && !placing} /></div>;
   return (
     <>

@@ -177,7 +177,9 @@ func inspectKit(c Check, root string, installed kit.Manifest, bundled string) (C
 		return c, nil
 	}
 	c.NewVersion = next.Version
-	if next.Commit == installed.Commit {
+	// An older copy of the app leaves the folder be: two copies on one
+	// computer took turns putting their own files in, without end.
+	if next.Commit == installed.Commit || next.Older(installed) {
 		return c, nil
 	}
 	c.Behind, c.KitPath = 1, bundled

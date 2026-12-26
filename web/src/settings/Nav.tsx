@@ -52,7 +52,7 @@ const matchesOf = (name: string, counts: Record<string, number> | null, apps: st
 /** The one row in the list for every app's settings. */
 export const appsPage = 'Apps';
 
-const iconOf = (name: string) => pageIcons[name] || (/^This /.test(name) ? machineIcon : '');
+export const iconOf = (name: string) => pageIcons[name] || (/^This /.test(name) ? machineIcon : '');
 
 function PageButton({ name, active, counts, pick, inFold, apps }: { name: string; active: string; counts: Record<string, number> | null; pick: (p: string) => void; inFold?: boolean; apps?: string[] }) {
   const icon = inFold ? '' : iconOf(name);

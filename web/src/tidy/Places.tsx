@@ -45,7 +45,7 @@ export function PlacesWidget({ d, job, act, first }: { d: library.TidyUp; job: T
     if (x.backups) return 'Duplicati backs up to it, so your libraries stay off it';
     if (x.current) return `${free}Your libraries are here now`;
     if (x.found.length) return `${free}Your ${listWords(x.found.map((k) => kindWords[k]))} ${x.found.length === 1 && (x.found[0] === 'music' || x.found[0] === 'tv') ? 'is' : 'are'} already here`;
-    if (x.internal) return `${free}It fills up fast: better for a few things`;
+    if (x.internal) return `${free}No drive needed`;
     return x.total ? `${free}Nothing here yet` : 'A folder you chose';
   };
   return (
@@ -86,7 +86,7 @@ export function PlacesWidget({ d, job, act, first }: { d: library.TidyUp; job: T
           : <Go primary label={chosen ? `Use ${label(chosen)}` : 'Use it'} job={job} onClick={() => chosen && act.useMediaRoot(chosen.root, label(chosen))} />}
         {!first && <button class="small" onClick={() => act.places(false)}>{chosen?.current ? 'Close' : 'Cancel'}</button>}
       </div>
-      {!chosen?.current && <p class="muted tidyplacenote">The apps that read the libraries restart once. Nothing is moved or copied.</p>}
+      {!chosen?.current && <p class="muted tidyplacenote">{d.neverHere ? 'Downloads and photos go there too. The apps that use them start or restart once.' : 'The apps that read the libraries restart once. Nothing is moved or copied.'}</p>}
     </Widget>
   );
 }

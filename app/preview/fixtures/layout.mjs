@@ -99,6 +99,9 @@ const popupsWhole = async () => {
 // is in view. 2px of slack for subpixel rounding. opts.allow: selectors left out (a table meant to scroll sideways, a
 // card's own hover pop-up); opts.primaries: how many main buttons may show (1).
 async function assertCleanLayout(page, opts = {}) {
+  // What is drawn, not what is still being worked out: right after the window changes size, packed cards stand in their old
+  // places until the frame is drawn, which nobody sees (By month at 1024, Dec 25).
+  await page.evaluate(() => new Promise((done) => { requestAnimationFrame(() => requestAnimationFrame(done)); }));
   const found = await page.evaluate((o) => {
     const out = [];
     const slack = 2;

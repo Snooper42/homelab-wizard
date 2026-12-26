@@ -18,6 +18,18 @@ Notes are grouped as **New**, **Improved**, and **Fixed**, one line each, in pla
 - **Library on the iPhone and iPad:** a tab of its own with your music, films, shows, books and games: what came lately, how the drive is filled, a search across all of them, and a page for each with its cover, files and missing episodes. **Open** starts it in Jellyfin, Navidrome or its own app. It only looks; nothing there changes a file.
 - **Storage with logos and fewer words:** on the iPhone and iPad, Settings › Storage shows each app's logo beside its folder's size, and says when it was measured (*5 hours ago*) instead of *Each app's folder, as the nightly backup measured it… Photos and films on their own drive aren't counted.* An app whose logo ships under its part's name (Immich, MoneyMatter) shows it everywhere, as on the computer.
 <!-- Lane A (the system side): add a line just below this one. -->
+- **No external drive needed:** Library offers the Mac's own disk when the media drive was never there, and *Fix it* says when a missing drive is why an app won't install (ISSUE-0189).
+- **Library says *Click Allow on your Mac*** when macOS is asking about the drive, on the phone too, and opens by itself after (ISSUE-0188).
+- **An update goes in, once:** a homelab folder the app made never got its new files, so the same update (called 0.68.0) came back without end. *Later* now always puts it away (ISSUE-0187).
+- With an iPhone on its side, quiet hours can be read and changed again, and Tonight's covers sit beside their words (ISSUE-0186).
+- On an iPhone, Home's ad-blocking warning says where to fix it, with no commands, and Subscriptions' savings list is half as tall (ISSUE-0186).
+- On an opened iPhone Duo, the Dashboard's cards fill the page, Tonight's covers sit beside their words, and a list's filter and search share a line (ISSUE-0185).
+- On an iPhone, a goal's amount keeps to one line, and Coming up, the calendar's day, the Watchlist and Music's steps leave no odd gaps (ISSUE-0185).
+- **Clearer installs and settings.** An app that only needs a key asks for it once; Settings › *Other apps* is grouped, and a person's apps show their whole names on an iPhone (ISSUE-0184).
+- **An album lists its songs by number and name,** not by file (ISSUE-0183).
+- **The Dashboard leaves no gaps** at any window width, and a big figure never runs into the pill beside it (ISSUE-0182).
+- **Login Items says Homelab Wizard from the start,** with its icon, not a black *homelab* (ISSUE-0181).
+- **An update finishes once:** with two copies of Homelab Wizard on a Mac, the older one kept putting its own files back and the update never ended. From this version on an older copy leaves newer files alone (delete any copy from before it), and updates and installs wait for each other instead of failing (ISSUE-0180).
 - Finances' calendar puts the first days of a month under their own weekdays again (ISSUE-0179).
 - **Books, without the hidden browser:** a books review no longer opens Camoufox. Series, and covers nobody else has, come from Hardcover, with the key book requests use.
 - **One Homelab Wizard in Activity Monitor:** the menu bar icon, the phone pages, keep awake and the DNS relay all run inside the one background helper, and quitting ends it all (ISSUE-0177).

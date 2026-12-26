@@ -65,7 +65,7 @@ func Mark(ctx context.Context, root string, c Check) (Point, error) {
 		if err != nil {
 			return p, err
 		}
-		_, err = kit.Pack(f, root, files, m.Version, m.Commit)
+		_, err = kit.Pack(f, root, files, m.Version, m.Commit, m.Made)
 		if cerr := f.Close(); err == nil {
 			err = cerr
 		}

@@ -3,6 +3,7 @@
 import { hoursAgo } from '../fixtures/base.mjs';
 import { alertLog, alertLogRich, host, status, watchdog } from '../fixtures/home.mjs';
 import { homeCount, phoneSettings, pickScreen, settingsPage, thisMachinePage, webSettingsPage } from '../fixtures/steps.mjs';
+import { assertCleanLayout } from '../fixtures/layout.mjs';
 
 export const settingsGeneralSmokes = [
   // Each protection has its own switch, on by default, on Settings › Storage, in words, not keys.
@@ -55,6 +56,10 @@ export const settingsGeneralSmokes = [
     await page.waitForSelector('#setting-BACKUP_DESTINATION .rowword .hovercard:not([hidden]):has-text("Backups leave this machine")', { timeout: 3000 });
     // A setting with a few known values is a pop-up of them, named.
     await settingsPage(page, 'Other apps');
+    // Grouped by what each is for, as every other page is; its mark an icon, not letters.
+    const heads = await page.$$eval('#settingsForm .group:not([hidden]) .setgroup:not([hidden]) .boxhead', (h) => h.map((x) => x.textContent));
+    for (const h of ['Finances', 'Downloads', 'Usenet']) if (!heads.includes(h)) throw new Error(`Other apps has no ${h}: ${heads.join(', ')}`);
+    if (!(await page.locator('.appspagehead .othersq').count()) || await page.locator('.appspagehead .brandicon').count()) throw new Error('Other apps is marked by letters');
     // Named for people, never by their code.
     const names = await page.textContent('#settingsForm');
     for (const code of ['Arr user', 'Arr password', 'Logo dev token', 'Simplefin']) if (names.includes(code)) throw new Error(`a setting is called ${code}`);
@@ -911,4 +916,15 @@ export const settingsGeneralSmokes = [
     const ran = await page.evaluate(() => window.__MOCK.homelabFor);
     if (JSON.stringify(ran) !== '[["sso","vikunja"]]') throw new Error('ran ' + JSON.stringify(ran));
   } })),
+  // A folding phone turned (594 px) or open (669 px): Quiet hours on one line, each hour whole (the first was an arrow alone).
+  { name: 'Settings › Alerts on a phone turned on its side: quiet hours on one line, each whole', screen: 'settings', phone: ['companion', 'can-change'], run: async (page) => {
+    await page.setViewportSize({ width: 594, height: 368 });
+    await webSettingsPage(page, 'Alerts');
+    for (const [width, height] of [[594, 368], [669, 867]]) {
+      await page.setViewportSize({ width, height });
+      const at = await page.$$eval('#settings .quietpick > select, #settings .quietpick > .switch', (es) => es.map((e) => { const r = e.getBoundingClientRect(); return { mid: Math.round((r.top + r.bottom) / 2), w: Math.round(r.width) }; }));
+      if (at.length !== 3 || at.some((r) => Math.abs(r.mid - at[0].mid) > 3) || at.slice(1).some((r) => r.w < 75)) throw new Error(`${width}: ${JSON.stringify(at)}`);
+      await assertCleanLayout(page, {});
+    }
+  } },
 ];
