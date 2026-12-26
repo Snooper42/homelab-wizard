@@ -460,6 +460,9 @@ export const financesTransactionsSmokes = [
     await finTab(page, 'Transactions', { timeout: 5000 });
     const line = '.fx-transactions .fx-txsummary';
     await page.waitForSelector(`${line}:has-text("transactions"):has-text("In"):has-text("Out")`, { timeout: 5000 });
+    // Right under the filters they add up, no loose gap (Dec 26).
+    const gap = await page.evaluate((l) => document.querySelector(l).getBoundingClientRect().top - document.querySelector('.fx-transactions .fx-txfilters').getBoundingClientRect().bottom, line);
+    if (gap < 8 || gap > 20) throw new Error(`In and Out are ${gap}px under the filters`);
     const all = Number((await page.textContent(`${line} strong`)).replace(/,/g, ''));
     const pay = await page.$$eval('.fx-txfilters select[aria-label="Month"] option', (o) => o.map((x) => [x.value, x.textContent]).find(([v]) => v === 'pay:0'));
     if (!pay || !/^This paycheck · \w{3} \d+ – \w{3} \d+$/.test(pay[1])) throw new Error(`no This paycheck: ${JSON.stringify(pay)}`);

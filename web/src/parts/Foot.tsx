@@ -4,7 +4,7 @@ import { ActionLink } from '../ActionLink';
 export interface FootProps {
   system: string;
   version: string;
-  /** The computer in a few words ("412 GB free · plugged in") and how it is, once Setup has read it; until then, and
+  /** The computer in a few words ("412 GB free", and "· on battery" when it is) and how it is, once Setup has read it; until then, and
    *  where it can't be read, the system and version stand in. They're in its tooltip either way. */
   machine?: { words: string; tone: 'ok' | 'warn' | 'bad' } | null;
   /** A mirror of another computer's homelab (mirror.ts): its name, and whether it answers (null until it's known).

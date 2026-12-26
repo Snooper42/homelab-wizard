@@ -127,6 +127,9 @@ export const homeLooksSmokes = [
     await page.hover('#statusSide [data-key="backups"]');
     const clear = await page.evaluate(() => { const r = document.createRange(); r.selectNodeContents(document.getElementById('foot')); return document.querySelector('.sideeditbtn .icon').getBoundingClientRect().left - r.getBoundingClientRect().right; });
     if (clear < 3) throw new Error(`its button is ${clear}px from the foot's words`);
+    // Straight under the calculator, not out at the sidebar's edge (Dec 26).
+    const ends = await page.evaluate(() => ['.sideeditbtn .icon', 'nav .calcopen .icon'].map((s) => document.querySelector(s).getBoundingClientRect().right));
+    if (Math.abs(ends[0] - ends[1]) > 0.5) throw new Error(`its icon ends at ${ends[0]}, the calculator's at ${ends[1]}`);
     await page.click('.sideeditbtn');
     await page.waitForSelector('#sideEdit .siderow');
     eq(await rows(), usual, 'the editor lists the menu');

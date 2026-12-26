@@ -210,7 +210,7 @@ function drawAll() {
         draw();
         if (!tidyData.value?.lock && !(job && !job.ended)) run('comics', 'scan');
       }) : undefined,
-      review: () => { reviewing = true; tab = 'books'; try { localStorage.setItem('homelab.tidyTab', tab); } catch { /* none */ } showReview = true; draw(); if (!review) loadReview(); tabChanged(); },
+      review: () => { reviewing = true; tab = 'books'; try { localStorage.setItem('homelab.tidyTab', tab); } catch { /* none */ } showReview = true; tabChanged(); draw(); if (!review) loadReview(); },
       cover: (id, which) => go().TidyCover(id, which),
       sendBook: {
         readers: () => Promise.resolve(go().TidyReaders()).then((r) => r || []),

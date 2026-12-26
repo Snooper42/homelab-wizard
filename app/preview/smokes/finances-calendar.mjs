@@ -459,4 +459,10 @@ export const financesCalendarSmokes = [
     await page.waitForSelector('.fx-prices li:has-text("Netflix is now $17.99, was $15.49")', { timeout: 5000 });
     if (await page.$('.fx-prices button')) throw new Error('a phone that may only look can change the price');
   } },
+  { name: "Finances: a calendar day's recorded transactions sit right under their heading", screen: 'finances', mock: { ledger: ledgerMonths }, run: async (page) => {
+    await finTab(page, 'Calendar', { timeout: 5000 });
+    await page.waitForSelector('.fx-dayone .fx-daysub:text-is("Recorded today")', { timeout: 5000 });
+    const gap = await page.evaluate(() => document.querySelector('.fx-dayone .fx-daysub + .fx-rows li').getBoundingClientRect().top - document.querySelector('.fx-dayone .fx-daysub').getBoundingClientRect().bottom);
+    if (gap < 0 || gap > 16) throw new Error(`the first one is ${gap}px under its heading`);
+  } },
 ];

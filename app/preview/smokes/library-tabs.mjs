@@ -7,6 +7,25 @@ import { mirrorMock } from '../fixtures/mirror.mjs';
 import { shrinkShot, tidyItem, tidyTab } from '../fixtures/steps-library.mjs';
 
 export const libraryTabsSmokes = [
+  // A section opened as far down as the one before it was scrolled (Dec 26): it is at its top, and stays there; Back finds
+  // the one before where it was left.
+  { name: 'Library: a section opens at its top, and Back finds the one before where it was', screen: 'tidy', run: async (page) => {
+    const top = () => page.evaluate(() => Math.round(document.querySelector('main').scrollTop));
+    // Its place through the next second: what is drawn a moment later moves it neither.
+    const stays = async (want, what) => { for (let i = 0; i < 8; i++) { const at = await top(); if (Math.abs(at - want) > 1) throw new Error(`${what} is ${at}px down, not ${want}`); await page.waitForTimeout(120); } };
+    await page.waitForSelector('#tidy .tidyneeds li', { timeout: 5000 });
+    await page.waitForTimeout(500);
+    await page.evaluate(() => { document.querySelector('main').scrollTop = 200; });
+    await page.waitForTimeout(300);
+    const left = await top();
+    if (left < 150) throw new Error(`only scrolls to ${left}: the case proves nothing`);
+    await tidyTab(page, 'Music');
+    await stays(0, 'Music');
+    await page.evaluate(() => window.dispatchEvent(new MouseEvent('mouseup', { button: 3, bubbles: true, cancelable: true })));
+    await page.waitForSelector('#tidy .tidyneeds li', { timeout: 5000 });
+    await page.waitForTimeout(300);
+    await stays(left, 'the page Back went to');
+  } },
   // Songs that changed on the drive by themselves: one line, the songs behind its button, and saying they play.
   ...[1280, 1024].map((w) => ({ name: `Music: damaged songs are said at ${w}`, screen: 'tidy', mock: { tidy: { ...tidy, libraries: tidy.libraries.map((l) => (l.kind === 'music' ? { ...l, damaged: ['Radiohead/OK Computer/02 Paranoid Android.flac', 'Nas/Illmatic/05 Halftime.flac'] } : l)) } }, run: async (page) => {
     await page.setViewportSize({ width: w, height: w === 1280 ? 800 : 720 });

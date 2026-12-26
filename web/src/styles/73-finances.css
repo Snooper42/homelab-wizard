@@ -1,0 +1,11 @@
+/* A small heading inside a card sits with the rows under it, not halfway to them. */
+.fx-comingup > .fx-cominghead { margin:2px 0 -8px; }
+.fx-dayone > .fx-daysub { margin:2px 0 0; }
+.fx-dayone > .fx-daysub + .fx-rows { margin-top:-6px; }
+
+/* In a narrow card the comparison goes under the figure, on one line from the left; it hung alone in the middle. */
+.fx-widget > .card-figure { container:cardfigure / inline-size; }
+@container cardfigure (max-width: 270px) {
+  .card-figurechip { margin-left:0; }
+  .card-figurechip .chip-cmp { flex-direction:row; align-items:center; gap:6px; }
+}

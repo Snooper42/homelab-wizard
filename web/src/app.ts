@@ -15,7 +15,7 @@ import { followJobs } from './jobs';
 import { openPalette } from './palette/Palette';
 import { openShortcuts } from './palette/Shortcuts';
 import { undoShown } from './status/UndoNote';
-import { arrivePlace, leavePlace } from './place';
+import { arrivePlace, arriveSection, leavePlace } from './place';
 import { wireNavMenus } from './palette/navMenu';
 import { wireNumbers } from './status/clearNumbers';
 import { wireReport } from './status/sendReport';
@@ -123,10 +123,10 @@ function remember() {
   const screen = document.querySelector('.screen.active')?.id;
   if (!screen) return;
   const next: Place = { screen, app: screen === 'app' ? openedApp() : undefined, tab: tabbed[screen]?.now() };
+  arriveSection(next, moving);
   if (moving) { settle(trail, next); keepHistory(); stepIsAt(next); return; }
   const moved = trail.move(next);
-  if (moved) keepHistory();
-  if (moved) stepTaken(next); else stepIsAt(next);
+  if (moved) { keepHistory(); stepTaken(next); } else stepIsAt(next);
 }
 // The web page (the phone companion in a browser): the browser's Back and Forward, and Safari's edge swipe, walk the
 // same list (the owner, Nov 26: "why don't my back and forth buttons work on the web page?"). Each step the page takes
