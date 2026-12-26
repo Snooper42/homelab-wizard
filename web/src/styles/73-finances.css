@@ -9,3 +9,9 @@
   .card-figurechip { margin-left:0; }
   .card-figurechip .chip-cmp { flex-direction:row; align-items:center; gap:6px; }
 }
+
+/* A folded phone: a goal's name on one line beside its mark. */
+@media (max-width: 385px) {
+  .fx-goaltop { column-gap:10px; }
+  .fx-goalring { width:52px; height:52px; }
+}

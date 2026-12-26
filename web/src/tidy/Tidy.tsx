@@ -99,9 +99,9 @@ export function TidyScreen(p: TidyProps) {
     const card = jobHere ? document.getElementById('tidyJob') : otherHere ? document.getElementById('tidyRunning') : null;
     if (!card) { setCardOff(false); return; }
     const see = new IntersectionObserver((es) => {
-      // A sliver of it at the top is out of sight too.
+      // Its edge alone is out of sight too; while any of its words show, the line would say them twice.
       const e = es[es.length - 1];
-      setCardOff(e.intersectionRect.height < Math.min(48, e.boundingClientRect.height));
+      setCardOff(e.intersectionRect.height < Math.min(16, e.boundingClientRect.height));
     }, { root: card.closest('main'), threshold: [0, .1, .25, .5, .75, 1] });
     see.observe(card);
     return () => see.disconnect();

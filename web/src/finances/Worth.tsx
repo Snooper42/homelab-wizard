@@ -55,8 +55,8 @@ export function detailOf(v: finance.View, a: finance.Account): string {
     loan ? `${money(todayOf(v, a) - todayOf(v, loan))} equity`
       : a.original && amountsHidden() ? '' : a.original ? `${Math.round(Math.max(0, Math.min(1, (a.original - todayOf(v, a) / rate) / a.original)) * 100)}% of ${a.currency ? moneyIn(a.original, a.currency).replace(/\.\d\d$/, '') : whole(a.original)} paid`
       : a.kind === 'card' && a.pending ? `${moneyIn(a.pending, a.currency)} pending` : '',
-    // A car read from its purchase says so: what it cost, and when.
-    a.kind === 'car' && a.bought && a.boughtOn && `bought for ${a.currency ? moneyIn(a.bought, a.currency) : whole(a.bought)}, ${monthName(a.boughtOn).slice(0, 3)} ${a.boughtOn.slice(0, 4)}`,
+    // A car read from its purchase says so: what it cost, and when. One with a loan says its equity, on one line.
+    a.kind === 'car' && !loan && a.bought && a.boughtOn && `bought for ${a.currency ? moneyIn(a.bought, a.currency) : whole(a.bought)}, ${monthName(a.boughtOn).slice(0, 3)} ${a.boughtOn.slice(0, 4)}`,
   ].filter(Boolean).join(' · ');
 }
 
