@@ -170,8 +170,8 @@ Open issues, risks, and items to verify on the Mac. Close an issue by moving it 
 | ISSUE-0195 | Login Items kept a black "homelab" while Homelab Wizard was off there | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0196 | An app installed from the web page had no secure address | High | READY FOR MAC VERIFICATION |
 | ISSUE-0197 | Analytics' arrow slid down between its rows | Low | READY FOR MAC VERIFICATION |
-| ISSUE-0198 | Home's cards show a mark, and pressing it fixes what's wrong, not yet seen on the Mac | Low | MERGED |
-| ISSUE-0199 | What's new's own page, not yet seen after a real update | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0198 | Home's cards show a mark, and pressing it fixes what's wrong, not yet seen on the Mac | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0199 | What's new's own page, not yet seen after a real update | Low | MERGED |
 | ISSUE-0136 | A photo and a paper added from an iPhone or iPad's Safari, not yet tried on real ones | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0137 | A backup started on the web page, followed to its end, not yet seen on a real iPad | High | READY FOR MAC VERIFICATION |
 | ISSUE-0135 | The web page updating Homelab Wizard, and an alert's buttons opening it, not yet tried on a real Mac, iPhone and iPad | Medium | READY FOR MAC VERIFICATION |
