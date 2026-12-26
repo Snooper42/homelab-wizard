@@ -166,13 +166,10 @@ Open issues, risks, and items to verify on the Mac. Close an issue by moving it 
 | ISSUE-0191 | On a phone an update was hard to find, and gave no sign of how far it was | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0192 | On a Mac, the app's new homelab files never went in | High | READY FOR MAC VERIFICATION |
 | ISSUE-0193 | Backups into a cloud drive's folder failed on old files kept online only | High | READY FOR MAC VERIFICATION |
-<<<<<<< HEAD
 | ISSUE-0194 | Checking Downloads sat full at 15 of 15 | Low | MERGED |
 | ISSUE-0195 | Login Items kept a black "homelab" while Homelab Wizard was off there | Low | MERGED |
 | ISSUE-0196 | An app installed from the web page had no secure address | High | MERGED |
 | ISSUE-0197 | Analytics' arrow slid down between its rows | Low | MERGED |
-=======
->>>>>>> origin/main
 | ISSUE-0136 | A photo and a paper added from an iPhone or iPad's Safari, not yet tried on real ones | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0137 | A backup started on the web page, followed to its end, not yet seen on a real iPad | High | READY FOR MAC VERIFICATION |
 | ISSUE-0135 | The web page updating Homelab Wizard, and an alert's buttons opening it, not yet tried on a real Mac, iPhone and iPad | Medium | READY FOR MAC VERIFICATION |
@@ -214,10 +211,7 @@ Library and Finances from Dec 21, 2026 (Lane B, ISSUE-0200 to 0299); the table a
 
 | ID | Title | Severity | Status |
 |---|---|---|---|
-<<<<<<< HEAD
 | ISSUE-0312 | Nothing said so when no request arrived | Medium | MERGED |
-=======
->>>>>>> origin/main
 | ISSUE-0311 | Requested movies and shows never arrived | High | READY FOR MAC VERIFICATION |
 | ISSUE-0306 | A better film that never arrived is tried again from another copy, not yet seen on the real homelab | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0300 | Best versions: requests, the library's links and dropped links, not yet run on the real homelab | Medium | READY FOR MAC VERIFICATION |
@@ -328,7 +322,6 @@ Library and Finances from Dec 21, 2026 (Lane B, ISSUE-0200 to 0299); the table a
 
 ---
 
-<<<<<<< HEAD
 ## ISSUE-0312: Nothing said so when no request arrived
 
 **What was wrong:** When everything sent to Decypharr got stuck, requests sat at *Processing* for days. Nothing said so, and nothing tried to put it right.
@@ -339,8 +332,6 @@ Library and Finances from Dec 21, 2026 (Lane B, ISSUE-0200 to 0299); the table a
 
 **Receipt:** `ISSUE-0312: the line showed: yes/no; Fix helped: yes/no`
 
-=======
->>>>>>> origin/main
 ## ISSUE-0311: Requested movies and shows never arrived
 
 **What was wrong:** With link files only, Decypharr drops each grab from its queue the moment it finishes, and homelab looked only there. So it never saw a request arrive, set the good copy aside as bad, and asked for a worse one, again and again. One download that failed to file also held back every request after it.
