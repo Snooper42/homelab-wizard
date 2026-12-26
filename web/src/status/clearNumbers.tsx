@@ -151,6 +151,7 @@ async function backUpJobs({ jobs = [] }: Fix, at: (words: string) => void, again
 /** Each fix: its words while it runs, once done, and what it runs. */
 const fixes: Record<Fix['does'], { busy: string; done: string; run: (f: Fix, at: (words: string) => void, again?: () => Promise<unknown>) => Promise<unknown> }> = {
   renew: { busy: 'Renewing…', done: 'Renewed', run: () => go().Homelab('domain-renew', '', true) },
+  addresses: { busy: 'Fixing…', done: 'Fixed', run: () => go().Homelab('domain-repair', '', true) },
   token: { busy: 'Checking…', done: 'Saved', run: async () => {} },
   job: { busy: 'Backing up…', done: 'Backed up', run: backUpJobs },
   backup: { busy: 'Backing up…', done: 'Backed up', run: () => backUpNow() },

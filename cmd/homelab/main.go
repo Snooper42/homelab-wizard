@@ -77,6 +77,7 @@ Apps:
 Domain:
   homelab domain setup [domain]        proxy hosts, LAN DNS, certificate, public hostnames
   homelab domain renew                 a new certificate, once the one there is due
+  homelab domain repair                every running app opens at its https address; --apply mends those that don't
   homelab domain status
   homelab away on|off <app>            a public app reached away from home through the tunnel, or
                                        home only (off: nothing of it on the internet)

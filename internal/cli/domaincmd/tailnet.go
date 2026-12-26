@@ -14,12 +14,14 @@ import (
 	"time"
 
 	"github.com/Snooper42/homelab-wizard/internal/api"
+	"github.com/Snooper42/homelab-wizard/internal/asleep"
 	"github.com/Snooper42/homelab-wizard/internal/catalog"
 	"github.com/Snooper42/homelab-wizard/internal/cli"
 	"github.com/Snooper42/homelab-wizard/internal/compose"
 	"github.com/Snooper42/homelab-wizard/internal/detect"
 	"github.com/Snooper42/homelab-wizard/internal/docker"
 	"github.com/Snooper42/homelab-wizard/internal/envfile"
+	"github.com/Snooper42/homelab-wizard/internal/stopped"
 	"github.com/Snooper42/homelab-wizard/internal/tailnet"
 )
 
@@ -116,6 +118,8 @@ func (h *Cmd) tailnetSetup(ctx context.Context, auto bool) error {
 // tailnetApps are the running apps that go on the tailnet.
 func (h *Cmd) tailnetApps(ctx context.Context, report *detect.Report, env map[string]string) []*catalog.App {
 	var running []*catalog.App
+	// One asleep keeps its address: opening it from Homelab Wizard wakes it.
+	held := stopped.Load(stopped.Path(h.Root))
 	for _, a := range h.Catalog.Apps {
 		// TAILNET_ADMIN_APPS=false keeps the homelab's own admin pages
 		// (the proxy, AdGuard, Duplicati, …) off the tailnet: this machine only.
@@ -126,7 +130,7 @@ func (h *Cmd) tailnetApps(ctx context.Context, report *detect.Report, env map[st
 			if api.NativeUp(ctx, n.Port) {
 				running = append(running, a)
 			}
-		} else if st, _ := report.State(a.ID); st == detect.Running && a.ID != tailnet.App {
+		} else if st, _ := report.State(a.ID); a.ID != tailnet.App && (st == detect.Running || held[a.ID].Why == asleep.Why) {
 			running = append(running, a)
 		}
 	}

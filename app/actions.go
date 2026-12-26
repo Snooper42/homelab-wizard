@@ -97,9 +97,11 @@ func (a *App) Install(tokens []string, settings map[string]string) ([]api.Starte
 	for _, app := range p.Installs() {
 		ids = append(ids, app.ID)
 	}
-	emitEvent(a.ctx, "install:log", "$ homelab domain setup --auto")
-	if err := a.stream(core.CLI(a.root, "domain", "setup", "--auto", "--apps", strings.Join(ids, ",")), "install:log"); err != nil {
-		emitEvent(a.ctx, "install:log", "could not give the new apps their addresses: "+err.Error()+" (Setup › Set up the domain tries again)")
+	for _, step := range install.AddressSteps(ids) {
+		emitEvent(a.ctx, "install:log", "$ homelab "+strings.Join(step, " "))
+		if err := a.stream(core.CLI(a.root, step...), "install:log"); err != nil {
+			emitEvent(a.ctx, "install:log", "could not give the new apps their addresses: "+err.Error()+" (the homelab tries again within minutes)")
+		}
 	}
 	return api.StartedOf(p), nil
 }
@@ -194,6 +196,9 @@ func (a *App) Homelab(action, target string, apply bool) error {
 	case "domain-renew":
 		// The domain's certificate, renewed (Home's Needs you).
 		args, apply = []string{"domain", "renew"}, true
+	case "domain-repair":
+		// Every running app its own https address again (Home's Needs you).
+		args, apply = []string{"domain", "repair"}, true
 	case "duplicati-run":
 		// One off-site backup job, now. It may take hours, so nothing waits
 		// for it: Duplicati does the copying.

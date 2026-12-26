@@ -47,6 +47,8 @@ export const homeAnalyticsSmokes = [
     await page.setViewportSize({ width: 390, height: 844 });
     await page.click('#statusChips .sidedropbtn');
     await page.click('#statusChips .sideunder');
+    const off = await page.$eval('#statusChips .sidehasunder', (li) => { const mid = (e) => { const r = e.getBoundingClientRect(); return r.top + r.height / 2; }; return Math.abs(mid(li.querySelector('.sideunder .chev')) - mid(li.querySelector('.sidelabel'))); });
+    if (off > 1) throw new Error(`opened, its arrow is ${off}px off its row's middle`);
     await page.click('#statusChips [data-key="analytics-mem"]');
     await page.waitForSelector('.antpart.mem', { timeout: 5000 });
     if (await page.locator('#antSleep').count()) throw new Error('switches it may not press');
@@ -859,13 +861,20 @@ export const homeAnalyticsSmokes = [
   // or a tap on the card. Every figure is of the homelab's own machine, on an iPad too: it said "225.5% of a core" there.
   { name: "Analytics' own screens: folded in the sidebar, opened by the arrow or the card", screen: 'status', mock: { usageSeries, machine: fullMachine, host: { ...host, disks: twoDrives } }, run: async (page) => {
     await page.waitForSelector('#statusSide .sideunder', { timeout: 5000 });
-    const off = await page.$eval('#statusSide .sidehasunder', (li) => { const mid = (e) => { const r = e.getBoundingClientRect(); return r.top + r.height / 2; }; return Math.abs(mid(li.querySelector('.sideunder .chev')) - mid(li.querySelector('.sidelabel'))); });
-    if (off > 1) throw new Error(`its arrow is ${off}px off its row's middle`);
+    // Folded and opened, on each computer's look: opened, it sat between Processor and Memory (the owner, Dec 26).
+    const beside = async (when) => {
+      for (const os of ['os-windows', 'os-linux', 'os-mac']) {
+        const off = await page.evaluate((os) => { const h = document.documentElement; h.classList.remove('os-mac', 'os-windows', 'os-linux'); h.classList.add(os); const li = document.querySelector('#statusSide .sidehasunder'); const mid = (e) => { const r = e.getBoundingClientRect(); return r.top + r.height / 2; }; return Math.abs(mid(li.querySelector('.sideunder .chev')) - mid(li.querySelector('.sidelabel'))); }, os);
+        if (off > 1) throw new Error(`${when}, on ${os}, its arrow is ${off}px off its row's middle`);
+      }
+    };
+    await beside('folded');
     if (await page.locator('#statusSide [data-key^="analytics-"]').count()) throw new Error('open before it was asked for');
     if ((await page.getAttribute('#statusSide .sideunder', 'aria-expanded')) !== 'false') throw new Error('its arrow says open');
     await page.click('#statusSide .sideunder');
     const names = await page.$$eval('#statusSide [data-key^="analytics-"]', (b) => b.map((x) => x.textContent.trim()));
     if (names.join() !== 'Processor,Memory,Drives') throw new Error('under it: ' + names);
+    await beside('opened');
     if (await page.locator('#statusPart .antpage').isVisible()) throw new Error('the arrow alone changed the page');
     await page.click('#statusSide .sideunder');
     if (await page.locator('#statusSide [data-key^="analytics-"]').count()) throw new Error('the arrow no longer folds it');

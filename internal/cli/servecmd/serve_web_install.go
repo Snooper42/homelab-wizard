@@ -24,6 +24,7 @@ import (
 	"github.com/Snooper42/homelab-wizard/internal/companion"
 	"github.com/Snooper42/homelab-wizard/internal/core"
 	"github.com/Snooper42/homelab-wizard/internal/custom"
+	"github.com/Snooper42/homelab-wizard/internal/install"
 	"github.com/Snooper42/homelab-wizard/internal/procattr"
 	"github.com/Snooper42/homelab-wizard/internal/stacks"
 	"github.com/Snooper42/homelab-wizard/internal/stopped"
@@ -149,6 +150,25 @@ func toTheEnd(ctx context.Context, limit time.Duration) (context.Context, contex
 	return context.WithTimeout(context.WithoutCancel(ctx), limit)
 }
 
+// giveAddresses gives the apps just started their https addresses. One that fails is said, never the install's failure: the
+// watchdog tries again (domaincmd, AddressCheck).
+func (h *Cmd) giveAddresses(ctx context.Context, started []api.Started, said func(string)) {
+	var ids []string
+	for _, s := range started {
+		ids = append(ids, s.ID)
+	}
+	for _, step := range install.AddressSteps(ids) {
+		said("$ homelab " + strings.Join(step, " "))
+		lines, err := h.runSelfFor(ctx, 10*time.Minute, step...)
+		for _, l := range lines {
+			said(h.withoutSecrets(l))
+		}
+		if err != nil {
+			said("could not give the new apps their addresses: " + h.withoutSecrets(err.Error()) + " (the homelab tries again within minutes)")
+		}
+	}
+}
+
 // webInstallMethods are part 2's methods.
 func (h *Cmd) webInstallMethods() map[string]companion.Method {
 	root := h.Root
@@ -214,6 +234,11 @@ func (h *Cmd) webInstallMethods() map[string]companion.Method {
 					}
 				}
 			}, func(t string) { event("install:log", t) }, append([]string{"install", "--apply"}, tokens...)...)
+			// Their https addresses, as the computer's own install gives them, before anyone opens one: without, each only
+			// said "Secure Connection Failed" (the owner's PC, Dec 26). To the end too, with the page closed.
+			if err == nil {
+				h.giveAddresses(context.WithoutCancel(ctx), started, func(t string) { event("install:log", t) })
+			}
 			result(started, err)
 		}},
 		// Your own app, from its image: added to the catalog, then the catalog as it is now. Its settings may be

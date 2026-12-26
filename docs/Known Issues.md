@@ -168,6 +168,8 @@ Open issues, risks, and items to verify on the Mac. Close an issue by moving it 
 | ISSUE-0193 | Backups into a cloud drive's folder failed on old files kept online only | High | MERGED |
 | ISSUE-0194 | Checking Downloads sat full at 15 of 15 | Low | MERGED |
 | ISSUE-0195 | Login Items kept a black "homelab" while Homelab Wizard was off there | Low | MERGED |
+| ISSUE-0196 | An app installed from the web page had no secure address | High | MERGED |
+| ISSUE-0197 | Analytics' arrow slid down between its rows | Low | MERGED |
 | ISSUE-0136 | A photo and a paper added from an iPhone or iPad's Safari, not yet tried on real ones | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0137 | A backup started on the web page, followed to its end, not yet seen on a real iPad | High | READY FOR MAC VERIFICATION |
 | ISSUE-0135 | The web page updating Homelab Wizard, and an alert's buttons opening it, not yet tried on a real Mac, iPhone and iPad | Medium | READY FOR MAC VERIFICATION |
@@ -2101,6 +2103,28 @@ Back up now sat at *Checking 1 of 3*, and the off-site jobs failed night after n
 **On the Mac:** Settings › General › Login Items › *Turn on…*, switch Homelab Wizard on, come back. The row goes; in System Settings the black "homelab" is gone and Homelab Wizard says *Running in background*.
 
 **Receipt:** `ISSUE-0195: the black homelab is gone: yes/no; Homelab Wizard runs in the background: yes/no`
+
+## ISSUE-0196: An app installed from the web page had no secure address
+
+**What was wrong:** An app installed from the web page (a phone, an iPad, another computer) was never given its secure address, so opening it said *Secure Connection Failed*. Only installs on the computer itself made one, and nothing looked for an app without it.
+
+**What changed:** Every install makes the address, from any device. Every 15 minutes the watchdog opens each running app's address through the proxy up to its certificate, and makes, or saves again, one that isn't served. One it can't mend is a row under *Needs you* with *Fix*. A proxy host switched off by hand stays off. By hand: `./homelab domain repair --apply`. In Home mode the tailnet's addresses are looked after the same way.
+
+Tried with a real Nginx Proxy Manager and all 73 Store apps with a page.
+
+**On the Mac:** Fifteen minutes after the update, open an app you installed from the browser. Then run `./homelab domain repair`: it says every app opens at its secure address.
+
+**Receipt:** `ISSUE-0196: the app that failed opens: yes/no; domain repair says: …`
+
+## ISSUE-0197: Analytics' arrow slid down between its rows
+
+**What was wrong:** With Analytics opened in the sidebar, its arrow slid down between *Processor* and *Memory*.
+
+**What changed:** The arrow stays on Analytics' own row, folded or opened.
+
+**On the Mac:** Home › press the arrow beside *Analytics*: it stays beside *Analytics*.
+
+**Receipt:** `ISSUE-0197: the arrow stays beside Analytics: yes/no`
 
 ## ISSUE-0145: Dispatcharr: live TV in Jellyfin
 
