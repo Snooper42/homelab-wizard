@@ -240,9 +240,9 @@ function drawAll() {
       },
       tonight: (minutes, mood, shown) => Promise.resolve(go().TidyTonight(minutes, mood, shown)).catch(() => null),
       artwork: (kind) => Promise.resolve(go().TidyArtwork(kind)).then((a) => a || [], () => []),
-      // Fetches ffmpeg; once it's in, the job that wanted it runs again.
-      install: async (after) => {
-        await run('install', 'ffmpeg', [], true);
+      // Fetches ffmpeg, or music's Python; once it's in, the job that wanted it runs again.
+      install: async (after, tool = 'ffmpeg') => {
+        await run('install', tool, [], true);
         if (after && job?.ended?.ok) run(after.kind, after.action);
       },
       open: (url) => { Promise.resolve(go().Open(url)).catch(showError); },

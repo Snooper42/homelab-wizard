@@ -26,7 +26,7 @@ from media_testbase import Base, facts_info  # noqa: E402
 
 # The two organizers came from outside, and change only on purpose: any edit shows here first. They carry their
 # Windows fixes (pausing the apps under Docker Desktop, beets on this machine) and N28's pinned beets setup (Python
-# 3.10 or newer, requirements/). Each is split by job (the owner's choice, Dec 6): music_organizer.py and the music_*
+# 3.11 or newer, requirements/). Each is split by job (the owner's choice, Dec 6): music_organizer.py and the music_*
 # files beside it (not music_tidy.py or the music_tidy_* ones, which are Tidy Up's own), books_organizer.py and the books_*
 # ones (not books_run.py, books_tidy.py or books_hardcover.py).
 # Each file is pinned here; an edit that means to change one updates its hash.
@@ -38,7 +38,7 @@ VENDORED = {
     "music_docker.py": "7c446b5b4925fa98721cdc020398046c06617ee0d608fb4581a31ed176bb6de2",
     "music_genres.py": "c324d1c35eb71504b359426733629d8e67cb9f5c1f93cd6738c13e8154eec1bd",
     "music_plan.py": "15caae18866d5b6258ef2412a482ebba30a6d815109eba6a2f34c011eb414a40",
-    "music_setup.py": "4a212d5dde1fe3b607dc49a53c9e096ffbf5ff910407339d15aa12136e2a0a3a",
+    "music_setup.py": "880651ed8c6d6a46ca3032775c128c8edc28134cbde9d20ce1f89f2b9e48c22d",
     "music_swap.py": "676c79d49f59c834302f0e48a4a5f1cfc9a228a06ba5ed9ab454467ea9a68477",
     "music_tags.py": "a6cd040c9626511a249249b365c966b237e23c22f4f1183d830a6dc480e18b9e",
     "music_ui.py": "602de37a0a97e9e63c907e2f9af164f0899e42be0dca86ac4b14ce0cb115433a",

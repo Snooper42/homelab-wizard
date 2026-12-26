@@ -1,6 +1,7 @@
 """Getting beets: its one-time setup (a venv, or a beets image already in Docker), and where it runs.
 """
 
+import contextlib
 import hashlib
 import os
 import re
@@ -20,8 +21,6 @@ def bootstrap():
     """Make sure beets is importable; inside a beets container use the existing install."""
     if os.environ.get("MUSIC_CLEANUP_CHILD") == "1":
         return
-    if sys.version_info < (3, 10):
-        die("Python 3.10 or newer is needed for music (found %d.%d)." % sys.version_info[:2], newer_python())
     try:
         import beets  # noqa: F401
         import mediafile  # noqa: F401
@@ -47,18 +46,20 @@ def bootstrap():
     venv = Path.home() / ".music-cleanup" / "venv"
     py = venv / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
     check = [str(py), "-c", "import beets, mediafile, requests, pylast"]
+    # A venv on a Python with no pins any more (3.10: no Pillow without known holes) is made again on a newer one.
+    fresh = not py.exists() or old_venv(venv)
+    maker, version = pinned_python() if fresh else (None, venv_python_version(venv))
+    if not version:
+        die("Music needs Python %s (found %d.%d)." % ((pinned_pythons(),) + sys.version_info[:2]), newer_python())
     # Only the versions pinned for the venv's Python, each checked against its hashes (N28).
-    pins = beets_pins(venv_python_version(venv) if py.exists() else sys.version_info[:2])
-    if not pins.exists():
-        die("Python %s can't install beets for music here: Python %s can." % (pins.stem[6:], pinned_pythons()),
-            newer_python())
+    pins = beets_pins(version)
     pinned = hashlib.sha256(pins.read_bytes()).hexdigest()
     mark = venv / "homelab-pins"
-    if not py.exists() or subprocess.run(check, capture_output=True).returncode != 0 or \
+    if fresh or subprocess.run(check, capture_output=True).returncode != 0 or \
             not mark.exists() or mark.read_text().strip() != pinned:
-        with ui.spinner("One-time setup: installing beets (about a minute)") as sp:
-            if not py.exists():
-                r = subprocess.run([sys.executable, "-m", "venv", str(venv)], capture_output=True, text=True)
+        with ui.spinner("One-time setup: installing beets (about a minute)") as sp, set_aside(venv, fresh):
+            if fresh:
+                r = subprocess.run(maker + ["-m", "venv", str(venv)], capture_output=True, text=True)
                 if r.returncode != 0:
                     raise RuntimeError("couldn't create %s: %s" % (venv, r.stderr[-400:]))
             pip = [str(py), "-m", "pip", "install", "--quiet", "--disable-pip-version-check",
@@ -84,9 +85,62 @@ def beets_pins(version):
 
 
 def pinned_pythons():
-    """The Pythons that have pins, as "3.10 to 3.14"."""
+    """The Pythons that have pins, as "3.11 to 3.14"."""
     vs = sorted(tuple(int(n) for n in f.stem[6:].split(".")) for f in PINS.glob("music-*.txt"))
     return "%d.%d to %d.%d" % (vs[0] + vs[-1]) if vs else "none"
+
+
+def old_venv(venv):
+    """Whether the venv's Python has no pins any more."""
+    return venv.is_dir() and not beets_pins(venv_python_version(venv)).exists()
+
+
+@contextlib.contextmanager
+def set_aside(venv, fresh):
+    """The old venv, out of the new one's way until that works: put back when it doesn't (no internet)."""
+    aside = venv.with_name("venv-old")
+    if not fresh or not venv.is_dir():
+        yield
+        shutil.rmtree(str(aside), ignore_errors=True)  # one cut off before it was done left it
+        return
+    shutil.rmtree(str(aside), ignore_errors=True)
+    os.rename(str(venv), str(aside))
+    try:
+        yield
+    except BaseException:
+        shutil.rmtree(str(venv), ignore_errors=True)
+        os.rename(str(aside), str(venv))
+        raise
+    shutil.rmtree(str(aside), ignore_errors=True)
+
+
+def pinned_python():
+    """(command, version) of a Python with pins: this one, else the newest found here; (None, None) without one.
+    internal/media/preflight.go looks in the same places."""
+    if beets_pins(sys.version_info).exists():
+        return [sys.executable], tuple(sys.version_info[:2])
+    for v in sorted((tuple(int(n) for n in f.stem[6:].split(".")) for f in PINS.glob("music-*.txt")), reverse=True):
+        name = "%d.%d" % v
+        if os.name == "nt":
+            own = Path(os.environ.get("LOCALAPPDATA") or "") / "Programs" / "Python" / ("Python%d%d" % v) / "python.exe"
+            cands = [["py", "-" + name], [str(own)]]
+        else:
+            cands = [[shutil.which("python" + name) or ""]] + [["%s/python%s" % (d, name)] for d in PYTHON_DIRS]
+        for c in cands:
+            if not c[0] or not (shutil.which(c[0]) or os.path.exists(c[0])):
+                continue
+            try:
+                r = subprocess.run(c + ["-c", "import sys, venv, ensurepip; print('%d.%d' % sys.version_info[:2])"],
+                                   capture_output=True, text=True, timeout=30)
+            except (OSError, subprocess.TimeoutExpired):
+                continue
+            if r.returncode == 0 and r.stdout.strip() == name:
+                return c, v
+    return None, None
+
+
+# Where Homebrew puts them: the app's own PATH may not have it.
+PYTHON_DIRS = ("/opt/homebrew/bin", "/usr/local/bin", "/home/linuxbrew/.linuxbrew/bin")
 
 
 def venv_python_version(venv):

@@ -213,6 +213,7 @@ Library and Finances from Dec 21, 2026 (Lane B, ISSUE-0200 to 0299); the table a
 
 | ID | Title | Severity | Status |
 |---|---|---|---|
+| ISSUE-0314 | A music setup made on Python 3.10 moves to a newer one, not yet seen on a real computer | Low | MERGED |
 | ISSUE-0313 | Links TorBox dropped went unseen while the download apps rested | High | READY FOR MAC VERIFICATION |
 | ISSUE-0312 | Nothing said so when no request arrived | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0311 | Requested movies and shows never arrived | High | READY FOR MAC VERIFICATION |
@@ -329,6 +330,14 @@ Library and Finances from Dec 21, 2026 (Lane B, ISSUE-0200 to 0299); the table a
 | ISSUE-0203 | A bank read through Plaid not yet seen on the real Mac with real Plaid keys | Medium | READY FOR MAC VERIFICATION |
 
 ---
+
+## ISSUE-0314: A music setup made on Python 3.10 moves to a newer one, not yet seen on a real computer
+
+Pillow's security fixes need Python 3.11, so 3.10's pins went. A setup made on 3.10 is made again on a newer Python at the next music job, and put back if that fails; without a newer one, Library has one row with **Install** (Homebrew, winget) or **Get Python**. Tried on Linux with a real 3.10 setup: it moved to 3.13 with Pillow 13.0.0, beets' own library untouched. A computer already on 3.11 or newer sees no change.
+
+**Verify:** `~/.music-cleanup/venv/bin/python -c "import sys, PIL; print(sys.version.split()[0], PIL.__version__)"` after a music job. Expected: 3.11 or newer, and `13.0.0`.
+
+Receipt: `ISSUE-0314: Python ___, Pillow ___`
 
 ## ISSUE-0313: Links TorBox dropped went unseen while the download apps rested
 

@@ -597,6 +597,7 @@ Finances: picking a kind of payment no longer moves the page, and the Dashboard,
 - **A restore from Proton Drive on a new Mac gets whole files:** `homelab rebuild` and the restore test first download each backup file Proton Drive (or any cloud drive) still keeps online only, and say how many, so Duplicati never reads a placeholder; a drive that doesn't hand one over stops it with what to do.
 - **Connect apps sends Seerr's requests to Sonarr and Radarr again:** a Seerr that already had them, set up by hand or by an older homelab, refused the correction (*request/body/id is read-only*), so both steps failed. A step an app turns down now says what the app said, in its own words, not the address it was sent to and its raw reply.
 <!-- Lane B (Library, Finances): add a line just below this one. -->
+- **Music's tools without known security holes on older computers:** a music setup made on Python 3.10 moves to a newer Python by itself, and Library has **Install** where there is none (ISSUE-0314). No song is touched.
 - A page in Library or Finances opens at its top, not as far down as the one before it was scrolled. Back takes you to where you were on it.
 - **Films and shows TorBox dropped come back sooner.** The daily check missed them while Sonarr and Radarr rested. It now sees them, and both stay up until each is fetched again.
 - **Customizing the sidebar:** an arrow key pressed as soon as the rows show moves the row you picked, not the first one.
