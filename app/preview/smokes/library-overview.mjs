@@ -307,6 +307,15 @@ export const libraryOverviewSmokes = [
   } },
   // On a phone, one dropdown that opens as a list, not a grid of nine tabs (the owner, Dec 22).
   // Eight libraries one under another took a phone's whole screen before anything new showed: two across, a full name each.
+  { name: 'The web page on a phone: what Library is shrinking breaks between its facts, never inside one', screen: 'status', phone: ['companion', 'can-change'], run: async (page) => {
+    for (const width of [390, 320]) {
+      await page.setViewportSize({ width, height: 844 });
+      await page.click('nav button[data-screen="tidy"]');
+      await page.waitForSelector('#tidy .tidyshrinkline .tidykeep', { timeout: 5000 });
+      const facts = await page.$$eval('#tidy .tidyshrinkline .tidykeep', (els) => els.map((e) => [e.textContent, e.getClientRects().length]));
+      if (facts.length !== 3 || facts.some(([, lines]) => lines !== 1)) throw new Error(`at ${width}: ${JSON.stringify(facts)}`);
+    }
+  } },
   { name: 'The web page on a phone: Library’s libraries are two across, in under half a screen', screen: 'status', phone: ['companion', 'can-change'], run: async (page) => {
     await page.setViewportSize({ width: 320, height: 640 });
     await page.click('nav button[data-screen="tidy"]');
