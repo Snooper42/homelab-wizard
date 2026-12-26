@@ -55,7 +55,7 @@ export const homeAnalyticsSmokes = [
   } },
   // "0 running" beside a green dot (the owner's Documents and Finance, Dec 26).
   { name: "Home: a category whose apps all sleep says Asleep, and one with none running has no green dot", screen: 'status', mock: { status: { ...napping.status, apps: [kavita,
-    { ...komga, id: 'paperless', name: 'Paperless-ngx', category: 'documents' }, { ...komga, id: 'moneymatter', name: 'MoneyMatter', category: 'finance', asleep: false, sleeps: false }], stopped: { paperless: napping.status.stopped.komga, moneymatter: { since: new Date(Date.now() - 36e5).toISOString() } } } }, run: async (page) => {
+    { ...komga, id: 'paperless', name: 'Paperless-ngx', category: 'documents' }, { ...komga, id: 'moneymatter-frontend', name: 'MoneyMatter', category: 'finance', asleep: false, sleeps: false }], stopped: { paperless: napping.status.stopped.komga, 'moneymatter-frontend': { since: new Date(Date.now() - 36e5).toISOString() } } } }, run: async (page) => {
     const row = (name) => page.locator(`#statusPanelCard .ovrow:has(strong:text-is("${name}"))`);
     const papers = await row('Documents').innerText({ timeout: 8000 });
     if (!/Asleep/.test(papers) || /running/.test(papers)) throw new Error('Documents says ' + JSON.stringify(papers));
