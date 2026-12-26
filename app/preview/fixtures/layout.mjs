@@ -426,7 +426,7 @@ const layoutScreens = [
     ['checked', comicsChecked, 'File 196 comics'], ['some left for the next hour', comicsLeft, '60 comics left to check'],
     ['ComicTagger missing', comicsNoTagger, 'File 196 comics'], ['collected editions wait', comicsBooks, '48 comics need a look'], ['filed', comicsFiled, 'Comics filed']].map(([state, t, row]) => [`Library › Comics, ${state}`, 'tidy',
     async (page) => { await tidyTab(page, 'Comics'); await page.waitForSelector(`#tidy li:has-text("${row}")`, { timeout: 5000 }); }, { mock: { tidy: t } }]),
-  ['The mirror › Library › Comics, checked', 'tidy', async (page) => { await tidyTab(page, 'Comics'); await page.waitForSelector('#tidy li:has-text("File 196 comics") .hostonly', { timeout: 5000 }); },
+  ['The mirror › Library › Comics, checked', 'tidy', async (page) => { await tidyTab(page, 'Comics'); await page.waitForSelector('#tidyTodoRows .tidygroup:has(h3:text-is("Only on the Mac")) ~ li:has-text("File 196 comics")', { timeout: 5000 }); },
     { mock: { ...mirrorMock, tidy: comicsChecked } }],
   ...[['all keeping up', podsUp, '#tidyDone'], ['two behind', podsBehind, '#tidyTodo li'], ['Audiobookshelf stopped', podsDown, '#tidyTodo li']].map(([state, t, sel]) => [`Library › Podcasts, ${state}`, 'tidy',
     async (page) => { await tidyTab(page, 'Podcasts'); await page.waitForSelector(sel, { timeout: 5000 }); await page.waitForSelector('#tidy .tidypodcasttable .tidytr[title]', { timeout: 5000 }); }, { mock: { tidy: t } }]),

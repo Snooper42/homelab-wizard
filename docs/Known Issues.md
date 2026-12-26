@@ -213,7 +213,7 @@ Library and Finances from Dec 21, 2026 (Lane B, ISSUE-0200 to 0299); the table a
 
 | ID | Title | Severity | Status |
 |---|---|---|---|
-| ISSUE-0313 | Links TorBox dropped went unseen while the download apps rested | High | MERGED |
+| ISSUE-0313 | Links TorBox dropped went unseen while the download apps rested | High | READY FOR MAC VERIFICATION |
 | ISSUE-0312 | Nothing said so when no request arrived | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0311 | Requested movies and shows never arrived | High | READY FOR MAC VERIFICATION |
 | ISSUE-0306 | A better film that never arrived is tried again from another copy, not yet seen on the real homelab | Medium | READY FOR MAC VERIFICATION |

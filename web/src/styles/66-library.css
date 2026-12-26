@@ -23,8 +23,12 @@
 }
 /* A phone: what a job freed over when it ran, its Undo beside the time. On one line a time as long as 10:58 PM ran off a small phone. */
 @media (max-width: 420px) { #tidy .tidydone .boxend:has(.tidyfreed) { flex-wrap:wrap; justify-content:flex-end; row-gap:2px; max-width:132px; } }
-/* What a job would free and Only on the Mac: a line of their own under its name, on any phone held upright. */
+/* Books' line and the review's: on a phone held upright, whole on two lines instead of cut off. */
 @media (max-width: 420px) {
-  #tidy .tidytodo .boxrow:has(.hostonly):has(.tidygain) { flex-wrap:wrap; }
-  #tidy .tidytodo .boxrow:has(.hostonly):has(.tidygain) > .boxend { flex:1 0 100%; max-width:none; justify-content:flex-start; padding-left:32px; box-sizing:border-box; }
+  #tidy .tidyreviewline .grow { white-space:normal; }
+  /* What a job would free, with no button after it (Only on the Mac): a line of its own under the name, which keeps its room. */
+  #tidy .tidytodo .boxrow:has(.tidygain:last-child) { flex-wrap:wrap; }
+  #tidy .tidytodo .boxrow:has(.tidygain:last-child) > .boxend { flex:1 0 100%; max-width:none; justify-content:flex-start; padding-left:32px; box-sizing:border-box; }
 }
+/* What a job would free, with no button after it (Only on the Mac), ends at the card's edge as the buttons do. */
+#tidy .tidytodo .boxend > .tidygain:last-child { margin-right:0; }
