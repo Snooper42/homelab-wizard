@@ -100,11 +100,13 @@ export interface VersionProps {
   goBack: () => Promise<void>;
   /** The web page's: an update waiting, and Update (none on a device that only looks, or when it asks for a password there). */
   update?: { version: string; busy: boolean; drive?: string; go?: () => void };
+  /** What the last update brought; none before the first. */
+  news?: { version: string; open: () => void };
 }
 
 /** Settings › This Mac › Updates, its first rows, as Software Update has them: the app with its icon, the version it has
  * or the one that's ready, and Update; then Roll back. The build is on hover. */
-export function Version({ i, upgrade: u, goBack, update: w }: VersionProps) {
+export function Version({ i, upgrade: u, goBack, update: w, news }: VersionProps) {
   const state = !u ? null : u.error ? <span title={u.error}>Couldn’t check</span>
     : u.behind ? `${u.behind} new change${u.behind === 1 ? '' : 's'}`
       : u.unfinished ? <span class="warn">Not finished</span> : 'Up to date';
@@ -119,6 +121,7 @@ export function Version({ i, upgrade: u, goBack, update: w }: VersionProps) {
         end={w?.go && <button type="button" class="primary small" id="updateWizard" disabled={w.busy} onClick={w.go}>Update</button>} />
       {/* Pressed from away, its drive waits for someone at the Mac, and Library with it. */}
       {w?.go && w.drive && <Row>{<span class="muted">{`Then click Allow on your Mac, for the ${w.drive} drive`}</span>}</Row>}
+      {news && <Row title="What’s new" end={<button type="button" id="showWhatsNew" class="small" onClick={news.open}>Show</button>} />}
       {p && <Row title={<>Roll back<Hover label="i" cls="helptip" tip={`To ${p.version} (${p.commit.slice(0, 7)}): the homelab files as they were before the update of ${dateTimeText(new Date(p.when))}. Settings and data stay.`} /></>}
         end={<RollBack p={p} go={goBack} />} />}
     </Rows>

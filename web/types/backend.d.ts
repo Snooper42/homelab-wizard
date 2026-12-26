@@ -395,6 +395,7 @@ declare namespace app {
     state: string;
     version?: string;
     notes: string[];
+    news?: selfupdate.News[];
     files: number;
     app: boolean;
     downloaded: boolean;
@@ -405,6 +406,7 @@ declare namespace app {
     canInstallOnQuit: boolean;
     looked: string;
     updated?: app.Updated | null;
+    last?: selfupdate.Last | null;
     notInstalled?: string;
   }
   interface UpdateStep {
@@ -415,6 +417,7 @@ declare namespace app {
   interface Updated {
     version?: string;
     notes: string[];
+    news?: selfupdate.News[];
     at: string;
     commit?: string;
   }
@@ -431,6 +434,7 @@ declare namespace app {
     newVersion: string;
     fetchError?: string;
     notes?: string[];
+    news?: selfupdate.News[];
     channel: string;
     target: string;
     unreleased?: number;
@@ -2002,6 +2006,20 @@ declare namespace savings {
   interface Point {
     date: string;
     annual: number;
+  }
+}
+
+declare namespace selfupdate {
+  interface Last {
+    version?: string;
+    notes: string[];
+    news?: selfupdate.News[];
+    at: string;
+  }
+  interface News {
+    kind?: string;
+    title?: string;
+    text?: string;
   }
 }
 

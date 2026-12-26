@@ -1,0 +1,24 @@
+/* What's new (updates/WhatsNew.tsx): the app and its version over the notes, a card to each group with a mark in its own colour. */
+#whatsNewSheet:not([hidden]) { width:min(560px, calc(100vw / var(--zoom, 1) - 48px)); padding-bottom:0; }
+.newshead { display:flex; flex-direction:column; align-items:center; gap:2px; padding:14px 0 6px 34px; text-align:center; }
+.newshead img { width:64px; height:64px; border-radius:15px; margin-bottom:8px; }
+#whatsNewSheet .newshead h2 { margin:0; padding:0; font-size:24px; line-height:1.2; font-weight:700; letter-spacing:-.01em; }
+.newshead p { margin:0; font-size:13px; }
+.newsgroup { --mark:var(--mac-grey); margin-top:18px; }
+.newsgroup.new { --mark:var(--tint-orange); } .newsgroup.improved { --mark:var(--tint-blue); } .newsgroup.fixed { --mark:var(--tint-green); }
+.newsgroup h3 { display:flex; align-items:center; gap:8px; margin:0 0 8px 2px; font-size:15px; font-weight:600; }
+.newsmark { display:grid; place-items:center; flex:none; width:22px; height:22px; border-radius:6px; background:linear-gradient(160deg, color-mix(in srgb, var(--mark) 82%, var(--white)), var(--mark)); }
+.newsmark .icon { width:13px; height:13px; margin:0; fill:none; stroke:var(--white); stroke-width:2.5; }
+.newsgroup ul { margin:0; padding:0; list-style:none; border-radius:12px; background:var(--sunken); }
+.newsgroup li { padding:10px 14px; overflow-wrap:anywhere; }
+.newsgroup li + li { box-shadow:inset 0 1px 0 var(--line); }
+.newsgroup li strong { display:block; font-weight:600; }
+.newsgroup li span { display:block; font-size:13px; line-height:1.4; }
+.newsfoot { position:sticky; bottom:0; z-index:1; display:flex; justify-content:flex-end; gap:8px; margin:18px -18px 0; padding:12px 18px; border-top:1px solid var(--line); background:var(--panel); }
+#whatsNewSheet .newsfoot button { flex:none; width:auto; margin:0; }
+@media (max-width: 700px) {
+  html.companion #whatsNewSheet:not([hidden], #_) { padding-bottom:0; }
+  html.companion .newsfoot { padding-bottom:calc(12px + env(safe-area-inset-bottom)); }
+  html.companion #whatsNewSheet .newsfoot button { flex:1; min-height:44px; }
+}
+@media (pointer: coarse) { .newshead { padding-left:37px; } }

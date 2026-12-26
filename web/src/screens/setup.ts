@@ -20,7 +20,7 @@ import { cliProgress, endJob, startJob } from '../jobs';
 import { inTurn, waitWords } from '../job/queue';
 import { mountJobApps } from '../job/Apps';
 import { navigate, show } from '../app';
-import { lookForUpdates, onPhoneUpdate, phoneUpdate, readPhoneUpdate } from './updates';
+import { lastNews, lookForUpdates, onPhoneUpdate, phoneUpdate, readPhoneUpdate } from './updates';
 import { $, $1, errorText, go, mayChange, notOnPhone, onPhone, osName, remote, showError, thisMachine } from '../core';
 import { mirrorHost, mirrored } from '../mirror';
 import { offerHomelab, openHomelab, type OpenActions } from '../mirror/Open';
@@ -140,7 +140,7 @@ let host: HostProps | null = null;
 const renderHost = () => {
   if (!host) return;
   mountHost($('hostInfo'), { ...host, remote: remote() });
-  mountVersion($('versionRows'), { i: host.i, upgrade: host.upgrade, goBack: hostActions.goBack, update: phoneUpdate() });
+  mountVersion($('versionRows'), { i: host.i, upgrade: host.upgrade, goBack: hostActions.goBack, update: phoneUpdate(), news: lastNews() });
   mountDisks($('storageDisks'), host.i.disks || [], onPhone() && !mayChange() ? undefined : async () => {
     try { return await measureStorage(); } catch (e) { showError(e); throw e; }
   });

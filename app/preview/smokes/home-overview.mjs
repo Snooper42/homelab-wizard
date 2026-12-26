@@ -295,12 +295,16 @@ export const homeOverviewSmokes = [
     await page.waitForSelector('#statusPart .cattile:has(.catname:text-is("Vikunja")) .dot.bad', { timeout: 5000 });
     const shapes = () => page.evaluate(() => Object.fromEntries(['ok', 'warn', 'bad'].map((t) => {
       const d = document.querySelector(`#statusPart .cattile .dot.${t}`);
-      return [t, d ? getComputedStyle(d).clipPath : 'missing'];
+      if (!d) return [t, null];
+      const c = getComputedStyle(d, '::before'), sign = c.content === 'none' ? 'none' : c.maskImage || c.webkitMaskImage;
+      return [t, { sign, wide: parseFloat(c.width) || 0, ink: c.backgroundColor }];
     })));
     for (const forced of ['none', 'active']) {
       await page.emulateMedia({ forcedColors: forced });
       const s = await shapes();
-      if (s.ok !== 'none' || !s.warn.startsWith('polygon') || !s.bad.startsWith('polygon') || s.warn === s.bad) throw new Error(`forced colours ${forced}: ${JSON.stringify(s)}`);
+      // Each sign is a mask of its own, wide enough to read, and still inked when the system picks the colours.
+      const drawn = (m) => m && m.sign.startsWith('url(') && m.wide >= 12 && !/, 0\)$|transparent/.test(m.ink);
+      if (s.ok?.sign !== 'none' || !drawn(s.warn) || !drawn(s.bad) || s.warn.sign === s.bad.sign || s.warn.ink === s.bad.ink) throw new Error(`forced colours ${forced}: ${JSON.stringify(s)}`);
     }
     await page.emulateMedia({ forcedColors: 'none' });
   } },
