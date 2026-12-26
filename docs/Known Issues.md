@@ -213,6 +213,11 @@ Library and Finances from Dec 21, 2026 (Lane B, ISSUE-0200 to 0299); the table a
 |---|---|---|---|
 | ISSUE-0311 | Requested movies and shows never arrived | High | MERGED |
 | ISSUE-0306 | A better film that never arrived is tried again from another copy, not yet seen on the real homelab | Medium | MERGED |
+| ISSUE-0305 | Fix all in Library, not yet run on the real libraries | Medium | MERGED |
+| ISSUE-0307 | Book names from the real title, not yet run on the real Calibre library | Medium | MERGED |
+| ISSUE-0308 | Author pictures, narrator names and collections in Audiobookshelf, not yet run on the real one | Low | MERGED |
+| ISSUE-0310 | Songs named, and *(clean)* off album names, not yet run on the real library | Low | MERGED |
+| ISSUE-0309 | Film series collections in Jellyfin, not yet run on the real one or seen in Infuse | Low | MERGED |
 | ISSUE-0300 | Best versions: requests, the library's links and dropped links, not yet run on the real homelab | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0304 | Album names lose notes about the copy, not yet run on the real library | Low | MERGED |
 | ISSUE-0303 | Links TorBox dropped, found every day and renewed first, not yet seen on the real library | Medium | READY FOR MAC VERIFICATION |
@@ -330,6 +335,19 @@ Library and Finances from Dec 21, 2026 (Lane B, ISSUE-0200 to 0299); the table a
 **On the Mac:** Update, and wait 15 minutes. Films and shows that sat at *Processing* in Seerr start to appear in Infuse. A lower quality can come first and be replaced later.
 
 **Receipt:** `ISSUE-0311: requests that arrived: ___ of ___, after ___ minutes; still waiting: ___`
+## ISSUE-0305: Fix all in Library, not yet run on the real libraries
+
+One press sets right film, episode and album names, extra copies, songs out of place and book details. Radarr and Sonarr keep what they know of a file (its quality) when it is renamed. Proved on made-up libraries: every file came back where it started after Undo.
+
+**On the Mac:**
+
+1. Library › **Check**, on the card at the top. It changes nothing and says how many things there are.
+2. **Fix all…** lists them by kind. Press **Fix all**. The bar moves, and **Hide** leaves it running.
+3. In Radarr, a film that was renamed still shows the same quality, and it plays in Infuse.
+4. **Show… › Undo** on *Film names*: the old names are back. Then the same on a phone allowed to make changes.
+5. Press **Fix all** on the phone at night, with the Mac plugged in and its lid open. In the morning **Check** again: only what is new is found, and *Not fixed* says why for each left.
+
+Receipt: `ISSUE-0305: ___ found, ___ fixed, quality kept yes/no, plays yes/no, Undo on the Mac yes/no, on the phone yes/no, overnight ___ left`
 
 ## ISSUE-0306: A better film that never arrived is tried again from another copy, not yet seen on the real homelab
 
@@ -338,6 +356,51 @@ Best versions waited for good on a copy that was sent and never arrived. Now it 
 **On the Mac:** Library › Movies › *Best versions* › **Show…**, a day after updating. A film stuck below the best quality is under *On the way*, or *Done* with its new quality.
 
 Receipt: `ISSUE-0306: a stuck film moved on yes/no, its quality now ___`
+
+## ISSUE-0307: Book names from the real title, not yet run on the real Calibre library
+
+A book's title could be cut to its series' name, and the list of books to tidy failed to open. Proved with made-up books.
+
+**On the Mac:** Library › Books › **Look…**. The list opens, and no title in it loses its own name. Untick any that look wrong before pressing **Apply**.
+
+Receipt: `ISSUE-0307: list opened yes/no, ___ titles looked wrong`
+
+## ISSUE-0308: Author pictures, narrator names and collections in Audiobookshelf, not yet run on the real one
+
+Fix all fills in Audiobookshelf: a picture for each author its finder knows by that very name, one spelling for a narrator where Audible has the book under the other, and a collection for each author and genre with three or more books. Proved against a stand-in for Audiobookshelf, written from its code.
+
+**On the Mac**, with Audiobookshelf running:
+
+1. Library › **Check**, then **Fix all…**. *Author pictures*, *Narrator names* and *Audiobook collections* each have a number.
+2. Press **Fix all**. In the audiobooks app, pull to refresh: Authors have their pictures, and each is the right person. Collections has the authors and genres.
+3. **Show… › Undo** on *Audiobook collections*: they're gone, and one you made yourself is still there.
+
+Receipt: `ISSUE-0308: ___ pictures, wrong ones ___, ___ collections, Undo yes/no, own collection kept yes/no`
+
+## ISSUE-0310: Songs named, and *(clean)* off album names, not yet run on the real library
+
+Music cleanup finds songs a download site signed (*[mp3xa.fm]*) and songs with no artist, title or album. The names come from the album's other songs, or from MusicBrainz where the length matches. A song nobody knows is listed and left. *(clean)* goes from album names; the songs keep a hidden note, so the album is still offered for swapping. Proved with real MP3, M4A, FLAC and Ogg files, with MusicBrainz's answers made up.
+
+On the Mac:
+
+1. Library › Music › *Music cleanup* › **Check**. Nothing changes.
+2. *Songs to name* › **Name…**. Read the list, then **Name**.
+3. *Album names to tidy* › **Rename…**. An album ending in *(clean)* loses it in Navidrome, and is still under *clean albums*.
+4. **Undo** each, and look again.
+
+Receipt: `ISSUE-0310: ___ songs named, wrong ones ___, clean gone yes/no, still offered yes/no, Undo yes/no`
+
+## ISSUE-0309: Film series collections in Jellyfin, not yet run on the real one or seen in Infuse
+
+Fix all makes a Jellyfin collection for each film series Radarr knows with two or more films here. Proved against stand-ins for Jellyfin and Radarr, written from Jellyfin's code.
+
+**On the Mac**, with Radarr and Jellyfin running:
+
+1. Library › **Check**, then **Fix all…**: *Film series* has a number. Press **Fix all**.
+2. In Jellyfin, Collections has the series, each with its films. In Infuse, refresh the library and look for them.
+3. **Show… › Undo** on *Film series*: they're gone, every film is still there, and a collection of yours is too.
+
+Receipt: `ISSUE-0309: ___ series, seen in Infuse yes/no, Undo yes/no, films kept yes/no`
 
 ## ISSUE-0304: Album names lose notes about the copy, not yet run on the real library
 
@@ -2385,7 +2448,6 @@ The owner (Dec 22): customize and move the sidebar everywhere in the app. The sl
 The owner (Dec 21): 13 apps read *not known*. Their images are `:latest` with no version label, so their releases can't be placed. Now `homelab update --all --json` also asks each image's registry for the digest its tag has, without pulling, and compares it with the one the app runs (`internal/cli/appscmd/update_images.go`; the plan's new `image` field, `ready` or `current`). An answer is kept an hour while it says the same (`data/digests.json`), as Docker Hub counts questions. The sheet has a row per app with *Update ready*, *Up to date* or *Can't check*. Nginx Proxy Manager and LazyLibrarian now name where their releases are; Tdarr's GitHub page stopped at version 1, so it has no *What's new*. Proved against a fake `docker` only.
 
 **Verify on the Mac (READY FOR MAC VERIFICATION, from v0.68.0):** Home › Update apps: the line under the list says at most a couple of apps couldn’t be checked. Press Update all: each row turns to *Updated ✓*. Open Update apps again: those apps are now among the ones up to date.
-
 
 ## ISSUE-0104: Home's cards, one line each, and back by themselves after the apps couldn't be read, not yet seen on the real Mac
 

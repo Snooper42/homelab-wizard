@@ -25,14 +25,17 @@ const mediaUsage = `homelab media: Library, your music, books, films, TV, and au
       music       scan, run, finalize, verify, free-space, navidrome-cleanup, playlists,
                   lyrics [--check], genres [--apply], genre-counts, explicit [--apply]
                   (clean albums swapped for explicit ones from Soulseek), cleanup (copies, artists
-                  under several names, missing songs, leftovers) and cleanup twice|artists|albums|loose --apply
+                  under several names, missing songs, leftovers) and cleanup names|twice|artists|albums|loose --apply
                   to set that part right, undo, delete-backup,
                   file <paths>, status
       books       review [--skip 12,34], apply, undo, genre-counts, status,
                   build [--yes] (a Calibre library from a folder of books with none)
       movies, tv  scan, run (into Tdarr's queue), collect, dedupe, leftovers, posters, file <paths>, genre-counts, status,
+                  series [--apply] (movies: a collection in Jellyfin for each film series), series-undo <run>,
                   letgo <names> (to %[1]s: Library's Keep or let go)
-      audiobooks  scan, run (one .m4b a book), file <paths>, match (through Audiobookshelf), undo, status
+      audiobooks  scan, run (one .m4b a book), file <paths>, match (through Audiobookshelf), undo,
+                  shelf (author pictures, narrators' names and collections there:
+                  a look; pictures|narrators|collections --apply sets that part right), shelf-undo <run>, status
       comics      scan (match against Comic Vine; changes nothing), file [--apply] (as the scan
                   matched, Comic Vine's details written in), undo [--apply], status
       games       scan (what filing would move; changes nothing), file [--apply] (into the
@@ -54,6 +57,8 @@ const mediaUsage = `homelab media: Library, your music, books, films, TV, and au
   homelab media scrub [--apply]            sweep leftovers whose film, song or book is gone
   homelab media podcasts status|tend       Audiobookshelf's podcasts: what each is missing, asked for (tend)
   homelab media tdarr setup [--apply]      Tdarr's space-saving libraries for films and TV
+  homelab media fix [--apply]              names, tags and extra copies set right in every library
+  homelab media fix undo [<part>]          put back what the last fix did
   homelab media restore <run> [--yes]      put back what one run put in %[1]s (Undo on Tidy Up)
   homelab media arr [--apply]              Sonarr, Radarr and Lidarr stop renaming and importing:
                                            Tidy Up files their downloads instead
@@ -105,6 +110,8 @@ func (h *Cmd) Media(ctx context.Context, args []string) error {
 		return errors.Join(h.tendBooks(ctx, time.Now()), h.tendGames(ctx, time.Now()), h.tendAudiobooks(ctx, time.Now()), h.tendRequests(ctx, time.Now()))
 	case "tick":
 		return h.mediaTick(ctx)
+	case "fix":
+		return h.mediaFix(ctx, args[1:])
 	case "podcasts":
 		// Audiobookshelf's podcasts: status says what tend would ask for and
 		// put back; tend does it (the agent, every half hour).

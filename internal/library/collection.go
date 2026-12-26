@@ -429,6 +429,17 @@ func Item(root, kind, id string) (TidyItemDetail, error) {
 	d := TidyItemDetail{Folder: p, Files: []TidyItemFile{}}
 	d.ID, d.Added = id, fi.ModTime().Unix()
 	d.Title, d.Sub = titleYear(strings.TrimSuffix(filepath.Base(p), filepath.Ext(p)))
+	if kind != Games {
+		d.Title = withColons(d.Title)
+	}
+	if kind == "books" {
+		if m := calibreID.FindStringSubmatch(d.Title); m != nil {
+			d.Title = m[1]
+		}
+		if n, ok := calibreNames(filepath.Dir(filepath.Dir(p)))[id]; ok {
+			d.Title, d.Sub = n.title, n.authors
+		}
+	}
 	home, _ := os.UserHomeDir()
 	if kind == "movies" || kind == "tv" || kind == "books" {
 		d.Genre = itemGenres(home, kind)[id]

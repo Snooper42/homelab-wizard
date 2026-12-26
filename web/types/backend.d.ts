@@ -1447,6 +1447,44 @@ declare namespace kept {
 }
 
 declare namespace library {
+  interface FixAll {
+    found: library.FixFound[];
+    count: number;
+    stuck?: library.FixStuck[];
+    cut?: boolean;
+    needs: library.FixFound[];
+    unlooked?: boolean;
+    last?: library.FixRun | null;
+    now?: string;
+  }
+  interface FixDone {
+    id: string;
+    kind: string;
+    done: number;
+    failed?: number;
+    why?: string;
+    undo?: boolean;
+    undone?: boolean;
+    runs?: string[];
+    stamp?: number;
+  }
+  interface FixFound {
+    id: string;
+    kind: string;
+    n: number;
+  }
+  interface FixRun {
+    at: string;
+    stopped?: boolean;
+    parts: library.FixDone[];
+  }
+  interface FixStuck {
+    part: string;
+    kind: string;
+    id: string;
+    name: string;
+    why: string;
+  }
   interface Reader {
     name: string;
     ready: boolean;
@@ -1729,6 +1767,7 @@ declare namespace library {
     drive?: library.TidyDrive | null;
     podcasts?: media.Run | null;
     games?: library.TidyGames | null;
+    fix?: library.FixAll | null;
     podcastsFolder?: library.TidyPodcasts | null;
     waitingFor?: string;
     neverHere?: boolean;

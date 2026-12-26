@@ -77,6 +77,11 @@ var actions = map[string]map[string]Action{
 		"leftovers":    {Script: "movies_organizer.py", Lock: true, Confirm: true},
 		"letgo":        {Script: "movies_organizer.py", Lock: true, Confirm: true},
 		"posters":      {Script: "movies_organizer.py"},
+		// Files given the library's names: a look, and with --apply done, with Undo.
+		"names": {Script: "movies_organizer.py", Lock: true},
+		// Jellyfin's collections of a film series, never a file: a look unless told --apply.
+		"series":      {Script: "movies_organizer.py"},
+		"series-undo": {Script: "movies_organizer.py"},
 	},
 	"tv": {
 		"status":       {Script: "tv_organizer.py"},
@@ -89,6 +94,7 @@ var actions = map[string]map[string]Action{
 		"leftovers":    {Script: "tv_organizer.py", Lock: true, Confirm: true},
 		"letgo":        {Script: "tv_organizer.py", Lock: true, Confirm: true},
 		"posters":      {Script: "tv_organizer.py"},
+		"names":        {Script: "tv_organizer.py", Lock: true},
 	},
 	"audiobooks": {
 		"status": {Script: "audiobook_organizer.py"},
@@ -99,6 +105,10 @@ var actions = map[string]map[string]Action{
 		// files, so no lock. Undo puts back what the last match changed.
 		"match": {Script: "audiobook_organizer.py"},
 		"undo":  {Script: "audiobook_organizer.py", Confirm: true},
+		// Author pictures, narrators' names and collections in Audiobookshelf:
+		// a look unless told --apply, and what one run did put back. Never a file.
+		"shelf":      {Script: "audiobook_organizer.py"},
+		"shelf-undo": {Script: "audiobook_organizer.py"},
 	},
 	// Comics and manga, matched against Comic Vine (L4). The scan writes only
 	// its own record, never a comic, so no lock; filing and its Undo move

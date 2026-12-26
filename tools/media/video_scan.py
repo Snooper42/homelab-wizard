@@ -278,7 +278,7 @@ class VideoScan:
         if not mc.mo.confirm("Put %s extra copies in %s?" % (mc.fmt_n(sum(len(d["extra"]) for d in dupes)), mc.trash_words("%TRASH%"))):
             raise SystemExit(1)
         servers = mc.Servers()
-        removed, freed, kept = 0, 0, []
+        removed, freed, kept, stuck = 0, 0, [], []
         for d in dupes:
             keep = Path(d["keep"])
             try:
@@ -286,12 +286,15 @@ class VideoScan:
             except RuntimeError as e:
                 ui.warn("%s: %s; its copies are kept" % (keep.name, e))
                 kept.append(d["keep"])
+                stuck.append({"id": d["keep"], "name": keep.name, "why": str(e)})
                 continue
             for x in d["extra"]:
                 xp = Path(x)
                 rec = known.get(x) or {}
                 if not xp.exists() or xp.stat().st_size != rec.get("size") or not mc.same_cut(kf, _facts(rec)):
                     ui.warn("%s changed since the scan; kept" % xp.name)
+                    if xp.exists():
+                        stuck.append({"id": x, "name": xp.name, "why": "it isn't the same cut, or changed since it was checked"})
                     continue
                 mc.trash(xp)
                 known.pop(x, None)
@@ -302,5 +305,5 @@ class VideoScan:
         self.state["freed"] = self.state.get("freed", 0) + freed
         self.save()
         ui.ok(mc.trash_words("%s extra copies went to %TRASH% · %s freed") % (mc.fmt_n(removed), human(freed)))
-        ui.result(action="dedupe", ok=not kept, removed=removed, freed=freed, kept=kept, told=servers.sent)
+        ui.result(action="dedupe", ok=not kept, removed=removed, freed=freed, kept=kept, stuck=stuck[:400], told=servers.sent)
         return not kept

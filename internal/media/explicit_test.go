@@ -54,6 +54,7 @@ func TestNoteMusicCleanupAndItsUndo(t *testing.T) {
 		{"twice", "Copies removed", "2 copies in the Trash, the better one kept"},
 		{"artists", "One name per artist", "2 artists"},
 		{"albums", "Album names tidied", "2 albums"},
+		{"names", "Songs named", "2 songs"},
 		{"loose", "Music put in its place", "2 things"},
 	} {
 		var r Record

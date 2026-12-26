@@ -167,7 +167,27 @@ func (r *Record) Note(kind string, run Run) {
 			if strings.HasPrefix(id, "music-cleanup-") {
 				delete(r.Last["music"], "cleanup")
 			}
+			// The files have their old names again: what the last look counted isn't so any more.
+			for _, k := range []string{"movies", "tv"} {
+				if strings.HasPrefix(id, k+"-names-") {
+					delete(r.Last[k], "names")
+				}
+				if strings.HasPrefix(id, k+"-dedupe-") {
+					delete(r.Last[k], "dedupe")
+				}
+			}
 		}
+	}
+	// The books are as they were: a review of how the last apply left them isn't so any more.
+	if kind == "books" && run.Action == "undo" && run.OK && r.Last[kind]["review"].At.After(r.Last[kind]["apply"].At) {
+		delete(r.Last[kind], "review")
+	}
+	// Audiobookshelf is as it was: what the last look left isn't so any more.
+	if kind == "audiobooks" && run.Action == "shelf-undo" {
+		delete(r.Last[kind], "shelf")
+	}
+	if kind == "movies" && run.Action == "series-undo" {
+		delete(r.Last[kind], "series")
 	}
 	if text, sub := Describe(kind, run); text != "" {
 		a := Activity{At: run.At, Kind: kind, Text: text, Sub: sub}
@@ -253,6 +273,8 @@ func Describe(kind string, run Run) (text, sub string) {
 			return "Copies removed", plural(n, "copy") + " in the Trash, the better one kept"
 		case "artists":
 			return "One name per artist", plural(n, "artist")
+		case "names":
+			return "Songs named", plural(n, "song")
 		case "albums":
 			return "Album names tidied", plural(n, "album")
 		}
@@ -286,6 +308,21 @@ func Describe(kind string, run Run) (text, sub string) {
 			return "", ""
 		}
 		return "Extra copies in the Trash", plural(num(res["removed"]), "copy")
+	case "movies names", "tv names":
+		if num(res["done"]) == 0 {
+			return "", "" // a look
+		}
+		return map[string]string{"movies": "Films named", "tv": "Episodes named"}[kind], plural(num(res["done"]), "file")
+	case "movies series":
+		if num(res["done"]) == 0 {
+			return "", "" // a look
+		}
+		return "Film series collected", plural(num(res["done"]), "collection") + " in Jellyfin"
+	case "movies series-undo":
+		if num(res["restored"]) == 0 {
+			return "", ""
+		}
+		return "Film series put back", plural(num(res["restored"]), "collection")
 	case "movies leftovers", "tv leftovers":
 		if num(res["removed"]) == 0 {
 			return "", ""
@@ -346,6 +383,23 @@ func Describe(kind string, run Run) (text, sub string) {
 			return "", ""
 		}
 		return "Games put back", plural(num(res["restored"]), "game") + " where they were"
+	case "audiobooks shelf":
+		n := num(res["done"])
+		if n == 0 {
+			return "", "" // a look
+		}
+		switch part, _ := res["part"].(string); part {
+		case "pictures":
+			return "Author pictures added", plural(n, "author")
+		case "narrators":
+			return "Narrators' names set right", plural(n, "narrator")
+		}
+		return "Audiobook collections updated", plural(n, "collection")
+	case "audiobooks shelf-undo":
+		if num(res["restored"]) == 0 {
+			return "", ""
+		}
+		return "Audiobookshelf put back", plural(num(res["restored"]), "thing")
 	case "games bios":
 		if num(res["added"]) == 0 {
 			return "", ""

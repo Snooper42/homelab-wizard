@@ -123,6 +123,9 @@ func mediaLocks(kind, action string, act media.Action, f mediaFlags) bool {
 	if kind == "music" && (action == "genres" || action == "explicit" || action == "cleanup") && !f.apply || kind == "music" && action == "lyrics" && slices.Contains(f.rest, "--check") {
 		lock = false
 	}
+	if action == "names" && !f.apply {
+		lock = false
+	}
 	return lock
 }
 
@@ -289,11 +292,13 @@ func (h *Cmd) resumeDuplicati(ctx context.Context) {
 
 // arrKeyNames are the Arr apps a Library job asks, by kind, and the name
 // each one's key has in the engine's environment: TV's missing episodes ask
-// Sonarr; the inbox asks Radarr and Sonarr what a download is before filing it.
+// Sonarr; the inbox asks Radarr and Sonarr what a download is before filing it; Undo has
+// them read the files that get their old names back.
 var arrKeyNames = map[string]map[string]string{
 	"tv":     {"sonarr": "SONARR_API_KEY"},
 	"movies": {"radarr": "RADARR_API_KEY"},
 	"inbox":  {"sonarr": "SONARR_API_KEY", "radarr": "RADARR_API_KEY"},
+	"trash":  {"sonarr": "SONARR_API_KEY", "radarr": "RADARR_API_KEY"},
 }
 
 // arrKeys are the API keys of the Arr apps a kind's job asks, from the

@@ -35,11 +35,26 @@ export const libraryCleanupSmokes = [
     await is(page, ['music', 'cleanup', ['artists', 'b00000000001=JAY Z', 'b00000000002=Beyoncé', '--apply'], true]);
   } },
   { name: 'Library: album names lose what is about the copy, only the ticked ones', screen: 'tidy', mock: { tidy: cleanupTidy(found) }, run: async (page) => {
-    await open(page, '2 album names to tidy', 'Rename…');
+    await open(page, '3 album names to tidy', 'Rename…');
     await page.waitForSelector('#tidySheet:not([hidden]) li:has-text("Views · Drake"):has-text("Now Views (explicit)")', { timeout: 5000 });
+    await page.waitForSelector('#tidySheet li:has-text("Maid of Honour · Drake"):has-text("Now Maid of Honour (clean)")', { timeout: 5000 });
     await page.uncheck('#tidySheet li:has-text("39/Smooth") input');
+    await page.uncheck('#tidySheet li:has-text("Maid of Honour") input');
     await page.click('#tidySheet button:text-is("Rename 1")', { timeout: 5000 });
     await is(page, ['music', 'cleanup', ['albums', 'e00000000001', '--apply'], true]);
+  } },
+  { name: 'Library: songs a site signed are named, only the ticked ones', screen: 'tidy', mock: { tidy: cleanupTidy(found) }, run: async (page) => {
+    await open(page, '2 songs to name', 'Name…');
+    await page.waitForSelector('#tidySheet:not([hidden]) li:has-text("Blinding Lights · The Weeknd · After Hours"):has-text("[mp3xa.fm]")', { timeout: 5000 });
+    await page.uncheck('#tidySheet li:has-text("Waterloo") input');
+    await page.click('#tidySheet button:text-is("Name 1")', { timeout: 5000 });
+    await is(page, ['music', 'cleanup', ['names', 'f00000000001', '--apply'], true]);
+  } },
+  { name: 'Library: songs nobody can name are only shown', screen: 'tidy', mock: { tidy: cleanupTidy(found) }, run: async (page) => {
+    await open(page, '1 song without a name', 'Show');
+    const text = await page.textContent('#tidySheet .tidyplangroups', { timeout: 5000 });
+    if (!text.includes('track 7.mp3')) throw new Error(`not listed: ${text}`);
+    if ((await page.locator('#tidySheet .actions button').allTextContents()).join() !== 'Close') throw new Error('more than Close');
   } },
   { name: 'Library: a look from before album names were looked for offers to check them', screen: 'tidy', mock: { tidy: cleanupTidy({ ...none, albums: undefined }) }, run: async (page) => {
     await open(page, 'Album names', 'Check');

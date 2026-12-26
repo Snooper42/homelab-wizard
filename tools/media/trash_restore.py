@@ -8,7 +8,7 @@ Only what is still in the Trash, with nothing in its old place now, goes back; t
 itself put in its place (an explicit song for a clean one) goes to the Trash first.
 A line naming something that isn't directly in the Trash of its old place's drive is never moved,
 nor one whose old place isn't inside a library, an inbox folder, a scrubber root or the reports folder.
-A song Music cleanup moved goes back to its place, and an artist or album it renamed gets the name back.
+A song Music cleanup moved, or a film's file renamed, goes back to its place, and an artist or album it renamed gets the name back.
 Things in Windows' Recycle Bin are said by name: restore them from there (Restore).
 
 For apps: --events json prints one JSON object per line; exit codes 0 ok, 1 error.
@@ -17,6 +17,7 @@ import json
 import os
 import shutil
 import subprocess
+import sys
 import tempfile
 from pathlib import Path
 
@@ -69,7 +70,7 @@ def move_back(e):
         return "%s: not in a folder Library looks after" % src.name
     if not at.is_file():
         return "" if src.exists() else "%s: no longer where it was put" % src.name
-    if src.exists():
+    if src.exists() and not mc._same_file(src, at):  # the same one: only its capitals changed
         return "%s: something else is in its place" % src.name
     src.parent.mkdir(parents=True, exist_ok=True)
     os.rename(str(at), str(src))
@@ -80,6 +81,30 @@ def move_back(e):
     return ""
 
 
+def keep_records(items):
+    """Radarr's or Sonarr's records of the films and episodes about to get their old names back (video_arr.py). When
+    either is installed but can't be asked, nothing is put back: it would count them as poor copies."""
+    import video_arr
+    out = []
+    for kind in ("movies", "tv"):
+        lib = mc.expand(mc.cfg(kind, "library"))
+        if not lib:
+            continue
+        arr, by_title = video_arr.ArrFiles(kind, lib), {}
+        for e in items:
+            src, at = Path(e["from"]), Path(e["to"] or ".")
+            if e.get("moved") and lib in at.parents and at.suffix.lower() in mc.VIDEO_EXT and at.is_file():
+                by_title.setdefault(at.relative_to(lib).parts[0], []).append((at, src))
+        try:
+            for moves in by_title.values():
+                arr.before(moves)
+        except video_arr.Unanswered as e:
+            mc.die("%s, so nothing was put back. Try again once it is." % e)
+        if by_title:
+            out.append(arr)
+    return out
+
+
 def names_back(renamed):
     """The songs' own names written back, by the Python that can (Library's beets venv); how many couldn't be."""
     from music_tidy_common import TIDY, venv_python
@@ -88,7 +113,9 @@ def names_back(renamed):
     try:
         with os.fdopen(fd, "w", encoding="utf-8") as f:
             json.dump(renamed, f)
-        r = subprocess.run([str(venv_python()), TIDY, "names", tmp, "--events", "json"] + conf, capture_output=True, text=True,
+        py = venv_python()
+        # No venv: this Python had what it takes to write them (music_tidy_common.need).
+        r = subprocess.run([str(py if py.exists() else sys.executable), TIDY, "names", tmp, "--events", "json"] + conf, capture_output=True, text=True,
                            encoding="utf-8", errors="replace", env=dict(os.environ, MUSIC_TIDY_CHILD="1"))
         said = [json.loads(l) for l in r.stdout.splitlines() if l.startswith("{") and '"result"' in l]
         return said[-1].get("stayed", []) if said else ["The names couldn't be put back"]
@@ -107,6 +134,7 @@ def restore(run, log):
     if not mc.mo.confirm("Put %s back where they were?" % mc.fmt_n(len(items))):
         raise SystemExit(1)
     restored, stayed, recycle, renamed = 0, [], [], []
+    told = keep_records(items)
     for e in reversed(items):  # newest first: a folder thrown after its files comes back first
         src, at = Path(e["from"]), Path(e["to"]) if e.get("to") else None
         if e.get("was"):
@@ -152,6 +180,8 @@ def restore(run, log):
         kept = names_back(renamed)
         restored += max(0, len(renamed) - len(kept))
         stayed += kept
+    for arr in told:
+        arr.after()
     ui.ok("Put %s back" % mc.fmt_n(restored))
     for s in stayed[:10]:
         ui.warn(s)

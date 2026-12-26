@@ -42,17 +42,27 @@ VENDORED = {
     "music_swap.py": "676c79d49f59c834302f0e48a4a5f1cfc9a228a06ba5ed9ab454467ea9a68477",
     "music_tags.py": "a6cd040c9626511a249249b365c966b237e23c22f4f1183d830a6dc480e18b9e",
     "music_ui.py": "602de37a0a97e9e63c907e2f9af164f0899e42be0dca86ac4b14ce0cb115433a",
-    "books_organizer.py": "ce9f2eb29978f033e1a25db9d7d8cde63bdcd8b1297865545fee600e0d7b0d0d",
+    "books_organizer.py": "62f50c2b41c09dd6d3245e929088c1d011a8c3c614d38ca27900f6a41ad7793e",
     "books_apply.py": "d677cb51a31a79369a4ee3a435fab8b6f9f03ae68ef0cfafdbd11bee35375a6c",
     "books_calibre.py": "90e7581194d21e471ce1c183bc2eb84530ac168b82c1af394cb91ab13b408e87",
     "books_config.py": "fbe7abb0993ba95c984fefceffc76815a6116e6b2ca7628847ca535a60ab1137",
     "books_covers.py": "adb28575869942e05c77476129b9b72a364f1e6c394c8f3b6389c7ae8447ffc5",
     "books_docker.py": "08da5d23c1b97c4699d1a410fb8450ce87fc297c26887246b395f29bc751def0",
-    "books_plan.py": "5a760fa242c0b97c02a2992db9eed3bd0f3abb4b969c4774d4811acd13c0817c",
+    "books_plan.py": "e9502aeefd4c6269c085d4ee42b0471738ce411cc05779c05dc595ebeb3a3c2c",
     "books_review.py": "529ced7bad96ea409ee4660c4ccf2461d2abe267f59b42ebf2c26c2d6290780d",
     "books_ui.py": "7edc0451aa58eb0e406e17c529107819ce2ee28e5e7c810340096f9f85fb04ca",
-    "books_words.py": "c94b1dbdd89da777e6c7049e7f74c22f3b08f732a82d095522dedac86956d766",
+    "books_words.py": "0468720aab15a79dc032d8ca47f6e9fb8d95a9b642c0991663b233515406c907",
 }
+
+
+class Arguments(unittest.TestCase):
+    def test_ids_after_an_option_are_read(self):
+        """As Fix all asks for only the new ones."""
+        ap = mc.base_parser("x", "", ["shelf", "names"])
+        for argv, paths in ((["shelf", "pictures", "--apply", "a-1", "a-2", "--config", "c.json", "--events", "json", "--yes"], ["pictures", "a-1", "a-2"]),
+                            (["names", "--apply", "f1", "--config", "c.json"], ["f1"]), (["names", "--config", "c.json"], [])):
+            args = ap.parse_args(argv)
+            self.assertEqual((args.action, args.paths, args.apply, args.config), (argv[0], paths, "--apply" in argv, "c.json"))
 
 
 class Vendored(unittest.TestCase):
