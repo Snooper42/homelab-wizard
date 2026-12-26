@@ -114,6 +114,13 @@ export const financesDashboardSmokes = [
           const a = box(f.querySelector('.card-figurevalue')), b = chip.getBoundingClientRect();
           return a.right > b.left - 4 && a.bottom > b.top + 1 && a.top < b.bottom - 1;
         }).map((f) => f.textContent);
+        // Under its figure, the comparison starts where the figure does, its words beside it.
+        for (const f of document.querySelectorAll('#finRoot .fx-widget > .card-figure')) {
+          const chip = f.querySelector('.card-figurechip'), words = chip?.querySelector('.chip-words');
+          if (!chip?.offsetWidth || chip.getBoundingClientRect().top < f.querySelector('.card-figuremain').getBoundingClientRect().bottom - 1) continue;
+          if (Math.abs(chip.getBoundingClientRect().left - f.getBoundingClientRect().left) > 1) out.push('hangs away from its figure: ' + f.textContent);
+          if (words && words.offsetTop > chip.querySelector('.chip-pill').offsetTop + 12) out.push('its words on another line: ' + f.textContent);
+        }
         for (const s of document.querySelectorAll('.fx-insights .line .fx-keep')) if (s.previousSibling?.textContent.trim() === '·') out.push('a dot by itself: ' + s.parentElement.textContent);
         return out;
       });

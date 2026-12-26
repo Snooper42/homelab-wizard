@@ -406,6 +406,7 @@ Finances: picking a kind of payment no longer moves the page, and the Dashboard,
 - **Duplicati stays on the version the backups were proven with:** its image is pinned (`DUPLICATI_VERSION`, `v2.4.1.1_stable_2026-11-25-ls320`, what `:latest` is today), so the nightly update no longer moves it and a new machine or a rebuild runs the same one. A newer Duplicati is chosen by hand: change the version, `./homelab update duplicati`, then Backups › Test a restore.
 - **Finish setting up says how many are left:** on a phone's Status, the card reads *8 left* instead of *2 of 10 done · 8 left*, as the iPhone's *8 steps left*.
 <!-- Lane B (Library, Finances): add a line just below this one. -->
+- Finances: in a narrow card, a figure's comparison (*+3.8% this month*) sits right under it on one line, and small headings such as *Recorded today* and *Paycheck* sit with their rows.
 - **Library on a phone:** the line saying what is being shrunk no longer breaks in the middle of its time.
 - **Transactions and Goals, tidier:** *In* and *Out* sit right under the filters, and on a phone what your goals are short by no longer breaks in the middle of its amounts.
 - **Financial independence on a phone** says how far you are on a line of its own.
