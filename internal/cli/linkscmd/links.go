@@ -45,6 +45,9 @@ func (h *Cmd) Links(ctx context.Context, args []string) error {
 	if len(args) > 0 && args[0] == "best" {
 		return h.best(ctx, args[1:])
 	}
+	if len(args) > 0 && args[0] == "unstick" {
+		return h.unstick(ctx, args[1:])
+	}
 	fs := cli.NewFlags("links")
 	asJSON := fs.Bool("json", false, "")
 	if _, err := cli.ParseFlags(fs, args); err != nil {

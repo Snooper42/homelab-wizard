@@ -113,6 +113,21 @@ export const homeNumbersSmokes = [
     const ran = await page.evaluate(() => window.__MOCK.homelabFor);
     if (JSON.stringify(ran) !== '[["domain-repair",""]]') throw new Error(JSON.stringify(ran));
   } },
+  // The owner, Dec 26: sixteen requests sat at Processing, and nothing said so or put it right.
+  { name: 'The numbers: requests that never arrive are put right from the row, and a refused TorBox key opens its field', screen: 'status', phone: ['companion', 'can-change'], mock: { status: proxied, watchdog: { ...needsWatchdog, failing: [{ name: 'requests arriving', problem: '16 asked for, and nothing arrives from Decypharr' }, { name: 'saved key (TorBox key)', problem: 'TorBox turned down its key in Sign-in details' }] }, checkNow: { ...needsWatchdog, failing: [] }, homelabDelay: 700 }, run: async (page) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await needsList(page, '2');
+    const row = '#numbersSheet li:has-text("Requests")';
+    if (!/^Requests\s+Nothing arrives\s+Fix$/.test((await page.innerText(row)).trim())) throw new Error(await page.innerText(row));
+    if (!/^16 asked for/.test(await page.getAttribute(`${row} .muted`, 'title'))) throw new Error('how many is not on hover');
+    if (!/TorBox key\s+No longer works/.test(await page.innerText('#numbersSheet'))) throw new Error(await page.innerText('#numbersSheet'));
+    await assertCleanLayout(page);
+    await page.click(`${row} button:text-is("Fix")`);
+    await page.waitForSelector(`${row} .fixdo:has-text("Restarting Decypharr…")`, { timeout: 5000 });
+    await page.waitForSelector(`${row} .ok:text-is("Sent again")`, { timeout: 8000 });
+    const ran = await page.evaluate(() => window.__MOCK.homelabFor);
+    if (JSON.stringify(ran) !== '[["links-unstick",""]]') throw new Error(JSON.stringify(ran));
+  } },
   // The owner, Dec 24, on the iPad: "None of these lead to where they should and I can't fix it in one step". The
   // certificate, its proxy's log and its token are one row with one button; a backup that failed runs again from its own.
   { name: 'The numbers: a certificate and a backup are put right from their own rows', screen: 'status', phone: ['companion', 'can-change'], mock: { status: proxied, watchdog: needsWatchdog, checkNow: { ...needsWatchdog, failing: [] }, homelabDelay: 700 }, run: async (page) => {

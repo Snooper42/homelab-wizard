@@ -211,6 +211,7 @@ Library and Finances from Dec 21, 2026 (Lane B, ISSUE-0200 to 0299); the table a
 
 | ID | Title | Severity | Status |
 |---|---|---|---|
+| ISSUE-0312 | Nothing said so when no request arrived | Medium | MERGED |
 | ISSUE-0311 | Requested movies and shows never arrived | High | MERGED |
 | ISSUE-0306 | A better film that never arrived is tried again from another copy, not yet seen on the real homelab | Medium | MERGED |
 | ISSUE-0300 | Best versions: requests, the library's links and dropped links, not yet run on the real homelab | Medium | READY FOR MAC VERIFICATION |
@@ -320,6 +321,16 @@ Library and Finances from Dec 21, 2026 (Lane B, ISSUE-0200 to 0299); the table a
 | ISSUE-0203 | A bank read through Plaid not yet seen on the real Mac with real Plaid keys | Medium | READY FOR MAC VERIFICATION |
 
 ---
+
+## ISSUE-0312: Nothing said so when no request arrived
+
+**What was wrong:** When everything sent to Decypharr got stuck, requests sat at *Processing* for days. Nothing said so, and nothing tried to put it right.
+
+**What changed:** With requests sent several times and nothing at all arriving for three hours, Decypharr is restarted by itself, at most once a day and never while something plays. If nothing comes in the next hour and a half, Home's *Needs you* says *Requests: Nothing arrives*, with *Fix*. A TorBox key that stopped working is said as that, and opens its field.
+
+**On the Mac:** Nothing to do while requests arrive. If that line ever shows, press *Fix* and watch whether requests arrive within the hour.
+
+**Receipt:** `ISSUE-0312: the line showed: yes/no; Fix helped: yes/no`
 
 ## ISSUE-0311: Requested movies and shows never arrived
 
