@@ -147,6 +147,27 @@ func pairingFor(root, code string) (webPairing, error) {
 	return p, err
 }
 
+// mayGive reports why the device asking may not give another, or itself, what it asks for: never a Finances level above
+// its own, and, allowed to make changes only for a time, nothing at all (raise), or its own end would be no end. The
+// owner's device with neither limit does what the computer does. Taking away is always allowed.
+func mayGive(ctx context.Context, raise bool, finances string) error {
+	d, ok := companion.Caller(ctx)
+	if !ok {
+		return nil // the computer itself
+	}
+	if raise && !d.Until.IsZero() {
+		return errors.New("this device may make changes for a time only: do this on the computer")
+	}
+	level, err := companion.FinancesLevel(finances)
+	if err != nil {
+		return err
+	}
+	if !companion.FinancesAllow(d.Finances, level) {
+		return errors.New("this device sees less of Finances than that: do this on the computer")
+	}
+	return nil
+}
+
 // webPhoneMethods are Phones, as on the computer. Taking the homelab off
 // the machine is not here, nor anything else that deletes the apps' data or
 // the backups (the owner, Nov 27, 2026): a phone left unlocked at home must
@@ -164,11 +185,14 @@ func (h *Cmd) webPhoneMethods() map[string]companion.Method {
 		return id, nil
 	}
 	return map[string]companion.Method{
-		"PairPhone": {Change: true, Private: true, Call: func(_ context.Context, args []json.RawMessage) (any, []string, error) {
+		"PairPhone": {Change: true, Private: true, Call: func(ctx context.Context, args []json.RawMessage) (any, []string, error) {
 			var name, finances string
 			var canChange bool
 			if len(args) < 3 || json.Unmarshal(args[0], &name) != nil || json.Unmarshal(args[1], &canChange) != nil || json.Unmarshal(args[2], &finances) != nil {
 				return nil, nil, errors.New("PairPhone takes a name, whether it may change things, and its Finances")
+			}
+			if err := mayGive(ctx, true, finances); err != nil {
+				return nil, nil, err
 			}
 			code, err := store().NewPairing(name, canChange, finances)
 			if err != nil {
@@ -178,10 +202,13 @@ func (h *Cmd) webPhoneMethods() map[string]companion.Method {
 			return p, nil, err
 		}},
 		// A household member's phone: hers from the moment she scans it.
-		"PairPerson": {Change: true, Private: true, Call: func(_ context.Context, args []json.RawMessage) (any, []string, error) {
+		"PairPerson": {Change: true, Private: true, Call: func(ctx context.Context, args []json.RawMessage) (any, []string, error) {
 			a, err := strArgs(args, 1)
 			if err != nil {
 				return nil, nil, errors.New("PairPerson takes a person")
+			}
+			if err := mayGive(ctx, true, ""); err != nil {
+				return nil, nil, err
 			}
 			who, err := people.Member(root, a[0])
 			if err != nil {
@@ -194,10 +221,13 @@ func (h *Cmd) webPhoneMethods() map[string]companion.Method {
 			p, err := pairingFor(root, code)
 			return p, nil, err
 		}},
-		"SetPhonePerson": {Change: true, Private: true, Call: func(_ context.Context, args []json.RawMessage) (any, []string, error) {
+		"SetPhonePerson": {Change: true, Private: true, Call: func(ctx context.Context, args []json.RawMessage) (any, []string, error) {
 			var username string
 			id, err := phoneArgs(args, "whose it is", &username)
 			if err != nil {
+				return nil, nil, err
+			}
+			if err := mayGive(ctx, true, ""); err != nil {
 				return nil, nil, err
 			}
 			st := store()
@@ -212,30 +242,39 @@ func (h *Cmd) webPhoneMethods() map[string]companion.Method {
 			_, err = st.SetPerson(id, who.Username, who.Name)
 			return st.Phones(), nil, err
 		}},
-		"SetPhoneCanChange": {Change: true, Private: true, Call: func(_ context.Context, args []json.RawMessage) (any, []string, error) {
+		"SetPhoneCanChange": {Change: true, Private: true, Call: func(ctx context.Context, args []json.RawMessage) (any, []string, error) {
 			var on bool
 			id, err := phoneArgs(args, "true or false", &on)
 			if err != nil {
+				return nil, nil, err
+			}
+			if err := mayGive(ctx, on, ""); err != nil {
 				return nil, nil, err
 			}
 			st := store()
 			_, err = st.SetCanChange(id, on)
 			return st.Phones(), nil, err
 		}},
-		"SetPhoneFinances": {Change: true, Private: true, Call: func(_ context.Context, args []json.RawMessage) (any, []string, error) {
+		"SetPhoneFinances": {Change: true, Private: true, Call: func(ctx context.Context, args []json.RawMessage) (any, []string, error) {
 			var level string
 			id, err := phoneArgs(args, "a Finances level", &level)
 			if err != nil {
+				return nil, nil, err
+			}
+			if err := mayGive(ctx, level != "", level); err != nil {
 				return nil, nil, err
 			}
 			st := store()
 			_, err = st.SetFinances(id, level)
 			return st.Phones(), nil, err
 		}},
-		"SetPhoneUntil": {Change: true, Private: true, Call: func(_ context.Context, args []json.RawMessage) (any, []string, error) {
+		"SetPhoneUntil": {Change: true, Private: true, Call: func(ctx context.Context, args []json.RawMessage) (any, []string, error) {
 			var hours int
 			id, err := phoneArgs(args, "hours", &hours)
 			if err != nil {
+				return nil, nil, err
+			}
+			if err := mayGive(ctx, true, ""); err != nil {
 				return nil, nil, err
 			}
 			var until time.Time

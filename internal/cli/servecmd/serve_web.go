@@ -206,6 +206,10 @@ func (h *Cmd) webSecretMethods() map[string]companion.Method {
 			if err != nil {
 				return nil, nil, errors.New("CopySetting takes a setting")
 			}
+			// The bank's keys read the household's accounts: for a device that may change Finances.
+			if d, ok := companion.Caller(ctx); ok && moneyKey(a[0]) && d.Finances != companion.FinancesEdit {
+				return nil, nil, errors.New("this device may not change Finances: copy the bank's keys on the computer")
+			}
 			list, err := settings.List(root)
 			if err != nil {
 				return nil, nil, err
@@ -258,6 +262,11 @@ func (h *Cmd) webSecretMethods() map[string]companion.Method {
 			return string(page), log, nil
 		}},
 	}
+}
+
+// moneyKey is whether a setting opens the household's bank accounts.
+func moneyKey(key string) bool {
+	return strings.HasPrefix(key, "SIMPLEFIN_") || strings.HasPrefix(key, "PLAID_")
 }
 
 // webSendMethods: send to my phone.

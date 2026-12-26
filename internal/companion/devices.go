@@ -57,7 +57,8 @@ func FinancesAllow(have, need string) bool {
 	return have == FinancesEdit
 }
 
-func financesLevel(level string) (string, error) {
+// FinancesLevel is a Finances level as it is kept, from what was asked for; an error for one there isn't.
+func FinancesLevel(level string) (string, error) {
 	switch level = strings.ToLower(strings.TrimSpace(level)); level {
 	case "", "off", "none", "hidden":
 		return "", nil
@@ -320,7 +321,7 @@ const codeAlphabet = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"
 // NewPairing makes a one-time code for a phone, valid for PairFor, with
 // what it may do: make changes, and on Finances ("", "view", or "edit").
 func (s *Store) NewPairing(name string, canChange bool, finances string) (string, error) {
-	finances, err := financesLevel(finances)
+	finances, err := FinancesLevel(finances)
 	if err != nil {
 		return "", err
 	}
@@ -504,7 +505,7 @@ var ErrNoFinances = errors.New("was paired over the home Wi-Fi without encryptio
 // without encryption never sees them: the household's money would cross
 // the Wi-Fi readable.
 func (s *Store) SetFinances(idOrName, level string) (Device, error) {
-	level, err := financesLevel(level)
+	level, err := FinancesLevel(level)
 	if err != nil {
 		return Device{}, err
 	}

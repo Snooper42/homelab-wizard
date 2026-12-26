@@ -3,6 +3,7 @@ package servecmd
 import (
 	"context"
 	"encoding/json"
+	"maps"
 	"slices"
 	"strings"
 	"testing"
@@ -256,5 +257,73 @@ func TestAChangeRunsToTheEndWithoutItsPhone(t *testing.T) {
 	case <-short.Done():
 	case <-time.After(5 * time.Second):
 		t.Error("it has no end")
+	}
+}
+
+// A device limited in Settings › Devices can't lift its own limit, or hand a second device more than it has; one with no
+// limit does all the computer does (the owner's, Nov 26).
+func TestADeviceGivesNoMoreThanItHas(t *testing.T) {
+	root, _ := clitest.RepoCopy(t)
+	h, err := newCmd(&ui.UI{Out: &strings.Builder{}}, root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	st := companion.NewStore(companion.StorePath(root))
+	pair := func(name, finances string, until time.Time) companion.Device {
+		t.Helper()
+		code, err := st.NewPairing(name, true, finances)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, _, err := st.Pair(code, name); err != nil {
+			t.Fatal(err)
+		}
+		d, err := st.SetUntil(name, until)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return d
+	}
+	day := time.Now().Add(24 * time.Hour)
+	full, look := pair("full", companion.FinancesEdit, time.Time{}), pair("look", companion.FinancesView, time.Time{})
+	none, guest := pair("none", "", time.Time{}), pair("guest", companion.FinancesEdit, day)
+	methods := h.webPhoneMethods()
+	maps.Copy(methods, h.webMethods())
+	for _, c := range []struct {
+		by      companion.Device
+		name    string
+		args    []any
+		refused bool
+	}{
+		{none, "SetPhoneFinances", []any{none.ID, "view"}, true},
+		{none, "SetPhoneFinances", []any{full.ID, "edit"}, true},
+		{none, "PairPhone", []any{"second", true, "card"}, true},
+		{none, "PairPhone", []any{"second", true, ""}, false},
+		{look, "SetPhoneFinances", []any{look.ID, "edit"}, true},
+		{look, "SetPhoneFinances", []any{look.ID, " EDIT"}, true},
+		{look, "SetPhoneFinances", []any{none.ID, "view"}, false},
+		{guest, "SetPhoneUntil", []any{guest.ID, 0}, true},
+		{guest, "SetPhoneUntil", []any{guest.ID, 720}, true},
+		{guest, "PairPhone", []any{"second", false, ""}, true},
+		{guest, "PairPerson", []any{"anna"}, true},
+		{guest, "SetPhonePerson", []any{full.ID, ""}, true},
+		{guest, "SetPhoneCanChange", []any{look.ID, true}, true},
+		{guest, "SetPhoneCanChange", []any{look.ID, false}, false},
+		{guest, "SetPhoneFinances", []any{look.ID, ""}, false},
+		{full, "SetPhoneFinances", []any{none.ID, "edit"}, false},
+		{full, "SetPhoneUntil", []any{guest.ID, 0}, false},
+		{full, "PairPhone", []any{"third", true, "edit"}, false},
+		{none, "CopySetting", []any{"SIMPLEFIN_ACCESS_SECRET"}, true},
+		{look, "CopySetting", []any{"PLAID_SECRET"}, true},
+	} {
+		var raw []json.RawMessage
+		for _, a := range c.args {
+			b, _ := json.Marshal(a)
+			raw = append(raw, b)
+		}
+		_, _, err := methods[c.name].Call(companion.WithCaller(context.Background(), c.by), raw)
+		if refused := err != nil && strings.Contains(err.Error(), "on the computer"); refused != c.refused || !c.refused && err != nil {
+			t.Errorf("%s by %q %v: %v", c.name, c.by.Name, c.args, err)
+		}
 	}
 }
