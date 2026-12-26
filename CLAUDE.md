@@ -4,7 +4,7 @@ Read this first, every session. The owner gives the task. A session hands off to
 
 **People work here too.** Collaborators (Javi, jferrer-go on GitHub, and others the owner invites) may work on anything. Before a session starts, it lists the open pull requests from people and doesn't edit the files they change.
 
-At most two sessions work at once, each in its own part of the code: **Lane A**, the system side (storage, Home, Settings, the watchdog, backups), and **Lane B**, Library and Finances. Anything both need goes in a small pull request of its own ("Who owns what", below). No session creates a scheduled task that starts new sessions. If another session is working in your lane, stop and tell the owner.
+At most four sessions work at once (the owner, Dec 26, 2026), each in its own part: **Lead**, the app itself, which also orders the merges and releases; **Requests**, from asking for something to playing it; **Mac checks**, what still needs proving on the owner's Mac; and **Repository**, the docs and the repository's own upkeep ("Who owns what", below). A session reads everywhere and edits only its own part: a fault in another's files goes to that session, with the file, the line and a suggested fix, and is edited only once it says yes. No session creates a scheduled task that starts new sessions. If another session is working in your part, stop and tell the owner.
 
 ## Pull requests
 
@@ -55,19 +55,18 @@ Every question for the owner goes through the pop-up question tool (`AskUserQues
 
 ## Who owns what
 
-| | Lane A (the system side) | Lane B (Library and Finances) |
+| Session | Its files | Known Issues numbers |
 |---|---|---|
-| Screens (`web/src`) | `status`, `settings`, `backups`, `updates`, `choose`, `setup`, `welcome`, `phone`, `mirror` | `tidy`, `finances` |
-| Styles (`web/src/styles`) | `*-home`, `*-store`, `*-setup`, `*-settings`, `*-backups`, `*-mirror` | `*-library`, `*-finances` |
-| Engine | the system packages in `internal/`, `cmd/homelab`, CI | `tools/media/`, `internal/finance`, `internal/simplefin`, `internal/cli/servecmd/serve_library.go` |
-| Also | `apple-client/`, the catalog (`compose/`, `stacks/`, `services/`) | the Library and Finances smokes |
-| Known Issues numbers | ISSUE-0104 to 0199 | ISSUE-0200 to 0299 |
+| **Lead** | Everything not named below: `internal/`, `cmd/`, `app/`, `web/src`, `tools/media`, `apple-client/`, the catalog (`compose/`, `stacks/`, `services/`), `install.sh`, `ci.yml` and `release.yml` | 0314 |
+| **Requests** | `internal/bestlinks`, `internal/links`, `internal/cli/linkscmd`, `best*.go` and `decypharr*.go` in `internal/wiring`, `requests.go` and `media_stalled.go` in `internal/cli/mediacmd`, `web/src/tidy/BestSheet.tsx`, `internal/logwatch/known.go` | From 0315 |
+| **Mac checks** | `docs/Testing.md`, `scripts/verify-mac-live.sh`, and the Status column of `docs/Known Issues.md` | |
+| **Repository** | `README.md`, the rest of `docs/`, `CONTRIBUTING.md`, `SECURITY.md`, `CLAUDE.md`, the issue and pull request templates, Dependabot's settings, the repo hygiene scripts and workflow, the docs' pictures | 0330 to 0339 |
 
-- **Shared ground:** `web/src/parts`, `web/src/app.ts`, `*-shared.css` and everything else in `web/src`. A change there is a small pull request of its own, merged before the screen work that needs it.
-- **Known Issues and CHANGELOG:** add only at your own lane's marker or table.
+- **Merging:** one small pull request at a time from each session, squash-merged once every check is green. Tell Lead its number first, and whether it makes a release (a push to main that changes `app/`, `web/`, `cmd/`, `internal/` or `tools/media` does). Start again from main after each merge.
+- **Shared ground:** `web/src/parts`, `web/src/app.ts` and `*-shared.css`. A change there is a small pull request of its own, merged before the screen work that needs it.
+- **Known Issues and CHANGELOG:** any session adds its own lines, just below a marker, and leaves the others' lines alone. The markers still say Lane A (the system side) and Lane B (Library, Finances): use the one that fits the change.
 - **`coverage-floors.txt`:** your own packages, and only upward. **`layoutScreens`:** add your own lines, never reorder.
-- **`web/dist/app.js` and `style.css`** are built, never committed. A new rule goes in your area's last part of `web/src/styles`.
-- A catalog change Lane B needs is made by Lane A.
+- **`web/dist/app.js` and `style.css`** are built, never committed. A new rule goes in its area's last part of `web/src/styles`.
 
 ## Scope freeze
 
