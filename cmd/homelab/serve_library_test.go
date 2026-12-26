@@ -47,7 +47,7 @@ func newLibraryHost(t *testing.T, fx pythonFixture) *libraryHost {
 	if err != nil {
 		t.Fatal(err)
 	}
-	srv := httptest.NewServer((&companion.Server{Store: store, Methods: h.serveCmd().ServedMethods()}).Handler())
+	srv := httptest.NewServer((&companion.Server{Store: store, Methods: h.ServeCmd().ServedMethods()}).Handler())
 	t.Cleanup(srv.Close)
 	return &libraryHost{root: root, home: os.Getenv("HOME"), calls: calls, token: token, srv: srv}
 }

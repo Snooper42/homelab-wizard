@@ -131,13 +131,13 @@ func TestCheckNowRepeatsNoAlertAndConfirmsNothing(t *testing.T) {
 func TestWatchdogRunsOneAtATime(t *testing.T) {
 	root := t.TempDir()
 	h := &homelab{Homelab: &cli.Homelab{Root: root}}
-	release, err := h.jobsCmd().WatchdogLock(context.Background())
+	release, err := h.JobsCmd().WatchdogLock(context.Background())
 	if err != nil {
 		t.Fatal(err)
 	}
 	got := make(chan error, 1)
 	go func() {
-		r, err := h.jobsCmd().WatchdogLock(context.Background())
+		r, err := h.JobsCmd().WatchdogLock(context.Background())
 		if err == nil {
 			r()
 		}
@@ -166,7 +166,7 @@ func TestWatchdogRunsOneAtATime(t *testing.T) {
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
 	defer cancel()
-	r, err := h.jobsCmd().WatchdogLock(ctx)
+	r, err := h.JobsCmd().WatchdogLock(ctx)
 	if err != nil {
 		t.Fatalf("a dead run's lock held this one up: %v", err)
 	}
@@ -192,7 +192,7 @@ func TestCheckNowFromAPhone(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	m, ok := h.serveCmd().PhoneMethods()["CheckNow"]
+	m, ok := h.ServeCmd().PhoneMethods()["CheckNow"]
 	if !ok || m.Call == nil || !m.Change || m.Member {
 		t.Fatalf("CheckNow is a change, the owner's devices' only: %+v %v", m, ok)
 	}

@@ -25,7 +25,7 @@ func TestPhoneLastCrashSaysWhoAndWhenOnly(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	m, ok := h.serveCmd().PhoneMethods()["LastCrash"]
+	m, ok := h.ServeCmd().PhoneMethods()["LastCrash"]
 	if !ok {
 		t.Fatal("no LastCrash")
 	}

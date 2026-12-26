@@ -69,7 +69,7 @@ func TestServeListensOnEveryAddress(t *testing.T) {
 	port := freePort(t)
 	ctx, cancel := context.WithCancel(context.Background())
 	done := make(chan error, 1)
-	go func() { done <- h.serveCmd().Serve(ctx, []string{"--port", strconv.Itoa(port)}) }()
+	go func() { done <- h.ServeCmd().Serve(ctx, []string{"--port", strconv.Itoa(port)}) }()
 	for _, b := range binds {
 		url := "http://" + net.JoinHostPort(b, strconv.Itoa(port)) + "/"
 		var resp *http.Response
@@ -125,7 +125,7 @@ func TestServeStopsOnATakenAddress(t *testing.T) {
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
-	if err := h.serveCmd().Serve(ctx, []string{"--port", strconv.Itoa(port)}); err == nil || ctx.Err() != nil {
+	if err := h.ServeCmd().Serve(ctx, []string{"--port", strconv.Itoa(port)}); err == nil || ctx.Err() != nil {
 		t.Fatalf("serve on a taken port: %v (context: %v)", err, ctx.Err())
 	}
 	root, _ = clitest.RepoCopy(t, "COMPANION_BIND_IP=not-an-address")

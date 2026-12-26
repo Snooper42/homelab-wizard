@@ -64,7 +64,7 @@ func TestNoRouteShowsAMemberAnotherSpace(t *testing.T) {
 	before := files()
 
 	store := companion.NewStore(companion.StorePath(h.Root))
-	methods := h.serveCmd().ServedMethods()
+	methods := h.ServeCmd().ServedMethods()
 	srv := httptest.NewServer((&companion.Server{Store: store, Methods: methods}).Handler())
 	defer srv.Close()
 	code, err := store.NewPairing("Sam's phone", false, companion.FinancesEdit)

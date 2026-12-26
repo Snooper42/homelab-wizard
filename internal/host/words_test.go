@@ -34,7 +34,7 @@ var macWordsAllowed = []struct{ file, text, why string }{
 	{"app/host.go", "OrbStack", "an example in a comment's field"},
 	{"internal/setup/setup.go", "this Mac", "the step's ID and its Mac-only form"},
 	{"internal/docker/front.go", "this Mac, so trusting the private ranges is safe", "the old starter configuration word for word, to recognise it"},
-	{"cmd/homelab/main.go", "macOS with OrbStack, Linux with Docker Engine", "names each system's runtime"},
+	{"internal/cli/homelabcmd/homelabcmd.go", "macOS with OrbStack, Linux with Docker Engine", "names each system's runtime"},
 	{"internal/recovery/kit.go", "(OrbStack on a Mac)", "names the Mac's runtime among others"},
 	{"internal/bootcheck/bootcheck.go", "this Mac", "reads macOS's own settings (FileVault, the login window, pmset); doctor asks it only on a Mac (hp.OS)"},
 	{"internal/dnsguard/dnsguard.go", "OrbStack", "OrbStack's own Local Network switch, said only when the engine is OrbStack (docker.Info.Runtime), which runs only on a Mac"},

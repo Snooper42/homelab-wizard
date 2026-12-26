@@ -40,14 +40,14 @@ func TestEnvKeepsEachAppsVersion(t *testing.T) {
 		RepoDigests: map[string][]string{"sha256:old": {"lscr.io/linuxserver/sonarr@" + sum}},
 	}
 	client := &docker.Client{Runner: fake, Bin: "docker"}
-	if got := h.backupCmd().KeepVersions(ctx, client); strings.Join(got, ",") != "sonarr" {
+	if got := h.BackupCmd().KeepVersions(ctx, client); strings.Join(got, ",") != "sonarr" {
 		t.Fatalf("kept %v", got)
 	}
 	env, _ := os.ReadFile(h.EnvFile)
 	if !strings.Contains(string(env), "SONARR_DIGEST=lscr.io/linuxserver/sonarr:latest@"+sum) || strings.Contains(string(env), "NTFY_DIGEST") || !strings.Contains(string(env), "# The version each app runs") {
 		t.Errorf(".env:\n%s", env)
 	}
-	if got := h.backupCmd().KeepVersions(ctx, client); len(got) != 0 {
+	if got := h.BackupCmd().KeepVersions(ctx, client); len(got) != 0 {
 		t.Errorf("kept again with nothing changed: %v", got)
 	}
 	env, _ = os.ReadFile(h.EnvFile)
@@ -60,7 +60,7 @@ func TestEnvKeepsEachAppsVersion(t *testing.T) {
 	pin := "lscr.io/linuxserver/sonarr@" + sum
 	// A newer Sonarr has the name here: the kept one comes back under it.
 	fresh := &docker.FakeRunner{Images: map[string]string{"lscr.io/linuxserver/sonarr:latest": "sha256:new"}}
-	if put := h.backupCmd().UseKeptVersions(ctx, &docker.Client{Runner: fresh, Bin: "docker"}, apps); strings.Join(put, ",") != "sonarr" {
+	if put := h.BackupCmd().UseKeptVersions(ctx, &docker.Client{Runner: fresh, Bin: "docker"}, apps); strings.Join(put, ",") != "sonarr" {
 		t.Fatalf("put back %v", put)
 	}
 	calls := strings.Join(fresh.Calls, "\n")
@@ -72,12 +72,12 @@ func TestEnvKeepsEachAppsVersion(t *testing.T) {
 		Images:      map[string]string{"lscr.io/linuxserver/sonarr:latest": "sha256:old"},
 		RepoDigests: map[string][]string{"lscr.io/linuxserver/sonarr:latest": {pin}},
 	}
-	if put := h.backupCmd().UseKeptVersions(ctx, &docker.Client{Runner: fresh, Bin: "docker"}, apps); len(put) != 0 || strings.Contains(strings.Join(fresh.Calls, "\n"), "pull") {
+	if put := h.BackupCmd().UseKeptVersions(ctx, &docker.Client{Runner: fresh, Bin: "docker"}, apps); len(put) != 0 || strings.Contains(strings.Join(fresh.Calls, "\n"), "pull") {
 		t.Errorf("put back %v with %v", put, fresh.Calls)
 	}
 	// Its registry cannot be reached: it starts on what is here.
 	fresh = &docker.FakeRunner{PullErr: map[string]error{pin: errors.New("manifest unknown")}}
-	if put := h.backupCmd().UseKeptVersions(ctx, &docker.Client{Runner: fresh, Bin: "docker"}, apps); len(put) != 0 || strings.Contains(strings.Join(fresh.Calls, "\n"), "image tag") {
+	if put := h.BackupCmd().UseKeptVersions(ctx, &docker.Client{Runner: fresh, Bin: "docker"}, apps); len(put) != 0 || strings.Contains(strings.Join(fresh.Calls, "\n"), "image tag") {
 		t.Errorf("put back %v with %v", put, fresh.Calls)
 	}
 	// The compose file names another image now (a version chosen by hand
@@ -86,7 +86,7 @@ func TestEnvKeepsEachAppsVersion(t *testing.T) {
 		t.Fatal(err)
 	}
 	fresh = &docker.FakeRunner{}
-	if put := h.backupCmd().UseKeptVersions(ctx, &docker.Client{Runner: fresh, Bin: "docker"}, apps); len(put) != 0 || len(fresh.Calls) != 0 {
+	if put := h.BackupCmd().UseKeptVersions(ctx, &docker.Client{Runner: fresh, Bin: "docker"}, apps); len(put) != 0 || len(fresh.Calls) != 0 {
 		t.Errorf("put the old name's version back under the new one: %v with %v", put, fresh.Calls)
 	}
 	// Its line taken out: the newest starts.
@@ -94,7 +94,7 @@ func TestEnvKeepsEachAppsVersion(t *testing.T) {
 		t.Fatal(err)
 	}
 	fresh = &docker.FakeRunner{}
-	if put := h.backupCmd().UseKeptVersions(ctx, &docker.Client{Runner: fresh, Bin: "docker"}, apps); len(put) != 0 || len(fresh.Calls) != 0 {
+	if put := h.BackupCmd().UseKeptVersions(ctx, &docker.Client{Runner: fresh, Bin: "docker"}, apps); len(put) != 0 || len(fresh.Calls) != 0 {
 		t.Errorf("put back %v with %v", put, fresh.Calls)
 	}
 }

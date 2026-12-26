@@ -40,7 +40,7 @@ func TestAnAppNobodyUsesSleepsAndWakesWhole(t *testing.T) {
 	look := func(cs []docker.FakeContainer, net int64) string {
 		t.Helper()
 		calls := clitest.FakeDocker(t, cs)
-		h.jobsCmd().SleepIdle(context.Background(), []docker.Stat{{Name: "moneymatter-frontend", Net: net}, {Name: "moneymatter-backend", CPU: 0.3, Net: -1}}, now)
+		h.JobsCmd().SleepIdle(context.Background(), []docker.Stat{{Name: "moneymatter-frontend", Net: net}, {Name: "moneymatter-backend", CPU: 0.3, Net: -1}}, now)
 		return clitest.ReadCalls(t, calls)
 	}
 	idle := func() {
@@ -112,7 +112,7 @@ func TestAnAppStartedAloneGetsItsPartsBack(t *testing.T) {
 	cs := moneymatter(false)
 	cs[0].Running = true
 	calls := clitest.FakeDocker(t, cs)
-	h.jobsCmd().SleepIdle(context.Background(), nil, time.Now())
+	h.JobsCmd().SleepIdle(context.Background(), nil, time.Now())
 	if log := clitest.ReadCalls(t, calls); !strings.Contains(log, "start moneymatter-backend moneymatter-rates") {
 		t.Errorf("left in parts:\n%s", log)
 	}
@@ -242,7 +242,7 @@ func TestTheBookPageStaysUpForABookOnItsWay(t *testing.T) {
 			cs = append(cs, docker.FakeContainer{Name: "homelab_media_automation-" + id + "-1", Image: "x", Running: true, Project: "homelab_media_automation", Service: id})
 		}
 		calls := clitest.FakeDocker(t, cs)
-		h.jobsCmd().SleepIdle(context.Background(), []docker.Stat{{Name: "seerrng", Net: 150}, {Name: "chaptarrng", CPU: 0.1, Net: -1}}, now)
+		h.JobsCmd().SleepIdle(context.Background(), []docker.Stat{{Name: "seerrng", Net: 150}, {Name: "chaptarrng", CPU: 0.1, Net: -1}}, now)
 		return clitest.ReadCalls(t, calls)
 	}
 	if log := look(); strings.Contains(log, "stop") {

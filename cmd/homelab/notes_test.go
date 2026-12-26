@@ -41,7 +41,7 @@ func TestUpdatesNotes(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := h.careCmd().Updates(context.Background(), []string{"notes", "ntfy"}); err != nil {
+	if err := h.CareCmd().Updates(context.Background(), []string{"notes", "ntfy"}); err != nil {
 		t.Fatal(err)
 	}
 	for _, want := range []string{"ntfy: v2.32.0 → v2.33.0", "Features\n  - Templates for webhooks", "releases/tag/v2.33.0", "All releases: https://github.com/binwiederhier/ntfy/releases"} {
@@ -50,11 +50,11 @@ func TestUpdatesNotes(t *testing.T) {
 		}
 	}
 	out.Reset()
-	h.whatsNew(context.Background(), []string{"ntfy", "memos"})
+	h.WhatsNew(context.Background(), []string{"ntfy", "memos"})
 	if got := out.String(); !strings.Contains(got, "ntfy: v2.32.0 → v2.33.0") || strings.Contains(got, "Memos") {
 		t.Errorf("whatsNew:\n%s", got)
 	}
-	if err := h.careCmd().Updates(context.Background(), []string{"notes", "memos"}); err == nil || !strings.Contains(err.Error(), "not running") {
+	if err := h.CareCmd().Updates(context.Background(), []string{"notes", "memos"}); err == nil || !strings.Contains(err.Error(), "not running") {
 		t.Errorf("an app that is not running: %v", err)
 	}
 }

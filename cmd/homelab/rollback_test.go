@@ -43,7 +43,7 @@ func TestUpdatesAreKeptAndRolledBack(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		return h.backupCmd().TrackUpdates(ctx, client, cs, true)
+		return h.BackupCmd().TrackUpdates(ctx, client, cs, true)
 	}
 
 	look() // the first look notes the image
@@ -249,7 +249,7 @@ func TestUpdateSaysWhatChanged(t *testing.T) {
 	}
 	var buf strings.Builder
 	h := &homelab{Homelab: &cli.Homelab{Root: root, UI: &ui.UI{Out: &buf}, Catalog: c}}
-	h.appsCmd().SayUpdated(map[string]appscmd.RanImage{"x": {ImageID: "sha256:1", Version: "latest"}}, map[string]appscmd.RanImage{"x": {ImageID: "sha256:2", Version: "latest"}}, []string{"x"})
+	h.AppsCmd().SayUpdated(map[string]appscmd.RanImage{"x": {ImageID: "sha256:1", Version: "latest"}}, map[string]appscmd.RanImage{"x": {ImageID: "sha256:2", Version: "latest"}}, []string{"x"})
 	if !strings.Contains(buf.String(), "Updated: x (a newer build).") {
 		t.Errorf("a newer build of the same tag: %q", buf.String())
 	}
@@ -270,7 +270,7 @@ func TestAnUpdateThatStopsAnsweringIsRolledBack(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		return h.backupCmd().TrackUpdates(ctx, client, cs, true)
+		return h.BackupCmd().TrackUpdates(ctx, client, cs, true)
 	}
 	look()
 	fake.Containers = []docker.FakeContainer{sonarr("sha256:new", "")} // no health check: it just runs
@@ -326,7 +326,7 @@ func TestTheWatchdogPutsDataBackOnlyIfItNeverCameUpWell(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			return h.backupCmd().TrackUpdates(ctx, client, cs, true)
+			return h.BackupCmd().TrackUpdates(ctx, client, cs, true)
 		}
 		answers := api.Answers
 		api.Answers = func(_ context.Context, urls []string) map[string]string { return map[string]string{} }

@@ -44,7 +44,7 @@ func TestTheWeeklySummaryGoesOnceAWeek(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		h.jobsCmd().SendWeekly(context.Background())
+		h.JobsCmd().SendWeekly(context.Background())
 	}
 
 	night()

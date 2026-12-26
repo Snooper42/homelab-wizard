@@ -93,7 +93,7 @@ func TestTurnWhat(t *testing.T) {
 		{"fix", []string{"--apply"}, "Fix it"},
 		{"domain", []string{"setup", "--apply"}, "homelab domain"},
 	} {
-		if got := h.appsCmd().TurnWhat(c.cmd, c.args); got != c.want {
+		if got := h.AppsCmd().TurnWhat(c.cmd, c.args); got != c.want {
 			t.Errorf("%s %v: %q, want %q", c.cmd, c.args, got, c.want)
 		}
 	}

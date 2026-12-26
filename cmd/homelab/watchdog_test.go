@@ -116,13 +116,13 @@ func TestStrayStopsLeavesTheHomelabsOwnStops(t *testing.T) {
 	h := &homelab{Homelab: &cli.Homelab{Root: root, EnvFile: filepath.Join(root, ".env"), UI: &ui.UI{Out: io.Discard}, Catalog: clitest.CatalogOf(t)}}
 	long := time.Now().Add(-time.Hour).UTC().Format(time.RFC3339)
 	app := func(id string) api.AppStatus { return api.AppStatus{ID: id, State: "stopped", StoppedAt: long} }
-	if !h.jobsCmd().StrayStops()(app("mealie")) {
+	if !h.JobsCmd().StrayStops()(app("mealie")) {
 		t.Fatal("an app stopped an hour ago by nothing the homelab did should count")
 	}
 	if err := (battery.State{Paused: []string{"tdarr"}}).Save(battery.Path(root)); err != nil {
 		t.Fatal(err)
 	}
-	stray := h.jobsCmd().StrayStops()
+	stray := h.JobsCmd().StrayStops()
 	drive, crashed, unknown := app("immich-server"), app("paperless"), app("mealie")
 	drive.WaitingFor, crashed.StoppedWhy, unknown.StoppedAt = "/Volumes/Photos", "it quit with an error", ""
 	for name, s := range map[string]api.AppStatus{"paused by the battery saver": app("tdarr"), "waiting for its drive": drive, "stopped by itself": crashed, "no stop time": unknown} {
@@ -133,13 +133,13 @@ func TestStrayStopsLeavesTheHomelabsOwnStops(t *testing.T) {
 	if err := os.MkdirAll(h.LogsDir(), 0o755); err != nil {
 		t.Fatal(err)
 	}
-	if err := h.jobsCmd().SaveStopped(jobscmd.StoppedApps{At: time.Now(), Containers: []string{"homelab_household-mealie-1"}}); err != nil {
+	if err := h.JobsCmd().SaveStopped(jobscmd.StoppedApps{At: time.Now(), Containers: []string{"homelab_household-mealie-1"}}); err != nil {
 		t.Fatal(err)
 	}
-	if !h.jobsCmd().Quitted() {
+	if !h.JobsCmd().Quitted() {
 		t.Fatal("homelab quit's record isn't read as a quit")
 	}
-	if h.jobsCmd().StrayStops()(app("mealie")) {
+	if h.JobsCmd().StrayStops()(app("mealie")) {
 		t.Error("after homelab quit, a stopped app counted as stopped outside the homelab")
 	}
 }

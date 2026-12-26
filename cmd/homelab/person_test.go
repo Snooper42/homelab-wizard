@@ -291,14 +291,14 @@ func TestPersonAppAccountsOnSteamOS(t *testing.T) {
 	h := &homelab{Homelab: &cli.Homelab{UI: &ui.UI{Out: &out}, Catalog: c}}
 	env := map[string]string{"HOMELAB_DOMAIN": "example.com", "JELLYFIN_API_KEY": "old-key", "JELLYFIN_PORT": jfURL.Port()}
 
-	if accts := h.appsCmd().AppAccounts(context.Background(), env, people.Person{Username: "anna"}, "welcome", ""); len(accts) != 0 {
+	if accts := h.AppsCmd().AppAccounts(context.Background(), env, people.Person{Username: "anna"}, "welcome", ""); len(accts) != 0 {
 		t.Fatalf("a refused key gives no account: %+v", accts)
 	}
 	if !strings.Contains(out.String(), "the key in JELLYFIN_API_KEY was refused") {
 		t.Errorf("Jellyfin on JELLYFIN_PORT, refusing the key, should say so:\n%s", out.String())
 	}
 	a, _ := c.Get("jellyfin")
-	if acct := h.appsCmd().Account("jellyfin", a, env, "anna", "pw"); !strings.Contains(acct.Steps, "In Infuse") || acct.For == "" {
+	if acct := h.AppsCmd().Account("jellyfin", a, env, "anna", "pw"); !strings.Contains(acct.Steps, "In Infuse") || acct.For == "" {
 		t.Errorf("Jellyfin's login on SteamOS lacks what it is for and Infuse's steps: %+v", acct)
 	}
 }
@@ -319,7 +319,7 @@ func TestPersonFromTheWebPage(t *testing.T) {
 	}
 	add := func(email string) ([]string, error) {
 		mail, _ := json.Marshal(email)
-		_, lines, err := h.serveCmd().ServedMethods()["PersonAction"].Call(context.Background(), []json.RawMessage{json.RawMessage(`"add"`), json.RawMessage(`"Anna"`), mail})
+		_, lines, err := h.ServeCmd().ServedMethods()["PersonAction"].Call(context.Background(), []json.RawMessage{json.RawMessage(`"add"`), json.RawMessage(`"Anna"`), mail})
 		return lines, err
 	}
 	kept := func() (int, any) {

@@ -40,7 +40,7 @@ func TestAlertIsKept(t *testing.T) {
 	ctx := context.Background()
 	h.Alert(ctx, "watchtower", notify.Message{Title: "Homelab: Radarr rolled back", Body: "It runs the version from before.", Priority: 4})
 	h.Alert(ctx, cli.DigestTopic, servecmd.ReminderAlert(finance.Reminder{Title: "2 payments due tomorrow, $1,234.56", Body: "Rent, Car."}))
-	h.Alert(ctx, cli.DigestTopic, jobscmd.WeeklyAlert(h.jobsCmd(), "This week: $9,876.54 out", "Spent $9,876.54"))
+	h.Alert(ctx, cli.DigestTopic, jobscmd.WeeklyAlert(h.JobsCmd(), "This week: $9,876.54 out", "Spent $9,876.54"))
 	got, err := history.AlertsIn(root, 0)
 	if err != nil || len(got) != 3 {
 		t.Fatalf("three kept without ntfy's token: %+v %v", got, err)
@@ -125,11 +125,11 @@ func TestWatchdogAlertKeptAndCleared(t *testing.T) {
 			results = append(results, health.Result{Name: c, Err: errors.New("down")})
 		}
 	}
-	h.jobsCmd().ClearAlerts(results, time.Now())
+	h.JobsCmd().ClearAlerts(results, time.Now())
 	if again, _ := history.AlertsIn(root, 0); again[i].ClearedAt != nil && len(results) > 1 {
 		t.Fatalf("cleared while its other checks still fail: %+v", again[i])
 	}
-	h.jobsCmd().ClearAlerts([]health.Result{{Name: "vaultwarden", Status: 200}}, time.Now())
+	h.JobsCmd().ClearAlerts([]health.Result{{Name: "vaultwarden", Status: 200}}, time.Now())
 	if again, _ := history.AlertsIn(root, 0); again[i].ClearedAt == nil {
 		t.Fatalf("not cleared once none fails: %+v", again[i])
 	}
@@ -234,13 +234,13 @@ func TestAlertLogFromAPhone(t *testing.T) {
 		t.Fatal(err)
 	}
 	history.RecordAlert(root, history.Alert{Topic: "tunnel-watchdog", Title: "Homelab: something is down", Body: "jellyfin: not answering (login quinceS3cretValue9 refused)", Checks: []string{"jellyfin"}})
-	m := h.serveCmd().PhoneMethods()["AlertLog"]
+	m := h.ServeCmd().PhoneMethods()["AlertLog"]
 	if m.Call == nil || m.Change || m.Member {
 		t.Fatalf("AlertLog is a read, the owner's phones' only: %+v", m)
 	}
 	phone := companion.WithCaller(context.Background(), companion.Device{ID: "a1", Name: "Sam's iPhone", CanChange: true})
 	failing(t, root, "jellyfin")
-	if _, _, err := h.serveCmd().PhoneMethods()["SnoozeCheck"].Call(phone, []json.RawMessage{json.RawMessage(`"jellyfin"`), json.RawMessage(`1`)}); err != nil {
+	if _, _, err := h.ServeCmd().PhoneMethods()["SnoozeCheck"].Call(phone, []json.RawMessage{json.RawMessage(`"jellyfin"`), json.RawMessage(`1`)}); err != nil {
 		t.Fatal(err)
 	}
 	v, _, err := m.Call(phone, nil)

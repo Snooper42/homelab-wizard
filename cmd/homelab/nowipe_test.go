@@ -26,7 +26,7 @@ func TestNoWipeFromThePhone(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	served := h.serveCmd().ServedMethods()
+	served := h.ServeCmd().ServedMethods()
 	for name := range served {
 		lower := strings.ToLower(name)
 		for _, bad := range []string{"uninstall", "wipe", "erase", "deletedata", "deletebackup", "purge"} {
@@ -39,7 +39,7 @@ func TestNoWipeFromThePhone(t *testing.T) {
 	// Removing old containers' volumes deletes the data in them: refused,
 	// with a reason, before any command is run.
 	args := []json.RawMessage{json.RawMessage(`"cleanup"`), json.RawMessage(`"volumes"`), json.RawMessage(`true`)}
-	for from, methods := range map[string]map[string]companion.Method{"the web page": served, "a phone": h.serveCmd().PhoneMethods()} {
+	for from, methods := range map[string]map[string]companion.Method{"the web page": served, "a phone": h.ServeCmd().PhoneMethods()} {
 		homelab := methods["Homelab"]
 		if !homelab.Change {
 			t.Errorf("%s may clean up without being allowed changes", from)

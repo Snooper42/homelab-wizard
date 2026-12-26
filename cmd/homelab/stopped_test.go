@@ -88,7 +88,7 @@ func TestBatterySaverLeavesWhatWasStoppedOnPurpose(t *testing.T) {
 		t.Fatal(err)
 	}
 	containers, _ := client.Containers(context.Background())
-	h.jobsCmd().BatterySaver(context.Background(), client, containers)
+	h.JobsCmd().BatterySaver(context.Background(), client, containers)
 	log := clitest.ReadCalls(t, calls)
 	if !strings.Contains(log, "start radarr") || strings.Contains(log, "sonarr") {
 		t.Fatalf("calls:\n%s", log)
@@ -151,7 +151,7 @@ func TestStartWhenDue(t *testing.T) {
 		t.Fatal(err)
 	}
 	containers, _ := client.Containers(context.Background())
-	h.jobsCmd().StartWhenDue(context.Background(), client, containers, now)
+	h.JobsCmd().StartWhenDue(context.Background(), client, containers, now)
 	log := clitest.ReadCalls(t, calls)
 	for _, want := range []string{"start sonarr", "start lidarr"} {
 		if !strings.Contains(log, want) {
@@ -191,7 +191,7 @@ func TestResumeStopped(t *testing.T) {
 	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
 	defer cancel()
 	done := make(chan struct{})
-	go func() { h.jobsCmd().ResumeStopped(ctx); close(done) }()
+	go func() { h.JobsCmd().ResumeStopped(ctx); close(done) }()
 	for len(stopped.Load(stopped.Path(root))) > 0 {
 		if ctx.Err() != nil {
 			t.Fatal("still stopped after 20s")
@@ -271,7 +271,7 @@ func TestStartWhenDueKeepsAStopMadeMeanwhile(t *testing.T) {
 		t.Fatal(err)
 	}
 	containers, _ := client.Containers(context.Background())
-	h.jobsCmd().StartWhenDue(context.Background(), client, containers, now)
+	h.JobsCmd().StartWhenDue(context.Background(), client, containers, now)
 	if log := clitest.ReadCalls(t, calls); !strings.Contains(log, "start sonarr") {
 		t.Fatalf("sonarr was not started:\n%s", log)
 	}

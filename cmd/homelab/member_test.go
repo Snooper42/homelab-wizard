@@ -71,17 +71,17 @@ func TestAMemberSeesOnlyTheirApps(t *testing.T) {
 
 	h := memberHomelab(t, []people.Person{sam})
 	ctx := companion.WithCaller(context.Background(), companion.Device{ID: "p1", Person: "sam", PersonName: "Sam"})
-	if got, err := h.serveCmd().ForCaller(ctx, st); err != nil || len(got.Apps) != 2 {
+	if got, err := h.ServeCmd().ForCaller(ctx, st); err != nil || len(got.Apps) != 2 {
 		t.Errorf("forCaller, member: %d apps, %v", len(got.Apps), err)
 	}
 	owner := companion.WithCaller(context.Background(), companion.Device{ID: "p0"})
-	if got, err := h.serveCmd().ForCaller(owner, st); err != nil || len(got.Apps) != 3 {
+	if got, err := h.ServeCmd().ForCaller(owner, st); err != nil || len(got.Apps) != 3 {
 		t.Errorf("forCaller, owner: %d apps, %v", len(got.Apps), err)
 	}
 	// Removed from the household, or a name that can't be a folder: nothing.
 	for _, who := range []string{"ben", "../sam", ".", "Sam"} {
 		ctx := companion.WithCaller(context.Background(), companion.Device{ID: "p2", Person: who})
-		if _, err := h.serveCmd().ForCaller(ctx, st); !errors.Is(err, servecmd.ErrNotMember) {
+		if _, err := h.ServeCmd().ForCaller(ctx, st); !errors.Is(err, servecmd.ErrNotMember) {
 			t.Errorf("%q: %v", who, err)
 		}
 	}
@@ -91,18 +91,18 @@ func TestAMemberSeesOnlyTheirApps(t *testing.T) {
 func TestAMemberFollowsOnlyTheirChanges(t *testing.T) {
 	h := memberHomelab(t, []people.Person{sam})
 	d := companion.Device{Person: "sam"}
-	if _, ok := h.serveCmd().ForMember(d, engine.Change{Apps: []string{"vaultwarden"}}); ok {
+	if _, ok := h.ServeCmd().ForMember(d, engine.Change{Apps: []string{"vaultwarden"}}); ok {
 		t.Error("another app's change reached a member")
 	}
 	st := api.Status{Apps: []api.AppStatus{{ID: "immich-server"}, {ID: "vaultwarden"}}}
-	c, ok := h.serveCmd().ForMember(d, engine.Change{Apps: []string{"immich-server", "vaultwarden"}, Status: &st})
+	c, ok := h.ServeCmd().ForMember(d, engine.Change{Apps: []string{"immich-server", "vaultwarden"}, Status: &st})
 	if !ok || len(c.Apps) != 1 || c.Status == nil || len(c.Status.Apps) != 1 {
 		t.Errorf("their change: %+v %v", c, ok)
 	}
-	if _, ok := h.serveCmd().ForMember(d, engine.Change{Again: true}); !ok {
+	if _, ok := h.ServeCmd().ForMember(d, engine.Change{Again: true}); !ok {
 		t.Error("read again (after a gap) didn't reach a member")
 	}
-	if _, ok := h.serveCmd().ForMember(companion.Device{Person: "ben"}, engine.Change{Again: true}); ok {
+	if _, ok := h.ServeCmd().ForMember(companion.Device{Person: "ben"}, engine.Change{Again: true}); ok {
 		t.Error("a phone for someone not in the household followed changes")
 	}
 }
@@ -111,7 +111,7 @@ func TestAMemberFollowsOnlyTheirChanges(t *testing.T) {
 func TestAMembersFinancesAreTheirOwn(t *testing.T) {
 	h := memberHomelab(t, []people.Person{sam})
 	ctx := companion.WithCaller(context.Background(), companion.Device{Person: "sam", Finances: companion.FinancesEdit})
-	froot, err := h.serveCmd().FinanceRoot(ctx)
+	froot, err := h.ServeCmd().FinanceRoot(ctx)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -125,15 +125,15 @@ func TestAMembersFinancesAreTheirOwn(t *testing.T) {
 	}
 	// N53: a person whose username was edited into a path gets no folder at all.
 	bad := memberHomelab(t, []people.Person{{Username: "../../elsewhere", Name: "Elsewhere", Apps: []string{"immich"}}})
-	if froot, err := bad.serveCmd().FinanceRoot(companion.WithCaller(context.Background(), companion.Device{Person: "../../elsewhere", Finances: companion.FinancesEdit})); err == nil {
+	if froot, err := bad.ServeCmd().FinanceRoot(companion.WithCaller(context.Background(), companion.Device{Person: "../../elsewhere", Finances: companion.FinancesEdit})); err == nil {
 		t.Errorf("a username edited into a path got a folder: %s", froot)
 	}
 	owner := companion.WithCaller(context.Background(), companion.Device{})
-	if froot, _ := h.serveCmd().FinanceRoot(owner); froot != h.Root {
+	if froot, _ := h.ServeCmd().FinanceRoot(owner); froot != h.Root {
 		t.Errorf("owner's root %s", froot)
 	}
 	// Through the phone methods: Sam's save lands in Sam's file only.
-	m := h.serveCmd().PhoneMethods()
+	m := h.ServeCmd().PhoneMethods()
 	plan, _ := json.Marshal(finance.Plan{Rev: "new", Currency: "USD"})
 	if _, _, err := m["SaveFinances"].Call(ctx, []json.RawMessage{plan}); err != nil {
 		t.Fatalf("Sam's save: %v", err)

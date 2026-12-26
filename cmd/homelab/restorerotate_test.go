@@ -41,7 +41,7 @@ func TestRestoreSource(t *testing.T) {
 		"Homelab Files":          {filepath.Join(root, "data", "sync"), "/source/sync/", nil},
 	}
 	for _, j := range duplicati.HomelabJobs {
-		dir, prefix, skip, ok := h.backupCmd().RestoreSource(j, env)
+		dir, prefix, skip, ok := h.BackupCmd().RestoreSource(j, env)
 		w, compared := want[j.Name]
 		if ok != compared {
 			t.Errorf("%s: offered %v, want %v", j.Name, ok, compared)
@@ -73,7 +73,7 @@ func TestPickRestoreJobRotates(t *testing.T) {
 	}
 	pick := func() string {
 		t.Helper()
-		j, err := h.backupCmd().PickRestoreJob(jobs, env)
+		j, err := h.BackupCmd().PickRestoreJob(jobs, env)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -83,9 +83,9 @@ func TestPickRestoreJobRotates(t *testing.T) {
 		t.Errorf("nothing tested yet: %s, want Homelab Photos (first in the night)", got)
 	}
 	record := func(job, engine string, when time.Time, passed bool) {
-		l := backup.LoadRestoreLog(h.backupCmd().RestoreLogPath())
+		l := backup.LoadRestoreLog(h.BackupCmd().RestoreLogPath())
 		l.Record(backup.RestoreRun{When: when, Job: job, Engine: engine, Passed: passed, Summary: "x"})
-		if err := l.Save(h.backupCmd().RestoreLogPath()); err != nil {
+		if err := l.Save(h.BackupCmd().RestoreLogPath()); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -105,7 +105,7 @@ func TestPickRestoreJobRotates(t *testing.T) {
 	if got := pick(); got != "Homelab Photos" {
 		t.Errorf("both tested, Photos longer ago: %s", got)
 	}
-	if _, err := h.backupCmd().PickRestoreJob([]duplicati.Job{{Name: "Homelab AppData"}, {Name: "Homelab Secrets", LastFinished: now}}, env); err == nil || !strings.Contains(err.Error(), "no backup job has finished") {
+	if _, err := h.BackupCmd().PickRestoreJob([]duplicati.Job{{Name: "Homelab AppData"}, {Name: "Homelab Secrets", LastFinished: now}}, env); err == nil || !strings.Contains(err.Error(), "no backup job has finished") {
 		t.Errorf("no comparable job has run: %v", err)
 	}
 }

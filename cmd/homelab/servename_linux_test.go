@@ -32,7 +32,7 @@ func TestServeTakesItsNameWithIt(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
 	done := make(chan error, 1)
-	go func() { done <- h.serveCmd().Serve(ctx, []string{"--port", "0"}) }()
+	go func() { done <- h.ServeCmd().Serve(ctx, []string{"--port", "0"}) }()
 	var pid int
 	for end := time.Now().Add(20 * time.Second); pid == 0; time.Sleep(50 * time.Millisecond) {
 		if data, err := os.ReadFile(said); err == nil {

@@ -31,7 +31,7 @@ func TestSignInDetailsOnThePhone(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	methods := h.serveCmd().PhoneMethods()
+	methods := h.ServeCmd().PhoneMethods()
 	list, copyOne, mark := methods["SignInDetails"], methods["CopySignIn"], methods["MarkSignInSaved"]
 	if list.Call == nil || list.Change || !list.Private || list.Member {
 		t.Fatalf("SignInDetails: the owner's phones, over https: %+v", list)

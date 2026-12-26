@@ -35,7 +35,7 @@ func TestPhoneAppPeople(t *testing.T) {
 	if err := people.Save(people.Path(root), list); err != nil {
 		t.Fatal(err)
 	}
-	m, ok := h.serveCmd().PhoneMethods()["AppPeople"]
+	m, ok := h.ServeCmd().PhoneMethods()["AppPeople"]
 	if !ok || m.Call == nil {
 		t.Fatal("no AppPeople")
 	}

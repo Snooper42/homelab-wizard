@@ -59,7 +59,7 @@ func TestPhoneSetupOffersOnlyWhatRunsByItself(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	methods := h.serveCmd().PhoneMethods()
+	methods := h.ServeCmd().PhoneMethods()
 	list, run := methods["Setup"], methods["RunSetupStep"]
 	if list.Call == nil || list.Change || !list.Private || list.Member {
 		t.Fatalf("Setup: change %v, private %v, member %v", list.Change, list.Private, list.Member)

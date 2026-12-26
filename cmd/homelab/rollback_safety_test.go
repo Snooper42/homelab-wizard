@@ -202,20 +202,20 @@ func TestAStaleDumpIsNotKeptAsTheOneBeforeAnUpdate(t *testing.T) {
 
 	// An update that made no dump of it (its database was stopped).
 	h.DumpsSince = time.Now().Add(-time.Second)
-	cp, err := h.backupCmd().CopyBeforeUpdate(context.Background(), client, a, ctr)
+	cp, err := h.BackupCmd().CopyBeforeUpdate(context.Background(), client, a, ctr)
 	if err != nil {
 		t.Fatal(err)
 	}
 	if len(cp.Dumps) != 0 {
 		t.Fatalf("last week's dump kept as the one before this update: %+v", cp.Dumps)
 	}
-	if said := h.backupCmd().CopySaid(cp); !strings.Contains(said, "paperless-db's dump") || !strings.Contains(said, "leaves its database as it is") {
+	if said := h.BackupCmd().CopySaid(cp); !strings.Contains(said, "paperless-db's dump") || !strings.Contains(said, "leaves its database as it is") {
 		t.Errorf("not said: %s", said)
 	}
 
 	// A command that made no dump at all keeps none either.
 	h.DumpsSince = time.Time{}
-	if cp, err = h.backupCmd().CopyBeforeUpdate(context.Background(), client, a, ctr); err != nil || len(cp.Dumps) != 0 {
+	if cp, err = h.BackupCmd().CopyBeforeUpdate(context.Background(), client, a, ctr); err != nil || len(cp.Dumps) != 0 {
 		t.Fatalf("no dump made, one kept: %+v %v", cp.Dumps, err)
 	}
 
@@ -223,7 +223,7 @@ func TestAStaleDumpIsNotKeptAsTheOneBeforeAnUpdate(t *testing.T) {
 	h.DumpsSince = time.Now().Add(-time.Second)
 	fresh := filepath.Join(root, "recovery-staging", "databases", "paperless-db", "paperless-db-"+time.Now().Format("20060102-150405")+".sql.gz")
 	gzipped(t, fresh, "-- PostgreSQL database cluster dump complete\n")
-	if cp, err = h.backupCmd().CopyBeforeUpdate(context.Background(), client, a, ctr); err != nil || len(cp.Dumps) != 1 || cp.Dumps[0].App != "paperless-db" {
+	if cp, err = h.BackupCmd().CopyBeforeUpdate(context.Background(), client, a, ctr); err != nil || len(cp.Dumps) != 1 || cp.Dumps[0].App != "paperless-db" {
 		t.Fatalf("today's dump not kept: %+v %v", cp.Dumps, err)
 	}
 }

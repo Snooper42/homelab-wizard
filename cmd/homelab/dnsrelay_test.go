@@ -137,7 +137,7 @@ func TestAdguardRelayRunsOnlyWhenItCan(t *testing.T) {
 		}
 		ctx, cancel := context.WithTimeout(context.Background(), 300*time.Millisecond)
 		defer cancel()
-		if err := h.domainCmd().AdguardRelay(ctx, nil); err != nil {
+		if err := h.DomainCmd().AdguardRelay(ctx, nil); err != nil {
 			t.Fatalf("%v: %v\n%s", env, err, out.String())
 		}
 		return out.String()
@@ -187,7 +187,7 @@ func TestAdguardRelayKeepsItsStateForThePage(t *testing.T) {
 	}
 	ctx, cancel := context.WithCancel(context.Background())
 	done := make(chan error, 1)
-	go func() { done <- h.domainCmd().AdguardRelay(ctx, nil) }()
+	go func() { done <- h.DomainCmd().AdguardRelay(ctx, nil) }()
 
 	waitFor("off", func(s dnsrelay.Status) bool { return !s.At.IsZero() && s.Listening == "" && s.Problem == "" })
 	setEnv(domaincmd.RelayKey, "true")
@@ -210,7 +210,7 @@ func TestAdguardRelayKeepsItsStateForThePage(t *testing.T) {
 	domaincmd.RelayPort = taken.LocalAddr().(*net.UDPAddr).Port
 	setEnv(domaincmd.RelayKey, "true")
 	ctx, cancel = context.WithCancel(context.Background())
-	go func() { done <- h.domainCmd().AdguardRelay(ctx, nil) }()
+	go func() { done <- h.DomainCmd().AdguardRelay(ctx, nil) }()
 	waitFor("a taken port", func(s dnsrelay.Status) bool { return strings.Contains(s.Problem, "couldn't take port") })
 	cancel()
 	<-done
