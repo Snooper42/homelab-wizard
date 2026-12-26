@@ -162,10 +162,10 @@ Open issues, risks, and items to verify on the Mac. Close an issue by moving it 
 | ISSUE-0187 | An update to a folder the app made never went in, and came up again without end | High | READY FOR MAC VERIFICATION |
 | ISSUE-0188 | Library was a blank page while the Mac waited for Allow on a drive | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0189 | A Mac without the media drive could not use its own disk, and Duplicati would not install | High | READY FOR MAC VERIFICATION |
-| ISSUE-0190 | An update from a phone left the Mac asking about its drive, with nobody told | Medium | MERGED |
-| ISSUE-0191 | On a phone an update was hard to find, and gave no sign of how far it was | Low | MERGED |
-| ISSUE-0192 | On a Mac, the app's new homelab files never went in | High | MERGED |
-| ISSUE-0193 | Backups into a cloud drive's folder failed on old files kept online only | High | MERGED |
+| ISSUE-0190 | An update from a phone left the Mac asking about its drive, with nobody told | Medium | READY FOR MAC VERIFICATION |
+| ISSUE-0191 | On a phone an update was hard to find, and gave no sign of how far it was | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0192 | On a Mac, the app's new homelab files never went in | High | READY FOR MAC VERIFICATION |
+| ISSUE-0193 | Backups into a cloud drive's folder failed on old files kept online only | High | READY FOR MAC VERIFICATION |
 | ISSUE-0194 | Checking Downloads sat full at 15 of 15 | Low | MERGED |
 | ISSUE-0195 | Login Items kept a black "homelab" while Homelab Wizard was off there | Low | MERGED |
 | ISSUE-0196 | An app installed from the web page had no secure address | High | MERGED |
@@ -211,6 +211,8 @@ Library and Finances from Dec 21, 2026 (Lane B, ISSUE-0200 to 0299); the table a
 
 | ID | Title | Severity | Status |
 |---|---|---|---|
+| ISSUE-0311 | Requested movies and shows never arrived | High | MERGED |
+| ISSUE-0306 | A better film that never arrived is tried again from another copy, not yet seen on the real homelab | Medium | MERGED |
 | ISSUE-0300 | Best versions: requests, the library's links and dropped links, not yet run on the real homelab | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0304 | Album names lose notes about the copy, not yet run on the real library | Low | MERGED |
 | ISSUE-0303 | Links TorBox dropped, found every day and renewed first, not yet seen on the real library | Medium | READY FOR MAC VERIFICATION |
@@ -318,6 +320,24 @@ Library and Finances from Dec 21, 2026 (Lane B, ISSUE-0200 to 0299); the table a
 | ISSUE-0203 | A bank read through Plaid not yet seen on the real Mac with real Plaid keys | Medium | READY FOR MAC VERIFICATION |
 
 ---
+
+## ISSUE-0311: Requested movies and shows never arrived
+
+**What was wrong:** With link files only, Decypharr drops each grab from its queue the moment it finishes, and homelab looked only there. So it never saw a request arrive, set the good copy aside as bad, and asked for a worse one, again and again. One download that failed to file also held back every request after it.
+
+**What changed:** What was asked for comes from Sonarr's and Radarr's own history, and is found among everything Decypharr holds. A failed one no longer stops the rest. While nothing at all arrives, the best copy is sent again, never a worse one. Copies set aside by mistake are free again. The shape of Decypharr's answer was checked against a real Decypharr 2.7.2; a finished download was only tried with stand-ins.
+
+**On the Mac:** Update, and wait 15 minutes. Films and shows that sat at *Processing* in Seerr start to appear in Infuse. A lower quality can come first and be replaced later.
+
+**Receipt:** `ISSUE-0311: requests that arrived: ___ of ___, after ___ minutes; still waiting: ___`
+
+## ISSUE-0306: A better film that never arrived is tried again from another copy, not yet seen on the real homelab
+
+Best versions waited for good on a copy that was sent and never arrived. Now it notices after 2 hours and sends another; after three misses it tries again a week later. Proved with fakes.
+
+**On the Mac:** Library › Movies › *Best versions* › **Show…**, a day after updating. A film stuck below the best quality is under *On the way*, or *Done* with its new quality.
+
+Receipt: `ISSUE-0306: a stuck film moved on yes/no, its quality now ___`
 
 ## ISSUE-0304: Album names lose notes about the copy, not yet run on the real library
 

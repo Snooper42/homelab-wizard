@@ -29,6 +29,10 @@ const (
 	dayApart     = 24 * time.Hour      // between looks for a link that is gone, and at a show with nothing due
 	showsAtOnce  = 5                   // shows read in one round, to find a season
 	seasonLinks  = 100                 // links opened in a season's folder, at most
+
+	arriveIn   = 2 * time.Hour      // what was sent is in the library by then, or it never will be
+	missesMax  = 3                  // releases in a row that didn't arrive, before a longer wait
+	afterAMiss = 7 * 24 * time.Hour // that wait: as long as badFor, so they can be tried again
 )
 
 // Swap is what a release was sent for: the film, or episodes of a show.
@@ -51,6 +55,42 @@ type Look struct {
 	// Failed is a look that ended in an error (TorBox not answering, say):
 	// it doesn't count for a month, only for a day.
 	Failed bool `json:"failed,omitempty"`
+	// Picks is what was sent, to see that it arrived (missed): a release
+	// that won't file leaves the title as it was, and says nothing.
+	Picks []LookPick `json:"picks,omitempty"`
+	// Misses is how many looks in a row sent something that didn't arrive.
+	Misses int `json:"misses,omitempty"`
+}
+
+// LookPick is one release sent, and the grade the film or the episodes in
+// IDs have once it's there.
+type LookPick struct {
+	Hash  string `json:"hash"`
+	Grade int    `json:"grade"`
+	IDs   []int  `json:"ids"`
+}
+
+// missed is the release sent for a film or an episode that didn't arrive,
+// by the grade its file has now; false when it did, or still can. Looks
+// kept before Picks were have no release to name.
+func (l Look) missed(id, grade int, now time.Time) (string, bool) {
+	if !l.Sent || now.Sub(l.At) < arriveIn {
+		return "", false
+	}
+	for _, p := range l.Picks {
+		if slices.Contains(p.IDs, id) {
+			return p.Hash, grade < p.Grade
+		}
+	}
+	return "", len(l.Picks) == 0
+}
+
+// again is how long until a title that isn't the best is looked at again.
+func (l Look) again() time.Duration {
+	if l.Misses > 0 {
+		return afterAMiss
+	}
+	return betterEvery
 }
 
 // libraryFile is a film's or an episode's file, in its app's words.
@@ -77,8 +117,18 @@ func (w *Wirer) betterOne(ctx context.Context, b *Best, r *BestReport, ready fun
 		return err
 	}
 	r.Bettered++
+	look := Look{At: now}
+	if t.missed {
+		look.Misses = b.Looked[t.key].Misses + 1
+	}
 	sent, err := w.sendBest(ctx, *t, b, client, ready, top, now)
-	b.Looked[t.key] = Look{At: now, Sent: len(sent) > 0, Failed: err != nil}
+	look.Sent, look.Failed = len(sent) > 0, err != nil
+	for _, h := range sent {
+		var q bestlinks.Quality
+		_ = json.Unmarshal(b.Swaps[h].Quality, &q)
+		look.Picks = append(look.Picks, LookPick{h, q.Grade(top), b.Swaps[h].IDs})
+	}
+	b.Looked[t.key] = look
 	for _, h := range sent {
 		r.Sent = append(r.Sent, SentLink{t.app, t.id, h})
 	}
@@ -106,17 +156,26 @@ func (w *Wirer) dueOf(ctx context.Context, b *Best, top int, now time.Time, lost
 	for _, p := range w.Gone {
 		gone[p] = true
 	}
-	// grade is what the file is worth now, and whether its title is due.
-	grade := func(key string, f libraryFile) (int, bool) {
+	// grade is what the file is worth now, whether its title is due, and
+	// whether that's because what was sent for it never arrived.
+	grade := func(key string, id int, f libraryFile) (g int, due, missed bool) {
 		last, seen := b.Looked[key]
 		if last.Failed && now.Sub(last.At) < dayApart {
-			return 0, false
+			return 0, false, false
 		}
 		if gone[f.Path] && (last.At.Before(w.GoneAt) || !last.Sent && now.Sub(last.At) >= dayApart) {
-			return 0, true
+			return 0, true, false
 		}
-		g := f.Quality.Grade(top)
-		return g, g < highest && (!seen || last.Failed || now.Sub(last.At) >= betterEvery)
+		if g = f.Quality.Grade(top); g >= highest {
+			return g, false, false
+		}
+		if h, ok := last.missed(id, g, now); ok && (last.Misses < missesMax || now.Sub(last.At) >= afterAMiss) {
+			if h != "" && w.came(h) {
+				b.Bad[h] = now // another release is taken instead
+			}
+			return g, true, true
+		}
+		return g, !seen || last.Failed || now.Sub(last.At) >= last.again(), false
 	}
 	if w.has("radarr") {
 		key, err := w.ready(ctx, "radarr")
@@ -136,8 +195,8 @@ func (w *Wirer) dueOf(ctx context.Context, b *Best, top int, now time.Time, lost
 			if !isLink(m.File.Path) || lost && !gone[m.File.Path] {
 				continue
 			}
-			if g, due := grade(k, m.File); due {
-				return &wanted{app: "radarr", key: k, name: m.Title, better: true, id: m.ID, ids: map[int]int{m.ID: g}}, nil
+			if g, due, missed := grade(k, m.ID, m.File); due {
+				return &wanted{app: "radarr", key: k, name: m.Title, better: true, missed: missed, id: m.ID, ids: map[int]int{m.ID: g}}, nil
 			}
 		}
 	}
@@ -183,11 +242,12 @@ func (w *Wirer) dueOf(ctx context.Context, b *Best, top int, now time.Time, lost
 				continue
 			}
 			sk := fmt.Sprintf("season-%d-%d", s.ID, e.Season)
-			if g, due := grade(sk, f); due {
+			if g, due, missed := grade(sk, e.ID, f); due {
 				if seasons[e.Season] == nil {
 					seasons[e.Season] = &wanted{app: "sonarr", key: sk, name: s.Title, better: true, id: s.ID, season: e.Season, ids: map[int]int{}}
 				}
 				seasons[e.Season].ids[e.ID] = g
+				seasons[e.Season].missed = seasons[e.Season].missed || missed
 			}
 		}
 		first := -1

@@ -32,6 +32,8 @@ const (
 	bestAtOnce = 5                  // titles looked for in one round
 	bestAnHour = 50                 // releases sent an hour: TorBox takes about 60 new ones
 	badFor     = 7 * 24 * time.Hour // a release that filled nothing is left alone this long
+	neverMax   = 3                  // times one is sent that never comes, before another is taken instead
+	comingIn   = 3 * time.Hour      // with nothing at all filed in this long, no release is to blame
 )
 
 // bestWaits is how long until a title is looked for again, by the looks so
@@ -45,9 +47,14 @@ const bestFiling = 10 * time.Minute
 // ownSearch is after which looks the app searches its own way.
 var ownSearch = map[int]bool{2: true, 5: true, 9: true}
 
+// bestRound is which rules the record was kept under. Under 0 a release was
+// set aside when Decypharr had it and the homelab didn't see it come.
+const bestRound = 1
+
 // Best is what's kept between rounds (BestPath).
 type Best struct {
 	On     bool                 `json:"on"`
+	Round  int                  `json:"round,omitempty"`  // bestRound
 	Seerr  bool                 `json:"seerr,omitempty"`  // Seerr was told to leave the search to the homelab (SeerrWaits)
 	Titles map[string]BestTry   `json:"titles,omitempty"` // by "film-7", "season-3-2"
 	Bad    map[string]time.Time `json:"bad,omitempty"`    // releases that filled nothing, by infohash
@@ -107,7 +114,8 @@ type BestTry struct {
 	Season int       `json:"season,omitempty"`
 	Looks  int       `json:"looks"`
 	Next   time.Time `json:"next"`
-	Sent   []string  `json:"sent,omitempty"` // the last look's releases
+	Sent   []string  `json:"sent,omitempty"`  // the last look's releases
+	Never  int       `json:"never,omitempty"` // looks in a row whose releases never came
 }
 
 // BestPath is where it's kept.
@@ -118,6 +126,14 @@ func LoadBest(p string) Best {
 	var b Best
 	if data, err := lockedfile.Read(p); err == nil {
 		_ = json.Unmarshal(data, &b)
+	}
+	if b.Round < bestRound { // set aside wrongly: all are free to be sent again, now
+		b.Round, b.Bad, b.Titles = bestRound, nil, nil
+		for k, l := range b.Looked {
+			if l.Sent || l.Misses > 0 {
+				delete(b.Looked, k)
+			}
+		}
 	}
 	if b.Titles == nil {
 		b.Titles = map[string]BestTry{}
@@ -164,6 +180,7 @@ type wanted struct {
 	app, key string
 	name     string // the film's or the show's
 	better   bool   // the library has it, as a link
+	missed   bool   // what was sent for it last time never arrived
 	id       int    // the film or the show
 	season   int
 	ids      map[int]int // what's to fill or better: the film's id, or the episodes', with the grade there now
@@ -202,8 +219,20 @@ func (w *Wirer) BestLinks(ctx context.Context, b *Best, ready func(context.Conte
 		if client[t.app] == 0 {
 			continue // Connect apps hasn't given it Decypharr: nothing is sent elsewhere
 		}
+		never := len(try.Sent) > 0
 		for _, h := range try.Sent { // sent last time, and it's still missing
-			b.Bad[h] = now
+			if w.came(h) {
+				b.Bad[h] = now
+				never = false
+			}
+		}
+		if !never {
+			try.Never = 0
+		} else if try.Never++; try.Never >= neverMax && w.filedLately(now) {
+			for _, h := range try.Sent { // others come, this one doesn't
+				b.Bad[h] = now
+			}
+			try.Never = 0
 		}
 		r.Looked++
 		sent, err := w.sendBest(ctx, t, b, client[t.app], ready, top, now)
@@ -215,6 +244,9 @@ func (w *Wirer) BestLinks(ctx context.Context, b *Best, ready func(context.Conte
 		try.Next, try.Sent = now.Add(bestWaits[min(try.Looks, len(bestWaits))-1]), sent
 		if len(sent) > 0 {
 			try.Next = now.Add(bestFiling)
+			if try.Never >= neverMax { // nothing comes at all: not the best one's fault, so no worse one is sent
+				try.Next = now.Add(30 * time.Minute)
+			}
 		}
 		b.Titles[t.key] = try
 		for _, h := range sent {
@@ -233,6 +265,25 @@ func (w *Wirer) BestLinks(ctx context.Context, b *Best, ready func(context.Conte
 		return r, nil
 	}
 	return r, w.betterOne(ctx, b, &r, ready, top, now)
+}
+
+// came is whether a release sent was there to be filed; with no record of
+// filing it's taken to have been.
+func (w *Wirer) came(hash string) bool {
+	return w.Filed == nil || w.Filed.Followed([]SentLink{{Hash: hash}})
+}
+
+// filedLately is whether anything sent is getting through.
+func (w *Wirer) filedLately(now time.Time) bool {
+	if w.Filed == nil {
+		return true
+	}
+	for _, at := range w.Filed.Done {
+		if now.Sub(at) < comingIn {
+			return true
+		}
+	}
+	return false
 }
 
 // tidy forgets what's no longer wanted, and what has run out.

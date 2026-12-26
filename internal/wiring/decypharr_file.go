@@ -8,13 +8,15 @@ package wiring
 // link folder (/downloads/strm/<name>, decypharrconf.FolderNaming), with
 // the grab's download ID, copying the link into the library. The apps
 // match it to the episode or film by that ID, and import .strm files
-// (both skip the sample check for them). It replaces the Mac's
+// (both skip the sample check for them). What Decypharr finished is mostly
+// no longer in its queue (leftQueue). It replaces the Mac's
 // strm-importer (the owner, Dec 17). A film's folder isn't scanned but
 // looked through, so its trailer is never filed (decypharr_film.go).
 
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net/http"
 	"net/url"
@@ -116,85 +118,231 @@ func (w *Wirer) FileLinks(ctx context.Context, f *Filed, now time.Time) (FileRep
 			break
 		}
 	}
+	var errs []error
+	left, err := w.leftQueue(ctx, grabs, *f, now)
+	if ctx.Err() != nil {
+		return r, ctx.Err()
+	}
+	if err != nil {
+		errs = append(errs, err) // the queue's own are still filed
+	}
+	grabs = append(grabs, left...)
 	sort.Slice(grabs, func(i, j int) bool { return grabs[i].Hash < grabs[j].Hash })
+	// One that can't be filed doesn't hold back the others, nor what's asked for next: one the app itself fails on counts
+	// as a try. An app that doesn't answer at all is left until the next round.
+	down := map[string]bool{}
 	for _, g := range grabs {
-		id, ok := strings.ToUpper(g.Hash), scanCommand[g.Category] != ""
-		if !ok || !g.IsComplete || g.Hash == "" || !w.has(g.Category) {
+		if down[g.Category] {
 			continue
 		}
-		if _, done := f.Done[id]; done {
+		err := w.fileGrab(ctx, g, f, &r, now)
+		if ctx.Err() != nil {
+			return r, ctx.Err()
+		}
+		if err == nil {
 			continue
 		}
-		key, err := w.ready(ctx, g.Category)
+		errs = append(errs, fmt.Errorf("%s: %w", path.Base(g.ContentPath), err))
+		var no *url.Error
+		if errors.As(err, &no) || errors.As(err, new(notReady)) {
+			down[g.Category] = true
+		} else if id := strings.ToUpper(g.Hash); errors.As(err, new(*statusError)) && now.Sub(f.Tries[id].Last) >= FileEvery {
+			f.Tries[id] = FileTry{Count: f.Tries[id].Count + 1, Last: now}
+		}
+	}
+	return r, errors.Join(errs...)
+}
+
+// grabbedFor is how long after a grab it's still looked for in Decypharr.
+const grabbedFor = 7 * 24 * time.Hour
+
+// leftQueue is the finished grabs Decypharr's queue doesn't have: with link
+// files alone (default_download_action none) it takes each out of the queue
+// the moment it's done, so the queue only ever shows what failed or is still
+// coming. They're among everything it holds (/api/browse/__all__, each by
+// its link folder's name). What was grabbed is the apps' own history: of a
+// title's grabs that came, only the newest counts, and none from before the
+// title was last filed, so an old, worse copy never goes over a newer one.
+func (w *Wirer) leftQueue(ctx context.Context, queue []finished, f Filed, now time.Time) ([]finished, error) {
+	type grab struct {
+		app, id string
+		titles  []string
+	}
+	queued := map[string]bool{}
+	for _, g := range queue {
+		queued[strings.ToUpper(g.Hash)] = g.IsComplete
+	}
+	var errs []error
+	var grabs []*grab
+	look := false // for one that isn't filed yet
+	for _, app := range linkApps {
+		if !w.has(app) {
+			continue
+		}
+		key, err := w.ready(ctx, app)
 		if err != nil {
-			return r, err
+			errs = append(errs, err)
+			continue
 		}
-		swap, ours := w.Swaps[strings.ToLower(g.Hash)]
-		ours = ours && g.Category == "sonarr" && w.Links != nil
-		imported := false
-		if !ours { // a pack of ours may have been filed from before, for other episodes
-			imported, err = w.importedFrom(ctx, g.Category, key, id)
+		var res struct {
+			Records []struct {
+				EventType  string    `json:"eventType"`
+				DownloadID string    `json:"downloadId"`
+				Date       time.Time `json:"date"`
+				MovieID    int       `json:"movieId"`
+				EpisodeID  int       `json:"episodeId"`
+			} `json:"records"`
+		}
+		q := url.Values{"page": {"1"}, "pageSize": {"1000"}, "sortKey": {"date"}, "sortDirection": {"descending"}}
+		if err := w.call(ctx, app, key, http.MethodGet, "history?"+q.Encode(), nil, &res); err != nil {
+			errs = append(errs, err)
+			continue
+		}
+		sort.SliceStable(res.Records, func(i, j int) bool { return res.Records[i].Date.After(res.Records[j].Date) })
+		since, byID := map[string]bool{}, map[string]*grab{}
+		for _, rec := range res.Records {
+			title := fmt.Sprintf("%s-%d-%d", app, rec.MovieID, rec.EpisodeID)
+			if rec.EventType == "downloadFolderImported" {
+				since[title] = true // filed after every grab still to come here
+			}
+			id := strings.ToUpper(rec.DownloadID)
+			if rec.EventType != "grabbed" || id == "" || rec.MovieID+rec.EpisodeID == 0 || since[title] || now.Sub(rec.Date) > grabbedFor {
+				continue
+			}
+			g := byID[id]
+			if g == nil {
+				g = &grab{app: app, id: id}
+				byID[id] = g
+				grabs = append(grabs, g)
+			}
+			g.titles = append(g.titles, title)
+			if _, done := f.Done[id]; !done && !queued[id] && f.Tries[id].Count < FileTries {
+				look = true
+			}
+		}
+	}
+	if !look {
+		return nil, errors.Join(errs...)
+	}
+	folder := map[string]string{}
+	for page := 1; page <= 1000; page++ {
+		var res struct {
+			Entries []struct {
+				Name string `json:"name"`
+				Hash string `json:"info_hash"`
+			} `json:"entries"`
+			Pages int `json:"total_pages"`
+		}
+		if err := w.decypharrCall(ctx, http.MethodGet, fmt.Sprintf("/api/browse/__all__?limit=100&page=%d", page), nil, &res); err != nil {
+			return nil, errors.Join(append(errs, err)...)
+		}
+		for _, e := range res.Entries {
+			folder[strings.ToUpper(e.Hash)] = e.Name
+		}
+		if len(res.Entries) == 0 || page >= res.Pages {
+			break
+		}
+	}
+	var out []finished
+	newer := map[string]bool{} // titles a newer grab came for
+	for _, g := range grabs {
+		name := folder[g.id]
+		if name == "" {
+			continue // it never came, or not yet
+		}
+		newest := false
+		for _, t := range g.titles {
+			newest = newest || !newer[t]
+			newer[t] = true
+		}
+		if newest && !queued[g.id] {
+			out = append(out, finished{Hash: g.id, Category: g.app, IsComplete: true, ContentPath: name})
+		}
+	}
+	return out, errors.Join(errs...)
+}
+
+// notReady is an app that isn't up, or has no key yet.
+type notReady struct{ error }
+
+// fileGrab is FileLinks for one of them.
+func (w *Wirer) fileGrab(ctx context.Context, g finished, f *Filed, r *FileReport, now time.Time) error {
+	id, ok := strings.ToUpper(g.Hash), scanCommand[g.Category] != ""
+	if !ok || !g.IsComplete || g.Hash == "" || !w.has(g.Category) {
+		return nil
+	}
+	if _, done := f.Done[id]; done {
+		return nil
+	}
+	key, err := w.ready(ctx, g.Category)
+	if err != nil {
+		return notReady{err}
+	}
+	swap, ours := w.Swaps[strings.ToLower(g.Hash)]
+	ours = ours && g.Category == "sonarr" && w.Links != nil
+	imported := false
+	if !ours { // a pack of ours may have been filed from before, for other episodes
+		imported, err = w.importedFrom(ctx, g.Category, key, id)
+	}
+	if err != nil {
+		return err
+	}
+	if imported {
+		f.Done[id] = now
+		delete(f.Tries, id)
+		r.Filed++
+		return nil
+	}
+	try := f.Tries[id]
+	switch {
+	case try.Count >= FileTries:
+		r.GaveUp++
+		return nil
+	case try.Count > 0 && now.Sub(try.Last) < FileEvery:
+		r.Waiting++
+		return nil
+	}
+	name := path.Base(strings.TrimRight(g.ContentPath, "/"))
+	if name == "" || name == "." || name == "/" {
+		return nil
+	}
+	folder := path.Join(decypharrconf.StrmDir, name)
+	if g.Category == "radarr" && w.Links != nil || ours {
+		var state filing
+		if ours {
+			state, err = w.fileSeason(ctx, key, id, folder, swap)
+		} else {
+			state, err = w.fileFilm(ctx, key, id, folder)
 		}
 		if err != nil {
-			return r, err
+			return err
 		}
-		if imported {
+		if state == filed {
 			f.Done[id] = now
 			delete(f.Tries, id)
 			r.Filed++
-			continue
-		}
-		try := f.Tries[id]
-		switch {
-		case try.Count >= FileTries:
-			r.GaveUp++
-			continue
-		case try.Count > 0 && now.Sub(try.Last) < FileEvery:
-			r.Waiting++
-			continue
-		}
-		name := path.Base(strings.TrimRight(g.ContentPath, "/"))
-		if name == "" || name == "." || name == "/" {
-			continue
-		}
-		folder := path.Join(decypharrconf.StrmDir, name)
-		if g.Category == "radarr" && w.Links != nil || ours {
-			var state filing
-			if ours {
-				state, err = w.fileSeason(ctx, key, id, folder, swap)
-			} else {
-				state, err = w.fileFilm(ctx, key, id, folder)
-			}
-			if err != nil {
-				return r, err
-			}
-			if state == filed {
-				f.Done[id] = now
-				delete(f.Tries, id)
-				r.Filed++
-				continue
-			}
-			f.Tries[id] = FileTry{Count: try.Count + 1, Last: now}
-			if state == asked {
-				r.Asked++
-			} else {
-				r.Waiting++
-			}
-			continue
-		}
-		body := map[string]any{
-			"name":             scanCommand[g.Category],
-			"path":             folder,
-			"downloadClientId": id,
-			"importMode":       "Copy",
-		}
-		if err := w.call(ctx, g.Category, key, http.MethodPost, "command", body, nil); err != nil {
-			return r, err
+			return nil
 		}
 		f.Tries[id] = FileTry{Count: try.Count + 1, Last: now}
-		r.Asked++
+		if state == asked {
+			r.Asked++
+		} else {
+			r.Waiting++
+		}
+		return nil
 	}
-	return r, nil
+	body := map[string]any{
+		"name":             scanCommand[g.Category],
+		"path":             folder,
+		"downloadClientId": id,
+		"importMode":       "Copy",
+	}
+	if err := w.call(ctx, g.Category, key, http.MethodPost, "command", body, nil); err != nil {
+		return err
+	}
+	f.Tries[id] = FileTry{Count: try.Count + 1, Last: now}
+	r.Asked++
+	return nil
 }
 
 // importedFrom is whether the app's history has a grab's download filed

@@ -141,6 +141,9 @@ Notes are grouped as **New**, **Improved**, and **Fixed**, one line each, in pla
 - **Warned weeks before a disk fills:** the watchdog keeps each disk's free space once a day, and when one is filling fast enough to be full within two weeks, an alert says which, how fast, and about when, before a full disk can stop the apps or damage their databases.
 - **Gold Tier apps:** `homelab apps` marks the household's core apps (Immich, Vaultwarden, Paperless-ngx, Jellyfin, Navidrome, Seerr, Sonarr, Radarr, Prowlarr, AdGuard Home, Tailscale, Duplicati) as *gold* and every other as *experimental*, and `homelab apps --gold` lists only the core; `--json` gives each app's `tier`. Nothing is removed.
 <!-- Lane B (Library, Finances): add a line just below this one. -->
+- **Requested movies and shows arrive.** Decypharr drops each finished link from its list, so homelab never saw them come and asked for a worse copy instead. It now finds them, and the good copies set aside by mistake are free again.
+- **Requests keep coming:** one finished download that couldn't be filed held back every request after it. Now it's tried a few times by itself, and the rest go on.
+- **Best versions notices a film that never arrived** and tries another copy, instead of waiting on the first one.
 - **Library › Comics:** collected editions (*Masterworks Vol. 3*) are matched by their volume in place of *no issue number*, comics are filed with nothing to install, one damaged comic no longer stops the rest, and what needs a look is one entry a series.
 - **Comics:** add the Comic Vine key right on the page, on the Mac, iPad and iPhone; it is tried before it is kept. Covers come from each series' own first page.
 - **Requests get through:** a film or show asked for while Radarr or Sonarr rested, or while a Library job ran, was lost. Now it is handed over again by itself, looked for again every few hours, and *Complete a set* says *On the way*, *Trying again* or *Not found yet*.
