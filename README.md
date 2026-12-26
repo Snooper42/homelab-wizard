@@ -79,7 +79,7 @@ The pictures are the real app on made-up data, in light or dark to match your Gi
 <tr>
 <td valign="top"><a href="docs/Tour.md#backups"><strong>Backups</strong></a><br>Each app's newest copy, the encrypted off-site job, the last restore test, and a printable recovery kit.<br><br><picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/app-backups-dark.png">
-  <img alt="Backups: last night's copy, the restore test, the off-site job, and each app's newest copy" src="docs/images/app-backups.png">
+  <img alt="Backups: the last backup, the restore test, the off-site job, and each app's newest copy" src="docs/images/app-backups.png">
 </picture></td>
 <td valign="top"><a href="docs/Tour.md#settings"><strong>Settings</strong></a><br>Every setting as a form, the everyday ones first. Passwords and tokens are tested, never shown.<br><br><picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/app-settings-dark.png">
