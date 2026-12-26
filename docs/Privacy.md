@@ -51,6 +51,7 @@ Every outside address Homelab Wizard itself contacts. What each request carries,
 | **Update prices**, for cards | TCGdex (`api.tcgdex.net`) | A card's name |
 | **Get the real logo** | That company's own website | Nothing but the visit |
 | What an update brings | GitHub (`api.github.com`) | Which app |
+| Install ffmpeg for Library, on a Mac or Linux PC without Homebrew | Its builder (`ffmpeg.martin-riedl.de`) | Nothing but the download |
 | Set up Docker, on Linux | Docker (`download.docker.com`) and GitHub | Nothing but the download |
 
 What a company keeps of a question is in its own terms; Google may use what is asked with a free key to improve its products.
