@@ -2,7 +2,7 @@ import { assertCleanLayout } from '../fixtures/layout.mjs';
 // Home's smokes: Analytics, Subscriptions and the machine: memory, processor, free space.
 // Each is { name, screen, mock?, phone?, run }: shoot.mjs opens the screen with the mock and runs it, in light and dark.
 import { fillingDisks, host, memoryHigh, redDot, status, usageSeries, watchdog } from '../fixtures/home.mjs';
-import { homeRows, openAppPage, toStatusPart } from '../fixtures/steps.mjs';
+import { cardMark, cardSays, homeRows, openAppPage, toStatusPart } from '../fixtures/steps.mjs';
 
 const fullMachine = { free: 412e9, total: 994e9, low: false, power: 'plugged', keptAwake: true, memory: 16 * 2 ** 30, memoryUsed: 12.5 * 2 ** 30, cpuUsed: 61, cores: 10 };
 const gb = 2 ** 30;
@@ -341,12 +341,12 @@ export const homeAnalyticsSmokes = [
   } },
   { name: "The web page's logos: small copies until it's pinched larger, then the full ones", screen: 'status', phone: ['companion', 'can-change'], run: async (page) => {
     await page.setViewportSize({ width: 820, height: 1180 });
-    await page.waitForSelector('#statusApps .appmark img[srcset]', { timeout: 8000 });
-    const shown = () => page.$$eval('#statusApps .appmark img[srcset]', (l) => [...new Set(l.map((i) => (i.currentSrc.match(/applogos\/(\d+)\//) || [0, 'full'])[1]))].join());
+    await page.waitForSelector('#statusPanelCard .appmark img[srcset]', { timeout: 8000 });
+    const shown = () => page.$$eval('#statusPanelCard .appmark img[srcset]', (l) => [...new Set(l.map((i) => (i.currentSrc.match(/applogos\/(\d+)\//) || [0, 'full'])[1]))].join());
     if ((await shown()).includes('full')) throw new Error('the full logos before a pinch: ' + await shown());
     const cdp = await page.context().newCDPSession(page);
     await cdp.send('Emulation.setPageScaleFactor', { pageScaleFactor: 3 });
-    await page.waitForFunction(() => [...document.querySelectorAll('#statusApps .appmark img[srcset]')].every((i) => /applogos\/[^/]+$/.test(i.currentSrc) && i.naturalWidth), null, { timeout: 5000 });
+    await page.waitForFunction(() => [...document.querySelectorAll('#statusPanelCard .appmark img[srcset]')].every((i) => /applogos\/[^/]+$/.test(i.currentSrc) && i.naturalWidth), null, { timeout: 5000 });
   } },
   // The bar (the owner, Dec 18): nothing on a page of the sidebar, Home and Settings, on an iPhone and an iPad alike; on
   // an app's page, one ‹ back to where it was opened from, with no › beside it.
@@ -390,27 +390,34 @@ export const homeAnalyticsSmokes = [
   { name: "The phone's Status: This machine beside Backups, its free space and power", screen: 'status', phone: ['companion', 'can-change'], run: async (page) => {
     await page.waitForSelector('#statusMachine .antfig:has-text("412 GB")', { timeout: 5000 });
     if ((await page.textContent('#statusMachine .anthead h2')).trim() !== 'This machine') throw new Error('not named This machine');
-    // A machine that's fine says nothing on its line.
+    // A machine that's fine: its mark alone, what's used a press away.
     if (/Plugged in/.test(await page.textContent('#statusMachine'))) throw new Error('the card says Plugged in');
-    if (!/^\S+ \S+ of \S+ \S+ used$/.test((await page.textContent('#statusMachine .antused')).trim())) throw new Error('no used line: ' + await page.textContent('#statusMachine .antline'));
+    if (/used/.test(await page.textContent('#statusMachine'))) throw new Error('words beside the mark: ' + await page.textContent('#statusMachine'));
+    const [fine] = await cardSays(page, '#statusMachine');
+    if (fine.name !== 'All good' || !/^\S+ \S+ of \S+ \S+ used/.test(fine.why)) throw new Error('its mark opens: ' + JSON.stringify(fine));
     if (await page.locator('#statusMachine .antbar, #statusMachine .storagebar').count()) throw new Error('a bar is still on the card');
     if (await page.locator('#tiles .tile:has(.label:text-is("Nightly updates"))').count()) throw new Error('the Nightly updates tile is still there');
   } },
   { name: "The phone's Status: This machine says when the computer is on battery or short of room", screen: 'status', phone: ['companion'], mock: { machine: { free: 3e9, total: 994e9, low: true, power: 'battery', keptAwake: true } }, run: async (page) => {
     await page.waitForSelector('#statusMachine .antfig.bad:has-text("3.0 GB")', { timeout: 5000 });
-    await page.waitForSelector('#statusMachine .antline .warn:has-text("On battery")');
+    const said = (await cardSays(page, '#statusMachine', true)).map((r) => `${r.name}: ${r.why}`).join(', ');
+    if (said !== 'Storage: Nearly full, On battery: Plug it in') throw new Error('its mark opens: ' + said);
+    // This device only looks: where to see more, and no press that changes anything.
+    if (await page.locator('.statepop .small').count()) throw new Error('a fix on a device that may not make changes');
   } },
   { name: "The machine card from a computer that doesn't send its memory: no bar, no Up", screen: 'status', phone: ['companion'], run: async (page) => {
     await page.waitForSelector('#statusMachine .antfig:has-text("412")', { timeout: 5000 });
-    if (await page.getAttribute('#statusMachineLine', 'title')) throw new Error('memory on hover without the memory');
-    if (!(await page.locator('#statusMachine .antused:has-text("used")').count())) throw new Error("what's used is gone");
+    const [fine] = await cardSays(page, '#statusMachine');
+    if (/memory/.test(fine.why)) throw new Error('memory without the memory: ' + fine.why);
+    if (!/used$/.test(fine.why)) throw new Error("what's used is gone: " + fine.why);
     if (/\bUp (\d|a |an )/.test(await page.textContent('#statusMachine'))) throw new Error('Up without a boot time');
   } },
   // The machine's line moved into Status' This Mac card and the sidebar's foot (the redesign): what's wrong in its tone,
   // once, and the foot's dot as the worst; the system and version in the foot's tooltip.
   { name: "Status' This Mac card and the sidebar's foot say how the machine is", screen: 'status', mock: { health: { agent: 'running', lastCheck: new Date().toISOString(), power: 'battery', keptAwake: true } }, run: async (page) => {
-    await page.waitForSelector('#statusMac .antline .warn:has-text("On battery")', { timeout: 5000 });
-    if (await page.locator('#statusMac .warn:text-is("On battery")').count() !== 1) throw new Error('On battery said twice');
+    await cardMark(page, '#statusMac', 'On battery');
+    if (/battery/.test(await page.textContent('#statusMac'))) throw new Error('words beside the mark');
+    if ((await cardSays(page, '#statusMac')).filter((r) => r.name === 'On battery').length !== 1) throw new Error('On battery not said once');
     await page.waitForSelector('#foot .machine .dot.warn', { timeout: 5000 });
     const said = (await page.textContent('#foot .machine')).trim();
     if (!/^\d[\d.,]* [KMGT]B free · on battery$/.test(said)) throw new Error('the foot says: ' + said);
@@ -784,15 +791,14 @@ export const homeAnalyticsSmokes = [
     if (!/^Apps · /.test(apps || '') || !/^Everything else · /.test(rest || '')) throw new Error(`the bar's parts: ${apps} | ${rest}`);
     if (!/^78% of memory in use$/.test(await page.getAttribute('#antMem .antmeter', 'aria-label') || '')) throw new Error('its label: ' + await page.getAttribute('#antMem .antmeter', 'aria-label'));
     await toStatusPart(page, 'overview');
-    // Home's memory is on the line's hover, the apps' part beside it (the owner, Dec 21: no bars on Home).
-    const line = page.locator('#statusMacLine, #statusMachineLine').first();
-    await line.waitFor({ timeout: 5000 });
-    const said = await line.getAttribute('title') || '';
-    if (!/^Memory: 13 of 16 GB · Apps: /.test(said)) throw new Error("Home's memory hover: " + said);
+    // Home's memory is in what the mark opens, the apps' part on its hover (the owner, Dec 21: no bars on Home).
+    const [fine] = await cardSays(page, '#statusMac', true);
+    if (!/13 of 16 GB memory$/.test(fine.why)) throw new Error("Home's memory: " + fine.why);
+    if (!/^Apps: /.test(await page.getAttribute('.statepop .statewhat .muted > span:last-child', 'title') || '')) throw new Error("the apps' part is not on its hover");
   } },
   { name: "Analytics' Drives split the disk by what takes it, as Settings › Storage; Home says what's used in words", screen: 'status', run: async (page) => {
-    await page.waitForSelector('#statusMac .antused', { timeout: 5000 });
-    if ((await page.textContent('#statusMac .antused')).trim() !== '582 GB of 994 GB used') throw new Error("Home's line: " + await page.textContent('#statusMac .antused'));
+    const [fine] = await cardSays(page, '#statusMac');
+    if (!fine.why.startsWith('582 GB of 994 GB used')) throw new Error("Home's words: " + fine.why);
     if (await page.locator('#statusMac .storagebar, #statusMac .antbar').count()) throw new Error("Home's disk still has a bar");
     await toStatusPart(page, 'analytics');
     await page.waitForSelector('#antDisk .dlegend', { timeout: 5000 });
@@ -803,7 +809,7 @@ export const homeAnalyticsSmokes = [
     await assertCleanLayout(page);
   } },
   { name: 'Check now measures what takes each disk too, once, without waiting on it', screen: 'status', run: async (page) => {
-    await page.waitForSelector('#statusMac .antused');
+    await page.waitForSelector('#statusMac .statebtn');
     await page.evaluate(() => { window.__MOCK.measuredCount = 0; window.__MOCK.measured = window.__MOCK.host.disks.map((d) => ({ ...d, parts: [{ kind: 'apps', name: 'Apps', bytes: 300e9 }] })); });
     await page.click('#checkNow');
     await page.waitForFunction(() => window.__MOCK.measuredCount === 1, null, { timeout: 5000 });

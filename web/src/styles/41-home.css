@@ -40,12 +40,6 @@ html #tiles .ovtitle:is(:hover, :active) { color:var(--text); text-decoration:no
 #tiles .ovcard .antline :is(button, [title]) { position:relative; z-index:1; }
 /* One line in each card, a button in it or not, so the three end level. */
 #tiles .antline { display:flex; align-items:center; min-height:28px; margin-top:4px; }
-#tiles .antwho { min-width:0; gap:8px; }
-#tiles .antwho .appmark.mini { margin-right:0; flex:none; }
-#tiles .antwho .antname { margin-left:0; }
-#tiles .antwho .linkbtn.antname { padding:0; text-align:left; white-space:nowrap; }
-#tiles .antwho .linkbtn.antname:hover { text-decoration:underline; text-underline-offset:2px; }
-#tiles .antwho .antgo { flex:none; margin:0; width:auto; }
 /* A category's row while all is well: a small dot and the count, no pill. */
 .ovrun { display:inline-flex; align-items:center; flex:none; font-size:13px; color:var(--muted); font-variant-numeric:tabular-nums; }
 .ovrun .dot { width:7px; height:7px; box-shadow:none; }
@@ -54,7 +48,6 @@ html #tiles .ovtitle:is(:hover, :active) { color:var(--text); text-decoration:no
 @container (max-width: 620px) { #statusPanelCard .ovrows > li:nth-last-child(2):nth-child(odd) { border-bottom:1px solid var(--line); } }
 @media (max-width: 700px) { #statusPanelCard .ovrows > li:nth-last-child(2):nth-child(odd) { border-bottom:1px solid var(--line); } .ovrun .pillword { display:none; } }
 /* A phone has the height for a long name, and no hover to finish a cut one. */
-@media (max-width:700px) { html.companion #tiles .antwho .antname { white-space:normal; overflow:visible; } }
 /* A household member's own Homelab (phone/mine): theirs in Home's and Library's places, the owner's screens gone. */
 #mineHome, #mineLibrary { display:none; }
 html.member :is(#mineHome, #mineLibrary) { display:block; }
@@ -182,8 +175,12 @@ html .updrows .updrest .fixrows { max-height:none; }
 @media (prefers-color-scheme: dark) and (prefers-contrast: no-preference) {
   html #tiles .ovcard, html #status #setupOnStatusCard { background:radial-gradient(120% 130% at 0 0, color-mix(in srgb, var(--mark) 24%, transparent), transparent 62%), var(--glow-04); border-color:color-mix(in srgb, var(--mark) 26%, var(--glow-1)); }
 }
-.antok { display:inline-flex; align-items:center; gap:6px; color:var(--ok); font-weight:500; }
-.antok .icon { width:14px; height:14px; stroke-width:2.6; }
+/* How a card stands (parts/StateMark): a thin line over a breath of its colour, no shine and no glow. All good is fainter still. */
+.statemark { --state:var(--ok); flex:none; display:inline-grid; }
+.statemark.warn { --state:var(--warn); } .statemark.bad { --state:var(--bad); }
+.statemark svg { width:20px; height:20px; fill:none; stroke:var(--state); stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
+.statemark .body { fill:color-mix(in srgb, var(--state) 12%, transparent); }
+.statemark.ok .body { fill:none; }
 #setupOnStatus #setupOnStatusCard { padding:14px 20px 16px; border-radius:20px; }
 #setupOnStatus #setupOnStatusCard h2 { display:flex; align-items:center; gap:10px; }
 #setupOnStatus #setupOnStatusCard h2 .n { color:var(--muted); font-size:13px; font-weight:500; }
@@ -191,20 +188,12 @@ html .updrows .updrest .fixrows { max-height:none; }
 @media (max-width: 700px) {
   html.companion #tiles.tiles { gap:10px; }
   html.companion #tiles .ovcard { display:grid; grid-template-columns:minmax(0, 1fr) auto; align-items:center; padding:14px 16px; }
-  html.companion #tiles .ovcard .anthead { grid-area:1 / 1; justify-content:flex-start; min-width:0; }
   html.companion #tiles .ovcard .anthead > .icon { display:none; }
-  html.companion #tiles .antfig { grid-area:1 / 2; margin:0; font-size:24px; text-align:right; }
-  html.companion #tiles .antfig .muted { font-size:13px; }
-  html.companion #tiles .antline { grid-area:2 / 1 / auto / -1; min-height:0; margin:2px 0 0 40px; }
   html.companion #tiles .antline:empty { display:none; }
   #setupOnStatus #setupOnStatusCard { padding:14px 16px; }
 }
 /* Zoomed far in (or a very narrow window): the figure under its name, and the line from the card's edge. */
 @media (max-width: 300px) {
-  html.companion #tiles .ovcard { grid-template-columns:minmax(0, 1fr); }
-  html.companion #tiles .antfig { grid-area:auto; text-align:left; white-space:normal; margin-top:6px; }
-  html.companion #tiles .antline { grid-area:auto; margin-left:0; }
-  html.companion #tiles .antwho { flex-wrap:wrap; }
   #setupOnStatusCard .setupnext { padding-left:0; }
 }
 /* Home's More… on the web page has Update apps (on a phone, whose top is one row: the name, Fix, Check now, ⋯) and Send a
@@ -252,11 +241,7 @@ html.companion #phoneReport { order:0; }
   html.companion #status > .row.header .statusfind { order:1; flex:1 0 100%; }
   html.companion #tiles.tiles { grid-template-columns:minmax(0, 1fr); gap:10px; }
   html.companion #tiles .ovcard { display:grid; grid-template-columns:minmax(0, 1fr) auto; align-items:center; padding:14px 18px; }
-  html.companion #tiles .ovcard .anthead { grid-area:1 / 1; justify-content:flex-start; min-width:0; }
   html.companion #tiles .ovcard .anthead > .icon { display:none; }
-  html.companion #tiles .antfig { grid-area:1 / 2; margin:0; font-size:26px; text-align:right; }
-  html.companion #tiles .antfig .muted { font-size:14px; }
-  html.companion #tiles .antline { grid-area:2 / 1 / auto / -1; min-height:0; margin:2px 0 0 40px; }
   html.companion #tiles .antline:empty { display:none; }
 } }
 @container (min-width: 480px) and (max-width: 619px) { html.companion .anttiles { grid-template-columns:repeat(2, minmax(0, 1fr)); } html.companion .anttiles > :nth-child(3) { grid-column:1 / -1; } }
