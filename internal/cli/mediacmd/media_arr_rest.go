@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/Snooper42/homelab-wizard/internal/battery"
+	"github.com/Snooper42/homelab-wizard/internal/catalog"
 	"github.com/Snooper42/homelab-wizard/internal/cli"
 	"github.com/Snooper42/homelab-wizard/internal/detect"
 	"github.com/Snooper42/homelab-wizard/internal/downloads"
@@ -456,6 +457,9 @@ func (h *Cmd) wakeArr(ctx context.Context, say func(string), search bool) {
 	}
 	order := slices.Concat(arrCore, arrTorrent)
 	slices.Reverse(order)
+	// Prowlarr searching through the VPN has no network but Gluetun's: it can't start without it, on battery either.
+	env := h.EnvMap()
+	tunnel := slices.Contains(rec.ArrStopped, catalog.SearchApp) && catalog.SearchThroughVPN(func(k string) (string, bool) { v, ok := env[k]; return v, ok })
 	var still []string
 	var woke []string
 	for _, id := range order {
@@ -466,7 +470,7 @@ func (h *Cmd) wakeArr(ctx context.Context, say func(string), search bool) {
 		if !ok || s.Why != WhyTidy {
 			continue // started by someone, or stopped by a person since
 		}
-		if saver && slices.Contains(arrTorrent, id) {
+		if saver && slices.Contains(arrTorrent, id) && !(id == catalog.VPNApp && tunnel) {
 			still = append(still, id)
 			continue
 		}

@@ -12,6 +12,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/Snooper42/homelab-wizard/internal/battery"
 	"github.com/Snooper42/homelab-wizard/internal/cli/clitest"
 	"github.com/Snooper42/homelab-wizard/internal/docker"
 	"github.com/Snooper42/homelab-wizard/internal/library"
@@ -408,6 +409,52 @@ func TestArrRestKeepsSlskdsTunnel(t *testing.T) {
 	_ = stopped.Update(stopped.Path(root), func(r stopped.Record) bool { clear(r); return true })
 	if log := tick(ctr("qbittorrent", true), ctr("gluetun", true)); !strings.Contains(log, "stop gluetun") {
 		t.Fatalf("Gluetun should rest without slskd:\n%s", log)
+	}
+}
+
+// TestArrWakeStartsProwlarrsTunnel: searching through the VPN, Prowlarr has no network but Gluetun's, and Docker
+// won't start it without: Gluetun starts first, on battery too, where the downloaders stay asleep.
+func TestArrWakeStartsProwlarrsTunnel(t *testing.T) {
+	was := battery.Power
+	t.Cleanup(func() { battery.Power = was })
+	battery.Power = func() (bool, bool) { return true, true }
+	for _, c := range []struct {
+		through string
+		tunnel  bool
+	}{{"on", true}, {"off", false}} {
+		root, _ := clitest.RepoCopy(t, "PROTONVPN_WIREGUARD_PRIVATE_KEY=made-up", "SEARCH_THROUGH_VPN="+c.through)
+		h, err := newCmd(&ui.UI{Out: &bytes.Buffer{}}, root)
+		if err != nil {
+			t.Fatal(err)
+		}
+		ids := []string{"prowlarr", "qbittorrent", "gluetun"}
+		var ctrs []docker.FakeContainer
+		if err := stopped.Update(stopped.Path(root), func(r stopped.Record) bool {
+			for _, id := range ids {
+				r[id] = stopped.Stop{Since: time.Now().UTC(), Why: WhyTidy}
+			}
+			return true
+		}); err != nil {
+			t.Fatal(err)
+		}
+		for _, id := range ids {
+			ctrs = append(ctrs, docker.FakeContainer{Name: "homelab_media_automation-" + id + "-1", Image: "x", Project: "homelab_media_automation", Service: id})
+		}
+		rec := media.LoadRecord(root)
+		rec.ArrResting, rec.ArrStopped, rec.ArrRested = true, ids, time.Now().UTC()
+		if err := rec.Save(root); err != nil {
+			t.Fatal(err)
+		}
+		calls := clitest.FakeDocker(t, ctrs)
+		h.wakeArr(context.Background(), func(string) {}, false)
+		log := clitest.ReadCalls(t, calls)
+		g, p := strings.Index(log, "start gluetun"), strings.Index(log, "start prowlarr")
+		if p < 0 || (g >= 0) != c.tunnel || g > p {
+			t.Fatalf("SEARCH_THROUGH_VPN=%s:\n%s", c.through, log)
+		}
+		if strings.Contains(log, "start qbittorrent") || !media.LoadRecord(root).ArrResting {
+			t.Fatalf("qBittorrent woke on battery:\n%s", log)
+		}
 	}
 }
 

@@ -3,6 +3,7 @@
 
 import difflib
 import re
+import unicodedata
 
 
 # ============================================================== your genres (edit freely)
@@ -199,10 +200,38 @@ def part(title):
     return nk(head) if colon else ""
 
 
+# "River Saga [07]: The Glass Harbor", "River Saga, Book 9 - Low Water": a series and its number, then the book's own
+# name. The number is marked as one: "Fahrenheit 451: A Novel" and "Catch-22: …" are titles.
+NUMBERED = re.compile(r"^(?P<series>\D.*?)[\s,]*(?:\[\s*#?(?P<a>\d{1,3}(?:\.\d)?)\s*\]|\(\s*#?(?P<b>\d{1,2}(?:\.\d)?)\s*\)|"
+                      r"(?:#|\b(?:book|vol\.?|volume)\s+)(?P<c>\d{1,3}(?:\.\d)?))\s*(?::|\s[-\u2013\u2014]\s)\s*(?P<title>\S.*)$", re.I)
+
+
+def numbered(title):
+    """The series, its number and the book's own name in a title that has all three, or None."""
+    m = NUMBERED.match(with_colons(norm(title)))
+    if not m or len(nk(m["series"])) < 3 or not nk(m["title"]):
+        return None
+    n = float(m["a"] or m["b"] or m["c"])
+    return m["series"].strip(" ,-:"), int(n) if n.is_integer() else n, m["title"].strip()
+
+
+def without_author(title, authors):
+    """"Maria Elena Lopez - Letters from the Quiet Coast" without its author, who has a field of their own."""
+    head, dash, rest = norm(title).partition(" - ")
+    plain = lambda s: "".join(c for c in unicodedata.normalize("NFD", norm(s)) if not unicodedata.combining(c)).lower()  # noqa: E731
+    if not dash or len(head.split()) < 2 or not nk(rest):
+        return title
+    for a in re.split(r"\s*[&;]\s*", authors or ""):
+        if a and difflib.SequenceMatcher(None, plain(head), plain(a)).ratio() >= 0.9:
+            return rest.strip()
+    return title
+
+
 def clean_title(local, online_title, keep_subtitles, shared=()):
     """A tidier title. shared is the parts before a colon more than one book has: a series', so nothing is
     dropped after one ("Star Wars: …" would leave each of them "Star Wars")."""
-    t = strip_junk(local)
+    n = numbered(local)  # its series is kept in the series field (books_plan)
+    t = strip_junk(n[2] if n else local)
     if not keep_subtitles:
         head, _, sub = t.partition(":")
         # drop long descriptive subtitles only ("Sapiens: A Brief History of Humankind"),

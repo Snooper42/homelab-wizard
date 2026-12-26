@@ -8,7 +8,7 @@ from collections import Counter
 from concurrent.futures import ThreadPoolExecutor, as_completed
 
 from books_ui import fmt_n, ui
-from books_words import ALL_GENRES, classify, clean_title, JUNK_PUBLISHERS, nk, norm, norm_key, OVERRIDES, part, same_book
+from books_words import ALL_GENRES, classify, clean_title, JUNK_PUBLISHERS, nk, norm, norm_key, numbered, OVERRIDES, part, same_book, without_author
 from books_calibre import fetch_online, find_bin
 
 
@@ -22,11 +22,14 @@ def plan_book(b, online, keep_subtitles, shared=()):
     changes = {}
     notes = []
     authors = norm(b.get("authors", ""))
-    if online and online.get("title") and not same_book(online["title"], b["title"]):
+    named = without_author(b["title"], authors)
+    in_title = numbered(named)
+    own = in_title[2] if in_title else named
+    if online and online.get("title") and not same_book(online["title"], own):
         notes.append(f"online match '{online['title']}' rejected (different book)")
         online = None
 
-    new_title = clean_title(b["title"], online and online.get("title"), keep_subtitles, shared)
+    new_title = clean_title(named, online and online.get("title"), keep_subtitles, shared)
     if new_title and new_title != b["title"]:
         changes["title"] = (b["title"], new_title, "cleaned title")
 
@@ -43,6 +46,9 @@ def plan_book(b, online, keep_subtitles, shared=()):
     if ov.get("series") and not cur_series:
         changes["series"] = ("", ov["series"], "known series")
         changes["series_index"] = (b.get("series_index"), ov["series_index"], "known series")
+    elif not cur_series and in_title:
+        changes["series"] = ("", in_title[0], "in the title")
+        changes["series_index"] = (b.get("series_index"), in_title[1], "in the title")
     elif not cur_series and online and online.get("series") and not junk_series(online["series"], new_title):
         changes["series"] = ("", online["series"], "found online")
         idx = online.get("series_index")
