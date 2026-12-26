@@ -127,7 +127,7 @@ func (w *Wirer) betterOne(ctx context.Context, b *Best, r *BestReport, ready fun
 	if t.missed {
 		look.Misses = b.Looked[t.key].Misses + 1
 	}
-	sent, err := w.sendBest(ctx, *t, b, client, ready, top, now)
+	sent, _, err := w.sendBest(ctx, *t, b, client, ready, top, now)
 	look.Sent, look.Failed = len(sent) > 0, err != nil
 	for _, h := range sent {
 		var q bestlinks.Quality

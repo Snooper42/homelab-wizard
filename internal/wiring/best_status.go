@@ -45,6 +45,8 @@ type BestWaiting struct {
 	// Coming is a version found and on its way; Next is the next look.
 	Coming bool      `json:"coming,omitempty"`
 	Next   time.Time `json:"next"`
+	// Why it isn't there yet (WhyNone…); empty when coming, or not looked for since this was kept.
+	Why string `json:"why,omitempty"`
 }
 
 // ReadBest is the "links-best" line of homelab links best --json, or what
@@ -111,7 +113,7 @@ func (b Best) Status(key bool) BestData {
 		if t.Name == "" {
 			continue // looked for before names were kept
 		}
-		w := BestWaiting{App: t.App, Name: t.Name, Coming: len(t.Sent) > 0, Next: t.Next}
+		w := BestWaiting{App: t.App, Name: t.Name, Coming: len(t.Sent) > 0, Next: t.Next, Why: t.Why}
 		if t.App == "sonarr" {
 			w.Season = &t.Season
 		}

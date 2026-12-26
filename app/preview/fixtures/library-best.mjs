@@ -2,11 +2,12 @@
 import { runningToo } from './home.mjs';
 
 const at = (mins) => new Date(Date.now() + mins * 60_000).toISOString();
-const best = { on: true, wanted: 3, looked: 0, sent: 0, later: 0, bettered: 0, status: { key: true,
+const best = { on: true, wanted: 4, looked: 0, sent: 0, later: 0, bettered: 0, status: { key: true,
   waiting: [
     { app: 'radarr', name: 'Avatar: The Way of Water', coming: true, next: at(8) },
-    { app: 'sonarr', name: 'Even Stevens', season: 3, next: at(25) },
-    { app: 'sonarr', name: 'It’s Always Sunny in Philadelphia: The Complete Anniversary Collection', season: 0, next: at(400) },
+    { app: 'sonarr', name: 'Even Stevens', season: 3, why: 'none', next: at(25) },
+    { app: 'radarr', name: 'Bee Movie', why: 'resting', next: at(50) },
+    { app: 'sonarr', name: 'It’s Always Sunny in Philadelphia: The Complete Anniversary Collection', season: 0, why: 'not-ready', next: at(400) },
   ],
   unreleased: [
     { app: 'sonarr', name: 'Harry Potter', out: at(60 * 24 * 3) },

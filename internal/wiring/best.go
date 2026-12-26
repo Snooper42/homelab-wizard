@@ -140,7 +140,17 @@ type BestTry struct {
 	Sent   []string  `json:"sent,omitempty"`   // the last look's releases
 	Never  int       `json:"never,omitempty"`  // looks in a row whose releases never came
 	Turned int       `json:"turned,omitempty"` // looks in a row whose releases Decypharr didn't take
+	Why    string    `json:"why,omitempty"`    // what kept the last look from sending one (Why…)
 }
+
+// Why a look sent nothing, as BestWaiting says it (a versioned contract).
+const (
+	WhyNone     = "none"      // no site has a copy that is really it
+	WhyNotReady = "not-ready" // there is one, and TorBox doesn't have it
+	WhyRefused  = "refused"   // TorBox, or Decypharr before it, took none
+	WhyResting  = "resting"   // a search site is resting, so not all were asked
+	WhyNoAnswer = "no-answer" // an app or TorBox didn't answer
+)
 
 // BestPath is where it's kept.
 func BestPath(root string) string { return filepath.Join(root, "data", "links-best.json") }
@@ -267,7 +277,7 @@ func (w *Wirer) BestLinks(ctx context.Context, b *Best, ready func(context.Conte
 			try.Never = 0
 		}
 		r.Looked++
-		sent, err := w.sendBest(ctx, t, b, client[t.app], ready, top, now)
+		sent, there, err := w.sendBest(ctx, t, b, client[t.app], ready, top, now)
 		if err != nil && ctx.Err() != nil {
 			return r, err
 		}
@@ -281,17 +291,31 @@ func (w *Wirer) BestLinks(ctx context.Context, b *Best, ready func(context.Conte
 		}
 		try.App, try.Name, try.Season = t.app, t.name, t.season
 		try.Next, try.Sent = now.Add(bestWaits[min(try.Looks, len(bestWaits))-1]), sent
+		try.Why = ""
 		if len(sent) > 0 {
 			try.Next = now.Add(bestFiling)
 			if try.Never >= neverMax { // nothing comes at all: not the best one's fault, so no worse one is sent
 				try.Next = now.Add(30 * time.Minute)
 			}
 		} else if err != nil {
+			if try.Why = WhyNoAnswer; errors.Is(err, errRefused) {
+				try.Why = WhyRefused
+			}
 			if soon := now.Add(bestWaits[failedLooks-1]); try.Next.After(soon) {
 				try.Next = soon
 			}
-		} else if soon := now.Add(limitedWait); try.Next.After(soon) && w.limited(ctx, t.app) {
-			try.Next = soon // not every site was asked
+		} else {
+			if try.Why = WhyNone; there {
+				try.Why = WhyNotReady
+			}
+			if w.limited(ctx, t.app) { // not every site was asked
+				if !there {
+					try.Why = WhyResting
+				}
+				if soon := now.Add(limitedWait); try.Next.After(soon) {
+					try.Next = soon
+				}
+			}
 		}
 		b.Titles[t.key] = try
 		for _, h := range sent {
@@ -485,11 +509,12 @@ func (w *Wirer) linkClient(ctx context.Context, id string) (int, error) {
 	return 0, nil
 }
 
-// sendBest searches for one title and sends the best TorBox has ready.
-func (w *Wirer) sendBest(ctx context.Context, t wanted, b *Best, client int, ready func(context.Context, []string) (map[string]bool, error), top int, now time.Time) ([]string, error) {
+// sendBest searches for one title and sends the best TorBox has ready. there
+// is whether, with none sent, a copy was found all the same.
+func (w *Wirer) sendBest(ctx context.Context, t wanted, b *Best, client int, ready func(context.Context, []string) (map[string]bool, error), top int, now time.Time) (sent []string, there bool, err error) {
 	key, err := w.ready(ctx, t.app)
 	if err != nil {
-		return nil, err
+		return nil, false, err
 	}
 	search := "release?movieId=" + strconv.Itoa(t.id)
 	if t.app == "sonarr" {
@@ -497,31 +522,37 @@ func (w *Wirer) sendBest(ctx context.Context, t wanted, b *Best, client int, rea
 	}
 	var rels []bestlinks.Release
 	if err := w.call(ctx, t.app, key, http.MethodGet, search, nil, &rels); err != nil {
-		return nil, err
+		return nil, false, err
 	}
 	if t.app == "sonarr" {
 		if err := w.claim(ctx, key, t, rels); err != nil {
-			return nil, err
+			return nil, false, err
 		}
 	}
 	hashes := bestlinks.Hashes(rels)
 	if len(hashes) == 0 {
-		return nil, nil
+		return nil, false, nil
 	}
 	have, err := ready(ctx, hashes)
 	if err != nil {
-		return nil, err
+		return nil, false, err
 	}
+	found := map[string]bool{}
+	for _, h := range hashes {
+		_, bad := b.Bad[h]
+		found[h] = !bad
+	}
+	there = len(bestlinks.Choose(rels, found, t.ids, top)) > 0
 	for h := range b.Bad {
 		delete(have, h)
 	}
-	var sent, refused []string
+	var refused []string
 	left := maps.Clone(t.ids)
 	for next := true; next; {
 		next = false
 		for _, p := range bestlinks.Choose(rels, have, left, top) {
 			if len(b.Sent) >= bestAnHour {
-				return sent, nil
+				return sent, there, nil
 			}
 			b.Sent = append(b.Sent, now)
 			err := w.call(ctx, t.app, key, http.MethodPost, "release", grabOf(p, t, client), nil)
@@ -540,7 +571,7 @@ func (w *Wirer) sendBest(ctx context.Context, t wanted, b *Best, client int, rea
 			}
 			var se *statusError
 			if !errors.As(err, &se) {
-				return sent, err
+				return sent, there, err
 			}
 			if se.code < http.StatusInternalServerError && se.code != http.StatusConflict {
 				if se.code != http.StatusNotFound { // 404: the app started again since the search
@@ -564,7 +595,7 @@ func (w *Wirer) sendBest(ctx context.Context, t wanted, b *Best, client int, rea
 				b.Rest = now.Add(restAfter)
 			}
 			if !before || len(refused) >= refusedMost {
-				return sent, fmt.Errorf("%w: %w", errRefused, err)
+				return sent, there, fmt.Errorf("%w: %w", errRefused, err)
 			}
 			delete(have, p.Hash)
 			next = true
@@ -572,9 +603,9 @@ func (w *Wirer) sendBest(ctx context.Context, t wanted, b *Best, client int, rea
 		}
 	}
 	if len(refused) > 0 {
-		return sent, errRefused
+		return sent, there, errRefused
 	}
-	return sent, nil
+	return sent, there, nil
 }
 
 // errRefused is a release Decypharr, or TorBox behind it, didn't take.

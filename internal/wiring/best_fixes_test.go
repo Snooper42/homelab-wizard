@@ -206,3 +206,29 @@ func TestBestSaysWhatIsNotOutYet(t *testing.T) {
 		t.Errorf("%+v", got)
 	}
 }
+
+// A title still missing says what keeps it, and one on its way nothing.
+func TestBestSaysWhy(t *testing.T) {
+	now := time.Now()
+	for want, c := range map[string]struct {
+		set   func(*bestHomelab)
+		ready []string
+	}{
+		WhyNone:     {func(h *bestHomelab) { h.tv = `[]` }, nil},
+		WhyNotReady: {func(h *bestHomelab) { h.health = `[{"source":"IndexerStatusCheck"}]` }, nil},
+		WhyResting:  {func(h *bestHomelab) { h.tv, h.health = `[]`, `[{"source":"IndexerStatusCheck"}]` }, nil},
+		"":          {func(*bestHomelab) {}, []string{"3"}},
+		WhyRefused:  {func(h *bestHomelab) { h.refuse = 502 }, []string{"3"}},
+	} {
+		h, b := newBestHomelab(t), on()
+		h.films = `[]`
+		h.episodes = `{"totalRecords":1,"records":[{"id":21,"seriesId":3,"seasonNumber":2,"series":{"title":"Show"}}]}`
+		c.set(h)
+		if _, err := h.round(t, b, now, c.ready...); (err != nil) != (want == WhyRefused) {
+			t.Fatal(err)
+		}
+		if got := b.Status(true).Status.Waiting; len(got) != 1 || got[0].Why != want || got[0].Coming != (want == "") {
+			t.Errorf("want %q: %+v", want, got)
+		}
+	}
+}

@@ -12,6 +12,11 @@ const kindOf = (app: string) => (app === 'sonarr' ? 'tv' : 'movies');
 /** "Season 2", "Specials"; nothing for a film. */
 export const seasonWords = (season?: number | null) => (season == null ? '' : season === 0 ? 'Specials' : `Season ${season}`);
 
+/** What keeps one from being there, in a few words. */
+const whyWords: Record<string, string> = {
+  none: 'No copy yet', 'not-ready': 'Not on TorBox yet', refused: 'TorBox turned it down', resting: 'A search site is resting', 'no-answer': 'An app didn’t answer',
+};
+
 /** Whether its next look is due: the homelab looks every minute. */
 const soon = (next: string) => Date.parse(next) < Date.now() + 60_000;
 
@@ -55,10 +60,10 @@ export interface BestSheetProps {
   close: () => void;
 }
 
-const Row = ({ app, name, season, end }: { app: string; name: string; season?: number | null; end: string }) => (
+const Row = ({ app, name, season, why, end }: { app: string; name: string; season?: number | null; why?: string; end: string }) => (
   <li class="bestrow">
     <LibIcon kind={kindOf(app)} />
-    <span class="bestname"><strong title={name}>{name}</strong>{season != null && <span class="muted">{seasonWords(season)}</span>}</span>
+    <span class="bestname"><strong title={name}>{name}</strong>{(season != null || why) && <span class="muted">{[seasonWords(season), whyWords[why || '']].filter(Boolean).join(' · ')}</span>}</span>
     <span class="muted bestend">{end}</span>
   </li>
 );

@@ -2297,6 +2297,7 @@ declare namespace wiring {
     season?: number | null;
     coming?: boolean;
     next: string;
+    why?: string;
   }
   interface Link {
     text: string;
