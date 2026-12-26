@@ -13,6 +13,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 	"time"
@@ -408,7 +409,11 @@ func TestDuplicatiOpensNoOldFileInACloudFolder(t *testing.T) {
 	home := t.TempDir()
 	t.Setenv("HOME", home)
 	t.Setenv("USERPROFILE", home)
-	for folder, cloud := range map[string]bool{"OneDrive": true, "a drive": false} {
+	oneDrive := "OneDrive"
+	if runtime.GOOS == "darwin" {
+		oneDrive = "Library/CloudStorage/OneDrive-Personal" // where a Mac keeps every cloud drive's folder
+	}
+	for folder, cloud := range map[string]bool{oneDrive: true, "a drive": false} {
 		dest := filepath.Join(home, folder, "Homelab Backups")
 		if err := os.MkdirAll(dest, 0o755); err != nil {
 			t.Fatal(err)
