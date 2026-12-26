@@ -31,7 +31,7 @@ interface Backend {
   /** Whether Homelab Wizard itself has an update, as the app last found it; asks: only at the computer; drive: macOS asks about it again after. */
   /** On a phone's page: a setup step the homelab does by itself, by its name. */
   RunSetupStep?(id: string): Promise<setup.Step[]>;
-  WizardUpdate?(): Promise<{ ready: boolean; version?: string; asks?: boolean; drive?: string; notes?: string[]; step?: string; percent?: number; error?: string }>;
+  WizardUpdate?(): Promise<{ ready: boolean; version?: string; asks?: boolean; drive?: string; notes?: string[]; news?: selfupdate.News[]; last?: selfupdate.Last | null; step?: string; percent?: number; error?: string }>;
   /** Asks the app on the computer to put it in place. */
   UpdateWizard?(): Promise<void>;
   /** Add files on the web page (phone/addFiles.ts): where each can go, its parts, then the app it goes to. */
