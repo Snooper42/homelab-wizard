@@ -219,6 +219,7 @@ Library and Finances from Dec 21, 2026 (Lane B, ISSUE-0200 to 0299); the table a
 | ISSUE-0353 | The green button on a wide screen, not yet seen on the owner's | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0355 | Home's second column on a wide window, not yet seen on a real homelab | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0352 | One Homelab Wizard with its window open too, not yet seen on the owner's Mac | High | MERGED |
+| ISSUE-0351 | Python built into the Mac app, not yet seen on a real Mac | Medium | MERGED |
 | ISSUE-0314 | A music setup made on Python 3.10 moves to a newer one, not yet seen on a real computer | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0354 | An app that lost its drive for a moment kept running with its library gone | High | READY FOR MAC VERIFICATION |
 | ISSUE-0313 | Links TorBox dropped went unseen while the download apps rested | High | READY FOR MAC VERIFICATION |
@@ -405,6 +406,16 @@ Best versions sends another copy when TorBox refuses one, tells Sonarr which sho
 **On the Mac:** update, open the app, and search *homelab* in Activity Monitor: one row. Close the window: the same row, any row of web content for it gone within a few seconds, and the icon stays in the menu bar. Log out and in: one row, no window. Then open the app from the Dock. Restart the Mac once: nothing holds the restart back.
 
 **Receipt:** `ISSUE-0352: rows with the window open ___, closed ___, memory open ___ closed ___, after logging in ___, opened from the Dock yes/no, restart held back yes/no`
+
+## ISSUE-0351: Python built into the Mac app, not yet seen on a real Mac
+
+**What was wrong:** Library's tools and music needed a Python found or installed on the Mac.
+
+**What changed:** the Mac app carries its own Python, with music's packages, inside the app. Nothing is installed, and nothing already on the Mac is touched. There is a smaller download for each processor; an update picks the right one.
+
+**On the Mac:** after updating, Library › Movies › **Scan again**, with `ps -axo command | grep -i python | grep -v grep` in Terminal while it runs. Expected: the path starts with `/Applications/Homelab Wizard.app/`.
+
+**Receipt:** `ISSUE-0351: Python runs from the app yes/no, a scan finished yes/no`
 
 ## ISSUE-0314: A music setup made on Python 3.10 moves to a newer one, not yet seen on a real computer
 
