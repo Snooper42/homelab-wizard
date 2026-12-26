@@ -601,6 +601,7 @@ Finances: picking a kind of payment no longer moves the page, and the Dashboard,
 <!-- Lane B (Library, Finances): add a line just below this one. -->
 - **One copy TorBox won't take no longer holds up a request:** another is sent in its place. When nothing goes through at all, requests wait minutes, not hours, and the best copy is still the one that comes (ISSUE-0315).
 - **Brand-new shows get the good copies too:** Sonarr knew no show by the name on them and passed them over (ISSUE-0315).
+- **Songs DroppedNeedle gave up on are tried again** once a day (ISSUE-0315).
 - **Downloads that broke partway are replaced by themselves,** instead of sitting in Sonarr with an error (ISSUE-0315).
 - A page in Library or Finances opens at its top, not as far down as the one before it was scrolled. Back takes you to where you were on it.
 - **Films and shows TorBox dropped come back sooner.** The daily check missed them while Sonarr and Radarr rested. It now sees them, and both stay up until each is fetched again.
