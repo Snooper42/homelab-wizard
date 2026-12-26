@@ -165,6 +165,7 @@ Open issues, risks, and items to verify on the Mac. Close an issue by moving it 
 | ISSUE-0190 | An update from a phone left the Mac asking about its drive, with nobody told | Medium | MERGED |
 | ISSUE-0191 | On a phone an update was hard to find, and gave no sign of how far it was | Low | MERGED |
 | ISSUE-0192 | On a Mac, the app's new homelab files never went in | High | MERGED |
+| ISSUE-0193 | Backups into a cloud drive's folder failed on old files kept online only | High | MERGED |
 | ISSUE-0136 | A photo and a paper added from an iPhone or iPad's Safari, not yet tried on real ones | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0137 | A backup started on the web page, followed to its end, not yet seen on a real iPad | High | READY FOR MAC VERIFICATION |
 | ISSUE-0135 | The web page updating Homelab Wizard, and an alert's buttons opening it, not yet tried on a real Mac, iPhone and iPad | Medium | READY FOR MAC VERIFICATION |
@@ -2066,6 +2067,18 @@ From December 19, 2026, the Mac app's CLI sat in the background agent's own bund
 **On the Mac:** a homelab folder the app made, with *Update ready* under the sidebar: press it, then *Update now*. It ends with *Updated to*, and isn't offered again. In Terminal, `~/Homelab/homelab upgrade` then says *up to date*.
 
 **Receipt:** ISSUE-0192: the update went in: yes/no; offered again after opening the app anew: yes/no
+
+## ISSUE-0193: Backups into a cloud drive's folder failed on old files kept online only
+
+Back up now sat at *Checking 1 of 3*, and the off-site jobs failed night after night with *Couldn't read a backup file*. On the owner's Mac (December 26, 2026), the cloud drive's app kept 531 of AppData's backup files, 165 of Databases' and 4,021 of Photos' online only. From inside Docker those can't be opened. Duplicati put each new backup in, then opened a few old files to check them, and called the whole run failed. Tried here with the same Duplicati (2.4.1.1) and files that can't be opened: the same failure.
+
+**Fixed (December 26, 2026):** in a cloud drive's folder Duplicati only adds and deletes files, and opens none: it takes no samples, and an old version's files are deleted once all in them has expired, not read and packed again. The same trial then finished with nothing read back, after failed runs and one cut off halfway too, and restored whole. It is set for every job, at the next *Back up now* or that night. The space old versions take is freed a little later than before. *Back up now* first asks whether the folder answers, starts Duplicati again if not, and says so within two minutes. The weekly check leaves such a job to the restore test, which fetches the files first.
+
+**Not known:** in Databases and Photos the Mac itself couldn't open one of the files either, so the drive's app wasn't handing them over at that moment. Backups no longer depend on it; restoring does.
+
+**On the Mac:** press the number beside Home, then **Back up now**. Each backup ends, and the row goes. With Proton Drive open and signed in, `./homelab restore-test --auto` then restores a few files.
+
+**Receipt:** ISSUE-0193: Back up now finished all: yes/no; the next morning none failed: yes/no; Proton Drive shows no error: yes/no; the restore test passed: yes/no
 
 ## ISSUE-0145: Dispatcharr: live TV in Jellyfin
 

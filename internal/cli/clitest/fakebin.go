@@ -193,6 +193,14 @@ func FakeDockerMain(d string, args []string) int {
 		}
 	case "exec":
 		switch {
+		// FAKE_BACKUP_FOLDER: dead (it doesn't answer Duplicati), or restart (it does, once it is started again).
+		case has("cd \"/destination/"):
+			data, _ := os.ReadFile(filepath.Join(d, "calls.log"))
+			if v := os.Getenv("FAKE_BACKUP_FOLDER"); v == "dead" || v == "restart" && !strings.Contains(string(data), "--force-recreate duplicati") {
+				fmt.Println("no answer")
+				break
+			}
+			fmt.Println("answers")
 		case arg(1) == "-i" && has("psql -q"):
 			// A dump loaded into PostgreSQL: what it was sent is kept in
 			// psql-stdin.sql; FAKE_PSQL_OUT is what psql printed (\n for

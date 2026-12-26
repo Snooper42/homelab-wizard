@@ -6,6 +6,7 @@ import (
 	"crypto/sha256"
 	"encoding/json"
 	"fmt"
+	"io"
 	"io/fs"
 	"net"
 	"net/http"
@@ -243,7 +244,7 @@ func TestDuplicatiRunFetchesWhatTheCloudDriveKeeps(t *testing.T) {
 	backupcmd.DatalessFile = func(f fs.FileInfo) bool { asked[f.Name()] = true; return true }
 
 	out, code := homelabCmd(t, root, "", "duplicati", "run", "Homelab Photos")
-	if code != 0 || runs != 2 || !strings.Contains(out, "backed up") || !strings.Contains(out, "Homelab Photos: fetching 0%") || !strings.Contains(out, "Homelab Photos: fetching 50%") {
+	if code != 0 || runs != 2 || !strings.Contains(out, "backed up") || !strings.Contains(out, "Homelab Photos: fetching 0%") || !strings.Contains(out, "Homelab Photos: fetching 30%") {
 		t.Errorf("a file it couldn't read is fetched, and the backup run again (exit %d, %d runs):\n%s", code, runs, out)
 	}
 	if !asked["duplicati-i1.dindex.zip.aes"] || !asked["duplicati-1.dlist.zip.aes"] || !asked[volume] {
@@ -317,6 +318,109 @@ func TestDuplicatiRunFreesAStuckOne(t *testing.T) {
 		moved = restarts
 		if _, err := os.Stat(note); err == nil {
 			t.Errorf("%s: the note stayed", c.name)
+		}
+	}
+}
+
+// TestDuplicatiRunLooksAtTheFolderFirst: a backup folder that didn't answer kept a backup at "Checking" for half an
+// hour (the owner, Dec 26). Now Duplicati is started again for it once, and one that still doesn't answer is said at once,
+// with no backup begun.
+func TestDuplicatiRunLooksAtTheFolderFirst(t *testing.T) {
+	runs := 0
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch r.Method + " " + r.URL.Path {
+		case "POST /api/v1/auth/login":
+			w.Write([]byte(`{"AccessToken":"tok"}`))
+		case "GET /api/v1/backups":
+			w.Write([]byte(`[{"Backup":{"ID":"2","Name":"Homelab Photos","Metadata":{}}}]`))
+		case "GET /api/v1/serverstate":
+			w.Write([]byte(`{"ProgramState":"Running"}`))
+		case "POST /api/v1/backup/2/run":
+			runs++
+			w.Write([]byte(`{"ID":12}`))
+		case "GET /api/v1/task/12":
+			w.Write([]byte(`{"Status":"Completed"}`))
+		default:
+			w.WriteHeader(http.StatusNotFound)
+		}
+	}))
+	defer srv.Close()
+	_, port, _ := net.SplitHostPort(strings.TrimPrefix(srv.URL, "http://"))
+	for _, c := range []struct {
+		name, folder   string
+		running        bool
+		code, runs, up int
+	}{
+		{"it answers", "", true, 0, 1, 0},
+		{"it answers once Duplicati is started again", "restart", true, 0, 1, 1},
+		{"it never does", "dead", true, 1, 0, 1},
+		{"no Duplicati container to ask", "dead", false, 0, 1, 0},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			dest := t.TempDir()
+			if err := os.MkdirAll(filepath.Join(dest, "photos"), 0o755); err != nil {
+				t.Fatal(err)
+			}
+			root, _ := clitest.RepoCopy(t, "DUPLICATI_PORT="+port, "DUPLICATI_PASSWORD=duplicati-pw", "BACKUP_DESTINATION="+filepath.ToSlash(dest))
+			calls := clitest.FakeDocker(t, []docker.FakeContainer{{Name: "homelab_system-duplicati-1", Image: "lscr.io/linuxserver/duplicati:latest", Running: c.running, Project: "homelab_system", Service: "duplicati"}})
+			t.Setenv("FAKE_BACKUP_FOLDER", c.folder)
+			runs = 0
+			out, code := homelabCmd(t, root, "", "duplicati", "run", "Homelab Photos")
+			if (code != 0) != (c.code != 0) || runs != c.runs {
+				t.Errorf("exit %d, %d runs:\n%s", code, runs, out)
+			}
+			if up := strings.Count(clitest.ReadCalls(t, calls), "--force-recreate duplicati"); up != c.up {
+				t.Errorf("Duplicati was started again %d times, want %d", up, c.up)
+			}
+			if c.code != 0 && !strings.Contains(out, "Docker can't use the backup folder. Open ") {
+				t.Errorf("it doesn't say why, and what to do:\n%s", out)
+			}
+		})
+	}
+}
+
+// TestDuplicatiOpensNoOldFileInACloudFolder: a cloud drive's app keeps old files online only, and every backup failed as
+// Duplicati opened one (the owner, Dec 26). In such a folder it opens none; on a plain drive it checks samples as before.
+func TestDuplicatiOpensNoOldFileInACloudFolder(t *testing.T) {
+	set := ""
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch r.Method + " " + r.URL.Path {
+		case "POST /api/v1/auth/login":
+			w.Write([]byte(`{"AccessToken":"tok"}`))
+		case "GET /api/v1/backups":
+			w.Write([]byte(`[{"Backup":{"ID":"2","Name":"Homelab Photos","Metadata":{}}}]`))
+		case "PATCH /api/v1/serversettings":
+			b, _ := io.ReadAll(r.Body)
+			set += string(b)
+		case "POST /api/v1/backup/2/run":
+			if set == "" {
+				set = "run first"
+			}
+			w.Write([]byte(`{"ID":12}`))
+		case "GET /api/v1/task/12":
+			w.Write([]byte(`{"Status":"Completed"}`))
+		default:
+			w.WriteHeader(http.StatusNotFound)
+		}
+	}))
+	defer srv.Close()
+	_, port, _ := net.SplitHostPort(strings.TrimPrefix(srv.URL, "http://"))
+	home := t.TempDir()
+	t.Setenv("HOME", home)
+	t.Setenv("USERPROFILE", home)
+	for folder, cloud := range map[string]bool{"OneDrive": true, "a drive": false} {
+		dest := filepath.Join(home, folder, "Homelab Backups")
+		if err := os.MkdirAll(dest, 0o755); err != nil {
+			t.Fatal(err)
+		}
+		root, _ := clitest.RepoCopy(t, "DUPLICATI_PORT="+port, "DUPLICATI_PASSWORD=duplicati-pw", "BACKUP_DESTINATION="+filepath.ToSlash(dest))
+		clitest.FakeDocker(t, nil)
+		set = ""
+		if out, code := homelabCmd(t, root, "", "duplicati", "run", "Homelab Photos"); code != 0 {
+			t.Errorf("%s: exit %d:\n%s", folder, code, out)
+		}
+		if got := strings.Contains(set, `"--backup-test-samples":"0"`) && strings.Contains(set, `"--threshold":"100"`); got != cloud {
+			t.Errorf("%s: Duplicati was told %q before its backup", folder, set)
 		}
 	}
 }
