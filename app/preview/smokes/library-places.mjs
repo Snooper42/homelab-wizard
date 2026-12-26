@@ -95,6 +95,18 @@ export const libraryPlacesSmokes = [
         await page.waitForSelector('#cliPanel:not([hidden]) #cliTitle:text-is("Use New")', { timeout: 5000 });
         await page.waitForSelector('#cliPanel button:text-is("Restart them")', { timeout: 5000 });
       } },
+      // Where they live is chosen at the Mac: a phone may look at the drives, and has no Use.
+      { name: 'Library on a phone: where the libraries live is only on the Mac', screen: 'status', phone: ['companion', 'can-change'], mock: { tidy, tidyDrives: drives }, run: async (page) => {
+        await page.click('nav button[data-screen="tidy"]');
+        await tidyTab(page, 'Inbox');
+        await page.click('#tidy .tidyfoldersbtn');
+        await page.click('#tidy .tidyinbox button:text-is("Change where your libraries live…")');
+        const card = '#tidy .tidyplaces';
+        await page.click(`${card} .tidydrive:has(strong:text-is("New"))`);
+        await page.waitForSelector(`${card} .tidyplacego .hostonly:text-is("Only on the Mac")`, { timeout: 5000 });
+        if (await page.$(`${card} button:text-is("Use New")`)) throw new Error('a phone still has Use');
+        await assertCleanLayout(page);
+      } },
       { name: 'Tidy Up: the first time, Where should your libraries live? comes first, on the roomiest drive', screen: 'tidy', mock: { tidy: none, tidyDrives: drives.map((x) => ({ ...x, found: [], current: false })), pickMediaFolder: '/Volumes/NAS/Media' }, run: async (page) => {
         const card = '#tidy .tidyplaces';
         await page.waitForSelector(`${card} h2:text-is("Where should your libraries live?")`, { timeout: 5000 });

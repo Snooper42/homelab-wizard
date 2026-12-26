@@ -261,7 +261,7 @@ function drawAll() {
       albums: (artist, album) => Promise.resolve(go().TidyFindAlbums(artist, album)),
       titles: (kind, name) => Promise.resolve(go().TidyFindTitles(kind, name)),
       // Kept, then the apps that read the libraries are recreated on it: homelab fix lists them and asks first.
-      useMediaRoot: (root, name) => {
+      useMediaRoot: onHost ? undefined : (root, name) => {
         Promise.resolve(go().TidySetMediaRoot(root)).then((d) => {
           placing = false; tidyData.set(d); draw();
           cliFlow(`Use ${name}`, 'fix', '', 'Restart them');

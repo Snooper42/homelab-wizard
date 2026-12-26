@@ -109,8 +109,8 @@ export interface TidyActions {
   drives: () => Promise<library.TidyDriveChoice[]>;
   /** Where each library would be, were the libraries at root. */
   place: (root: string) => Promise<library.TidyPlace>;
-  /** Keeps where the libraries live, then recreates the apps that read them (homelab fix, which lists them and asks). */
-  useMediaRoot: (root: string, name: string) => void;
+  /** Keeps where the libraries live, then recreates the apps that read them (homelab fix, which lists them and asks); none on the mirror. */
+  useMediaRoot?: (root: string, name: string) => void;
   /** The system's folder picker, for Another folder…: '' when cancelled; none on the mirror. */
   pickMediaFolder?: () => Promise<string>;
   /** Name these songs' Look it up: the albums MusicBrainz has by that name (and artist, if typed). */
