@@ -18,7 +18,23 @@ type Found struct {
 	// Asks: putting it in place asks for a password or approval on this
 	// machine, so nobody away from it can.
 	Asks bool `json:"asks,omitempty"`
+	// Drive is the external drive macOS asks about again once this update is
+	// in: someone at the Mac clicks Allow, and Library waits until then.
+	Drive string `json:"drive,omitempty"`
+	// Notes is what it brings, in words.
+	Notes []string `json:"notes,omitempty"`
+	// Step is how far putting it in place has come (files, wait, app), with
+	// Percent of the whole, for a page that isn't the app's window; ""
+	// when nobody is. Error says why the last try stopped.
+	Step    string    `json:"step,omitempty"`
+	Percent int       `json:"percent,omitempty"`
+	StepAt  time.Time `json:"stepAt,omitzero"`
+	Error   string    `json:"error,omitempty"`
 }
+
+// stepFor is how long a step counts with no newer one: the app that made it
+// was closed halfway.
+const stepFor = 15 * time.Minute
 
 // FoundPath is where Found is kept, beside appearance.json.
 func FoundPath() string {
@@ -35,6 +51,9 @@ func LoadFound() Found {
 	if data, err := os.ReadFile(FoundPath()); err == nil { // #nosec G304 -- the app's own file, in this user's settings folder
 		_ = json.Unmarshal(data, &f)
 	}
+	if f.Step != "" && time.Since(f.StepAt) > stepFor {
+		f.Step, f.Percent = "", 0
+	}
 	return f
 }
 
@@ -45,5 +64,21 @@ func SaveFound(f Found) error {
 		return err
 	}
 	data, _ := json.MarshalIndent(f, "", "  ")
-	return os.WriteFile(path, data, 0o644) // #nosec G306 -- a version number, nothing private
+	// Whole or not at all: a page reading half of it would take the update
+	// for gone in.
+	tmp, err := os.CreateTemp(filepath.Dir(path), "found-*.tmp")
+	if err != nil {
+		return err
+	}
+	_, err = tmp.Write(data)
+	if cerr := tmp.Close(); err == nil {
+		err = cerr
+	}
+	if err == nil {
+		err = os.Rename(tmp.Name(), path)
+	}
+	if err != nil {
+		_ = os.Remove(tmp.Name())
+	}
+	return err
 }

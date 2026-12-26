@@ -161,7 +161,7 @@ export const homeNumbersSmokes = [
     if (JSON.stringify(keys) !== '["fake-bad-key","fake-good-key"]' || left) throw new Error(JSON.stringify([keys, left]));
   } },
   // The owner, Dec 24: "I clicked the yellow 3 badge icon and it's not immediately clear what and how I need to fix this".
-  { name: 'The numbers: backups that failed for one reason are one row, which says why and what to do', screen: 'status', phone: ['companion', 'can-change'], mock: { status: well, homelabPace: 500, homelabSays: { 'duplicati-run': ['  → Homelab Photos: fetching 40%', '  → Homelab Photos: waiting for Homelab Files', '  → Homelab Photos: checking', '  → Homelab Photos: 45%', '  → Homelab Databases: backing up…', '  → Homelab Databases: waiting for the backup folder', '  → Homelab AppData: finishing'] }, homelabFails: { 'duplicati-run': "Homelab Photos: Couldn't read a backup file" },
+  { name: 'The numbers: backups that failed for one reason are one row, which says why and what to do', screen: 'status', phone: ['companion', 'can-change'], mock: { status: well, homelabPace: 500, homelabSays: { 'duplicati-run': ['  → Homelab Photos: checking the folder', '  → starting Duplicati again: the backup folder doesn\'t answer', '  → Homelab Photos: fetching 40%', '  → Homelab Photos: waiting for Homelab Files', '  → Homelab Photos: checking', '  → Homelab Photos: 45%', '  → Homelab Databases: backing up…', '  → Homelab Databases: waiting for the backup folder', '  → Homelab AppData: finishing'] }, homelabFails: { 'duplicati-run': "Homelab Photos: Couldn't read a backup file" },
     watchdog: { ...needsWatchdog, failing: ['Photos', 'Databases', 'AppData'].map((n) => ({ name: `duplicati Homelab ${n}`, since: hoursAgo(9),
       problem: "the last run failed: Couldn't read a backup file. Back up now fetches it again first. If it fails again, open Proton Drive on the Mac and let it finish syncing." })) } }, run: async (page) => {
     await iPad(page);
@@ -173,10 +173,24 @@ export const homeNumbersSmokes = [
     if (await page.isVisible('#numbersSheet :text("Last run failed")')) throw new Error('it still says only that it failed');
     for (const [w, h] of [[1210, 834], [1280, 800], [1024, 720], [390, 844], [320, 640]]) { await page.setViewportSize({ width: w, height: h }); await assertCleanLayout(page); await picture(page, `needs-why-${w}`); }
     await iPad(page);
+    await page.evaluate((r) => {
+      window.__said = [];
+      const note = () => { const w = document.querySelector(`${r} .fixdo`)?.innerText.trim(); if (w && w !== window.__said.at(-1)) window.__said.push(w); };
+      new MutationObserver(note).observe(document.querySelector('#numbersSheet'), { subtree: true, childList: true, characterData: true });
+    }, row);
     await page.click(`${row} button:text-is("Back up now")`);
     await page.waitForSelector('#numbersSheet button:text-is("Minimize")', { timeout: 5000 });
     if (await page.isVisible('#numbersSheet button:text-is("Hide the number")') || await page.isVisible('#numbersSheet button:text-is("Done")')) throw new Error('Done, or a number to hide, while it backs up');
-    for (const words of ['Getting files ready 1 of 3 · 40%', 'Waiting for Files · 1 of 3', 'Checking 1 of 3…', 'Backing up 1 of 3 · 45%', 'Backing up 2 of 3…', 'Waiting for the backup folder · 2 of 3', 'Finishing 3 of 3…']) await page.waitForSelector(`${row} .fixdo:has-text("${words}")`, { timeout: 5000 });
+    // Every step it says is noted as it shows, in order: looked for one by one, a slow computer missed one gone in half a second.
+    const steps = ['Checking the backup folder · 1 of 3', 'Restarting Duplicati…', 'Getting files ready 1 of 3 · 40%', 'Waiting for Files · 1 of 3', 'Checking 1 of 3…', 'Backing up 1 of 3 · 45%', 'Backing up 2 of 3…', 'Waiting for the backup folder · 2 of 3', 'Finishing 3 of 3…'];
+    await page.waitForFunction((n) => window.__said.length && window.__said.some((w) => w.includes(n)), steps.at(-1), { timeout: 15000 });
+    const said = await page.evaluate(() => window.__said);
+    let from = 0;
+    for (const words of steps) {
+      const at = said.findIndex((w, k) => k >= from && w.includes(words));
+      if (at < 0) throw new Error(`"${words}" wasn't said, or not in its turn: ${JSON.stringify(said)}`);
+      from = at;
+    }
     // It failed again: why, once, and what to do is still there.
     await page.waitForSelector(`${row} button:text-is("Try again")`, { timeout: 5000 });
     if (await page.locator(`${row} .bad:text-is("Couldn't read a backup file")`).count() !== 1 || !(await page.isVisible(`${row} .needshow`))) throw new Error(await page.innerText(row));

@@ -184,6 +184,9 @@ func inspectKit(c Check, root string, installed kit.Manifest, bundled string) (C
 	}
 	c.Behind, c.KitPath = 1, bundled
 	c.Changes = []Change{{Hash: next.Short(), Subject: "Homelab files from this build of the app (was " + installed.Short() + ")"}}
+	if next.Made > 0 { // kits from before it was noted name no time
+		c.Changes[0].When = time.Unix(next.Made, 0)
+	}
 	c.SettingsChanged = next.Files[".env.example"] != installed.Files[".env.example"]
 	if data, err := kit.ReadFile(bundled, "CHANGELOG.md"); err == nil {
 		cur, _ := os.ReadFile(filepath.Join(root, "CHANGELOG.md"))

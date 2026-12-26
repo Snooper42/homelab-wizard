@@ -106,6 +106,8 @@ func (h *Cmd) webStatusMethods() map[string]companion.Method {
 				return nil, nil, errors.New("no update is waiting")
 			case f.Asks:
 				return nil, nil, errors.New("this update asks for a password on the computer: update it there")
+			case f.Step != "":
+				return nil, nil, nil // under way, pressed on the computer or another device: the page follows it
 			}
 			if err := companion.AskUpdate(ctx, root, cli.WhoAsked(ctx), 6*time.Second); err != nil {
 				return nil, nil, err

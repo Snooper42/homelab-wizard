@@ -65,6 +65,8 @@ try { if ((window.__MOCK || {}).tidyTab) localStorage.setItem('homelab.tidyTab',
   const listeners = {};
   const bankState = () => { const M = window.__MOCK, banks = M.plaidBanks || []; return { on: !!M.bankOn || !!banks.length, simplefin: !!M.bankOn, refused: !!M.bankOn && !!M.bankRefused, plaid: !!M.plaidKeys, left: 10 - banks.length, banks }; };
   const later = (v, ms = 40) => new Promise((r) => setTimeout(() => r(structuredClone(v)), ms));
+  const wizardIn = () => { sessionStorage.setItem('mock.wizard', M.wizard.version); M.host = { ...M.host, version: M.wizard.version }; M.wizardGoing = false; };
+  if (sessionStorage.getItem('mock.wizard')) M.host = { ...M.host, version: sessionStorage.getItem('mock.wizard') };
   const emit = (name, data) => (listeners[name] || []).forEach((fn) => fn(data));
   const updateState = () => ({ state: '', notes: [], files: 0, app: false, downloaded: false, installOnQuit: M.installOnQuit ?? true, canInstallOnQuit: true,
     looked: new Date(Date.now() - 3 * 60e3).toISOString(), ...(M.update || {}) });
@@ -355,8 +357,16 @@ try { if ((window.__MOCK || {}).tidyTab) localStorage.setItem('homelab.tidyTab',
     },
     EmailReport: () => later(null),
     // Homelab Wizard's own update, from the web page: M.wizard, gone in a moment after UpdateWizard (M.wizardError: refused).
-    WizardUpdate: () => later(M.wizard || { ready: false }),
-    UpdateWizard: () => (M.wizardError ? Promise.reject(new Error(M.wizardError)) : (setTimeout(() => { M.host = { ...M.host, version: M.wizard.version }; M.wizard = { ready: false }; }, 1000), later(null))),
+    // wizardSteps: what each look answers on the way ({ step, percent }, { error }, or 'away'). The page opens again
+    // once it is in, so that it is in is kept past the mock (sessionStorage).
+    WizardUpdate: () => {
+      const at = M.wizardGoing && (M.wizardSteps || []).shift();
+      if (at === 'away') return later(null).then(() => { throw Object.assign(new Error('away'), { name: 'Away' }); });
+      if (at) return later({ ...M.wizard, ...at });
+      if (M.wizardGoing && !M.wizardStays) wizardIn();
+      return later(sessionStorage.getItem('mock.wizard') ? { ready: false } : M.wizard || { ready: false });
+    },
+    UpdateWizard: () => { if (M.wizardError) return Promise.reject(new Error(M.wizardError)); M.wizardAsked = (M.wizardAsked || 0) + 1; M.wizardGoing = true; return later(null, 400); },
     LastCrash: () => later(M.crashSeen ? null : M.crash || null),
     CrashSeen() { M.crashSeen = true; return later(null); },
     PendingAppUpdate: () => later(M.pendingUpdate || null),

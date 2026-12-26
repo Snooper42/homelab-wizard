@@ -11,6 +11,7 @@ import (
 	"github.com/Snooper42/homelab-wizard/internal/cli"
 	"github.com/Snooper42/homelab-wizard/internal/cli/clitest"
 	"github.com/Snooper42/homelab-wizard/internal/companion"
+	"github.com/Snooper42/homelab-wizard/internal/selfupdate"
 	"github.com/Snooper42/homelab-wizard/internal/ui"
 )
 
@@ -53,6 +54,21 @@ func TestWebMethods(t *testing.T) {
 		}
 		v, _, err := all[name].Call(context.Background(), raw)
 		return v, err
+	}
+	// Homelab Wizard's own update: with none waiting there is nothing to put in, and one going in already is followed,
+	// not asked for a second time (the app, closed here, would have been missed).
+	config := t.TempDir()
+	for _, k := range []string{"HOME", "XDG_CONFIG_HOME", "AppData"} {
+		t.Setenv(k, config)
+	}
+	if _, err := call("UpdateWizard"); err == nil {
+		t.Error("UpdateWizard with no update waiting")
+	}
+	if err := selfupdate.SaveFound(selfupdate.Found{Ready: true, Version: "0.74.0", Step: "app", Percent: 70, StepAt: time.Now()}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := call("UpdateWizard"); err != nil {
+		t.Errorf("UpdateWizard while one goes in: %v", err)
 	}
 	if v, err := call("CopySetting", "NPM_API_PASSWORD"); err != nil || v != "hunter2hunter2" {
 		t.Errorf("CopySetting of a saved password: %v, %v", v, err)

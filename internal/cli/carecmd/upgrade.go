@@ -2,6 +2,7 @@ package carecmd
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"os"
 	"os/exec"
@@ -76,6 +77,10 @@ func (h *Cmd) UpgradeCmd(ctx context.Context, args []string) error {
 			return err
 		}
 		return h.finishUpgrade(ctx)
+	}
+	// Without the app's files beside it there is nothing to compare with: never "up to date".
+	if c.Kit && c.Behind == 0 && c.NewVersion == "" {
+		return errors.New("the app's homelab files are not beside this program, so nothing was compared: update Homelab Wizard, then try again")
 	}
 	if c.Behind == 0 {
 		u.OK("up to date with %s (%s)", where, c.Version)

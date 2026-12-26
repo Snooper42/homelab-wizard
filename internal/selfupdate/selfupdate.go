@@ -371,6 +371,13 @@ func requirementOf(ctx context.Context, app string) string {
 	return ""
 }
 
+// ForgetsDrives reports whether macOS takes the next build for a new app, and
+// so asks again to let it read an external drive: this one's signature is its
+// own code hash, which no other build has.
+func (in Installed) ForgetsDrives(ctx context.Context) bool {
+	return in.Kind == KindMac && requirementOf(ctx, in.Path) == ""
+}
+
 // teamOf is the Team ID app is signed with: "" for none (an ad-hoc
 // signature, no signature, or no app there).
 func teamOf(ctx context.Context, app string) string {

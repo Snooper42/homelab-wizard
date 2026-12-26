@@ -13,3 +13,9 @@
   html.companion #settings .setbox > .setting > .quietpick { display:flex; flex:none; align-items:center; gap:8px; }
   html.companion #settings .setbox > .setting > .quietpick > select { flex:none; width:auto; }
 }
+/* Updates' first row, as Software Update has it: the app's icon, its name, and the versions under it. */
+html #settings #versionRows > .alertlist > li:has(.wizardmark) { gap:12px; padding:12px 14px; }
+html #settings #versionRows li:has(.wizardmark) strong { font-weight:600; }
+.wizardmark { flex:none; width:44px; height:44px; border-radius:10px; }
+.wizardnew { display:block; color:var(--text); }
+.wizardhas { display:block; font-size:12px; }

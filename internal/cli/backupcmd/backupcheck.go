@@ -84,6 +84,16 @@ func (h *Cmd) BackupCheck(ctx context.Context, args []string) error {
 		if j.State == "never" {
 			continue // nothing at the destination yet
 		}
+		if h.keptOnline(j.Name) {
+			if !*quiet {
+				h.UI.Info("%s: kept online only by the cloud drive, so the restore test checks it", j.Name)
+			}
+			// What an earlier check found still stands, unless it was only that it couldn't open a file.
+			if k, ok := checks.Jobs[j.Name]; ok && len(duplicati.Unread(k.Problem)) == 0 {
+				kept[j.Name] = k
+			}
+			continue
+		}
 		problem, err := c.Verify(ctx, j.ID, verifyWait)
 		if err != nil {
 			h.UI.Warn("%s: the check did not run: %v", j.Name, err)

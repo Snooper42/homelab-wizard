@@ -180,6 +180,9 @@ exit 1
 		t.Run(c.name, func(t *testing.T) {
 			t.Setenv("OLD_REQ", c.old)
 			t.Setenv("NEW_REQ", c.new)
+			if got, want := Current().ForgetsDrives(context.Background()), c.old != ours; got != want {
+				t.Errorf("macOS asks about the drives again: %v, want %v", got, want)
+			}
 			rel := serve(t, map[string][]byte{MacAsset: []byte("a disk image")}, nil)
 			dir := filepath.Join(t.TempDir(), "update")
 			staged, err := Stage(context.Background(), rel, dir, nil)

@@ -159,9 +159,13 @@ Open issues, risks, and items to verify on the Mac. Close an issue by moving it 
 | ISSUE-0184 | An app waiting for a key said it twice, and Other apps was one long list | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0185 | On an iPhone, Goals, Calendar, the Watchlist and Music's steps wrapped or left gaps | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0186 | On an iPhone, the ad-blocking warning gave commands to type | Low | READY FOR MAC VERIFICATION |
-| ISSUE-0187 | An update to a folder the app made never went in, and came up again without end | High | MERGED |
-| ISSUE-0188 | Library was a blank page while the Mac waited for Allow on a drive | Medium | MERGED |
-| ISSUE-0189 | A Mac without the media drive could not use its own disk, and Duplicati would not install | High | MERGED |
+| ISSUE-0187 | An update to a folder the app made never went in, and came up again without end | High | READY FOR MAC VERIFICATION |
+| ISSUE-0188 | Library was a blank page while the Mac waited for Allow on a drive | Medium | READY FOR MAC VERIFICATION |
+| ISSUE-0189 | A Mac without the media drive could not use its own disk, and Duplicati would not install | High | READY FOR MAC VERIFICATION |
+| ISSUE-0190 | An update from a phone left the Mac asking about its drive, with nobody told | Medium | MERGED |
+| ISSUE-0191 | On a phone an update was hard to find, and gave no sign of how far it was | Low | MERGED |
+| ISSUE-0192 | On a Mac, the app's new homelab files never went in | High | MERGED |
+| ISSUE-0193 | Backups into a cloud drive's folder failed on old files kept online only | High | MERGED |
 | ISSUE-0136 | A photo and a paper added from an iPhone or iPad's Safari, not yet tried on real ones | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0137 | A backup started on the web page, followed to its end, not yet seen on a real iPad | High | READY FOR MAC VERIFICATION |
 | ISSUE-0135 | The web page updating Homelab Wizard, and an alert's buttons opening it, not yet tried on a real Mac, iPhone and iPad | Medium | READY FOR MAC VERIFICATION |
@@ -2041,6 +2045,40 @@ macOS asks again whether Homelab Wizard may use an external drive after an updat
 A `.env` that names a media drive the Mac never had (`/Volumes/Media`) hid *Where should your libraries live?*, which offers the Mac's own disk: Library only said to plug the drive in. Duplicati wasn't installed for want of that drive, and *Fix it* said only *Didn't work*, with *Logs* of an app that has none, while its page read *Outside the homelab*. Library now asks where the libraries live when the drive was never seen, with *This Mac* to pick; downloads and photos on that drive follow. A drive that was here even once still reads *Drive not plugged in*, and the photos on it stay set to it. *Fix it* says the drive isn't here and offers *Choose folder…*, and an app with no container reads *Not installed*, with *Install*.
 
 **To check, on a Mac with no media drive:** Library opens on *Where should your libraries live?*. Press *Use This Mac*, then *Restart them*: Duplicati is installed and runs.
+
+## ISSUE-0190: An update from a phone left the Mac asking about its drive, with nobody told
+
+Pressed from a phone, an update went in on the Mac, and macOS then asked there about the external drive with nobody to answer. The phone's Settings › This Mac now says so under *Update* (*Then click Allow on your Mac*, and which drive), only when macOS will ask: a build with no lasting signature, and media on an external drive. [A lasting signature](Releasing.md#a-lasting-signature-for-free) ends the question, and the line with it.
+
+**To check, on an iPhone with an update waiting:** Settings › This Mac: the line shows under *Update* and names your drive.
+
+## ISSUE-0191: On a phone an update was hard to find, and gave no sign of how far it was
+
+On the web page an update was only to be found in Settings › This Mac, and once pressed it said *Updating…* and nothing more while the app on the computer closed and opened again. The same quiet card as in the app's window is now at the top of the web page, on a device that may make changes: *Update now*, *What's new* and *Later* (which holds until a newer one). It follows the update as it goes: the apps, the download, *Homelab Wizard opens again by itself*, then *Updated to* the version, on the new page. An update begun on the Mac is followed too. In both places the card names the version it is going to, and its last part says the app opens again, so it doesn't look like a crash.
+
+**To check, on an iPhone with an update waiting:** the card is on Home. Press *Update now*: the bar moves, and it ends with *Updated to* the new version and nothing to press.
+
+## ISSUE-0192: On a Mac, the app's new homelab files never went in
+
+From December 19, 2026, the Mac app's CLI sat in the background agent's own bundle, with `Contents/Helpers/homelab` a link to it. It looked for the app's homelab files beside the program the link led to, where there are none, and called the folder up to date. So a homelab folder the app made took no new files on a Mac, and the same update was offered again and again; from v0.73.8 it said *The update stopped*. A git checkout was never affected.
+
+**Fixed (December 26, 2026):** the CLI finds the files in the app around it, and says so when there are none, never "up to date". Before a Mac build is released, the app on the DMG now has to offer its files to a folder an older app made.
+
+**On the Mac:** a homelab folder the app made, with *Update ready* under the sidebar: press it, then *Update now*. It ends with *Updated to*, and isn't offered again. In Terminal, `~/Homelab/homelab upgrade` then says *up to date*.
+
+**Receipt:** ISSUE-0192: the update went in: yes/no; offered again after opening the app anew: yes/no
+
+## ISSUE-0193: Backups into a cloud drive's folder failed on old files kept online only
+
+Back up now sat at *Checking 1 of 3*, and the off-site jobs failed night after night with *Couldn't read a backup file*. On the owner's Mac (December 26, 2026), the cloud drive's app kept 531 of AppData's backup files, 165 of Databases' and 4,021 of Photos' online only. From inside Docker those can't be opened. Duplicati put each new backup in, then opened a few old files to check them, and called the whole run failed. Tried here with the same Duplicati (2.4.1.1) and files that can't be opened: the same failure.
+
+**Fixed (December 26, 2026):** in a cloud drive's folder Duplicati only adds and deletes files, and opens none: it takes no samples, and an old version's files are deleted once all in them has expired, not read and packed again. The same trial then finished with nothing read back, after failed runs and one cut off halfway too, and restored whole. It is set for every job, at the next *Back up now* or that night. The space old versions take is freed a little later than before. *Back up now* first asks whether the folder answers, starts Duplicati again if not, and says so within two minutes. The weekly check leaves such a job to the restore test, which fetches the files first.
+
+**Not known:** in Databases and Photos the Mac itself couldn't open one of the files either, so the drive's app wasn't handing them over at that moment. Backups no longer depend on it; restoring does.
+
+**On the Mac:** press the number beside Home, then **Back up now**. Each backup ends, and the row goes. With Proton Drive open and signed in, `./homelab restore-test --auto` then restores a few files.
+
+**Receipt:** ISSUE-0193: Back up now finished all: yes/no; the next morning none failed: yes/no; Proton Drive shows no error: yes/no; the restore test passed: yes/no
 
 ## ISSUE-0145: Dispatcharr: live TV in Jellyfin
 

@@ -1,5 +1,6 @@
 // Settings' smokes: This Mac (this machine): disks, updates, going back, the tray, background jobs, taking the homelab off.
 // Each is { name, screen, mock?, phone?, run }: shoot.mjs opens the screen with the mock and runs it, in light and dark.
+import { assertCleanLayout } from '../fixtures/layout.mjs';
 import { hoursAgo } from '../fixtures/base.mjs';
 import { host, status, update, upgrade, watchdog } from '../fixtures/home.mjs';
 import { homeCount, settingsPage, thisMachinePage, webSettingsPage } from '../fixtures/steps.mjs';
@@ -350,13 +351,18 @@ export const settingsMachineSmokes = [
   } },
   // The web page (the owner, Dec 24: "full feature parity across every platform"): Homelab Wizard's own update, put in
   // place by the app on the computer; this page says so until it's in.
-  { name: 'The web page: Homelab Wizard is updated from Settings › This Mac', screen: 'settings', phone: ['companion', 'can-change'], mock: { wizard: { ready: true, version: '0.72.0' } }, run: async (page) => {
+  { name: 'The web page: Homelab Wizard is updated from Settings › This Mac', screen: 'settings', phone: ['companion', 'can-change'], mock: { wizard: { ready: true, version: '0.72.0', drive: 'Hobbies' } }, run: async (page) => {
     await webSettingsPage(page, 'This Mac');
     await page.waitForSelector('#versionRows #upgradeState:has-text("0.72.0 is ready")', { timeout: 5000 });
+    await page.waitForSelector('#versionRows :text("Then click Allow on your Mac, for the Hobbies drive")', { timeout: 2000 });
+    await assertCleanLayout(page);
     await page.click('#updateWizard:text-is("Update")');
     await page.waitForSelector('#updateWizard[disabled]', { timeout: 2000 });
     await page.waitForSelector('#versionRows #upgradeState:has-text("Updating…")', { timeout: 2000 });
+    await page.waitForSelector('#updateLine:has-text("Updated to 0.72.0")', { timeout: 12000 });
+    if (await page.evaluate(() => document.documentElement.dataset.screen || document.querySelector('.screen:not([hidden])')?.id) !== 'settings') await page.click('nav button[data-screen="settings"]').then(() => webSettingsPage(page, 'This Mac'));
     await page.waitForSelector('#versionRows #versionNumber:text-is("0.72.0")', { timeout: 9000 });
+    if (await page.locator('#versionRows :text("click Allow")').count()) throw new Error('the drive is still spoken of once it is in');
     if (await page.locator('#updateWizard, #upgradeState').count()) throw new Error('an update still offered: ' + await page.textContent('#versionRows'));
   } },
   { name: 'The web page: with the app closed on the computer, Update says so and stays', screen: 'settings', phone: ['companion', 'can-change'], mock: { wizard: { ready: true, version: '0.72.0' }, wizardError: "Homelab Wizard isn't open on the computer: open it there, then try again" }, run: async (page) => {

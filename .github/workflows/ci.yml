@@ -285,6 +285,9 @@ jobs:
         run: go test -tags forreal -run DockBadgeForReal -count=1 -v ./dock
       - name: The scheduled jobs installed, run, and removed for real (launchd on macOS, the Run key on Windows)
         run: go test -tags forreal -run JobsInstalledForReal -count=1 -v ./cmd/homelab
+      - name: The free signing certificate for real - made by scripts/signing-cert.sh, two builds signed with it, and macOS takes the second for the same app
+        if: runner.os == 'macOS'
+        run: go test -tags forreal -run TheSigningCertificateLastsForReal -count=1 -v ./internal/selfupdate
       - name: An alert's notification, seen in Notification Center's own record of what it delivered
         if: runner.os == 'macOS'
         run: go test -tags forreal -run DesktopAlertArrivesForReal -count=1 -v ./internal/notify

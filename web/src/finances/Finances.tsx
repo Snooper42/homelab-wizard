@@ -130,6 +130,13 @@ const pageList: [string, string, [What, string]][] = [['overview', 'Dashboard', 
   ['collection', 'Collection', ['card', 'Add a card']]];
 const tabs: [string, string][] = pageList.map(([k, label]) => [k, label]);
 
+/** The page asked for; an account's or a card's that is gone (removed, the demo ended, Finances begun again) is the list it was in. */
+const stillThere = (v: finance.View, tab: string) => {
+  const [page, id] = [tab.slice(0, tab.indexOf(':')), tab.slice(tab.indexOf(':') + 1)];
+  if (page === 'account' && !(v.plan.accounts || []).some((a) => a.id === id)) return 'accounts';
+  if (page === 'card' && !(v.plan.collection || []).some((c) => c.id === id)) return 'collection';
+  return tab;
+};
 // An account's own page ("account:<id>") is under Accounts, a card's ("card:<id>") under its Collection.
 const pageFor = (tab: string) => (tab.startsWith('account:') ? 'accounts' : tab.startsWith('card:') ? 'collection' : tab);
 /** Which of Bills & paychecks' pages it was left on, so it opens there again. */
@@ -167,7 +174,8 @@ function ExportMenu({ exp }: { exp: ReturnType<typeof useExport> }) {
   );
 }
 
-function FinancesScreen({ v, demo, setDemo, waiting, awayWith, ledger, error, unread, retry, tab, setTab, sel, pick, setSince, saveSettings, keep, edit: open, exportFile, printMonth, readReceipt, readCardPicture, tryPlan, readCardPrices, updatePrices, saveLedger, running, calendar, applePay, fromWallos, phone, sync, bankAgain, compact, toggleHidden, group, setGroup, investments, bankStands, bankSeen }: FinancesProps) {
+function FinancesScreen({ v, demo, setDemo, waiting, awayWith, ledger, error, unread, retry, tab: asked, setTab, sel, pick, setSince, saveSettings, keep, edit: open, exportFile, printMonth, readReceipt, readCardPicture, tryPlan, readCardPrices, updatePrices, saveLedger, running, calendar, applePay, fromWallos, phone, sync, bankAgain, compact, toggleHidden, group, setGroup, investments, bankStands, bankSeen }: FinancesProps) {
+  const tab = v ? stillThere(v, asked) : asked;
   // A card's payoff with each paycheck is no payment of its own: it opens the card's form.
   const edit = (what: What, id?: string, kind?: string) => (cardOf(id) ? open('account', cardOf(id)) : open(what, id, kind));
   const L = v ? lookup(v.plan) : null;
