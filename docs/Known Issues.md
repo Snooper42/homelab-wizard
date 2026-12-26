@@ -213,6 +213,7 @@ Library and Finances from Dec 21, 2026 (Lane B, ISSUE-0200 to 0299); the table a
 
 | ID | Title | Severity | Status |
 |---|---|---|---|
+| ISSUE-0350 | Install got no ffmpeg on a Mac without Homebrew | Medium | MERGED |
 | ISSUE-0314 | A music setup made on Python 3.10 moves to a newer one, not yet seen on a real computer | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0354 | An app that lost its drive for a moment kept running with its library gone | High | MERGED |
 | ISSUE-0313 | Links TorBox dropped went unseen while the download apps rested | High | READY FOR MAC VERIFICATION |
@@ -331,6 +332,16 @@ Library and Finances from Dec 21, 2026 (Lane B, ISSUE-0200 to 0299); the table a
 | ISSUE-0203 | A bank read through Plaid not yet seen on the real Mac with real Plaid keys | Medium | READY FOR MAC VERIFICATION |
 
 ---
+
+## ISSUE-0350: Install got no ffmpeg on a Mac without Homebrew
+
+**What was wrong:** Library's **Install** for ffmpeg had no build to fetch, so without Homebrew it could only fail.
+
+**What changed:** it fetches one pinned build for the Mac's or Linux PC's processor, checked before it is unpacked or run. Tried on Linux with the real download; not on a Mac.
+
+**On the Mac:** only on one without Homebrew's ffmpeg: Library › Overview › **Install** beside ffmpeg. It ends with a tick, and `~/.homelab-media/bin/ffmpeg -version` names a version.
+
+**Receipt:** `ISSUE-0350: Install finished yes/no, ffmpeg version ___`
 
 ## ISSUE-0314: A music setup made on Python 3.10 moves to a newer one, not yet seen on a real computer
 
