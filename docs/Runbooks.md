@@ -132,7 +132,7 @@ If any step after stopping fails, it goes back by itself: the old setting, the v
 3. On the new machine: install the runtime and Homelab Wizard, Setup › **Set it up for me**, then Backups › **Move in…** with the file (`./homelab move in <file>`).
 4. Follow the steps it lists, then `./homelab uninstall` on the old machine.
 
-**Check:** Status shows every app green, and a photo, a password, and a document open. [Disaster Recovery](<Disaster Recovery.md#scenario-moving-to-a-new-machine>) has the details.
+**Check:** Home shows every app green, and a photo, a password, and a document open. [Disaster Recovery](<Disaster Recovery.md#scenario-moving-to-a-new-machine>) has the details.
 
 ## Rebuild a lost machine from the backups
 
@@ -143,7 +143,7 @@ When the old machine is gone and only the backup folder is left.
 3. If it stops for a folder this machine does not have (the media drive), plug it in or set it in Settings › Storage, then run the same command again: it carries on.
 4. Install Jellyfin and restore **Homelab Jellyfin** into it, if you had it; then the addresses (Setup › **Addresses on your tailnet**, or **Set up the domain**).
 
-**Check:** Status shows every app green, Settings › People and Phones list the household, Finances shows the plan, and a photo, a password, and a document open. [Disaster Recovery](<Disaster Recovery.md#scenario-full-mac-rebuild>) has the details and the same by hand.
+**Check:** Home shows every app green, Settings › People and Devices list the household, Finances shows the plan, and a photo, a password, and a document open. [Disaster Recovery](<Disaster Recovery.md#scenario-full-mac-rebuild>) has the details and the same by hand.
 
 ## Let a phone see Finances
 

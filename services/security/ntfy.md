@@ -68,7 +68,7 @@ A new alert topic must be added to the list in `internal/notify` and granted wit
 
 - **The phone app:** notifications, each topic's history, and muting a topic for a while.
 - **The web app:** open `https://ntfy.example.com`, sign in, subscribe to topics, and allow browser notifications for alerts on a computer.
-- **The desktop app:** Status shows the last 12 hours of alerts, and the menu bar shows the newest one.
+- **The desktop app:** Settings › **Alerts** shows the last alerts, and the menu bar shows the newest one.
 - `./homelab notify test <topic>` sends a test message.
 
 ## Connects to

@@ -23,13 +23,13 @@ Audiobook requests.
 
 ## Purpose
 
-Asking for an audiobook, from a phone or a computer: search for a title, press **Request**, and it turns up in [Audiobookshelf](<../media/Audiobookshelf.md>). ReadMeABook searches the sites you added in [Prowlarr](<Prowlarr.md>), downloads with [qBittorrent](<qBittorrent.md>), and [Tidy Up](<../../docs/Tidy Up.md>) files the finished book into Audiobooks, with Undo, like any download. A book nobody shares yet is searched for again each night.
+Asking for an audiobook, from a phone or a computer: search for a title, press **Request**, and it turns up in [Audiobookshelf](<../media/Audiobookshelf.md>). ReadMeABook searches the sites you added in [Prowlarr](<Prowlarr.md>), downloads with [qBittorrent](<qBittorrent.md>), and [Library](<../../docs/Tidy Up.md>) files the finished book into Audiobooks, with Undo, like any download. A book nobody shares yet is searched for again each night.
 
 It never writes to Audiobooks: it has no way to reach the folder.
 
 ## Setup
 
-1. Audiobookshelf, Prowlarr (with at least one site added) and qBittorrent come first, and Audiobookshelf's key in Settings (`AUDIOBOOKSHELF_API_KEY`, the one Tidy Up uses).
+1. Audiobookshelf, Prowlarr (with at least one site added) and qBittorrent come first, and Audiobookshelf's key in Settings (`AUDIOBOOKSHELF_API_KEY`, the one Library uses).
 2. `./homelab install readmeabook`. Install makes its admin login (`READMEABOOK_USER`, `READMEABOOK_PASSWORD`).
 3. **Connect apps** (`./homelab wire`) does the rest:
    - makes its first account with that login (⚙ Sign-in details shows it) and skips its setup guide;
@@ -40,7 +40,7 @@ It never writes to Audiobooks: it has no way to reach the folder.
 
 ## How it works
 
-- qBittorrent downloads into `${DOWNLOADS_ROOT}/readmeabook-downloads`, which Tidy Up's inbox leaves alone while ReadMeABook is installed. ReadMeABook copies the finished book, tagged with its title, author and Audible number, into `${DOWNLOADS_ROOT}/readmeabook-audiobooks`; Tidy Up files that one into Audiobooks, after 5 minutes without changes.
+- qBittorrent downloads into `${DOWNLOADS_ROOT}/readmeabook-downloads`, which Library's inbox leaves alone while ReadMeABook is installed. ReadMeABook copies the finished book, tagged with its title, author and Audible number, into `${DOWNLOADS_ROOT}/readmeabook-audiobooks`; Library files that one into Audiobooks, after 5 minutes without changes.
 - Once Audiobookshelf has the book, ReadMeABook removes the download it came from.
 - Titles, covers and lists come from Audible's catalog and audnex.us: what you search for goes to them, and to the sites in Prowlarr.
 - It wants whole files: a book streamed from TorBox through [Decypharr](<Decypharr.md>) is not something it can copy.
@@ -51,11 +51,11 @@ It never writes to Audiobooks: it has no way to reach the folder.
 |---|---|
 | Accounts, settings, requests | Its PostgreSQL, in the Docker volume `homelab_readmeabook_readmeabook-pgdata` |
 | The key its saved passwords are locked with | `appdata/readmeabook/config` |
-| Books it fetched, until Tidy Up files them | `${DOWNLOADS_ROOT}/readmeabook-audiobooks` |
+| Books it fetched, until Library files them | `${DOWNLOADS_ROOT}/readmeabook-audiobooks` |
 
 ## Backup
 
-Its database is dumped each night with the others (`homelab backup`); `appdata/readmeabook` is in the Homelab AppData job. The books are in Audiobooks once Tidy Up files them.
+Its database is dumped each night with the others (`homelab backup`); `appdata/readmeabook` is in the Homelab AppData job. The books are in Audiobooks once Library files them.
 
 ## Troubleshooting
 

@@ -33,7 +33,7 @@ The facts, code layout, and rules for anyone changing this repository.
 
 | Where | What |
 |---|---|
-| `cmd/homelab` | The CLI: one file per command group, all on top of `internal/` |
+| `cmd/homelab` | The CLI's entry point and its end-to-end tests. The commands are in `internal/cli`, a package per group (`appscmd`, `backupcmd`, `carecmd`, `domaincmd`, `jobscmd`, `linkscmd`, `mediacmd`, `notescmd`, `servecmd`), all on top of `internal/` |
 | `cmd/homelab-run` | Windows only: starts the scheduled jobs without a console window |
 | `cmd/financewasm` | Finances' projection as WebAssembly, for the phone's page when a household member keeps her Finances sealed |
 | `app/` | The Wails desktop app (`app.go` binds the engine to the frontend), `internal/tray` and `cmd/homelab-tray` for the menu bar item, `app/packaging` for the Linux packages and AppImage, `app/preview` for `make screenshots` |
@@ -43,7 +43,7 @@ The facts, code layout, and rules for anyone changing this repository.
 | `compose.yaml`, `compose/`, `stacks/` | The catalog (see above) |
 | `internal/` | The engine, one package per job (below) |
 | `mobile/finance` | The same projection for the phone (WebAssembly and an iOS framework, `gomobile bind`), outside `internal/` so the phone can import it |
-| `tools/media` | Tidy Up's engines in Python (music and books organizers, from outside and pinned by hash, split into `music_*.py` and `books_*.py`; films, TV, audiobooks, the inbox, the nightly sweep), run by `internal/media` |
+| `tools/media` | Library's engines in Python, still named Tidy Up in the code (music and books organizers, from outside and pinned by hash, split into `music_*.py` and `books_*.py`; films, TV, audiobooks, the inbox, the nightly sweep), run by `internal/media` |
 | `apple-client/` | The native iPhone and iPad app (SwiftUI), a client of the phone companion; its own README says how to build it. Part of 1.0 (Dec 21, 2026) |
 
 | Package | What it does |
@@ -52,14 +52,18 @@ The facts, code layout, and rules for anyone changing this repository.
 | `awake`, `battery`, `sysmem` | Keeping the machine awake on power (Linux's permission for it), the battery saver, and this machine's memory for install plans |
 | `api` | The structured view programs read (`--json`, the app, the phone), with its contract test |
 | `appicon` | Each app's own icon for its page, asked of the app on this machine and kept in `data/icons` |
-| `backup`, `duplicati`, `recovery` | Nightly dumps into `recovery-staging` (with the homelab's own records from `data/` and each app's image digest), Duplicati's API (jobs, repairs, restore test), and the printable recovery kit. `homelab rebuild` (in `cmd/homelab/rebuild.go`) restores with Duplicati's own command line in a throwaway container |
+| `backup`, `duplicati`, `recovery` | Nightly dumps into `recovery-staging` (with the homelab's own records from `data/` and each app's image digest), Duplicati's API (jobs, repairs, restore test), and the printable recovery kit. `homelab rebuild` (in `internal/cli/backupcmd/rebuild.go`) restores with Duplicati's own command line in a throwaway container; `rebuild` is what the app and the command share about it |
 | `catalog`, `compose`, `selector` | Read the compose files and their `x-homelab` blocks; resolve selections (`sonarr`, `@arr`, `cat:media`) |
-| `companion` | `homelab serve`: the phone companion and its pairing |
-| `board` | The cards beside Status (the watchdog, alerts, storage, usage, the week, protection) read side by side for one answer that fills in as each is read; the agent serves them at `/v1/cards` |
+| `companion`, `webpush`, `tapadd` | `homelab serve`: the web page for phones and other computers, and its pairing; its notifications to a browser that asked for them, encrypted for that browser; and what an iPhone's Apple Pay paid, sent by a Shortcut whose key can only add a purchase |
+| `cli` | What every command needs: the homelab it runs on, its flags and `--json` lines, the turn to change it, and the record of what was done; a package under it per command group |
+| `board` | Home's cards (the watchdog, alerts, storage, usage, the week, protection) read side by side for one answer that fills in as each is read; the agent serves them at `/v1/cards` |
 | `crash` | What a crash of the app, the menu bar item, or the agent leaves for the next start and the diagnostics report |
 | `core` | What the desktop app and its menu bar item share |
 | `crowdsec`, `npm`, `domain`, `tailnet` | The proxy's bouncer, Nginx Proxy Manager's API, domain setup, and Home mode's tailnet addresses |
-| `custom`, `install`, `ports`, `wiring` | Your own apps, install plans, host port conflicts, and connecting apps to each other |
+| `dnsguard`, `dnsprobe`, `dnsrelay` | What the household's devices look names up through: the address they were pointed at and AdGuard Home's settings, whether a server still reaches the internet's DNS, and DNS answered on this machine's own address where the container engine doesn't let the home network reach AdGuard Home |
+| `custom`, `stacks`, `install`, `ports`, `wiring` | Your own apps, the stacks you make, install plans, host port conflicts, and connecting apps to each other |
+| `appdata`, `kept` | Where the apps' data lives (`APPDATA_ROOT`), and which passwords someone said they saved (the setting's name, never its value) |
+| `asleep`, `bootcheck`, `usage`, `logwatch`, `outside` | Apps that sleep while nobody uses them, whether the Mac brings the homelab back after a restart, a month of processor and memory for Analytics, what goes wrong in an app's log and its fix, and Compose stacks the homelab watches but doesn't run |
 | `digest`, `health`, `notify`, `diskspace`, `diskhealth` | The weekly summary, the watchdog's checks (with `Days` and `Week` for the last 7 days), ntfy, free space, and SMART |
 | `docker`, `dockerapi`, `pgexec`, `procattr`, `host` | The container runtime (the `docker` CLI, with the reads it makes all the time and commands run in containers going to the engine's own API over its socket, or Docker Desktop's named pipe; `DOCKER_API=off` keeps the CLI), `psql` in a database container as its own user, windowless commands on Windows, and the host profile (macOS, Linux, Windows) |
 | `docs`, `savings` | Generated note blocks, link checks, and the prices in [Savings](<Savings.md>) |
@@ -78,9 +82,14 @@ The facts, code layout, and rules for anyone changing this repository.
 | `history` | The record of what was done (every start, stop, update, rollback, setting and Finances change) and who did it (ADR-0022) |
 | `lockedfile`, `turn`, `proc` | A record changed under a lock and saved whole; the queue that keeps two processes from changing the apps at once; whether the process behind a lock is still running |
 | `claim` | Asks a public app whether it has its first account yet (Immich, Audiobookshelf, Komga, Navidrome, Calibre-Web, Paperless-ngx) |
-| `media` | Tidy Up: the homelab's side of the engines in `tools/media` (their settings from `.env`, Python, the lock, the record of what each run did) |
-| `ghostfolio`, `cardprice`, `sitelogo` | Finances' outside reads, each on a click: the homelab's own Ghostfolio (investments), TCGdex (the Collection's prices), and a company's logo from its website |
+| `media`, `library` | Library: the homelab's side of the engines in `tools/media` (their settings from `.env`, Python, the lock, the record of what each run did), and what its screen shows, read without Python |
+| `dropin`, `downloads` | A file dropped on the window sent to the app that keeps its kind, and what the media apps have on the way |
+| `links`, `bestlinks`, `decypharrconf`, `qbitconf` | Decypharr's link files and whether they still play, the best release TorBox has ready, and the first settings files of Decypharr and qBittorrent |
+| `calibre`, `romm`, `notes` | Calibre-Web Automated's databases and Kindle mail, RomM's scan after Library files a game, and Obsidian vaults kept in sync |
+| `ghostfolio`, `cardprice`, `sitelogo`, `servicelogo` | Reads on a click: the homelab's own Ghostfolio (investments), TCGdex (the Collection's prices), a company's logo from its website, and, opt-in, the logos on Subscriptions from Logo.dev |
 | `finance` | The Finances screen's plan (who gets paid, accounts, payments that repeat) in `data/finance.json`, and reading it forward from the day each balance was typed in (what has happened since counts, and is listed): paydays moved before weekends and bank holidays, each paycheck's payments, and every account post-pay; each balance typed in is kept by its day, for net worth over time |
+| `banksync`, `simplefin`, `plaid` | The household's bank read into Finances once a day, opt-in, through SimpleFIN or Plaid ([Bank Sync](<Bank Sync.md>)) |
+| `ask`, `receiptread`, `financeapps` | A question typed in Finances turned into what to add up, a receipt's photo read on this computer, and balances and subscriptions read from Firefly III, Ghostfolio and Wallos |
 | `storage` | What each person keeps in Immich and the largest app folders (`AppFolders`), recorded nightly in `data/storage.json` |
 | `ui` | Terminal colours, tables, prompts, and the app picker |
 | `tools` | Development tools (`coverfloor`, which `make coverage` runs) |
