@@ -214,6 +214,7 @@ Library and Finances from Dec 21, 2026 (Lane B, ISSUE-0200 to 0299); the table a
 | ID | Title | Severity | Status |
 |---|---|---|---|
 | ISSUE-0350 | Install got no ffmpeg on a Mac without Homebrew | Medium | MERGED |
+| ISSUE-0353 | The green button on a wide screen, not yet seen on the owner's | Low | MERGED |
 | ISSUE-0314 | A music setup made on Python 3.10 moves to a newer one, not yet seen on a real computer | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0354 | An app that lost its drive for a moment kept running with its library gone | High | MERGED |
 | ISSUE-0313 | Links TorBox dropped went unseen while the download apps rested | High | READY FOR MAC VERIFICATION |
@@ -342,6 +343,16 @@ Library and Finances from Dec 21, 2026 (Lane B, ISSUE-0200 to 0299); the table a
 **On the Mac:** only on one without Homebrew's ffmpeg: Library › Overview › **Install** beside ffmpeg. It ends with a tick, and `~/.homelab-media/bin/ffmpeg -version` names a version.
 
 **Receipt:** `ISSUE-0350: Install finished yes/no, ffmpeg version ___`
+
+## ISSUE-0353: The green button on a wide screen, not yet seen on the owner's
+
+On an ultrawide screen the green button filled it, and most of it was empty. From 2,000 points wide, it now makes the window 1,600 wide and as tall as the screen; pressed again, it goes back. Option-click still gives full screen. A narrower screen keeps macOS's own button. A window of the test's own does this on GitHub's Mac, whose screen is small, so a wide one is the test's word for it.
+
+**Verify:** on the wide screen, press the green button, press it again, then Option-click it.
+
+**Expect:** the window stands as tall as the screen and about half as wide; it goes back to its size and place; then it fills the screen.
+
+**Receipt:** `ISSUE-0353: green button fits yes/no, goes back yes/no, Option gives full screen yes/no`
 
 ## ISSUE-0314: A music setup made on Python 3.10 moves to a newer one, not yet seen on a real computer
 
