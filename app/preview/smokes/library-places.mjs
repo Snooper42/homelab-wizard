@@ -172,8 +172,14 @@ export const libraryPlacesSmokes = [
     if (over.length) throw new Error('printed over the name: ' + over.join(', '));
     await page.setViewportSize({ width: 390, height: 844 });
     await tidyTab(page, 'Movies');
+    // Shrink's gain and Only on the Mac under its name, which keeps its room.
+    await page.waitForSelector('#tidyTodoRows .hostonly', { timeout: 5000 });
+    const squeezed = await page.$$eval('#tidyTodoRows .boxrow:has(.hostonly):has(.tidygain)', (rows) => rows.map((r) => [r.querySelector('.boxname'), r.querySelector('.boxend')].map((e) => e.getBoundingClientRect())).filter(([n, e]) => n.width < 200 || e.top < n.bottom - 1).length);
+    if (squeezed) throw new Error('what a job frees squeezes its name');
     await page.setViewportSize({ width: 320, height: 568 });
     await page.waitForSelector('#tidyTodoRows .hostonly', { timeout: 5000 });
+    // Whatever the time is as this runs: a long one ran off the edge, a short one didn't (Dec 25).
+    await page.$$eval('#tidyDoneRows .tidywhen', (all) => { if (!all.length) throw new Error('no time in Recently done'); for (const e of all) e.textContent = '10:58 PM'; });
     await assertCleanLayout(page);
   } },
 ];
