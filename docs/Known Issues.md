@@ -167,6 +167,7 @@ Open issues, risks, and items to verify on the Mac. Close an issue by moving it 
 | ISSUE-0192 | On a Mac, the app's new homelab files never went in | High | MERGED |
 | ISSUE-0193 | Backups into a cloud drive's folder failed on old files kept online only | High | MERGED |
 | ISSUE-0194 | Checking Downloads sat full at 15 of 15 | Low | MERGED |
+| ISSUE-0195 | Login Items kept a black "homelab" while Homelab Wizard was off there | Low | MERGED |
 | ISSUE-0136 | A photo and a paper added from an iPhone or iPad's Safari, not yet tried on real ones | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0137 | A backup started on the web page, followed to its end, not yet seen on a real iPad | High | READY FOR MAC VERIFICATION |
 | ISSUE-0135 | The web page updating Homelab Wizard, and an alert's buttons opening it, not yet tried on a real Mac, iPhone and iPad | Medium | READY FOR MAC VERIFICATION |
@@ -2090,6 +2091,16 @@ Back up now sat at *Checking 1 of 3*, and the off-site jobs failed night after n
 **On the Mac or the phone:** put two or more albums in Downloads, then Library › **Tidy up now**. Expected: the count is of downloads and never sits full.
 
 **Receipt:** `ISSUE-0194: counts downloads: yes/no; names the one in hand: yes/no; ended by itself: yes/no`
+
+## ISSUE-0195: Login Items kept a black "homelab" while Homelab Wizard was off there
+
+**What was wrong:** With Homelab Wizard switched off in the Mac's Login Items, its background helper kept running as a black "homelab" beside it. Nothing in the app said so, and it tried to move over only once per version.
+
+**What changed:** Settings › General shows *Login Items: Homelab Wizard is off*, with *Turn on…*. It opens the Mac's list, and the app moves over by itself as you come back. While macOS refuses, the helper keeps running as before.
+
+**On the Mac:** Settings › General › Login Items › *Turn on…*, switch Homelab Wizard on, come back. The row goes; in System Settings the black "homelab" is gone and Homelab Wizard says *Running in background*.
+
+**Receipt:** `ISSUE-0195: the black homelab is gone: yes/no; Homelab Wizard runs in the background: yes/no`
 
 ## ISSUE-0145: Dispatcharr: live TV in Jellyfin
 

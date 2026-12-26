@@ -319,6 +319,13 @@ try { if ((window.__MOCK || {}).tidyTab) localStorage.setItem('homelab.tidyTab',
     HomeDNS: () => (M.homeDNS ? later(M.homeDNS) : Promise.reject(new Error('AdGuard Home is not running'))),
     // Status's Downloads card (arr item 6): none unless a check gives one (M.downloads).
     Downloads: () => later(M.downloads || { apps: false, line: '' }),
+    // The Mac's Login Items: loginItemOff, Homelab Wizard is switched off there; loginItemAllowed, it was switched on since.
+    LoginItemOff: () => later(!!M.loginItemOff),
+    UseLoginItem: (show) => {
+      (M.loginItemTries ||= []).push(show);
+      if (M.loginItemAllowed) M.loginItemOff = false;
+      return later(!!M.loginItemAllowed);
+    },
     TrayAtLogin: () => later(!!M.trayAtLogin),
     SetTrayAtLogin: (on) => { M.trayAtLogin = on; return later(null); },
     Answers: () => later(M.answers || {}),

@@ -2,6 +2,7 @@ package main
 
 import (
 	"encoding/json"
+	"errors"
 	"os"
 	"path/filepath"
 	"time"
@@ -109,6 +110,8 @@ func bundledLoginItem() bool {
 // carries it.
 func (a *App) useLoginItem() {
 	if li, ok := a.loginItem(); ok {
+		a.loginItemTurn.Lock()
+		defer a.loginItemTurn.Unlock()
 		li.once(loginItemNotePath(), version)
 	}
 }
@@ -158,6 +161,51 @@ func (li loginItem) first() bool {
 	return false
 }
 
+// LoginItemOff reports whether the agent runs as a bare launchd job, which
+// Login Items lists as a black "homelab", on a Mac whose app could run it as
+// Homelab Wizard: it is switched off in that list (the owner's Mac, Dec 26).
+func (a *App) LoginItemOff() bool {
+	li, ok := a.loginItem()
+	return ok && li.off()
+}
+
+func (li loginItem) off() bool {
+	s := li.state()
+	return s != itemEnabled && s != itemNone && li.jobs.Status(agentLabel).Loaded
+}
+
+// UseLoginItem tries it now, not only once per version, and reports whether
+// Homelab Wizard has it. Where macOS still refuses, show opens the list it is
+// switched on in.
+func (a *App) UseLoginItem(show bool) (bool, error) {
+	li, ok := a.loginItem()
+	if !ok {
+		return false, errors.New("Login Items are the Mac app's")
+	}
+	a.loginItemTurn.Lock()
+	defer a.loginItemTurn.Unlock()
+	if li.now(loginItemNotePath(), version) {
+		return true, nil
+	}
+	if show {
+		loginItemsOpen()
+	}
+	// Never left without its agent: the launchd job is back, or this says so.
+	if !li.jobs.Status(agentLabel).Loaded {
+		return false, errors.New("the background helper isn't running: open Setup and start it")
+	}
+	return false, nil
+}
+
+// now moves the agent over if macOS allows it, and notes how it went.
+func (li loginItem) now(path, build string) bool {
+	if li.state() == itemRequiresApproval {
+		_ = li.set(false) // a try from before; the launchd job runs the agent
+	}
+	li.try(path, build)
+	return li.state() == itemEnabled
+}
+
 // once tries the login item once per build, noting the result at path;
 // one waiting for approval is tried again at each start.
 func (li loginItem) once(path, build string) string {
@@ -168,6 +216,11 @@ func (li loginItem) once(path, build string) string {
 	if note.Version == build && li.state() != itemRequiresApproval {
 		return ""
 	}
+	return li.try(path, build)
+}
+
+// try is use, with its result noted at path.
+func (li loginItem) try(path, build string) string {
 	result := li.use()
 	if result == "" || path == "" {
 		return result

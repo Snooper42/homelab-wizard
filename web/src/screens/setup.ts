@@ -60,8 +60,8 @@ export const hostData = store(async () => {
   // The web page asks for the disks by themselves (Settings › Storage): its Host is the machine alone.
   if (onPhone()) i.disks = (await go().Disks?.().catch(() => null)) || [];
   // The switches are the computer's own; a phone is not asked them.
-  const [atLogin, menu] = remote() ? [null, null] : await Promise.all([go().TrayAtLogin().catch(() => null), go().MenuEntry().catch(() => null)]);
-  return { i, atLogin, menu };
+  const [atLogin, menu, itemOff] = remote() ? [null, null, false] : await Promise.all([go().TrayAtLogin().catch(() => null), go().MenuEntry().catch(() => null), go().LoginItemOff().catch(() => false)]);
+  return { i, atLogin, menu, itemOff };
 });
 hostData.watch(drawHost);
 hostData.watch(drawHealth);
