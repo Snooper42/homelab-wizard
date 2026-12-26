@@ -570,6 +570,7 @@ export const libraryTabsSmokes = [
     if (await page.locator('#tidyTodo li:has-text("missing")').count()) throw new Error('the missing episodes are a row in To do too');
     // The table's own tabs (All, Missing) are gone: the fold says which shows, the table is every show.
     if (await page.locator('#tidy .tidytvtable [role=radio]').count()) throw new Error('the table still has tabs');
+    await page.waitForSelector('#tidy .tidytvtable .tidytr[title] .t', { timeout: 5000 }); // the shows come after the page
     const all = await page.$$eval('#tidy .tidytvtable .tidytr[title] .t', (ts) => ts.map((t) => t.textContent).sort().join());
     if (all !== 'Bluey,Frieren,The Office (US)') throw new Error('the table shows ' + all);
   } },
