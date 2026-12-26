@@ -1,0 +1,90 @@
+package main
+
+import (
+	"io/fs"
+	"os"
+	"path/filepath"
+	"regexp"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/Snooper42/homelab-wizard/internal/cli/clitest"
+	"github.com/Snooper42/homelab-wizard/internal/docker"
+	"github.com/Snooper42/homelab-wizard/internal/maccheck"
+)
+
+// files is every file under root with what it holds.
+func files(t *testing.T, root string) map[string]string {
+	t.Helper()
+	out := map[string]string{}
+	if err := filepath.WalkDir(root, func(p string, d fs.DirEntry, err error) error {
+		if err != nil || d.IsDir() {
+			return err
+		}
+		b, err := os.ReadFile(p)
+		out[p] = string(b)
+		return err
+	}); err != nil {
+		t.Fatal(err)
+	}
+	return out
+}
+
+// homelab mac-check answers every item in a line, changes no file, asks Docker for nothing that changes anything, and
+// says none of what .env holds.
+func TestMacCheckOnlyReads(t *testing.T) {
+	was := memoryWait
+	memoryWait = 0
+	t.Cleanup(func() { memoryWait = was })
+	root, _ := clitest.RepoCopy(t, "HOMELAB_DOMAIN=zebra-private.example", "DUPLICATI_PASSWORD=zebra-secret", "LAN_BIND_IP=127.0.0.1", "NPM_HTTPS_PORT=1")
+	log := clitest.FakeDocker(t, []docker.FakeContainer{
+		{Name: "homelab_media-automation-gluetun-1", Image: "qmcgaw/gluetun", Running: true, Project: "homelab_media-automation", Service: "gluetun"},
+		{Name: "homelab_media-automation-slskd-1", Image: "slskd/slskd", Running: true, Project: "homelab_media-automation", Service: "slskd", NetworkMode: "container:id0"},
+		{Name: "homelab_security-crowdsec-1", Image: "crowdsecurity/crowdsec", Running: true, Project: "homelab_security", Service: "crowdsec"},
+		{Name: "homelab_network-adguard-home-1", Image: "adguard/adguardhome", Running: true, Project: "homelab_network", Service: "adguard-home"},
+		{Name: "homelab_backup-duplicati-1", Image: "duplicati/duplicati", Running: true, Project: "homelab_backup", Service: "duplicati"},
+	})
+	if err := os.MkdirAll(filepath.Join(root, "data"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(root, "data", "links-check.json"), []byte(`{"checkedAt":"`+time.Now().Add(-2*time.Hour).Format(time.RFC3339)+`","playing":7,"gone":["/movies/zebra-private.strm"]}`), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	before := files(t, root)
+	out, code := homelabCmd(t, root, "", "mac-check")
+	if code != 0 {
+		t.Fatalf("exit %d:\n%s", code, out)
+	}
+	for _, c := range maccheck.Checks {
+		if !regexp.MustCompile(`(?m)^ISSUE-` + c.Issue + `  (ok|no|can't tell) +\S`).MatchString(out) {
+			t.Errorf("no line for ISSUE-%s", c.Issue)
+		}
+	}
+	for _, want := range []string{"ISSUE-0058  ok ", "ISSUE-0313  ok          7 play", "ISSUE-0076  ok ", " can't tell\n"} {
+		if !strings.Contains(out, want) {
+			t.Errorf("no %q in:\n%s", want, out)
+		}
+	}
+	if strings.Contains(strings.ToLower(out), "zebra") {
+		t.Errorf("it says something of the household's:\n%s", out)
+	}
+	after := files(t, root)
+	for p, b := range after {
+		if was, there := before[p]; !there || was != b {
+			t.Errorf("it changed %s", p)
+		}
+	}
+	if len(after) < len(before) {
+		t.Errorf("it removed files: %d, now %d", len(before), len(after))
+	}
+	for _, call := range strings.Split(strings.TrimSpace(clitest.ReadCalls(t, log)), "\n") {
+		if !regexp.MustCompile(`^(ps|inspect|info|version|context|network ls|volume ls|exec \S+ (cscli \S+ list|ls -A /shared|wget -qO- https://ipinfo.io/ip))\b`).MatchString(call) {
+			t.Errorf("not a call that only reads: %s", call)
+		}
+	}
+
+	if out, code := homelabCmd(t, root, "", "mac-check", "sonarr"); code == 0 || !strings.Contains(out, "usage") {
+		t.Errorf("an argument it doesn't take (exit %d):\n%s", code, out)
+	}
+}
