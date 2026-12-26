@@ -10,7 +10,7 @@ import { keptRestarting } from './stopFor';
 import { dismiss, isDismissed, reason } from './dismissed';
 import { type State } from '../parts/StateMark';
 import { StateButton, type Trouble } from '../parts/StatePop';
-import { othersWrong } from './Others';
+import { capital, nameOf, othersWrong, otherWhy } from './Others';
 import { HomeMark, type homeMarks } from './HomeMark';
 import { Icon } from '../Icon';
 import { CardGuard, Unread } from './CardGuard';
@@ -222,7 +222,7 @@ function AppsCard({ status: st, week: readWeek, words, start, open, startAll, se
       hide: fixing.includes(a) ? () => dismiss([a]) : undefined };
   };
   const mend = [...trouble.filter(needsFix), ...fixing];
-  const rows = [...[...trouble, ...fixing].map(row), ...wrong.map((o) => ({ key: 'own:' + o.name, name: o.name, why: 'Not running', tip: o.wrong, tone: 'warn' as State, open: seeOthers }))];
+  const rows = [...[...trouble, ...fixing].map(row), ...wrong.map((o) => ({ key: 'own:' + o.name, name: nameOf(o), why: otherWhy(o), tip: capital(o.wrong || ''), tone: 'warn' as State, open: seeOthers }))];
   return (
     <Card kind="tile ovcard" id="statusApps">
       <CardTitle mark="apps" name="Apps" open={seeAll} />

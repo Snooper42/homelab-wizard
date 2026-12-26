@@ -994,10 +994,12 @@ export const homeLooksSmokes = [
   } })),
   { name: 'A watched container that stopped is said on Home, with no Fix, and can be let go', screen: 'status', mock: { status: { ...status, apps: status.apps.map((a) => ({ ...a, state: 'running', health: a.health || 'healthy' })), unmatched: 1, others: [{ ...otherContainers[0], state: 'stopped', since: undefined, wrong: 'stopped (exit code 1)', watched: true }, { ...otherContainers[1], state: 'unhealthy', wrong: 'running but unhealthy' }] } }, run: async (page) => {
     await page.waitForSelector('#statusPanel [data-key="own"] .pill.warn', { timeout: 5000 });
-    const [line, card] = await page.evaluate(() => [document.querySelector('#statusPanel [data-key="own"]').innerText, document.getElementById('statusApps').innerText]);
+    const line = await page.innerText('#statusPanel [data-key="own"]'), card = await cardSays(page, '#statusApps', true);
     if (!/Garden bot stopped/.test(line) || !/0 of 1/.test(line)) throw new Error(`the row: ${line}`);
-    if (!/Garden bot stopped/.test(card) || /All good/.test(card) || /portainer/i.test(card)) throw new Error(`the Apps card: ${card}`);
-    if (await page.locator('#statusPanel .ovfix, #statusApps .pillgo, #statusApps button:text-is("Start")').count()) throw new Error('a Fix or Start for a container the homelab never touches');
+    if (card.length !== 1 || card[0].name !== 'Garden bot' || card[0].why !== 'Stopped' || card[0].tip !== 'Stopped (exit code 1)') throw new Error(`the Apps card: ${JSON.stringify(card)}`);
+    if (await page.locator('.statepop li .btn, .statepop li .primary').count()) throw new Error('the mark offers a press for a container the homelab never touches');
+    await page.keyboard.press('Escape');
+    if (await page.locator('#statusPanel .ovfix, #statusApps button:text-is("Start")').count()) throw new Error('a Fix or Start for a container the homelab never touches');
     // The one nobody watches is still the link's.
     if ((await page.textContent('#statusOthers')).trim() !== '1 other container ›') throw new Error('the link');
     await page.click('#othersWrong button');

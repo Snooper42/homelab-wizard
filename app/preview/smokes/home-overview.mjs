@@ -158,7 +158,7 @@ export const homeOverviewSmokes = [
     await page.waitForSelector('#cliTitle:text-is("New settings applied")', { timeout: 8000 });
     if ((await page.$$eval('#cliActions button', (bs) => bs.map((b) => b.textContent.trim()))).join('|') !== 'Done') throw new Error('not Done alone');
     await page.click('#cliActions button:text-is("Done")');
-    await page.waitForSelector('#statusApps .antfix', { state: 'detached', timeout: 5000 });
+    await cardMark(page, '#statusApps', 'all good');
   } },
   // The same from homelab fix's own log: each app's reason on its row.
   { name: 'Fix it says why an app didn’t take its new settings', screen: 'status', mock: {
@@ -328,7 +328,11 @@ export const homeOverviewSmokes = [
   { name: 'Status: Fix N apps matches what the rows show', screen: 'status', mock: { statusOpen: '', status: { ...status, missing: 0, apps: status.apps.filter((a) => a.state === 'running' && !['unhealthy', 'restarting'].includes(a.health) && !a.notAnswering).map((a, i) => (i < 2 ? { ...a, settingsChanged: true } : a)) } }, run: async (page) => {
     await page.waitForSelector('#fixIt:not([hidden])', { timeout: 5000 });
     if ((await page.textContent('#fixIt')).trim() !== 'Fix 2 apps') throw new Error('the button says ' + (await page.textContent('#fixIt')));
-    await page.waitForSelector('#statusApps .antfix .pillgo:has-text("Apply new settings · 2 apps")', { timeout: 3000 });
+    const marked = await cardSays(page, '#statusApps', true);
+    if (marked.length !== 2 || marked.some((r) => r.why !== 'New settings')) throw new Error("the card's mark says " + JSON.stringify(marked));
+    const presses = await page.$$eval('.statepop .btn, .statepop .primary', (l) => l.map((b) => b.textContent.trim()));
+    if (presses.length !== 3 || presses[2] !== presses[0] + ' all') throw new Error('its buttons: ' + presses.join(' | '));
+    await page.keyboard.press('Escape');
     // The owner, Dec 1: the headline is the count alone; what needs a look is the line under it.
     if (await page.locator('#statusApps .antfig:has-text("need attention")').count()) throw new Error('"need attention" is still in the Apps headline');
     await page.waitForSelector('#statusPanelCard .ovli .ovfix', { timeout: 5000 });
@@ -347,7 +351,7 @@ export const homeOverviewSmokes = [
     for (let i = 0; i < rows; i++) await page.click('#statusPanelCard .ovfix .pillx');
     await page.waitForFunction(() => !document.querySelector('#statusPanelCard .ovfix'), null, { timeout: 3000 })
       .catch(() => { throw new Error('the amber pill stayed after ×'); });
-    if (await page.locator('#statusApps .antfix').count()) throw new Error('the Apps card still says what needs a look');
+    await cardMark(page, '#statusApps', 'all good');
     if (!(await page.isHidden('#fixIt'))) throw new Error('Fix still counts the hidden warnings: ' + (await page.textContent('#fixIt')));
     // Kept by app and reason: closed for another reason than the one it has now, it shows again.
     await page.evaluate(() => {
@@ -378,9 +382,10 @@ export const homeOverviewSmokes = [
     const ids = acted.map(([id]) => id).sort();
     if (!ids.every((id) => named.includes(id))) throw new Error('restarted an app it did not name: ' + JSON.stringify(acted) + ' named ' + named);
   } },
-  { name: "Home: the Apps card's yellow line restarts the apps it counts", screen: 'status', mock: { statusOpen: '', status: { ...status, missing: 0, apps: status.apps.filter((a) => a.state === 'running' && !['unhealthy', 'restarting'].includes(a.health) && !a.notAnswering).map((a, i) => (i < 2 ? { ...a, settingsChanged: true } : a)) } }, run: async (page) => {
+  { name: "Home: the Apps card's yellow mark restarts the apps it lists", screen: 'status', mock: { statusOpen: '', status: { ...status, missing: 0, apps: status.apps.filter((a) => a.state === 'running' && !['unhealthy', 'restarting'].includes(a.health) && !a.notAnswering).map((a, i) => (i < 2 ? { ...a, settingsChanged: true } : a)) } }, run: async (page) => {
     await page.evaluate(() => localStorage.removeItem('homelab.dismissed'));
-    await page.click('#statusApps .antfix .pillgo', { timeout: 5000 });
+    await cardSays(page, '#statusApps', true);
+    await page.click('.statepop .statefoot .primary', { timeout: 5000 });
     await page.waitForFunction(() => (window.__MOCK.acted || []).length >= 2, null, { timeout: 8000 });
     const acted = await page.evaluate(() => window.__MOCK.acted);
     if (acted.length !== 2 || acted.some(([, action]) => action !== 'restart')) throw new Error('acted: ' + JSON.stringify(acted));
@@ -703,8 +708,11 @@ export const homeOverviewSmokes = [
   } },
   // A relative's Mac, Dec 25: Duplicati's container never came up, and its row said Not running beside Install.
   { name: 'Home: an app with no container says Not installed, and every button for it says Install', screen: 'status', mock: { statusOpen: '', status: { ...status, missing: 1, apps: status.apps.filter((a) => a.state === 'running' && !a.settingsChanged && !['unhealthy', 'restarting'].includes(a.health) && !a.notAnswering).map((a) => (a.id === 'navidrome' ? { ...a, state: 'missing', health: undefined, since: undefined } : a)) } }, run: async (page) => {
-    await page.waitForSelector('#statusApps .antfix .pillgo:text-is("Install · Navidrome")', { timeout: 8000 });
-    if (await page.locator('#statusApps :text-is("Start")').count()) throw new Error('the Apps card offers Start');
+    const [gone, ...rest] = await cardSays(page, '#statusApps', true);
+    if (gone.name !== 'Navidrome' || gone.why !== 'Not installed' || rest.length) throw new Error("the card's mark says " + JSON.stringify([gone, ...rest]));
+    if (!(await page.isVisible('.statepop li button:text-is("Install")'))) throw new Error('no Install on it');
+    if (await page.locator('.statepop :text-is("Start"), #statusApps :text-is("Start")').count()) throw new Error('the Apps card offers Start');
+    await page.keyboard.press('Escape');
     await toStatusPart(page, 'media');
     const words = await page.innerText('.cattile[data-app="navidrome"]');
     if (!words.includes('Not installed') || !words.includes('Install') || /Not running|Start/.test(words)) throw new Error('its tile: ' + words);
