@@ -33,14 +33,20 @@ html nav > .navbody:is([data-more~="above"], [data-more~="below"]):not(:has(.hov
 
 /* The sidebar customized in place, and on either side of the window (the owner, Dec 22; parts/SideEdit.tsx). */
 /* Its icon ends where the calculator's above it does. */
-#sideEditBtn { position:absolute; right:16px; bottom:9px; z-index:4; }
+#sideEditBtn { position:absolute; right:18px; bottom:9px; z-index:4; }
 html nav > #sideEditBtn { grid-column:auto; grid-row:auto; }
 html.kiosk :is(#sideEdit, #sideEditFoot, #sideEditBtn), html.side-editing nav > #foot, :is(#sideEdit, #sideEditFoot):empty { display:none; }
-#sideEditBtn button.sideeditbtn { display:grid; place-items:center; width:22px; height:24px; margin:0; padding:0; border:0; border-radius:7px; background:none; box-shadow:none; color:var(--muted); opacity:0; }
+#sideEditBtn button.sideeditbtn { position:relative; display:grid; place-items:center; width:18px; height:24px; margin:0; padding:0; border:0; border-radius:7px; background:none; box-shadow:none; color:var(--muted); opacity:0; }
 nav:is(:hover, :focus-within) #sideEditBtn button.sideeditbtn { opacity:1; }
 #sideEditBtn button.sideeditbtn:hover { background:color-mix(in srgb, var(--muted) 18%, transparent); color:var(--text); }
 :is(#sideEditBtn, #sideEdit) button .icon { width:16px; height:16px; margin:0; padding:0; background:none; box-shadow:none; color:inherit; stroke-width:1.8; }
-nav > #foot { padding-right:24px; }
+/* Its press reaches past its narrow box, which leaves the line beside it room to end 4px short of it. */
+#sideEditBtn button.sideeditbtn::before { content:''; position:absolute; inset:-3px -4px; }
+nav > #foot { padding-right:26px; }
+html nav > #foot .machine { gap:5px; }
+/* The warning sign is wider than the dot it stands for: a size down and a little to the left, clear of the words. */
+html nav > #foot .machine .dot:is(.warn, .bad) { translate:-2px 0; }
+html nav > #foot .machine .dot:is(.warn, .bad)::before { scale:.86; }
 nav > #foot .machine .dot { margin-right:0; }
 nav > #foot .machine .part { min-width:0; overflow:hidden; text-overflow:ellipsis; }
 #sideEdit ul { list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:2px; }
