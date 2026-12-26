@@ -614,6 +614,8 @@ export const homeAddSmokes = [
     if (/optional/i.test(help) || !/Needed/.test(help) || !/account\.protonvpn\.com/.test(help)) throw new Error(`the key's help: ${help}`);
     await page.fill('#inputs input', 'wg-key-test');
     await page.waitForSelector('#plan .planLead:has-text("Installs 1 app")', { timeout: 5000 });
+    const plan = (await page.textContent('#plan .planLead')).trim();
+    if (plan !== 'Installs 1 app and 1 it needs') throw new Error(`the plan's line: ${plan}`);
     await closeSheet(page);
     if (await page.locator('#statusPart .cattile.set[data-set^="stack:"]').count()) throw new Error("a stack's own preset is a set");
   } },
