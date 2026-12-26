@@ -88,3 +88,27 @@ func TestMacCheckOnlyReads(t *testing.T) {
 		t.Errorf("an argument it doesn't take (exit %d):\n%s", code, out)
 	}
 }
+
+// With Docker down it still answers every item, and passes none that Docker had to answer.
+func TestMacCheckWithDockerDown(t *testing.T) {
+	was := memoryWait
+	memoryWait = 0
+	t.Cleanup(func() { memoryWait = was })
+	root, _ := clitest.RepoCopy(t)
+	log := clitest.FakeDocker(t, nil)
+	if err := os.WriteFile(filepath.Join(filepath.Dir(log), "down"), nil, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	out, code := homelabCmd(t, root, "", "mac-check")
+	if code != 0 {
+		t.Fatalf("exit %d:\n%s", code, out)
+	}
+	if n := len(regexp.MustCompile(`(?m)^ISSUE-\d{4}  `).FindAllString(out, -1)); n != len(maccheck.Checks) {
+		t.Errorf("%d lines, want %d:\n%s", n, len(maccheck.Checks), out)
+	}
+	for _, app := range []string{"0045", "0058", "0076"} {
+		if regexp.MustCompile(`(?m)^ISSUE-` + app + `  ok`).MatchString(out) {
+			t.Errorf("ISSUE-%s passed with Docker down:\n%s", app, out)
+		}
+	}
+}

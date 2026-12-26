@@ -66,7 +66,9 @@ func (h *homelab) macMachine(ctx context.Context) *maccheck.Machine {
 			c, err := upgrade.Inspect(ctx, h.Root, false)
 			return c.Behind, c.Unfinished, err
 		},
-		Memory: homelabMemory,
+		Memory: func(ctx context.Context) (uint64, bool) {
+			return maccheck.WholeMemory(ctx, host.HomelabMemory, memoryWait)
+		},
 	}
 	client, err := h.Docker(ctx)
 	if err != nil {
@@ -84,24 +86,3 @@ func (h *homelab) macMachine(ctx context.Context) *maccheck.Machine {
 
 // memoryWait is how long the first reading of the homelab's memory may take: it is made behind the answer.
 var memoryWait = 6 * time.Second
-
-// homelabMemory is what the whole homelab takes, as Analytics says it.
-func homelabMemory(ctx context.Context) (uint64, bool) {
-	for end := time.Now().Add(memoryWait); ; {
-		if f := host.HomelabMemory(); f != nil {
-			sum := f.Engine.Bytes
-			for _, p := range f.Parts {
-				sum += p.Bytes
-			}
-			return sum, true
-		}
-		if time.Now().After(end) {
-			return 0, false
-		}
-		select {
-		case <-ctx.Done():
-			return 0, false
-		case <-time.After(200 * time.Millisecond):
-		}
-	}
-}
