@@ -288,6 +288,13 @@ export const financesGoalsSmokes = [
     await page.waitForSelector('#finSheet:not([hidden]) h2:text-is("Categories")', { timeout: 5000 });
   } },
   // A goal's amount runs whole on one line under its name, close to it, with the mark on the name's own line.
+  { name: 'The phone: what the goals are short by never breaks inside its amounts', screen: 'finances', phone: ['companion', 'finances'], run: async (page) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await finTab(page, 'Goals', { timeout: 5000 });
+    await page.waitForSelector('.fx-goalsshort .fx-keep', { timeout: 5000 });
+    const lines = await page.$$eval('.fx-goalsshort > *', (els) => els.map((e) => { const r = document.createRange(); r.selectNodeContents(e); return new Set([...r.getClientRects()].map((x) => Math.round(x.top))).size; }));
+    if (lines.length !== 2 || lines.some((n) => n !== 1)) throw new Error('lines each takes: ' + lines.join(', '));
+  } },
   { name: "The phone: a goal's name, mark and amount each keep to one line", screen: 'finances', phone: ['companion', 'finances'], run: async (page) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await finTab(page, 'Goals', { timeout: 5000 });

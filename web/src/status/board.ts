@@ -66,7 +66,7 @@ function showCard(c) {
       // The web page's foot says what the computer's does: its free space and power, with how it is.
       if (onPhone() && state.phoneMachine?.total) {
         const m = state.phoneMachine;
-        drawFoot({ machine: { words: `${diskBytes(m.free)} free${m.power === 'battery' ? ' · on battery' : m.power === 'plugged' ? ' · plugged in' : ''}`, tone: m.low ? 'bad' : m.power === 'battery' ? 'warn' : 'ok' } });
+        drawFoot({ machine: { words: `${diskBytes(m.free)} free${m.power === 'battery' ? ' · on battery' : ''}`, tone: m.low ? 'bad' : m.power === 'battery' ? 'warn' : 'ok' } });
       }
       if (state.lastStatus) renderTiles(state.lastStatus);
       redrawAnalytics();
