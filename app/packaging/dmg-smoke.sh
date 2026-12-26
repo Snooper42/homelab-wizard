@@ -121,4 +121,14 @@ screencapture -x "${shot%.png}-one.png"
 launchctl kill SIGTERM "gui/$(id -u)/$label"
 for _ in $(seq 1 30); do pgrep -x "$name" >/dev/null || break; sleep 1; done
 if pgrep -x "$name" >/dev/null; then echo "Asked to quit, it stayed." >&2; exit 1; fi
-echo "One Homelab Wizard: started at login, opened twice, one program throughout"
+# Opened while it is only starting, as right after an update: its window comes by itself.
+asked="$HOME/Library/Application Support/Homelab Wizard/open-asked"
+mkdir -p "$(dirname "$asked")"
+: >"$asked"
+launchctl kickstart "gui/$(id -u)/$label"
+sleep 10
+pid="$(pgrep -x "$name")" || { echo "It did not start again." >&2; exit 1; }
+[ "$(kind "$pid")" = Foreground ] || { echo "Asked to open as it started, it shows no window: it is $(kind "$pid")." >&2; exit 1; }
+[ ! -e "$asked" ] || { echo "It left the word to open." >&2; exit 1; }
+launchctl kill SIGTERM "gui/$(id -u)/$label"
+echo "One Homelab Wizard: started at login, opened twice, one program throughout, and opened as it started"

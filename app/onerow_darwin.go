@@ -9,6 +9,7 @@ package main
 
 extern void rowClosed(void);
 extern void rowReopened(void);
+extern void rowLogout(void);
 extern void rowOnMain(int id);
 
 static void rowDock(int show) {
@@ -26,20 +27,22 @@ static void rowPutAway(NSWindow *w) {
 	if (!(w.styleMask & NSWindowStyleMaskFullScreen)) { [w orderOut:nil]; rowClosed(); return; }
 	__block id seen = [NSNotificationCenter.defaultCenter addObserverForName:NSWindowDidExitFullScreenNotification
 		object:w queue:NSOperationQueue.mainQueue usingBlock:^(NSNotification *n) {
-			[NSNotificationCenter.defaultCenter removeObserver:seen];
 			[w orderOut:nil];
 			rowClosed();
+			[NSNotificationCenter.defaultCenter removeObserver:seen]; // last: this block may go with it
 		}];
 	[w toggleFullScreen:nil];
 }
 
 // rowHooks teaches Wails' window and app what they have no option for: the red button puts the window away (Wails takes
-// it for Quit), the Dock or Finder opening the app brings it back, and an app started at login shows no Dock icon and
-// takes no keyboard. -1 where Wails no longer has the class, which the app says rather than misbehave.
+// it for Quit), the Dock or Finder opening the app brings it back, an app started at login shows no Dock icon and takes
+// no keyboard, and logging out, restarting or shutting down is never held back (Wails refuses every quit, to ask first).
+// -1 where Wails no longer has the class, which the app says rather than misbehave.
 static int rowHooks(void) {
 	Class window = NSClassFromString(@"WindowDelegate"), app = NSClassFromString(@"AppDelegate");
 	SEL close = @selector(windowShouldClose:), will = @selector(applicationWillFinishLaunching:), did = @selector(applicationDidFinishLaunching:);
-	if (!window || !app || !class_getInstanceMethod(window, close) || !class_getInstanceMethod(app, will) || !class_getInstanceMethod(app, did)) return -1;
+	SEL quit = @selector(applicationShouldTerminate:);
+	if (!window || !app || !class_getInstanceMethod(window, close) || !class_getInstanceMethod(app, will) || !class_getInstanceMethod(app, did) || !class_getInstanceMethod(app, quit)) return -1;
 	method_setImplementation(class_getInstanceMethod(window, close), imp_implementationWithBlock(^BOOL(id me, NSWindow *w) {
 		rowPutAway(w);
 		return NO;
@@ -49,6 +52,13 @@ static int rowHooks(void) {
 		rowReopened();
 		return NO;
 	}), "c@:@c");
+	Method asked = class_getInstanceMethod(app, quit);
+	NSApplicationTerminateReply (*ask)(id, SEL, NSApplication *) = (NSApplicationTerminateReply (*)(id, SEL, NSApplication *))method_getImplementation(asked);
+	method_setImplementation(asked, imp_implementationWithBlock(^NSApplicationTerminateReply(id me, NSApplication *a) {
+		// macOS says why it asks ('why?', kAEQuitReason) only when the session ends.
+		if ([NSAppleEventManager.sharedAppleEventManager.currentAppleEvent attributeDescriptorForKeyword:'why?']) rowLogout();
+		return ask(me, quit, a);
+	}));
 	for (int i = 0; i < 2; i++) {
 		SEL sel = i ? did : will;
 		Method m = class_getInstanceMethod(app, sel);
@@ -97,6 +107,9 @@ func rowClosed() { go rowApp.row.away(rowApp) }
 
 //export rowReopened
 func rowReopened() { go rowApp.openOn("") }
+
+//export rowLogout
+func rowLogout() { rowApp.row.leave(5*time.Second, 1) }
 
 var rowCalls struct {
 	sync.Mutex
@@ -189,7 +202,8 @@ func handOver() bool {
 		return false
 	}
 	program := "Contents/MacOS/" + filepath.Base(exe)
-	return handing{
+	askOpen(screenArg(os.Args[1:]))
+	handed := handing{
 		enabled: func() bool { return loginItemState() == itemEnabled },
 		current: func() bool { return jobs.Runs(agentLabel, program) },
 		renew:   func() error { return renewLoginItem(loginItemSet, time.Sleep) },
@@ -197,4 +211,8 @@ func handOver() bool {
 		taken:   windowTaken,
 		wait:    time.Sleep,
 	}.to()
+	if !handed {
+		askedOpen()
+	}
+	return handed
 }

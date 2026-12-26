@@ -5,8 +5,10 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
+	"path/filepath"
 	goruntime "runtime"
 	"slices"
+	"sync"
 	"sync/atomic"
 	"syscall"
 	"time"
@@ -37,6 +39,7 @@ type row struct {
 	stop  context.CancelFunc
 	ended chan struct{} // the background part has put its parts away
 	shown atomic.Bool   // the window is open, or opening
+	first sync.Once     // its page has loaded once
 	// screen is where the page starts when the window opens ("" for its own choice).
 	screen atomic.Value
 }
@@ -90,13 +93,41 @@ func (r *row) waitTurn() {
 
 // end leaves once the background part has put its parts away. A clean end: macOS starts it again at the next login, or
 // when the app is opened.
-func (r *row) end() {
+func (r *row) end() { r.leave(10*time.Second, 0) }
+
+// exit is os.Exit; tests stand in for it.
+var exit = os.Exit
+
+// leave ends the process once the background part has put its parts away, or after most. With any code but 0 macOS
+// starts it again: for a log out or restart that another app then holds back, so the homelab is never left off.
+func (r *row) leave(most time.Duration, code int) {
 	r.stop()
 	select {
 	case <-r.ended:
-	case <-time.After(10 * time.Second):
+	case <-time.After(most):
 	}
-	os.Exit(0)
+	exit(code)
+}
+
+// askedFile is where an app opened by hand leaves word for the process that stays. The single instance's message is
+// lost on one that has only just started, and then the app would seem not to open.
+var askedFile = func() string { return filepath.Join(core.TrayDir(), "open-asked") }
+
+// askOpen asks for the window, on a screen ("" for its own choice).
+func askOpen(screen string) {
+	_ = os.MkdirAll(filepath.Dir(askedFile()), 0o755)
+	_ = os.WriteFile(askedFile(), []byte(screen), 0o600)
+}
+
+// askedOpen takes what was asked, in the last minute.
+func askedOpen() (screen string, ok bool) {
+	at, err := os.Stat(askedFile())
+	if err != nil {
+		return "", false
+	}
+	b, err := os.ReadFile(askedFile())
+	_ = os.Remove(askedFile())
+	return string(b), err == nil && time.Since(at.ModTime()) < time.Minute
 }
 
 // quitWhenEnded closes the app when macOS or homelab quit asked the process to end.
@@ -131,8 +162,19 @@ func (r *row) show(a *App) bool {
 	return true
 }
 
-// ready is the page having loaded in an open window.
-func (r *row) ready(a *App) { a.restoreWindow(a.ctx) }
+// ready is the page having loaded: an open window goes where it was, and one put away opens if that was asked as it
+// started.
+func (r *row) ready(a *App) {
+	if r.shown.Load() {
+		a.restoreWindow(a.ctx)
+		return
+	}
+	r.first.Do(func() {
+		if screen, ok := askedOpen(); ok {
+			go a.openOn(screen)
+		}
+	})
+}
 
 // away puts the window away, as its red button asks: the page goes, and what runs goes on.
 func (r *row) away(a *App) {

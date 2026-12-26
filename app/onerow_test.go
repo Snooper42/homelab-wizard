@@ -5,10 +5,14 @@ import (
 	"errors"
 	"net/http"
 	"net/http/httptest"
+	"os"
+	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/wailsapp/wails/v2/pkg/options"
 )
 
 // stayingApp is the app in the process that stays, its window put away, and what it does to the window.
@@ -19,6 +23,9 @@ func stayingApp(t *testing.T) (*App, *[]string) {
 	a.row = newRow(ctx, stop)
 	did := &[]string{}
 	note := func(what string) func(context.Context) { return func(context.Context) { *did = append(*did, what) } }
+	file, at := askedFile, filepath.Join(t.TempDir(), "word", "open-asked")
+	askedFile = func() string { return at }
+	t.Cleanup(func() { askedFile = file })
 	keep := []any{dockIcon, windowReload, windowUnminimise, windowShow, appShow, emitEvent}
 	t.Cleanup(func() {
 		dockIcon, windowReload = keep[0].(func(bool)), keep[1].(func(context.Context))
@@ -67,6 +74,52 @@ func TestOneRowsWindowOpensAndCloses(t *testing.T) {
 	a.openOn("")
 	if a.Screen() != "" {
 		t.Errorf("opened plainly after a screen: on %q", a.Screen())
+	}
+}
+
+// Opened by hand while the process that stays is only starting (after an update, or a quit), its window still opens.
+func TestOneRowOpensWhenAskedAsItStarts(t *testing.T) {
+	a, _ := stayingApp(t)
+	opened := make(chan struct{}, 2)
+	appShow = func(context.Context) { opened <- struct{}{} }
+	askOpen("backups")
+	a.domReady(context.Background())
+	select {
+	case <-opened:
+	case <-time.After(5 * time.Second):
+		t.Fatal("the window never opened")
+	}
+	if _, err := os.Stat(askedFile()); !os.IsNotExist(err) || a.Screen() != "backups" {
+		t.Errorf("on %q, and the word is still there: %v", a.Screen(), err)
+	}
+	// The usual way in answers it, so the next start opens nothing by itself.
+	askOpen("")
+	a.onSecondInstance(options.SecondInstanceData{})
+	if _, ok := askedOpen(); ok {
+		t.Error("answered, and still asked")
+	}
+	// An old word opens nothing.
+	askOpen("")
+	old := time.Now().Add(-time.Hour)
+	if err := os.Chtimes(askedFile(), old, old); err != nil {
+		t.Fatal(err)
+	}
+	if _, ok := askedOpen(); ok {
+		t.Error("an hour later it still opens")
+	}
+}
+
+// At a log out it waits for the background part to end, but not for long, and macOS would start it again.
+func TestOneRowLeavesAtLogOut(t *testing.T) {
+	saved := exit
+	t.Cleanup(func() { exit = saved })
+	code := -1
+	exit = func(c int) { code = c }
+	ctx, stop := context.WithCancel(context.Background())
+	r := newRow(ctx, stop)
+	r.leave(time.Millisecond, 1)
+	if code != 1 || ctx.Err() == nil {
+		t.Errorf("left with %d, the background part asked to end: %v", code, ctx.Err())
 	}
 }
 

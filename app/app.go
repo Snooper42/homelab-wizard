@@ -162,9 +162,7 @@ func resume(root string) error {
 func (a *App) domReady(ctx context.Context) {
 	zoomButton()
 	if a.row != nil {
-		if a.row.shown.Load() {
-			a.row.ready(a)
-		}
+		a.row.ready(a)
 		return
 	}
 	a.restoreWindow(ctx)
@@ -176,6 +174,9 @@ func (a *App) domReady(ctx context.Context) {
 // onSecondInstance brings the window forward when the app is opened again
 // (for example from the menu bar) and shows the screen it asked for.
 func (a *App) onSecondInstance(data options.SecondInstanceData) {
+	if a.row != nil {
+		askedOpen() // this is that
+	}
 	a.openOn(screenArg(data.Args))
 }
 
