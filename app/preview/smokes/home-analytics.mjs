@@ -423,7 +423,9 @@ export const homeAnalyticsSmokes = [
     await page.waitForSelector('#foot .machine .dot.warn', { timeout: 5000 });
     const said = (await page.textContent('#foot .machine')).trim();
     if (!/^\d[\d.,]* [KMGT]B free · on battery$/.test(said)) throw new Error('the foot says: ' + said);
-    if (await page.evaluate(() => { const p = document.querySelector('#foot .machine .part'); return p.scrollWidth > p.clientWidth; })) throw new Error('on battery is cut off in the foot');
+    const room = await page.evaluate(() => { const p = document.querySelector('#foot .machine .part'); return [p.scrollWidth - p.clientWidth, document.querySelector('#sideEditBtn button').getBoundingClientRect().left - p.getBoundingClientRect().right]; });
+    if (room[0] > 0) throw new Error('on battery is cut off in the foot');
+    if (room[1] < 4) throw new Error(`on battery ends ${room[1]}px from the button beside it`);
     if (!/\S · \S/.test(await page.getAttribute('#foot .machine', 'title') || '')) throw new Error('no system and version in its tooltip');
     if (await page.locator('#healthLine').count()) throw new Error('the old line is back');
   } },
