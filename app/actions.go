@@ -199,6 +199,9 @@ func (a *App) Homelab(action, target string, apply bool) error {
 	case "domain-repair":
 		// Every running app its own https address again (Home's Needs you).
 		args, apply = []string{"domain", "repair"}, true
+	case "links-unstick":
+		// Nothing requested arrives: Decypharr restarted (Home's Needs you).
+		args, apply, lock = []string{"links", "unstick"}, true, true
 	case "duplicati-run":
 		// One off-site backup job, now. It may take hours, so nothing waits
 		// for it: Duplicati does the copying.

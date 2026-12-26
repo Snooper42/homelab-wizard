@@ -216,6 +216,14 @@ func (c Checker) torbox(ctx context.Context) (map[string]bool, error) {
 	return have, nil
 }
 
+// ErrKey is an answer that turned the key down.
+var ErrKey = errors.New("the key was turned down")
+
+type refused string
+
+func (r refused) Error() string        { return string(r) + " turned down its key in Sign-in details" }
+func (r refused) Is(target error) bool { return target == ErrKey }
+
 // do sends req and decodes the answer, saying who failed in words and never
 // what was sent.
 func (c Checker) do(req *http.Request, who string, out any) error {
@@ -231,7 +239,7 @@ func (c Checker) do(req *http.Request, who string, out any) error {
 	data, _ := io.ReadAll(io.LimitReader(resp.Body, 32<<20))
 	switch {
 	case resp.StatusCode == http.StatusUnauthorized || resp.StatusCode == http.StatusForbidden:
-		return fmt.Errorf("%s turned down its key in Sign-in details", who)
+		return refused(who)
 	case resp.StatusCode/100 != 2:
 		return fmt.Errorf("%s answered %s", who, resp.Status)
 	case out == nil:
