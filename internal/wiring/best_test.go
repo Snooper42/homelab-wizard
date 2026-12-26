@@ -319,3 +319,56 @@ func TestBestArrivedAndStatus(t *testing.T) {
 		t.Errorf("kept %d, first %+v", len(b.Done), b.Done[0])
 	}
 }
+
+// A release that never came isn't blamed for it while nothing comes at all:
+// the same best one is sent again, never a worse one. Once others come and
+// it alone doesn't, another is taken; so is one that came and wasn't it.
+func TestBestLinksNeverSettlesForWorseWhenNothingComes(t *testing.T) {
+	const best, next = `release {"downloadClientId":5,"guid":"g2","indexerId":4}`, `release {"downloadClientId":5,"guid":"g1","indexerId":4}`
+	h, b, at := newBestHomelab(t), on(), time.Now()
+	h.episodes = `{}`
+	f := LoadFiled("nowhere")
+	h.w.Filed = &f
+	for i := range 6 {
+		if _, err := h.round(t, b, at, "1", "2"); err != nil || !slices.Contains(h.told, best) || slices.Contains(h.told, next) || len(b.Bad) != 0 {
+			t.Fatalf("look %d: told %q, bad %v, %v", i+1, h.told, b.Bad, err)
+		}
+		at = at.Add(bestFiling + time.Second)
+		if i >= neverMax { // less often, while nothing comes
+			if r, _ := h.round(t, b, at, "1", "2"); r.Looked != 0 {
+				t.Fatalf("look %d: again after ten minutes", i+1)
+			}
+			at = at.Add(20 * time.Minute)
+		}
+	}
+	f.Done["ANOTHER"] = at
+	if _, err := h.round(t, b, at, "1", "2"); err != nil || !slices.Contains(h.told, next) {
+		t.Fatalf("others come: told %q, %v", h.told, err)
+	}
+	f.Tries[strings.Repeat("1", 40)] = FileTry{Count: 1, Last: at}
+	if _, err := h.round(t, b, at.Add(bestFiling+time.Second), "1", "2"); err != nil || b.Bad[strings.Repeat("1", 40)].IsZero() {
+		t.Fatalf("it came, and wasn't it: bad %v, %v", b.Bad, err)
+	}
+}
+
+// What was set aside before the homelab could see what came is free again,
+// once; what the library is, and what is on, stays.
+func TestBestForgetsWhatWasSetAsideWrongly(t *testing.T) {
+	p, now := BestPath(t.TempDir()), time.Now()
+	old := Best{On: true, Seerr: true, Bad: map[string]time.Time{"x": now}, Titles: map[string]BestTry{"film-7": {Looks: 6, Next: now.Add(time.Hour)}},
+		Looked: map[string]Look{"film-1": {At: now, Sent: true}, "film-2": {At: now, Misses: 2}, "film-3": {At: now}}, Done: []BestDone{{Name: "Film"}}}
+	if err := SaveBest(p, old); err != nil {
+		t.Fatal(err)
+	}
+	b := LoadBest(p)
+	if !b.On || !b.Seerr || len(b.Bad)+len(b.Titles) != 0 || len(b.Looked) != 1 || b.Looked["film-3"].At.IsZero() || len(b.Done) != 1 {
+		t.Fatalf("%+v", b)
+	}
+	b.Bad["y"] = now
+	if err := SaveBest(p, b); err != nil {
+		t.Fatal(err)
+	}
+	if b = LoadBest(p); len(b.Bad) != 1 {
+		t.Fatalf("forgotten twice: %+v", b)
+	}
+}

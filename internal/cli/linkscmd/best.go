@@ -93,7 +93,7 @@ func (h *Cmd) best(ctx context.Context, args []string) error {
 	}
 	filedPath := wiring.FiledPath(h.Root)
 	f := wiring.LoadFiled(filedPath)
-	w.Swaps = b.Swaps
+	w.Swaps, w.Filed = b.Swaps, &f
 	if last := links.LoadReport(links.CheckPath(h.Root)); last != nil {
 		w.Gone, w.GoneAt = last.Gone, last.CheckedAt
 	}

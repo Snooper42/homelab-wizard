@@ -170,7 +170,7 @@ func (w *Wirer) dueOf(ctx context.Context, b *Best, top int, now time.Time, lost
 			return g, false, false
 		}
 		if h, ok := last.missed(id, g, now); ok && (last.Misses < missesMax || now.Sub(last.At) >= afterAMiss) {
-			if h != "" {
+			if h != "" && w.came(h) {
 				b.Bad[h] = now // another release is taken instead
 			}
 			return g, true, true
