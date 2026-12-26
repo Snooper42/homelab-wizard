@@ -285,7 +285,7 @@ export function AppPage(p: AppPageProps) {
         <div class="pagecol">
           {p.dns !== undefined && <DevicesDNS dns={p.dns} machine={p.machine} on={p.on} switching={p.relaySwitching || ''} />}
           {p.notes !== undefined && <Notes app={p.a.id} notes={p.notes} on={p.on} />}
-          {p.links !== undefined && <Links links={p.links} />}
+          {p.links !== undefined && <Links links={p.links} check={p.on.checkLinks} />}
           {p.entry?.kind !== 'native' && p.a.state !== 'missing' && p.a.state !== 'elsewhere' && <Log id={p.a.id} name={p.a.name} explainer={p.explainer} machine={p.machine} dozzle={p.dozzle} on={p.on} />}
           {p.stopped !== undefined && <Stopped stopped={p.stopped} clear={p.on.clearStopped} />}
           {p.privacy !== undefined && <Private privacy={p.privacy} connect={p.on.connect} busy={p.busy} />}

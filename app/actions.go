@@ -202,6 +202,9 @@ func (a *App) Homelab(action, target string, apply bool) error {
 	case "links-unstick":
 		// Nothing requested arrives: Decypharr restarted (Home's Needs you).
 		args, apply, lock = []string{"links", "unstick"}, true, true
+	case "links-check":
+		// Decypharr's links looked at again now, and what TorBox dropped fetched again (its page's Links card).
+		args, apply, lock = []string{"links", "check"}, true, true
 	case "duplicati-run":
 		// One off-site backup job, now. It may take hours, so nothing waits
 		// for it: Duplicati does the copying.

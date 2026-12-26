@@ -142,6 +142,7 @@ Notes are grouped as **New**, **Improved**, and **Fixed**, one line each, in pla
 - **Warned weeks before a disk fills:** the watchdog keeps each disk's free space once a day, and when one is filling fast enough to be full within two weeks, an alert says which, how fast, and about when, before a full disk can stop the apps or damage their databases.
 - **Gold Tier apps:** `homelab apps` marks the household's core apps (Immich, Vaultwarden, Paperless-ngx, Jellyfin, Navidrome, Seerr, Sonarr, Radarr, Prowlarr, AdGuard Home, Tailscale, Duplicati) as *gold* and every other as *experimental*, and `homelab apps --gold` lists only the core; `--json` gives each app's `tier`. Nothing is removed.
 <!-- Lane B (Library, Finances): add a line just below this one. -->
+- **Fix for broken links.** Decypharr's page has *Fix* beside *Broken*, and *Check again* when a check was held back.
 - **When no request arrives,** Homelab Wizard restarts Decypharr by itself. If that doesn't help, *Needs you* says so, with *Fix* (ISSUE-0312).
 - **Requested movies and shows arrive.** Decypharr drops each finished link from its list, so homelab never saw them come and asked for a worse copy instead. It now finds them, and the good copies set aside by mistake are free again.
 - **Requests keep coming:** one finished download that couldn't be filed held back every request after it. Now it's tried a few times by itself, and the rest go on.
@@ -583,6 +584,7 @@ Finances: picking a kind of payment no longer moves the page, and the Dashboard,
 - **A restore from Proton Drive on a new Mac gets whole files:** `homelab rebuild` and the restore test first download each backup file Proton Drive (or any cloud drive) still keeps online only, and say how many, so Duplicati never reads a placeholder; a drive that doesn't hand one over stops it with what to do.
 - **Connect apps sends Seerr's requests to Sonarr and Radarr again:** a Seerr that already had them, set up by hand or by an older homelab, refused the correction (*request/body/id is read-only*), so both steps failed. A step an app turns down now says what the app said, in its own words, not the address it was sent to and its raw reply.
 <!-- Lane B (Library, Finances): add a line just below this one. -->
+- **Films and shows TorBox dropped come back sooner.** The daily check missed them while Sonarr and Radarr rested. It now sees them, and both stay up until each is fetched again.
 - **Customizing the sidebar:** an arrow key pressed as soon as the rows show moves the row you picked, not the first one.
 - **Editing an account keeps its history:** changing an account's name or anything else in its form dropped its balance over time and its link to the bank. Both stay now.
 - A phone allowed only to look at Finances opens *Budgets*; it stayed on the Dashboard.

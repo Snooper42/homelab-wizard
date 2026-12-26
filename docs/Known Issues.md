@@ -171,7 +171,7 @@ Open issues, risks, and items to verify on the Mac. Close an issue by moving it 
 | ISSUE-0196 | An app installed from the web page had no secure address | High | READY FOR MAC VERIFICATION |
 | ISSUE-0197 | Analytics' arrow slid down between its rows | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0198 | Home's cards show a mark, and pressing it fixes what's wrong, not yet seen on the Mac | Low | READY FOR MAC VERIFICATION |
-| ISSUE-0199 | What's new's own page, not yet seen after a real update | Low | MERGED |
+| ISSUE-0199 | What's new's own page, not yet seen after a real update | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0136 | A photo and a paper added from an iPhone or iPad's Safari, not yet tried on real ones | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0137 | A backup started on the web page, followed to its end, not yet seen on a real iPad | High | READY FOR MAC VERIFICATION |
 | ISSUE-0135 | The web page updating Homelab Wizard, and an alert's buttons opening it, not yet tried on a real Mac, iPhone and iPad | Medium | READY FOR MAC VERIFICATION |
@@ -213,6 +213,7 @@ Library and Finances from Dec 21, 2026 (Lane B, ISSUE-0200 to 0299); the table a
 
 | ID | Title | Severity | Status |
 |---|---|---|---|
+| ISSUE-0313 | Links TorBox dropped went unseen while the download apps rested | High | MERGED |
 | ISSUE-0312 | Nothing said so when no request arrived | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0311 | Requested movies and shows never arrived | High | READY FOR MAC VERIFICATION |
 | ISSUE-0306 | A better film that never arrived is tried again from another copy, not yet seen on the real homelab | Medium | READY FOR MAC VERIFICATION |
@@ -323,6 +324,16 @@ Library and Finances from Dec 21, 2026 (Lane B, ISSUE-0200 to 0299); the table a
 | ISSUE-0203 | A bank read through Plaid not yet seen on the real Mac with real Plaid keys | Medium | READY FOR MAC VERIFICATION |
 
 ---
+
+## ISSUE-0313: Links TorBox dropped went unseen while the download apps rested
+
+**What was wrong:** The check at 05:00 found the library through Sonarr and Radarr, and only while they ran. They mostly rest then, so it saw no links at all and forgot the ones it knew were gone. What it did find was renewed only in the few minutes a day the two were up.
+
+**What changed:** The check reads the library while they rest. When something is gone they start, and stay up until each title could be sent (30 an hour, 23 hours at most). Decypharr's page has *Fix* beside *Broken*, and *Check again* when a check was held back.
+
+**On the Mac:** the morning after updating, run `./homelab links`. *Playing* is about as many as your films and episodes from TorBox, not 0, and *Last checked* is this morning.
+
+**Receipt:** `ISSUE-0313: playing: …, broken: …, checked this morning: yes/no; Fix pressed: yes/no, broken after: …`
 
 ## ISSUE-0312: Nothing said so when no request arrived
 

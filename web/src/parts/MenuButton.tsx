@@ -1,5 +1,5 @@
 import { type ComponentChildren } from 'preact';
-import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
+import { useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { fitMenu } from './place';
 
 export interface MenuItem {
@@ -23,7 +23,7 @@ export function MenuButton({ label, title, menuLabel, items, foot, disabled, cls
   const btn = useRef<HTMLButtonElement>(null);
   const all = () => [...(wrap.current?.querySelectorAll<HTMLButtonElement>('[role=menuitem]') || [])];
   const close = (refocus?: boolean) => { setOpen(false); if (refocus) btn.current?.focus(); };
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!open) return;
     const outside = (e: Event) => { if (!wrap.current?.contains(e.target as Node)) close(); };
     document.addEventListener('mousedown', outside, true);
