@@ -29,6 +29,8 @@ type pythonFixture struct {
 	Calls string   `json:"calls"`
 	// Hold: it waits for this file to appear before ending (a job that runs a while).
 	Hold string `json:"hold"`
+	// By: what it prints for one engine's action ("movies_organizer.py names"), a line a time it's asked, the last from then on.
+	By map[string][]string `json:"by"`
 }
 
 func fakePythonMain(fixture string, args []string) int {
@@ -44,6 +46,18 @@ func fakePythonMain(fixture string, args []string) int {
 		c, _ := os.OpenFile(f.Calls, os.O_CREATE|os.O_APPEND|os.O_WRONLY, 0o644)
 		fmt.Fprintln(c, string(line))
 		c.Close()
+	}
+	if said := f.By[filepath.Base(args[0])+" "+args[1]]; len(said) > 0 {
+		data, _ := os.ReadFile(f.Calls)
+		n := strings.Count(string(data), `"`+strings.ReplaceAll(filepath.Join(filepath.Dir(args[0]), filepath.Base(args[0])), `\`, `\\`)+`","`+args[1]+`"`)
+		f.Lines = []string{said[min(n, len(said))-1]}
+		// What it did is in the trash log, for Undo, as the engines keep it.
+		if log := os.Getenv("HOMELAB_MEDIA_TRASH_LOG"); strings.Contains(f.Lines[0], `"done":`) || strings.Contains(f.Lines[0], `"removed":`) {
+			line, _ := json.Marshal(map[string]string{"run": os.Getenv("HOMELAB_MEDIA_RUN"), "from": "/x/a", "to": "/x/b", "at": time.Now().Format("2006-01-02T15:04:05")})
+			c, _ := os.OpenFile(log, os.O_CREATE|os.O_APPEND|os.O_WRONLY, 0o644)
+			fmt.Fprintln(c, string(line))
+			c.Close()
+		}
 	}
 	for _, l := range f.Lines {
 		fmt.Println(l)

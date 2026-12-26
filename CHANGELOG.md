@@ -147,6 +147,10 @@ Notes are grouped as **New**, **Improved**, and **Fixed**, one line each, in pla
 - **Requested movies and shows arrive.** Decypharr drops each finished link from its list, so homelab never saw them come and asked for a worse copy instead. It now finds them, and the good copies set aside by mistake are free again.
 - **Requests keep coming:** one finished download that couldn't be filed held back every request after it. Now it's tried a few times by itself, and the rest go on.
 - **Best versions notices a film that never arrived** and tries another copy, instead of waiting on the first one.
+- **Songs named:** a download site's name (*The Weeknd [mp3xa.fm]*) goes from a song, and one with no artist or album gets its real ones from MusicBrainz. *(clean)* goes from album names too; those albums are still offered for swapping. Part of Fix all, with Undo.
+- **Fix all in Library:** one button for film, episode and album names, extra copies, songs out of place and book details, with a bar while it works. For audiobooks it adds the missing author pictures, sets misspelt narrators right, and makes collections by author and genre. It runs from the Mac, a phone, an iPad or a browser that may make changes. What fails is tried again, a run cut off carries on after a restart, and what still couldn't be fixed is listed once with why, apart from the next run's. After that, what's new is set right by itself each night. Nothing is deleted, and each part has Undo.
+- **Film series:** Fix all collects the films of a series in Jellyfin, by Radarr's own list. A collection of yours is never touched.
+- **Books keep their real names:** cleaning up a book no longer cuts its title to its series, and the list of books to tidy no longer fails to open.
 - **Library › Comics:** collected editions (*Masterworks Vol. 3*) are matched by their volume in place of *no issue number*, comics are filed with nothing to install, one damaged comic no longer stops the rest, and what needs a look is one entry a series.
 - **Comics:** add the Comic Vine key right on the page, on the Mac, iPad and iPhone; it is tried before it is kept. Covers come from each series' own first page.
 - **Requests get through:** a film or show asked for while Radarr or Sonarr rested, or while a Library job ran, was lost. Now it is handed over again by itself, looked for again every few hours, and *Complete a set* says *On the way*, *Trying again* or *Not found yet*.
@@ -406,6 +410,8 @@ Finances: picking a kind of payment no longer moves the page, and the Dashboard,
 - **Duplicati stays on the version the backups were proven with:** its image is pinned (`DUPLICATI_VERSION`, `v2.4.1.1_stable_2026-11-25-ls320`, what `:latest` is today), so the nightly update no longer moves it and a new machine or a rebuild runs the same one. A newer Duplicati is chosen by hand: change the version, `./homelab update duplicati`, then Backups › Test a restore.
 - **Finish setting up says how many are left:** on a phone's Status, the card reads *8 left* instead of *2 of 10 done · 8 left*, as the iPhone's *8 steps left*.
 <!-- Lane B (Library, Finances): add a line just below this one. -->
+- Finances: in a narrow card, a figure's comparison (*+3.8% this month*) sits right under it on one line, and small headings such as *Recorded today* and *Paycheck* sit with their rows.
+- **Library on a phone:** the line saying what is being shrunk no longer breaks in the middle of its time.
 - **Transactions and Goals, tidier:** *In* and *Out* sit right under the filters, and on a phone what your goals are short by no longer breaks in the middle of its amounts.
 - **Financial independence on a phone** says how far you are on a line of its own.
 - **Library's To do on a phone:** what you can do there comes first; what only the Mac runs is under one heading.

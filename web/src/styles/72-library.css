@@ -1,0 +1,7 @@
+/* What Tdarr is on: a line too long breaks between its facts, never inside "about 30 min". On a phone the film has the
+   first line and its facts the second, with no dot to start it (Dec 26). */
+#tidy .tidyjobfact { white-space:nowrap; }
+@media (max-width: 599.98px) {
+  #tidy :is(.tidyshrinkline, .tidyshrinkstrip .grow) > strong:has(~ .tidyjobfact, ~ .muted .tidyjobfact)::after { content:'\A'; white-space:pre; }
+  #tidy .tidyjobfact:first-of-type > .tidyjobdot { display:none; }
+}

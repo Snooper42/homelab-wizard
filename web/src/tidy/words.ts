@@ -19,6 +19,7 @@ const titles: Record<string, string> = {
 export function jobTitle(kind: string, action: string, args: string[] = []): string {
   if (kind === 'music' && action === 'lyrics' && args.includes('--tidy')) return 'Tidying lyrics';
   if (kind === 'music' && action === 'explicit' && args.includes('--apply')) return 'Swapping clean albums';
+  if (kind === 'fix') return action === 'look' ? 'Checking your libraries' : action === 'undo' ? 'Putting it back' : 'Tidying up';
   if (kind === 'music' && action === 'cleanup' && args.includes('--apply')) return ({ twice: 'Removing copies', artists: 'Renaming artists', albums: 'Renaming albums' } as Record<string, string>)[args[0]] || 'Putting music in its place';
   return titles[`${kind} ${action}`] || `${names[kind] || kind}: ${action.replace(/-/g, ' ')}`;
 }

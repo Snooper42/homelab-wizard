@@ -28,7 +28,7 @@ function ShrinkStrip({ l, d, job, act, pace }: { l: library.TidyLibrary; d: libr
       <i class="tidyshrinkdot" aria-hidden="true" />
       <span class="grow" title={more || undefined}>
         {away ? <strong class="warn" title="It's paused on battery until this computer is plugged in, or stopped: start it from Home">Tdarr isn't answering</strong>
-          : on ? <><strong>Shrinking {on.name}</strong><span class="muted"> · {on.percent}%{on.doneAt ? ` · ${about(on.doneAt - now)}` : ''}{left > 1 ? ` · ${left - 1} after it` : ''}</span></>
+          : on ? <><strong>Shrinking {on.name}</strong><span class="muted">{[`${on.percent}%`, on.doneAt ? about(on.doneAt - now) : '', left > 1 ? `${left - 1} after it` : ''].filter(Boolean).map((f) => <>{' '}<span class="tidyjobfact"><span class="tidyjobdot">· </span>{f}</span></>)}</span></>
             : <><strong>{left.toLocaleString()} to shrink</strong>{sh?.doneAt && <span class="muted"> · all done in {about(sh.doneAt - now)}</span>}</>}
       </span>
       <span class="tidypace" title="Gentle: one at a time. Fast: two at a time, with more memory and heat.">

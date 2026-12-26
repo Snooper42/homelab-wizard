@@ -429,3 +429,57 @@ class Podcasts(Base):
         del mc.mo.config.CFG["servers"]["audiobookshelf"]
         self.p.tend(apply=True)
         self.assertTrue(self.results()[-1]["skipped"])
+
+
+class TitlesKeepWhatTellsThemApart(Base):
+    """The owner's books, Dec 24: "Star Wars_ The Thrawn Trilogy III_ The Last Command" gets its colons back, and is
+    never cut to "Star Wars", as two of them would have been."""
+
+    def plan(self, titles, online=None):
+        import argparse
+        import books_plan
+        books = [{"id": i, "title": t, "authors": "Someone", "tags": [], "formats": []} for i, t in enumerate(titles)]
+        args = argparse.Namespace(no_online=not online, keep_subtitles=False)
+        plan = books_plan.plan_details(books, online or {}, args, set())[0]
+        return [plan.get(b["id"], {}).get("title", ("", b["title"]))[1] for b in books]
+
+    def test_colons_come_back(self):
+        self.assertEqual(self.plan(["Star Wars_ The Thrawn Trilogy III_ The Last Command", "Thrawn_ Alliances (Star Wars)",
+                                    "Thrawn_ Treason", "Snake_Case and _This_ Too"]),
+                         ["Star Wars: The Thrawn Trilogy III: The Last Command", "Thrawn: Alliances (Star Wars)",
+                          "Thrawn: Treason", "Snake_Case and _This_ Too"])
+
+    def test_a_name_is_never_cut(self):
+        for t in ("Star Wars: The Thrawn Trilogy II: Dark Force Rising", "The Lord of the Rings: The Return of the King",
+                  "Dune: The Battle of Corrin", "Star Wars: A New Hope"):
+            self.assertEqual(self.plan([t]), [t])
+
+    def test_only_a_description_goes_and_not_from_a_series(self):
+        self.assertEqual(self.plan(["Sapiens: A Brief History of Humankind"]), ["Sapiens"])
+        both = ["Rome: A History of the City", "Rome: A History of the Empire"]
+        self.assertEqual(self.plan(both), both)
+
+    def test_a_numbered_series_is_not_the_title(self):
+        """The owner's test run, Dec 26: "River Saga [07]: The Glass Harbor" was to be "River Saga [07]"."""
+        import books_plan
+        for title, want in {"River Saga [07]: The Glass Harbor": ("The Glass Harbor", "River Saga", 7),
+                            "River Saga [07]_ The Glass Harbor": ("The Glass Harbor", "River Saga", 7),
+                            "Mistborn, Book 2 - The Well of Ascension": ("The Well of Ascension", "Mistborn", 2),
+                            "Discworld #13: Small Gods": ("Small Gods", "Discworld", 13)}.items():
+            changes = books_plan.plan_book({"title": title, "authors": "Someone", "tags": []}, None, False)[0]
+            self.assertEqual((changes["title"][1], changes["series"][1], changes["series_index"][1]), want, title)
+        # Its own series, chosen before, stays; one alone keeps its number.
+        kept = books_plan.plan_book({"title": "Discworld #13: Small Gods", "authors": "Someone", "tags": [], "series": "Gods"}, None, False)[0]
+        self.assertNotIn("series", kept)
+        for t in ("Fahrenheit 451: The Authorized Adaptation", "Catch-22: 50th Anniversary", "1984: Deluxe", "Blade Runner 2049: Interlinked", "The 48 Laws of Power"):
+            changes = books_plan.plan_book({"title": t, "authors": "Someone", "tags": []}, None, False)[0]
+            self.assertNotIn("series", changes, t)
+            self.assertNotIn("title", changes, t)
+
+    def test_the_author_is_not_in_the_title(self):
+        import books_plan
+        plan = lambda t, a: books_plan.plan_book({"title": t, "authors": a, "tags": []}, None, False)[0].get("title", ("", t))[1]  # noqa: E731
+        self.assertEqual(plan("Maria Elana Lopez - Letters From the Quiet Coast", "Maria Elena L\u00f3pez"), "Letters from the Quiet Coast")
+        # Someone else's name, or a title of its own before the dash, stays.
+        for t in ("Alex Jordan - The Whole Story", "Harbor Lights - An Oral History"):
+            self.assertEqual(plan(t, "Walter Isaacson"), t)

@@ -56,6 +56,8 @@ type TidyUp struct {
 	Podcasts *media.Run `json:"podcasts,omitempty"`
 	// Games is RomM's games folder, read only; none on a homelab from before it.
 	Games *TidyGames `json:"games,omitempty"`
+	// Fix is Fix all: what one press would set right, and what the last one did.
+	Fix *FixAll `json:"fix,omitempty"`
 	// PodcastsFolder is Audiobookshelf's podcasts folder, read only: each podcast's episodes
 	// and size for the Podcasts page (Podcasts above is Library's last look through its API).
 	PodcastsFolder *TidyPodcasts `json:"podcastsFolder,omitempty"`
@@ -230,6 +232,7 @@ func Read(ctx context.Context, root string) (TidyUp, error) {
 		l.Hidden = slices.Contains(hidden, l.Kind)
 		l.InUse = inUse(*l, out.Lock)
 	}
+	out.Fix = ReadFix(root, out.Libraries)
 	games := readGames(mediaRoot(env, home))
 	games.Hidden = slices.Contains(hidden, Games)
 	games.Last = rec.Last[Games]

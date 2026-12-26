@@ -1,9 +1,9 @@
-"""An album's name without what's only about the copy: "Views (explicit)", "39/Smooth [FLAC 24-96]". Which edition it is
+"""An album's name without what's only about the copy: "Views (explicit)", "SOUR (Clean)", "39/Smooth [FLAC 24-96]". Which edition it is
 (Deluxe, Live, a remaster) stays. Navidrome shows an album's version beside its name, so that is cleaned the same way."""
 import re
 
 # What only says which copy it is; a label is made of these and nothing else.
-COPY = set("explicit uncensored version flac alac mp3 aac m4a lossless hires hi res web vinyl lp cd rip pbthal bit khz kbps 16bit 24bit".split())
+COPY = set("explicit uncensored version flac alac mp3 aac m4a lossless hires hi res web vinyl lp cd rip pbthal bit khz kbps 16bit 24bit clean censored edited".split())
 WEAK = {"version", "hi", "res", "bit", "cd", "lp"}  # these alone say nothing of a copy
 DEPTH = re.compile(r"^(16|24)(bit)?$")
 RATE = re.compile(r"^(44|44\.1|48|88|88\.2|96|176|176\.4|192)(khz)?$")

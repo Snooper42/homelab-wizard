@@ -50,7 +50,7 @@ func Review(root string) ([]TidyBook, error) {
 	}
 	byID := map[int]*TidyBook{}
 	for i, r := range rows {
-		if i == 0 || len(r) < 6 {
+		if i == 0 || len(r) < 6 || r[2] == "(note)" { // a note changes nothing
 			continue
 		}
 		id, err := strconv.Atoi(r[0])
@@ -59,7 +59,7 @@ func Review(root string) ([]TidyBook, error) {
 		}
 		b := byID[id]
 		if b == nil {
-			b = &TidyBook{ID: id, Title: r[1]}
+			b = &TidyBook{ID: id, Title: r[1], Changes: []TidyChange{}}
 			byID[id] = b
 		}
 		b.Changes = append(b.Changes, TidyChange{Field: r[2], Old: r[3], New: r[4], Reason: r[5]})
@@ -73,7 +73,7 @@ func Review(root string) ([]TidyBook, error) {
 		b := byID[id]
 		if b == nil {
 			title := strings.TrimSuffix(strings.SplitN(filepath.Base(p), " - ", 2)[len(strings.SplitN(filepath.Base(p), " - ", 2))-1], ".jpg")
-			b = &TidyBook{ID: id, Title: title}
+			b = &TidyBook{ID: id, Title: title, Changes: []TidyChange{}}
 			byID[id] = b
 		}
 		b.Cover = true

@@ -343,7 +343,7 @@ def human(n):
 
 
 def main():
-    ap = mc.base_parser("audiobook_organizer.py", __doc__, ["status", "scan", "run", "file", "match", "undo"])
+    ap = mc.base_parser("audiobook_organizer.py", __doc__, ["status", "scan", "run", "file", "match", "undo", "shelf", "shelf-undo"])
     args = ap.parse_args()
     eng = Audiobooks()
     if args.action == "status":
@@ -359,6 +359,9 @@ def main():
     if args.action in ("match", "undo"):
         import audiobook_match
         return getattr(audiobook_match, args.action)()
+    if args.action in ("shelf", "shelf-undo"):
+        import audiobook_shelf
+        return audiobook_shelf.shelf(args.paths, args.apply) if args.action == "shelf" else audiobook_shelf.shelf_undo(args.paths)
     if not args.paths:
         mc.die("Which files?", "audiobook_organizer.py file <file or folder>...")
     eng.file(args.paths, apply=args.apply or args.yes)

@@ -20,6 +20,7 @@ from pathlib import Path
 import media_common as mc
 import soulseek
 from music_docker import keep_awake
+from music_songs import WAS_CLEAN
 from music_tidy_common import music_lib, need, ui
 from music_tidy_lyrics import lyrics
 
@@ -75,6 +76,8 @@ def album_of(path):
             except KeyError:
                 return ""
         said = sorted({_text(full.tags[k]).strip() for k in full.tags.keys() if _bare(k) in VERSION} - {""})
+        if not CLEAN.search(" ".join([get("album")] + ["(%s)" % s for s in said])) and any(_bare(k) == WAS_CLEAN for k in full.tags.keys()):
+            said.append("clean")  # Library took the word off its name, and kept that it is
         return get("albumartist") or get("artist"), get("album"), ", ".join(said)
     except Exception:
         return None

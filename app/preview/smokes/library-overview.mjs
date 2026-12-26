@@ -307,6 +307,17 @@ export const libraryOverviewSmokes = [
   } },
   // On a phone, one dropdown that opens as a list, not a grid of nine tabs (the owner, Dec 22).
   // Eight libraries one under another took a phone's whole screen before anything new showed: two across, a full name each.
+  { name: 'The web page on a phone: what Library is shrinking breaks between its facts, never inside one', screen: 'status', phone: ['companion', 'can-change'], run: async (page) => {
+    for (const width of [390, 320]) {
+      await page.setViewportSize({ width, height: 844 });
+      await page.click('nav button[data-screen="tidy"]');
+      await page.waitForSelector('#tidy .tidyshrinkline .tidyjobfact', { timeout: 5000 });
+      // The film on the first line; its facts on the second, a space apart, with no dot to start it.
+      const [film, ...facts] = await page.$$eval('#tidy .tidyshrinkline > :is(strong, .tidyjobfact)', (els) => els.map((e) => { const c = getComputedStyle(e); return { says: e.innerText.trim(), tops: [...new Set([...e.getClientRects()].map((r) => Math.round(r.top)))], left: e.getBoundingClientRect().left, padded: c.display !== 'inline' || c.paddingLeft !== '0px' }; }));
+      if (facts.length !== 3 || facts.some((f) => f.tops.length !== 1 || f.tops[0] !== facts[0].tops[0] || f.padded) || facts[0].tops[0] <= film.tops[0]) throw new Error(`at ${width}: ${JSON.stringify([film, ...facts])}`);
+      if (facts.map((f) => f.says).join(' ') !== '40% · about 30 min · 3 after it') throw new Error('it says ' + facts.map((f) => f.says).join(' '));
+    }
+  } },
   { name: 'The web page on a phone: Library’s libraries are two across, in under half a screen', screen: 'status', phone: ['companion', 'can-change'], run: async (page) => {
     await page.setViewportSize({ width: 320, height: 640 });
     await page.click('nav button[data-screen="tidy"]');

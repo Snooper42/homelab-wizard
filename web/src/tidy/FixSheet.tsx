@@ -1,0 +1,171 @@
+// Fix all (homelab media fix): one card at the top of Library, and its sheet in Connect apps' shape: what was found, how far
+// it is, then what it did with an Undo for each. What only a person can say comes first.
+import { useState } from 'preact/hooks';
+import { render } from '../parts/guard';
+import type { ComponentChildren } from 'preact';
+import { ago } from '../format';
+import { mayChange } from '../core';
+import { hostOnlyJob, hostOnlyWords } from '../mirror';
+import { Card } from '../parts/Card';
+import { Sheet } from '../parts/Sheet';
+import { LibIcon } from './shared';
+import type { TidyJob } from './types';
+import { count } from './words';
+
+const words: Record<string, string> = {
+  'films-twice': 'Extra film copies', 'films-names': 'Film names', 'episodes-twice': 'Extra episode copies', 'episodes-names': 'Episode names',
+  'music-names': 'Song names', 'music-twice': 'Music copies', 'music-loose': 'Songs out of place', albums: 'Album names', books: 'Book details',
+  'film-series': 'Film series', narrators: 'Narrator names', pictures: 'Author pictures', collections: 'Audiobook collections',
+  artists: 'Artists with two names', 'books-held': 'Books that look misfiled',
+};
+
+export interface FixProps {
+  fix: library.FixAll;
+  /** This window's own Fix all, look or Undo; null when it runs none. */
+  job: TidyJob | null;
+  /** Another Library job of this window's is running: nothing starts beside it. */
+  busy: boolean;
+  /** Why the last one didn't finish; '' otherwise. */
+  error: string;
+  run: (action: 'look' | 'all' | 'undo', part?: string) => void;
+  stop: () => void;
+  /** The artist names to pick from, or the misfiled books. */
+  answer: (id: string) => void;
+  open: () => void;
+  close: () => void;
+}
+
+const running = (p: FixProps) => !!(p.job && !p.job.ended) || !!p.fix.now;
+const at = (p: FixProps) => Object.entries(p.job?.parts || {}).find(([, x]) => x.state === 'running' || x.state === 'waiting' || x.state === 'looking')?.[0] || p.fix.now || '';
+const fixed = (r?: library.FixRun | null) => (r?.parts || []).reduce((n, x) => n + (x.undone ? 0 : x.done), 0);
+const needs = (f: library.FixAll) => f.needs.reduce((n, x) => n + x.n, 0);
+const doing = (p: FixProps) => (p.job?.action === 'undo' ? 'Putting it back' : p.job?.action === 'look' ? 'Checking your libraries' : 'Tidying up');
+
+/** What the card says, and its one button. */
+function standing(p: FixProps): { mark: string; tone: string; title: string; sub: string; go: { label: string; run: () => void; main?: boolean } | null } {
+  const f = p.fix, done = fixed(f.last), left = needs(f);
+  const show = { label: 'Show…', run: p.open };
+  if (running(p)) return { mark: '✦', tone: '', title: doing(p), sub: words[at(p)] || 'Starting', go: show };
+  if (f.count) return { mark: '✦', tone: '', title: `${count(f.count, 'thing')} to tidy`, sub: f.cut ? 'Cut off part-way' : 'Names, pictures and doubles', go: mayChange() ? { label: 'Fix all…', run: p.open, main: true } : show };
+  if (f.unlooked) return { mark: '✦', tone: '', title: 'Names, pictures and doubles', sub: 'Not checked yet', go: mayChange() ? { label: 'Check', run: () => p.run('look') } : null };
+  const stuck = (f.stuck || []).length;
+  const sub = [done ? `${done.toLocaleString()} fixed` : '', left ? `${left.toLocaleString()} ${left === 1 ? 'needs' : 'need'} you` : ''].filter(Boolean).join(' · ');
+  if (stuck) return { mark: '!', tone: ' warn', title: `${stuck.toLocaleString()} couldn’t be fixed`, sub: sub || 'Everything else is tidy', go: show };
+  return { mark: '✓', tone: ' ok', title: 'Library is tidy', sub: sub || 'Nothing to fix', go: f.last || left ? show : null };
+}
+
+export function FixCard(p: FixProps) {
+  const s = standing(p);
+  return (
+    <Card kind="fixcard" id="tidyFix">
+      <span class={'fixmark' + s.tone} aria-hidden="true">{s.mark}</span>
+      <span class="fixwords"><strong>{s.title}</strong><span class="muted">{s.sub}</span></span>
+      {s.go && <button type="button" class={s.go.main ? 'primary small' : 'small'} disabled={p.busy && !running(p)} onClick={s.go.run}>{s.go.label}</button>}
+    </Card>
+  );
+}
+
+const Row = ({ kind, name, sub, faded, children }: { kind: string; name: string; sub?: string; faded?: boolean; children?: ComponentChildren }) => (
+  <li class={'fixrow' + (faded ? ' faded' : '')}><LibIcon kind={kind} /><span class="fixname"><strong>{name}</strong>{sub && <span class="muted">{sub}</span>}</span><span class="muted fixend">{children}</span></li>
+);
+
+const Tick = () => <span class="fixtick" role="img" aria-label="Done">✓</span>;
+
+function Needs(p: FixProps) {
+  if (!p.fix.needs.length) return null;
+  const host = (id: string) => (id === 'artists' ? hostOnlyJob('music', 'cleanup') : hostOnlyJob('books', 'apply'));
+  return <section aria-labelledby="fixNeeds"><h3 id="fixNeeds">Needs you</h3><ul class="fixlist">{p.fix.needs.map((x) => (
+    <Row key={x.id} kind={x.kind} name={words[x.id]} sub={x.id === 'artists' ? 'Pick the name to keep' : 'Left as they are'}>
+      {x.n.toLocaleString()}{host(x.id) ? <span class="hostonly">{hostOnlyWords}</span> : <button type="button" class="small" onClick={() => p.answer(x.id)}>{x.id === 'artists' ? 'Choose…' : 'Look…'}</button>}
+    </Row>))}</ul></section>;
+}
+
+/** The rows while it runs: what was there to set right (or put back), each with how far it is. */
+function Going(p: FixProps) {
+  const parts = p.job?.parts || {}, on = at(p), undoing = p.job?.action === 'undo';
+  const listed = (undoing ? (p.fix.last?.parts || []).filter((x) => x.undo || parts[x.id]).map((x) => ({ id: x.id, kind: x.kind, n: x.done })) : p.fix.found);
+  const more = Object.keys(parts).filter((id) => !listed.some((x) => x.id === id)).map((id) => ({ id, kind: kindOf(id), n: 0 }));
+  return <ul class="fixlist">{[...listed, ...more].map((x) => {
+    const s = parts[x.id];
+    const end = s?.state === 'done' ? <>{(undoing ? x.n : s.done).toLocaleString()} <Tick /></> : s?.state === 'failed' ? <span class="warn">Not done</span>
+      : x.id === on ? <>{s?.state === 'waiting' ? 'Waiting' : s?.of ? `${s.done.toLocaleString()} of ${s.of.toLocaleString()}` : ''} <span class="spinner" aria-hidden="true" /></> : x.n ? x.n.toLocaleString() : '';
+    return <Row key={x.id} kind={x.kind} name={words[x.id] || x.id} sub={s?.state === 'failed' ? s.why : undefined} faded={!s && x.id !== on}>{end}</Row>;
+  })}</ul>;
+}
+
+const kindOf = (id: string) => (id.startsWith('films') ? 'movies' : id.startsWith('episodes') ? 'tv' : id === 'books' ? 'books' : id === 'film-series' ? 'movies' : ['narrators', 'pictures', 'collections'].includes(id) ? 'audiobooks' : 'music');
+
+/** How much of it is done, 0 to 100: each part by how many it has, the one at hand by how far it is. */
+export function share(p: FixProps): number {
+  const parts = p.job?.parts || {};
+  let all = 0, done = 0;
+  const listed = p.job?.action === 'undo' ? (p.fix.last?.parts || []).filter((x) => x.undo || parts[x.id]).map((x) => ({ id: x.id, n: x.done })) : p.fix.found;
+  for (const x of listed) {
+    const s = parts[x.id];
+    all += x.n;
+    done += s?.state === 'done' || s?.state === 'failed' ? x.n : s?.of ? x.n * Math.min(1, s.done / s.of) : 0;
+  }
+  return all ? Math.floor((done / all) * 100) : 0;
+}
+
+const stuckShown = 12;
+/** What it couldn't set right, each with why, and all of them copied with one press for whoever helps. */
+function Stuck({ rows, more }: { rows: library.FixStuck[]; more: library.FixDone[] }) {
+  const [all, setAll] = useState(false), [said, setSaid] = useState('Copy for help');
+  if (!rows.length && !more.length) return null;
+  const copy = async () => {
+    const text = [...more.map((x) => `${words[x.id] || x.id}: ${x.why || 'left as they were'}`), ...rows.map((x) => `${words[x.part] || x.part}: ${x.name}: ${x.why}`)].join('\n');
+    try { if (window.runtime?.ClipboardSetText) await window.runtime.ClipboardSetText(text); else await navigator.clipboard.writeText(text); setSaid('Copied'); } catch { setSaid('Not copied'); }
+  };
+  return <section aria-labelledby="fixNot"><h3 id="fixNot" class="fixnot">Not fixed<button type="button" class="linkbtn" onClick={copy}>{said}</button></h3><ul class="fixlist">
+    {more.map((x) => <Row key={x.id} kind={x.kind} name={words[x.id] || x.id} sub={x.why || 'Left as they were'} />)}
+    {(all ? rows : rows.slice(0, stuckShown)).map((x) => <Row key={x.part + x.id} kind={x.kind} name={x.name || words[x.part]} sub={x.why.charAt(0).toUpperCase() + x.why.slice(1)} />)}
+    {!all && rows.length > stuckShown && <li class="fixrow"><button type="button" class="linkbtn" onClick={() => setAll(true)}>{`Show ${(rows.length - stuckShown).toLocaleString()} more`}</button></li>}
+  </ul></section>;
+}
+
+function Body(p: FixProps) {
+  const f = p.fix, going = running(p), last = f.last, mine = !!p.job && !p.job.ended, change = mayChange();
+  // What came of the last one: a part that fixed nothing is said apart, with why, never under Fixed.
+  const ended = (last?.parts || []).filter((x) => x.done), stuck = f.stuck || [];
+  // One whose things are listed below, each with its own why, isn't said twice.
+  const not = (last?.parts || []).filter((x) => x.why || !x.done && x.failed && !stuck.some((k) => k.part === x.id));
+  const looking = mine && p.job!.action === 'look';
+  const summary = going ? (looking ? '' : mine ? `${share(p)}%` : 'Under way') : f.count ? `${f.count.toLocaleString()} to fix` : last ? ago(last.at) : '';
+  return (
+    <>
+      <div class="fixhead"><h2 id="fixTitle">{going ? doing(p) : 'Tidy up'}</h2><span id="fixSummary" class="muted" aria-live="polite">{summary}</span></div>
+      {going && !looking && mine && <div class="progress fixbar"><div class="track" role="progressbar" aria-label={doing(p)} aria-valuemin={0} aria-valuemax={100} aria-valuenow={share(p)}><span class="fill" style={{ width: `${share(p)}%` }} /></div></div>}
+      <div class="fixbody">
+        {p.error && !going && <p class="bad" role="alert">{p.error}</p>}
+        {going ? <Going {...p} /> : <>
+          <Needs {...p} />
+          {!!f.count && <section aria-labelledby="fixFound"><h3 id="fixFound">Found</h3><ul class="fixlist">{f.found.map((x) => <Row key={x.id} kind={x.kind} name={words[x.id] || x.id}>{x.n.toLocaleString()}</Row>)}</ul></section>}
+          <Stuck rows={stuck} more={not} />
+          {!!ended.length && <section aria-labelledby="fixDone"><h3 id="fixDone">{last!.stopped ? 'Fixed before it stopped' : 'Fixed'}</h3><ul class="fixlist">{ended.map((x) => (
+            <Row key={x.id} kind={x.kind} name={words[x.id] || x.id} sub={`${x.done.toLocaleString()} fixed`}>
+              {x.undone ? 'Put back' : x.undo && change ? <button type="button" class="linkbtn" aria-label={`Undo ${words[x.id]}`} disabled={p.busy} onClick={() => p.run('undo', x.id)}>Undo</button> : null}
+            </Row>))}</ul></section>}
+          {!f.count && !ended.length && !not.length && !f.needs.length && !stuck.length && <p class="muted">Nothing to fix.</p>}
+        </>}
+      </div>
+      <div class="row fixfoot">
+        <span class="muted fixnote">{going ? 'Carries on if you close this' : f.count ? 'Nothing is deleted. Undo any of it.' : ''}</span>
+        <span class="grow" />
+        {going ? <>
+          {mine && <button type="button" class="btn" disabled={p.job!.stopping} onClick={p.stop}>{p.job!.stopping ? 'Stopping…' : 'Stop'}</button>}
+          <button type="button" class="btn" data-closes onClick={p.close}>Hide</button>
+        </> : f.count && change ? <>
+          <button type="button" class="btn" data-closes onClick={p.close}>Not now</button>
+          <button type="button" class="primary small" id="fixAll" disabled={p.busy} onClick={() => p.run('all')}>Fix all</button>
+        </> : <>
+          {change && ended.filter((x) => x.undo).length > 1 && <button type="button" class="btn" id="fixUndoAll" disabled={p.busy} onClick={() => p.run('undo')}>Undo all</button>}
+          {change && !!(stuck.length || not.length) && <button type="button" class="btn" id="fixAgain" disabled={p.busy} onClick={() => p.run('all')}>Try again</button>}
+          <button type="button" class="primary small" data-closes onClick={p.close}>Done</button>
+        </>}
+      </div>
+    </>
+  );
+}
+
+export const mountFixSheet = (el: Element, p: FixProps | null) => render(<Sheet id="fixSheet" titleId="fixTitle" onClose={() => p?.close()}>{p ? <Body {...p} /> : null}</Sheet>, el);

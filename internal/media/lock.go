@@ -48,6 +48,9 @@ func holds(pid int, start time.Time) bool {
 	return proc.Process{Alive: alive, Started: started}.Holds(pid, start)
 }
 
+// Runs reports whether pid is still the process that was there at start.
+func Runs(pid int, start time.Time) bool { return pid > 0 && holds(pid, start) }
+
 // ReadLock is the lock as written, and whether its process still runs. No
 // lock is a zero Lock and false.
 func ReadLock(root string) (Lock, bool) {

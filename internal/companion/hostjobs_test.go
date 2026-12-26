@@ -49,6 +49,22 @@ func TestEveryLibraryJobThatChangesManyFilesIsHostOnly(t *testing.T) {
 	}
 }
 
+// Fix all and its own Undo start from any device allowed to make changes (the owner, Dec 24), and take nothing else
+// with them: the jobs it runs, and every other Undo, stay the host's.
+func TestOnlyFixAllAndItsUndoRunFromAnywhere(t *testing.T) {
+	for _, action := range []string{"look", "all", "undo"} {
+		if companion.IsHostOnlyJob("fix", action) {
+			t.Errorf("fix %s is only at the host", action)
+		}
+	}
+	for _, job := range [][]string{{"movies", "dedupe"}, {"movies", "names", "--apply"}, {"music", "cleanup", "albums", "--apply"}, {"books", "apply"},
+		{"books", "undo"}, {"trash", "restore", "music-cleanup-1"}} {
+		if !companion.IsHostOnlyJob(job[0], job[1], job[2:]...) {
+			t.Errorf("%v runs from anywhere", job)
+		}
+	}
+}
+
 // A look stays allowed only as exactly that look: another argument beside it, or one cut short, is the host's.
 func TestALookIsOnlyALook(t *testing.T) {
 	for _, c := range []struct {
@@ -69,6 +85,9 @@ func TestALookIsOnlyALook(t *testing.T) {
 		{"music", "cleanup", []string{"twice"}, true},
 		{"music", "cleanup", []string{"albums", "--apply"}, true},
 		{"music", "cleanup", []string{"artists", "0123456789ab=Jay-Z", "--apply"}, true},
+		{"movies", "names", nil, false},
+		{"movies", "names", []string{"--apply"}, true},
+		{"tv", "names", []string{"0123456789ab", "--apply"}, true},
 		{"inbox", "scan", nil, false},
 		{"inbox", "scan", []string{"--apply"}, true},
 	} {

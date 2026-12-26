@@ -13,7 +13,7 @@ is smaller. Tdarr's own queue and its nodes' worker limits decide how many trans
 
 VideoEngine is put together from one file per job: video_scan.py (what each video is, duplicates),
 video_run.py (hand to Tdarr, collect its copies), video_file.py (new downloads), video_genres.py
-(genres and posters), with what they share in video_common.py.
+(genres and posters), video_names.py (files named as the library names them), with what they share in video_common.py.
 """
 import time
 
@@ -22,6 +22,7 @@ import media_common as mc
 from video_common import EXTRA_DIRS, EXTRA_RE, JUNK_RE, OUTPUT_DIR, RETRY_COPY_AFTER, SAMPLE_RE, WORK_RE, eta_seconds, human, nfo_genres, tidy_title
 from video_file import VideoFile
 from video_genres import VideoGenres
+from video_names import VideoNames
 from video_run import VideoRun
 from video_scan import VideoScan
 
@@ -29,7 +30,7 @@ ui = mc.ui
 __all__ = ["VideoEngine", "EXTRA_DIRS", "EXTRA_RE", "WORK_RE", "JUNK_RE", "OUTPUT_DIR", "RETRY_COPY_AFTER", "SAMPLE_RE", "eta_seconds", "human", "nfo_genres", "tidy_title"]
 
 
-class VideoEngine(VideoGenres, VideoScan, VideoRun, VideoFile):
+class VideoEngine(VideoGenres, VideoScan, VideoRun, VideoFile, VideoNames):
     kind = "video"  # movies or tv
     section = "video"
 

@@ -29,6 +29,8 @@ export interface Todo {
   also?: { label: string; run: () => void };
   /** Only you can say (a match it wasn't sure of): after what's blocked, before what can be tidier. */
   look?: boolean;
+  /** Fix all does it (homelab media fix): on Library's front page its card says so, not a row of its own. */
+  fixAll?: boolean;
   /** Music's next swap step: Music's page shows it in the steps' bar, not its To do. */
   step?: boolean;
 }
@@ -103,7 +105,7 @@ export function todosFor(l: library.TidyLibrary, d: library.TidyUp, act: TidyAct
       const list = ((scan?.duplicate_list || []) as { keep: string; extra: string[] }[]);
       const extras = list.reduce((t, x) => t + x.extra.length, 0) || dupes;
       const file = (p: string) => p.split(/[\\/]/).pop() || p;
-      out.push({ kind: k, title: `${lead(things(k, dupes))} ${dupes === 1 ? 'is' : 'are'} in the library twice`, sub: '', gain: n(scan?.duplicate_bytes),
+      out.push({ kind: k, fixAll: true, title: `${lead(things(k, dupes))} ${dupes === 1 ? 'is' : 'are'} in the library twice`, sub: '', gain: n(scan?.duplicate_bytes),
         go: { label: 'Remove extras…', risky: true, onHost: hostOnlyJob(k, 'dedupe'), run: () => act.ask({
           title: 'Put the extra copies in the Trash?', action: 'Put them in the Trash',
           lead: `${count(extras, 'copy', 'copies')}, each checked again first: one changed since the scan, or of another length, stays. They go to ${d.trash}, never straight away.`,
@@ -167,8 +169,8 @@ export function todosFor(l: library.TidyLibrary, d: library.TidyUp, act: TidyAct
       return out;
     }
     // A review that came back with nothing to change is the answer: no "Look over your books" beside "Every book already looks tidy".
-    if (!rv && !(review && !changing.length)) out.push({ kind: k, title: 'Look over your books', sub: '', go: { label: 'Review', run: () => act.review() } });
-    else if (many && !reviewApplied(l)) out.push({ kind: k, title: `${things(k, many)} could look tidier`, sub: changing.length ? changing.slice(0, 2).join(', ') + (changing.length > 2 ? `, and ${changing.length - 2} more` : '') : '', go: { label: 'Look…', run: () => act.review() } });
+    if (!rv && !(review && !changing.length)) out.push({ kind: k, fixAll: true, title: 'Look over your books', sub: '', go: { label: 'Review', run: () => act.review() } });
+    else if (many && !reviewApplied(l)) out.push({ kind: k, fixAll: true, title: `${things(k, many)} could look tidier`, sub: changing.length ? changing.slice(0, 2).join(', ') + (changing.length > 2 ? `, and ${changing.length - 2} more` : '') : '', go: { label: 'Look…', run: () => act.review() } });
   } else if (k === 'audiobooks') {
     if (!scan) out.push({ kind: k, title: 'Look at your audiobooks first', sub: '', go: { label: 'Scan', run: () => act.run('audiobooks', 'scan') } });
     else if (n(scan.books)) out.push({ kind: k, title: `Merge ${things(k, n(scan.books))}`, sub: `${count(n(scan.files), 'file')} into one .m4b each, with chapters and one cover`, gain: n(scan.saving), go: { label: 'Merge', onHost: hostOnlyJob('audiobooks', 'run'), run: () => act.run('audiobooks', 'run') } });
@@ -266,5 +268,5 @@ export function needsFor(d: library.TidyUp, act: TidyActions, review: library.Ti
   const here = new Set(d.libraries.filter((l) => l.found).map((l) => l.kind));
   const tools = toolsRow(d, act, (needs) => needs === 'all' || (toolFor[needs] || []).some((k) => here.has(k)));
   const machine: Todo[] = d.checks.filter((c) => !c.ok && c.needs && c.id !== 'drive' && !TOOLS.has(c.id)).map((c) => ({ kind: 'machine', title: c.name, sub: `${c.note}. ${c.fix}`, warn: true }));
-  return [...plug, ...tools, ...machine, ...present(d).flatMap((k) => todosFor(lib(d, k), d, act, review, pick)), ...gone];
+  return [...plug, ...tools, ...machine, ...present(d).flatMap((k) => todosFor(lib(d, k), d, act, review, pick)).filter((t) => !(act.fix && t.fixAll)), ...gone];
 }

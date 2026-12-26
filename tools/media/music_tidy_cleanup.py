@@ -2,7 +2,8 @@
 
   twice     the same album or song twice, heard to be the same recording: the lesser copy goes to the Trash
   artists   one artist under several names, put under the one picked: the tags and the folder change
-  albums    album names with a note about the copy in them (explicit, FLAC 24-96): the note goes from the tags
+  names     songs a download site signed, and ones with no artist, title or album (music_song_names.py)
+  albums    album names with a note about the copy in them (explicit, clean, FLAC 24-96): the note goes from the tags
   missing   albums missing a song, with its name from MusicBrainz: only shown
   loose     a song away from its album goes to it; folders with nothing in them and a rip's own logs go to the Trash
 
@@ -19,15 +20,16 @@ from urllib.parse import quote
 import media_common as mc
 import music_album_names as an
 from music_docker import keep_awake
-from music_songs import (SONGS, album_id, album_in, bare, disc_of, folder_of, library, lossless, names_in, plain, quality, quality_words,
-                         set_names, under)
+from music_song_names import name_song, song_names
+from music_songs import (SONGS, album_id, album_in, bare, disc_of, folder_of, fresh_key, library, lossless, names_in, plain, quality,
+                         quality_words, set_names, song_in, under)
 from music_tags import AUDIO_EXT, IMAGE_NAMES, akey, album_key
 from music_tidy_album import MUSICBRAINZ, album_tracks
 from music_tidy_common import USER_AGENT, mo, music_lib, need, ui
 from music_tidy_explicit import CLEAN, differences, heard, unbroken
 from music_tidy_file import SAME_SONG_SECONDS
 
-PARTS = ("twice", "artists", "albums", "missing", "loose")
+PARTS = ("names", "twice", "artists", "albums", "missing", "loose")
 STATE = "music_cleanup"
 SHOWN = 400               # rows of one part in the result; the rest is counted
 ASKED = 300               # albums asked about in one look; the answers are kept, so the next goes on from there
@@ -216,15 +218,15 @@ def shown(at):
 
 
 def album_names(songs, lib, _book):
-    """[{id, artist, name, to, songs}]. A clean version keeps its label: it's how the ones left to swap are found. Two
-    copies that would become one album are left alone."""
+    """[{id, artist, name, to, songs}]. A clean version's songs keep that they are (WAS_CLEAN), so it's still
+    found to swap. Two copies that would become one album are left alone."""
     groups, places = defaultdict(list), defaultdict(lambda: defaultdict(set))
     for s in songs:
         at = s.get("album_at") or {}
         old = shown(at)
         if not old:
             continue
-        new = old if CLEAN.search(old) else shown(tidied(at))
+        new = shown(tidied(at))
         groups[folder_of(s), old, new].append(s)
         places[plain(s["by"]), album_key(new)][old].add((disc_of(s), akey(s["title"])))
     out = []
@@ -244,10 +246,13 @@ def rename_album(row, _lib, _):
     changed = False
     for s in row["_songs"]:
         with unbroken():
-            now = album_in(mutagen.File(str(s["p"])).tags)
+            f = mutagen.File(str(s["p"]))
+            now = album_in(f.tags)
             new = {k: v for k, v in tidied(now).items() if v != now[k]}
             if new and shown(now) == row["name"]:
-                trash_restore.note_names(s["p"], {k: now[k] for k in new}, new)
+                if CLEAN.search(row["name"]):
+                    new[fresh_key(f, "clean")] = [row["name"]]
+                trash_restore.note_names(s["p"], {k: now.get(k, []) for k in new}, new)
                 set_names(s["p"], new)
                 follow_album(s["p"], new)
                 changed = True
@@ -465,16 +470,16 @@ def names_back(args):
         try:
             there = p.is_file() and mc.in_media_root(p)
             tags = mutagen.File(str(p)).tags if there else {}
-            now = dict(names_in(tags), **album_in(tags))
+            now = song_in(tags)
             back = {k: v for k, v in e["was"].items() if there and now.get(k, []) == e["now"].get(k)}
             if back:
                 set_names(p, back)
                 follow_album(p, back)
                 for k, v in back.items():
                     column = "artist" if k in ("TPE1", "\xa9ART") or bare(k) == "ARTIST" else "albumartist" if k in ("TPE2", "aART") or bare(k) == "ALBUMARTIST" else ""
-                    if column:
+                    if column and v:
                         _beets("UPDATE items SET %s=? WHERE path=?" % column, [(v[0], os.fsencode(str(p)))])
-            elif any(now.get(k) != v for k, v in e["was"].items()):
+            elif any(now.get(k, []) != v for k, v in e["was"].items()):
                 stayed.append("%s: its names changed since" % p.name)
         except Exception as x:
             stayed.append("%s: %s" % (p.name, x))
@@ -483,8 +488,8 @@ def names_back(args):
 
 # ============================================================== the job
 FIND = {"twice": twice, "artists": artists, "albums": album_names, "missing": missing, "loose": loose}
-FIX = {"twice": bin_twice, "artists": rename_artist, "albums": rename_album, "loose": tidy_loose}
-DOING = {"twice": "Removing copies", "artists": "Renaming artists", "albums": "Renaming albums", "loose": "Putting songs in place"}
+FIX = {"names": name_song, "twice": bin_twice, "artists": rename_artist, "albums": rename_album, "loose": tidy_loose}
+DOING = {"names": "Naming songs", "twice": "Removing copies", "artists": "Renaming artists", "albums": "Renaming albums", "loose": "Putting songs in place"}
 
 
 def look(lib, parts=PARTS, ask=True):
@@ -495,6 +500,9 @@ def look(lib, parts=PARTS, ask=True):
         for part in parts:
             if part == "twice" and not mc.which("ffmpeg", mc.cfg("tools", "ffmpeg")):
                 found[part] = None
+                continue
+            if part == "names":
+                found[part], found["unnamed"] = song_names(songs, lib, book, ask)
                 continue
             if part == "missing":
                 found[part] = missing(songs, lib, book, ask)
@@ -511,7 +519,7 @@ def cleanup(args):
     need(["mutagen"])
     lib, part = music_lib(args), args.paths[0] if args.paths else ""
     if part and part not in FIX:
-        mc.die("No %s in Music cleanup" % part, "twice, artists, albums or loose")
+        mc.die("No %s in Music cleanup" % part, "names, twice, artists, albums or loose")
     ui.title("Music cleanup", DOING[part].lower() if part and args.apply else "copies, names, gaps and leftovers")
     keep_awake()
     done, stopped, size, failed = 0, False, 0, []
@@ -526,7 +534,7 @@ def cleanup(args):
                             done, size = done + 1, size + r.get("size", 0)
                     except (RuntimeError, OSError, ValueError) as e:
                         ui.to_log("NOTE   %s: %s" % (r["id"], e))
-                        failed.append(str(e))
+                        failed.append({"id": r["id"], "name": r.get("name") or r.get("album") or r.get("artist") or "", "why": getattr(e, "strerror", None) or str(e)})
                     bar.update()
             except KeyboardInterrupt:
                 stopped = True  # what's done is told, and its Undo stays
@@ -540,6 +548,6 @@ def cleanup(args):
         told = servers.sent
     res = {p: None if rows is None else [{k: v for k, v in r.items() if k[0] != "_"} for r in rows[:SHOWN]] for p, rows in found.items()}
     counts = {p: len(rows or []) for p, rows in found.items()}
-    ui.ok("%s twice, %s with several names, %s album names to tidy, %s missing songs, %s out of place" % tuple(mc.fmt_n(counts[p]) for p in PARTS))
-    ui.result(action="cleanup", ok=True, part=part if args.apply else "", done=done, size=size, counts=counts, stopped=stopped, failed=len(failed),
+    ui.ok("%s songs to name, %s twice, %s with several names, %s album names to tidy, %s missing songs, %s out of place" % tuple(mc.fmt_n(counts[p]) for p in PARTS))
+    ui.result(action="cleanup", ok=True, part=part if args.apply else "", done=done, size=size, counts=counts, stopped=stopped, failed=len(failed), stuck=failed[:SHOWN],
               told=told, **res)
