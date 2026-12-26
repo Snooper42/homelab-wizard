@@ -56,8 +56,22 @@ function standing(p: FixProps): { mark: string; tone: string; title: string; sub
   return { mark: '✓', tone: ' ok', title: 'Library is tidy', sub: sub || 'Nothing to fix', go: f.last || left ? show : null };
 }
 
-export function FixCard(p: FixProps) {
+/** past: History's, which says what the last one did. The front page's goes once nothing is left for it to say. */
+export function FixCard(p: FixProps & { past?: boolean }) {
   const s = standing(p);
+  if (p.past) {
+    const done = fixed(p.fix.last);
+    if (!done || running(p)) return null;
+    return (
+      <Card kind="fixcard" id="tidyFixed">
+        <span class="fixmark ok" aria-hidden="true">✓</span>
+        <span class="fixwords"><strong>{done.toLocaleString()} fixed</strong><span class="muted">Fix all, {ago(p.fix.last!.at)}</span></span>
+        <button type="button" class="small" onClick={p.open}>Show…</button>
+      </Card>
+    );
+  }
+  // Tidy, and nothing asked of anyone: only the one that just finished here says so.
+  if (s.tone === ' ok' && !p.job?.ended && !needs(p.fix)) return null;
   return (
     <Card kind="fixcard" id="tidyFix">
       <span class={'fixmark' + s.tone} aria-hidden="true">{s.mark}</span>

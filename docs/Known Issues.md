@@ -581,7 +581,7 @@ Tested with a stand-in library and folder. To check, with Calibre-Web running an
 
 1. Put it in Downloads, wait six minutes, then run `./homelab media inbox --apply`. It says *Gave … to Calibre-Web*, and the file is still in Downloads.
 2. Two minutes later run it again. It says *Added … to the library*; the book is in Calibre-Web, the file is in the Trash, and nobody was mailed.
-3. Library › Overview, *What I did today*: press **Undo** on the book. The file is back in Downloads, and the book is gone from Calibre-Web.
+3. Library › Overview › **History** (the clock), *Filed today*: press **Undo** on the book. The file is back in Downloads, and the book is gone from Calibre-Web.
 
 Receipt: `ISSUE-0216: stayed until added yes/no, in Calibre-Web yes/no, nobody mailed yes/no, Undo brought it back yes/no`
 
@@ -1672,7 +1672,7 @@ A game in Downloads was left there. Now the inbox files it in `games/roms/{platf
 **Verify on the Mac** (from the first release after 0.61.0): put one game you own, and one `.cue` game in its folder, in Downloads and wait 5 minutes, then in the homelab folder:
 
 1. `./homelab media inbox --apply`: *Filed (its name) in (its platform)* for each, unless the minute's own run filed them first.
-2. Library's *What I did today* has a line for each, *Games › (platform)*. **Undo** on one puts it back in Downloads, whole.
+2. Library's **History** (the clock) has a line for each, *Games › (platform)*. **Undo** on one puts it back in Downloads, whole.
 3. After RomM's next scan, the other is there.
 4. Put an update for a Switch game you have in Downloads: it lands in `games/roms/switch/(the game)/update`, and after RomM's next scan the game is one entry with the update under **Files**.
 

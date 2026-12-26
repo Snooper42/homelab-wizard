@@ -11,6 +11,11 @@ async function tidyTab(page, label) {
     await page.click(`#tidy .tidytabs [data-key="${tidyKeys[label] || label}"]`, { timeout: 5000 });
   } else await page.click(tidyItem(label), { timeout: 5000 });
 }
+/** History, behind the clock on Library's front page: what was done, with its Undo. */
+async function tidyHistory(page) {
+  await page.click('#tidy .tidypastbtn', { timeout: 5000 });
+  await page.waitForSelector('#tidy h1:text-is("History")', { timeout: 3000 });
+}
 /** A picture of Movies with its Shrinking card in this state and theme, for the pull request (SMOKE_SHOTS=folder). */
 async function shrinkShot(page, state) {
   if (!process.env.SMOKE_SHOTS) return;
@@ -20,4 +25,4 @@ async function shrinkShot(page, state) {
   await page.screenshot({ path: join(process.env.SMOKE_SHOTS, `shrinking-${state}-${theme}.png`) });
 }
 
-export { shrinkShot, tidyItem, tidyKeys, tidyTab };
+export { shrinkShot, tidyHistory, tidyItem, tidyKeys, tidyTab };

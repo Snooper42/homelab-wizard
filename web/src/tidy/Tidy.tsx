@@ -17,11 +17,11 @@ import { Demoted, Elsewhere, Go, looks } from './shared';
 import { carryOn, InboxBar, installFix, JobBar, JobPanel, RunningBar, RunningCard, staleFlags } from './JobCards';
 import { ConfirmSheet } from './ConfirmSheet';
 import { ItemPage } from './ItemPage';
-import { needsFor, todosFor } from './todos';
+import { todosFor } from './todos';
 import { openFold } from './Fold';
 import { needsYou } from './needsYou';
 import { isPutAway } from '../status/putAway';
-import { frontLead, Overview } from './Overview';
+import { frontLead, History, Overview } from './Overview';
 import { LibraryTab } from './LibraryTab';
 import { MoreMenu } from './Music';
 import { videoLead } from './Video';
@@ -30,6 +30,9 @@ import { gamesNow } from './gamesFiling';
 import { Waiting } from './Waiting';
 import { PodcastsTab, podcastsLead } from './Podcasts';
 import { arrange, useSideKept } from '../parts/sideOrder';
+
+/** Leaves History, from the sidebar's Overview as from the clock. */
+export let shutHistory = () => {};
 
 const kindName = (k: string) => (k === 'auto' ? 'Each where it belongs' : names[k] || k);
 
@@ -65,7 +68,7 @@ function StagingCard({ staged, tab, act, job }: { staged: app.TidyStaged[]; tab:
           {[...ORGANIZED, 'auto'].map((k) => <option key={k} value={k}>{kindName(k)}</option>)}</select></label>
         <button type="button" class="primary small" disabled={busy(job) || !act.organize} onClick={() => act.organize!(lib, staged.map((f) => f.id))}>Organize {count(n, 'file')}</button>
       </div>
-      <p class="muted stagehow">Moved into the library, renamed and tagged as a download is, with Undo in What I did today.</p>
+      <p class="muted stagehow">Moved into the library, renamed and tagged as a download is, with Undo in History.</p>
     </Card>
   );
 }
@@ -82,9 +85,13 @@ function pageLead(d: library.TidyUp, tab: TidyTab): string {
 export function TidyScreen(p: TidyProps) {
   const { d, job, act } = p;
   const [folders, setFolders] = useState(false);
+  const [past, setPast] = useState(false);
+  shutHistory = () => setPast(false);
   const asked = tabNow(p.tab);
   // A section hidden (or one this Mac doesn't send) opens Overview.
   const tab: TidyTab = asked === 'overview' || !d || shown(d).includes(asked) ? asked : 'overview';
+  const history = past && tab === 'overview' && !!d;
+  useEffect(() => { if (tab !== 'overview') setPast(false); }, [tab]);
   // A job this window didn't start holds the lock: followed as it goes (screens/tidy.ts asks every few seconds).
   const other = job && !job.ended ? null : (p.running ? p.running.lock : d?.lock) || null;
   const staged = p.staged || [];
@@ -110,20 +117,23 @@ export function TidyScreen(p: TidyProps) {
     <>
       <div class="row header">
         {/* A section from the sidebar is titled with its name alone, as Home's pages are: no trail (parts/Crumbs.tsx). */}
-        <div><h1>{tab === 'overview' ? 'Library' : names[tab]}</h1>{d && tab === 'overview' && frontLead(d) && <p class="lead">{frontLead(d)}</p>}{d && tab !== 'overview' && pageLead(d, tab) && <p class="lead">{pageLead(d, tab)}</p>}</div>
+        <div><h1>{history ? 'History' : tab === 'overview' ? 'Library' : names[tab]}</h1>{d && tab === 'overview' && frontLead(d) && <p class="lead">{frontLead(d)}</p>}{d && tab !== 'overview' && pageLead(d, tab) && <p class="lead">{pageLead(d, tab)}</p>}</div>
         <div class="toolbar tidytools">
           {d && tab !== 'overview' && tab !== 'games' && tab !== 'podcasts' && lib(d, tab)?.found && <MoreMenu l={lib(d, tab)} job={job} act={act} />}
           {d && tab === 'games' && d.games?.found && <MoreMenu l={{ kind: 'games', folder: d.games.folder }} romm={d.games.romm === 'off' || d.games.romm === 'again'} job={job} act={act} />}
           {d && tab === 'podcasts' && d.podcastsFolder?.found && <MoreMenu l={{ kind: 'podcasts', folder: d.podcastsFolder.folder }} check={!!d.podcasts} job={job} act={act} />}
-          {act.choose && !organizing && <button type="button" class="btn" title="Or drop files on Library" onClick={act.choose}>Choose files…</button>}
-          <button type="button" class={'btn tidyfoldersbtn' + (folders ? ' on' : '')} aria-expanded={folders} title="The folders watched, and when they're tidied" onClick={() => setFolders(!folders)}><span>Folders<span class="tidyandwhen"> and when…</span></span></button>
-          {d && !hostOnlyJob('inbox', 'scan') && <Elsewhere.Provider value={other ? jobTitle(other.kind, other.action, other.flags || []) : ''}><Go label="Tidy up now" job={job} onClick={() => act.run('inbox', 'scan', ['--apply'])} /></Elsewhere.Provider>}
-          {d && tab === 'overview' && !compact() && <button type="button" class="iconbtn fx-arrangebtn" aria-label="Arrange Library" title="Move or hide its cards" onClick={() => startArranging('library')}>
+          {act.choose && !organizing && !history && <button type="button" class="btn" title="Or drop files on Library" onClick={act.choose}>Choose files…</button>}
+          {!history && <button type="button" class={'btn tidyfoldersbtn' + (folders ? ' on' : '')} aria-expanded={folders} title="The folders watched, and when they're tidied" onClick={() => setFolders(!folders)}><span>Folders<span class="tidyandwhen"> and when…</span></span></button>}
+          {d && !history && !hostOnlyJob('inbox', 'scan') && <Elsewhere.Provider value={other ? jobTitle(other.kind, other.action, other.flags || []) : ''}><Go label="Tidy up now" job={job} onClick={() => act.run('inbox', 'scan', ['--apply'])} /></Elsewhere.Provider>}
+          {history && <button type="button" class="btn tidypastdone" title="Back to Library" onClick={() => setPast(false)}>Done</button>}
+          {d && tab === 'overview' && !history && <button type="button" class="iconbtn tidypastbtn" aria-label="History" title="What was done, with Undo" onClick={() => { setFolders(false); setPast(true); }}>
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5M12 7.5V12l3 2" /></svg></button>}
+          {d && tab === 'overview' && !history && !compact() && <button type="button" class="iconbtn fx-arrangebtn" aria-label="Arrange Library" title="Move or hide its cards" onClick={() => startArranging('library')}>
             <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0M14 4v4M8 10v4M16 16v4" /></svg></button>}
         </div>
       </div>
       {/* On a phone the sidebar's menu is one dropdown, as Home's is: each section with its icon and what waits there. */}
-      <div class="tidytabs">{(d || p.waiting || p.error) && <SideDropdown label="Library's sections" here={tab} pick={(k) => { p.pick(k as TidyTab); if (k === 'overview' && needsCount(d)) openFold('tidyNeeds'); }}
+      <div class="tidytabs">{(d || p.waiting || p.error) && <SideDropdown label="Library's sections" here={tab} pick={(k) => { p.pick(k as TidyTab); setPast(false); if (k === 'overview' && needsCount(d)) openFold('tidyNeeds'); }}
         items={[{ key: 'overview', label: 'Overview', icon: sideIcons.overview, count: needsCount(d) },
           ...shown(d).map((k) => ({ key: k as string, label: names[k], icon: looks[k].icon, total: d ? waitingIn(d, k, act, p.review, p.pick) : 0 }))]} />}</div>
       {other && otherHere && <RunningCard lock={other} now={p.running?.lock ? p.running.now : undefined} stop={() => p.act.stopElsewhere(other)} stopping={p.stoppingElsewhere === other.start} />}
@@ -141,7 +151,7 @@ export function TidyScreen(p: TidyProps) {
       {!d ? (p.waiting ? <Waiting drive={p.waiting} /> : !p.error && <Empty>Reading…</Empty>) : (
         <Elsewhere.Provider value={other ? jobTitle(other.kind, other.action, other.flags || []) : ''}>
           <Demoted.Provider value={organizing || (!!job && (stateOf(job) === 'paused' || (stateOf(job) === 'failed' && jobHere && !!causeSetting(job) && (!onPhone() || (!!act.comicKey && causeSetting(job)!.name === 'Comic Vine')))))}><div class="finbody tidybody tidydrop">
-            {tab === 'games' ? <GamesTab d={d} job={job} act={act} /> : tab === 'podcasts' ? <PodcastsTab d={d} job={job} act={act} /> : tab === 'overview' || !lib(d, tab) ? <Overview d={d} job={job} act={act} review={p.review} pick={p.pick} placing={p.placing} folders={folders} phone={compact()} />
+            {tab === 'games' ? <GamesTab d={d} job={job} act={act} /> : tab === 'podcasts' ? <PodcastsTab d={d} job={job} act={act} /> : history ? <History d={d} job={job} act={act} /> : tab === 'overview' || !lib(d, tab) ? <Overview d={d} job={job} act={act} review={p.review} pick={p.pick} placing={p.placing} folders={folders} phone={compact()} />
               : <LibraryTab kind={tab} d={d} job={job} act={act} review={p.review} reviewError={p.reviewError} reloadReview={p.reloadReview} skip={p.skip} toggle={p.toggle} pick={p.pick} reviewing={p.reviewing} />}
           </div></Demoted.Provider>
         </Elsewhere.Provider>
@@ -177,6 +187,7 @@ function TidyMenu({ tab, pick, d, act, review }: MenuProps) {
     <li key={key}>
       <button type="button" class={'finmenuitem tidymenuitem' + (here === key ? ' on' : '') + (away ? ' away' : '')} data-tab={key} aria-current={here === key ? 'page' : undefined} title={away || undefined} onClick={(e) => {
         pick(key);
+        if (key === 'overview') shutHistory();
         // What the number counts is folded to a line: it opens. Overview's row does it anywhere, a library's on its number.
         if (key === 'overview' ? n : (e.target as Element).closest('.total')) openFold(key === 'overview' ? 'tidyNeeds' : 'tidyTodo');
       }}>

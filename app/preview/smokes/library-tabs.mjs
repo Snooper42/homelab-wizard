@@ -226,11 +226,11 @@ export const libraryTabsSmokes = [
   } },
   // Lyrics: the card says what came of every song, the ones that kept theirs on grey lines; Overview counts only the songs
   // still worth asking LRCLIB about, and says how many it had nothing for.
-  { name: 'Tidy Up: lyrics say what came of every song, and Overview counts only those still to ask', screen: 'tidy', mock: {
+  { name: 'Tidy Up: lyrics say what came of every song, and Music counts only those still to ask', screen: 'tidy', mock: {
     tidy: { ...tidy, libraries: tidy.libraries.map((l) => (l.kind === 'music' ? { ...l, last: { ...l.last, lyrics: tidyRun('lyrics', 5, { synced: 9120, plain: 2210, none: 40, not_found: 2362, instrumental: 200 }) } } : l)) },
     tidyEvents: { 'music lyrics': [{ type: 'ok', text: 'Lyrics added to 3,348 songs; 1,181 plain ones replaced by time-synced' }, { type: 'note', text: '2,362 aren’t on LRCLIB yet: asked again in a month' },
       { type: 'note', text: '200 are instrumentals' }, { type: 'result', action: 'lyrics', ok: true }] } }, run: async (page) => {
-    await tidyTab(page, 'Inbox');
+    await tidyTab(page, 'Music');
     const row = '#tidy .tidyneeds li:has-text("could get lyrics")';
     await page.waitForSelector(row, { timeout: 5000 });
     const text = await page.textContent(row);
@@ -345,8 +345,7 @@ export const libraryTabsSmokes = [
   } },
   // Merging audiobooks wins space back too: its row says how much, as films' Shrink does, and Needs your OK counts it.
   { name: 'Tidy Up: Merge says what it wins back, as Shrink does', screen: 'tidy', mock: { tidy: { ...tidy, libraries: tidy.libraries.map((l) => (l.kind === 'audiobooks' ? { ...l, found: true, last: { scan: tidyRun('scan', 1, { books: 4, files: 96, bytes: 20e9, saving: 7e9, whole: 170 }) } } : l)) } }, run: async (page) => {
-    await page.waitForSelector('#tidy .tidyneeds li:has-text("Merge 4 audiobooks")', { timeout: 5000 });
-    if ((await page.textContent('#tidy .tidyneeds li:has-text("Merge 4 audiobooks") .tidygain')) !== '7 GB') throw new Error('Needs you: Merge doesn\'t say what it wins back');
+    await page.waitForSelector('#tidyLibraries', { timeout: 5000 });
     // Each row its own figure; no total "to win back" on the front page (the owner, Dec 20).
     if (/to win back/.test(await page.textContent('#tidy'))) throw new Error('a total to win back on the front page');
     await tidyTab(page, 'Audiobooks');
@@ -471,7 +470,7 @@ export const libraryTabsSmokes = [
   // The same film twice: a row with what the extra copies take, a sheet that names them, and the run only after the yes.
   { name: 'Tidy Up: a film in the library twice asks, then removes the extra copy', screen: 'tidy', mock: { tidy: { ...tidy, libraries: tidy.libraries.map((l) => (l.kind === 'movies' ? { ...l, last: { ...l.last, scan: { ...l.last.scan, result: { ...l.last.scan.result, duplicates: 2, duplicate_bytes: 13e9,
     duplicate_list: [{ keep: '/Volumes/Hobbies/movies/Heat (1995)/Heat (1995).mkv', extra: ['/Volumes/Hobbies/movies/Heat (1995)/Heat.1995.1080p.x264.mkv'], bytes: 9e9 }, { keep: '/Volumes/Hobbies/movies/Ronin (1998)/Ronin.1998.2160p.mkv', extra: ['/Volumes/Hobbies/movies/Ronin (1998)/Ronin (1998).mkv'], bytes: 4e9 }] } } } } : l)) } }, run: async (page) => {
-    await tidyTab(page, 'Inbox');
+    await tidyTab(page, 'Movies');
     const row = '#tidy .tidyneeds li:has-text("2 films are in the library twice")';
     if ((await page.textContent(`${row} .tidygain`, { timeout: 3000 })).trim() !== '13 GB') throw new Error('the row does not say what the copies take: ' + (await page.textContent(row)));
     await page.click(`${row} button:text-is("Remove extras…")`);
@@ -677,8 +676,6 @@ export const libraryTabsSmokes = [
   } },
   // The words: good news never reads as a warning, one download as one, a language by its name, and H.264 written one way.
   { name: 'Tidy Up: good news is not a warning, one download, languages by name', screen: 'tidy', mock: { tidy: { ...tidy, libraries: tidy.libraries.map((l) => (l.kind === 'movies' ? { ...l, counts: { ...l.counts, queued: 0 }, shrinking: undefined } : l)) } }, run: async (page) => {
-    await tidyTab(page, 'Inbox');
-    await page.waitForSelector('#tidy .tidyneeds li:has-text("Making 1 film smaller")', { timeout: 3000 });
     await tidyTab(page, 'Music');
     await page.waitForSelector('#tidy .tidydone li:has-text("Nothing went missing")', { timeout: 3000 });
     if (await page.$('#tidy .tidydone li:has-text("Nothing went missing") .warn')) throw new Error('Nothing went missing reads as a warning');
@@ -785,8 +782,8 @@ export const libraryTabsSmokes = [
   // in plain words (how many left, the film it is on and how far, roughly when all are done), the pace on hover; the
   // row that said it on the tab is gone from Can be tidier (Overview keeps it, with the film and when).
   { name: 'Tidy Up: the Shrinking card says how many are left, the film on, and when all are done', screen: 'tidy', run: async (page) => {
-    await tidyTab(page, 'Inbox');
-    await page.waitForSelector('#tidy .tidyneeds li:has(strong:text-is("Making 4 films smaller")):has-text("Heat (1995) · all done in about 3 hours")', { timeout: 5000 });
+    await page.waitForSelector('#tidy .header .lead:has-text("Shrinking Heat (1995)")', { timeout: 5000 });
+    if (await page.locator('#tidyNeeds li:has-text("Making 4 films smaller")').count()) throw new Error('Overview says the shrink twice');
     await shrinkShot(page, 'overview');
     await tidyTab(page, 'Movies');
     const card = '#tidy .tidyshrink';
@@ -856,7 +853,6 @@ export const libraryTabsSmokes = [
     await page.waitForSelector('#tidyReview button:text-is("Undo the last apply")', { timeout: 3000 });
   } },
   { name: 'Tidy Up: after an apply is undone, the review is offered again', screen: 'tidy', mock: { tidy: { ...tidy, libraries: tidy.libraries.map((l) => (l.kind === 'books' ? { ...l, last: { ...l.last, apply: tidyRun('apply', 0.5, { changed: 2 }), undo: tidyRun('undo', 0.2, {}) } } : l)) } }, run: async (page) => {
-    await page.waitForSelector('#tidy .tidyneeds li:has-text("2 books could look tidier")', { timeout: 5000 });
     await tidyTab(page, 'Books');
     await page.waitForSelector('#tidy .tidyreviewline button:text-is("Look…")', { timeout: 5000 });
     await page.click('#tidy .tidyreviewline button:text-is("Look…")');
@@ -889,9 +885,13 @@ export const libraryTabsSmokes = [
       if ((await tip.textContent()) !== hint) throw new Error(`${title}: ⓘ says ${await tip.textContent()}`);
       await page.mouse.move(0, 0);
     };
-    // The swap's next step is Needs you's on the front page (Music shows it in its steps' bar).
-    await check('Free the old music library', 'Every song made it', '68 copies set aside go with it, to the Trash');
     await tidyTab(page, 'Music');
+    // The swap's next step is in the steps' bar, how it works behind its ⓘ.
+    await page.hover('#tidy .tidyswapnow .tidyhint', { timeout: 5000 });
+    const next = page.locator('#tidy .tidyswapnow .tidyhint [role=tooltip]');
+    await next.waitFor({ state: 'visible', timeout: 3000 });
+    if ((await next.textContent()) !== '68 copies set aside go with it, to the Trash') throw new Error('the step’s ⓘ says ' + await next.textContent());
+    await page.mouse.move(0, 0);
     await check('Tidy Navidrome after the swap', '', 'A full scan, and the old paths it still lists removed');
     await check('A smart playlist for each genre', '', 'Navidrome fills them by itself as music is added');
     // Gone from under the names: the how, and the lyrics counts.

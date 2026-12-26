@@ -1,6 +1,7 @@
 // Music's page (the owner's pick from Gemini's brief, Dec 20): the swap's five steps in one slim bar until Step 5, its
 // chores in one box, every album in a table (cover, album, artist, year, lyrics, size) that sorts, finds and pages, and
 // what was done with Undo. Covers are small copies the Mac caches, loaded as rows come into view; none on another computer.
+import { Hover } from '../parts/Hover';
 import { useEffect, useState } from 'preact/hooks';
 import { ago } from '../format';
 import type { TidyActions, TidyJob } from './types';
@@ -22,7 +23,7 @@ function SwapBar({ l, step, job }: { l: library.TidyLibrary; step?: Todo; job: T
   const at = Math.max(0, STAGES.indexOf(l.stage));
   return (
     <div class="tidyswap tidyswapbar" role="group" aria-label="The clean-up, step by step">
-      <span class="tidyswapnow"><strong>{NEXT[at]}</strong><span class="muted">Step {at + 1} of 5</span></span>
+      <span class="tidyswapnow"><strong>{NEXT[at]}</strong>{step?.hint && <Hover label="" cls="helptip tidyhint" lazy tip={step.hint} />}<span class="muted">Step {at + 1} of 5</span></span>
       <ol class="tidyswapsteps">
         {STEPS.map(([action, label], i) => {
           const r = i < at ? last(l, action) : undefined;
@@ -59,7 +60,7 @@ export function MusicPage({ l, d, job, act, rows }: { l: library.TidyLibrary; d:
       {/* Its chores and what was done, each folded to one line until opened: the albums start high. */}
       <div class="tidyfolds">
         <TodoFold rows={chores} job={job} main={main} />
-        <DoneWidget d={d} job={job} act={act} kind="music" boxed max={3} />
+        <DoneWidget d={d} job={job} act={act} kind="music" max={3} />
       </div>
       <AlbumTable act={act} />
     </div>
