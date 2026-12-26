@@ -225,7 +225,7 @@ Library and Finances from Dec 21, 2026 (Lane B, ISSUE-0200 to 0299); the table a
 | ISSUE-0300 | Best versions: requests, the library's links and dropped links, not yet run on the real homelab | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0304 | Album names lose notes about the copy, not yet run on the real library | Low | MERGED |
 | ISSUE-0303 | Links TorBox dropped, found every day and renewed first, not yet seen on the real library | Medium | READY FOR MAC VERIFICATION |
-| ISSUE-0314 | Requests put themselves right: refused copies, new shows, resting search sites, broken downloads; not yet seen on the real homelab | Medium | READY FOR MAC VERIFICATION |
+| ISSUE-0315 | Requests put themselves right: refused copies, new shows, resting search sites, broken downloads; not yet seen on the real homelab | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0302 | Clean albums swapped for explicit ones, not yet run from the app on the real library | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0301 | A requested film came back as its trailer | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0215 | Free software in Home › Subscriptions, not yet seen with the owner's own programs | Low | READY FOR MAC VERIFICATION |
@@ -331,7 +331,7 @@ Library and Finances from Dec 21, 2026 (Lane B, ISSUE-0200 to 0299); the table a
 
 ---
 
-## ISSUE-0314: Requests put themselves right, not yet seen on the real homelab
+## ISSUE-0315: Requests put themselves right, not yet seen on the real homelab
 
 Best versions sends another copy when TorBox refuses one, tells Sonarr which show a release is for when it doesn't know the name, looks again within the hour when a search site rests, and looks every 6 hours for something better than what came out in the last two weeks. A download that broke partway is handed back to Sonarr or Radarr after 6 hours. All of it was tried with stand-ins only.
 
@@ -342,7 +342,7 @@ Best versions sends another copy when TorBox refuses one, tells Sonarr which sho
 3. A day later, Sonarr › Activity › Queue: none of the old downloads with *qBittorrent is reporting an error*.
 4. A new episode that came as *1080p TV*: a day or two later the sheet's *Arrived* has it better, if TorBox has one.
 
-**Receipt:** `ISSUE-0314: list on the iPhone yes/no; Look now: ___ arrived of ___; old errors left: ___; new episode better yes/no`
+**Receipt:** `ISSUE-0315: list on the iPhone yes/no; Look now: ___ arrived of ___; old errors left: ___; new episode better yes/no`
 
 ## ISSUE-0313: Links TorBox dropped went unseen while the download apps rested
 
