@@ -90,7 +90,7 @@ export const libraryOverviewSmokes = [
     await tidyTab(page, 'Inbox');
     await page.waitForSelector('#tidy .tidyneeds li', { timeout: 5000 });
     const rows = await page.$$eval('#tidy .tidyneeds li:not(.tidygroup)', (ls) => ls.map((l) => [l.querySelector('strong')?.textContent.trim(), l.querySelector('button')?.textContent.trim() || '']));
-    const want = [['Free the old music library', 'Free it…'], ['2,402 songs could get lyrics', 'Add lyrics'], ['Shrink 42 films', 'Shrink'], ['Making 4 films smaller', 'Apply smaller files'], ['2 books could look tidier', 'Look…'], ['Look at your TV first', 'Scan'], ['Audiobooks: folder not found', 'Choose another…']]; // its drive is plugged in (Library audit L3); said, not counted
+    const want = [['Free the old music library', 'Free it…'], ['2,402 songs could get lyrics', 'Add lyrics'], ['Shrink 42 films', 'Shrink'], ['Making 4 films smaller', 'Apply smaller files'], ['2 books could look tidier', 'Look…'], ['Look at your shows first', 'Scan'], ['Audiobooks: folder not found', 'Choose another…']]; // its drive is plugged in (Library audit L3); said, not counted
     const sorted = (a) => JSON.stringify([...a].sort((x, y) => x[0].localeCompare(y[0])));
     if (sorted(rows) !== sorted(want)) throw new Error('rows: ' + JSON.stringify(rows));
     if (!(await page.textContent('#tidy .tidyneeds li:has-text("Shrink 42 films")')).includes('380 GB')) throw new Error('the shrink does not say what it wins back');
@@ -102,7 +102,7 @@ export const libraryOverviewSmokes = [
     if (await page.locator('#tidy .tidykpi').count()) throw new Error('Overview still has its figures');
     const lead = await page.locator('#tidy .header .lead').textContent().catch(() => '');
     if (lead && !lead.startsWith('Shrinking ')) throw new Error('the line under the title says ' + lead);
-    await page.click('#tidy .tidyneeds li:has-text("Look at your TV first") button:text-is("Scan")');
+    await page.click('#tidy .tidyneeds li:has-text("Look at your shows first") button:text-is("Scan")');
     await page.waitForFunction(() => (window.__MOCK.tidyRuns || []).length === 1, null, { timeout: 5000 });
     const runs = await page.evaluate(() => window.__MOCK.tidyRuns);
     if (JSON.stringify(runs[0]) !== JSON.stringify(['tv', 'scan', [], false])) throw new Error(JSON.stringify(runs));
@@ -120,7 +120,7 @@ export const libraryOverviewSmokes = [
     const row = '#tidy .tidyneeds li:has-text("Install ffmpeg")';
     await page.waitForSelector(`${row} button:text-is("Install")`, { timeout: 5000 });
     if (!(await page.textContent(row)).includes('from ffmpeg.martin-riedl.de')) throw new Error('the row does not say where it comes from');
-    await page.click('#tidy .tidyneeds li:has-text("Look at your TV first") button:text-is("Scan")');
+    await page.click('#tidy .tidyneeds li:has-text("Look at your shows first") button:text-is("Scan")');
     await page.waitForSelector('#tidyJob h2:text-is("Scanning your TV: didn\'t finish")', { timeout: 5000 });
     const why = (await page.textContent('#tidyJob .jobcause')).trim();
     if (!why.startsWith('ffmpeg and ffprobe: Not installed.')) throw new Error('the card says ' + why);
@@ -803,7 +803,7 @@ export const libraryOverviewSmokes = [
   // Needs your OK is a queue: a thing's name opens its library; its button still does the thing, and opens nothing.
   { name: 'Library: a name in Needs your OK opens its library, its button runs the job', screen: 'tidy', run: async (page) => {
     await page.waitForSelector('#tidy .tidyneeds li', { timeout: 5000 });
-    await page.click('#tidy .tidyneeds li:has-text("Look at your TV first") button:text-is("Scan")');
+    await page.click('#tidy .tidyneeds li:has-text("Look at your shows first") button:text-is("Scan")');
     await page.waitForFunction(() => (window.__MOCK.tidyRuns || []).length === 1, null, { timeout: 5000 });
     if (await page.locator('#tidyMenu .tidymenuitem[data-tab="tv"].on').count()) throw new Error('Scan opened TV');
     await page.click('#tidyJob button:text-is("Done")', { timeout: 5000 }).catch(() => {});

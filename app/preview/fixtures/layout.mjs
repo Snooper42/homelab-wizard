@@ -506,12 +506,14 @@ const layoutScreens = [
     const rows = await page.locator('#appLinks .linksrows strong').allTextContents();
     if (rows.join('|') !== 'Playing|Broken|On their way|Last checked') throw new Error('the rows read ' + rows.join(', '));
     if (await page.locator('#appLinks .linksword.warn').count()) throw new Error('a word is yellow with all playing');
+    if (await page.locator('#appLinks button').count()) throw new Error('a button with nothing to fix');
     if (!(await page.locator('#appLinks :text("1,104")').count())) throw new Error('1104 is not written 1,104');
   }, { mock: { status: runningToo('decypharr', 'sonarr', 'radarr'), links: linksPlaying } }],
   ["Decypharr's page, Links, some broken", 'app:decypharr', async (page) => {
     await page.waitForSelector('#appLinks .linksword.warn', { timeout: 5000 });
     const rows = await page.locator('#appLinks .linksrows strong').allTextContents();
     if (rows.length !== 4) throw new Error('the card has ' + rows.length + ' rows with some broken, not the same four');
+    if ((await page.locator('#appLinks li:has-text("Broken") button:text-is("Fix")').count()) !== 1 || (await page.locator('#appLinks button').count()) !== 1) throw new Error('no one Fix beside Broken');
   }, { mock: { status: runningToo('decypharr', 'sonarr', 'radarr'), links: linksBroken } }],
   ["Decypharr's page, Links, check held", 'app:decypharr', async (page) => {
     await page.waitForSelector('#appLinks .linksword.warn:text-is("Held")', { timeout: 5000 });

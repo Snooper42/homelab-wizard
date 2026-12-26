@@ -31,6 +31,7 @@ export interface AppPageActions {
   relay?: (on: boolean) => void;
   /** AdGuard Home's page on a Mac, on this computer: the apps' names lead to the Mac's own Tailscale (homelab adguard names tailnet). */
   namesTailnet?: () => void;
+  checkLinks?: () => Promise<void>;
   /** AdGuard Home's page, on this computer: read the house's DNS again (the setup's "check a device"). */
   checkDNS?: () => void;
   /** Syncthing's page, in this window only: add a device that asked to connect, with every vault (homelab notes accept). */
