@@ -5,7 +5,9 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"net/http"
+	"os"
 	"path/filepath"
 	"strings"
 	"time"
@@ -102,7 +104,7 @@ func (h *Cmd) best(ctx context.Context, args []string) error {
 	if err := file(); ctx.Err() != nil {
 		return ctx.Err()
 	} else if err != nil {
-		h.UI.Warn("Filing: %v", err) // what's asked for is still looked for
+		h.warn("Filing: %v", err) // what's asked for is still looked for
 	}
 	if !able {
 		if h.UI.JSON {
@@ -138,7 +140,7 @@ func (h *Cmd) best(ctx context.Context, args []string) error {
 		if err := file(); ctx.Err() != nil {
 			return ctx.Err()
 		} else if err != nil {
-			h.UI.Warn("Filing: %v", err)
+			h.warn("Filing: %v", err)
 		}
 	}
 	if len(r.Sent) > 0 {
@@ -159,6 +161,15 @@ func (h *Cmd) best(ctx context.Context, args []string) error {
 		h.UI.Info("Best versions: %d missing, %d looked for, %d of the library looked at, %d sent.", r.Wanted, r.Looked, r.Bettered, len(r.Sent))
 	}
 	return nil
+}
+
+// warn keeps a warning out of the --json answer.
+func (h *Cmd) warn(format string, args ...any) {
+	if h.UI.JSON {
+		fmt.Fprintf(os.Stderr, format+"\n", args...)
+		return
+	}
+	h.UI.Warn(format, args...)
 }
 
 // steerSeerr is SeerrWaits, with what it changed kept at once: a round cut

@@ -153,10 +153,7 @@ func TestLinksBest(t *testing.T) {
 	var line struct {
 		Data linkscmd.BestData `json:"data"`
 	}
-	if !strings.Contains(out, "Filing: Old") {
-		t.Errorf("it didn't say what couldn't be filed: %s", out)
-	}
-	if err := json.Unmarshal([]byte(out[strings.Index(out, "{\"schema\""):]), &line); err != nil || line.Data != (linkscmd.BestData{On: true, Wanted: 1, Looked: 1, Sent: 1}) {
+	if err := json.Unmarshal([]byte(out), &line); err != nil || line.Data != (linkscmd.BestData{On: true, Wanted: 1, Looked: 1, Sent: 1}) {
 		t.Errorf("said %s (%v)", out, err)
 	}
 	wantPath, _ := json.Marshal(filepath.Join(movies, "Film (2002)"))
