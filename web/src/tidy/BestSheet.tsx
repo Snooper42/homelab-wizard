@@ -3,7 +3,7 @@
 import { render } from '../parts/guard';
 import type { ComponentChildren } from 'preact';
 import { useState } from 'preact/hooks';
-import { ago, untilText } from '../format';
+import { ago, dayText, never, untilText } from '../format';
 import { Sheet } from '../parts/Sheet';
 import { LibIcon } from './shared';
 
@@ -14,6 +14,9 @@ export const seasonWords = (season?: number | null) => (season == null ? '' : se
 
 /** Whether its next look is due: the homelab looks every minute. */
 const soon = (next: string) => Date.parse(next) < Date.now() + 60_000;
+
+/** The day something comes out, with its year when that isn't this one. */
+const outText = (d: Date) => dayText(d, { day: 'numeric', month: 'short', ...(d.getFullYear() === new Date().getFullYear() ? {} : { year: 'numeric' }) });
 
 /** A quality as people say it: Bluray-2160p Remux and Remux-2160p are both 4K Remux. */
 export function qualityWords(q?: string): string {
@@ -74,7 +77,7 @@ function Part({ id, head, n, open: first, children }: { id: string; head: string
 
 function Body(p: BestSheetProps) {
   const on = !!p.data?.on, key = p.data?.status?.key !== false;
-  const waiting = on ? p.data?.status?.waiting || [] : [], done = p.data?.status?.done || [];
+  const waiting = on ? p.data?.status?.waiting || [] : [], done = p.data?.status?.done || [], unreleased = on ? p.data?.status?.unreleased || [] : [];
   const coming = waiting.filter((w) => w.coming), looking = waiting.filter((w) => !w.coming);
   const head = !on ? 'Off' : coming.length ? `${coming.length} on the way` : 'On';
   return (
@@ -87,9 +90,10 @@ function Body(p: BestSheetProps) {
         {p.error && <p class="bad" role="alert">{p.error}</p>}
         {!key && <p class="bestkey"><span>TorBox key needed</span><button type="button" class="small" onClick={p.settings}>Open Settings</button></p>}
         {!on && <p class="muted">Requests, and the links you have, get the best version TorBox has ready. Files on your drive stay as they are.</p>}
-        {on && !waiting.length && !done.length && <p class="muted">Nothing requested is missing.</p>}
+        {on && !waiting.length && !done.length && !unreleased.length && <p class="muted">Nothing requested is missing.</p>}
         <Part id="bestComing" head="On the way" n={coming.length} open>{coming.map((w) => <Row key={w.app + w.name + w.season} {...w} end="Minutes away" />)}</Part>
         <Part id="bestLooking" head="Not ready yet" n={looking.length} open={!coming.length}>{looking.map((w) => <Row key={w.app + w.name + w.season} {...w} end={soon(w.next) ? 'Looking…' : `Again ${untilText(w.next)}`} />)}</Part>
+        <Part id="bestUnreleased" head="Not out yet" n={unreleased.length} open={!waiting.length}>{unreleased.map((x) => <Row key={x.app + x.name} {...x} end={never(x.out) ? 'No date yet' : outText(new Date(x.out!))} />)}</Part>
         <Part id="bestDone" head="Arrived" n={done.length} open={!waiting.length}>{done.map((x) => <Row key={x.app + x.name + x.season + x.at} {...x} end={[qualityWords(x.quality), ago(x.at)].filter(Boolean).join(' · ')} />)}</Part>
       </div>
       <div class="row bestfoot">

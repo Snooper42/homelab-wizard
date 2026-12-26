@@ -190,3 +190,19 @@ func TestLibraryTakesAnotherForOneRefused(t *testing.T) {
 		t.Fatalf("a day later: %+v %q, %v", r, h.told, err)
 	}
 }
+
+// What's asked for and not out yet is said, the soonest first, and never looked for.
+func TestBestSaysWhatIsNotOutYet(t *testing.T) {
+	h, b, now := newBestHomelab(t), on(), time.Now().UTC().Truncate(time.Second)
+	in := func(days int) string { return now.Add(time.Duration(days) * 24 * time.Hour).Format(time.RFC3339) }
+	h.films = fmt.Sprintf(`[{"id":1,"title":"No date","monitored":true},{"id":2,"title":"Film","monitored":true,"digitalRelease":%q,"physicalRelease":%q},{"id":3,"title":"Not asked for"}]`, in(9), in(40))
+	h.shows = fmt.Sprintf(`[{"id":3,"title":"New","monitored":true,"nextAiring":%q},{"id":4,"title":"Running","monitored":true,"previousAiring":%q,"nextAiring":%q}]`, in(3), in(-3), in(4))
+	h.episodes = `{}`
+	if r, err := h.round(t, b, now); err != nil || r.Wanted != 0 || len(h.told) != 0 {
+		t.Fatalf("%+v %q, %v", r, h.told, err)
+	}
+	got := b.Status(true).Status.Unreleased
+	if len(got) != 3 || got[0].Name != "New" || got[0].App != "sonarr" || got[1].Name != "Film" || !got[1].Out.Equal(now.Add(9*24*time.Hour)) || got[2].Name != "No date" || !got[2].Out.IsZero() {
+		t.Errorf("%+v", got)
+	}
+}

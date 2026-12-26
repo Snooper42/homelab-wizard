@@ -8,6 +8,10 @@ const best = { on: true, wanted: 3, looked: 0, sent: 0, later: 0, bettered: 0, s
     { app: 'sonarr', name: 'Even Stevens', season: 3, next: at(25) },
     { app: 'sonarr', name: 'It’s Always Sunny in Philadelphia: The Complete Anniversary Collection', season: 0, next: at(400) },
   ],
+  unreleased: [
+    { app: 'sonarr', name: 'Harry Potter', out: at(60 * 24 * 3) },
+    { app: 'radarr', name: 'The Odyssey' },
+  ],
   done: [
     { app: 'radarr', name: 'Hannibal', quality: 'Remux-2160p', at: at(-12) },
     { app: 'sonarr', name: 'The Simpsons', season: 16, quality: 'WEBDL-1080p', better: true, at: at(-190) },

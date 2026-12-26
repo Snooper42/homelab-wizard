@@ -2284,6 +2284,12 @@ declare namespace wiring {
     key: boolean;
     waiting: wiring.BestWaiting[];
     done: wiring.BestDone[];
+    unreleased?: wiring.BestUnreleased[];
+  }
+  interface BestUnreleased {
+    app: string;
+    name: string;
+    out?: string;
   }
   interface BestWaiting {
     app: string;

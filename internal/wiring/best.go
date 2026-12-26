@@ -75,6 +75,8 @@ type Best struct {
 	// when nothing is sent, as it took none of several.
 	Refused map[string]time.Time `json:"refused,omitempty"`
 	Rest    time.Time            `json:"rest,omitzero"`
+	// Unreleased is what is asked for and can't be had by anybody yet.
+	Unreleased []BestUnreleased `json:"unreleased,omitempty"`
 }
 
 // BestDone is a title that got its best version.
@@ -85,6 +87,14 @@ type BestDone struct {
 	Quality string    `json:"quality,omitempty"`
 	Better  bool      `json:"better,omitempty"` // in place of a link the library had
 	At      time.Time `json:"at"`
+}
+
+// BestUnreleased is a film not out at home yet, or a show with nothing aired.
+type BestUnreleased struct {
+	App  string `json:"app"`
+	Name string `json:"name"`
+	// Out is when it is to come; zero with no date yet.
+	Out time.Time `json:"out,omitzero"`
 }
 
 // bestDone is how many of Done are kept.
@@ -212,7 +222,7 @@ func (w *Wirer) BestLinks(ctx context.Context, b *Best, ready func(context.Conte
 	if !b.On || !w.has("decypharr") {
 		return r, nil
 	}
-	want, err := w.wanted(ctx)
+	want, err := w.wanted(ctx, b, now)
 	if err != nil {
 		return r, err
 	}
@@ -356,9 +366,11 @@ func (b *Best) tidy(want []wanted, now time.Time) {
 	}
 }
 
-// wanted is the films and seasons monitored, out, and missing.
-func (w *Wirer) wanted(ctx context.Context) ([]wanted, error) {
+// wanted is the films and seasons monitored, out, and missing; those not out
+// yet are kept in b.Unreleased, for the app to say so.
+func (w *Wirer) wanted(ctx context.Context, b *Best, now time.Time) ([]wanted, error) {
 	var out []wanted
+	var unreleased []BestUnreleased
 	if w.has("radarr") {
 		key, err := w.ready(ctx, "radarr")
 		if err != nil {
@@ -370,6 +382,9 @@ func (w *Wirer) wanted(ctx context.Context) ([]wanted, error) {
 			Monitored   bool   `json:"monitored"`
 			HasFile     bool   `json:"hasFile"`
 			IsAvailable bool   `json:"isAvailable"`
+
+			Digital  time.Time `json:"digitalRelease"`
+			Physical time.Time `json:"physicalRelease"`
 		}
 		if err := w.call(ctx, "radarr", key, http.MethodGet, "movie", nil, &movies); err != nil {
 			return nil, err
@@ -377,6 +392,8 @@ func (w *Wirer) wanted(ctx context.Context) ([]wanted, error) {
 		for _, m := range movies {
 			if m.Monitored && !m.HasFile && m.IsAvailable {
 				out = append(out, wanted{app: "radarr", key: "film-" + strconv.Itoa(m.ID), name: m.Title, id: m.ID, ids: map[int]int{m.ID: 0}})
+			} else if m.Monitored && !m.HasFile {
+				unreleased = append(unreleased, BestUnreleased{"radarr", m.Title, firstAfter(now, m.Digital, m.Physical)})
 			}
 		}
 	}
@@ -384,6 +401,20 @@ func (w *Wirer) wanted(ctx context.Context) ([]wanted, error) {
 		key, err := w.ready(ctx, "sonarr")
 		if err != nil {
 			return nil, err
+		}
+		var shows []struct {
+			Title     string    `json:"title"`
+			Monitored bool      `json:"monitored"`
+			Last      time.Time `json:"previousAiring"`
+			Next      time.Time `json:"nextAiring"`
+		}
+		if err := w.call(ctx, "sonarr", key, http.MethodGet, "series", nil, &shows); err != nil {
+			return nil, err
+		}
+		for _, s := range shows {
+			if s.Monitored && s.Last.IsZero() && !s.Next.IsZero() {
+				unreleased = append(unreleased, BestUnreleased{"sonarr", s.Title, s.Next})
+			}
 		}
 		seasons := map[string]int{} // where in out
 		for page, got := 1, 0; page <= 100; page++ {
@@ -417,7 +448,22 @@ func (w *Wirer) wanted(ctx context.Context) ([]wanted, error) {
 			}
 		}
 	}
+	sort.SliceStable(unreleased, func(i, j int) bool { // the soonest first, those with no date last
+		x, y := unreleased[i].Out, unreleased[j].Out
+		return !x.IsZero() && (y.IsZero() || x.Before(y))
+	})
+	b.Unreleased = unreleased
 	return out, nil
+}
+
+// firstAfter is the first of the times still to come; zero with none.
+func firstAfter(now time.Time, times ...time.Time) (first time.Time) {
+	for _, t := range times {
+		if t.After(now) && (first.IsZero() || t.Before(first)) {
+			first = t
+		}
+	}
+	return first
 }
 
 // linkClient is the app's own number for Decypharr, its client that is on;

@@ -387,7 +387,7 @@ const layoutScreens = [
   ...['Music', 'Movies', 'TV', 'Books', 'Audiobooks', 'Comics', 'Games', 'Podcasts'].map((t) => [`Library › ${t}`, 'tidy', async (page) => { await tidyTab(page, t); }]),
   ...[['on its way', best], ['nothing missing', bestQuiet], ['off', { ...best, on: false }], ['no TorBox key', bestNoKey]].map(([w, b]) => [`Library › Movies, Best versions, ${w}`, 'tidy',
     async (page) => { await tidyTab(page, 'Movies'); await page.click('#tidyBest button', { timeout: 5000 }); await page.waitForSelector('#bestSheet:not([hidden])', { timeout: 5000 });
-      for (const id of ['#bestLooking', '#bestDone']) if (await page.locator(id + ' [aria-expanded="false"]').count()) await page.click(id + ' button'); }, { mock: bestMock(b) }]),
+      for (const id of ['#bestLooking', '#bestUnreleased', '#bestDone']) if (await page.locator(id + ' [aria-expanded="false"]').count()) await page.click(id + ' button'); }, { mock: bestMock(b) }]),
   ['Library › TV, Best versions’ line', 'tidy', async (page) => { await tidyTab(page, 'TV'); await page.waitForSelector('#tidyBest', { timeout: 5000 }); }, { mock: bestMock(best) }],
   ['The web page › Library › Movies, Best versions', 'tidy', async (page) => {
     await tidyTab(page, 'Movies'); await page.click('#tidyBest button', { timeout: 5000 }); await page.waitForSelector('#bestSheet:not([hidden]) #bestComing', { timeout: 5000 });

@@ -14,6 +14,9 @@ export const libraryBestSmokes = [
     const open = await page.$$eval('#bestSheet .bestrow', (rs) => rs.map((r) => r.textContent));
     if (open.length !== 1 || !open[0].includes('Avatar')) throw new Error('what shows first: ' + JSON.stringify(open));
     await page.click('#bestLooking button');
+    await page.click('#bestUnreleased button');
+    const soon = await page.textContent('#bestUnreleased + ul');
+    if (!/Harry Potter.*\d.*The Odyssey.*No date yet/.test(soon)) throw new Error('not out yet: ' + soon);
     await page.click('#bestDone button');
     const text = await page.textContent('#bestSheet .bestbody');
     for (const w of ['Specials', 'Season 3', '4K Remux', '1080p Web']) if (!text.includes(w)) throw new Error(`no ${w}: ${text}`);
