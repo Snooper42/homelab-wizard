@@ -83,6 +83,7 @@ Every command that takes apps (`install`, `plan`, `start`, `stop`, `restart`, `u
 ./homelab updates days immich sun  # update Immich on Sundays only (sat+sun, weekend; every: each night)
 ./homelab updates notes <app>    # what updating it brings: its newer releases' notes
 ./homelab wire                   # connect running apps: Prowlarr, FlareSolverr, qBittorrent, root folders, Library, Bazarr, Seerr
+./homelab links unstick --apply    # nothing requested arrives: checks TorBox's key, then restarts Decypharr (not while something plays)
 ./homelab move out --to /Volumes/Drive/homelab.tar   # moving machines: back up, stop, pack it into one file
 ./homelab move in /Volumes/Drive/homelab.tar         # on the new machine: unpack, load the databases, start what ran
 ./homelab rebuild ~/ProtonDrive/Homelab\ Backups      # the machine is lost: restore .env and the data from Duplicati's backups, start what ran
@@ -290,7 +291,6 @@ The desktop app (and scripts) use `--json`: every line of output is one object, 
 | `homelab --json links file` | `links-file`: one round of filing Decypharr's grabs: `Asked`, `Filed`, `Waiting`, `GaveUp` |
 | `homelab --json links best [--on \| --off \| --status]` | `links-best`: one round of looking for the best version of what's missing: `on`, `wanted`, `looked`, `sent`, `later`, `bettered` (the library's titles looked at for something better); `--on`, `--off` and `--status` run no round and add `status`: `key` (Sign-in details has the TorBox key), `waiting` (`app`, `name`, `season`, `coming`, `next`) and `done`, the last 20 that arrived (`app`, `name`, `season`, `quality`, `better`, `at`) |
 | `homelab --json links check [--apply] [--max N]` | `links-check`: the check's `checkedAt`, `links`, `playing`, `broken`, `refetched`, `held` (why none was fetched again), and `gone` (their paths, when `links best` is on and renews them) |
-| `homelab links unstick [--apply]` | When nothing requested arrives: checks TorBox's key, then restarts Decypharr. It stops for nothing that plays. |
 | `homelab --json wire --apply` | `wiring` (the planned links), then a `link` line as each connection is made: `done`, `already`, `manual` (with what to do), or `failed` |
 
 Longer jobs (`update`, `start`, `stop`, `restart`, `remove` across several projects, `fix`, `backup`, and `restore-test --auto`) report their steps as `step` lines, `{"n": 2, "total": 5, "text": "Updating vikunja"}`; in a terminal they read `[2/5] Updating vikunja`, and `HOMELAB_PROGRESS=json` writes them as JSON lines without the rest of `--json` (the desktop app sets it to show a progress bar). Any failure ends with an `error` line and exit code 1; a command that only previewed (no `--apply`) ends with a `preview` line. Form values go in with `--set KEY=value`, or `--set-stdin` (`KEY=value` lines) to keep secrets out of the process list; plans mark them secret and never print them. Go code can call the same engine directly: `internal/api` holds the JSON types and `install.ApplyWithProgress` reports the steps.
