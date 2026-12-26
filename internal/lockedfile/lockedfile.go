@@ -17,9 +17,12 @@ import (
 	"time"
 )
 
-// Wait is how long Update waits for another writer; a lock older than
-// Stale was left by a writer that died, and is taken over. A writer holds
-// it only to read, change, and write a few lines.
+// Wait is how long Update waits for one other writer: while the lock goes
+// from writer to writer they are getting through, and it waits on, for up to
+// Stale in all (on a busy machine 2 of 40 writers gave up in the queue, and
+// their changes were lost). A lock older than Stale was left by a writer that
+// died, and is taken over. A writer holds it only to read, change, and write
+// a few lines.
 var (
 	Wait  = 5 * time.Second
 	Stale = 30 * time.Second
@@ -60,7 +63,9 @@ func Update(path string, mode os.FileMode, change func(old []byte) (data []byte,
 }
 
 func lock(name string) (func(), error) {
-	deadline := time.Now().Add(Wait)
+	start := time.Now()
+	since := start
+	var held time.Time
 	for {
 		f, err := os.OpenFile(name, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0o600)
 		if err == nil {
@@ -72,11 +77,16 @@ func lock(name string) (func(), error) {
 		if !os.IsExist(err) && !os.IsPermission(err) {
 			return nil, err
 		}
-		if fi, serr := os.Stat(name); serr == nil && time.Since(fi.ModTime()) > Stale {
-			_ = os.Remove(name)
-			continue
+		if fi, serr := os.Stat(name); serr == nil {
+			if time.Since(fi.ModTime()) > Stale {
+				_ = os.Remove(name)
+				continue
+			}
+			if !held.Equal(fi.ModTime()) { // another writer's
+				held, since = fi.ModTime(), time.Now()
+			}
 		}
-		if time.Now().After(deadline) {
+		if time.Since(since) > Wait || time.Since(start) > max(Wait, Stale) {
 			return nil, fmt.Errorf("another homelab is changing %s: try again", filepath.Base(name[:len(name)-len(".lock")]))
 		}
 		time.Sleep(10 * time.Millisecond)
