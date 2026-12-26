@@ -164,6 +164,7 @@ Open issues, risks, and items to verify on the Mac. Close an issue by moving it 
 | ISSUE-0189 | A Mac without the media drive could not use its own disk, and Duplicati would not install | High | READY FOR MAC VERIFICATION |
 | ISSUE-0190 | An update from a phone left the Mac asking about its drive, with nobody told | Medium | MERGED |
 | ISSUE-0191 | On a phone an update was hard to find, and gave no sign of how far it was | Low | MERGED |
+| ISSUE-0192 | On a Mac, the app's new homelab files never went in | High | MERGED |
 | ISSUE-0136 | A photo and a paper added from an iPhone or iPad's Safari, not yet tried on real ones | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0137 | A backup started on the web page, followed to its end, not yet seen on a real iPad | High | READY FOR MAC VERIFICATION |
 | ISSUE-0135 | The web page updating Homelab Wizard, and an alert's buttons opening it, not yet tried on a real Mac, iPhone and iPad | Medium | READY FOR MAC VERIFICATION |
@@ -2055,6 +2056,16 @@ Pressed from a phone, an update went in on the Mac, and macOS then asked there a
 On the web page an update was only to be found in Settings › This Mac, and once pressed it said *Updating…* and nothing more while the app on the computer closed and opened again. The same quiet card as in the app's window is now at the top of the web page, on a device that may make changes: *Update now*, *What's new* and *Later* (which holds until a newer one). It follows the update as it goes: the apps, the download, *Homelab Wizard opens again by itself*, then *Updated to* the version, on the new page. An update begun on the Mac is followed too. In both places the card names the version it is going to, and its last part says the app opens again, so it doesn't look like a crash.
 
 **To check, on an iPhone with an update waiting:** the card is on Home. Press *Update now*: the bar moves, and it ends with *Updated to* the new version and nothing to press.
+
+## ISSUE-0192: On a Mac, the app's new homelab files never went in
+
+From December 19, 2026, the Mac app's CLI sat in the background agent's own bundle, with `Contents/Helpers/homelab` a link to it. It looked for the app's homelab files beside the program the link led to, where there are none, and called the folder up to date. So a homelab folder the app made took no new files on a Mac, and the same update was offered again and again; from v0.73.8 it said *The update stopped*. A git checkout was never affected.
+
+**Fixed (December 26, 2026):** the CLI finds the files in the app around it, and says so when there are none, never "up to date". Before a Mac build is released, the app on the DMG now has to offer its files to a folder an older app made.
+
+**On the Mac:** a homelab folder the app made, with *Update ready* under the sidebar: press it, then *Update now*. It ends with *Updated to*, and isn't offered again. In Terminal, `~/Homelab/homelab upgrade` then says *up to date*.
+
+**Receipt:** ISSUE-0192: the update went in: yes/no; offered again after opening the app anew: yes/no
 
 ## ISSUE-0145: Dispatcharr: live TV in Jellyfin
 

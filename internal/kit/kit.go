@@ -356,7 +356,13 @@ func Bundled() string {
 		exe = real
 	}
 	dir := filepath.Dir(exe)
-	for _, p := range []string{filepath.Join(dir, FileName), filepath.Join(dir, "..", "Resources", FileName), filepath.Join(dir, "..", "share", "homelab-wizard", FileName)} {
+	near := []string{filepath.Join(dir, FileName), filepath.Join(dir, "..", "Resources", FileName), filepath.Join(dir, "..", "share", "homelab-wizard", FileName)}
+	// The Mac app's CLI is the agent's own bundle inside the app's
+	// (Helpers/homelab links to it): the kit is in the outer one.
+	if i := strings.Index(filepath.ToSlash(exe), "/Contents/Library/LoginItems/"); i >= 0 {
+		near = append(near, filepath.Join(exe[:i], "Contents", "Resources", FileName))
+	}
+	for _, p := range near {
 		if fi, err := os.Stat(p); err == nil && fi.Mode().IsRegular() {
 			return p
 		}
