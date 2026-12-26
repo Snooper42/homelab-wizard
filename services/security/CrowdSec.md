@@ -40,7 +40,7 @@ Check it works:
 
 `./homelab doctor` reads the bouncer list for you ("the proxy's bouncer pulled decisions 8 seconds ago"), and the watchdog alerts when the bouncer is missing, revoked, or has not pulled for 5 minutes. Since CrowdSec 1.6.4, a proxy that comes back with a new address (after an update recreates its container) is listed a second time as `nginx_proxy_manager@<address>`, and its pulls go there while the first entry stops moving: doctor, the watchdog, and Protection read every entry under that name, so the proxy counts as pulling while any of them is.
 
-Then run the ban test in [Runbooks](<../../docs/Runbooks.md>): the app's Status screen lists it under **Protection** (as a manual ban) within a minute.
+Then run the ban test in [Runbooks](<../../docs/Runbooks.md>): CrowdSec's page in the app lists it (as a manual ban) within a minute.
 
 If the bouncer stopped pulling: Home › **Fix it** (or `./homelab fix`) reconnects the proxy to CrowdSec; it shows the plan first, and both restart for a moment. `./homelab logs nginx-proxy-manager` shows CrowdSec errors; a 403 there means CrowdSec no longer accepts the key (its database kept an older registration). **Fix it** removes every `nginx_proxy_manager` entry, the `@<address>` ones too. By hand, remove the old registrations and let CrowdSec register the current key again:
 
@@ -75,7 +75,7 @@ If the bouncer stopped pulling: Home › **Fix it** (or `./homelab fix`) reconne
 
 - `cscli decisions list`: who is banned now, why, and for how long.
 - `cscli alerts list`: what was detected, including attempts that did not lead to a ban.
-- The app's Status screen › Protection and `./homelab doctor` show whether the bouncer is pulling.
+- CrowdSec's page in the app and `./homelab doctor` show whether the bouncer is pulling.
 - With `CROWDSEC_ENROLL_KEY` set, app.crowdsec.net shows alerts on a map and the engine's health.
 - The weekly check in [Monitoring](<../../docs/Monitoring.md>) includes a look at the decisions.
 

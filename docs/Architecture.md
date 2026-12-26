@@ -62,11 +62,11 @@ Only apps marked `public: true` get a public hostname in the tunnel. Every other
 | `homelab_network` | `compose/network.yaml` | Nginx Proxy Manager, AdGuard Home, Tailscale, ad blocking on the tailnet (`tailnet-dns`), Speedtest Tracker |
 | `homelab_security` | `compose/security.yaml` | CrowdSec, Vaultwarden, Uptime Kuma, ntfy, Pocket ID |
 | `homelab_system` | `compose/system.yaml` | Duplicati, Kopia, Homarr, Homepage, Dozzle, the Docker socket proxy |
-| `homelab_cloud` | `compose/cloud.yaml` | File Browser, Syncthing, Baikal, PairDrop, PsiTransfer |
+| `homelab_cloud` | `compose/cloud.yaml` | File Browser, Syncthing, CouchDB, Baikal, PairDrop, PsiTransfer |
 | `homelab_documents` | `compose/documents.yaml` | FreshRSS, Stirling PDF, Open WebUI, Changedetection.io, Memos, Kiwix |
 | `homelab_finance` | `compose/finance.yaml` | Wallos, Actual Budget |
-| `homelab_media` | `compose/media.yaml` | Navidrome, Feishin, beets, Audiobookshelf, Calibre-Web, Komga, Kavita, Jellyfin in a container |
-| `homelab_media_automation` | `compose/media-automation.yaml` | Prowlarr, the *arr apps, Bazarr, Tdarr, FlareSolverr, Seerr, LazyLibrarian, qBittorrent with Gluetun |
+| `homelab_media` | `compose/media.yaml` | Navidrome, Feishin, beets, Audiobookshelf, Calibre-Web Automated, Komga, Kavita, Jellyfin in a container |
+| `homelab_media_automation` | `compose/media-automation.yaml` | Prowlarr, the *arr apps (ChaptarrNG and ROMarrNG among them), Bazarr, Tdarr, FlareSolverr, Seerr, SeerrNG, LazyLibrarian, DroppedNeedle, Kapowarr, Pinchflat, Decypharr, SABnzbd, and qBittorrent and slskd with Gluetun |
 | `homelab_household` | `compose/household.yaml` | Mealie, Vikunja, Home Assistant, Grocy, Homebox |
 | `homelab_cloudflare` | `stacks/cloudflare/compose.yaml` | cloudflared |
 | `homelab_immich` | `stacks/immich/compose.yaml` | Immich server, machine learning, Redis, Postgres |
@@ -77,6 +77,8 @@ Only apps marked `public: true` get a public hostname in the tunnel. Every other
 | `homelab_ghostfolio` | `stacks/ghostfolio/compose.yaml` | Ghostfolio, PostgreSQL, Valkey (optional) |
 | `homelab_docmost` | `stacks/docmost/compose.yaml` | Docmost, PostgreSQL, Valkey (optional) |
 | `homelab_dawarich` | `stacks/dawarich/compose.yaml` | Dawarich, its Sidekiq worker, PostGIS, Valkey (optional) |
+| `homelab_dispatcharr` | `stacks/dispatcharr/compose.yaml` | Dispatcharr, its worker, PostgreSQL, Redis (optional) |
+| `homelab_readmeabook` | `stacks/readmeabook/compose.yaml` | ReadMeABook and its PostgreSQL (optional) |
 | `homelab_beszel` | `stacks/beszel/compose.yaml` | Beszel and its agent (optional) |
 | `homelab_firefly_iii` | `stacks/firefly-iii/compose.yaml` | Firefly III, its importer, its daily jobs, PostgreSQL (optional) |
 | `homelab_frigate` | `stacks/frigate/compose.yaml` | Frigate and its event broker (optional) |
@@ -90,9 +92,9 @@ Single-container apps are grouped by category, one project each (`compose.yaml` 
 
 ```mermaid
 flowchart TB
-  app[Desktop app<br/>Choose apps, Status, Backups, Finances, Setup, Settings]
+  app[Desktop app<br/>Home, Library, Finances, Settings]
   tray[Menu bar item<br/>health, savings, Back up now, Update apps now]
-  phone[Phone companion<br/>homelab serve: Status, Backups, and Finances on a paired phone]
+  phone[Phone companion<br/>homelab serve: the same screens on a paired phone or another computer]
   cli[homelab CLI<br/>Terminal]
   jobs[Background agent<br/>launchd · systemd · the Run key]
   engine[Engine · internal/*<br/>catalog, install plans, domain, backups, checks, wiring]
@@ -122,7 +124,7 @@ Each layer catches what the one before it cannot:
 | What goes wrong | Noticed by | Put right by |
 |---|---|---|
 | A container stops or crashes | Docker's events, at once | Docker's restart policy |
-| A container runs but its page does not answer, or its health check fails | Status asks each app's address as it loads (`internal/api`); the watchdog every 15 minutes | The watchdog restarts it after two failed checks in a row, once in 6 hours at most (`AUTO_HEAL`); **Fix it** restarts, then recreates |
+| A container runs but its page does not answer, or its health check fails | Home asks each app's address as it loads (`internal/api`); the watchdog every 15 minutes | The watchdog restarts it after two failed checks in a row, once in 6 hours at most (`AUTO_HEAL`); **Fix it** restarts, then recreates |
 | An update leaves an app unwell (unhealthy, restarting, or not answering) | The watchdog, 20 minutes to 6 hours after the update | Rolled back to the image it ran before, its updates held (`AUTO_ROLLBACK`) |
 | `.env` or a compose file changed, but the container still runs the old settings | Compose's configuration hash on each container against what Compose would make now (`api.Changed`) | **Fix it** (or `up`) recreates it |
 | Backups, indexing, or downloads crowd out the apps in use | | CPU weights: background containers get a quarter of the default share while the CPU is busy |

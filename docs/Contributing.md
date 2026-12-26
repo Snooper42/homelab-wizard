@@ -97,7 +97,7 @@ Use `../../appdata/<name>/...` for bind mounts so data sits next to the other st
 | `stores` | The `.env` folder settings it fills, each with what it keeps there (`{ FRIGATE_RECORDINGS: recordings }`): the install plan says where that folder is and how much room its drive has |
 | `next` | What to do once it's installed, shown under *Ready to open* (Frigate: add a camera) |
 | `seed` | A repository folder of starter files copied into its data folder on install, never over existing files |
-| `login` | `.env` variables the homelab set the app's sign-in up with, user then password; the ⚙ on its Status row and page shows them under **Sign in** in its sign-in details (the password is only copied) |
+| `login` | `.env` variables the homelab set the app's sign-in up with, user then password; **Sign-in details** on its page shows them (the password is only copied) |
 | `keys` | `.env` API keys and tokens one pastes into another app: **Paste into another app** in its sign-in details. Not internal secrets (database passwords, signing keys), which stay in Settings |
 | `recovery` | `.env` passwords that open the backups: **Keep safe** in its sign-in details, with *Without this the backups can't be opened* |
 | `keyfile` | Where the app keeps its own API key in its `/config` (`config.xml`, `settings.json`, `config/config.yaml`): its sign-in details copies it from there |
@@ -108,8 +108,8 @@ Use `../../appdata/<name>/...` for bind mounts so data sits next to the other st
 | `version` | For a PostgreSQL database (`dump: postgres`): the `.env` setting with its major version, used in its image as `postgres:${KEY:-N}`; `homelab db upgrade` moves it on |
 | `proxy_host` | Reach the UI through another container (qBittorrent through `gluetun`) |
 | `conflicts` | Apps that cannot run alongside it |
-| `goes_with` | Apps this one adds to, each with one line on what it brings them (`navidrome: "Tags and sorts the music…"`). Choose apps suggests it, under *Suggested for what you run*, to someone who runs one |
-| `same_job` | Apps that do much the same, each with one line on why you might keep one or both (`kavita: "Both read comics…"`). Written on one side of a pair; Choose apps says it on both, beside the one you don't run yet |
+| `goes_with` | Apps this one adds to, each with one line on what it brings them (`navidrome: "Tags and sorts the music…"`). **All apps** suggests it, under *Goes with your apps*, to someone who runs one |
+| `same_job` | Apps that do much the same, each with one line on why you might keep one or both (`kavita: "Both read comics…"`). Written on one side of a pair; the page of the one you don't run yet says it, whichever that is |
 | `doc` | A different note path |
 | `releases` | The GitHub project (`owner/name`) the image's releases are published in, when the image does not say (no `org.opencontainers.image.source` label, not on `ghcr.io`): Update shows their notes |
 | `pin` | Why the image is updated by hand rather than by the nightly updates (a database, a cache, and a locally built image are by hand already) |
