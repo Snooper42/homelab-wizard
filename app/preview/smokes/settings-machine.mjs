@@ -351,7 +351,7 @@ export const settingsMachineSmokes = [
   } },
   // The web page (the owner, Dec 24: "full feature parity across every platform"): Homelab Wizard's own update, put in
   // place by the app on the computer; this page says so until it's in.
-  { name: 'The web page: Homelab Wizard is updated from Settings › This Mac', screen: 'settings', phone: ['companion', 'can-change'], mock: { wizard: { ready: true, version: '0.72.0', drive: 'Hobbies' } }, run: async (page) => {
+  { name: 'The web page: Homelab Wizard is updated from Settings › This Mac', screen: 'settings', served: true, phone: ['companion', 'can-change'], mock: { wizard: { ready: true, version: '0.72.0', drive: 'Hobbies' } }, run: async (page) => {
     await webSettingsPage(page, 'This Mac');
     await page.waitForSelector('#versionRows #upgradeState:has-text("0.72.0 is ready")', { timeout: 5000 });
     await page.waitForSelector('#versionRows :text("Then click Allow on your Mac, for the Hobbies drive")', { timeout: 2000 });

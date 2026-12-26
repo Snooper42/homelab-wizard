@@ -212,8 +212,8 @@ Library and Finances from Dec 21, 2026 (Lane B, ISSUE-0200 to 0299); the table a
 | ID | Title | Severity | Status |
 |---|---|---|---|
 | ISSUE-0312 | Nothing said so when no request arrived | Medium | MERGED |
-| ISSUE-0311 | Requested movies and shows never arrived | High | MERGED |
-| ISSUE-0306 | A better film that never arrived is tried again from another copy, not yet seen on the real homelab | Medium | MERGED |
+| ISSUE-0311 | Requested movies and shows never arrived | High | READY FOR MAC VERIFICATION |
+| ISSUE-0306 | A better film that never arrived is tried again from another copy, not yet seen on the real homelab | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0305 | Fix all in Library, not yet run on the real libraries | Medium | MERGED |
 | ISSUE-0307 | Book names from the real title, not yet run on the real Calibre library | Medium | MERGED |
 | ISSUE-0308 | Author pictures, narrator names and collections in Audiobookshelf, not yet run on the real one | Low | MERGED |
