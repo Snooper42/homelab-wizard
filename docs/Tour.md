@@ -166,11 +166,16 @@ More: [Environment](<Environment.md>) (every setting), [Pocket ID](<../services/
 
 ## Updates
 
-The app looks for a new version every 15 minutes. When there is one, a line at the top of the window says so: **What's new** shows the patch notes, **Update now** puts it in place and opens it again, keeping your settings, data, and own apps. The apps themselves update overnight, each with its data copied first, and one that comes back unwell is rolled back by itself.
+The app looks for a new version every 15 minutes. When there is one, a line at the top of the window says so: **What's new** opens the notes, grouped as new, improved and fixed (Settings › This Mac opens the last update's again), and **Update now** puts it in place and opens it again, keeping your settings, data, and own apps. The apps themselves update overnight, each with its data copied first, and one that comes back unwell is rolled back by itself.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="images/app-update-dark.png">
   <img alt="Home with one line at the top: Homelab Wizard is ready, What's new, Later, and Update now" src="images/app-update.png">
+</picture>
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="images/app-whatsnew-dark.png">
+  <img alt="What's new: the app and its version, then what is new, improved and fixed, with Close and Update now" src="images/app-whatsnew.png">
 </picture>
 
 More: [Upgrading](<Upgrading.md>).
