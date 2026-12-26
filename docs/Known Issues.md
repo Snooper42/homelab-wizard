@@ -166,6 +166,10 @@ Open issues, risks, and items to verify on the Mac. Close an issue by moving it 
 | ISSUE-0191 | On a phone an update was hard to find, and gave no sign of how far it was | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0192 | On a Mac, the app's new homelab files never went in | High | READY FOR MAC VERIFICATION |
 | ISSUE-0193 | Backups into a cloud drive's folder failed on old files kept online only | High | READY FOR MAC VERIFICATION |
+| ISSUE-0194 | Checking Downloads sat full at 15 of 15 | Low | MERGED |
+| ISSUE-0195 | Login Items kept a black "homelab" while Homelab Wizard was off there | Low | MERGED |
+| ISSUE-0196 | An app installed from the web page had no secure address | High | MERGED |
+| ISSUE-0197 | Analytics' arrow slid down between its rows | Low | MERGED |
 | ISSUE-0136 | A photo and a paper added from an iPhone or iPad's Safari, not yet tried on real ones | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0137 | A backup started on the web page, followed to its end, not yet seen on a real iPad | High | READY FOR MAC VERIFICATION |
 | ISSUE-0135 | The web page updating Homelab Wizard, and an alert's buttons opening it, not yet tried on a real Mac, iPhone and iPad | Medium | READY FOR MAC VERIFICATION |
@@ -207,8 +211,9 @@ Library and Finances from Dec 21, 2026 (Lane B, ISSUE-0200 to 0299); the table a
 
 | ID | Title | Severity | Status |
 |---|---|---|---|
-| ISSUE-0311 | Requested movies and shows never arrived | High | MERGED |
-| ISSUE-0306 | A better film that never arrived is tried again from another copy, not yet seen on the real homelab | Medium | MERGED |
+| ISSUE-0312 | Nothing said so when no request arrived | Medium | MERGED |
+| ISSUE-0311 | Requested movies and shows never arrived | High | READY FOR MAC VERIFICATION |
+| ISSUE-0306 | A better film that never arrived is tried again from another copy, not yet seen on the real homelab | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0300 | Best versions: requests, the library's links and dropped links, not yet run on the real homelab | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0304 | Album names lose notes about the copy, not yet run on the real library | Low | MERGED |
 | ISSUE-0303 | Links TorBox dropped, found every day and renewed first, not yet seen on the real library | Medium | READY FOR MAC VERIFICATION |
@@ -316,6 +321,16 @@ Library and Finances from Dec 21, 2026 (Lane B, ISSUE-0200 to 0299); the table a
 | ISSUE-0203 | A bank read through Plaid not yet seen on the real Mac with real Plaid keys | Medium | READY FOR MAC VERIFICATION |
 
 ---
+
+## ISSUE-0312: Nothing said so when no request arrived
+
+**What was wrong:** When everything sent to Decypharr got stuck, requests sat at *Processing* for days. Nothing said so, and nothing tried to put it right.
+
+**What changed:** With requests sent several times and nothing at all arriving for three hours, Decypharr is restarted by itself, at most once a day and never while something plays. If nothing comes in the next hour and a half, Home's *Needs you* says *Requests: Nothing arrives*, with *Fix*. A TorBox key that stopped working is said as that, and opens its field.
+
+**On the Mac:** Nothing to do while requests arrive. If that line ever shows, press *Fix* and watch whether requests arrive within the hour.
+
+**Receipt:** `ISSUE-0312: the line showed: yes/no; Fix helped: yes/no`
 
 ## ISSUE-0311: Requested movies and shows never arrived
 
@@ -2099,6 +2114,48 @@ Back up now sat at *Checking 1 of 3*, and the off-site jobs failed night after n
 **On the Mac:** press the number beside Home, then **Back up now**. Each backup ends, and the row goes. With Proton Drive open and signed in, `./homelab restore-test --auto` then restores a few files.
 
 **Receipt:** ISSUE-0193: Back up now finished all: yes/no; the next morning none failed: yes/no; Proton Drive shows no error: yes/no; the restore test passed: yes/no
+
+## ISSUE-0194: Checking Downloads sat full at 15 of 15
+
+**What was wrong:** *Checking Downloads* said *15 of 15*, full, and stayed there. That was the lyrics of the last album it filed, not the job: nothing took its place while the next download was looked up and filed, which could take up to an hour for one album. *Stop* ended the job above, and cut off the tool doing the work under it, which could leave the songs an album was to replace in the Trash.
+
+**What changed:** the bar counts downloads (*2 of 15*), says which one is in hand, and is full only once all are done. One album has ten minutes and half a minute a song, not an hour. *Stop* reaches the tool too: what it had set aside goes back first. On a phone the line keeps turning, and its ⓘ names the download in hand.
+
+**On the Mac or the phone:** put two or more albums in Downloads, then Library › **Tidy up now**. Expected: the count is of downloads and never sits full.
+
+**Receipt:** `ISSUE-0194: counts downloads: yes/no; names the one in hand: yes/no; ended by itself: yes/no`
+
+## ISSUE-0195: Login Items kept a black "homelab" while Homelab Wizard was off there
+
+**What was wrong:** With Homelab Wizard switched off in the Mac's Login Items, its background helper kept running as a black "homelab" beside it. Nothing in the app said so, and it tried to move over only once per version.
+
+**What changed:** Settings › General shows *Login Items: Homelab Wizard is off*, with *Turn on…*. It opens the Mac's list, and the app moves over by itself as you come back. While macOS refuses, the helper keeps running as before.
+
+**On the Mac:** Settings › General › Login Items › *Turn on…*, switch Homelab Wizard on, come back. The row goes; in System Settings the black "homelab" is gone and Homelab Wizard says *Running in background*.
+
+**Receipt:** `ISSUE-0195: the black homelab is gone: yes/no; Homelab Wizard runs in the background: yes/no`
+
+## ISSUE-0196: An app installed from the web page had no secure address
+
+**What was wrong:** An app installed from the web page (a phone, an iPad, another computer) was never given its secure address, so opening it said *Secure Connection Failed*. Only installs on the computer itself made one, and nothing looked for an app without it.
+
+**What changed:** Every install makes the address, from any device. Every 15 minutes the watchdog opens each running app's address through the proxy up to its certificate, and makes, or saves again, one that isn't served. One it can't mend is a row under *Needs you* with *Fix*. A proxy host switched off by hand stays off. By hand: `./homelab domain repair --apply`. In Home mode the tailnet's addresses are looked after the same way.
+
+Tried with a real Nginx Proxy Manager and all 73 Store apps with a page.
+
+**On the Mac:** Fifteen minutes after the update, open an app you installed from the browser. Then run `./homelab domain repair`: it says every app opens at its secure address.
+
+**Receipt:** `ISSUE-0196: the app that failed opens: yes/no; domain repair says: …`
+
+## ISSUE-0197: Analytics' arrow slid down between its rows
+
+**What was wrong:** With Analytics opened in the sidebar, its arrow slid down between *Processor* and *Memory*.
+
+**What changed:** The arrow stays on Analytics' own row, folded or opened.
+
+**On the Mac:** Home › press the arrow beside *Analytics*: it stays beside *Analytics*.
+
+**Receipt:** `ISSUE-0197: the arrow stays beside Analytics: yes/no`
 
 ## ISSUE-0145: Dispatcharr: live TV in Jellyfin
 

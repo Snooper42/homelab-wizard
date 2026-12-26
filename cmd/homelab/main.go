@@ -77,6 +77,7 @@ Apps:
 Domain:
   homelab domain setup [domain]        proxy hosts, LAN DNS, certificate, public hostnames
   homelab domain renew                 a new certificate, once the one there is due
+  homelab domain repair                every running app opens at its https address; --apply mends those that don't
   homelab domain status
   homelab away on|off <app>            a public app reached away from home through the tunnel, or
                                        home only (off: nothing of it on the internet)
@@ -159,6 +160,7 @@ Links (Decypharr, films and shows from TorBox):
   homelab links file                   have Sonarr and Radarr file Decypharr's finished grabs (every 5 minutes)
   homelab links best [--on | --off | --status]
                                        the best version TorBox has ready for what's requested (every minute, once on)
+  homelab links unstick [--apply]      when nothing requested arrives: check TorBox's key and restart Decypharr
 
 Finances:
   homelab finances bank [--apply]      what your bank has that Finances doesn't; --apply brings it in
@@ -295,6 +297,7 @@ func (h *homelab) jobsCmd() *jobscmd.Cmd {
 		Homelab:      h.Homelab,
 		Backup:       h.backupCmd,
 		Domain:       h.domainCmd,
+		Links:        func() *linkscmd.Cmd { return &linkscmd.Cmd{Homelab: h.Homelab} },
 		Serve:        h.serveCmd,
 		AlertFilling: h.careCmd().AlertFilling,
 		StartApps:    h.appsCmd().StartApps,

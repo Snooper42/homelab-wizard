@@ -147,6 +147,7 @@ export function RunningCard({ lock, now, stop, stopping }: { lock: library.TidyU
         {p?.note && !stopping && <span class="muted tidybarnow">{p.note}</span>}
         <Hover label="" cls="helptip tidyhint" tip={<>
           {now?.step && now.step.total > 1 && <span class="tidyrunline">Step {now.step.n} of {now.step.total}: {now.step.text}</span>}
+          {p?.note && <span class="tidyrunline">Now: {p.note}</span>}
           {left && <span class="tidyrunline">{left}</span>}
           <span class="tidyrunline">Started {startedText(lock.start)}. Library's other jobs wait for it.</span></>} />
         {stopping ? <button type="button" class="small" disabled title="It stops at its next safe point, so nothing is left half done">Stopping…</button>

@@ -10,6 +10,7 @@ import (
 	"github.com/Snooper42/homelab-wizard/internal/cli"
 	"github.com/Snooper42/homelab-wizard/internal/cli/backupcmd"
 	"github.com/Snooper42/homelab-wizard/internal/cli/domaincmd"
+	"github.com/Snooper42/homelab-wizard/internal/cli/linkscmd"
 	"github.com/Snooper42/homelab-wizard/internal/cli/servecmd"
 	"github.com/Snooper42/homelab-wizard/internal/diskspace"
 	"github.com/Snooper42/homelab-wizard/internal/docker"
@@ -23,6 +24,7 @@ type Cmd struct {
 	// The other groups of commands, as cmd/homelab makes them.
 	Backup func() *backupcmd.Cmd
 	Domain func() *domaincmd.Cmd
+	Links  func() *linkscmd.Cmd
 	Serve  func() *servecmd.Cmd
 	// AlertFilling warns when a disk is filling (the watchdog's storage
 	// check); StartApps starts apps of one Compose project (the battery

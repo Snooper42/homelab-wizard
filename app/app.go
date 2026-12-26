@@ -60,7 +60,8 @@ type App struct {
 	shownMu sync.Mutex // the apps Status last showed, for Answers
 	shown   []api.AppStatus
 
-	share updateShare // how far Update now is, for the web page (updating.go)
+	loginItemTurn sync.Mutex  // one move to the login item at a time
+	share         updateShare // how far Update now is, for the web page (updating.go)
 
 	quitting atomic.Bool // Quit and Stop was chosen: close without asking again
 	asking   atomic.Bool // the close's question is open (Windows asks it after the close is held)

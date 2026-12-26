@@ -44,8 +44,23 @@ export function renderGeneral() {
     open: (page) => pickSettingsPage(page),
     set: async (key, value) => { try { await go().SaveSettings({ [key]: value }); } catch (e) { showError(e); } settingsData.load(); },
     setAtLogin: (on) => setTrayAtLogin(on),
+    loginItem: h?.itemOff && !onPhone() ? useLoginItem : undefined,
     section: async (which, on) => { try { await setSections({ [which]: on }); } catch (e) { showError(e); } settingsData.load(); },
   } : null);
+}
+
+// Homelab Wizard switched off in the Mac's Login Items: tried at once, or the list opens, and it's tried again by
+// itself as the window comes back from there. No second press.
+async function useLoginItem() {
+  try {
+    if (!(await go().UseLoginItem(true))) {
+      window.addEventListener('focus', async () => {
+        try { await go().UseLoginItem(false); } catch (e) { showError(e); }
+        hostData.load();
+      }, { once: true });
+    }
+  } catch (e) { showError(e); }
+  await hostData.load();
 }
 
 // Alerts sent (Alerts' page): every alert the computer kept, with Snooze… on one whose check still fails, by

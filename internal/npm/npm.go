@@ -145,7 +145,12 @@ type ProxyHost struct {
 	AdvancedConfig        string         `json:"advanced_config"`
 	Meta                  map[string]any `json:"meta"`
 	Locations             []any          `json:"locations"`
+	// Enabled is NPM's own switch on the host, only read: true or false, or 1 or 0 from an old one.
+	Enabled any `json:"enabled,omitempty"`
 }
+
+// Off reports a host someone switched off in NPM.
+func (p ProxyHost) Off() bool { return p.Enabled == false || p.Enabled == float64(0) }
 
 // Same reports whether two hosts route identically (ignores id/locations/meta).
 // Sync copies a host's own advanced settings into what it wants, so they
@@ -166,7 +171,7 @@ func (c *Client) ProxyHosts(ctx context.Context) ([]ProxyHost, error) {
 }
 
 func writable(p ProxyHost) ProxyHost {
-	p.ID = 0
+	p.ID, p.Enabled = 0, nil
 	if p.Locations == nil {
 		p.Locations = []any{}
 	}

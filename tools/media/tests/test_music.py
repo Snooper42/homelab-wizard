@@ -54,7 +54,7 @@ class NeedVenv(Base):
 
         with mock.patch.object(music_tidy_common.mo, "bootstrap", side_effect=bootstrap), \
                 mock.patch.dict(sys.modules, {"no_such_module_here": None}), \
-                mock.patch.object(music_tidy_common.subprocess, "call", return_value=0) as call, \
+                mock.patch.object(music_tidy_common, "restart", return_value=0) as call, \
                 mock.patch.dict(os.environ, {"MUSIC_TIDY_CHILD": ""}):
             with self.assertRaises(SystemExit) as done:
                 music_tidy_common.need(["no_such_module_here"])
@@ -74,7 +74,7 @@ class NeedVenv(Base):
         py.chmod(0o755)
         with mock.patch.object(music_tidy_common.mo, "bootstrap") as bootstrap, \
                 mock.patch.dict(sys.modules, {"no_such_module_here": None}), \
-                mock.patch.object(music_tidy_common.subprocess, "call", return_value=0), \
+                mock.patch.object(music_tidy_common, "restart", return_value=0), \
                 mock.patch.dict(os.environ, {"MUSIC_TIDY_CHILD": ""}):
             with self.assertRaises(SystemExit):
                 music_tidy_common.need(["no_such_module_here"])

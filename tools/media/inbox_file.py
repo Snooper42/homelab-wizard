@@ -3,6 +3,7 @@ import json
 import re
 import subprocess
 import sys
+import time
 import uuid
 from pathlib import Path
 
@@ -18,7 +19,9 @@ ENGINES = {"movies": "movies_organizer.py", "tv": "tv_organizer.py", "audiobooks
 
 
 def engine(kind, paths, apply, extra=()):
-    """Run one engine's file action in its own process, passing its progress through."""
+    """Run one engine's file action in its own process, passing its progress through. While downloads are
+    counted, the engine's own bar goes in that count's words instead: one album's finished "Lyrics, 15 of 15" stayed up as if it were
+    the whole job's while the next download was filed (the owner, Dec 26)."""
     cmd = [sys.executable, str(mc.HERE / ENGINES[kind]), "file"] + [str(p) for p in paths] + ["--events", "json"]
     cmd += list(extra)
     if apply:
@@ -27,23 +30,61 @@ def engine(kind, paths, apply, extra=()):
         cmd += ["--config", str(mo.config.CFG_PATH)]
     result, why = {}, ""
     p = subprocess.Popen(cmd, stdout=subprocess.PIPE, text=True, encoding="utf-8", errors="replace")
-    for line in p.stdout:
-        try:
-            ev = json.loads(line)
-        except ValueError:
-            continue
-        if ev.get("type") in ("warn", "fail") and ev.get("text"):
-            why = ev["text"]  # the last one says why a download was left
-        if ev.get("type") == "result":
-            result = ev
-        elif ui.events:
-            sys.stdout.write(line)
-            sys.stdout.flush()
-        elif ev.get("text"):
-            ui.say(ev["text"])
-    rc = p.wait()
+    try:
+        for line in p.stdout:
+            result, why = heard(line, result, why)
+        rc = p.wait()
+    except KeyboardInterrupt:
+        mc.stop_child(p)
+        raise
     result.setdefault("why", why)
     return rc == 0 and result.get("ok", True), result
+
+
+def heard(line, result, why):
+    """One line an engine printed: (its result so far, the last thing that went wrong)."""
+    try:
+        ev = json.loads(line)
+    except ValueError:
+        return result, why
+    if ev.get("type") in ("warn", "fail") and ev.get("text"):
+        why = ev["text"]  # the last one says why a download was left
+    if ev.get("type") == "result":
+        return ev, why
+    if counter and ev.get("type") in ("progress", "working", "step"):
+        if ev.get("total") and ev["type"] == "progress":
+            going = ev["done"] < ev["total"]
+            say_on(counter.item + (" · %s %d of %d" % (ev.get("label", ""), ev["done"], ev["total"]) if going else ""), counter.done)
+    elif ui.events:
+        sys.stdout.write(line)
+        sys.stdout.flush()
+    elif ev.get("text"):
+        ui.say(ev["text"])
+    return result, why
+
+
+counter = None  # the bar of whole downloads, while there is one
+
+
+def counting(total):
+    """Starts a bar of whole downloads: how many are done, and the one in hand. None are done yet; 0 is no bar."""
+    global counter
+    counter = ui.progress(total, "Downloads") if total else None
+    if counter:
+        counter.start = time.time()
+    return 0
+
+
+def next_up(item, done):
+    if counter:
+        counter.item = item
+        say_on(item, done)
+
+
+def say_on(note, done):
+    """Said at once: a bar holds back words that come quickly, and the next ones can be many minutes away."""
+    counter.note, counter.done = note, done
+    counter.draw(force=True)
 
 
 KIND_TITLE = {"movies": "Movies", "tv": "TV", "music": "Music", "audiobooks": "Audiobooks", "books": "Books", "games": "Games", "comics": "Comics"}

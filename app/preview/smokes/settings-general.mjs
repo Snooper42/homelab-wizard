@@ -152,6 +152,7 @@ export const settingsGeneralSmokes = [
     await page.waitForSelector('#settingsNav .pagebtn[data-page="General"][aria-current="page"], #settingsNav .pagebtn[data-page="General"].on, #settingsNav .pagebtn[data-page="General"].active', { timeout: 5000 });
     const rows = await page.$$eval('#genBasics .boxrow .boxname', (r) => r.map((x) => x.firstChild.textContent.trim()));
     if (rows.join('|') !== 'Time zone|Start at login|Appearance') throw new Error(`General's rows: ${rows.join('|')}`);
+    if (await page.locator('#loginItemOn').count()) throw new Error('Login Items on a Mac with nothing wrong there');
     if (await page.locator('#genPeople, #genPhones, #genCare, #genAlerts, #genReach, #genMac').count()) throw new Error('General still repeats another page');
     if (await page.locator('#generalCard :text-is("Add a person"), #generalCard :text-is("Pair a phone")').count()) throw new Error('General still has Add a person or Pair a phone');
     // The time zone saves at once, and is not a second row in the form under it.
@@ -165,6 +166,28 @@ export const settingsGeneralSmokes = [
     await page.click('#genBasics button.boxrow:has-text("Appearance")');
     await page.waitForSelector('#appearanceCard:not(.offpage) #lookBox', { timeout: 5000 });
     if (await page.isVisible('#generalCard #genBasics')) throw new Error('General stayed beside Appearance');
+  } },
+  // The owner, Dec 26, on Login Items' black "homelab": "shouldn't the extra ones have dropped off?" Homelab Wizard was off there.
+  { name: 'Settings, General: Homelab Wizard off in Login Items is one row, tried again as the window comes back, and gone once on', screen: 'settings', mock: { loginItemOff: true }, run: async (page) => {
+    const row = '#genBasics .boxrow:has(#loginItemOn)';
+    await page.waitForSelector(`${row}:has-text("Homelab Wizard is off") button:text-is("Turn on…")`, { timeout: 5000 });
+    for (const [w, h] of [[1280, 800], [1024, 720]]) { await page.setViewportSize({ width: w, height: h }); await assertCleanLayout(page); }
+    const tries = () => page.evaluate(() => JSON.stringify(window.__MOCK.loginItemTries || []));
+    const back = () => page.evaluate(() => window.dispatchEvent(new Event('focus')));
+    await back();
+    if (await tries() !== '[]') throw new Error('tried before it was asked');
+    await page.click(`${row} button`);
+    await page.waitForFunction(() => window.__MOCK.loginItemTries?.length === 1, null, { timeout: 5000 });
+    await page.waitForTimeout(200);
+    await back();
+    await page.waitForFunction(() => window.__MOCK.loginItemTries.length === 2, null, { timeout: 5000 });
+    if (!(await page.isVisible(row))) throw new Error('gone while still off');
+    await back();
+    await page.waitForTimeout(200);
+    if (await tries() !== '[true,false]') throw new Error(`tried again unasked: ${await tries()}`);
+    await page.evaluate(() => { window.__MOCK.loginItemAllowed = true; });
+    await page.click(`${row} button`);
+    await page.waitForSelector(row, { state: 'detached', timeout: 5000 });
   } },
   // Settings looks like a Mac's System Settings (the owner's pick, Dec 3, direction A): squares in the list with the
   // search at its top, the page's name in the bar beside ‹ › and no Settings title over the page, every row in a

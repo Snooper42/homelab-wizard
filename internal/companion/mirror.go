@@ -22,7 +22,7 @@ import (
 // build), a file saved there, and the mirror's own pairing.
 var OnTheMirror = []string{
 	"Appearance", "SetAppearance", "SetAttention", "Open", "TitleDoubleClick",
-	"TrayAtLogin", "SetTrayAtLogin", "MenuEntry", "SetMenuEntry",
+	"TrayAtLogin", "SetTrayAtLogin", "LoginItemOff", "UseLoginItem", "MenuEntry", "SetMenuEntry",
 	"PendingAppUpdate", "SetInstallOnQuit", "InstallAppUpdate", "ClearUpdated",
 	"UpdateState", "LookForUpdates", "UpdateNow",
 	"ExportFinances", "ChooseRoot", "CreateHomelab",

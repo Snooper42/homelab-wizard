@@ -28,6 +28,11 @@ static char *loginItemChange(int on) {
 	}
 	return strdup("SMAppService needs macOS 13 or later");
 }
+
+// loginItemsOpen shows System Settings › General › Login Items.
+static void loginItemsShow(void) {
+	if (@available(macOS 13.0, *)) [SMAppService openSystemSettingsLoginItems];
+}
 */
 import "C"
 
@@ -46,6 +51,8 @@ const (
 )
 
 func loginItemState() int { return int(C.loginItemStatus()) }
+
+func loginItemsOpen() { C.loginItemsShow() }
 
 func loginItemSet(on bool) error {
 	flag := 0

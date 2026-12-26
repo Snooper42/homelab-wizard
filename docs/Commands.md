@@ -83,6 +83,7 @@ Every command that takes apps (`install`, `plan`, `start`, `stop`, `restart`, `u
 ./homelab updates days immich sun  # update Immich on Sundays only (sat+sun, weekend; every: each night)
 ./homelab updates notes <app>    # what updating it brings: its newer releases' notes
 ./homelab wire                   # connect running apps: Prowlarr, FlareSolverr, qBittorrent, root folders, Library, Bazarr, Seerr
+./homelab links unstick --apply    # nothing requested arrives: checks TorBox's key, then restarts Decypharr (not while something plays)
 ./homelab move out --to /Volumes/Drive/homelab.tar   # moving machines: back up, stop, pack it into one file
 ./homelab move in /Volumes/Drive/homelab.tar         # on the new machine: unpack, load the databases, start what ran
 ./homelab rebuild ~/ProtonDrive/Homelab\ Backups      # the machine is lost: restore .env and the data from Duplicati's backups, start what ran
@@ -128,6 +129,7 @@ The first argument is an app, a category (`network`, `media`, `media-automation`
 ./homelab domain setup             # proxy hosts, AdGuard rewrite, tunnel hostnames; removes the addresses it made for apps no longer installed
 ./homelab domain setup --ssl       # also the wildcard certificate (first time)
 ./homelab domain renew             # the certificate alone, once it is due; not due, it says so
+./homelab domain repair --apply    # opens every running app's https address, and mends those that don't open
 ./homelab domain status            # also names addresses left from apps no longer installed
 ./homelab away on|off <app>        # a public app reached away from home through the tunnel, or (off) home only, nothing of it on the internet
 ./homelab domain resolver          # this machine finds every app by name, also with a VPN on (asks for the administrator's password once)

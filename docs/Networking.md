@@ -59,7 +59,7 @@ Nginx Proxy Manager listens on 80 and 443 on every address of this machine.
 | Websockets | On |
 | Trust forwarded proto | On (requests from the tunnel arrive as HTTP with `X-Forwarded-Proto: https`) |
 
-`./homelab domain setup` creates and updates these; it matches hosts by name and changes only what differs. Hand-made proxy hosts are left alone. After it has run once, every install does the same for the apps it starts (`domain setup --auto`, `AUTO_DOMAIN=true`): their proxy hosts with the wildcard certificate, with no prompt. With `/etc/hosts` instead of AdGuard, run Set up the domain after an install to add the new names there (it asks for your password).
+`./homelab domain setup` creates and updates these; it matches hosts by name and changes only what differs. Hand-made proxy hosts are left alone. After it has run once, every install, from any device, does the same for the apps it starts (`domain setup --auto`, `AUTO_DOMAIN=true`): their proxy hosts with the wildcard certificate, with no prompt. Every 15 minutes the watchdog opens each running app's address through the proxy, and makes again any that isn't served; `./homelab domain repair --apply` does it at once. A proxy host switched off in Nginx Proxy Manager stays off. With `/etc/hosts` instead of AdGuard, run Set up the domain after an install to add the new names there (it asks for your password).
 
 These automatic addresses are LAN only: an install adds proxy hosts, never tunnel hostnames. Publishing an app to the internet stays a deliberate **Set up the domain** (`./homelab domain setup --apply`), which also adds the public apps' tunnel hostnames.
 

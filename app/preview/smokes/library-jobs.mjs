@@ -279,6 +279,28 @@ export const libraryJobsSmokes = [
     await page.waitForSelector('#tidyRunning', { state: 'detached', timeout: 8000 });
     await page.waitForSelector(`${shrink}:enabled`, { timeout: 5000 });
   } },
+  // Checking Downloads sat at one album's finished lyrics, 15 of 15, and looked stuck (the owner, Dec 26): on the phone
+  // it counts downloads, keeps turning, and its ⓘ names the one in hand.
+  { name: 'Tidy Up: Checking Downloads on a phone counts downloads, keeps turning and names the one in hand', screen: 'status', phone: ['companion', 'can-change'], mock: (() => {
+    const lock = { pid: 4242, kind: 'inbox', action: 'scan', flags: ['--apply'], start: tidyAt(0.1) };
+    const now = { progress: { type: 'progress', label: 'Downloads', done: 2, total: 15, note: 'Artist - Album · Lyrics 7 of 12' } };
+    return { tidy: { ...tidy, lock }, tidyLocks: Array.from({ length: 30 }, () => ({ lock, now })) };
+  })(), run: async (page) => {
+    await page.click('nav button[data-screen="tidy"]');
+    const card = '#tidyRunning';
+    await page.waitForSelector(`${card} .tidybarfar:text-is("2 of 15")`, { timeout: 12000 });
+    for (const [width, height] of [[390, 844], [320, 568]]) {
+      await page.setViewportSize({ width, height });
+      if (width > 350 && !(await page.isVisible(`${card} .spinner`))) throw new Error(`nothing turns at ${width}`);
+      const cut = await page.$eval(`${card} h2`, (e) => e.scrollWidth - e.clientWidth);
+      if (cut > 1) throw new Error(`its name is cut off by ${cut} at ${width}`);
+    }
+    await page.locator(`${card} .helptip`).click();
+    await page.waitForSelector(`${card} .tidyrunline:has-text("Now: Artist - Album · Lyrics 7 of 12")`, { timeout: 3000 });
+    const over = await page.$eval(`${card} .hovercard`, (c) => c.getBoundingClientRect().right - innerWidth);
+    if (over > -4) throw new Error(`its card is ${over}px past the edge`);
+    await assertCleanLayout(page);
+  } },
   // One line, on a phone too: its step and since when behind the ⓘ, no sentence under it; on its own library's page and
   // Overview alone.
   ...[[1280, 800, []], [1024, 720, []], [390, 844, ['companion', 'can-change']]].map(([width, height, phone]) => ({ name: `Tidy Up: a job started elsewhere is one line at ${width}×${height}`, screen: phone.length ? 'status' : 'tidy', phone, mock: (() => {

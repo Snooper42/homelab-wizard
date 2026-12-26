@@ -22,19 +22,21 @@ const tunnelID = "cloudflared"
 
 func (h *Cmd) Domain(ctx context.Context, args []string) error {
 	if len(args) == 0 {
-		return fmt.Errorf("usage: homelab domain setup [domain] | homelab domain renew | homelab domain status")
+		return fmt.Errorf("usage: homelab domain setup [domain] | homelab domain renew | homelab domain repair | homelab domain status")
 	}
 	switch args[0] {
 	case "setup":
 		return h.DomainSetup(ctx, args[1:])
 	case "renew":
 		return h.DomainRenew(ctx, args[1:])
+	case "repair":
+		return h.DomainRepair(ctx, args[1:])
 	case "status":
 		return h.domainStatus(ctx)
 	case "resolver":
 		return h.domainResolver(args[1:])
 	}
-	return fmt.Errorf("unknown domain command %q (setup, renew, status, resolver)", args[0])
+	return fmt.Errorf("unknown domain command %q (setup, renew, repair, status, resolver)", args[0])
 }
 
 // domainResolver makes this machine look up every name under the domain

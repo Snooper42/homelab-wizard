@@ -356,6 +356,12 @@ func (h *Cmd) webHomelab(phone companion.Method) companion.Method {
 		case "domain-renew":
 			log, err := h.phoneRun(ctx, "domain", "renew", "--apply")
 			return nil, log, err
+		case "domain-repair":
+			log, err := h.phoneRun(ctx, "domain", "repair", "--apply")
+			return nil, log, err
+		case "links-unstick":
+			log, err := h.phoneRun(ctx, "links", "unstick", "--apply")
+			return nil, log, err
 		case "duplicati-run":
 			// Only a name: Duplicati's own list says which job, and one it doesn't have is refused.
 			if target == "" || strings.HasPrefix(target, "-") {

@@ -2344,6 +2344,7 @@ interface Backend {
     LastStatus(): Promise<api.Reading | null>;
     Links(): Promise<app.LinksView>;
     LogProblems(arg1: string): Promise<api.LogReport>;
+    LoginItemOff(): Promise<boolean>;
     Logs(arg1: string, arg2: number): Promise<string>;
     LookForUpdates(arg1: boolean): Promise<app.UpdateState>;
     MarkKept(arg1: string, arg2: boolean): Promise<void>;
@@ -2478,6 +2479,7 @@ interface Backend {
     UpgradeCheck(arg1: boolean): Promise<app.UpgradeInfo>;
     Usage(): Promise<docker.Stat[]>;
     UsageHistory(arg1: number): Promise<usage.History>;
+    UseLoginItem(arg1: boolean): Promise<boolean>;
     WatchContainer(arg1: string, arg2: boolean): Promise<void>;
     Watchdog(): Promise<health.Summary>;
     WayIntoPocketID(): Promise<api.SignInWay>;
