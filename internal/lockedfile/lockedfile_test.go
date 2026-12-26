@@ -130,3 +130,47 @@ func TestUpdateFailsPlainly(t *testing.T) {
 		t.Error("updated without its lock")
 	}
 }
+
+// A queue that moves is waited for past Wait, since each writer in it gets
+// through; one writer that never lets go is not (Dec 26: on a busy machine 2
+// of 40 notes at once were lost to writers that gave up in the queue).
+func TestUpdateWaitsOnWhileTheLockChangesHands(t *testing.T) {
+	old := Wait
+	Wait = 400 * time.Millisecond
+	defer func() { Wait = old }()
+	path := filepath.Join(t.TempDir(), "record.json")
+	name := path + ".lock"
+	// Another writer's lock, in place of the last one with no gap between.
+	take := func() {
+		if err := Write(name, nil, 0o600); err != nil {
+			t.Error(err)
+		}
+	}
+	take()
+	done := make(chan error, 1)
+	begun := time.Now()
+	go func() {
+		done <- Update(path, 0o600, func([]byte) ([]byte, bool) { return []byte("mine"), true })
+	}()
+	for range 12 {
+		time.Sleep(100 * time.Millisecond)
+		take()
+	}
+	if err := os.Remove(name); err != nil {
+		t.Fatal(err)
+	}
+	if err := <-done; err != nil {
+		t.Fatalf("gave up on a queue that moved: %v", err)
+	}
+	if took := time.Since(begun); took < 3*Wait {
+		t.Fatalf("saved after %v: it never met a queue longer than Wait", took)
+	}
+	if data, _ := os.ReadFile(path); string(data) != "mine" {
+		t.Errorf("kept %q", data)
+	}
+	// The same lock all along: it gives up, and says so.
+	take()
+	if err := Update(path, 0o600, func([]byte) ([]byte, bool) { return []byte("late"), true }); err == nil {
+		t.Error("waited for good on one writer")
+	}
+}

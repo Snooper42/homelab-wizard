@@ -1,0 +1,5 @@
+/* A small phone: Financial independence says what there is of the target on its own line (one ended in its "·"). */
+@media (max-width: 420px) {
+  .fx-firehave { display:block; }
+  .fx-firehave .sep { display:none; }
+}

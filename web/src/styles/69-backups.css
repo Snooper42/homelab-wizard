@@ -1,0 +1,5 @@
+/* A small phone: the three facts in one row, each name over its value (Kept wrapped alone under the other two). */
+@media (max-width: 420px) {
+  html.companion .bkfacts { display:grid; grid-template-columns:repeat(3, auto); justify-content:space-between; gap:8px; }
+  html.companion .bkfacts > div { display:block; }
+}
