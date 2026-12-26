@@ -50,6 +50,25 @@ const demoAccountSmoke = async (page) => {
 const budgetsOpen = () => { const [, screen, go, extra] = layoutScreens.find(([label]) => label === 'Finances › Budgets, everything else open'); return { screen, go, ...(extra || {}) }; };
 
 export const financesDashboardSmokes = [
+  // A section opened as far down as the one before it was scrolled (Dec 26): it is at its top, and stays there; Back finds
+  // the one before where it was left.
+  { name: 'Finances: a page opens at its top, and Back finds the one before where it was', screen: 'finances', mock: { finances: demo.view, ledger: demo.ledger }, run: async (page) => {
+    const top = () => page.evaluate(() => Math.round(document.querySelector('main').scrollTop));
+    // Its place through the next second: what is drawn a moment later moves it neither.
+    const stays = async (want, what) => { for (let i = 0; i < 8; i++) { const at = await top(); if (Math.abs(at - want) > 1) throw new Error(`${what} is ${at}px down, not ${want}`); await page.waitForTimeout(120); } };
+    await page.waitForSelector('.fx-widget', { timeout: 5000 });
+    await page.waitForTimeout(500);
+    await page.evaluate(() => { document.querySelector('main').scrollTop = 200; });
+    await page.waitForTimeout(300);
+    const left = await top();
+    if (left < 150) throw new Error(`only scrolls to ${left}: the case proves nothing`);
+    await finTab(page, 'Transactions');
+    await stays(0, 'Transactions');
+    await page.evaluate(() => window.dispatchEvent(new MouseEvent('mouseup', { button: 3, bubbles: true, cancelable: true })));
+    await page.waitForSelector('.fx-widget', { timeout: 5000 });
+    await page.waitForTimeout(300);
+    await stays(left, 'the page Back went to');
+  } },
   ...[1280, 1024].map((width) => ({ name: `Finances: the demo, on and off, at ${width}`, screen: 'finances', mock: empty, run: async (page) => {
     await page.setViewportSize({ width, height: width === 1280 ? 800 : 720 });
     await demoSmoke(page);
