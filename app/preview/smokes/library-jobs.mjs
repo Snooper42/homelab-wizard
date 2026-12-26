@@ -297,6 +297,8 @@ export const libraryJobsSmokes = [
     }
     await page.locator(`${card} .helptip`).click();
     await page.waitForSelector(`${card} .tidyrunline:has-text("Now: Artist - Album · Lyrics 7 of 12")`, { timeout: 3000 });
+    const over = await page.$eval(`${card} .hovercard`, (c) => c.getBoundingClientRect().right - innerWidth);
+    if (over > -4) throw new Error(`its card is ${over}px past the edge`);
     await assertCleanLayout(page);
   } },
   // One line, on a phone too: its step and since when behind the ⓘ, no sentence under it; on its own library's page and
