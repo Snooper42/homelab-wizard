@@ -47,7 +47,7 @@ def bootstrap():
     py = venv / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
     check = [str(py), "-c", "import beets, mediafile, requests, pylast"]
     # A venv on a Python with no pins any more (3.10: no Pillow without known holes) is made again on a newer one.
-    fresh = not py.exists() or old_venv(venv)
+    fresh = not py.exists() or not beets_pins(venv_python_version(venv)).exists()
     maker, version = pinned_python() if fresh else (None, venv_python_version(venv))
     if not version:
         die("Music needs Python %s (found %d.%d)." % ((pinned_pythons(),) + sys.version_info[:2]), newer_python())
@@ -91,8 +91,10 @@ def pinned_pythons():
 
 
 def old_venv(venv):
-    """Whether the venv's Python has no pins any more."""
-    return venv.is_dir() and not beets_pins(venv_python_version(venv)).exists()
+    """Whether the venv says it was made with a Python that has no pins any more. One that doesn't say is kept while it
+    works: this Python may be a newer one than any with pins (3.15), and says nothing about the venv."""
+    made = venv_made_with(venv)
+    return made is not None and not beets_pins(made).exists()
 
 
 @contextlib.contextmanager
@@ -143,8 +145,8 @@ def pinned_python():
 PYTHON_DIRS = ("/opt/homebrew/bin", "/usr/local/bin", "/home/linuxbrew/.linuxbrew/bin")
 
 
-def venv_python_version(venv):
-    """The Python the venv was made with (its pyvenv.cfg), else this one."""
+def venv_made_with(venv):
+    """The Python the venv says it was made with (its pyvenv.cfg), or None."""
     try:
         for line in (venv / "pyvenv.cfg").read_text().splitlines():
             k, _, v = line.partition("=")
@@ -152,7 +154,12 @@ def venv_python_version(venv):
                 return tuple(int(n) for n in v.strip().split(".")[:2])
     except (OSError, ValueError):
         pass
-    return sys.version_info[:2]
+    return None
+
+
+def venv_python_version(venv):
+    """The Python the venv was made with, else this one."""
+    return venv_made_with(venv) or sys.version_info[:2]
 
 
 def newer_python():

@@ -97,6 +97,16 @@ class NeedVenv(Base):
         bootstrap.assert_not_called()
         self.assertTrue(py.exists())
 
+    def test_a_newer_python_than_the_pins_doesnt_make_a_venv_old(self):
+        venv = self.home / ".music-cleanup" / "venv"
+        venv.mkdir(parents=True)
+        with mock.patch.object(music_setup.sys, "version_info", (3, 99, 0)):
+            self.assertFalse(music_setup.old_venv(venv), "one that doesn't say its Python is kept")
+            (venv / "pyvenv.cfg").write_text("version = 3.13.2\n")
+            self.assertFalse(music_setup.old_venv(venv))
+        (venv / "pyvenv.cfg").write_text("version = 3.10.12\n")
+        self.assertTrue(music_setup.old_venv(venv))
+
 
 class PinnedBeets(Base):
     """N28: the music jobs' venv installs only the versions pinned, with their hashes, for its Python."""

@@ -38,7 +38,7 @@ VENDORED = {
     "music_docker.py": "7c446b5b4925fa98721cdc020398046c06617ee0d608fb4581a31ed176bb6de2",
     "music_genres.py": "c324d1c35eb71504b359426733629d8e67cb9f5c1f93cd6738c13e8154eec1bd",
     "music_plan.py": "15caae18866d5b6258ef2412a482ebba30a6d815109eba6a2f34c011eb414a40",
-    "music_setup.py": "880651ed8c6d6a46ca3032775c128c8edc28134cbde9d20ce1f89f2b9e48c22d",
+    "music_setup.py": "db1da8d00216567eb9c8c735b841f9a37e0d7aac8681764b61c9944e012101d8",
     "music_swap.py": "676c79d49f59c834302f0e48a4a5f1cfc9a228a06ba5ed9ab454467ea9a68477",
     "music_tags.py": "a6cd040c9626511a249249b365c966b237e23c22f4f1183d830a6dc480e18b9e",
     "music_ui.py": "602de37a0a97e9e63c907e2f9af164f0899e42be0dca86ac4b14ce0cb115433a",
