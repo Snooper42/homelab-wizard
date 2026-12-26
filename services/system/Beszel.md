@@ -22,11 +22,11 @@ How this machine and its apps are doing over time, with alerts.
 
 ## Purpose
 
-How this machine and its apps are doing over time: CPU, memory, disk use and speed, network, temperatures, and each container's share, as graphs over hours, days, and weeks. Alerts (by email, or through ntfy with a webhook) when the machine runs hot, a disk fills, or it stops answering. Status shows now; Beszel shows the trend.
+How this machine and its apps are doing over time: CPU, memory, disk use and speed, network, temperatures, and each container's share, as graphs over hours, days, and weeks. Alerts (by email, or through ntfy with a webhook) when the machine runs hot, a disk fills, or it stops answering. Home shows now; Beszel shows the trend.
 
 ## Setup
 
-1. `./homelab install beszel`. Its first account is made on its first start from `BESZEL_EMAIL` and `BESZEL_PASSWORD` (**Sign-in details** on its page in Status shows the email and copies the password).
+1. `./homelab install beszel`. Its first account is made on its first start from `BESZEL_EMAIL` and `BESZEL_PASSWORD` (**Sign-in details** on its page shows the email and copies the password).
 2. Open it, **Add System**, and copy the **Public Key** it shows into Settings as `BESZEL_AGENT_KEY`. Then `./homelab install beszel-agent`.
 3. Back in Add System: name it after this machine, host `host.docker.internal`, port `45876` (`BESZEL_AGENT_PORT`), and add it. It turns green within a minute.
 
