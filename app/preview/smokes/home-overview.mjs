@@ -432,6 +432,21 @@ export const homeOverviewSmokes = [
     await page.waitForSelector('.statepop', { state: 'detached', timeout: 5000 });
     await cardSays(page, card);
     if (!(await page.evaluate(() => document.activeElement?.matches('#statusApps .statebtn')))) throw new Error('Esc leaves the focus nowhere');
+    // Esc and a press outside work from the first moment it shows, before the browser has drawn it (a busy machine missed them).
+    const quick = await page.evaluate(async () => {
+      const out = [];
+      for (const end of ['key', 'press']) {
+        document.querySelector('#statusApps .statebtn').click();
+        for (let i = 0; i < 50 && !document.querySelector('.statepop'); i++) await Promise.resolve();
+        if (!document.querySelector('.statepop')) { out.push(`${end}: it never opened`); continue; }
+        if (end === 'key') document.querySelector('.statepop').dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+        else document.querySelector('h1').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
+        await new Promise((r) => setTimeout(r, 300));
+        if (document.querySelector('.statepop')) { out.push(`${end}: still open`); document.querySelector('#statusApps .statebtn').click(); await new Promise((r) => setTimeout(r, 300)); }
+      }
+      return out;
+    });
+    if (quick.length) throw new Error('a quick press is missed: ' + quick.join(', '));
     if (!(await page.isVisible('#status.active #tiles'))) throw new Error("the mark opened the card's page");
     await cardSays(page, card, true);
     await page.click('.statepop button:text-is("Start")');
@@ -549,7 +564,7 @@ export const homeOverviewSmokes = [
           if (!flat && Math.abs(mid(mark) - mid(c.querySelector('h2').getBoundingClientRect())) > 1.5) out.push(`${name}: the icon is off its name`);
           if (!flat && Math.abs(mid(s) - mid(fig)) > 3) out.push(`${name}: the mark is ${mid(s) - mid(fig)} off its figure`);
           if (b.width < 44 || b.height < 44) out.push(`${name}: a mark ${b.width} by ${b.height} to press`);
-          if (Math.abs(s.width - 30) > 0.5 || s.right > box.right - 8 || s.bottom > box.bottom - 6) out.push(`${name}: the mark is cut or runs out of its card`);
+          if (Math.abs(s.width - 20) > 0.5 || s.right > box.right - 8 || s.bottom > box.bottom - 6) out.push(`${name}: the mark is cut or runs out of its card`);
           if (f.scrollWidth > f.clientWidth + 1) out.push(`${name}: the figure is cut`);
           const g = document.createRange(); g.selectNodeContents(f);
           const t = g.getBoundingClientRect();

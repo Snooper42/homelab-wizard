@@ -33,7 +33,7 @@
 <p align="center">
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/tour-dark.gif">
-  <img alt="A walk through Homelab Wizard: Home, an app's page, Finances, Library, Backups, adding an app, and Settings, each with a caption saying what it is for" src="docs/images/tour.gif" width="960">
+  <img alt="Homelab Wizard: Home with every app running, asking for films, albums, books and games, an app's page, Backups, Subscriptions, Library, Net worth, the same on a phone, and the logos of all the apps" src="docs/images/tour.gif" width="960">
 </picture>
 </p>
 
