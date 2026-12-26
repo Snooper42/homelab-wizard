@@ -38,7 +38,7 @@
 </p>
 
 > [!NOTE]
-> **Beta.** It runs a real household on a Mac every day. Windows, Linux, and SteamOS are built and tested in CI every night but not yet proven on real machines. The builds are not signed yet, so each system asks once whether to trust them. [Where things stand](#where-things-stand) has the detail.
+> **Beta.** It runs a real household on a Mac every day. Windows, Linux, and SteamOS are built and tested in CI every night but not yet proven on real machines. The builds have no Apple or Microsoft certificate yet, so each system asks once whether to trust them. [Where things stand](#where-things-stand) has the detail.
 
 ## What it is
 
