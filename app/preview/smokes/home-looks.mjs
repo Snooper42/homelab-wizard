@@ -2,6 +2,7 @@
 // Each is { name, screen, mock?, phone?, run }: shoot.mjs opens the screen with the mock and runs it, in light and dark.
 import { host, otherContainers, pageMock, status, update } from '../fixtures/home.mjs';
 import { movingNow } from '../fixtures/browser.mjs';
+import { assertCleanLayout } from '../fixtures/layout.mjs';
 import { cardSays, findApp, homeRows, openAppPage, pickScreen, settingsPage, toBackups, toStatusPart } from '../fixtures/steps.mjs';
 import { finAt, finTab } from '../fixtures/steps-finances.mjs';
 import { tidyItem, tidyTab } from '../fixtures/steps-library.mjs';
@@ -955,12 +956,13 @@ export const homeLooksSmokes = [
     await page.waitForSelector('#statusPart .cattile', { timeout: 5000 });
     if (!(await page.$$eval('#statusPart .cattile:not(.toadd) .catline', (ls) => ls.filter((l) => /Stopped/.test(l.textContent)).length >= 16))) throw new Error('the sixteen stopped apps are not on All apps');
   } })),
-  // Counts in words: "1 of the homelab's own apps is down"; the other containers a link at the right of Your apps, not a
+  // Counts in words, in the Apps card's mark: "3 of the homelab's own apps, Not running"; the other containers a link at the right of Your apps, not a
   // sentence (the owner, Dec 18), to Your own apps.
-  ...[[1, 1, "1 of the homelab's own apps is down", '1 other container ›'], [3, 7, "3 of the homelab's own apps are down", '7 other containers ›']].map(([missing, unmatched, down, other]) => ({ name: `Status counts in words: ${down}, ${unmatched} other container${unmatched === 1 ? '' : 's'}`, screen: 'status', mock: { status: { ...status, missing, unmatched } }, run: async (page) => {
+  ...[[1, 1, '1 of the homelab’s own apps', '1 other container ›'], [3, 7, '3 of the homelab’s own apps', '7 other containers ›']].map(([missing, unmatched, down, other]) => ({ name: `Status counts in words: ${down}, ${unmatched} other container${unmatched === 1 ? '' : 's'}`, screen: 'status', mock: { status: { ...status, missing, unmatched } }, run: async (page) => {
     await page.waitForSelector('#tiles .tile', { timeout: 5000 });
     const text = await page.$eval('#status', (e) => e.innerText);
-    if (!text.includes(down)) throw new Error(`no "${down}"`);
+    const said = await cardSays(page, '#statusApps');
+    if (said[0].name !== down || said[0].why !== 'Not running' || text.includes(down)) throw new Error(`the Apps card's mark: ${JSON.stringify(said[0])}`);
     if (/catalog apps?\./.test(text)) throw new Error('the other containers are still a sentence');
     if ((await page.textContent('#statusOthers')).trim() !== other) throw new Error(`the link: ${await page.textContent('#statusOthers')}`);
     const [link, bar] = await page.evaluate(() => [document.getElementById('statusOthers').getBoundingClientRect().right, document.querySelector('.statusbar').getBoundingClientRect().right]);
@@ -998,11 +1000,13 @@ export const homeLooksSmokes = [
     if (!/Garden bot stopped/.test(line) || !/0 of 1/.test(line)) throw new Error(`the row: ${line}`);
     if (card.length !== 1 || card[0].name !== 'Garden bot' || card[0].why !== 'Stopped' || card[0].tip !== 'Stopped (exit code 1)') throw new Error(`the Apps card: ${JSON.stringify(card)}`);
     if (await page.locator('.statepop li .btn, .statepop li .primary').count()) throw new Error('the mark offers a press for a container the homelab never touches');
+    await assertCleanLayout(page, { root: '.statepop' });
     await page.keyboard.press('Escape');
     if (await page.locator('#statusPanel .ovfix, #statusApps button:text-is("Start")').count()) throw new Error('a Fix or Start for a container the homelab never touches');
     // The one nobody watches is still the link's.
     if ((await page.textContent('#statusOthers')).trim() !== '1 other container ›') throw new Error('the link');
-    await page.click('#othersWrong button');
+    await cardSays(page, '#statusApps', true);
+    await page.click('.statepop .linkbtn:text-is("Garden bot")');
     const row = page.locator('#otherContainers [data-page="garden-bot"]');
     await row.waitFor({ timeout: 5000 });
     if ((await row.locator('.boxsub .bad').textContent()) !== 'Stopped' || (await row.locator('.boxsub .bad').getAttribute('title')) !== 'Stopped (exit code 1)') throw new Error('its row');

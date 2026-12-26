@@ -222,7 +222,9 @@ function AppsCard({ status: st, week: readWeek, words, start, open, startAll, se
       hide: fixing.includes(a) ? () => dismiss([a]) : undefined };
   };
   const mend = [...trouble.filter(needsFix), ...fixing];
-  const rows = [...[...trouble, ...fixing].map(row), ...wrong.map((o) => ({ key: 'own:' + o.name, name: nameOf(o), why: otherWhy(o), tip: capital(o.wrong || ''), tone: 'warn' as State, open: seeOthers }))];
+  // More of the homelab's own are gone than its list has by name: still said, never a red mark over All good.
+  const unnamed = (st.missing || 0) - trouble.filter((a) => a.state === 'missing').length;
+  const rows: Trouble[] = [...(unnamed > 0 ? [{ key: 'missing', name: `${unnamed} of the homelab’s own apps`, why: 'Not running', tone: 'bad' as State }] : []), ...[...trouble, ...fixing].map(row), ...wrong.map((o) => ({ key: 'own:' + o.name, name: nameOf(o), why: otherWhy(o), tip: capital(o.wrong || ''), tone: 'warn' as State, open: seeOthers }))];
   return (
     <Card kind="tile ovcard" id="statusApps">
       <CardTitle mark="apps" name="Apps" open={seeAll} />
