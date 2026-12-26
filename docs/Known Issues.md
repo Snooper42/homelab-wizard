@@ -166,10 +166,10 @@ Open issues, risks, and items to verify on the Mac. Close an issue by moving it 
 | ISSUE-0191 | On a phone an update was hard to find, and gave no sign of how far it was | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0192 | On a Mac, the app's new homelab files never went in | High | READY FOR MAC VERIFICATION |
 | ISSUE-0193 | Backups into a cloud drive's folder failed on old files kept online only | High | READY FOR MAC VERIFICATION |
-| ISSUE-0194 | Checking Downloads sat full at 15 of 15 | Low | MERGED |
-| ISSUE-0195 | Login Items kept a black "homelab" while Homelab Wizard was off there | Low | MERGED |
-| ISSUE-0196 | An app installed from the web page had no secure address | High | MERGED |
-| ISSUE-0197 | Analytics' arrow slid down between its rows | Low | MERGED |
+| ISSUE-0194 | Checking Downloads sat full at 15 of 15 | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0195 | Login Items kept a black "homelab" while Homelab Wizard was off there | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0196 | An app installed from the web page had no secure address | High | READY FOR MAC VERIFICATION |
+| ISSUE-0197 | Analytics' arrow slid down between its rows | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0198 | Home's cards show a mark, and pressing it fixes what's wrong, not yet seen on the Mac | Low | MERGED |
 | ISSUE-0136 | A photo and a paper added from an iPhone or iPad's Safari, not yet tried on real ones | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0137 | A backup started on the web page, followed to its end, not yet seen on a real iPad | High | READY FOR MAC VERIFICATION |
@@ -212,7 +212,7 @@ Library and Finances from Dec 21, 2026 (Lane B, ISSUE-0200 to 0299); the table a
 
 | ID | Title | Severity | Status |
 |---|---|---|---|
-| ISSUE-0312 | Nothing said so when no request arrived | Medium | MERGED |
+| ISSUE-0312 | Nothing said so when no request arrived | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0311 | Requested movies and shows never arrived | High | READY FOR MAC VERIFICATION |
 | ISSUE-0306 | A better film that never arrived is tried again from another copy, not yet seen on the real homelab | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0300 | Best versions: requests, the library's links and dropped links, not yet run on the real homelab | Medium | READY FOR MAC VERIFICATION |
