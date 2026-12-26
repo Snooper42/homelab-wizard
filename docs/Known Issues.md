@@ -166,10 +166,12 @@ Open issues, risks, and items to verify on the Mac. Close an issue by moving it 
 | ISSUE-0191 | On a phone an update was hard to find, and gave no sign of how far it was | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0192 | On a Mac, the app's new homelab files never went in | High | READY FOR MAC VERIFICATION |
 | ISSUE-0193 | Backups into a cloud drive's folder failed on old files kept online only | High | READY FOR MAC VERIFICATION |
-| ISSUE-0194 | Checking Downloads sat full at 15 of 15 | Low | MERGED |
-| ISSUE-0195 | Login Items kept a black "homelab" while Homelab Wizard was off there | Low | MERGED |
-| ISSUE-0196 | An app installed from the web page had no secure address | High | MERGED |
-| ISSUE-0197 | Analytics' arrow slid down between its rows | Low | MERGED |
+| ISSUE-0194 | Checking Downloads sat full at 15 of 15 | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0195 | Login Items kept a black "homelab" while Homelab Wizard was off there | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0196 | An app installed from the web page had no secure address | High | READY FOR MAC VERIFICATION |
+| ISSUE-0197 | Analytics' arrow slid down between its rows | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0198 | Home's cards show a mark, and pressing it fixes what's wrong, not yet seen on the Mac | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0199 | What's new's own page, not yet seen after a real update | Low | MERGED |
 | ISSUE-0136 | A photo and a paper added from an iPhone or iPad's Safari, not yet tried on real ones | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0137 | A backup started on the web page, followed to its end, not yet seen on a real iPad | High | READY FOR MAC VERIFICATION |
 | ISSUE-0135 | The web page updating Homelab Wizard, and an alert's buttons opening it, not yet tried on a real Mac, iPhone and iPad | Medium | READY FOR MAC VERIFICATION |
@@ -211,7 +213,7 @@ Library and Finances from Dec 21, 2026 (Lane B, ISSUE-0200 to 0299); the table a
 
 | ID | Title | Severity | Status |
 |---|---|---|---|
-| ISSUE-0312 | Nothing said so when no request arrived | Medium | MERGED |
+| ISSUE-0312 | Nothing said so when no request arrived | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0311 | Requested movies and shows never arrived | High | READY FOR MAC VERIFICATION |
 | ISSUE-0306 | A better film that never arrived is tried again from another copy, not yet seen on the real homelab | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0305 | Fix all in Library, not yet run on the real libraries | Medium | MERGED |
@@ -2210,6 +2212,16 @@ Tried with a real Nginx Proxy Manager and all 73 Store apps with a page.
 
 **Receipt:** `ISSUE-0196: the app that failed opens: yes/no; domain repair says: …`
 
+## ISSUE-0199: What's new's own page, not yet seen after a real update
+
+**What was wrong:** An update's notes opened as a plain list under its line, the first five only, and were gone once the line was closed.
+
+**What changed:** *What's new* opens a page: the version, then *New*, *Improved* and *Fixed*, a title and a sentence each. Settings › This Mac › Updates › *What's new* opens the last update's again. The update that brings this page was found by the version before it, so its own notes are still one plain list; the one after it is grouped.
+
+**On the Mac:** from the second update on, press **What's new** on the line, then **Update now**. After it opens again, Settings › This Mac › *What's new* › **Show**. The same on the phone.
+
+**Receipt:** `ISSUE-0199: grouped notes before the update: yes/no; Show in Settings after it: yes/no; on the phone: yes/no`
+
 ## ISSUE-0197: Analytics' arrow slid down between its rows
 
 **What was wrong:** With Analytics opened in the sidebar, its arrow slid down between *Processor* and *Memory*.
@@ -2219,6 +2231,16 @@ Tried with a real Nginx Proxy Manager and all 73 Store apps with a page.
 **On the Mac:** Home › press the arrow beside *Analytics*: it stays beside *Analytics*.
 
 **Receipt:** `ISSUE-0197: the arrow stays beside Analytics: yes/no`
+
+## ISSUE-0198: Home's cards show a mark, and pressing it fixes what's wrong, not yet seen on the Mac
+
+**What was wrong:** nothing: the owner asked for it (Dec 26). A thin tick or coloured words said how a card on Home stands, and putting it right was somewhere else.
+
+**Now:** a green shield when all is well, an amber triangle for what needs attention, a red octagon for what is critical, and no words beside it. Pressing it opens a small panel: what is wrong, a button that fixes it (*Start*, *Back up now*, *Keep awake*), and the way to the page.
+
+**Check:** open Home on the Mac and on the iPhone, and press each of the three marks. If an app is stopped, *Start* in the panel starts it, and the mark turns green.
+
+**Receipt:** `ISSUE-0198: the marks look right: yes/no; pressing one says what's wrong: yes/no; its button fixed it: yes/no`
 
 ## ISSUE-0145: Dispatcharr: live TV in Jellyfin
 

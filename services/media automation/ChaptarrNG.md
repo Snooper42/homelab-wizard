@@ -25,7 +25,7 @@ Finds the books and audiobooks [SeerrNG](<SeerrNG.md>) is asked for.
 
 What Radarr is for films, for books: it searches the sites in [Prowlarr](<Prowlarr.md>), hands the download to [qBittorrent](<qBittorrent.md>), and takes the finished book. People don't need its page; they ask in SeerrNG.
 
-It can't write to Books or Audiobooks. A finished book goes in `chaptarrng-books` and an audiobook in `chaptarrng-audiobooks`, both in `${DOWNLOADS_ROOT}`, and [Tidy Up](<../../docs/Tidy Up.md>) files them.
+It can't write to Books or Audiobooks. A finished book goes in `chaptarrng-books` and an audiobook in `chaptarrng-audiobooks`, both in `${DOWNLOADS_ROOT}`, and [Library](<../../docs/Tidy Up.md>) files them.
 
 ## Setup
 
@@ -43,7 +43,7 @@ It comes with SeerrNG, and **Connect apps** sets it up: Hardcover as where it lo
 |---|---|
 | Settings and its key | `data/appdata/chaptarrng/config.xml` |
 | Books, authors, history | `data/appdata/chaptarrng/chaptarr.db` |
-| Books it fetched, until Tidy Up files them | `${DOWNLOADS_ROOT}/chaptarrng-books`, `${DOWNLOADS_ROOT}/chaptarrng-audiobooks` |
+| Books it fetched, until Library files them | `${DOWNLOADS_ROOT}/chaptarrng-books`, `${DOWNLOADS_ROOT}/chaptarrng-audiobooks` |
 
 ## Backup
 

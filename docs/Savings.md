@@ -200,7 +200,7 @@ Not counted: Homebox (home inventory apps are free for a household, or priced fo
 
 ## Over time
 
-Every night the backup job records what the running apps replace that day (the figure Status shows) in `data/savings-history.json`, keeping about a year. The app's Status tile draws the last 90 days and the change since the first of them, so adding or removing apps shows up the next morning.
+Every night the backup job records what the running apps replace that day (the figure Home › **Subscriptions** shows) in `data/savings-history.json`, keeping about a year. **Subscriptions** draws them over time, so adding or removing apps shows up the next morning.
 
 ## Keeping this page current
 

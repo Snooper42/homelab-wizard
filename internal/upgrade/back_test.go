@@ -5,10 +5,12 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
 	"github.com/Snooper42/homelab-wizard/internal/kit"
+	"github.com/Snooper42/homelab-wizard/internal/selfupdate"
 )
 
 func TestNewNotes(t *testing.T) {
@@ -288,5 +290,47 @@ func TestAnUpdateRunAgainKeepsTheWayBack(t *testing.T) {
 	}
 	if v, _ := os.ReadFile(filepath.Join(home, "VERSION")); strings.TrimSpace(string(v)) != "0.1.0" || p.Version != "0.1.0" {
 		t.Errorf("back at %q, noted as %q", v, p.Version)
+	}
+}
+
+// What's new: each entry under its group, its bold words as the title and one
+// sentence after; one that runs on past the bold keeps its words whole.
+func TestNewNews(t *testing.T) {
+	next := `## [Unreleased]
+
+### New
+
+- **Look around before you pair:** the app opens a sample. Nothing is sent.
+- **From what was spent** on the iPhone: *Add a Budget* lists a typical month.
+
+### Improved
+
+- **An album lists its songs by name,** not by file (ISSUE-0183). More.
+- Every app gets its address. One that goes missing is made again.
+
+### Fixed
+
+- **Backups finish again.** They failed, or sat at *Checking* (ISSUE-0193).
+- **Told apart.** homelab status stays as it is.
+
+### Notes for developers
+
+- Old.
+- Something else
+`
+	want := []selfupdate.News{
+		{Kind: "new", Title: "Look around before you pair", Text: "The app opens a sample."},
+		{Kind: "new", Title: "From what was spent on the iPhone", Text: "Add a Budget lists a typical month."},
+		{Kind: "improved", Text: "An album lists its songs by name, not by file."},
+		{Kind: "improved", Text: "Every app gets its address."},
+		{Kind: "fixed", Title: "Backups finish again", Text: "They failed, or sat at Checking."},
+		{Kind: "fixed", Title: "Told apart", Text: "homelab status stays as it is."},
+		{Text: "Something else"},
+	}
+	if got := NewNews("- Old.\n", next); !slices.Equal(got, want) {
+		t.Fatalf("got  %+v\nwant %+v", got, want)
+	}
+	if got := NewNews(next, next); len(got) != 0 {
+		t.Fatalf("nothing new: %+v", got)
 	}
 }

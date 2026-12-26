@@ -35,7 +35,7 @@ cd ~/Homelab
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="images/app-update-dark.png">
-  <img alt="Status with one line at the top: Homelab Wizard, the next version, is ready, with What's new, Later, and Update now" src="images/app-update.png">
+  <img alt="Home with one line at the top: Homelab Wizard, the next version, is ready, with What's new, Later, and Update now" src="images/app-update.png">
 </picture>
 
 ## 5 December 2026: main's history was rewritten

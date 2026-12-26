@@ -19,6 +19,8 @@ export interface UpdateLineProps {
   later: () => void;
   close: () => void;
   open: (url: string) => void;
+  /** Opens What's new: the notes of the update that waits, or of the one just in. */
+  whatsNew: () => void;
   /** The web page's: the drive macOS asks about again afterwards, and whether the computer is out of reach just now. */
   drive?: string;
   away?: boolean;
@@ -30,24 +32,10 @@ const running = (step: app.UpdateStep | null) => !!step && step.step !== 'done' 
 export const lineShown = (s: app.UpdateState | null, step: app.UpdateStep | null) =>
   !!step || !!s && (s.state === 'ready' || s.state === 'blocked' || !!s.updated || !!s.notInstalled);
 
-/** As many of what's new as read at a glance. */
-const MOST = 5;
-
-function Notes({ notes }: { notes: string[] }) {
-  return (
-    <ul id="updateNotes">
-      {notes.slice(0, MOST).map((n, i) => <li key={i}>{n}</li>)}
-      {notes.length > MOST && <li class="muted">{`and ${notes.length - MOST} more`}</li>}
-    </ul>
-  );
-}
-
-export function UpdateLine({ s, step, download, log, part, update, later, close, open, drive, away }: UpdateLineProps) {
+export function UpdateLine({ s, step, download, log, part, update, later, close, open, whatsNew, drive, away }: UpdateLineProps) {
   const [more, setMore] = useState(false);
   const v = s.version;
-  const whatsNew = (notes: string[]) => !!notes.length && (
-    <ActionLink id="updateWhatsNew" onClick={() => setMore(!more)}>{more ? 'Less' : 'What’s new'}</ActionLink>
-  );
+  const news = (notes: string[]) => !!notes.length && <ActionLink id="updateWhatsNew" onClick={whatsNew}>What’s new</ActionLink>;
   let tone = 'ready', head = '', sub: preact.ComponentChildren = '', end = null, below = null, bar = -1;
   if (running(step)) {
     head = s.finish ? 'Finishing the update…' : v ? `Updating to ${v}…` : 'Updating…';
@@ -82,9 +70,8 @@ export function UpdateLine({ s, step, download, log, part, update, later, close,
   } else if (s.updated && (step?.step === 'done' || s.state !== 'ready')) {
     tone = 'done';
     head = s.updated.version ? `Updated to ${s.updated.version}` : 'Updated';
-    sub = whatsNew(s.updated.notes || []);
+    sub = news(s.updated.notes || []);
     end = <button id="updateClose" class="iconbtn" aria-label="Close" onClick={close}>×</button>;
-    below = more && <Notes notes={s.updated.notes || []} />;
   } else if (s.state === 'blocked') {
     tone = 'blocked';
     head = v ? `Homelab Wizard ${v} is ready` : 'An update is ready';
@@ -92,12 +79,11 @@ export function UpdateLine({ s, step, download, log, part, update, later, close,
     end = s.page ? <button id="updateDownload" class="small" onClick={() => open(s.page!)}>Download it</button> : null;
   } else if (s.state === 'ready') {
     head = v ? `Homelab Wizard ${v} is ready` : 'An update is ready';
-    sub = <>{whatsNew(s.notes || []) || (!drive && 'Your apps keep running')}{drive && <span class="updrive">{`Then click Allow on your Mac, for the ${drive} drive`}</span>}</>;
+    sub = <>{news(s.notes || []) || (!drive && 'Your apps keep running')}{drive && <span class="updrive">{`Then click Allow on your Mac, for the ${drive} drive`}</span>}</>;
     end = <>
       <button id="updateLater" class="small" onClick={later}>Later</button>
       <button id="updateNow" class="primary small" onClick={update}>Update now</button>
     </>;
-    below = more && <Notes notes={s.notes || []} />;
   } else {
     return null;
   }

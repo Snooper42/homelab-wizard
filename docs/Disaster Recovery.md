@@ -63,7 +63,7 @@ It backs up, stops the apps, packs `.env`, the apps' data, your own apps, and th
 ./homelab move in /Volumes/Drive/homelab-move.tar
 ```
 
-It unpacks everything, stops if a folder in `.env` (the media drive, the photos) is not on this machine yet (fix it in Settings, then run `./homelab move in` again to carry on), starts each app on the image it ran when the backup was made (by its digest, from `recovery-staging/databases/images`), loads each database from its dump, starts the apps that ran before, and installs the jobs. Its list of what is left names the apps on an older version than the newest: `./homelab update <app>` moves each on once all is well, with a copy of its data first. Then check Status, and run Setup › **Create the backup jobs** so Duplicati finds the backup folder here. In Tailscale's admin console, remove the old machine if the new one shows up as a new device. *With a domain*, also move the router's reservation to the new machine and run **Set up the domain**. Once all is well, `./homelab uninstall` on the old one.
+It unpacks everything, stops if a folder in `.env` (the media drive, the photos) is not on this machine yet (fix it in Settings, then run `./homelab move in` again to carry on), starts each app on the image it ran when the backup was made (by its digest, from `recovery-staging/databases/images`), loads each database from its dump, starts the apps that ran before, and installs the jobs. Its list of what is left names the apps on an older version than the newest: `./homelab update <app>` moves each on once all is well, with a copy of its data first. Then check Home, and run Setup › **Create the backup jobs** so Duplicati finds the backup folder here. In Tailscale's admin console, remove the old machine if the new one shows up as a new device. *With a domain*, also move the router's reservation to the new machine and run **Set up the domain**. Once all is well, `./homelab uninstall` on the old one.
 
 ## Scenario: another machine takes over
 
@@ -75,7 +75,7 @@ When the Mac is gone for a while, the Steam Machine or a Windows PC can run the 
 4. **Backups:** `BACKUP_DESTINATION` to this machine's synced copy of the same cloud drive folder (Setup › Backups leave this machine offers the ones it finds). On Linux, Setup finds `~/Dropbox`, `~/OneDrive`, and mounted external drives; for a cloud drive with no Linux app, use an rclone mount, and until then a local folder (the backups then stay on the machine).
 5. **The address** (*with a domain*): move the router's reservation for 192.168.1.10 to the new machine, so every device's DNS setting and the AdGuard rewrite keep working. (`./homelab domain setup` finds the address itself, but each phone and computer has 192.168.1.10 typed in.)
 6. **Start it:** `./homelab up`, restore the databases (below), install Jellyfin the way `./homelab install jellyfin` says for this platform and restore **Homelab Jellyfin** into it, then `./homelab tailnet setup` (Home mode) or `./homelab domain setup` (*with a domain*), `./homelab notify setup`, `./homelab schedule install`, and `./homelab duplicati setup` (it repairs each job from its existing backup).
-7. **Check:** `./homelab doctor`, `./homelab watchdog`, the app's Status and Setup screens, and a few apps from a phone on mobile data.
+7. **Check:** `./homelab doctor`, `./homelab watchdog`, Home and Setup in the app, and a few apps from a phone on mobile data.
 
 To go back, do the same in reverse: stop the standby (`./homelab schedule remove`, then stop Docker and its start at login), restore its newest backups onto the Mac (or let the Mac's jobs repair from them), and move the reservation back.
 
@@ -152,4 +152,4 @@ Immich also keeps its own nightly database backups in `IMMICH_UPLOAD_LOCATION/ba
 - [ ] `./homelab schedule status` shows the agent installed
 - [ ] Duplicati jobs complete without errors
 - [ ] ntfy test messages arrive (`./homelab notify test`)
-- [ ] Settings › People and Phones list the household and its phones, and Finances shows the household's plan
+- [ ] Settings › People and Devices list the household and its phones, and Finances shows the household's plan

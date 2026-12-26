@@ -25,7 +25,7 @@ Follows comic series and fetches new issues.
 
 What Sonarr is for shows, for comics: pick a series and it downloads the issues, then new ones as they come out. [Komga](<../media/Komga.md>) or [Kavita](<../media/Kavita.md>) reads them.
 
-It can't write to Comics. A finished issue goes in `kapowarr` in `${DOWNLOADS_ROOT}`, and [Tidy Up](<../../docs/Tidy Up.md>) files it in its series' folder in Comics.
+It can't write to Comics. A finished issue goes in `kapowarr` in `${DOWNLOADS_ROOT}`, and [Library](<../../docs/Tidy Up.md>) files it in its series' folder in Comics.
 
 ## Setup
 
@@ -44,7 +44,7 @@ To follow a series, open it, press **Add Volume**, search, and add.
 | What | Where |
 |---|---|
 | Settings and the series you follow | `data/appdata/kapowarr/Kapowarr.db` |
-| Issues it fetched, until Tidy Up files them | `${DOWNLOADS_ROOT}/kapowarr` |
+| Issues it fetched, until Library files them | `${DOWNLOADS_ROOT}/kapowarr` |
 
 ## Backup
 

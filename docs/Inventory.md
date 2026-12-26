@@ -6,7 +6,7 @@ version: 0.68.0
 
 Every app, where it lives, and how to reach it. The tables are generated from the compose files by `./homelab docs`; edit the compose files, not the tables.
 
-- **Address** is the hostname with a domain set (through AdGuard and Nginx Proxy Manager on the LAN), and on the internet as well when Public is Yes. In Home mode (no domain, the default) each app is at `https://homelab.<tailnet>.ts.net:<port>` instead; `./homelab status` and the app's Status screen show the address in use.
+- **Address** is the hostname with a domain set (through AdGuard and Nginx Proxy Manager on the LAN), and on the internet as well when Public is Yes. In Home mode (no domain, the default) each app is at `https://homelab.<tailnet>.ts.net:<port>` instead; `./homelab status` and each app's page show the address in use.
 - **On this machine** is the direct port, for troubleshooting from the homelab's own computer.
 
 <!-- BEGIN homelab:generated (./homelab docs rewrites this block) -->

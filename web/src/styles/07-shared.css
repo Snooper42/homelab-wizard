@@ -113,8 +113,6 @@ html.kiosk:not(.unpaired) #kioskClock { display:block; position:fixed; top:18px;
 .updateline #updateLater { background:none; border-color:transparent; box-shadow:none; color:var(--muted); }
 .updateline #updateLater:hover { color:var(--text); }
 .updateline #updateClose { width:26px; height:26px; font-size:16px; }
-.updateline ul { margin:0; padding:0 16px 12px 72px; font-size:13px; }
-.updateline ul li { margin:2px 0; }
 .updateline pre { margin:0 12px 12px 58px; max-height:220px; overflow:auto; font-family:var(--mono); font-size:12px; background:var(--panel); border:1px solid var(--line); border-radius:6px; padding:8px 10px; white-space:pre-wrap; }
 @container (max-width: 520px) {
   .updateline .line { flex-wrap:wrap; row-gap:6px; }

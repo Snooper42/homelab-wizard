@@ -30,14 +30,14 @@ Status, alerts, backups, and Finances on your phones, each paired with a code; h
 </picture>
 </p>
 
-The homelab on your phone, served by `homelab serve` on the computer. Most phones reach it through the **Homelab app** for iPhone and iPad ([apple-client](<../../apple-client/README.md>), above); any other phone gets the same screens in its browser. Either way: the same Status and Backups screens as Homelab Wizard on the Mac, with each app's dot and address, alerts, the watchdog, savings, and the backups and restore test. It is for checking on the homelab from the sofa or from away, and for a quick restart without walking to the Mac.
+The homelab on your phone, served by `homelab serve` on the computer. Most phones reach it through the **Homelab app** for iPhone and iPad ([apple-client](<../../apple-client/README.md>), above); any other phone, tablet, or computer gets the desktop app's own screens in its browser: Home, Library, Finances, and Settings, each for the devices allowed it. It is for checking on the homelab from the sofa or from away, and for a quick restart without walking to the Mac. What each one can do: [What each device can do](<../../docs/Parity.md>).
 
-On the phones you allow, it is also the household's Finances: the same screen as on the Mac (Dashboard, Calendar, Recurring, Pay, Net worth; the calendar is a list of the days something happens, week by week), on your phone and your partner's, to look at or to change.
+On the phones you allow, it is also the household's Finances: the same screen as on the Mac, on your phone and your partner's, to look at or to change.
 
 ## Setup
 
 1. Nothing to install: the serve job runs it (`./homelab schedule install`, or Setup › **Install the jobs**). `PHONE_COMPANION=false` turns it off.
-2. On the Mac: Homelab Wizard › Settings › **Phones**, give the phone a name, and **Pair a phone**. It shows a QR code, the code, and links with the code in them (`https://homelab.example.com/#pair=…`, the tailnet address in Home mode, and `http://<this Mac>:8099/#pair=…` at home). The code works once, for 10 minutes. In Terminal, `./homelab phone pair --name "My iPhone"` prints the same, QR code included.
+2. On the Mac: Homelab Wizard › Settings › **Devices**, give the phone a name, and **Pair a phone**. It shows a QR code, the code, and links with the code in them (`https://homelab.example.com/#pair=…`, the tailnet address in Home mode, and `http://<this Mac>:8099/#pair=…` at home). The code works once, for 10 minutes. In Terminal, `./homelab phone pair --name "My iPhone"` prints the same, QR code included.
 3. Scan the QR code with the phone's camera (or open a link on it), and tap **Pair**.
 4. In Safari: Share › **Add to Home Screen**. It then opens full screen, like an app.
 5. To let the phone restart, stop, update, and back up: **Allow changes** in Settings › Devices, or `./homelab phone allow <id>` (`./homelab phone list` shows the id). Ticking *Can make changes* before pairing (`--can-change`) does it at once.
@@ -52,7 +52,7 @@ On the phones you allow, it is also the household's Finances: the same screen as
 - Reading (Status, Backups, alerts, logs) works for every paired phone. Start, stop, restart, update, pausing updates, Back up now, Test a restore, and Fix it need a phone allowed to make changes; the Mac runs the same `homelab` commands the desktop app does.
 - Finances go only to a phone allowed them, and only over an encrypted connection (Tailscale, or the https address): a phone paired over plain home Wi-Fi never gets them, nor does a wall screen in kiosk mode, whatever was picked. A phone that may only look gets the plan marked read-only, and the server refuses its saves.
 - The plan is the Mac's `data/finance.json`, read and saved by the Mac's own code. Each read carries the file's version; a save from a phone or the Mac made after another device saved is refused, the latest is shown, and a form left open keeps what was typed, so Save again keeps both changes.
-- Settings, Setup, and Choose apps stay on the Mac.
+- Removing an app with its data, deleting backups, and wiping the homelab stay on the Mac.
 
 ## Where things live
 
@@ -62,21 +62,21 @@ On the phones you allow, it is also the household's Finances: the same screen as
 | Finances | `data/finance.json`, the same file the Mac's Finances keeps |
 | A household member's own Finances | `data/members/<username>/data/`; locked in `finance.sealed` once she keeps them private |
 | The screens | `web/dist`, inside the `homelab` binary |
-| The server | `internal/companion`; `homelab serve` in `cmd/homelab/serve.go` |
+| The server | `internal/companion`; `homelab serve` in `internal/cli/servecmd/serve.go` |
 | Its log | `scripts/logs/` with the other jobs |
 
 ## Everyday use
 
-- Open it from the Home Screen. It follows the homelab as it changes, like Status on the computer.
+- Open it from the Home Screen. It follows the homelab as it changes, like Home on the computer.
 - Tap an app's address to open the app itself.
 - Tap an app's row for its page: its state, its last 200 log lines, its week, and its last backup.
-- **Send to my phone:** on the computer, right-click an app on Status and pick **Send to my phone ›** and the phone, or use ⌘K for the page you're on; the phone shows *From the computer: …* at the bottom with **Open**. Only the app's own pages are sent (never a link out, nor anything secret), never to a wall screen, Finances only to a phone allowed to see them.
-- **Send a report** (top of Status) makes the diagnostics report, with every password and token removed, and opens the share sheet to send it to whoever helps you.
+- **Send to my phone:** on the computer, right-click an app on Home and pick **Send to my phone ›** and the phone, or use ⌘K for the page you're on; the phone shows *From the computer: …* at the bottom with **Open**. Only the app's own pages are sent (never a link out, nor anything secret), never to a wall screen, Finances only to a phone allowed to see them.
+- **Send a report** (Home › **More…**) makes the diagnostics report, with every password and token removed, and opens the share sheet to send it to whoever helps you.
 - A lost or sold phone: **Remove** in Settings › Devices (or `./homelab phone remove <id>`); its token stops working at once.
 
 ### On a TV or a wall screen
 
-Pair a screen the way you pair a phone, with `&kiosk` at the end of the pairing link (`https://homelab.example.com/#pair=CODE&kiosk`; Settings › Devices shows it). It then shows Status only: larger, without the sidebar or any button, with the time in the corner, and it asks the browser to keep the screen on. It follows the computer as it changes, like the phone. The browser keeps it in kiosk mode across restarts; open the address with `#kiosk=off` to leave. Pair it read-only (the default).
+Pair a screen the way you pair a phone, with `&kiosk` at the end of the pairing link (`https://homelab.example.com/#pair=CODE&kiosk`; Settings › Devices shows it). It then shows Home only: larger, without the sidebar or any button, with the time in the corner, and it asks the browser to keep the screen on. It follows the computer as it changes, like the phone. The browser keeps it in kiosk mode across restarts; open the address with `#kiosk=off` to leave. Pair it read-only (the default).
 
 ## Connects to
 
@@ -109,7 +109,7 @@ Pair a screen the way you pair a phone, with `&kiosk` at the end of the pairing 
 - Sign-in: `Authorization: Bearer <token>`, the token a phone gets when it pairs (`POST /api/pair` with `{"code": "…", "name": "…"}`).
 - `POST /api/call/<Method>` with the method's arguments as a JSON array returns `{"result": …, "log": [lines]}`. The methods are the desktop app's: `Status`, `LastStatus`, `Backups`, `Alerts`, `Watchdog`, `Protection`, `SavingsHistory`, `SavingsRows`, `UsageHistory` (days, 1 to 31), `DuplicatiJobs`, `AppIcon`, `Logs`, `Report`, and, for phones allowed to make changes, `AppAction`, `SetAppSetting`, `SetUpdatesPaused`, and `Homelab` (`backup`, `restore-test`, `fix`); for phones allowed Finances, over https or the tailnet, `Finances` and (with **Changes Finances**) `SaveFinances`. A household member's own phone, for her [private Finances](<../../docs/Private Finances.md>): `FinancesSealed` (her locked file, or `null` while they're plain), `SaveFinancesSealed` (`[rev, envelope]`, `"new"` to turn privacy on: her plain files go only after it's written), `UnsealFinances` (`[rev, plan, ledger]`, privacy off), `FinancesSealedReceipt` and `SaveFinancesSealedReceipt` (her receipts, locked). The computer checks a locked file's shape and size, never what's in it, and answers these to her own phone only; once hers are private, the plain Finances calls from her phone are refused (`FinancesShared` still answers).
 - `POST /api/call/StatusBoard` answers in lines of JSON as they come: Status first, then each card asked for (the watchdog, alerts, storage, usage, the week, protection) as it is read, from the background agent when it runs.
-- `GET /api/events` follows the homelab's changes as Server-Sent Events, as Status on the computer does.
+- `GET /api/events` follows the homelab's changes as Server-Sent Events, as Home on the computer does.
 - `GET /api/me` says which phone the token belongs to, whether it may make changes, and its Finances (`"view"`, `"edit"`, or none), and what the computer can do (`computer`: its version, every call it answers, and `features` such as `tunnel`), so a phone newer than the computer can say to update it rather than fail. `apple-client/Tests/Resources/CompanionContract.json` is this answer as the computer gives it (`go test ./cmd/homelab -run TestCompanionContract -update-contract` writes it; the test fails when it is out of date).
 
 ## Learn more

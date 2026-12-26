@@ -414,7 +414,7 @@ try { if ((window.__MOCK || {}).tidyTab) localStorage.setItem('homelab.tidyTab',
         M.appInstalled = true; // the window quits here and opens on the new version
         return null;
       }
-      if (!M.updateNeverEnds) M.update = { ...u, state: '', files: 0, notes: [], updated: { version: u.version, notes: u.notes, at: new Date().toISOString() } };
+      if (!M.updateNeverEnds) M.update = { ...u, state: '', files: 0, notes: [], updated: { version: u.version, notes: u.notes, news: u.news, at: new Date().toISOString() } };
       emit('update:step', { step: 'done', percent: 100 });
       return null;
     },

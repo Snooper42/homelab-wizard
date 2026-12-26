@@ -155,19 +155,30 @@ async function webSettingsPage(page, name) {
 const homeCount = (page) => page.evaluate(() => {
   const el = document.getElementById('statusCount'), r = el.getBoundingClientRect(), cs = getComputedStyle(el);
   const probe = (v) => { const p = document.createElement('i'); p.style.color = `var(${v})`; document.body.append(p); const c = getComputedStyle(p).color; p.remove(); return c; };
-  return { text: el.textContent.trim(), shown: r.width > 0 && r.height > 0 && cs.display !== 'none', tone: cs.color === probe('--bad') ? 'bad' : cs.color === probe('--warn') ? 'warn' : cs.color,
+  return { text: el.textContent.trim(), shown: r.width > 0 && r.height > 0 && cs.display !== 'none', tone: cs.backgroundColor === probe('--count-bad') ? 'bad' : cs.backgroundColor === probe('--amber') ? 'warn' : cs.backgroundColor,
     title: el.title, label: el.closest('button').getAttribute('aria-describedby') === 'statusCountWhy' ? document.getElementById('statusCountWhy').textContent : '', name: el.closest('button').getAttribute('aria-label'), line: !!document.getElementById('oneLine'), openHome: [...document.querySelectorAll('button')].some((b) => b.textContent.trim() === 'Open Home') };
 });
 
 export { appTile, closeSheet, dnsShot, findApp, homeCount, homeRows, installSheet, newStack, openAppPage, pick, phoneSettings, pickScreen, settingsPage, openSet, showAll, stackPage, thisMachinePage, tileWords, toBackups, toSetup, toStacks, toStatusPart, underBar, webSettingsPage };
 
 /** Home's three cards as they are drawn: where each one, its name and its figure are, and its mark's colour. */
+/** What a card of Home's says when its mark is pressed (status/StatePop.tsx): each row's name, words and hover. The panel
+ * is left open with keep, else Esc closes it. */
+export async function cardSays(page, card, keep = false) {
+  await page.click(`${card} button.statebtn`, { timeout: 8000 });
+  await page.waitForSelector('.statepop', { timeout: 5000 });
+  const rows = await page.$$eval('.statepop :is(li, .statefine)', (l) => l.map((e) => ({ name: (e.querySelector('.statewhat > :first-child') || e).textContent.trim(), why: e.querySelector('.statewhat > .muted')?.textContent.trim() || '', tip: e.querySelector('.statewhat')?.title || '' })));
+  if (!keep) { await page.keyboard.press('Escape'); await page.waitForSelector('.statepop', { state: 'detached', timeout: 5000 }); }
+  return rows;
+}
+/** Waits until a card's mark says this (its name for a screen reader, which lists what is wrong). */
+export const cardMark = (page, card, words) => page.waitForSelector(`${card} .statebtn[aria-label*="${words}"]`, { timeout: 5000 });
 export async function homeCards(page) {
   await page.waitForFunction(() => document.querySelectorAll('#tiles > .ovcard .antfig').length === 3, null, { timeout: 5000 });
   return page.$$eval('#tiles > .ovcard', (cards) => cards.map((c) => {
     const words = (el) => { const g = document.createRange(); g.selectNodeContents(el); const r = g.getBoundingClientRect(); return { left: Math.round(r.left), right: Math.round(r.right), mid: Math.round((r.top + r.bottom) / 2) }; };
     const b = c.getBoundingClientRect();
     return { id: c.id, box: { top: Math.round(b.top), left: Math.round(b.left), width: Math.round(b.width), height: Math.round(b.height) },
-      name: words(c.querySelector('h2')), figure: words(c.querySelector('.antfig')), mark: getComputedStyle(c.querySelector('.homemark')).backgroundImage };
+      name: words(c.querySelector('h2')), figure: words(c.querySelector('.antfig')), state: words(c.querySelector('.statebtn')), mark: getComputedStyle(c.querySelector('.homemark')).backgroundImage };
   }));
 }
