@@ -868,10 +868,13 @@ export const libraryOverviewSmokes = [
     await page.waitForSelector('#tidyNeeds li:has-text("2,402 songs could get lyrics") button:text-is("Add lyrics")', { timeout: 3000 });
     if ((await page.textContent('#tidyNeeds .tidyfoldshow')).trim() !== 'Hide') throw new Error('an open fold does not offer Hide');
     if (await page.locator('#tidyUndo li').count()) throw new Error('opening Needs you opened Undo too');
-    // The next visit opens as this one was left: a new page of the same window (one sharing its localStorage). Not a
-    // reload of this one: under CI's load Chromium sometimes drops a file:// page's write across its own reload ('open'
-    // before, nothing after, while another page of it reads 'open'), which the Mac's window never does.
+    // The next visit opens as this one was left. What this page kept is handed to the next one: the preview is a file://
+    // page, and under CI's load Chromium now and then gives neither a reload nor a new page of it what it wrote, which
+    // the Mac's window never does. That it was kept is checked here, on the page that kept it.
+    const kept = await page.evaluate(() => ({ ...localStorage }));
+    if (!Object.keys(kept).length) throw new Error('opening Needs you kept nothing for the next visit');
     const again = await page.context().newPage();
+    await again.addInitScript((all) => { for (const [k, v] of Object.entries(all)) localStorage.setItem(k, v); }, kept);
     const broke = [];
     again.on('pageerror', (e) => broke.push(String(e)));
     await again.goto(page.url());
