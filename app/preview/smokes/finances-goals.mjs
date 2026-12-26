@@ -102,6 +102,16 @@ export const financesGoalsSmokes = [
     await page.waitForSelector('.fx-scores .fx-scorefig:text-is("742")');
     if (await page.locator('.fx-scores button:has-text("Add")').count()) throw new Error('A score can be added');
   } },
+  // A small phone, Dec 26: "$61.3k of $1.58M ·" ended its line in the dot.
+  { name: 'The phone: financial independence says how far in a line of its own, with no dot left at its end', screen: 'finances', phone: ['companion', 'finances', 'can-change'], run: async (page) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await finTab(page, 'Goals', { timeout: 5000 });
+    await page.waitForSelector('.fx-fire .fx-firehave', { timeout: 5000 });
+    const have = (await page.innerText('.fx-fire .fx-firehave')).trim();
+    if (!/^\$[\d.]+k? of \$[\d.]+M$/.test(have)) throw new Error('its first line says ' + have);
+    const box = await page.$eval('.fx-fire .fx-firesays', (p) => { const r = document.createRange(); r.selectNodeContents(p.lastChild); return [p.querySelector('.fx-firehave').getBoundingClientRect().bottom, r.getBoundingClientRect().top]; });
+    if (box[1] < box[0] - 3) throw new Error('the rest starts on the same line');
+  } },
   // Financial independence: an estimate, said to be one; what is enough, how far there, and when, two growth points either way.
   // The two assumptions are kept as they change, within reason.
   { name: 'Finances: financial independence, an estimate and its two assumptions', screen: 'finances', run: async (page) => {

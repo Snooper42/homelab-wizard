@@ -56,6 +56,21 @@ type Report struct {
 	Gone []string `json:"gone,omitempty"`
 }
 
+// Renewing is whether the links gone at this check are being renewed
+// still: homelab links best sends up to renewAnHour an hour, so that many
+// hours, and one more. What it couldn't find by then is broken again.
+func (r *Report) Renewing(now time.Time) bool {
+	if r == nil || len(r.Gone) == 0 {
+		return false
+	}
+	need := time.Hour + time.Duration(len(r.Gone))*time.Hour/renewAnHour
+	return now.Before(r.CheckedAt.Add(min(need, 23*time.Hour)))
+}
+
+// renewAnHour is how many releases homelab links best sends in an hour for
+// the library (wiring's betterAnHour).
+const renewAnHour = 30
+
 // CheckPath is where the last check is kept.
 func CheckPath(root string) string { return filepath.Join(root, "data", "links-check.json") }
 

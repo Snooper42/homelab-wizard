@@ -426,7 +426,7 @@ const layoutScreens = [
     ['checked', comicsChecked, 'File 196 comics'], ['some left for the next hour', comicsLeft, '60 comics left to check'],
     ['ComicTagger missing', comicsNoTagger, 'File 196 comics'], ['collected editions wait', comicsBooks, '48 comics need a look'], ['filed', comicsFiled, 'Comics filed']].map(([state, t, row]) => [`Library › Comics, ${state}`, 'tidy',
     async (page) => { await tidyTab(page, 'Comics'); await page.waitForSelector(`#tidy li:has-text("${row}")`, { timeout: 5000 }); }, { mock: { tidy: t } }]),
-  ['The mirror › Library › Comics, checked', 'tidy', async (page) => { await tidyTab(page, 'Comics'); await page.waitForSelector('#tidy li:has-text("File 196 comics") .hostonly', { timeout: 5000 }); },
+  ['The mirror › Library › Comics, checked', 'tidy', async (page) => { await tidyTab(page, 'Comics'); await page.waitForSelector('#tidyTodoRows .tidygroup:has(h3:text-is("Only on the Mac")) ~ li:has-text("File 196 comics")', { timeout: 5000 }); },
     { mock: { ...mirrorMock, tidy: comicsChecked } }],
   ...[['all keeping up', podsUp, '#tidyDone'], ['two behind', podsBehind, '#tidyTodo li'], ['Audiobookshelf stopped', podsDown, '#tidyTodo li']].map(([state, t, sel]) => [`Library › Podcasts, ${state}`, 'tidy',
     async (page) => { await tidyTab(page, 'Podcasts'); await page.waitForSelector(sel, { timeout: 5000 }); await page.waitForSelector('#tidy .tidypodcasttable .tidytr[title]', { timeout: 5000 }); }, { mock: { tidy: t } }]),
@@ -506,12 +506,14 @@ const layoutScreens = [
     const rows = await page.locator('#appLinks .linksrows strong').allTextContents();
     if (rows.join('|') !== 'Playing|Broken|On their way|Last checked') throw new Error('the rows read ' + rows.join(', '));
     if (await page.locator('#appLinks .linksword.warn').count()) throw new Error('a word is yellow with all playing');
+    if (await page.locator('#appLinks button').count()) throw new Error('a button with nothing to fix');
     if (!(await page.locator('#appLinks :text("1,104")').count())) throw new Error('1104 is not written 1,104');
   }, { mock: { status: runningToo('decypharr', 'sonarr', 'radarr'), links: linksPlaying } }],
   ["Decypharr's page, Links, some broken", 'app:decypharr', async (page) => {
     await page.waitForSelector('#appLinks .linksword.warn', { timeout: 5000 });
     const rows = await page.locator('#appLinks .linksrows strong').allTextContents();
     if (rows.length !== 4) throw new Error('the card has ' + rows.length + ' rows with some broken, not the same four');
+    if ((await page.locator('#appLinks li:has-text("Broken") button:text-is("Fix")').count()) !== 1 || (await page.locator('#appLinks button').count()) !== 1) throw new Error('no one Fix beside Broken');
   }, { mock: { status: runningToo('decypharr', 'sonarr', 'radarr'), links: linksBroken } }],
   ["Decypharr's page, Links, check held", 'app:decypharr', async (page) => {
     await page.waitForSelector('#appLinks .linksword.warn:text-is("Held")', { timeout: 5000 });

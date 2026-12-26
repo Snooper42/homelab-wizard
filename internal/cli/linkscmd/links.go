@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/Snooper42/homelab-wizard/internal/cli"
+	"github.com/Snooper42/homelab-wizard/internal/cli/mediacmd"
 	"github.com/Snooper42/homelab-wizard/internal/decypharrconf"
 	"github.com/Snooper42/homelab-wizard/internal/detect"
 	"github.com/Snooper42/homelab-wizard/internal/docker"
@@ -141,7 +142,9 @@ func (h *Cmd) library(ctx context.Context) ([]links.LinkFile, error) {
 	var dirs []string
 	for _, id := range []string{"sonarr", "radarr"} {
 		st, m := report.State(id)
-		if st != detect.Running || m == nil {
+		// One that rests (TIDY_ARR_REST) says its folders too: the check runs
+		// at 05:00, when they mostly do.
+		if (st != detect.Running && st != detect.Stopped) || m == nil {
 			continue
 		}
 		for _, mt := range m.Container.Mounts {
@@ -266,8 +269,18 @@ func (h *Cmd) check(ctx context.Context, args []string) error {
 		}
 		return err
 	}
+	refetch := func(ctx context.Context, files []links.LinkFile) (int, error) {
+		// Resting, neither app could: they are up again for this.
+		(&mediacmd.Cmd{Homelab: h.Homelab}).UseArr(ctx, func(s string) { h.UI.Info("%s", s) })
+		w, err := h.wirer(ctx)
+		if err != nil {
+			return 0, err
+		}
+		w.Wait = 2 * time.Minute
+		return w.RefetchLinks(ctx, files)
+	}
 	// --max raises how many one run fetches again; the guard holds whatever it is.
-	c := links.Checker{Library: library, TorBox: TorBoxAPI, TorBoxKey: env["TORBOX_API_KEY"], Max: *most, Refetch: w.RefetchLinks, Renew: wiring.LoadBest(wiring.BestPath(h.Root)).On}
+	c := links.Checker{Library: library, TorBox: TorBoxAPI, TorBoxKey: env["TORBOX_API_KEY"], Max: *most, Refetch: refetch, Renew: wiring.LoadBest(wiring.BestPath(h.Root)).On}
 	r, err := c.Check(ctx, *apply)
 	if err != nil {
 		if *apply {

@@ -142,6 +142,7 @@ Notes are grouped as **New**, **Improved**, and **Fixed**, one line each, in pla
 - **Warned weeks before a disk fills:** the watchdog keeps each disk's free space once a day, and when one is filling fast enough to be full within two weeks, an alert says which, how fast, and about when, before a full disk can stop the apps or damage their databases.
 - **Gold Tier apps:** `homelab apps` marks the household's core apps (Immich, Vaultwarden, Paperless-ngx, Jellyfin, Navidrome, Seerr, Sonarr, Radarr, Prowlarr, AdGuard Home, Tailscale, Duplicati) as *gold* and every other as *experimental*, and `homelab apps --gold` lists only the core; `--json` gives each app's `tier`. Nothing is removed.
 <!-- Lane B (Library, Finances): add a line just below this one. -->
+- **Fix for broken links.** Decypharr's page has *Fix* beside *Broken*, and *Check again* when a check was held back.
 - **When no request arrives,** Homelab Wizard restarts Decypharr by itself. If that doesn't help, *Needs you* says so, with *Fix* (ISSUE-0312).
 - **Requested movies and shows arrive.** Decypharr drops each finished link from its list, so homelab never saw them come and asked for a worse copy instead. It now finds them, and the good copies set aside by mistake are free again.
 - **Requests keep coming:** one finished download that couldn't be filed held back every request after it. Now it's tried a few times by itself, and the rest go on.
@@ -316,6 +317,7 @@ Finances: picking a kind of payment no longer moves the page, and the Dashboard,
 - **Remove old containers, as a list:** Home's *More… › Clean up old containers* shows a row per old container (its app's logo, name and old image) with *Remove N*, then *Removed ✓* on each; the command's words wait under *Show details*.
 - **Bills on the Homelab app shows a pay period as the computer does:** on the iPhone and iPad, each pay period starts with whose paycheck it is, says what checking holds on payday once its own payments are out and what the period itself comes to, lists every account after it with what changed, and says under each bill how it's paid: its kind, on a card, from another account, or from someone else.
 <!-- Lane A (the system side): add a line just below this one. -->
+- **Backups on a phone** keeps its three facts on one row.
 - **Every small warning is one clear, quiet mark:** a thin amber triangle or red octagon with its sign, the same on every page, in place of a rough shape.
 - **Home's cards show one mark each, and pressing it fixes what's wrong:** a green shield, an amber triangle or a red octagon. Press it to see what's wrong, with *Start*, *Back up now* or *Keep awake* right there.
 - **The web page does what was the Mac's alone:** in Safari on an iPhone or iPad, update Homelab Wizard, measure your drives again, send the report after a crash, set up a device for AdGuard Home on that very device, and see how your Obsidian vaults sync.
@@ -403,6 +405,8 @@ Finances: picking a kind of payment no longer moves the page, and the Dashboard,
 - **Duplicati stays on the version the backups were proven with:** its image is pinned (`DUPLICATI_VERSION`, `v2.4.1.1_stable_2026-11-25-ls320`, what `:latest` is today), so the nightly update no longer moves it and a new machine or a rebuild runs the same one. A newer Duplicati is chosen by hand: change the version, `./homelab update duplicati`, then Backups › Test a restore.
 - **Finish setting up says how many are left:** on a phone's Status, the card reads *8 left* instead of *2 of 10 done · 8 left*, as the iPhone's *8 steps left*.
 <!-- Lane B (Library, Finances): add a line just below this one. -->
+- **Financial independence on a phone** says how far you are on a line of its own.
+- **Library's To do on a phone:** what you can do there comes first; what only the Mac runs is under one heading.
 - **Accounts and the year ahead read better on a phone:** names stay whole, and each month's figures say what they are.
 - **Logos for subscriptions and payees:** some 640 services, shops, restaurants, airlines, banks and bills have their own logo, in colour, sharp at every size, with nothing fetched. YouTube TV, YouTube Music and Apple One no longer take YouTube's and Apple's, and a person or a plumber whose name is also a brand's keeps their own letter. *Add a payment* opens at once: its logos are drawn as you scroll to them.
 - **Library's big jobs start at the Mac only.** Shrinking, the music swap, a batch of book fixes and filing everything that waits say *Only on the Mac* on a phone, a browser or another computer. Those still look, name and file one download, and stop a job.
@@ -443,6 +447,8 @@ Finances: picking a kind of payment no longer moves the page, and the Dashboard,
 - **Finances' cards in a narrow window:** cards picked a third wide go two across, then one, as the window narrows, instead of staying three across with each name a letter a line.
 - **This Month on the Homelab app's Transactions reads the computer's month:** it took the phone's own date where the rest of Finances takes the computer's, said *-$0* when nothing had gone out, and showed three zeros on a month with nothing in it yet. Now it follows the computer's today, nothing out is $0, and an empty month says *Nothing yet this month.* At the largest text its heading no longer fills the screen.
 <!-- Lane A (the system side): add a line just below this one. -->
+- **Nothing is forgotten on a busy computer.** When many parts of the homelab saved the same small record at once, one could give up and lose its change; now it waits its turn.
+- **An install goes on when Docker Hub refuses for a moment.** It now and then asks for a sign-in for an app that needs none; the download is tried again instead of the install stopping there.
 - **Home's number is put right from its own list, on the iPad too:** *Website certificate* has **Renew**, which asks for a new Cloudflare token only when the saved one is refused, and a backup that failed has **Back up now**. *Open* went to Home itself, to a page that said *Only on the Mac*, or to no place with the fix. The certificate, its proxy's log and its token are one row where they were up to three, and every other row opens the place that has its fix.
 - **Immich's errors in plain words:** its **Problems** say *A photo or video is missing*, *A photo is damaged* or *A video has no thumbnail*, each once, where they were lines of its log, each twice.
 - **Lock with Face ID says when the passkey wasn't saved,** and on an iPhone or iPad which app to pick in the pop-up. The switch just went back off before.
@@ -583,6 +589,7 @@ Finances: picking a kind of payment no longer moves the page, and the Dashboard,
 - **A restore from Proton Drive on a new Mac gets whole files:** `homelab rebuild` and the restore test first download each backup file Proton Drive (or any cloud drive) still keeps online only, and say how many, so Duplicati never reads a placeholder; a drive that doesn't hand one over stops it with what to do.
 - **Connect apps sends Seerr's requests to Sonarr and Radarr again:** a Seerr that already had them, set up by hand or by an older homelab, refused the correction (*request/body/id is read-only*), so both steps failed. A step an app turns down now says what the app said, in its own words, not the address it was sent to and its raw reply.
 <!-- Lane B (Library, Finances): add a line just below this one. -->
+- **Films and shows TorBox dropped come back sooner.** The daily check missed them while Sonarr and Radarr rested. It now sees them, and both stay up until each is fetched again.
 - **Customizing the sidebar:** an arrow key pressed as soon as the rows show moves the row you picked, not the first one.
 - **Editing an account keeps its history:** changing an account's name or anything else in its form dropped its balance over time and its link to the bank. Both stay now.
 - A phone allowed only to look at Finances opens *Budgets*; it stayed on the Dashboard.

@@ -172,12 +172,16 @@ export const libraryPlacesSmokes = [
     if (over.length) throw new Error('printed over the name: ' + over.join(', '));
     await page.setViewportSize({ width: 390, height: 844 });
     await tidyTab(page, 'Movies');
-    // Shrink's gain and Only on the Mac under its name, which keeps its room.
-    await page.waitForSelector('#tidyTodoRows .hostonly', { timeout: 5000 });
-    const squeezed = await page.$$eval('#tidyTodoRows .boxrow:has(.hostonly):has(.tidygain)', (rows) => rows.map((r) => [r.querySelector('.boxname'), r.querySelector('.boxend')].map((e) => e.getBoundingClientRect())).filter(([n, e]) => n.width < 200 || e.top < n.bottom - 1).length);
+    // Only on the Mac is said once, over the rows it covers and after the rest, never on a row; Shrink's gain leaves its name room.
+    const away = '#tidyTodoRows .tidygroup:has(h3:text-is("Only on the Mac"))';
+    await page.waitForSelector(away, { timeout: 5000 });
+    if (await page.locator(away).count() !== 1 || await page.locator('#tidyTodoRows .hostonly').count()) throw new Error('Only on the Mac is said more than once');
+    if (await page.locator(`${away} ~ li button:not(.tidyhint, .helptip)`).count()) throw new Error('a button under Only on the Mac');
+    if (!(await page.locator(`${away} ~ li .tidygain`).count())) throw new Error("Shrink's gain isn't under Only on the Mac");
+    const squeezed = await page.$$eval('#tidyTodoRows .boxrow:has(.tidygain)', (rows) => rows.map((r) => [r.querySelector('.boxname'), r.querySelector('.boxend')].map((e) => e.getBoundingClientRect())).filter(([n, e]) => n.width < 200 || e.top < n.bottom - 1).length);
     if (squeezed) throw new Error('what a job frees squeezes its name');
     await page.setViewportSize({ width: 320, height: 568 });
-    await page.waitForSelector('#tidyTodoRows .hostonly', { timeout: 5000 });
+    await page.waitForSelector(away, { timeout: 5000 });
     // Whatever the time is as this runs: a long one ran off the edge, a short one didn't (Dec 25).
     await page.$$eval('#tidyDoneRows .tidywhen', (all) => { if (!all.length) throw new Error('no time in Recently done'); for (const e of all) e.textContent = '10:58 PM'; });
     await assertCleanLayout(page);
