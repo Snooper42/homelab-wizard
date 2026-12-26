@@ -57,12 +57,13 @@ export const libraryBestSmokes = [
   { name: 'Library: Best versions looks now when asked', screen: 'tidy', mock: bestMock(best), run: async (page) => {
     await tidyTab(page, 'TV');
     await page.click('#tidyBest button', { timeout: 5000 });
+    await page.waitForSelector('#bestSheet:not([hidden]) #bestComing', { timeout: 5000 });
     await page.click('#bestLooking button');
-    await page.waitForSelector('#bestLooking :text("Looks again")', { timeout: 5000 });
+    await page.waitForSelector('#bestLooking + ul :text("Again")', { timeout: 5000 });
     await page.click('#bestAgain');
     await page.waitForSelector('#bestAgain', { state: 'detached', timeout: 5000 });
-    const text = await page.textContent('#bestLooking');
-    if (!text.includes('Looking…') || text.includes('Looks again')) throw new Error(text);
+    const text = await page.textContent('#bestLooking + ul');
+    if (!text.includes('Looking…') || text.includes('Again')) throw new Error(text);
     if (JSON.stringify(await said(page)) !== '["again"]') throw new Error(JSON.stringify(await said(page)));
   } },
   { name: 'Library: Best versions has no Look now while off', screen: 'tidy', mock: bestMock({ ...best, on: false }), run: async (page) => {
@@ -75,5 +76,17 @@ export const libraryBestSmokes = [
     await tidyTab(page, 'Movies');
     await page.click('#tidyBest button', { timeout: 5000 });
     await page.waitForSelector('#bestSheet:not([hidden]) #bestComing', { timeout: 5000 });
+  } },
+  { name: 'The phone: Best versions fits, names whole', screen: 'tidy', phone: ['companion', 'can-change'], mock: bestMock(best), run: async (page) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await tidyTab(page, 'Movies');
+    await page.click('#tidyBest button', { timeout: 5000 });
+    await page.waitForSelector('#bestSheet:not([hidden]) #bestComing', { timeout: 5000 });
+    await page.click('#bestLooking button');
+    await page.waitForSelector('#bestAgain', { timeout: 5000 });
+    const wide = await page.evaluate(() => Math.max(document.documentElement.scrollWidth - innerWidth, ...[...document.querySelectorAll('#bestSheet .bestrow, #bestSheet .bestfoot')].map((n) => n.scrollWidth - n.clientWidth)));
+    if (wide > 0) throw new Error(`it runs over by ${wide}`);
+    const squeezed = await page.$$eval('#bestSheet .bestname', (ns) => ns.filter((n) => n.clientWidth < 130).map((n) => n.textContent));
+    if (squeezed.length) throw new Error('names squeezed: ' + squeezed.join(', '));
   } },
 ];

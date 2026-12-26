@@ -89,7 +89,7 @@ function Body(p: BestSheetProps) {
         {!on && <p class="muted">Requests, and the links you have, get the best version TorBox has ready. Files on your drive stay as they are.</p>}
         {on && !waiting.length && !done.length && <p class="muted">Nothing requested is missing.</p>}
         <Part id="bestComing" head="On the way" n={coming.length} open>{coming.map((w) => <Row key={w.app + w.name + w.season} {...w} end="Minutes away" />)}</Part>
-        <Part id="bestLooking" head="Not ready yet" n={looking.length} open={!coming.length}>{looking.map((w) => <Row key={w.app + w.name + w.season} {...w} end={soon(w.next) ? 'Looking…' : `Looks again ${untilText(w.next)}`} />)}</Part>
+        <Part id="bestLooking" head="Not ready yet" n={looking.length} open={!coming.length}>{looking.map((w) => <Row key={w.app + w.name + w.season} {...w} end={soon(w.next) ? 'Looking…' : `Again ${untilText(w.next)}`} />)}</Part>
         <Part id="bestDone" head="Arrived" n={done.length} open={!waiting.length}>{done.map((x) => <Row key={x.app + x.name + x.season + x.at} {...x} end={[qualityWords(x.quality), ago(x.at)].filter(Boolean).join(' · ')} />)}</Part>
       </div>
       <div class="row bestfoot">

@@ -345,7 +345,7 @@ func (b *Best) tidy(want []wanted, now time.Time) {
 	}
 	b.Sent = hour
 	for h, at := range b.Refused {
-		if now.Sub(at) > 24*time.Hour {
+		if now.Sub(at) > 3*dayApart { // the library's next look is a day later
 			delete(b.Refused, h)
 		}
 	}

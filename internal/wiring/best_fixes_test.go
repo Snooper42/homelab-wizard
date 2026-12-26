@@ -177,3 +177,16 @@ func TestLookAgain(t *testing.T) {
 		t.Errorf("%+v", b.Titles)
 	}
 }
+
+// The library's better copy refused two days running gives way to the next.
+func TestLibraryTakesAnotherForOneRefused(t *testing.T) {
+	h, b, now := newBestHomelab(t), on(), time.Now()
+	h.films, h.episodes = strings.NewReplacer("WEBDL-1080p", "HDTV-720p", "1080", "720").Replace(webFilm), `{}`
+	h.refuse, h.refused = 500, map[string]bool{"g2": true}
+	if r, err := h.round(t, b, now, "1", "2"); err == nil || len(r.Sent) != 0 {
+		t.Fatalf("%+v, %v", r, err)
+	}
+	if r, err := h.round(t, b, now.Add(dayApart+time.Minute), "1", "2"); err != nil || len(r.Sent) != 1 || r.Sent[0].Hash != hash("1") {
+		t.Fatalf("a day later: %+v %q, %v", r, h.told, err)
+	}
+}
