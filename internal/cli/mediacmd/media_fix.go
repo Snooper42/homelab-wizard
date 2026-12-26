@@ -212,9 +212,10 @@ func (x *fixer) look(ctx context.Context, once bool) error {
 	return nil
 }
 
-// arrs starts Radarr and Sonarr when Library rests them: a file is renamed only with them there to be told.
+// arrs starts Radarr and Sonarr when Library rests them, and waits until they answer: a file is renamed only with
+// them there to be told, and the film series are Radarr's. They stay up to the end (restArr).
 func (x *fixer) arrs(ctx context.Context) {
-	x.h.wakeArr(ctx, func(string) {}, false)
+	x.h.arrUp(ctx)
 }
 
 // fixPasses is how many times what's left is tried in one Fix all.

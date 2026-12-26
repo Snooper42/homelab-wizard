@@ -13,6 +13,7 @@ import (
 	"github.com/Snooper42/homelab-wizard/internal/cli"
 	"github.com/Snooper42/homelab-wizard/internal/detect"
 	"github.com/Snooper42/homelab-wizard/internal/downloads"
+	"github.com/Snooper42/homelab-wizard/internal/library"
 	"github.com/Snooper42/homelab-wizard/internal/media"
 	"github.com/Snooper42/homelab-wizard/internal/stopped"
 	"github.com/Snooper42/homelab-wizard/internal/wiring"
@@ -61,6 +62,7 @@ var (
 	arrRestAfter = 15 * time.Minute
 	arrWakeEvery = 12 * time.Hour
 	arrStartWait = 2 * time.Minute
+	arrAsk       = 2 * time.Second // how often a starting one is asked
 	// arrStillAfter is how long a queue in which nothing moves keeps them up.
 	arrStillAfter = 2 * time.Hour
 	// askedFresh is how long a request keeps them up: a release often turns
@@ -306,6 +308,10 @@ func (h *Cmd) restArr(ctx context.Context, env map[string]string, now time.Time)
 		}
 		return
 	}
+	// Library's Fix all asks Radarr and Sonarr to its end, which may be hours.
+	if library.LoadFix(h.Root).Running() != "" {
+		return
+	}
 	if rec.ArrLeftUp {
 		if now.Sub(rec.ArrWoke) < arrWakeEvery {
 			return
@@ -494,6 +500,37 @@ func (h *Cmd) useArr(ctx context.Context, say func(string)) {
 	_ = rec.Save(h.Root)
 }
 
+// arrStarted waits for a starting app to answer, up to arrStartWait.
+func arrStarted(ctx context.Context, client *http.Client, url, api, key string) bool {
+	for deadline := time.Now().Add(arrStartWait); ctx.Err() == nil && time.Now().Before(deadline); time.Sleep(arrAsk) {
+		var status map[string]any
+		if arrGet(ctx, client, url, "/api/"+api+"/system/status", key, &status) == nil {
+			return true
+		}
+	}
+	return false
+}
+
+// arrUp starts the resting apps and waits until those with a queue answer: what comes next asks them at once.
+func (h *Cmd) arrUp(ctx context.Context) {
+	if !media.LoadRecord(h.Root).ArrResting {
+		return
+	}
+	h.wakeArr(ctx, func(string) {}, false)
+	apps, _, err := h.arrRunning(ctx)
+	if err != nil {
+		return
+	}
+	client := &http.Client{Timeout: 10 * time.Second}
+	for _, q := range arrQueues {
+		if a, ok := apps[q.ID]; ok && a.URL != "" {
+			if key := arrKey(a.ConfigDir); key != "" {
+				arrStarted(ctx, client, a.URL, q.API, key)
+			}
+		}
+	}
+}
+
 // arrSearch asks each woken app with a queue for an RSS sync and a search
 // of what's missing, once its API answers (up to arrStartWait).
 func (h *Cmd) arrSearch(ctx context.Context, woke []string) {
@@ -511,12 +548,7 @@ func (h *Cmd) arrSearch(ctx context.Context, woke []string) {
 		if key == "" || a.URL == "" {
 			continue
 		}
-		for deadline := time.Now().Add(arrStartWait); ctx.Err() == nil && time.Now().Before(deadline); time.Sleep(2 * time.Second) {
-			var status map[string]any
-			if arrGet(ctx, client, a.URL, "/api/"+q.API+"/system/status", key, &status) == nil {
-				break
-			}
-		}
+		arrStarted(ctx, client, a.URL, q.API, key)
 		for _, name := range arrSearch[q.ID] {
 			body := strings.NewReader(`{"name":"` + name + `"}`)
 			req, err := http.NewRequestWithContext(ctx, http.MethodPost, strings.TrimRight(a.URL, "/")+"/api/"+q.API+"/command", body)

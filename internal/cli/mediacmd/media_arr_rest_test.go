@@ -14,6 +14,7 @@ import (
 
 	"github.com/Snooper42/homelab-wizard/internal/cli/clitest"
 	"github.com/Snooper42/homelab-wizard/internal/docker"
+	"github.com/Snooper42/homelab-wizard/internal/library"
 	"github.com/Snooper42/homelab-wizard/internal/media"
 	"github.com/Snooper42/homelab-wizard/internal/stopped"
 	"github.com/Snooper42/homelab-wizard/internal/ui"
@@ -167,6 +168,18 @@ func TestArrRestsAndWakes(t *testing.T) {
 	offEnv["TIDY_ARR_REST"] = "false"
 	if log := tick(all(true), offEnv, later); strings.Contains(log, "stop") {
 		t.Fatalf("rested with TIDY_ARR_REST=false:\n%s", log)
+	}
+
+	// Library's Fix all, still going after an hour, asks them to its end; over, they rest.
+	fix := library.FixState{Now: &library.FixNow{PID: os.Getpid(), Start: time.Now().UTC(), ID: "movies-series"}}
+	if err := fix.Save(root); err != nil {
+		t.Fatal(err)
+	}
+	if log := tick(all(true), nil, later); strings.Contains(log, "stop") {
+		t.Fatalf("rested during Fix all:\n%s", log)
+	}
+	if err := (library.FixState{}).Save(root); err != nil {
+		t.Fatal(err)
 	}
 
 	// Seeding: Sonarr and Radarr rest, qBittorrent and Gluetun stay up; Seerr always.
@@ -351,5 +364,33 @@ func TestArrRestKeepsSlskdsTunnel(t *testing.T) {
 	_ = stopped.Update(stopped.Path(root), func(r stopped.Record) bool { clear(r); return true })
 	if log := tick(ctr("qbittorrent", true), ctr("gluetun", true)); !strings.Contains(log, "stop gluetun") {
 		t.Fatalf("Gluetun should rest without slskd:\n%s", log)
+	}
+}
+
+// TestArrStartedWaitsForAStartingApp: Radarr answers a while after its container starts, and Fix all asked it at
+// once: the film series were left out (the owner's Mac, Dec 26). One that never answers doesn't hold it for good.
+func TestArrStartedWaitsForAStartingApp(t *testing.T) {
+	ask, wait := arrAsk, arrStartWait
+	arrAsk, arrStartWait = time.Millisecond, 5*time.Second
+	t.Cleanup(func() { arrAsk, arrStartWait = ask, wait })
+	asked := 0
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		asked++
+		if r.URL.Path != "/api/v3/system/status" || r.Header.Get("X-Api-Key") != "k" {
+			t.Errorf("asked %s", r.URL.Path)
+		}
+		if asked < 4 {
+			w.WriteHeader(http.StatusServiceUnavailable)
+			return
+		}
+		_, _ = w.Write([]byte(`{"appName":"Radarr"}`))
+	}))
+	defer srv.Close()
+	if !arrStarted(context.Background(), srv.Client(), srv.URL, "v3", "k") || asked != 4 {
+		t.Fatalf("gave up after %d", asked)
+	}
+	asked, arrStartWait = -1<<30, 30*time.Millisecond
+	if arrStarted(context.Background(), srv.Client(), srv.URL, "v3", "k") {
+		t.Fatal("said to answer, starting for ever")
 	}
 }
