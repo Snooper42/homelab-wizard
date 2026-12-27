@@ -133,7 +133,13 @@ func (f *fake) mac(vault, login, power string) {
 }
 
 // asked is Seerr with this many requests, those on the way being so many hours old.
-func (f *fake) asked(total, available int, waiting ...int) {
+// It closes what arrived as completed, and counts none of it as available, as the real one does.
+func (f *fake) asked(total, arrived int, waiting ...int) {
+	f.counted(fmt.Sprintf(`{"total":%d,"available":0,"completed":%d,"processing":%d}`, total, arrived, len(waiting)), waiting...)
+}
+
+// counted is Seerr with this answer for its counts.
+func (f *fake) counted(counts string, waiting ...int) {
 	f.file("seerr/settings.json", `{"main":{"apiKey":"`+private+`"}}`, 0)
 	f.apps["seerr"] = docker.Container{Mounts: []docker.Mount{{Source: filepath.Join(f.Root, "seerr"), Target: "/app/config"}}, Ports: []docker.PublishedPort{{Port: 5055, HostPort: 5055}}}
 	f.HTTP.Transport = web(func(r *http.Request) (int, string) {
@@ -141,7 +147,7 @@ func (f *fake) asked(total, available int, waiting ...int) {
 			return 403, "{}"
 		}
 		if strings.HasSuffix(r.URL.Path, "/count") {
-			return 200, fmt.Sprintf(`{"total":%d,"available":%d,"processing":%d}`, total, available, len(waiting))
+			return 200, counts
 		}
 		var rows []string
 		for _, h := range waiting {
@@ -173,10 +179,10 @@ func TestChecks(t *testing.T) {
 		words string
 		on    func(f *fake)
 	}{
-		{"0007", CantTell, "", func(*fake) {}},
+		{"0007", CantTell, "didn't say: FileVault, automatic login, after a power cut", func(*fake) {}},
 		{"0007", OK, "FileVault on, automatic login off, after a power cut: starts again on", func(f *fake) { f.mac("FileVault is On.", "", " autorestart 1\n") }},
 		{"0007", OK, "FileVault off, automatic login on", func(f *fake) { f.mac("FileVault is Off.", private, " autorestart 0\n") }},
-		{"0007", CantTell, "all three", func(f *fake) { f.mac("FileVault is Off.", private, "") }},
+		{"0007", CantTell, "didn't say: after a power cut", func(f *fake) { f.mac("FileVault is Off.", private, "") }},
 
 		{"0037", CantTell, "isn't running", func(*fake) {}},
 		{"0037", CantTell, "no tailnet address", func(f *fake) { f.runs("couchdb") }},
@@ -403,6 +409,8 @@ func TestChecks(t *testing.T) {
 		{"0311", No, "none of 2", func(f *fake) { f.asked(2, 0, 1, 1) }},
 		{"0311", CantTell, "3 of 5 arrived, 1 waiting over a day", func(f *fake) { f.asked(5, 3, 2, 60) }},
 		{"0311", OK, "3 of 4 arrived, 1 on the way", func(f *fake) { f.asked(4, 3, 2) }},
+		{"0311", OK, "3 of 3 arrived", func(f *fake) { f.counted(`{"total":3,"available":1,"completed":2,"processing":0}`) }},
+		{"0311", CantTell, "doesn't say how many of 2", func(f *fake) { f.counted(`{"total":2,"available":0,"processing":0}`) }},
 
 		{"0312", CantTell, "off", func(*fake) {}},
 		{"0312", No, "1 sent several times", func(f *fake) {

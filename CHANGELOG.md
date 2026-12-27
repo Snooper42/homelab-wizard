@@ -20,6 +20,7 @@ Notes are grouped as **New**, **Improved**, and **Fixed**, one line each, in pla
 <!-- Lane A (the system side): add a line just below this one. -->
 - Home says when Homelab Wizard is off in the Mac's Login Items (the old helper then runs beside it), with *Turn on…* right there. Only Settings said so.
 - On Windows, an update waits when something holds one of the app's files (an antivirus reading it), and puts every old file back if it can't go in: the app is never left half new.
+- **`homelab mac-check` counts requests that arrived.** It said none had, because Seerr closes a request once it is there. It also names the setting macOS didn't say.
 - Setup sets up the AI for Open WebUI and Paperless-AI: on a Mac with Homebrew one button installs Ollama and gets a model; where Ollama runs without a model, *Get a model* downloads one.
 - An update waiting shows once on Settings › This Mac on a phone or an iPad, not in a bar above it as well.
 - **Setup says what to do.** A step still to do reads *Start OrbStack*, not *OrbStack is running* while it isn't; once done it says how things are.

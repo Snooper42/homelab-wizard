@@ -221,7 +221,7 @@ Library and Finances from Dec 21, 2026 (Lane B, ISSUE-0200 to 0299); the table a
 | ISSUE-0351 | Python built into the Mac app, not yet seen on a real Mac | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0314 | A music setup made on Python 3.10 moves to a newer one, not yet seen on a real computer | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0354 | An app that lost its drive for a moment kept running with its library gone | High | READY FOR MAC VERIFICATION |
-| ISSUE-0313 | Links TorBox dropped went unseen while the download apps rested | High | READY FOR MAC VERIFICATION |
+| ISSUE-0313 | Links TorBox dropped went unseen while the download apps rested | High | VERIFIED (Dec 27, 2026) |
 | ISSUE-0312 | Nothing said so when no request arrived | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0311 | Requested movies and shows never arrived | High | READY FOR MAC VERIFICATION |
 | ISSUE-0306 | A better film that never arrived is tried again from another copy, not yet seen on the real homelab | Medium | READY FOR MAC VERIFICATION |
@@ -268,7 +268,7 @@ Library and Finances from Dec 21, 2026 (Lane B, ISSUE-0200 to 0299); the table a
 | ISSUE-0243 | Returns, refunds and free trials on the Dashboard, not yet used on the owner's own | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0244 | Which card to use, from the rewards typed in, not yet used at a till | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0245 | Carry on, one shelf of what you're partway through, not yet seen with the real Jellyfin and Audiobookshelf | Low | READY FOR MAC VERIFICATION |
-| ISSUE-0246 | Ripped songs read now and then for silent damage, not yet run on the real music drive | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0246 | Ripped songs read now and then for silent damage, not yet run on the real music drive | Low | VERIFIED (Dec 27, 2026) |
 | ISSUE-0247 | Transactions asked in plain words, and the year in review, not yet seen with the owner's own | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0248 | Keep or let go, not yet run on the real library, Radarr and Sonarr | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0249 | Scan a receipt, not yet run on a real receipt | Low | READY FOR MAC VERIFICATION |
@@ -463,6 +463,8 @@ Receipt: `ISSUE-0314: Python ___, Pillow ___`
 **On the Mac:** the morning after updating, run `./homelab links`. *Playing* is about as many as your films and episodes from TorBox, not 0, and *Last checked* is this morning.
 
 **Receipt:** `ISSUE-0313: playing: …, broken: …, checked this morning: yes/no; Fix pressed: yes/no, broken after: …`
+
+**VERIFIED (Dec 27, 2026), from the owner's pasted output of `./homelab mac-check` on the Mac, at 10:54:** *3816 play, 0 broken, checked 5 hours ago*. Nothing was broken, so *Fix* had nothing to do.
 
 ## ISSUE-0312: Nothing said so when no request arrived
 
@@ -1078,6 +1080,8 @@ To check, on the Mac, a day or two after the update:
 2. Library, **Needs you**: no songs listed, unless one changed.
 
 Receipt: `ISSUE-0246: songs read: ___, damaged listed: ___`
+
+**VERIFIED (Dec 27, 2026), from the owner's pasted output of `./homelab mac-check` on the Mac:** *15687 songs read, 0 to look at*.
 
 ## ISSUE-0247: Transactions asked in plain words, and the year in review, not yet seen with the owner's own
 
