@@ -21,6 +21,7 @@ import (
 	"github.com/Snooper42/homelab-wizard/internal/health"
 	"github.com/Snooper42/homelab-wizard/internal/history"
 	"github.com/Snooper42/homelab-wizard/internal/host"
+	"github.com/Snooper42/homelab-wizard/internal/library"
 	"github.com/Snooper42/homelab-wizard/internal/logwatch"
 	"github.com/Snooper42/homelab-wizard/internal/people"
 	"github.com/Snooper42/homelab-wizard/internal/savings"
@@ -355,6 +356,18 @@ func (h *Cmd) phoneReads() map[string]companion.Method {
 				entries[i].Who = h.PhoneLog(entries[i].Who)
 			}
 			return entries, err
+		}),
+		// Home's second column: what runs, and what was done in the last day. As History, not for a wall screen, and
+		// through the same redaction.
+		"Lately": read(func(ctx context.Context, _ []json.RawMessage) (any, error) {
+			if d, ok := companion.Caller(ctx); ok && d.Kiosk {
+				return nil, errors.New("a wall screen does not show what was done: use a phone, or Homelab Wizard on the computer")
+			}
+			l, err := library.ReadLately(root, time.Now())
+			for i := range l.Done {
+				l.Done[i].Text, l.Done[i].More = h.PhoneLog(l.Done[i].Text), h.PhoneLog(l.Done[i].More)
+			}
+			return l, err
 		}),
 		"Logs": read(func(ctx context.Context, args []json.RawMessage) (any, error) {
 			if d, ok := companion.Caller(ctx); ok && d.Kiosk {
