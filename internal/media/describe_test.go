@@ -265,7 +265,7 @@ func TestDescribePodcasts(t *testing.T) {
 			t.Errorf("%+v: %q", r, text)
 		}
 	}
-	if a, err := Lookup("podcasts", "tend"); err != nil || a.Lock || a.Script != "podcasts.py" {
+	if a, err := Lookup("podcasts", "tend"); err != nil || a.Lock || !a.Own() || a.Script != "" {
 		t.Errorf("tend: %+v %v", a, err)
 	}
 }

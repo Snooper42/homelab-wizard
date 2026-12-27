@@ -77,7 +77,7 @@ Sizes are counted as the Finder and Explorer count a drive (1000 to a KB), the w
 
 ## The engines
 
-The work is done by Python scripts in `tools/media`, run on a Mac with the Python inside the app, which has music's packages too, so nothing is installed. Elsewhere the homelab uses Python 3.8 or newer (3.11 to 3.14 for music run on this computer, found by itself when it isn't the usual one: its one-time setup installs beets and its helpers at the versions pinned in `tools/media/requirements`, each checked against its hashes):
+Podcasts are looked after in the app's own code (`internal/media/podcasts.go`). The rest of the work is done by Python scripts in `tools/media`, run on a Mac with the Python inside the app, which has music's packages too, so nothing is installed. Elsewhere the homelab uses Python 3.8 or newer (3.11 to 3.14 for music run on this computer, found by itself when it isn't the usual one: its one-time setup installs beets and its helpers at the versions pinned in `tools/media/requirements`, each checked against its hashes):
 
 | Script | What it does |
 |---|---|
@@ -95,7 +95,6 @@ The work is done by Python scripts in `tools/media`, run on a Mac with the Pytho
 | `games_organizer.py` (with `games_units.py`) | Games already on the drive into the folders RomM reads, and Undo (*Games on the drive*) |
 | `games_switch.py` | Which game a Switch update or DLC goes with |
 | `audiobook_match.py` | Match each audiobook's title, author, narrator, series and a missing cover through Audiobookshelf, list what it wasn't sure of, and undo the last match (`audiobook_organizer.py match`, `undo`) |
-| `podcasts.py` | Ask Audiobookshelf for each podcast episode it missed, and put back the auto-download a failing feed turned off (*Podcasts*) |
 | `comics_organizer.py`, `comics_match.py` | Match each comic and manga volume in the comics folder against Comic Vine, plan where each would be filed, and list what needs a look and why (`comics_organizer.py scan`, `status`); changes nothing on disk |
 | `scrubber.py` | The nightly sweep of leftovers |
 | `tdarr_setup.py` | Tidy Up's two libraries in Tdarr, with the space-saving plugins |

@@ -28,6 +28,9 @@ func (h *Cmd) mediaEngine(ctx context.Context, kind, action string, args []strin
 	if f.background {
 		return h.mediaBackground(kind, action, args)
 	}
+	if act.Own() {
+		return h.mediaOwn(ctx, kind, action, act, f)
+	}
 	py, err := h.mediaPython(ctx)
 	if err != nil {
 		return err
@@ -96,6 +99,26 @@ func (h *Cmd) mediaEngine(ctx context.Context, kind, action string, args []strin
 		h.noteMediaRun(kind, run, f.apply, lock)
 	}
 	h.tellRomm(ctx, kind, run, warn)
+	return err
+}
+
+// mediaOwn runs a job that is in the app's own code (it takes no lock): its events shown and its result recorded,
+// as an engine's are.
+func (h *Cmd) mediaOwn(ctx context.Context, kind, action string, act media.Action, f mediaFlags) error {
+	env := h.EnvMap()
+	if err := h.mediaReady(ctx, kind, action, act, f, env); err != nil {
+		return err
+	}
+	logf, err := media.LogFile(h.Root, kind, action)
+	if err != nil {
+		return err
+	}
+	defer logf.Close()
+	run, err := media.Execute(ctx, media.Job{Root: h.Root, Kind: kind, Action: action, Args: f.rest, Env: env,
+		Settings: media.Settings(h.mediaInputs(ctx, nil)), Yes: f.yes, Log: logf, Out: h.mediaOut(f.events)})
+	if action != "status" {
+		h.noteMediaRun(kind, run, f.apply, false)
+	}
 	return err
 }
 
@@ -221,7 +244,11 @@ func (h *Cmd) mediaWords(kind, action string) []string {
 }
 
 // mediaOwnProcess is mediaEngine as a process of its own, waited for: what it says goes where this one's does.
+// One in the app's own code needs none.
 func (h *Cmd) mediaOwnProcess(ctx context.Context, kind, action string, args []string) error {
+	if act, err := media.Lookup(kind, action); err == nil && act.Own() {
+		return h.mediaEngine(ctx, kind, action, args)
+	}
 	self, err := cli.Program()
 	if err != nil {
 		return err

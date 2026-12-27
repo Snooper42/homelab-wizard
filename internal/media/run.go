@@ -81,7 +81,9 @@ type Job struct {
 	Action string
 	Args   []string // the engine's own flags and paths, after the action
 	Env    map[string]string
-	Python []string // the interpreter, e.g. ["python3"] or ["py", "-3"]
+	// Settings are the engines' settings, for a job in the app's own code (the others read them from SettingsPath).
+	Settings map[string]any
+	Python   []string // the interpreter, e.g. ["python3"] or ["py", "-3"]
 	// Yes answers the engine's question: the person agreed in the app or
 	// the terminal first (homelab media never adds it by itself).
 	Yes bool
@@ -89,6 +91,14 @@ type Job struct {
 	Out func(ev Event, line string)
 	// Log, when set, gets every line too (logs/media/<job>.jsonl).
 	Log io.Writer
+}
+
+// key is a key an engine uses, from .env, else from this process's environment (as Environ gives it).
+func (j Job) key(name string) string {
+	if v := KeyIn(name, j.Env[name]); v != "" && !strings.HasPrefix(v, "__") {
+		return v
+	}
+	return os.Getenv(name)
 }
 
 // Command is the engine's command line.
@@ -137,12 +147,15 @@ func Execute(ctx context.Context, j Job) (Run, error) {
 	if err != nil {
 		return Run{}, err
 	}
+	run := Run{Action: j.Action, At: time.Now().UTC()}
+	run.ID = fmt.Sprintf("%s-%s-%d", j.Kind, j.Action, run.At.UnixNano())
+	if a.own != nil {
+		return j.runOwn(ctx, a.own, run)
+	}
 	argv, err := j.Command()
 	if err != nil {
 		return Run{}, err
 	}
-	run := Run{Action: j.Action, At: time.Now().UTC()}
-	run.ID = fmt.Sprintf("%s-%s-%d", j.Kind, j.Action, run.At.UnixNano())
 	if a.Power && onBattery() {
 		return run, ErrOnBattery
 	}
@@ -194,36 +207,7 @@ func Execute(ctx context.Context, j Job) (Run, error) {
 	sc := bufio.NewScanner(out)
 	sc.Buffer(make([]byte, 64<<10), 8<<20)
 	for sc.Scan() {
-		line := sc.Text()
-		if j.Log != nil {
-			fmt.Fprintln(j.Log, line)
-		}
-		ev, ok := ParseEvent(line)
-		if !ok {
-			// status --json prints one object of its own: keep it as the result.
-			if strings.HasPrefix(strings.TrimSpace(line), "{") {
-				var m map[string]any
-				if json.Unmarshal([]byte(line), &m) == nil {
-					run.Result = m
-				}
-			}
-			if j.Out != nil {
-				j.Out(Event{Type: "info", Text: line}, line)
-			}
-			continue
-		}
-		if ev.Type == "fail" && ev.Text != "" {
-			run.Why = ev.Text
-		}
-		if ev.Type == "result" {
-			run.Result = ev.Raw
-			if b, ok := ev.Raw["ok"].(bool); ok {
-				run.OK = b
-			}
-		}
-		if j.Out != nil {
-			j.Out(ev, line)
-		}
+		j.take(sc.Text(), &run)
 	}
 	err = c.Wait()
 	_, run.Back = Thrown(j.Root, run.ID)
@@ -244,7 +228,7 @@ func Execute(ctx context.Context, j Job) (Run, error) {
 		case 2:
 			err = errors.New("some songs are missing: the log lists them (nothing was deleted)")
 		case 130:
-			err = errors.New("stopped: run it again to carry on where it left off")
+			err = errStopped
 		default:
 			// What the job said itself, when it did.
 			if run.Why != "" {
@@ -256,6 +240,65 @@ func Execute(ctx context.Context, j Job) (Run, error) {
 	}
 	return run, err
 }
+
+// take is one line a job said: kept in its log, shown, and its outcome noted.
+func (j Job) take(line string, run *Run) {
+	if j.Log != nil {
+		fmt.Fprintln(j.Log, line)
+	}
+	ev, ok := ParseEvent(line)
+	if !ok {
+		// status --json prints one object of its own: keep it as the result.
+		if strings.HasPrefix(strings.TrimSpace(line), "{") {
+			var m map[string]any
+			if json.Unmarshal([]byte(line), &m) == nil {
+				run.Result = m
+			}
+		}
+		if j.Out != nil {
+			j.Out(Event{Type: "info", Text: line}, line)
+		}
+		return
+	}
+	if ev.Type == "fail" && ev.Text != "" {
+		run.Why = ev.Text
+	}
+	if ev.Type == "result" {
+		run.Result = ev.Raw
+		if b, ok := ev.Raw["ok"].(bool); ok {
+			run.OK = b
+		}
+	}
+	if j.Out != nil {
+		j.Out(ev, line)
+	}
+}
+
+// runOwn runs a job in the app's own code: the same events, log and outcome as an engine's, with no process of its own.
+func (j Job) runOwn(ctx context.Context, own func(context.Context, Job, func(map[string]any)) error, run Run) (Run, error) {
+	say := func(ev map[string]any) {
+		var b strings.Builder
+		enc := json.NewEncoder(&b)
+		enc.SetEscapeHTML(false)
+		if enc.Encode(ev) == nil {
+			j.take(strings.TrimSpace(b.String()), &run)
+		}
+	}
+	err := own(ctx, j, say)
+	switch {
+	case err == nil:
+		return run, nil
+	case ctx.Err() != nil:
+		run.OK, run.Exit = false, 130
+		return run, errStopped
+	}
+	run.OK, run.Exit = false, 1
+	say(map[string]any{"type": "fail", "text": err.Error()})
+	return run, err
+}
+
+// errStopped is a job stopped part-way (Ctrl-C, the app's Stop).
+var errStopped = errors.New("stopped: run it again to carry on where it left off")
 
 // LogKeep is how long a job's event log stays in logs/media.
 const LogKeep = 30 * 24 * time.Hour

@@ -214,6 +214,7 @@ Library and Finances from Dec 21, 2026 (Lane B, ISSUE-0200 to 0299); the table a
 | ISSUE-0350 | Install got no ffmpeg on a Mac without Homebrew | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0353 | The green button on a wide screen, not yet seen on the owner's | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0355 | Home's second column on a wide window, not yet seen on a real homelab | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0357 | Podcasts looked after in the app's own code, not yet seen with the real Audiobookshelf | Low | MERGED |
 | ISSUE-0356 | A second *homelab* came and went every minute | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0352 | One Homelab Wizard with its window open too, not yet seen on the owner's Mac | High | READY FOR MAC VERIFICATION |
 | ISSUE-0351 | Python built into the Mac app, not yet seen on a real Mac | Medium | READY FOR MAC VERIFICATION |
@@ -370,6 +371,16 @@ On an ultrawide screen the green button filled it, and most of it was empty. Fro
 **Expect:** the window stands as tall as the screen and about half as wide; it goes back to its size and place; then it fills the screen.
 
 **Receipt:** `ISSUE-0353: green button fits yes/no, goes back yes/no, Option gives full screen yes/no`
+
+## ISSUE-0357: Podcasts looked after in the app's own code, not yet seen with the real Audiobookshelf
+
+The half-hourly look for missing episodes no longer starts Python (`internal/media/podcasts.go`). Its record is the same file as before, `~/.homelab-media/podcasts.json`.
+
+**Verify:** `./homelab media podcasts status`, which changes nothing.
+
+**Expect:** *N podcasts, all keeping up*, with as many podcasts as Audiobookshelf has, or the ones with episodes missing.
+
+**Receipt:** `ISSUE-0357: podcasts: ___, all keeping up yes/no`
 
 ## ISSUE-0356: A second *homelab* came and went every minute
 

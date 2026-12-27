@@ -61,6 +61,9 @@ func failed(name string, args []string, stderr string, err error) error {
 	if askedToSignIn(msg) {
 		return fmt.Errorf("%s %s: %s (%w)", filepath.Base(name), strings.Join(args, " "), msg, ErrRegistryRefused)
 	}
+	if tookTooLong(msg) {
+		return fmt.Errorf("%s %s: %s (%w)", filepath.Base(name), strings.Join(args, " "), msg, ErrRegistrySlow)
+	}
 	return fmt.Errorf("%s %s: %s", filepath.Base(name), strings.Join(args, " "), msg)
 }
 
@@ -87,6 +90,9 @@ func (r ExecRunner) Stream(ctx context.Context, dir, name string, args ...string
 		}
 		if askedToSignIn(tail.String()) {
 			return fmt.Errorf("%w (%w)", ErrRegistryRefused, err)
+		}
+		if tookTooLong(tail.String()) {
+			return fmt.Errorf("%s: %w (%w)", Why(tail.String()), ErrRegistrySlow, err)
 		}
 		if why := Why(tail.String()); why != "" {
 			return fmt.Errorf("%s (%w)", why, err)
@@ -125,7 +131,18 @@ func askedToSignIn(out string) bool {
 	return strings.Contains(strings.ToLower(out), "unauthorized: authentication required")
 }
 
-// refusedTries are how many times more a refused download is tried.
+// ErrRegistrySlow is a registry that didn't answer in time: lscr.io's did it to single images of an install that
+// was going well (the nightly runs of Dec 11 and 18, 2026). A connection turned down, or a name not found, is said at
+// once: a firewall or being offline answers the same each time.
+var ErrRegistrySlow = errors.New("the image registry didn't answer in time; try again in a few minutes")
+
+// slowRegistry is that answer in docker's words, on a line that names a registry's address: a container's own
+// time-out is something else.
+var slowRegistry = regexp.MustCompile(`(?i)https://[^\n]*(tls handshake timeout|i/o timeout)`)
+
+func tookTooLong(out string) bool { return slowRegistry.MatchString(out) }
+
+// refusedTries are how many times more a download that was refused, or got no answer in time, is tried.
 const refusedTries = 2
 
 // RegistryBusyWaits are how long a download waits before each try again
@@ -137,12 +154,13 @@ const refusedTries = 2
 var RegistryBusyWaits = []time.Duration{10 * time.Second, 30 * time.Second, 60 * time.Second, 120 * time.Second}
 
 // whileBusy runs try, and again after each of RegistryBusyWaits while the
-// registry is busy, or after the first refusedTries of them when it refused;
+// registry is busy, or after the first refusedTries of them when it refused or
+// didn't answer in time;
 // any other failure, or the last, is returned.
 func whileBusy(ctx context.Context, try func() error) error {
 	for i := 0; ; i++ {
 		err := try()
-		again := errors.Is(err, ErrRegistryBusy) || i < refusedTries && errors.Is(err, ErrRegistryRefused)
+		again := errors.Is(err, ErrRegistryBusy) || i < refusedTries && (errors.Is(err, ErrRegistryRefused) || errors.Is(err, ErrRegistrySlow))
 		if !again || i == len(RegistryBusyWaits) {
 			return err
 		}
@@ -227,7 +245,7 @@ func plainWhy(line string) string {
 		return "the image registry's download limit was reached; try again in an hour"
 	case host != "" && (strings.Contains(low, "forbidden") || strings.Contains(low, "denied") || strings.Contains(low, "unauthorized")):
 		return "the image download from " + host + " was refused (a firewall, proxy, or the registry itself)"
-	case host != "" && (strings.Contains(low, "no such host") || strings.Contains(low, "i/o timeout") || strings.Contains(low, "connection refused")):
+	case host != "" && (strings.Contains(low, "no such host") || strings.Contains(low, "i/o timeout") || strings.Contains(low, "tls handshake timeout") || strings.Contains(low, "connection refused")):
 		return "could not reach " + host + "; check the internet connection"
 	case strings.Contains(low, "port is already allocated") || strings.Contains(low, "address already in use") || strings.Contains(low, "only one usage of each socket address") || strings.Contains(low, "ports are not available"):
 		m := takenPort.FindStringSubmatch(line)
