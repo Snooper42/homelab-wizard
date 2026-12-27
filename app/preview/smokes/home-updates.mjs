@@ -471,6 +471,16 @@ export const homeUpdatesSmokes = [
     if (await title(page) !== '2 apps didn’t update') throw new Error(`the title: ${await title(page)}`);
     await assertCleanLayout(page);
   } },
+  // The owner (Dec 27): qBittorrent said only "Something went wrong: try again" while its VPN was down.
+  ...[['left as it is', "! mealie: Gluetun isn't connected, so it was left as it is"], ['refused by Docker', 'dependency failed to start: container homelab_media_automation-gluetun-1 is unhealthy']].map(([how, line]) => (
+    { name: `Update apps: an app whose VPN is down says so, ${how}`, screen: 'status', mock: { updatePlan: twoUpdates, homelabFails: { 'update-all': 'not updated: mealie (the rest were)' }, cliLog: { 'update-all': ['Updated: Navidrome 0.53.3 → 0.54.0.', line] },
+      status: { ...status, apps: status.apps.map((a) => (a.id === 'mealie' ? { ...a, state: 'running', health: 'healthy' } : a)) } }, run: async (page) => {
+      await openUpdates(page);
+      await page.click('#cliActions button:text-is("Update all")');
+      await page.waitForSelector('#cliApps li[data-key="mealie"] .bad:text-is("The VPN isn’t connected: fix Gluetun first")', { timeout: 10000 });
+      if (await page.locator('#cliApps :text("Something went wrong")').count()) throw new Error('it still says only that something went wrong');
+      await assertCleanLayout(page);
+    } })),
   // One an update left stopped isn't told to try again: its page is where to look.
   { name: 'Update apps: an app the update left stopped opens its page', screen: 'status', mock: { updatePlan: twoUpdates, homelabFails: { 'update-all': 'not updated: mealie (the rest were)' }, cliLog: { 'update-all': ['Updated: Navidrome 0.53.3 → 0.54.0.'] },
     status: { ...status, apps: status.apps.map((a) => (a.id === 'mealie' ? { ...a, state: 'stopped' } : a)) } }, run: async (page) => {

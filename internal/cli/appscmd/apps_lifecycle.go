@@ -128,7 +128,12 @@ func (h *Cmd) Lifecycle(action string) func(context.Context, []string) error {
 				return err
 			}
 			failed = append(failed, notFetched...)
-			if len(apps) == 0 {
+			var waiting []string
+			apps, waiting = h.tunnelUp(ctx, client, apps)
+			failed = append(failed, waiting...)
+			if len(apps) == 0 && len(waiting) > 0 {
+				h.UI.Printf("Nothing else to update.\n")
+			} else if len(apps) == 0 {
 				h.UI.Printf("No new images: every app already runs its newest.\n")
 			} else if err := h.Backup().BeforeUpdate(ctx, client, apps); err != nil {
 				return err
@@ -424,6 +429,30 @@ func (h *Cmd) fetchUpdates(ctx context.Context, client *docker.Client, apps []*c
 		}
 	}
 	return moving, notFetched, nil
+}
+
+// tunnelUp leaves out the apps whose traffic goes through another container
+// (network_mode: service:gluetun) while that one is unhealthy: they couldn't
+// start again until it is, so they were stopped and copied for nothing, and
+// it read as if their own update were bad. One updated along with it goes on.
+func (h *Cmd) tunnelUp(ctx context.Context, client *docker.Client, apps []*catalog.App) (going []*catalog.App, waiting []string) {
+	containers, err := client.Containers(ctx)
+	if err != nil {
+		return apps, nil
+	}
+	for _, a := range apps {
+		via, ok := strings.CutPrefix(a.NetworkMode, "service:")
+		down := ok && slices.ContainsFunc(containers, func(c docker.Container) bool {
+			return c.Service() == via && c.Project() == a.Project() && c.Health == "unhealthy"
+		})
+		if down && !slices.ContainsFunc(apps, func(o *catalog.App) bool { return o.ID == via }) {
+			h.UI.Warn("%s: %s isn't connected, so it was left as it is", a.ID, h.AppName(via))
+			waiting = append(waiting, a.ID)
+			continue
+		}
+		going = append(going, a)
+	}
+	return going, waiting
 }
 
 // newImage: the image a's container would now run differs from the one it

@@ -18,6 +18,8 @@ Notes are grouped as **New**, **Improved**, and **Fixed**, one line each, in pla
 - **Library on the iPhone and iPad:** a tab of its own with your music, films, shows, books and games: what came lately, how the drive is filled, a search across all of them, and a page for each with its cover, files and missing episodes. **Open** starts it in Jellyfin, Navidrome or its own app. It only looks; nothing there changes a file.
 - **Storage with logos and fewer words:** on the iPhone and iPad, Settings › Storage shows each app's logo beside its folder's size, and says when it was measured (*5 hours ago*) instead of *Each app's folder, as the nightly backup measured it… Photos and films on their own drive aren't counted.* An app whose logo ships under its part's name (Immich, MoneyMatter) shows it everywhere, as on the computer.
 <!-- Lane A (the system side): add a line just below this one. -->
+- **An update that can't start because the VPN is down says so.** qBittorrent, SABnzbd, slskd and Prowlarr are left running as they were while Gluetun isn't connected, instead of *Something went wrong*.
+- On an iPad, a Home category with a *Restart* pill keeps its words whole: they stood a letter to a line.
 - **Removing an app stops its helpers too.** Its database, cache and server kept running and using memory. They go with it once no other app needs them; their data stays.
 - **Fix all shows what it would change.** Press a number for each thing, old to new, and which copy is kept; the books that look misfiled are listed too. It works on an iPad or a phone, where the bar and *Stop* now also show for a Fix all started elsewhere.
 - **Library's History keeps problems apart** from what was done, each once and short.

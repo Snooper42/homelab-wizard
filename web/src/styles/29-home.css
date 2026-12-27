@@ -64,7 +64,7 @@
 .ovname { flex:1; min-width:0; display:flex; flex-direction:column; margin-left:8px; }
 .ovname strong { font-size:15px; }
 /* What stopped, in a category's row: wrapped when the row is narrow (a phone zoomed in), never cut. */
-.ovname .muted { font-size:13px; line-height:1.3; overflow-wrap:break-word; }
+.ovname .muted { font-size:13px; line-height:1.3; overflow-wrap:break-word; display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:3; overflow:hidden; }
 /* A category's own line (what it does) is said whole, on two lines where the row is narrow; its apps' names keep to one. */
 .ovname .muted.ovsum { white-space:normal; overflow:visible; line-height:1.3; }
 .ovrow > .icon { color:var(--muted); }
