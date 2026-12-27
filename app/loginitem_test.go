@@ -213,6 +213,9 @@ func TestLoginItemOncePerBuild(t *testing.T) {
 		state:    func() int { return state },
 		set:      func(on bool) error { tries++; return nil },
 		fallback: func() error { return nil }}
+	if triedLoginItem(path, "1.0") {
+		t.Error("tried, before the first try: Home would say it is off while an update moves it over")
+	}
 	if got := li.once(path, "1.0"); !strings.Contains(got, "not enabled") || tries == 0 {
 		t.Fatalf("the first try: %q after %d calls", got, tries)
 	}
@@ -220,6 +223,9 @@ func TestLoginItemOncePerBuild(t *testing.T) {
 	data, err := os.ReadFile(path)
 	if err != nil || json.Unmarshal(data, &note) != nil || note.Version != "1.0" || note.Result == "" {
 		t.Fatalf("the note: %s, %v", data, err)
+	}
+	if !triedLoginItem(path, "1.0") || triedLoginItem(path, "1.1") {
+		t.Error("tried is this build's own")
 	}
 	tries = 0
 	if got := li.once(path, "1.0"); got != "" || tries != 0 {

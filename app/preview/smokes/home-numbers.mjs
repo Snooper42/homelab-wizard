@@ -133,6 +133,62 @@ export const homeNumbersSmokes = [
     const ran = await page.evaluate(() => window.__MOCK.homelabFor);
     if (JSON.stringify(ran) !== '[["links-unstick",""]]') throw new Error(JSON.stringify(ran));
   } },
+  // The owner's Mac, Dec 27: Homelab Wizard was off in Login Items, so the old helper ran beside it, and only Settings said so.
+  { name: 'The numbers: Homelab Wizard off in Login Items is turned on from the row, in amber, and stays put away', screen: 'status', mock: { status: well, watchdog: { ...watchdog, failing: [] }, checkNow: { ...watchdog, failing: [] }, loginItemOff: true }, run: async (page) => {
+    await page.setViewportSize({ width: 1024, height: 720 });
+    await needsList(page, '1');
+    if (!(await page.locator('#statusCount.mild').count()) || await page.locator('#statusCount.bad').count()) throw new Error('its number is not amber');
+    const row = '#numbersSheet li:has-text("Login Items")';
+    if (!/^Login Items\s+Homelab Wizard is off\s+Turn on…$/.test((await page.innerText(row)).trim())) throw new Error(await page.innerText(row));
+    await assertCleanLayout(page);
+    await picture(page, 'login');
+    const back = () => page.evaluate(() => window.dispatchEvent(new Event('focus')));
+    const tries = (n) => page.waitForFunction((x) => window.__MOCK.loginItemTries?.length === x, n, { timeout: 5000 });
+    // Back without switching it on: said, with the same press again.
+    await page.click(`${row} button:text-is("Turn on…")`);
+    await tries(1);
+    await page.waitForSelector(`${row} .fixdo:has-text("Switch it on there…")`, { timeout: 5000 });
+    if (await page.isVisible(`${row} button`)) throw new Error('the button is still there while it waits');
+    await assertCleanLayout(page);
+    await picture(page, 'login-wait');
+    await page.waitForTimeout(200);
+    await back();
+    await page.waitForSelector(`${row} .bad:text-is("Still off")`, { timeout: 5000 });
+    await assertCleanLayout(page);
+    await picture(page, 'login-still');
+    // Hidden, it stays so when the computer is read again; Open leads to its row in Settings.
+    await page.click('#numbersSheet button:text-is("Hide the number")');
+    await number(page, 'statusCount', '');
+    await page.click('#checkNow');
+    await page.waitForFunction(() => !document.getElementById('checkNow').disabled, null, { timeout: 8000 });
+    await page.waitForTimeout(300);
+    if ((await page.textContent('#statusCount')).trim()) throw new Error('its number came back');
+    await page.evaluate(() => { localStorage.removeItem('homelab.numbersPutAway'); });
+    await page.click('#checkNow');
+    await needsList(page, '1');
+    await page.click(`${row} button:text-is("Turn on…")`);
+    await tries(3);
+    await page.waitForTimeout(200);
+    await back();
+    await page.click(`${row} button:text-is("Open")`);
+    await page.waitForSelector('#settings.active #loginItemOn', { timeout: 5000 });
+    await page.click('#side button[data-screen="status"], button[data-screen="status"]');
+    await page.click('#statusCount');
+    // Switched on this time.
+    await page.click(`${row} button:is(:text-is("Try again"), :text-is("Turn on…"))`);
+    await tries(5);
+    await page.waitForTimeout(200);
+    await page.evaluate(() => { window.__MOCK.loginItemAllowed = true; });
+    await back();
+    await page.waitForSelector(`${row} .ok:text-is("On")`, { timeout: 5000 });
+    await number(page, 'statusCount', '');
+    if (JSON.stringify(await page.evaluate(() => window.__MOCK.loginItemTries)) !== '[true,false,true,false,true,false]') throw new Error('tried again unasked');
+  } },
+  { name: 'The numbers: a phone is told nothing of the Mac’s Login Items', screen: 'status', phone: ['companion', 'can-change'], mock: { status: well, watchdog: { ...watchdog, failing: [] }, loginItemOff: true }, run: async (page) => {
+    await page.waitForTimeout(1500);
+    if ((await page.textContent('#statusCount')).trim()) throw new Error('a number on the phone');
+    if (/Login Items/.test(await page.innerText('body'))) throw new Error('Login Items on the phone');
+  } },
   // The owner, Dec 27: OrbStack lost the drive, and getting the music back took a terminal over SSH.
   { name: 'The numbers: a drive OrbStack lost comes back from the row, on a phone too', screen: 'status', phone: ['companion', 'can-change'], mock: { status: proxied, watchdog: lostDrive, checkNow: { ...needsWatchdog, failing: [] }, homelabDelay: 700, homelabLost: 300 }, run: async (page) => {
     await page.setViewportSize({ width: 390, height: 844 });

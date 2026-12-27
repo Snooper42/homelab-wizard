@@ -8,6 +8,7 @@ import { type ChecklistActions, doable, mountChecklist, nameOf, progress, runWor
 import { mountSetupOnStatus, mountWorthDoing } from '../setup/OnStatus';
 import { machineLine, mountHealthTiles } from '../setup/Health';
 import { setMachine } from '../status/machine';
+import { setLoginOff } from '../status/healthCount';
 import { store } from '../store';
 import { type FootProps, mountFoot } from '../parts/Foot';
 import { mountReportActions } from '../parts/Notes';
@@ -65,6 +66,7 @@ export const hostData = store(async () => {
 });
 hostData.watch(drawHost);
 hostData.watch(drawHealth);
+hostData.watch(() => { if (hostData.value) setLoginOff(hostData.value.itemOff); });
 
 // How this machine looks after the homelab (Health.tsx): Setup's tiles and
 // Status' This Mac card and the sidebar's foot. The phone has neither, and does not ask.

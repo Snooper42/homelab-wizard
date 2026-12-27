@@ -164,9 +164,22 @@ func (li loginItem) first() bool {
 // LoginItemOff reports whether the agent runs as a bare launchd job, which
 // Login Items lists as a black "homelab", on a Mac whose app could run it as
 // Homelab Wizard: it is switched off in that list (the owner's Mac, Dec 26).
+// Only once this build has tried: an update's first start moves it over by
+// itself, and Home would say it is off meanwhile.
 func (a *App) LoginItemOff() bool {
 	li, ok := a.loginItem()
-	return ok && li.off()
+	return ok && triedLoginItem(loginItemNotePath(), version) && li.off()
+}
+
+// triedLoginItem is whether this build has tried it, by its note.
+func triedLoginItem(path, build string) bool { return readLoginItemNote(path).Version == build }
+
+func readLoginItemNote(path string) loginItemNote {
+	var note loginItemNote
+	if data, err := os.ReadFile(path); err == nil {
+		_ = json.Unmarshal(data, &note)
+	}
+	return note
 }
 
 func (li loginItem) off() bool {
@@ -209,10 +222,7 @@ func (li loginItem) now(path, build string) bool {
 // once tries the login item once per build, noting the result at path;
 // one waiting for approval is tried again at each start.
 func (li loginItem) once(path, build string) string {
-	var note loginItemNote
-	if data, err := os.ReadFile(path); err == nil {
-		_ = json.Unmarshal(data, &note)
-	}
+	note := readLoginItemNote(path)
 	if note.Version == build && li.state() != itemRequiresApproval {
 		return ""
 	}
