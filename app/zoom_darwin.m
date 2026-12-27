@@ -24,8 +24,8 @@ static NSRect zoomStandard(NSWindow *w, NSRect screen) {
 - (void)press:(NSButton *)sender {
 	NSWindow *w = sender.window;
 	NSRect screen = w.screen.visibleFrame;
-	BOOL wide = zoomStandard(w, screen).size.width < screen.size.width;
-	if (!wide || (w.styleMask & NSWindowStyleMaskFullScreen)) {
+	BOOL roomy = zoomStandard(w, screen).size.width < screen.size.width;
+	if (!roomy || (w.styleMask & NSWindowStyleMaskFullScreen)) {
 		[NSApp sendAction:self.does to:self.was from:sender];
 	} else if (NSEvent.modifierFlags & NSEventModifierFlagOption) {
 		[w toggleFullScreen:sender];

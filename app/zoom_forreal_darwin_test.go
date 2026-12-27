@@ -10,17 +10,17 @@ import (
 )
 
 // zoomProgram is a window as Wails makes it, with the app's own zoom_darwin.m. A runner's screen is narrow, so what
-// counts as wide is the test's: 800 points, from 900 on, while wide is set.
+// counts as wide is the test's: 800 points, from 900 on, while roomy is set.
 const zoomProgram = `#import <Cocoa/Cocoa.h>
 #import "zoom_darwin.h"
 @interface WailsWindow : NSWindow @end
 @implementation WailsWindow @end
 @interface WindowDelegate : NSObject <NSWindowDelegate> @end
 @implementation WindowDelegate @end
-static BOOL wide = YES;
+static BOOL roomy = YES;
 void zoomFrame(double x, double sx, double sw, double *toX, double *toW) {
 	*toX = sx; *toW = sw;
-	if (wide && sw >= 900) { *toX = MIN(MAX(x, sx), sx + sw - 800); *toW = 800; }
+	if (roomy && sw >= 900) { *toX = MIN(MAX(x, sx), sx + sw - 800); *toW = 800; }
 }
 static int bad = 0;
 static void spin(double s) { [NSRunLoop.mainRunLoop runUntilDate:[NSDate dateWithTimeIntervalSinceNow:s]]; }
@@ -57,7 +57,7 @@ int main(void) {
 		[w performZoom:nil]; is("again", w, was);
 		zoomWhole(); is("wide, filled", w, screen);
 		zoomWhole(); is("again", w, was);
-		wide = NO;
+		roomy = NO;
 		[w performZoom:nil]; is("narrow, Window > Zoom", w, screen);
 		[w performZoom:nil]; is("again", w, was);
 		[green performClick:nil];
