@@ -9,7 +9,7 @@ import { openUpdateAllRunning, storeGuide, updateAllRunning, wiredLinks, openUpd
 import { tidy, absMatched, absTidy, gamesBiosTidy, gamesFiled, gamesToFile, gamesUnseen, comicsBooks, comicsChecked, comicsFiled, comicsLeft, comicsNoKey, comicsNoTagger, comicsUnchecked, arrNeeds, mirrorTidyBusy, podsBehind, podsDown, podsUp, tidyAway } from './library.mjs';
 import { findApp, installSheet, newStack, openSet, pick, settingsPage, stackPage, toStacks, toStatusPart, webSettingsPage } from './steps.mjs';
 import { finAdd, finTab } from './steps-finances.mjs';
-import { tidyTab } from './steps-library.mjs';
+import { tidyHistory, tidyTab } from './steps-library.mjs';
 import { best, bestMock, bestNoKey, bestQuiet } from './library-best.mjs';
 import { clean, explicitTidy } from './library-explicit.mjs';
 import { fixDone, fixFound, fixMock, fixUnlooked, openFix, startFix } from './library-fix.mjs';
@@ -309,7 +309,9 @@ const layoutScreens = [
   ['The mirror › Settings › General', 'settings', async (page) => { await settingsPage(page, 'General'); await page.waitForSelector('#genMirror', { timeout: 3000 }); }, { mock: mirrorMock }],
   ['The mirror › Settings › This Mac', 'settings', async (page) => { await settingsPage(page, 'This Mac'); await page.waitForSelector('#uninstallHostOnly', { timeout: 3000 }); }, { mock: mirrorMock }],
   ['The mirror › Home › Backups, moving', 'status', async (page) => { await toStatusPart(page, 'backups'); await page.click('#moveCard summary', { timeout: 5000 }); await page.waitForSelector('#moveHostOnly', { timeout: 5000 }); }, { mock: mirrorMock }],
-  ['The mirror › Library', 'tidy', async (page) => { await page.waitForSelector('#tidyRoot .tidyneeds h3:text-is("Only on the Mac")', { timeout: 5000 }); }, { mock: mirrorMock }],
+  ['The mirror › Library', 'tidy', async (page) => { await page.waitForSelector('#tidyNeeds li', { timeout: 5000 }); }, { mock: mirrorMock }],
+  ['The mirror › Library › Music', 'tidy', async (page) => { await tidyTab(page, 'Music'); await page.waitForSelector('#tidyTodo h3:text-is("Only on the Mac")', { timeout: 5000 }); }, { mock: mirrorMock }],
+  ['The mirror › Library › History', 'tidy', async (page) => { await tidyHistory(page); await page.waitForSelector('#tidyDone .hostonly', { timeout: 5000 }); }, { mock: mirrorMock }],
   ['Library, the drive nearly full and what grew', 'tidy', async (page) => { await page.click('#tidyDrive button.tidyfull', { timeout: 5000 }); await page.waitForSelector('.tidygrew', { timeout: 5000 }); }, { mock: { tidy: { ...tidy, drive: { ...tidy.drive, fullOn: new Date(Date.now() + 20 * 864e5).toISOString().slice(0, 10), grew: 'TV +212 GB, Movies +88 GB, Music +3.1 GB' } } } }],
   ['Library › Needs a look, downloads Radarr or Sonarr read otherwise', 'tidy', async (page) => { await page.waitForSelector('#tidy .tidyneedslook li:has-text("Sonarr says")', { timeout: 5000 }); }, { mock: { tidy: arrNeeds } }],
   ['The web page › Library › Needs a look, downloads Radarr or Sonarr read otherwise', 'tidy', async (page) => { await page.waitForSelector('#tidy .tidyneedslook li:has-text("Sonarr says")', { timeout: 5000 }); }, { mock: { tidy: arrNeeds }, phone: ['companion', 'can-change'] }],
@@ -438,8 +440,11 @@ const layoutScreens = [
     { mock: { ...mirrorMock, tidy: comicsChecked } }],
   ...[['all keeping up', podsUp, '#tidyDone'], ['two behind', podsBehind, '#tidyTodo li'], ['Audiobookshelf stopped', podsDown, '#tidyTodo li']].map(([state, t, sel]) => [`Library › Podcasts, ${state}`, 'tidy',
     async (page) => { await tidyTab(page, 'Podcasts'); await page.waitForSelector(sel, { timeout: 5000 }); await page.waitForSelector('#tidy .tidypodcasttable .tidytr[title]', { timeout: 5000 }); }, { mock: { tidy: t } }]),
-  // Library's front page: Needs you on one kind of media, and on one with nothing waiting.
-  ...['Movies', 'Podcasts'].map((k) => [`Library › Needs you, ${k} only`, 'tidy', async (page) => { await page.click(`#tidyNeeds .seg button:text-is("${k}")`, { timeout: 5000 }); await page.waitForSelector(k === 'Podcasts' ? '#tidyNeeds .tidynone' : '#tidyNeeds li:has-text("Shrink 42 films")', { timeout: 3000 }); }]),
+  // What was done, behind the clock: alone, with downloads still waiting and what was filed today, and with nothing.
+  ['Library › History', 'tidy', async (page) => { await tidyHistory(page); await page.waitForSelector('#tidyDone li', { timeout: 5000 }); }],
+  ['Library › History, all it can list', 'tidy', async (page) => { await tidyHistory(page); await page.waitForSelector('#tidyToday li', { timeout: 5000 }); }, { mock: { tidy: { ...tidy, today: [{ id: 'a1', kind: 'movies', title: 'Heat (1995)', where: 'Movies › Heat (1995)', did: [], from: '/Users/you/Downloads/Heat.1995.mkv', undo: true, at: new Date().toISOString() }], needs: [{ path: '/Users/you/Downloads/half.mkv', name: 'half.mkv', kind: 'movies', why: 'Still downloading', waiting: true }] } } }],
+  ['The web page › Library › History', 'tidy', async (page) => { await tidyHistory(page); await page.waitForSelector('#tidyDone li', { timeout: 5000 }); }, { phone: ['companion', 'can-change'] }],
+  ['Library › History, nothing yet', 'tidy', async (page) => { await tidyHistory(page); }, { mock: { tidy: { ...tidy, activity: [], today: [], needs: [] } } }],
   ['Library › Podcasts, drive not plugged in', 'tidy', async (page) => { await tidyTab(page, 'Podcasts'); await page.waitForSelector('#tidy .tidystanding', { timeout: 5000 }); },
     { mock: { tidy: { ...tidy, checks: tidy.checks.map((c) => (c.id === 'drive' ? { ...c, ok: false, note: "/Volumes/Hobbies isn't there" } : c)), podcastsFolder: { ...tidy.podcastsFolder, found: false, podcasts: 0, episodes: 0, size: 0 } } } }],
   ...[['match offered', absTidy(null), 'Match titles'], ['books need a look', absMatched, 'need a look']].map(([state, t, row]) => [`Library › Audiobooks, ${state}`, 'tidy',

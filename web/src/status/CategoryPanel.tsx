@@ -30,6 +30,8 @@ export function CategoryPanel({ rows, icons, open, fix, still }: PanelProps) {
           const warn = r.stopped.length + wrong.length > 0;
           // Its apps all run outside the homelab: "0 running" beside a green dot said the opposite.
           const away = !running && !others.length && r.apps.every((a) => a.state === 'elsewhere');
+          // None runs and nothing is wrong: they rest until opened, so not a green "0 running" (the owner, Dec 26).
+          const rest = !running && !warn && !away && r.apps.some((a) => a.asleep);
           // Those Fix repairs, said on their row: an amber pill beside the running count, so "Fix 3 apps" up top
           // matches what the rows show, with × to close it until something new goes wrong (the owner, Dec 1). The ×
           // and the chevron sit beside the row's button, never in it: a button can't hold another.
@@ -39,7 +41,7 @@ export function CategoryPanel({ rows, icons, open, fix, still }: PanelProps) {
               {others.slice(0, Math.max(0, 3 - r.apps.length)).map((o) => <OtherMark key={'other:' + o.name} o={o} />)}</span>
             <span class="ovname"><strong>{r.label}</strong>{line && <span class="muted">{line}</span>}</span>
             {/* Quiet while all is well (eight green pills said nothing): a small dot and the count; amber only for trouble. */}
-            {away && !warn ? <span class="ovrun muted">Runs elsewhere</span> : <span class={warn ? 'pill warn' : 'ovrun'}>{!warn && <i class="dot ok" aria-hidden="true" />}<span>{running < total && warn ? `${running} of ${total}` : running}<span class="pillword"> running</span></span></span>}
+            {(away || rest) && !warn ? <span class="ovrun muted">{rest ? 'Asleep' : 'Runs elsewhere'}</span> : <span class={warn ? 'pill warn' : 'ovrun'}>{!warn && <i class={'dot' + (running ? ' ok' : '')} aria-hidden="true" />}<span>{running < total && warn ? `${running} of ${total}` : running}<span class="pillword"> running</span></span></span>}
           </>;
           return (
             <li key={r.id} class="ovli">

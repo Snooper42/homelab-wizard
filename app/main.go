@@ -66,6 +66,7 @@ func main() {
 		},
 	}
 	windowOptions(opts)
+	zoomHooks()
 	err := wails.Run(opts)
 	if err != nil {
 		log.Fatal(err)

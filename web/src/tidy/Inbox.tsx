@@ -4,18 +4,15 @@ import { useContext, useState } from 'preact/hooks';
 import { osName } from '../core';
 import { hostOnlyJob, hostOnlyWords } from '../mirror';
 import { Address } from '../parts/Address';
-import { Empty } from '../parts/Empty';
 import { Hover } from '../parts/Hover';
 import { Row, Rows } from '../parts/Row';
 import { Segmented } from '../parts/Segmented';
 import { Widget } from '../finances/ui/Widget';
-import { Stat } from '../finances/ui/Amount';
 import type { TidyActions, TidyJob, TidyTab } from './types';
-import { busy, count, names, SECTIONS, shown, size } from './words';
+import { busy, count, names, SECTIONS, size } from './words';
 import { Elsewhere, Go, LibIcon, OnHost } from './shared';
 import { Fold, FoldGroup, FoldRow } from './Fold';
 import type { Todo } from './todos';
-import { needsYou } from './needsYou';
 
 /** When Tidy Up files what's in the watched folders (TIDY_INBOX_WHEN). */
 const WHENS: [string, string][] = [['arrive', 'As things arrive'], ['daily', 'Once a day, 3 AM'], ['manual', 'Only when I press it']];
@@ -65,13 +62,15 @@ export const showIn = osName === 'mac' ? 'Show in Finder' : osName === 'windows'
 
 /** Needs a look: the downloads Tidy Up couldn't place (or Undo put back), each with why, and what the person can
  * say: it's a film, it's an episode, or leave it. Nothing else waits on them. */
-export function NeedsLookWidget({ d, job, act, wide, todos, pick }: { d: library.TidyUp; job: TidyJob | null; act: TidyActions; wide?: boolean;
-  /** Library's front page: what couldn't be placed, then these chores, in one box of rows (five, then Show all). */
-  todos?: Todo[];
+export function NeedsLookWidget({ d, job, act, todos, waiting, pick }: { d: library.TidyUp; job: TidyJob | null; act: TidyActions;
+  /** Beside what couldn't be placed, what else needs you, in one box of rows. */
+  todos: Todo[];
+  /** History's: only what is still downloading or shared, which sorts itself. The front page never lists it. */
+  waiting?: boolean;
   /** A chore's name opens its library (its button still does the thing, and opens nothing). */
   pick?: (t: TidyTab) => void }) {
-  const needs = d.needs || [];
-  if (!needs.length && !todos?.length) return null;
+  const needs = (d.needs || []).filter((x) => !!x.waiting === !!waiting);
+  if (!needs.length && !todos.length) return null;
   const opt = (v: string) => v ? [v] : [];
   // What Look it up found, as the choice's id: the name and year it files under.
   const titleChoices = (kind: 'movie' | 'show') => (v: Record<string, string>) => act.titles(kind, kind === 'movie' ? v.title : v.show).then((list) => list.map((t) => ({
@@ -120,29 +119,7 @@ export function NeedsLookWidget({ d, job, act, wide, todos, pick }: { d: library
       <Go label="It's an episode…" job={job} onClick={() => episode(x)} />
     </>}
   </>;
-  if (todos) return <NeedsYou d={d} job={job} act={act} todos={todos} pick={pick} blocked={(x) => !dupe(x) && /couldn't file/i.test(x.why)} buttons={buttons} />;
-  return (
-    <Widget title="Needs a look" span={wide ? 'all' : 1} kind="tidyneedslook" actions={<span class="tidycount" title={count(needs.length, 'thing')}>{needs.length}</span>}>
-      <p class="muted tidyneedslead">{needs.length === 1 ? "It couldn't be placed; nothing else waits on it." : "These couldn't be placed; nothing else waits on them."}</p>
-      <Rows kind="fx-rows tidytodo">
-        {needs.map((x) => (
-          <Row key={x.path} lead={<LibIcon kind={x.kind || 'inbox'} />} title={x.name} sub={x.why} subTone="warn"
-            end={act.doing?.[x.path] ? <span class="muted tidyneedsgo" role="status">{act.doing[x.path]}</span> : <span class="tidyneedsgo">
-              {x.kind === 'music' && (dupe(x) ? <>
-                <Go label="Keep both" job={job} title={`File ${x.name} beside the copy you have`} onClick={() => act.run('inbox', 'keep', [x.path])} />
-                {!hostOnlyJob('inbox', 'discard') && <Go label="Trash it" job={job} title={`${x.name} goes to the Trash: the copy in your library stays`} onClick={() => act.run('inbox', 'discard', [x.path])} />}
-              </> : <Go label="Name these songs…" job={job} onClick={() => album(x)} />)}
-              {(x.kind === 'movies' || x.kind === 'tv') && <>
-                <Go label="It's a film…" job={job} onClick={() => film(x)} />
-                <Go label="It's an episode…" job={job} onClick={() => episode(x)} />
-              </>}
-              {act.reveal && <button class="small" onClick={() => act.reveal!(x.path)}>{showIn}</button>}
-              <Go label="Leave it" job={job} title={`Leave ${x.name} where it is: it won't be filed`} onClick={() => act.run('inbox', 'leave', [x.path])} />
-            </span>} />
-        ))}
-      </Rows>
-    </Widget>
-  );
+  return <NeedsYou d={d} needs={needs} job={job} act={act} todos={todos} pick={pick} blocked={(x) => !dupe(x) && /couldn't file/i.test(x.why)} buttons={buttons} />;
 }
 
 /** What Needs you's rows are, in the order to see to them: nothing goes on until the first are, the second only you can say. */
@@ -167,11 +144,8 @@ function Alike({ xs, job, act, end }: { xs: media.Need[]; job: TidyJob | null; a
 }
 
 /** Library's front page: everything waiting on you in one fold, by what's most pressing, for every kind of media or one. */
-function NeedsYou({ d, job, act, todos, pick, blocked, buttons }: { d: library.TidyUp; job: TidyJob | null; act: TidyActions; todos: Todo[]; pick?: (t: TidyTab) => void;
+function NeedsYou({ d, needs, job, act, todos, pick, blocked, buttons }: { d: library.TidyUp; needs: media.Need[]; job: TidyJob | null; act: TidyActions; todos: Todo[]; pick?: (t: TidyTab) => void;
   blocked: (x: media.Need) => boolean; buttons: (x: media.Need) => ComponentChildren }) {
-  const [type, setType] = useState('all');
-  const needs = d.needs || [], types = shown(d) as string[];
-  const only = types.includes(type) ? type : 'all';
   // What throws things away comes after the rest; the first chore to do then has the main button.
   const chores = [...todos.filter((t) => !t.go?.risky), ...todos.filter((t) => t.go?.risky)].map((t, i) => ({ t, i, rank: t.warn ? 0 : t.look ? 1 : 2 })).sort((x, y) => x.rank - y.rank || x.i - y.i);
   const main = chores.find(({ t }) => t.go && !t.go.quiet && !t.go.risky && !t.go.onHost)?.t;
@@ -192,53 +166,23 @@ function NeedsYou({ d, job, act, todos, pick, blocked, buttons }: { d: library.T
       sub={t.sub ? <span class={t.warn ? 'warn' : undefined}>{t.away ? <Address text={t.sub} /> : t.sub}</span> : undefined}
       end={<>{!!t.gain && <span class="tidygain">{size(t.gain)}</span>}{t.go && (t.go.onHost ? rank !== 2 && <OnHost /> : <Go label={t.go.label} free={t.go.free} primary={t === main} job={job} onClick={t.go.run} />)}</>} /> })),
   ];
-  // The computer's own (its drive away, a tool missing) holds up every kind, so it shows with each.
-  const list = all.filter((x) => only === 'all' || x.kind === only || x.kind === 'machine');
-  const waiting = needs.filter((x) => !x.waiting).length + todos.filter((t) => t.go && !t.away).length;
-  // What the sidebar's number counts, then the rest: the two say the same number.
-  const mine = needsYou(d).length;
-  // Opened, the whole list: the fold is the one step (a second Show all inside it was one too many).
+  const waits = needs.length > 0 && needs.every((x) => x.waiting), ranks = new Set(all.map((x) => x.rank));
   return (
-    <Fold id="tidyNeeds" kind="tidyneeds tidyneedslook" head="Needs you" sub={mine && mine < waiting ? `${mine} waiting, ${waiting - mine} to tidy` : waiting ? count(waiting, 'thing') : todos[0]?.title}
-      tools={<Segmented label="Kind of media" value={only} pick={setType} options={[['all', 'All'], ...types.map((k): [string, string] => [k, names[k]])]} />}>
-      {RANKS.flatMap((name, r) => { const rows = list.filter((x) => x.rank === r).map((x) => x.row); return rows.length ? [<FoldGroup key={name} name={name} />, ...rows] : []; })}
-      {!list.length && <li class="tidynone muted">Nothing for {names[only]}</li>}
+    <Fold id={waits ? 'tidyWaits' : 'tidyNeeds'} kind="tidyneeds tidyneedslook" head={waits ? 'Waiting' : 'Needs you'} sub={all.length === 1 && todos[0] ? todos[0].title : count(needs.length + todos.length, 'thing')} peek={all.length === 1} still={waits}>
+      {/* What kind of thing they are, only where there are two. */}
+      {RANKS.flatMap((name, r) => { const rows = all.filter((x) => x.rank === r).map((x) => x.row); return rows.length ? [...(ranks.size > 1 ? [<FoldGroup key={name} name={name} />] : []), ...rows] : []; })}
     </Fold>
   );
 }
 
-/** Today's one line: how many downloads were filed and the libraries they went to, or how many were put back. */
-function todaySaid(today: media.Filed[]): string {
-  const filed = today.filter((f) => !f.undone);
-  if (!filed.length) return `${today.length} put back`;
-  return `${filed.length} filed · ${[...new Set(filed.map((f) => names[f.kind] || names.inbox))].join(', ')}`;
-}
-
-export function TodayWidget({ d, job, act, wide, boxed }: { d: library.TidyUp; job: TidyJob | null; act: TidyActions; wide?: boolean;
-  /** Library's front page: a box of rows, as Settings has, each with Undo. */
-  boxed?: boolean }) {
+/** What was filed today, a box of rows, each with Undo. */
+export function TodayWidget({ d, job, act }: { d: library.TidyUp; job: TidyJob | null; act: TidyActions }) {
   const today = d.today || [];
-  if (boxed) {
-    if (!today.length) return null;
-    return (
-      <Fold id="tidyToday" kind="tidytoday" head="Today" sub={todaySaid(today)}>
-        {today.map((f) => <FoldRow key={f.id} lead={<LibIcon kind={f.kind} />} name={f.title} sub={f.undone ? 'Put back where it came from' : f.where}
-          end={act.doing?.[f.id] ? <span class="muted" role="status">{act.doing[f.id]}</span> : <>{clock(f.at)}{f.undo && !f.undone && !hostOnlyJob('inbox', 'undo') && <Go label="Undo" job={job} title={`Put ${f.title} back where it came from`} onClick={() => act.run('inbox', 'undo', [f.id])} />}</>} />)}
-      </Fold>
-    );
-  }
+  if (!today.length) return null;
   return (
-    <Widget title="What I did today" span={wide ? 'all' : 1} kind="tidytoday">
-      {!!today.length && <Stat value={<span class="fx-amount">{today.filter((f) => !f.undone).length}<small> {today.filter((f) => !f.undone).length === 1 ? 'download' : 'downloads'} filed</small></span>} caption="Since midnight" />}
-      {today.length ? (
-        <Rows kind="fx-rows tidytoday">
-          {today.map((f) => (
-            <Row key={f.id} lead={<LibIcon kind={f.kind} />} title={f.title}
-              sub={f.undone ? 'Put back where it came from' : `${f.where} · ${(f.did || []).join(' · ')}`}
-              end={act.doing?.[f.id] ? <span class="muted" role="status">{act.doing[f.id]}</span> : <>{f.undo && !f.undone && !hostOnlyJob('inbox', 'undo') && <Go label="Undo" job={job} title={`Put ${f.title} back where it came from`} onClick={() => act.run('inbox', 'undo', [f.id])} />}<span class="muted tidywhen">{clock(f.at)}</span></>} />
-          ))}
-        </Rows>
-      ) : <Empty>Nothing yet today.</Empty>}
-    </Widget>
+    <Fold id="tidyToday" kind="tidytoday" head="Filed today" still>
+      {today.map((f) => <FoldRow key={f.id} lead={<LibIcon kind={f.kind} />} name={f.title} sub={f.undone ? 'Put back where it came from' : f.where}
+        end={act.doing?.[f.id] ? <span class="muted" role="status">{act.doing[f.id]}</span> : <>{clock(f.at)}{f.undo && !f.undone && !hostOnlyJob('inbox', 'undo') && <Go label="Undo" job={job} title={`Put ${f.title} back where it came from`} onClick={() => act.run('inbox', 'undo', [f.id])} />}</>} />)}
+    </Fold>
   );
 }

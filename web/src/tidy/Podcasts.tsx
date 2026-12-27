@@ -43,7 +43,7 @@ export function PodcastsTab({ d, job, act }: { d: library.TidyUp; job: TidyJob |
         <div class="tidymusic tidyshelf tidypodcastpage">
           <div class="tidyfolds">
             <TodoFold rows={podcastTodos(d)} job={job} />
-            <DoneWidget d={d} job={job} act={act} kind="podcasts" boxed max={6} />
+            <DoneWidget d={d} job={job} act={act} kind="podcasts" max={6} />
           </div>
           <ItemTable act={act} kind="podcasts" one="podcast" label="Podcasts" cls="tidypodcasttable" find="Find a podcast" empty="No podcasts here yet."
             cols={[

@@ -78,7 +78,7 @@ export function BooksPage({ l, d, job, act, rows, look, listing, applied, review
       {!open && act.sendBook && <SendBook send={act.sendBook} />}
       <div class="tidyfolds">
         <TodoFold rows={rows} job={job} main={open ? undefined : main} />
-        <DoneWidget d={d} job={job} act={act} kind="books" boxed max={6} />
+        <DoneWidget d={d} job={job} act={act} kind="books" max={6} />
       </div>
       {!(open && review && !applied && review.length) && (
         <ItemTable act={act} kind="books" one="book" label="Books" cls="tidybooktable" find="Find a book or author" empty="No books here yet."

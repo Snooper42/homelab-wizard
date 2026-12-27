@@ -7,7 +7,46 @@ import { assertCleanLayout, safariBars } from '../fixtures/layout.mjs';
 import { finAdd, finCardPage, finMore, finTab } from '../fixtures/steps-finances.mjs';
 import { tidyTab } from '../fixtures/steps-library.mjs';
 
+// Every kind of row: a short and a long category, a split, none, a transfer, a note with tags and a receipt, an account that is gone.
+const kinds = [{ category: 'Gas' }, { category: 'Groceries' }, { category: 'Subscriptions and memberships' }, {}, { splits: [{ category: 'Groceries', amount: -20 }, { category: 'Eating out', amount: -22 }] },
+  { to: 'sav', payee: '' }, { category: 'Gas', note: 'Filled up before the drive', tags: ['trip', 'shared'], receipt: 'r.jpg' }, { category: 'Gas', account: 'gone' }, { category: 'Income', amount: 12345.67 }, { category: 'Gas', payee: 'A Shop With A Very Long Name That Goes On And On' }];
+const mixed = { ...ledger, transactions: [...kinds.map((k, i) => ({ id: `k${i}`, date: `2026-10-${String(29 - (i % 3) * 13).padStart(2, '0')}`, account: i % 2 ? 'visa' : 'chk', amount: -42 - i, payee: `Shop ${i}`, ...k })), ...ledger.transactions] };
+const oneEdge = (page, flat) => page.evaluate((flat) => {
+  const rows = [...document.querySelectorAll('.fx-transactions .fx-rows li')].filter((l) => l.querySelector('.fx-txacct'));
+  const seen = (e) => e && e.getClientRects().length ? e.getBoundingClientRect() : null;
+  const at = (sel, side) => [...new Set(rows.map((l) => seen(l.querySelector(sel))).filter(Boolean).map((r) => Math.round(r[side])))];
+  const wide = !!seen(document.querySelector('.fx-txhead')), wrong = [];
+  const one = (what, xs) => { if (xs.length !== 1) wrong.push(`${what} at ${xs}`); };
+  one('accounts', at('.fx-txacct', 'left')); one('their names', at('.fx-txacctname', 'left')); one('amounts end', at('.when', 'right'));
+  one(wide ? 'categories' : 'categories end', at('.fx-txcat', wide ? 'left' : 'right'));
+  if (!wide && !flat) one('accounts and payees', [...new Set([...at('.fx-txacct', 'left'), ...at('.grow > strong', 'left')])]);
+  for (const l of rows) {
+    const [c, a] = ['.fx-txcat', '.fx-txacct'].map((s) => seen(l.querySelector(s)));
+    if (c && a && Math.abs(c.top + c.height / 2 - a.top - a.height / 2) > 1.5) wrong.push(`${l.innerText.split('\n')[0]}: the category is ${Math.round(c.top + c.height / 2 - a.top - a.height / 2)}px off its account's line`);
+    if (c && a && c.left < a.right - 1 && c.right > a.left + 1) wrong.push(`${l.innerText.split('\n')[0]}: they overlap`);
+  }
+  return wrong;
+}, flat);
+
 export const financesTransactionsSmokes = [
+  // The account came after the category, so it started wherever that ended (the owner, Dec 26).
+  ...[['app', undefined, [860, 940, 1024, 1100, 1280, 1728, 3440]], ['phone', ['companion', 'finances', 'can-change'], [350, 390, 440, 600, 744, 834, 1024, 1180, 1366]]].map(([where, phone, widths]) => ({
+  name: `Finances: Transactions' accounts start in one line at every width (${where})`, screen: 'finances', phone, mock: { finances: financesPending, ledger: mixed }, run: async (page) => {
+    await finTab(page, 'Transactions', { timeout: 5000 });
+    await page.waitForSelector('.fx-txday li:has-text("Shop 0")', { timeout: 5000 });
+    const wrong = [];
+    for (const flat of [false, true]) {
+      if (flat) await page.evaluate(() => { const s = document.querySelector('.fx-txsortpick'); s.value = 'account:true'; s.dispatchEvent(new Event('change', { bubbles: true })); });
+      if (flat) await page.waitForSelector('.fx-transactions .fx-txflat', { timeout: 5000 });
+      for (const w of widths) {
+        await page.setViewportSize({ width: w, height: 900 });
+        await page.waitForTimeout(120);
+        for (const x of await oneEdge(page, flat)) wrong.push(`${w}px${flat ? ', sorted' : ''}: ${x}`);
+      }
+    }
+    if (wrong.length) throw new Error(wrong.join('; '));
+    await assertCleanLayout(page);
+  } })),
   // Found by a whole year, by any dates, and by an amount and more; the found ones tagged at once, with Undo.
   { name: 'Finances: transactions by year, by dates and by amount, and many tagged at once with Undo', screen: 'finances', mock: { ledger: ledgerMonths }, run: async (page) => {
     await finTab(page, 'Transactions', { timeout: 5000 });

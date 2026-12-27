@@ -1,13 +1,15 @@
 // Library's front page, as Home's overview is drawn (the owner's pick, Dec 20): the libraries as Home's two-column list,
-// each with its icon, opening its own page; the drive as one bar split by library; then
-// what needs you, today's filing, Undo and what was done, each folded to one line until opened. A running shrink is the line under the title.
+// each with its icon, opening its own page; the drive as one bar split by library. Over them, only while there is any:
+// what Fix all can tidy and what needs you. Chores are on their library's page, and what was done is in History (the owner,
+// Dec 26: "things shouldn't hang around"). A running shrink is the line under the title.
 import { ArrangedBoard, Place } from '../finances/Arrange';
 import { useState } from 'preact/hooks';
 import type { TidyActions, TidyJob, TidyTab } from './types';
 import { about, hiddenOf, lib, names, shown, standing } from './words';
 import { LibIcon } from './shared';
 import { FixCard } from './FixSheet';
-import { needsFor } from './todos';
+import { frontNeeds, needsFor } from './todos';
+import { Empty } from '../parts/Empty';
 import { DoneWidget } from './widgets';
 import { FindBox, Found } from './Find';
 import { InboxWidget, NeedsLookWidget, TodayWidget } from './Inbox';
@@ -30,6 +32,7 @@ export function Overview({ d, job: at, act, review, pick, placing, folders, phon
     <>
       {folders && <div class="fx-board"><InboxWidget d={d} job={job} act={act} /></div>}
     {act.fix && <FixCard {...act.fix.card} />}
+    <NeedsLookWidget d={d} job={job} act={act} todos={frontNeeds(needsFor(d, act, review, pick))} pick={pick} />
     <ArrangedBoard page="library" rows="tidyfront" phone={phone}>
       <Place id="libraries" title="Your libraries"><Libraries d={d} act={act} pick={pick} /></Place>
       <Place id="carryon" title="Carry on"><CarryOn act={act} /></Place>
@@ -37,13 +40,23 @@ export function Overview({ d, job: at, act, review, pick, placing, folders, phon
       <Place id="tonight" title="Tonight"><Tonight act={act} /></Place>
       <Place id="letgo" title="Keep or let go"><LetGo act={act} /></Place>
       <Place id="drive" title="Drive"><Drive d={d} /></Place>
-      <Place id="needs" title="Needs you"><NeedsLookWidget d={d} job={job} act={act} todos={needsFor(d, act, review, pick)} pick={pick} /></Place>
-      <Place id="today" title="Today"><TodayWidget d={d} job={job} act={act} boxed /></Place>
-      <Place id="undo" title="Undo"><DoneWidget d={d} job={job} act={act} only="undo" boxed /></Place>
-      {/* What was done that can't be put back (the download apps' lines among them): one quiet line, last. */}
-      <Place id="done" title="Recently done"><DoneWidget d={d} job={job} act={act} only="rest" boxed /></Place>
     </ArrangedBoard>
     </>
+  );
+}
+
+/** What was done, newest first, each with its Undo while there is one: behind the clock beside the title, never on the page. */
+export function History({ d, job, act }: { d: library.TidyUp; job: TidyJob | null; act: TidyActions }) {
+  const fixed = act.fix?.card.fix.last ? act.fix.card : null;
+  const others = !!d.today?.length || !!fixed || (d.needs || []).some((x) => x.waiting);
+  if (!others && !d.activity.length) return <Empty>Nothing yet.</Empty>;
+  return (
+    <div class="tidyhistory" id="tidyHistory">
+      {fixed && <FixCard {...fixed} past />}
+      <NeedsLookWidget d={d} job={job} act={act} todos={[]} waiting />
+      <TodayWidget d={d} job={job} act={act} />
+      <DoneWidget d={d} job={job} act={act} alone={!others} max={60} />
+    </div>
   );
 }
 

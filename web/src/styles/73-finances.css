@@ -9,3 +9,34 @@
   .card-figurechip { margin-left:0; }
   .card-figurechip .chip-cmp { flex-direction:row; align-items:center; gap:6px; }
 }
+
+/* A folded phone: a goal's name on one line beside its mark. */
+@media (max-width: 385px) {
+  .fx-goaltop { column-gap:10px; }
+  .fx-goalring { width:52px; height:52px; }
+}
+/* Transactions too narrow for its columns: every account starts under its payee and every category ends under its
+   amount, whatever their lengths. The account came after the category, so it started wherever that ended (the owner, Dec 26). */
+.fmark.none { visibility:hidden; }
+@container fxtx (max-width: 759.98px) {
+  #finRoot .fx-transactions .fx-rows li.opens > .rowopen, #finRoot .fx-transactions .fx-rows li:not(.opens):not(.fx-receiptshown) {
+    display:grid; grid-template-columns:var(--fx-lead) minmax(0, 1fr) minmax(0, auto) auto; column-gap:12px; row-gap:3px; align-items:center; }
+  #finRoot .fx-transactions .fx-rows :is(li, .rowopen) > .grow, #finRoot .fx-transactions .fx-rows :is(li, .rowopen) > .grow > .muted { display:contents; }
+  #finRoot .fx-transactions .fx-rows .fx-txlead { grid-area:1 / 1 / span 2; }
+  #finRoot .fx-transactions .fx-rows .grow > strong { grid-area:1 / 2 / auto / span 2; min-width:0; }
+  #finRoot .fx-transactions .fx-rows .when { grid-area:1 / 4; justify-self:end; margin:0; }
+  #finRoot .fx-transactions .fx-rows .fx-txacct { grid-area:2 / 2; font-size:13px; color:var(--muted); min-height:24px; }
+  #finRoot .fx-transactions .fx-rows .fx-txcat { grid-area:2 / 3 / auto / span 2; justify-self:end; max-width:min(14em, 45cqw); font-size:13px; color:var(--muted); }
+  #finRoot .fx-transactions .fx-rows .fx-txcat.fx-txmoved { display:none; }
+  #finRoot .fx-transactions .fx-rows .fx-txcat.fx-txmoved ~ .fx-txacct { grid-column:2 / -1; }
+  #finRoot .fx-transactions .fx-rows .fx-txextra { grid-area:3 / 2 / auto / -1; font-size:13px; color:var(--muted); }
+  #finRoot .fx-transactions .fx-rows .fx-txextra:empty, #finRoot .fx-transactions .fx-rows .fx-txextra > :first-child > .fx-txsep, #finRoot .fx-transactions .fx-rows .fx-txsep:not(.fx-txextra *) { display:none; }
+  /* Not by day (sorted by something else): its date has a column of its own, before the account. */
+  #finRoot .fx-transactions .fx-txflat li.opens > .rowopen, #finRoot .fx-transactions .fx-txflat li:not(.opens):not(.fx-receiptshown) { grid-template-columns:var(--fx-lead) 3.6em minmax(0, 1fr) minmax(0, auto) auto; }
+  #finRoot .fx-transactions .fx-txflat .fx-txdate { grid-area:2 / 2; font-size:13px; color:var(--muted); white-space:nowrap; }
+  #finRoot .fx-transactions .fx-txflat .grow > strong { grid-column:2 / span 3; }
+  #finRoot .fx-transactions .fx-txflat .when { grid-column:5; }
+  #finRoot .fx-transactions .fx-txflat .fx-txacct { grid-column:3; }
+  #finRoot .fx-transactions .fx-txflat .fx-txcat { grid-column:4 / span 2; max-width:min(14em, 32cqw); }
+  #finRoot .fx-transactions .fx-txflat .fx-txcat.fx-txmoved ~ .fx-txacct { grid-column:3 / -1; }
+}

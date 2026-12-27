@@ -278,6 +278,10 @@ jobs:
       - name: The Mac's agent as one program for real - the menu bar item and the hold on sleep in its own process, and all of it gone when asked to quit
         if: runner.os == 'macOS'
         run: go test -tags forreal -run OneProgramForReal -count=1 -v ./cmd/homelab
+      - name: The green button and Zoom on a wide screen and on a laptop's, on a window of the test's own, for real
+        if: runner.os == 'macOS'
+        working-directory: app
+        run: go test -tags forreal -run ZoomForReal -count=1 -v .
       # An app of the test's own in the Dock, its badge read in the Dock's own record (lsappinfo).
       - name: The "needs a look" count on the Dock, set and cleared, for real
         if: runner.os == 'macOS'

@@ -55,11 +55,12 @@ function FarCover({ kind, it, act }: { kind: string; it: library.TidyItem; act: 
   useEffect(() => {
     if (kept.has(kind + '/' + it.id) || !at.current) return;
     let on = true;
+    // The page scrolls in main: a margin around the window alone adds nothing there, and each cover came late.
     const seen = new IntersectionObserver((es) => {
       if (!es.some((e) => e.isIntersecting)) return;
       seen.disconnect();
       askCover(act, kind, it.id, (u) => { if (on) setSrc(u); });
-    }, { rootMargin: '200px' });
+    }, { root: at.current.closest('main'), rootMargin: '200px' });
     seen.observe(at.current);
     return () => { on = false; seen.disconnect(); };
   }, [kind, it.id]);
