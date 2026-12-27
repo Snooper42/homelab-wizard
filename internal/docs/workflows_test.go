@@ -4,8 +4,11 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strings"
 	"testing"
+
+	"gopkg.in/yaml.v3"
 )
 
 // Every action the workflows use is pinned to a commit (docs/Security.md,
@@ -64,6 +67,34 @@ func TestWorkflowsGiveAPullRequestNothing(t *testing.T) {
 		}
 		if m := injected.FindString(text); m != "" {
 			t.Errorf("%s puts %s… into a step: text a pull request's author wrote", name, m)
+		}
+	}
+}
+
+// A night's failure is told only if the last job waits for the one that failed: the rebuild from backups failed on
+// Dec 26 and no issue said so.
+func TestEveryNightlyJobIsTold(t *testing.T) {
+	data, err := os.ReadFile(filepath.Join(repoRoot(), ".github", "workflows", "nightly.yml"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var w struct {
+		Jobs map[string]struct {
+			If    string `yaml:"if"`
+			Needs any    `yaml:"needs"`
+		} `yaml:"jobs"`
+	}
+	if err := yaml.Unmarshal(data, &w); err != nil {
+		t.Fatal(err)
+	}
+	told, ok := w.Jobs["told"]
+	if !ok || !strings.Contains(told.If, "always()") {
+		t.Fatalf("no job runs whatever the others did: %+v", told)
+	}
+	waits, _ := told.Needs.([]any)
+	for name := range w.Jobs {
+		if name != "told" && !slices.Contains(waits, any(name)) {
+			t.Errorf("nightly.yml's %s job can fail with nobody told: add it to told's needs", name)
 		}
 	}
 }
