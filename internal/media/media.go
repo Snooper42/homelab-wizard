@@ -8,6 +8,7 @@
 package media
 
 import (
+	"context"
 	"fmt"
 	"path/filepath"
 	"slices"
@@ -19,7 +20,9 @@ var Kinds = []string{"music", "books", "movies", "tv", "audiobooks", "comics"}
 
 // Action is one thing an engine does.
 type Action struct {
-	Script string // in tools/media
+	Script string // in tools/media; "" for one in the app's own code
+	// own runs it in the app's own code, with no Python: say takes its events, one at a time.
+	own func(ctx context.Context, j Job, say func(map[string]any)) error
 	// Lock: it moves, writes, or deletes files, so it holds the media lock.
 	Lock bool
 	// Power: heavy work (hours of tagging, merging, transcoding) that waits
@@ -145,10 +148,13 @@ var actions = map[string]map[string]Action{
 	// Audiobookshelf's podcasts: what each is missing asked for, auto-download
 	// put back where Audiobookshelf turned it off. Audiobookshelf writes the
 	// files, so no lock; status changes nothing.
-	"podcasts": {"status": {Script: "podcasts.py"}, "tend": {Script: "podcasts.py"}},
+	"podcasts": {"status": {own: podcasts}, "tend": {own: podcasts}},
 	// Undo: what a run put in the Trash goes back where it was.
 	"trash": {"restore": {Script: "trash_restore.py", Lock: true, Confirm: true}},
 }
+
+// Own reports whether it runs in the app's own code: no Python, and no process of its own.
+func (a Action) Own() bool { return a.own != nil }
 
 // Lookup is the action kind/name, or an error that lists the ones there are.
 func Lookup(kind, name string) (Action, error) {

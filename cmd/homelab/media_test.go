@@ -524,6 +524,23 @@ func TestMediaGames(t *testing.T) {
 	}
 }
 
+// Podcasts need no Python: the look runs in homelab itself, and its outcome is in Library's record.
+func TestMediaPodcastsWithoutPython(t *testing.T) {
+	root, calls := mediaHomelab(t, pythonFixture{})
+	t.Setenv("HOMELAB_PYTHON", filepath.Join(t.TempDir(), "no-python-here"))
+	t.Setenv("AUDIOBOOKSHELF_API_KEY", "")
+	out, code := homelabCmd(t, root, "", "media", "podcasts", "tend")
+	if code != 0 || !strings.Contains(out, "Audiobookshelf isn't set up here") {
+		t.Errorf("tend: %d %s", code, out)
+	}
+	if r := media.LoadRecord(root).Last["podcasts"]["tend"]; !r.OK || r.Result["skipped"] != true {
+		t.Errorf("the record: %+v", r)
+	}
+	if _, err := os.Stat(calls); !os.IsNotExist(err) {
+		t.Errorf("Python was started: %v", err)
+	}
+}
+
 // homelab media podcasts takes status or tend, and says so for anything else.
 func TestMediaPodcastsUsage(t *testing.T) {
 	root, _ := clitest.RepoCopy(t)

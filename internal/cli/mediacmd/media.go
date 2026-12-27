@@ -213,6 +213,12 @@ func HomeDir() string {
 
 // mediaSettings writes homelab_media.json from .env and what's installed.
 func (h *Cmd) mediaSettings(ctx context.Context, py []string) error {
+	_, err := media.Write(h.Root, media.Settings(h.mediaInputs(ctx, py)))
+	return err
+}
+
+// mediaInputs is what the engines' settings are made from: .env and what's installed.
+func (h *Cmd) mediaInputs(ctx context.Context, py []string) media.Inputs {
 	env := h.EnvMap()
 	installed := map[string]bool{}
 	if client, err := h.Docker(ctx); err == nil {
@@ -232,8 +238,7 @@ func (h *Cmd) mediaSettings(ctx context.Context, py []string) error {
 		GPU:            gpu, Record: media.LoadRecord(h.Root), LocalEngine: probe.LocalEngine(ctx, py)}
 	in.CalibreDir, _ = media.CalibreDir(probe, env, HomeDir())
 	in.Room = mediaRoom(h.Root, HomeDir(), env, time.Now())
-	_, err := media.Write(h.Root, media.Settings(in))
-	return err
+	return in
 }
 
 func or(v, def string) string {
