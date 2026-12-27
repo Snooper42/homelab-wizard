@@ -1,7 +1,3 @@
----
-version: 0.68.0
----
-
 # Homebox
 
 What you own, where it is, and its receipts, serial numbers, and warranties.

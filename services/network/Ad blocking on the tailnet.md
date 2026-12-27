@@ -1,7 +1,3 @@
----
-version: 0.68.0
----
-
 # Ad blocking on the tailnet
 
 Sends DNS from your Tailscale devices to AdGuard Home, so ads are blocked at home and away.

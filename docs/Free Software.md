@@ -1,7 +1,3 @@
----
-version: 0.68.0
----
-
 # Free software
 
 Paid programs, and the free ones with public source code that can stand in for them on your own computer. Home › Subscriptions › **Free software** reads this page. A program found in your Applications folder is ticked by itself; you can tick or untick any of them. What's ticked counts in *Saved*.

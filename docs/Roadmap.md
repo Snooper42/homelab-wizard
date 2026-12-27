@@ -1,7 +1,3 @@
----
-version: 0.68.0
----
-
 # Roadmap
 
 Where the app is, and what comes next. Every build of main has its own number, and since 0.17 the minor goes up by itself after each `.10` (0.73.10 on Dec 26, 2026; [Releasing](<Releasing.md#version-numbers>)). So the headings below (0.11, 0.15) name a body of work by the version it was planned for, not the build it lands in, and 1.0 is the stable release once the 0.x work has proven itself. Open problems live in [Known Issues](<Known Issues.md>); what changed, and when, in the [CHANGELOG](<../CHANGELOG.md>).

@@ -1,7 +1,3 @@
----
-version: 0.68.0
----
-
 # Pinchflat
 
 YouTube channels and playlists, saved for Jellyfin.

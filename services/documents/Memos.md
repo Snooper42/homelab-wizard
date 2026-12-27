@@ -1,7 +1,3 @@
----
-version: 0.68.0
----
-
 # Memos
 
 Quick notes from any device, with tags and search.

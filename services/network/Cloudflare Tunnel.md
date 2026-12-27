@@ -1,7 +1,3 @@
----
-version: 0.68.0
----
-
 # Cloudflare Tunnel
 
 Publishes the public apps on the internet without opening a single router port. cloudflared connects out to Cloudflare, and Cloudflare sends visitors back through that connection to Nginx Proxy Manager.

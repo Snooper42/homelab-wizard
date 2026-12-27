@@ -1,7 +1,3 @@
----
-version: 0.68.0
----
-
 # FreshRSS
 
 A self-hosted RSS reader: follow sites and newsletters in one place, synced to any reader app.

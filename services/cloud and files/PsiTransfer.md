@@ -1,7 +1,3 @@
----
-version: 0.68.0
----
-
 # PsiTransfer
 
 Send large files to anyone with a link that expires.

@@ -1,7 +1,3 @@
----
-version: 0.68.0
----
-
 # Kiwix
 
 Wikipedia and other reference libraries, readable offline.

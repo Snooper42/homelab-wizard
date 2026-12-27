@@ -1,7 +1,3 @@
----
-version: 0.68.0
----
-
 # Releasing
 
 `.github/workflows/release.yml` builds the desktop app and the CLI for macOS, Windows, and Linux, signs what it has certificates for, and drafts a GitHub release for each `v*` tag. Every change to main that touches the app or the engine also publishes a numbered release with the builds for every system as the latest build (Releases › Latest).
@@ -16,7 +12,7 @@ Every build of main is a release of its own, numbered one more than the newest r
 
 Each minor after its `.10` starts by itself; set one by hand only to jump ahead (a big change, or `1.0.0`).
 
-1. Set `VERSION` (`0.12.0`, `1.0.0`), the `version:` front matter of every note to match (`./homelab validate` checks it), and move the `[Unreleased]` notes in `CHANGELOG.md` under a new `## [0.12.0] - <date>` heading (leave the two marker comments at the top of each `[Unreleased]` section, where each lane adds its next line), with a bold one-line summary of the version.
+1. Set `VERSION` (`0.12.0`, `1.0.0`) and move the `[Unreleased]` notes in `CHANGELOG.md` under a new `## [0.12.0] - <date>` heading (leave the two marker comments at the top of each `[Unreleased]` section, where each lane adds its next line), with a bold one-line summary of the version.
 2. Push to main. That build is `v0.12.0`, which the stable channel moves to, and its release notes are that version's section of the CHANGELOG; the builds after it are `v0.12.1` to `v0.12.10`, then `v0.13.0`.
 3. If this version changed the shape of a file the homelab folder keeps (`.env`, `data/*.json`, `scripts/logs/*.json`), add its folder to the upgrade set once it is tagged: `testdata/upgrades/make.sh v0.12.0`, then commit `testdata/upgrades/v0.12.0`. `TestEachReleasesFolderUpgrades` then opens it with every later build.
 
@@ -118,7 +114,7 @@ One number, written everywhere by the release build, so nothing is bumped by han
 | The desktop app (Settings › This Mac) and its installer | `-X main.version=…` at build time, and `app/wails.json`'s `productVersion`, set by the workflow before the build |
 | The `homelab` CLI (`homelab version`) | `-X main.version=…` at build time |
 | The iPhone and iPad app (Settings › About) | The newest release tag in the checkout (`apple-client/scripts/app-version.sh`) |
-| `VERSION` | The floor the numbers count up from, and the docs' `version:` front matter (`./homelab validate` checks they match). Raised by hand only for a new minor or major line |
+| `VERSION` | The floor the numbers count up from. Raised by hand only for a new minor or major line |
 
 ### How the app picks up a version
 

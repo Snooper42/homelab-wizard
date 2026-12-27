@@ -1,7 +1,3 @@
----
-version: 0.68.0
----
-
 # Private Finances
 
 If you live in a household with a homelab, you can keep your own Finances private: only you can open them, on your own phone. Not even the person who runs the homelab can. This page says what that means, for you and for them.

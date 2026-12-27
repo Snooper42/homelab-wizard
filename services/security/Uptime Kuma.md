@@ -1,7 +1,3 @@
----
-version: 0.68.0
----
-
 # Uptime Kuma
 
 Watches every app from inside the Docker network and sends ntfy alerts when one stops answering.

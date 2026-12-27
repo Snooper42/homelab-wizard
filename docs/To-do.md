@@ -1,7 +1,3 @@
----
-version: 0.68.0
----
-
 # To-do
 
 After the first install: the steps that only you can do, in order. For each testing session, follow [Testing](<Testing.md>); when something does not work, `./homelab report` makes a file to share with every secret removed. What the code will do next is in the [Roadmap](<Roadmap.md>); problems to check are in [Known Issues](<Known Issues.md>).

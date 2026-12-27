@@ -1,7 +1,3 @@
----
-version: 0.68.0
----
-
 # beets
 
 Tags, renames, and organizes music into the library Navidrome plays. It comes with the Music pick, beside Navidrome and Feishin.

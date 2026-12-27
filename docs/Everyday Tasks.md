@@ -1,7 +1,3 @@
----
-version: 0.68.0
----
-
 # Everyday tasks
 
 What you do with the homelab once it runs: each in the app, then the same from a terminal in the homelab folder (`homelab.cmd` on Windows). New here? [The tour](<Tour.md>) shows each screen first.

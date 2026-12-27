@@ -1,7 +1,3 @@
----
-version: 0.68.0
----
-
 # Beszel
 
 How this machine and its apps are doing over time, with alerts.

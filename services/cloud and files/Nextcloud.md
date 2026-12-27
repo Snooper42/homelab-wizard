@@ -1,7 +1,3 @@
----
-version: 0.68.0
----
-
 # Nextcloud
 
 The family's shared files, synced to every phone and computer.

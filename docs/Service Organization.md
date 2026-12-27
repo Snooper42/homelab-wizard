@@ -1,7 +1,3 @@
----
-version: 0.68.0
----
-
 # Service Organization
 
 ## Categories

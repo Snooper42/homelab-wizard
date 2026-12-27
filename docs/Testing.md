@@ -1,7 +1,3 @@
----
-version: 0.68.0
----
-
 # Testing
 
 Screens are named here as the app names them since Dec 26, 2026. A row that no longer matches one is worth a report too.

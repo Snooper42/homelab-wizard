@@ -1,7 +1,3 @@
----
-version: 0.68.0
----
-
 # Immich
 
 Photo and video backup for the family's phones, with face recognition, maps, and search by what is in the picture.

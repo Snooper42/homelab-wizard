@@ -1,7 +1,3 @@
----
-version: 0.68.0
----
-
 # Gluetun
 
 A ProtonVPN WireGuard tunnel. qBittorrent, [SABnzbd](<SABnzbd.md>) and [slskd](<slskd.md>) share Gluetun's network, so their traffic can only leave through the VPN; if the tunnel drops, they have no network at all.

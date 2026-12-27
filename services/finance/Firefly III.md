@@ -1,7 +1,3 @@
----
-version: 0.68.0
----
-
 # Firefly III
 
 A full household ledger, with budgets, bills, rules, and reports.

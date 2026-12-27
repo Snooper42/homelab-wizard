@@ -1,7 +1,3 @@
----
-version: 0.68.0
----
-
 # Known Issues
 
 Open issues, risks, and items to verify on the Mac. Close an issue by moving it to Resolved with the date and what fixed it.

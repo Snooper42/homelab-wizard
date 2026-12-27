@@ -1,7 +1,3 @@
----
-version: 0.68.0
----
-
 # Disaster Recovery
 
 What to do when the machine or an app is lost. Home mode (no domain, apps on your tailnet) is the default; steps marked *with a domain* apply only when `HOMELAB_DOMAIN` is set. If the old machine still works, use [moving to a new machine](#scenario-moving-to-a-new-machine) instead of a restore.

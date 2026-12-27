@@ -1,7 +1,3 @@
----
-version: 0.68.0
----
-
 # Homelab Knowledge Base
 
 <p align="center">
@@ -87,7 +83,7 @@ version: 0.68.0
 | Container runtime | OrbStack on a Mac, Docker Desktop on Windows, Docker Engine on Linux |
 | Repository / root | `~/Homelab` |
 | Desktop app | Homelab Wizard for macOS, Windows, and Linux. Every build of main is a numbered release (Releases › Latest), and the app updates itself ([app/README.md](<../app/README.md>)) |
-| Version numbers | Three you may see, and why they differ. **The app's version** (the README's release badge, Settings › This Mac) goes up with every build of main: 0.73.9, then 0.73.10, and after .10 the next minor by itself. **`version:` at the top of each page** is the `VERSION` file: the floor the builds count up from, raised only by hand, so it is usually behind the app's. **The pictures** show the newest release at the time they were taken. More: [Releasing › Version numbers](<Releasing.md#version-numbers>) |
+| Version numbers | Two you may see, and why they differ. **The app's version** (the README's release badge, Settings › This Mac) goes up with every build of main: 0.73.9, then 0.73.10, and after .10 the next minor by itself. **The pictures** show the newest release at the time they were taken. More: [Releasing › Version numbers](<Releasing.md#version-numbers>) |
 | Domain | None by default (Home mode: every app on the tailnet), or your domain on Cloudflare (`example.com` in these docs) |
 | External access | Home mode: Tailscale Serve. With a domain: Cloudflare Tunnel → Nginx Proxy Manager. No open router ports either way |
 | LAN access | With a domain: AdGuard Home answers `*.example.com` with this computer's address → Nginx Proxy Manager |
@@ -127,4 +123,4 @@ services/
 
 Each note starts with a table generated from the compose files (image, address, ports, data, backups, updates), then the parts a person writes: purpose, setup, how it works, where things live, everyday use, what it connects to, ideas to try, useful commands, its API where it has one, links to learn more, backup, and troubleshooting.
 
-The change history lives in the repository's [CHANGELOG](<../CHANGELOG.md>), the patch notes for each version, not in the notes. Every note carries the repository version in its front matter.
+The change history lives in the repository's [CHANGELOG](<../CHANGELOG.md>), the patch notes for each version, not in the notes.

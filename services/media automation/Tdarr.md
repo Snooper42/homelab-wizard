@@ -1,7 +1,3 @@
----
-version: 0.68.0
----
-
 # Tdarr
 
 Shrinks the media library by converting films and shows to a smaller format.

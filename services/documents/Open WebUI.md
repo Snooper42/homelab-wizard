@@ -1,7 +1,3 @@
----
-version: 0.68.0
----
-
 # Open WebUI
 
 Private AI chat with models that run on this Mac (Ollama)

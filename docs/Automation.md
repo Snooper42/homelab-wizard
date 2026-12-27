@@ -1,7 +1,3 @@
----
-version: 0.68.0
----
-
 # Automation
 
 Everything that runs on its own, and how to check it is alive. Setup › **Scheduled jobs** (**Install the jobs**) sets them up; you do not need to run any of them by hand.

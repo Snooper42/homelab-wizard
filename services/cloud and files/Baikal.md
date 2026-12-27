@@ -1,7 +1,3 @@
----
-version: 0.68.0
----
-
 # Baikal
 
 Calendars and contacts for every phone and computer (CalDAV and CardDAV)

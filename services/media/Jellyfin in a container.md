@@ -1,7 +1,3 @@
----
-version: 0.68.0
----
-
 # Jellyfin in a container
 
 Movies and TV for the household, the same [Jellyfin](<Jellyfin.md>) in a container. It is the Jellyfin for SteamOS: SteamOS's system is read-only and takes no packages, so the native app has no install there, and on SteamOS `homelab install jellyfin` and the **Movies and TV** pick install this one. On a Mac, Windows, or another Linux it is an alternative to the native app, which can use the graphics for transcoding.

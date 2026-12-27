@@ -1,7 +1,3 @@
----
-version: 0.68.0
----
-
 # Storage
 
 ## Repository layout

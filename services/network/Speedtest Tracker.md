@@ -1,7 +1,3 @@
----
-version: 0.68.0
----
-
 # Speedtest Tracker
 
 Measures the internet connection on a schedule and keeps the history.

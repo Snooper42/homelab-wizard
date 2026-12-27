@@ -1,7 +1,3 @@
----
-version: 0.68.0
----
-
 # PairDrop
 
 AirDrop between any devices on the home network, from the browser.

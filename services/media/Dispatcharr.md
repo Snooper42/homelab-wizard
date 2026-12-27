@@ -1,7 +1,3 @@
----
-version: 0.68.0
----
-
 # Dispatcharr
 
 Live TV channels and their guide, for Jellyfin.

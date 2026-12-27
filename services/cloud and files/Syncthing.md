@@ -1,7 +1,3 @@
----
-version: 0.68.0
----
-
 # Syncthing
 
 Keeps folders in sync between your devices, with no cloud in between.

@@ -1,7 +1,3 @@
----
-version: 0.68.0
----
-
 # Feature Roadmap
 
 The features that would make Homelab Wizard a pleasure to use, grouped by area: the small touches (a right-click menu, an undo, a hover that answers a question) as much as the big screens. The [Roadmap](<Roadmap.md>) says what each version must prove; this page is the list of what to build, to pick from.

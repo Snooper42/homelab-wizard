@@ -1,7 +1,3 @@
----
-version: 0.68.0
----
-
 # ntfy
 
 The homelab's notification server. Every alert, from the nightly updates, Duplicati, Uptime Kuma, and the watchdog, arrives on your phone through it.

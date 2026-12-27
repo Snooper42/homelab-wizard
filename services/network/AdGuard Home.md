@@ -1,7 +1,3 @@
----
-version: 0.68.0
----
-
 # AdGuard Home
 
 DNS for the house. It blocks ads and trackers and answers every `*.example.com` name with the Mac's address, so LAN traffic goes straight to the proxy. That is for a homelab with a domain; in Home mode (no domain, the default) it is optional and only blocks ads, through [Ad blocking on the tailnet](<Ad blocking on the tailnet.md>).

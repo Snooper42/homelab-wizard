@@ -1,7 +1,3 @@
----
-version: 0.68.0
----
-
 # Linkwarden
 
 Bookmarks for the household, each page kept as a screenshot, a PDF, and text.

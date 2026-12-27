@@ -1,7 +1,3 @@
----
-version: 0.68.0
----
-
 # SRE audit, November 2026
 
 The reliability reset's Phase 2 (`CLAUDE.md`). Unit coverage numbers were ignored. Each path was read end to end, as someone protecting a household's photos, passwords, documents and finances would read it. Citations are `file:line` on `main` at `e04638b`, where the finding was made. The **Fixed** line names the regression test that holds the fix.

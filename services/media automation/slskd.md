@@ -1,7 +1,3 @@
----
-version: 0.68.0
----
-
 # slskd
 
 Music from Soulseek; it has no network except the ProtonVPN tunnel.

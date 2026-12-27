@@ -1,7 +1,3 @@
----
-version: 0.68.0
----
-
 # Kavita
 
 A reader for books, comics, and manga in one place. An optional alternative to Komga and Calibre-Web.

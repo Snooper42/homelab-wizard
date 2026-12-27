@@ -1,7 +1,3 @@
----
-version: 0.68.0
----
-
 # Privacy
 
 Homelab Wizard runs on your own computer, and its iPhone and iPad app shows and controls it. The maker runs no server, has no account for you, and receives nothing: no analytics, no crash reports.

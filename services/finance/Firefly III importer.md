@@ -1,7 +1,3 @@
----
-version: 0.68.0
----
-
 # Firefly III importer
 
 Brings bank files (CSV, CAMT) into Firefly III.

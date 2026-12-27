@@ -1,7 +1,3 @@
----
-version: 0.68.0
----
-
 # Backups
 
 Every night the homelab copies its databases, then Duplicati encrypts and versions everything into the backup folder you picked in Setup (a cloud drive such as Proton Drive or iCloud Drive, or an external drive). Databases are dumped first, because copying a live database's files can produce a backup that will not restore.

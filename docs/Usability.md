@@ -1,7 +1,3 @@
----
-version: 0.68.0
----
-
 # Usability scoreboard
 
 Is the app getting easier? Each row is a task a household does, tried end to end as someone who isn't technical: on each system, in light and dark, at 320px and with big text, against the fake backend. A row is run again whenever a lane says it fixed one of its findings.

@@ -1,7 +1,3 @@
----
-version: 0.68.0
----
-
 # LazyLibrarian
 
 E-book and audiobook automation: follows authors and fetches their books into the library.

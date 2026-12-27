@@ -1,7 +1,3 @@
----
-version: 0.68.0
----
-
 # Komga
 
 A reader for comics and manga, in the browser or through compatible apps.

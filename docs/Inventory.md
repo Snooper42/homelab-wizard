@@ -1,7 +1,3 @@
----
-version: 0.68.0
----
-
 # Inventory
 
 Every app, where it lives, and how to reach it. The tables are generated from the compose files by `./homelab docs`; edit the compose files, not the tables.

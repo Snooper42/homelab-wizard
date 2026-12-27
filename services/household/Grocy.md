@@ -1,7 +1,3 @@
----
-version: 0.68.0
----
-
 # Grocy
 
 Groceries and household stock, chores, and shared to-dos.

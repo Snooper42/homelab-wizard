@@ -1,7 +1,3 @@
----
-version: 0.68.0
----
-
 # Homelab Context
 
 What this project is for, the rules it keeps, and the facts it is designed around. Read this before suggesting a change. Addresses and names are examples: `example.com` for the domain, `192.168.1.10` for the Mac.

@@ -1,7 +1,3 @@
----
-version: 0.68.0
----
-
 # Frigate
 
 Cameras recorded on this machine, with person, car, and animal detection.

@@ -1,7 +1,3 @@
----
-version: 0.68.0
----
-
 # File Browser
 
 A web file manager for the media drive: browse, upload, download, and share files from a browser.
