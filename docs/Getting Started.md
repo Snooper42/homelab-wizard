@@ -84,17 +84,17 @@ The steps are grouped as **Needs you**, **Can wait**, and **Done**.
 
 - Each step says first what it gives you, then what to do. One with more to know right now has a chevron that opens it.
 - A step that didn't work says why under it, and what to press once that is put right.
-- A step moves to Done when its check passes. **Check again** runs every check again.
+- A step moves to Done when its check passes, and some names then say how things are: *Start OrbStack* becomes *OrbStack is running*. **Check again** runs every check again.
 - Backups and *Alerts when this machine is down* sit under **Can wait** for the first week: get the apps going, then do them within the week. After that they count as left to do again, and the Setup tab's number says so.
 - **Do the N I can do for you** runs every step that is ready, one after another. It stops at the first that fails, or when what is left needs you: a setting, a choice, or something only a person can do.
 
 | Step | What it gives you | What you do |
 |---|---|---|
-| **OrbStack is running** (Docker Desktop or Docker on Windows and Linux) | The engine for every app. | Nothing, once it's open. |
-| **This laptop stays plugged in and open** (MacBooks only) | The apps stay reachable: plugged in, the homelab keeps the Mac awake (it never does on battery). | Keep it on the charger with the lid open: closed, a MacBook sleeps unless a display is connected. |
-| **The homelab is started** | The homelab's own apps running (updates, backups, alerts), and a settings file with a strong, unique password for each one. | Click **Start the homelab**. The first start downloads every app and takes a while. |
+| **Start OrbStack** (Docker Desktop or Docker on Windows and Linux; **Install …** when it isn't there yet) | The engine for every app. | Press its button, or do what its line says where it has none. Nothing more once it's open. |
+| **Keep this laptop plugged in and open** (MacBooks; another Mac has **Keep this Mac awake**) | The apps stay reachable: plugged in, the homelab keeps the Mac awake (it never does on battery). | Keep it on the charger with the lid open: closed, a MacBook sleeps unless a display is connected. A Mac without a battery needs nothing from you. |
+| **Start the homelab** | The homelab's own apps running (updates, backups, alerts), and a settings file with a strong, unique password for each one. | Click **Start the homelab**. The first start downloads every app and takes a while. |
 | **Addresses on your tailnet (Tailscale)** | An `https://` address for every app that opens on your own phones and computers, at home and away, with nothing published to the internet. | Click **Set up the addresses** and sign in to Tailscale in the browser window it opens (make a free account there if you have none). In the Tailscale admin console › DNS, turn on **HTTPS Certificates**. No auth key is needed. |
-| **This Mac opens the tailnet addresses** | The addresses on Home open on this Mac too, not only on your phones. | Install the Tailscale app on the Mac and sign in with the same account. |
+| **Install Tailscale on this Mac** | The addresses on Home open on this Mac too, not only on your phones. | Install the Tailscale app on the Mac and sign in with the same account. |
 | **Password manager account** | Vaultwarden, used through the Bitwarden apps, for everyone's passwords. Shown once Passwords is installed. | Click **Open sign-ups for 10 minutes**, create an account for each person at the passwords address, and let the window close. |
 | **Two-step sign-in** | A stolen password alone opens neither the vault nor the homelab's settings. | In each Vaultwarden account turn on two-step login with an authenticator app (keep the recovery code with the recovery kit). In Nginx Proxy Manager add a personal administrator and turn on Two-Factor Auth for it, then tick **Done**. The homelab's own proxy account (`NPM_API_EMAIL`) keeps it off, because the homelab signs in with it. |
 | **Backups leave this machine** | Somewhere safe for the nightly encrypted backups: a cloud drive survives fire and theft, an external drive restores faster. | Click the button for where they should go: **Use Proton Drive**, **Use iCloud Drive** (or Google Drive, OneDrive, Dropbox, whichever syncs on this Mac), or **Use the … drive** for an external drive. Each makes a *Homelab Backups* folder there. Any other folder: **Settings** › `BACKUP_DESTINATION` › **Choose…**. |
@@ -115,13 +115,13 @@ Home mode needs no domain. When you want short addresses such as `photos.example
 
 | Step | What it gives you | What you do |
 |---|---|---|
-| **This machine keeps its address** | The app names keep pointing at the Mac at home. | In the router's app, reserve the Mac's current address (the step shows it), then tick **Done**. |
-| **Home DNS answers (AdGuard Home)** | The home network learns the apps' names, and ads are blocked for every device that uses it. | Click **Set up AdGuard**: it answers AdGuard's first-run wizard with a new login. |
+| **Keep this machine's address** | The app names keep pointing at the Mac at home. | In the router's app, reserve the Mac's current address (the step shows it), then tick **Done**. |
+| **Set up home DNS (AdGuard Home)** | The home network learns the apps' names, and ads are blocked for every device that uses it. | Click **Set up AdGuard**: it answers AdGuard's first-run wizard with a new login. |
 | **Cloudflare API token** | Lets the homelab get the padlock certificate and publish addresses. | Create a token with the three permissions the step lists, and paste it in **Settings**. Never paste it anywhere else. |
 | **Addresses and certificate** | `https://` addresses for every app, on the Mac and on phones at home. | Click **Set up the domain**. The first certificate takes a few minutes. Apps you install afterwards get their addresses by themselves. |
 | **This Mac finds its apps by name** | The addresses open on this Mac too, also with a VPN on, and for apps added later. | Click **Find the apps on this Mac** and enter the Mac's password once. |
 | **Access away from home (Cloudflare Tunnel)** | Photos, passwords, documents, and music work on mobile data, with no ports opened on the router. | Create a tunnel in Cloudflare Zero Trust, paste its token in **Settings**, and click **Start the tunnel**. |
-| **Phones and computers use the home DNS** | Ads are blocked on every device at home. The app names already work at home without it, with a VPN on too: Set up the domain points them at this Mac in Cloudflare's DNS. | On each device, set the Wi-Fi DNS server to the Mac's address, then tick **Done**. With a VPN app on a device, turn on its *Allow LAN connections* instead. |
+| **Point phones and computers at the home DNS** | Ads are blocked on every device at home. The app names already work at home without it, with a VPN on too: Set up the domain points them at this Mac in Cloudflare's DNS. | On each device, set the Wi-Fi DNS server to the Mac's address, then tick **Done**. With a VPN app on a device, turn on its *Allow LAN connections* instead. |
 
 ## 3. Choose more apps
 
