@@ -62,20 +62,22 @@ type FixAll struct {
 	Unlooked bool `json:"unlooked,omitempty"`
 	// Last is the last Fix all; none before the first.
 	Last *FixRun `json:"last,omitempty"`
+	// Tried is what Try one did since, one a part, each with its own Undo.
+	Tried []FixDone `json:"tried,omitempty"`
 	// Now is the part being set right (or put back) by any window or device; "" when none is.
 	Now string `json:"now,omitempty"`
 	// Going is how far that one is, for a window that didn't start it.
 	Going *FixGoing `json:"going,omitempty"`
 }
 
-// FixGoing is a Fix all under way: what was asked (look, all, undo), what was there to do when it began, and each part.
+// FixGoing is a Fix all under way: what was asked (look, all, try, untry, undo), what was there to do when it began, and each part.
 type FixGoing struct {
 	Action string             `json:"action"`
 	Found  []FixFound         `json:"found,omitempty"`
 	Parts  map[string]FixStep `json:"parts,omitempty"`
 }
 
-// FixStep is where one part has got to: looking, looked, waiting, running, done, failed.
+// FixStep is where one part has got to: looking, looked, waiting, running, checking (that it took), done, failed.
 type FixStep struct {
 	State string `json:"state"`
 	Done  int    `json:"done"`
@@ -121,7 +123,10 @@ func (r *FixRun) Add(d FixDone) {
 		return
 	}
 	was.Done += d.Done
-	was.Failed, was.Why = d.Failed, d.Why
+	was.Failed, was.Why, was.Checked, was.Undone = d.Failed, d.Why, d.Checked, false
+	if d.Row != nil {
+		was.Row = d.Row
+	}
 	was.Runs = append(was.Runs, d.Runs...)
 	if d.Stamp != 0 {
 		was.Stamp = d.Stamp
@@ -143,11 +148,17 @@ type FixDone struct {
 	// back, so it's offered only while nothing has been added or edited since.
 	Runs  []string `json:"runs,omitempty"`
 	Stamp int64    `json:"stamp,omitempty"`
+	// Checked: the library was read again after, and nothing it said it had set right was still there.
+	Checked bool `json:"checked,omitempty"`
+	// Row is the one thing Try one changed.
+	Row *FixRow `json:"row,omitempty"`
 }
 
 // FixState is data/media-fix.json.
 type FixState struct {
 	Last *FixRun `json:"last,omitempty"`
+	// Tried is what Try one did since the last Fix all, which takes it in.
+	Tried []FixDone `json:"tried,omitempty"`
 	// Known are the things found the first time each part was looked at (and since): they wait for Fix all. Anything
 	// else is new, and set right by itself.
 	Known  map[string][]string `json:"known,omitempty"`
@@ -354,11 +365,18 @@ func ReadFix(root string, libs []TidyLibrary) *FixAll {
 		out.Going = &st.Now.FixGoing
 	}
 	out.Cut = st.Open && out.Now == ""
+	rec := media.LoadRecord(root)
+	for _, d := range st.Tried {
+		if !d.Undone {
+			d.Undo = d.CanUndo(libs, rec)
+			out.Tried = append(out.Tried, d)
+		}
+	}
 	if st.Last != nil {
 		run := *st.Last
 		run.Parts = slices.Clone(run.Parts)
 		for i := range run.Parts {
-			run.Parts[i].Undo = run.Parts[i].CanUndo(libs, media.LoadRecord(root))
+			run.Parts[i].Undo = run.Parts[i].CanUndo(libs, rec)
 		}
 		out.Last = &run
 	}
@@ -426,14 +444,18 @@ func CalibreStamp(folder string) int64 {
 	return fi.ModTime().UnixNano() ^ fi.Size()
 }
 
-// fixArgs is Fix all's command line: a look, all of it, or its Undo, whole or one part by name. Nothing else can be asked.
+// fixArgs is Fix all's command line: a look, all of it, one thing of a part, or an Undo, whole or one part by name.
+// Nothing else can be asked: which thing is tried is homelab's own choice, never the page's.
 func fixArgs(action string, args []string) ([]string, error) {
 	cli := []string{"media", "fix"}
+	part := len(args) == 1 && slices.ContainsFunc(FixParts, func(p FixPart) bool { return p.ID == args[0] })
 	switch {
 	case action == "look" && len(args) == 0:
+	case (action == "try" || action == "untry") && part:
+		cli = append(cli, action, args[0])
 	case action == "all" && len(args) == 0:
 		cli = append(cli, "--apply")
-	case action == "undo" && (len(args) == 0 || len(args) == 1 && slices.ContainsFunc(FixParts, func(p FixPart) bool { return p.ID == args[0] })):
+	case action == "undo" && (len(args) == 0 || part):
 		cli = append(append(cli, "undo"), args...)
 	default:
 		return nil, errors.New("Library doesn't fix that")
