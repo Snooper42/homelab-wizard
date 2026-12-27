@@ -34,11 +34,11 @@ func Args(kind, action string, args []string, yes bool, staged func(ids []string
 	case "fix":
 		return fixArgs(action, args)
 	case "install":
-		// The Install button beside a missing tool: ffmpeg is the one it fetches.
-		if action != "ffmpeg" {
+		// The Install button beside a missing tool: ffmpeg and music's Python are what it fetches.
+		if action != "ffmpeg" && action != "python" {
 			return nil, fmt.Errorf("no install of %q in Library", action)
 		}
-		cli = []string{"media", "install", "ffmpeg"}
+		cli = []string{"media", "install", action}
 	default:
 		if kind == "music" && action == "fine" {
 			return []string{"media", "music", "fine"}, nil

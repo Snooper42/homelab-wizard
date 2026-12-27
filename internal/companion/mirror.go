@@ -46,6 +46,8 @@ var OnlyOnHost = []string{
 	// A bank's secrets typed in, and its end; signing in to one, on Plaid's own page, is for a phone too.
 	"FinancesPlaidKeys", "FinancesPlaidDisconnect",
 	"TidyChooseFiles", "TidyChooseBios", "TidyConnectRomm", "TidyPickFolder", "TidyPickMediaFolder", "TidyReveal", "TidyStaged", "TidyUnstage",
+	// Where the libraries live: the folder the apps are given.
+	"TidySetMediaRoot",
 	// The Obsidian vaults: a device joins them, and one is made, at the host (rule 6's
 	// spirit). How each syncs (Notes) is to read anywhere.
 	"AcceptNotesDevice", "AddNotesVault",

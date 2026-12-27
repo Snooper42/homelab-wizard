@@ -206,6 +206,10 @@ func (h *Cmd) webSecretMethods() map[string]companion.Method {
 			if err != nil {
 				return nil, nil, errors.New("CopySetting takes a setting")
 			}
+			// The bank's keys read the household's accounts: for a device that may change Finances.
+			if d, ok := companion.Caller(ctx); ok && moneyKey(a[0]) && d.Finances != companion.FinancesEdit {
+				return nil, nil, errors.New("this device may not change Finances: copy the bank's keys on the computer")
+			}
 			list, err := settings.List(root)
 			if err != nil {
 				return nil, nil, err
@@ -230,6 +234,9 @@ func (h *Cmd) webSecretMethods() map[string]companion.Method {
 			}
 			c, err := core.Catalog(root)
 			if err != nil {
+				return nil, nil, err
+			}
+			if err := h.mayCopy(ctx, a[0]); err != nil {
 				return nil, nil, err
 			}
 			app, ok := c.Get(a[0])
@@ -260,12 +267,32 @@ func (h *Cmd) webSecretMethods() map[string]companion.Method {
 	}
 }
 
+// toChange keeps a read to the devices that may use what it is for: allowed to make changes, over https.
+func toChange(m companion.Method) companion.Method {
+	m.Change, m.Private = true, true
+	return m
+}
+
+// mayCopy refuses a finance app's sign-in to a device that may not change Finances: it opens the same money.
+func (h *Cmd) mayCopy(ctx context.Context, app string) error {
+	d, ok := companion.Caller(ctx)
+	if a, known := h.Catalog.Get(app); ok && known && a.Category() == "finance" && d.Finances != companion.FinancesEdit {
+		return errors.New("this device may not change Finances: copy " + a.Name() + "'s sign-in on the computer")
+	}
+	return nil
+}
+
+// moneyKey is whether a setting opens the household's bank accounts.
+func moneyKey(key string) bool {
+	return strings.HasPrefix(key, "SIMPLEFIN_") || strings.HasPrefix(key, "PLAID_")
+}
+
 // webSendMethods: send to my phone.
 func (h *Cmd) webSendMethods() map[string]companion.Method {
 	root := h.Root
 	return map[string]companion.Method{
 		// Send to my phone, from the web page as from the computer.
-		"SendTargets": webRead(func(context.Context, []json.RawMessage) (any, error) {
+		"SendTargets": toChange(webRead(func(context.Context, []json.RawMessage) (any, error) {
 			out := []webSendTarget{}
 			list, _ := people.Load(people.Path(root))
 			for _, d := range companion.NewStore(companion.StorePath(root)).Devices() {
@@ -282,7 +309,7 @@ func (h *Cmd) webSendMethods() map[string]companion.Method {
 				out = append(out, t)
 			}
 			return out, nil
-		}),
+		})),
 		"SendToPhone": {Change: true, Call: func(_ context.Context, args []json.RawMessage) (any, []string, error) {
 			a, err := strArgs(args, 3)
 			if err != nil {

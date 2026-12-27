@@ -378,11 +378,11 @@ export const financesReportsSmokes = [
     await finTab(page, 'Reports');
     // A day near the end (in October, which the calendar holds from the 1st): the one its tip names opens there.
     const plot = page.locator('#finRoot .fx-lookback .fx-plot');
-    await plot.scrollIntoViewIfNeeded();
-    const box = await plot.boundingBox();
-    await page.mouse.move(box.x + box.width * 0.86, box.y + box.height / 2);
+    // hover waits until the page has stopped moving under it (Reports goes back to where it was scrolled as it fills in).
+    const { width, height } = await plot.boundingBox();
+    await plot.hover({ position: { x: width * 0.86, y: height / 2 }, timeout: 5000 });
     const day = await page.textContent('#finRoot .fx-lookback .fx-tip strong', { timeout: 5000 });
-    await page.mouse.click(box.x + box.width * 0.86, box.y + box.height / 2);
+    await plot.click({ position: { x: width * 0.86, y: height / 2 }, timeout: 5000 });
     await page.waitForSelector('#finRoot .fx-billview [aria-checked="true"]:text-is("Calendar")', { timeout: 5000 });
     const opened = await page.textContent('#finRoot .fx-dayone h2', { timeout: 5000 });
     if (!opened.includes(day.replace(/^\w+, /, ''))) throw new Error(`the tip said ${day}, the calendar opened ${opened}`);

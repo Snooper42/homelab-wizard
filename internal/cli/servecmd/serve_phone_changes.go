@@ -126,6 +126,9 @@ func (h *Cmd) phoneChanges() map[string]companion.Method {
 			if err != nil {
 				return nil, nil, fmt.Errorf("CopySignIn %w: an app and one of its Sign-in details", err)
 			}
+			if err := h.mayCopy(ctx, a[0]); err != nil {
+				return nil, nil, err
+			}
 			v, err := h.copySignIn(ctx, a[0], a[1])
 			if err != nil {
 				return nil, nil, err

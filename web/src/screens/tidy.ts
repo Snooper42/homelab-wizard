@@ -240,9 +240,9 @@ function drawAll() {
       },
       tonight: (minutes, mood, shown) => Promise.resolve(go().TidyTonight(minutes, mood, shown)).catch(() => null),
       artwork: (kind) => Promise.resolve(go().TidyArtwork(kind)).then((a) => a || [], () => []),
-      // Fetches ffmpeg; once it's in, the job that wanted it runs again.
-      install: async (after) => {
-        await run('install', 'ffmpeg', [], true);
+      // Fetches ffmpeg, or music's Python; once it's in, the job that wanted it runs again.
+      install: async (after, tool = 'ffmpeg') => {
+        await run('install', tool, [], true);
         if (after && job?.ended?.ok) run(after.kind, after.action);
       },
       open: (url) => { Promise.resolve(go().Open(url)).catch(showError); },
@@ -261,7 +261,7 @@ function drawAll() {
       albums: (artist, album) => Promise.resolve(go().TidyFindAlbums(artist, album)),
       titles: (kind, name) => Promise.resolve(go().TidyFindTitles(kind, name)),
       // Kept, then the apps that read the libraries are recreated on it: homelab fix lists them and asks first.
-      useMediaRoot: (root, name) => {
+      useMediaRoot: onHost ? undefined : (root, name) => {
         Promise.resolve(go().TidySetMediaRoot(root)).then((d) => {
           placing = false; tidyData.set(d); draw();
           cliFlow(`Use ${name}`, 'fix', '', 'Restart them');

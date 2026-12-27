@@ -19,6 +19,7 @@ const mediaUsage = `homelab media: Library, your music, books, films, TV, and au
 
   homelab media [status] [--json]          each library, the lock, and the last runs
   homelab media preflight [--json]         what Tidy Up needs on this machine, with the fixes
+  homelab media install python [--yes]     the Python music needs, with Homebrew or winget
   homelab media install ffmpeg [--yes]     fetch ffmpeg and ffprobe for Tidy Up alone (a pinned,
                                            checked build in ~/.homelab-media/bin): no Terminal
   homelab media <library> <action> [...]   run an engine; library is music, books, movies, tv, or audiobooks

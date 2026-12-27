@@ -65,6 +65,22 @@ class NeedVenv(Base):
                          "the entry the app runs restarts, not the module need() is in")
         self.assertTrue(keep.exists(), "beets' own files stay")
 
+    def test_a_venv_on_a_python_without_pins_is_set_up_again(self):
+        if os.name == "nt":
+            self.skipTest("a shell script stands in for Python only off Windows")
+        py = music_tidy_common.venv_python()
+        py.parent.mkdir(parents=True)
+        py.write_text("#!/bin/sh\nexit 0\n")
+        py.chmod(0o755)
+        (py.parent.parent / "pyvenv.cfg").write_text("version = 3.10.12\n")
+        with mock.patch.object(music_tidy_common.mo, "bootstrap") as bootstrap, \
+                mock.patch.dict(sys.modules, {"no_such_module_here": None}), \
+                mock.patch.object(music_tidy_common, "restart", return_value=0), \
+                mock.patch.dict(os.environ, {"MUSIC_TIDY_CHILD": ""}):
+            with self.assertRaises(SystemExit):
+                music_tidy_common.need(["no_such_module_here"])
+        bootstrap.assert_called_once()
+
     def test_a_working_venv_is_kept(self):
         if os.name == "nt":
             self.skipTest("a shell script stands in for Python only off Windows")
@@ -80,6 +96,16 @@ class NeedVenv(Base):
                 music_tidy_common.need(["no_such_module_here"])
         bootstrap.assert_not_called()
         self.assertTrue(py.exists())
+
+    def test_a_newer_python_than_the_pins_doesnt_make_a_venv_old(self):
+        venv = self.home / ".music-cleanup" / "venv"
+        venv.mkdir(parents=True)
+        with mock.patch.object(music_setup.sys, "version_info", (3, 99, 0)):
+            self.assertFalse(music_setup.old_venv(venv), "one that doesn't say its Python is kept")
+            (venv / "pyvenv.cfg").write_text("version = 3.13.2\n")
+            self.assertFalse(music_setup.old_venv(venv))
+        (venv / "pyvenv.cfg").write_text("version = 3.10.12\n")
+        self.assertTrue(music_setup.old_venv(venv))
 
 
 class PinnedBeets(Base):
@@ -119,7 +145,8 @@ class PinnedBeets(Base):
         return [c for c in calls if c[1:4] == ["-m", "pip", "install"]]
 
     def test_each_supported_python_has_its_pins_with_hashes(self):
-        for v in ("3.10", "3.11", "3.12", "3.13", "3.14"):
+        self.assertFalse((self.PINS / "music-3.10.txt").exists(), "no safe Pillow for 3.10")
+        for v in ("3.11", "3.12", "3.13", "3.14"):
             f = self.PINS / ("music-%s.txt" % v)
             self.assertTrue(f.exists(), "no pins for Python %s" % v)
             reqs = [r for r in re.sub(r"\\\n", " ", f.read_text()).splitlines()
@@ -154,16 +181,61 @@ class PinnedBeets(Base):
         self.assertIn(str(self.PINS / "music-3.11.txt"), installs[0], "the pins of the venv's own Python")
         self.assertEqual(self.installs(self.bootstrap(imports_ok=lambda calls: True)), [], "and only once")
 
-    def test_python_older_than_3_10_is_told_plainly(self):
-        with self.assertRaises(SystemExit):
-            self.bootstrap(version=(3, 9, 6))
-        self.assertIn("3.10", self.out.getvalue())
+    def old_setup(self):
+        """A venv as the setup made it on Python 3.10."""
+        py = self.venv_py()
+        py.parent.mkdir(parents=True)
+        py.write_text("old")
+        (py.parent.parent / "pyvenv.cfg").write_text("home = /usr/bin\nversion = 3.10.12\n")
+        keep = self.home / ".music-cleanup" / "library.db"
+        keep.write_text("beets")
+        return py, keep
+
+    def test_python_older_than_3_11_is_told_plainly(self):
+        for v in ((3, 9, 6), (3, 10, 12)):
+            with self.assertRaises(SystemExit), mock.patch.object(music_setup, "PYTHON_DIRS", ()):
+                self.bootstrap(version=v)
+            self.assertEqual(self.installs(self.calls), [])
+            self.assertIn("Music needs Python 3.11 to 3.14 (found %d.%d)" % v[:2], self.out.getvalue())
+
+    def test_a_setup_made_on_3_10_moves_to_a_newer_python_by_itself(self):
+        py, keep = self.old_setup()
+        calls = self.bootstrap(imports_ok=lambda calls: True)
+        self.assertIn([sys.executable, "-m", "venv", str(py.parent.parent)], calls)
+        self.assertIn(str(self.PINS / "music-3.12.txt"), self.installs(calls)[0])
+        self.assertEqual(py.read_text(), "", "made anew, not brought along")
+        self.assertFalse((self.home / ".music-cleanup" / "venv-old").exists())
+        self.assertEqual(keep.read_text(), "beets", "beets' own files stay")
+
+    def test_the_old_setup_comes_back_when_the_new_one_cannot_be_made(self):
+        py, _ = self.old_setup()
+        with self.assertRaises(RuntimeError):
+            self.bootstrap(imports_ok=lambda calls: False)
+        self.assertEqual(py.read_text(), "old")
+
+    def test_without_a_newer_python_the_old_setup_is_left_as_it_is(self):
+        py, _ = self.old_setup()
+        with self.assertRaises(SystemExit), mock.patch.object(music_setup, "PYTHON_DIRS", ()):
+            self.bootstrap(version=(3, 10, 12))
+        self.assertEqual(py.read_text(), "old")
+
+    def test_a_newer_python_beside_this_one_is_found(self):
+        if os.name == "nt":
+            self.skipTest("a shell script stands in for Python only off Windows")
+        there = self.tmp / "brew"
+        there.mkdir()
+        for name, says in (("python3.14", "3.9"), ("python3.13", "3.13")):  # the first isn't what its name says
+            (there / name).write_text("#!/bin/sh\necho %s\n" % says)
+            (there / name).chmod(0o755)
+        with mock.patch.object(sys, "version_info", (3, 10, 12)), mock.patch.object(music_setup, "PYTHON_DIRS", (str(there),)), \
+                mock.patch.object(music_setup.shutil, "which", side_effect=lambda n: n if os.path.isabs(n) and os.path.exists(n) else None):
+            self.assertEqual(music_setup.pinned_python(), ([str(there / "python3.13")], (3, 13)))
 
     def test_a_python_without_pins_installs_nothing(self):
-        with self.assertRaises(SystemExit):
+        with self.assertRaises(SystemExit), mock.patch.object(music_setup, "PYTHON_DIRS", ()):
             self.bootstrap(version=(3, 15, 0))
         self.assertEqual(self.installs(self.calls), [])
-        self.assertIn("3.10 to 3.14", self.out.getvalue())
+        self.assertIn("3.11 to 3.14", self.out.getvalue())
 
 
 class GenreCounts(Base):
