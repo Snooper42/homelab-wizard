@@ -71,7 +71,7 @@ Bans only hold while the proxy's bouncer pulls them, so `./homelab doctor` says 
 - The background agent updates the apps nightly, outside any container, copying each first; the proxy, databases, MoneyMatter, `docker-socket-proxy`, and the Beszel agent (both hold Docker's socket) are updated by hand.
 - `./homelab update nginx-proxy-manager` rebuilds the proxy on the newest `NPM_VERSION` you set.
 - macOS and OrbStack: install updates by hand, then log in straight away.
-- The Mac app's own Python (`scripts/pack-python.sh`): python-build-standalone's build, at a version and SHA-256 written there, with music's packages checked against their hashes. It changes only with the app, so a fix to Python itself needs that version raised by hand: Dependabot doesn't watch it.
+- The Mac app's own Python (`scripts/pack-python.sh`): python-build-standalone's build, at a version and SHA-256 written there, with music's packages checked against their hashes. It changes only with the app, so a fix to Python itself needs that version raised by hand. The nightly run (`scripts/python-pin.sh`) opens an issue when a newer one is out, since Dependabot can't see it.
 
 ## Review (October 2026)
 
