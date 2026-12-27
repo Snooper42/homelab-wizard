@@ -100,6 +100,7 @@ func (h *Cmd) libraryMethods() map[string]companion.Method {
 		}),
 		"TidyCarryOn": read(func(context.Context, []json.RawMessage) (any, error) { return library.CarryOn(root), nil }),
 		"TidySets":    read(func(ctx context.Context, _ []json.RawMessage) (any, error) { return library.Sets(ctx, root) }),
+		"TidyGaps":    read(func(ctx context.Context, _ []json.RawMessage) (any, error) { return library.Gaps(ctx, root) }),
 		// Asks Seerr for one film; nothing in the library changes.
 		"TidyRequest": change(func(ctx context.Context, args []json.RawMessage) (any, error) {
 			var id int

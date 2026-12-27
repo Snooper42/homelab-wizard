@@ -1,6 +1,6 @@
 // Library's smokes for Fix all (homelab media fix): one card, one press, how far it is, and Undo, on every device.
 import { assertCleanLayout } from '../fixtures/layout.mjs';
-import { fixDone, fixFound, fixMock, fixRows, fixTidy, fixTidyNow, fixUnlooked, keepCopy, openFix, startFix, tryMock } from '../fixtures/library-fix.mjs';
+import { fixDone, fixFound, fixMock, fixPartly, fixRows, fixTidy, fixTidyNow, fixUnlooked, keepCopy, openFix, startFix, tryMock } from '../fixtures/library-fix.mjs';
 import { tidyHistory, tidyTab } from '../fixtures/steps-library.mjs';
 
 const runs = (page) => page.evaluate(() => (window.__MOCK.tidyRuns || []).map((r) => [r[0], r[1], ...r[2]].join(' ')).join('; '));
@@ -17,6 +17,23 @@ export const libraryFixSmokes = [
     await card(page, '180 things to tidy');
     await ran(page, 'fix look');
     await gone(page, '#tidyFix button:text-is("Check")', 'Check is still there');
+  } },
+  { name: 'Library: Fix all checks a new part first, and lists it before anything changes', screen: 'tidy', mock: fixMock(fixPartly), run: async (page) => {
+    await openFix(page);
+    await gone(page, '#fixAll', 'Fix all is offered before everything is listed');
+    await gone(page, '#fixSheet .fixrow:has-text("Audiobook series")', 'the new part is listed already');
+    await page.click('#fixCheck');
+    await page.waitForSelector('#fixSheet .fixrow:has-text("Audiobook series"):has-text("11")', { timeout: 5000 });
+    await page.waitForSelector('#fixAll', { timeout: 5000 });
+    await gone(page, '#fixCheck', 'Check is still there');
+    await ran(page, 'fix look');
+  } },
+  { name: 'Library: a check that fails still gives Fix all back', screen: 'tidy', mock: { ...fixMock(fixPartly), tidyAfter: {}, tidyFails: { 'fix look': 'Audiobookshelf isn’t answering' } }, run: async (page) => {
+    await openFix(page);
+    await page.click('#fixCheck');
+    await page.waitForSelector('#fixSheet [role=alert]:has-text("isn’t answering")', { timeout: 5000 });
+    await page.waitForSelector('#fixAll', { timeout: 5000 });
+    await gone(page, '#fixCheck', 'Check is still there');
   } },
   { name: 'Library: Fix all lists what it found, and runs on one press', screen: 'tidy', mock: fixMock(fixFound), run: async (page) => {
     // What it covers isn't asked for again under Needs you.

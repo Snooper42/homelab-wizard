@@ -192,6 +192,8 @@ Notes are grouped as **New**, **Improved**, and **Fixed**, one line each, in pla
 <!-- Lane B (Library, Finances): add a line just below this one. -->
 - **Private Finances away from home:** a change the phone has no room to keep is said at once, not shown as waiting.
 - **Try one before you Fix all.** Open a line of what Library found and press *Try one*: it changes one thing, reads the library again to see it took, and has its own *Undo*. *Fix all* checks what it changed the same way.
+- **What a series is missing:** Audiobooks lists each series with a number missing (*Missing 3, 5*); **Find** opens it in ReadMeABook. Nothing is asked for by itself.
+- **Fix all lists it first:** after an update that adds something to look for, its sheet offers **Check** before **Fix all**, so everything is listed before anything changes.
 - **Audiobooks in their right series:** *Fix all* gives each book its series and number, one name for each series, and takes out names that are only an edition or a genre (ISSUE-0317).
 - What you undo in *Fix all* stays undone; the nightly run could set it right again.
 - A phone or browser whose Finances were taken away opens Home, not an empty page, also with Back.
