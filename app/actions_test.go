@@ -24,6 +24,7 @@ func TestCommandsSendTheirOutput(t *testing.T) {
 	}{
 		{"cleanup", "volumes", false, "ran cleanup --volumes"},
 		{"signups-close", "", true, "ran signups close"},
+		{"drives-reconnect", "", true, "ran drives reconnect --apply"},
 		{"jobs-remove", "", true, "ran schedule remove --apply"},
 		{"report", "", true, "ran report"},
 		{"backup", "", false, "ran backup --apply"},

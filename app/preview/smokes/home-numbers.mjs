@@ -15,6 +15,7 @@ export const needsWatchdog = { ...watchdog, failing: [
   { name: 'log (Nginx Proxy Manager)', problem: 'Certificate not renewed, 24 times since Thu 1:46 AM', since: hoursAgo(3) },
   { name: 'website certificate', problem: 'the certificate runs out in 12 days', since: hoursAgo(3) },
   { name: 'duplicati Homelab Photos', problem: 'the last run failed: the folder does not exist', since: hoursAgo(3) }] };
+const lostDrive = { ...watchdog, failing: [{ name: "apps' drive", problem: "Navidrome, beets can't read it: quit OrbStack and open it again", since: hoursAgo(0.3) }] };
 const picture = async (page, name) => { if (!process.env.SMOKE_SHOTS) return; await page.waitForTimeout(400); await page.screenshot({ path: `${process.env.SMOKE_SHOTS}/${name}-${await page.evaluate(() => (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'))}.png` }); };
 const needsList = async (page, n) => { await number(page, 'statusCount', n); await page.click('#statusCount'); await page.waitForSelector('#numbersSheet li', { timeout: 8000 }); };
 const number = (page, id, want) => page.waitForFunction(([i, w]) => document.getElementById(i).textContent.trim() === w, [id, want], { timeout: 8000 });
@@ -131,6 +132,40 @@ export const homeNumbersSmokes = [
     await page.waitForSelector(`${row} .ok:text-is("Sent again")`, { timeout: 8000 });
     const ran = await page.evaluate(() => window.__MOCK.homelabFor);
     if (JSON.stringify(ran) !== '[["links-unstick",""]]') throw new Error(JSON.stringify(ran));
+  } },
+  // The owner, Dec 27: OrbStack lost the drive, and getting the music back took a terminal over SSH.
+  { name: 'The numbers: a drive OrbStack lost comes back from the row, on a phone too', screen: 'status', phone: ['companion', 'can-change'], mock: { status: proxied, watchdog: lostDrive, checkNow: { ...needsWatchdog, failing: [] }, homelabDelay: 700, homelabLost: 300 }, run: async (page) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await needsList(page, '1');
+    const row = '#numbersSheet li:has-text("Drive")';
+    if (!/^Drive\s+Apps lost it\s+Restart OrbStack$/.test((await page.innerText(row)).trim())) throw new Error(await page.innerText(row));
+    if (!/^Navidrome, beets can't read it/.test(await page.getAttribute(`${row} .muted`, 'title'))) throw new Error('which apps is not on hover');
+    await assertCleanLayout(page);
+    await picture(page, 'drive');
+    await page.click(`${row} button:text-is("Restart OrbStack")`);
+    await page.waitForSelector(`${row} .fixdo:has-text("Restarting OrbStack…")`, { timeout: 5000 });
+    if (await page.isVisible(`${row} button:text-is("Restart OrbStack")`)) throw new Error('the button is still there while it runs');
+    await assertCleanLayout(page);
+    await picture(page, 'drive-busy');
+    await page.waitForSelector(`${row} .ok:text-is("Drive is back")`, { timeout: 8000 });
+    await number(page, 'statusCount', '');
+    const ran = await page.evaluate(() => window.__MOCK.homelabFor);
+    if (JSON.stringify(ran) !== '[["drives-reconnect",""]]') throw new Error(JSON.stringify(ran));
+  } },
+  { name: 'The numbers: a drive that stays lost says why, with Try again', screen: 'status', phone: ['companion', 'can-change'], mock: { status: proxied, watchdog: lostDrive, homelabFails: { 'drives-reconnect': 'something is playing' } }, run: async (page) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await needsList(page, '1');
+    const row = '#numbersSheet li:has-text("Drive")';
+    await page.click(`${row} button:text-is("Restart OrbStack")`);
+    await page.waitForSelector(`${row} .bad:text-is("Something is playing")`, { timeout: 5000 });
+    await page.waitForSelector(`${row} button:text-is("Try again")`, { timeout: 5000 });
+    await assertCleanLayout(page);
+    await picture(page, 'drive-bad');
+  } },
+  { name: 'The numbers: a drive Docker Desktop lost has no button', screen: 'status', mock: { status: proxied, watchdog: { ...lostDrive, failing: [{ ...lostDrive.failing[0], problem: "Navidrome can't read it: quit Docker Desktop and open it again" }] } }, run: async (page) => {
+    await needsList(page, '1');
+    if (await page.isVisible('#numbersSheet button:text-is("Restart OrbStack")')) throw new Error('it offers to restart what it can’t');
+    if (!/quit Docker Desktop and open it again/.test(await page.getAttribute('#numbersSheet li:has-text("Drive") .muted', 'title'))) throw new Error('what to do is not on hover');
   } },
   // The owner, Dec 24, on the iPad: "None of these lead to where they should and I can't fix it in one step". The
   // certificate, its proxy's log and its token are one row with one button; a backup that failed runs again from its own.

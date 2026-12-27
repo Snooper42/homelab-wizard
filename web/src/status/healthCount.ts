@@ -11,7 +11,7 @@ export interface HealthTrouble {
 /** One of the watchdog's checks that fails, in its own words. */
 export interface Failing { name: string; problem?: string }
 /** What a row's button does: a new certificate, a backup job run again, a new backup, the sign-ups closed, a new token. */
-export interface Fix { label: string; does: 'renew' | 'addresses' | 'requests' | 'job' | 'backup' | 'signups' | 'token'; jobs?: string[]; key?: 'comicvine' }
+export interface Fix { label: string; does: 'renew' | 'addresses' | 'requests' | 'job' | 'backup' | 'signups' | 'token' | 'drive'; jobs?: string[]; key?: 'comicvine' }
 interface Named { name: string; why: string; tip?: string; how?: string; // what to do first, said under why
   app?: string; setting?: string; page?: 'backups' | 'storage'; fix?: Fix }
 
@@ -66,7 +66,7 @@ const others: Record<string, Named> = {
   "the devices' DNS": { name: "Your devices' DNS", why: 'Goes around AdGuard Home', app: 'adguard-home' },
   'crowdsec bouncer': { name: 'CrowdSec', why: 'Not blocking', app: 'crowdsec' },
   'vaultwarden sign-ups': { name: 'Vaultwarden', why: 'Still takes new accounts', app: 'vaultwarden', fix: { label: 'Close sign-ups', does: 'signups' } },
-  "apps' drive": { name: 'Drive', why: 'Apps lost it' },
+  "apps' drive": { name: 'Drive', why: 'Apps lost it', page: 'storage' },
   'docker engine': { name: 'Docker', why: 'Not answering' },
   'duplicati jobs': { name: 'Duplicati', why: 'Not answering', app: 'duplicati' },
 };
@@ -108,6 +108,8 @@ function named(c: Failing): Named {
   }
   const dump = statusById[/^(.+) backup$/.exec(c.name)?.[1] || ''];
   if (dump) return { name: `${dump.name} backup`, why: 'Overdue', tip, page: 'backups', fix: { label: 'Back up now', does: 'backup' } };
+  // Only where homelab can restart it (OrbStack, on a Mac): elsewhere the tip says what to do.
+  if (c.name === "apps' drive" && /: quit OrbStack and open it again$/.test(tip || '')) return { ...others[c.name], tip, fix: { label: 'Restart OrbStack', does: 'drive' } };
   return { ...(others[c.name] || { name: c.name, why: 'Needs a look' }), tip };
 }
 
