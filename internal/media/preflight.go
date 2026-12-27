@@ -7,6 +7,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"runtime"
+	"slices"
 	"strings"
 	"time"
 
@@ -22,7 +23,7 @@ type Check struct {
 	Note  string `json:"note,omitempty"`
 	Fix   string `json:"fix,omitempty"`
 	Needs string `json:"needs,omitempty"` // which kinds can't run without it: "all", "video", "books"...
-	// Install is what the screen's Install button fetches for it here ("ffmpeg"), when it can.
+	// Install is what the screen's Install button fetches for it here ("ffmpeg", "python"), when it can.
 	Install string `json:"install,omitempty"`
 }
 
@@ -92,6 +93,57 @@ func (p Probe) Python(ctx context.Context) ([]string, string) {
 	return nil, ""
 }
 
+// musicPythons are the Pythons beets installs on (tools/media/requirements/music-3.N.txt), the one Install gets first.
+var musicPythons = []string{"3.13", "3.14", "3.12", "3.11"}
+
+// MusicPython is a Python here that beets installs on: v, the one Library runs on, or another beside it.
+// tools/media/music_setup.py (pinned_python) looks in the same places.
+func (p Probe) MusicPython(ctx context.Context, v string) string {
+	if slices.Contains(musicPythons, v) {
+		return v
+	}
+	for _, want := range musicPythons {
+		var cands [][]string
+		if p.GOOS == "windows" {
+			cands = [][]string{{"py", "-" + want}, {filepath.Join(os.Getenv("LOCALAPPDATA"), "Programs", "Python", "Python"+strings.ReplaceAll(want, ".", ""), "python.exe")}}
+		} else {
+			cands = [][]string{{"python" + want}}
+			for _, d := range []string{"/opt/homebrew/bin/", "/usr/local/bin/", "/home/linuxbrew/.linuxbrew/bin/"} {
+				cands = append(cands, []string{d + "python" + want})
+			}
+		}
+		for _, c := range cands {
+			if strings.ContainsAny(c[0], `/\`) {
+				if _, err := p.Stat(c[0]); err != nil {
+					continue
+				}
+			} else if _, err := p.LookPath(c[0]); err != nil {
+				continue
+			}
+			out, err := p.Output(ctx, c[0], append(c[1:], "-c", "import sys, venv, ensurepip; print('%d.%d' % sys.version_info[:2])")...)
+			if err == nil && strings.TrimSpace(out) == want {
+				return want
+			}
+		}
+	}
+	return ""
+}
+
+// musicPythonCheck: beets needs a newer Python than the rest of Library. Said only when there's none, with Install where
+// a package manager is here; its own container has its own.
+func (p Probe) musicPythonCheck(ctx context.Context, v string, env map[string]string) (Check, bool) {
+	if v == "" || env["TIDY_MUSIC_ENGINE"] == "container" || p.MusicPython(ctx, v) != "" {
+		return Check{}, false
+	}
+	c := Check{ID: "music-python", Name: "Python " + musicPythons[0], Note: "Music needs a newer Python than " + v, Needs: "music",
+		Fix: "Music needs it: get it from python.org, or your package manager"}
+	if m, ok := PythonManager(p); ok {
+		c.Install = "python"
+		c.Fix = fmt.Sprintf("Music needs it: Install runs %s for you", m.Shown)
+	}
+	return c, true
+}
+
 func versionAtLeast(v string, major, minor int) bool {
 	a, b, ok := strings.Cut(v, ".")
 	if !ok {
@@ -150,6 +202,9 @@ func Preflight(ctx context.Context, p Probe, env map[string]string, home string)
 		pyFix = "Install Python 3 with your package manager (sudo apt install python3 python3-venv)"
 	}
 	out = append(out, Check{ID: "python", Name: "Python 3", OK: py != nil, Note: ifs(py != nil, "Python "+v, "Not found"), Fix: ifs(py == nil, pyFix, ""), Needs: "all"})
+	if c, ok := p.musicPythonCheck(ctx, v, env); ok {
+		out = append(out, c)
+	}
 
 	root := expand(or(env["MEDIA_ROOT"], "/Volumes/Media"), home)
 	_, err := p.Stat(root)

@@ -6,7 +6,7 @@ import { Row, Rows } from '../parts/Row';
 import { Widget } from '../finances/ui/Widget';
 import type { TidyActions, TidyJob } from './types';
 import { count, names, size } from './words';
-import { Go, LibIcon } from './shared';
+import { Go, LibIcon, OnHost } from './shared';
 
 /** What a library's folders are, counted: artists in music, films, shows, authors. */
 const shelfUnit: Record<string, [string, string]> = { music: ['artist', 'artists'], movies: ['film', 'films'], tv: ['show', 'shows'], books: ['author', 'authors'], audiobooks: ['author', 'authors'], comics: ['series', 'series'] };
@@ -83,7 +83,8 @@ export function PlacesWidget({ d, job, act, first }: { d: library.TidyUp; job: T
       )}
       <div class="tidyplacego">
         {chosen?.current ? <span class="muted">Your libraries are here now.</span>
-          : <Go primary label={chosen ? `Use ${label(chosen)}` : 'Use it'} job={job} onClick={() => chosen && act.useMediaRoot(chosen.root, label(chosen))} />}
+          : !act.useMediaRoot ? <OnHost />
+          : <Go primary label={chosen ? `Use ${label(chosen)}` : 'Use it'} job={job} onClick={() => chosen && act.useMediaRoot?.(chosen.root, label(chosen))} />}
         {!first && <button class="small" onClick={() => act.places(false)}>{chosen?.current ? 'Close' : 'Cancel'}</button>}
       </div>
       {!chosen?.current && <p class="muted tidyplacenote">{d.neverHere ? 'Downloads and photos go there too. The apps that use them start or restart once.' : 'The apps that read the libraries restart once. Nothing is moved or copied.'}</p>}

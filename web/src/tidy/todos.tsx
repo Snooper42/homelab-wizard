@@ -225,15 +225,15 @@ export function todosFor(l: library.TidyLibrary, d: library.TidyUp, act: TidyAct
 /** Whose lines a tab's Recently done shows: its own, and music's lyrics. */
 export const ours = (tab: string, kind: string) => kind === tab || (tab === 'music' && kind === 'lyrics');
 
-/** The tools a library needs (a check's needs): ffmpeg for films and TV, Calibre's for books; Python for every one. */
-export const toolFor: Record<string, string[]> = { all: [...LIBRARIES], video: ['movies', 'tv'], books: ['books'] };
-const TOOLS = new Set(['python', 'ffmpeg', 'calibredb']);
+/** The tools a library needs (a check's needs): ffmpeg for films and TV, Calibre's for books; Python for every one, a newer one for music. */
+export const toolFor: Record<string, string[]> = { all: [...LIBRARIES], video: ['movies', 'tv'], books: ['books'], music: ['music'] };
+const TOOLS = new Set(['python', 'music-python', 'ffmpeg', 'calibredb']);
 
 /** A fix without its own "Install Python 3: " at the start, which the row's title already says. */
 const dropTitle = (fix: string, name: string) => (fix.toLowerCase().startsWith(`install ${name.toLowerCase()}: `) ? fix.slice(`install ${name}: `.length) : fix);
 
 /** The tools missing, in one row: "Install Python 3 and ffmpeg", each one's fix under it, and Install when the app can
- * fetch one (ffmpeg). only: the libraries they're for (a tool no library here needs yet isn't asked for). */
+ * fetch one (ffmpeg, music's Python). only: the libraries they're for (a tool no library here needs yet isn't asked for). */
 export function toolsRow(d: library.TidyUp, act: TidyActions, only: (needs: string) => boolean): Todo[] {
   const missing = d.checks.filter((c) => !c.ok && TOOLS.has(c.id) && only(c.needs || ''));
   if (!missing.length) return [];
@@ -241,12 +241,13 @@ export function toolsRow(d: library.TidyUp, act: TidyActions, only: (needs: stri
   const names = missing.map((c) => short[c.id] || c.name);
   const listed = names.length === 1 ? names[0] : names.slice(0, -1).join(', ') + ' and ' + names[names.length - 1];
   const fetch = missing.find((c) => c.install);
-  const calibre = missing.length === 1 && missing[0].id === 'calibredb';
+  const alone = missing.length === 1 ? missing[0].id : '';
   return [{ kind: 'machine', title: `Install ${listed}`, warn: true,
     // Each one's fix, without its own "Install Python 3:" (the row's title says that).
     sub: missing.map((c) => (missing.length > 1 ? `${short[c.id] || c.name}: ` : '') + dropTitle(c.fix || c.note || '', short[c.id] || c.name)).join(' · '),
-    go: fetch ? { label: names.length > 1 ? `Install ${short[fetch.id] || fetch.name}` : 'Install', run: () => act.install() }
-      : calibre ? { label: 'Get Calibre', run: () => act.open('https://calibre-ebook.com/download'), quiet: true } : undefined }];
+    go: fetch ? { label: names.length > 1 ? `Install ${short[fetch.id] || fetch.name}` : 'Install', run: () => act.install(undefined, fetch.install) }
+      : alone === 'calibredb' ? { label: 'Get Calibre', run: () => act.open('https://calibre-ebook.com/download'), quiet: true }
+        : alone === 'music-python' ? { label: 'Get Python', run: () => act.open('https://www.python.org/downloads/'), quiet: true } : undefined }];
 }
 
 export function needsFor(d: library.TidyUp, act: TidyActions, review: library.TidyBook[] | null, pick: (t: TidyTab) => void): Todo[] {

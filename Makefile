@@ -103,7 +103,7 @@ coverage: $(PAGE)
 # Tidy Up's music setup installs only these, checked against their hashes (N28): one file per
 # Python it supports. Remake them with uv; then try each in a fresh venv made the way the setup
 # makes it (python -m venv, its own pip, --require-hashes), with each Python uv can find here.
-MUSIC_PYTHONS := 3.10 3.11 3.12 3.13 3.14
+MUSIC_PYTHONS := 3.11 3.12 3.13 3.14
 music-pins:
 	for v in $(MUSIC_PYTHONS); do { \
 		echo "# Tidy Up's music setup for Python $$v: every package pinned, with its hashes (N28)."; \

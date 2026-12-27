@@ -101,7 +101,10 @@ func (h *Cmd) mediaEngine(ctx context.Context, kind, action string, args []strin
 // mediaReady runs the checks before a Library job (Python was found
 // already: HOMELAB_PYTHON, or the probe), and says what blocks it.
 func (h *Cmd) mediaReady(ctx context.Context, kind, action string, act media.Action, f mediaFlags, env map[string]string) error {
-	checks := slices.DeleteFunc(media.Preflight(ctx, MediaProbe(), env, HomeDir()), func(c media.Check) bool { return c.ID == "python" })
+	checks := slices.DeleteFunc(media.Preflight(ctx, MediaProbe(), env, HomeDir()), func(c media.Check) bool {
+		// Music's own: only what installs beets needs it, and says so itself. Undo never does.
+		return c.ID == "python" || c.ID == "music-python"
+	})
 	// Lyrics set right on this computer (--tidy), or counted (--check), are
 	// light: only asking LRCLIB about every song waits for power.
 	heavy := act.Power && !(kind == "music" && action == "lyrics" && (slices.Contains(f.rest, "--tidy") || slices.Contains(f.rest, "--check")))

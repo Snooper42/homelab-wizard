@@ -81,7 +81,7 @@ func TestMediaInstallFFmpeg(t *testing.T) {
 	if _, err := os.Stat(ffmpeg); err != nil || ran != 1 {
 		t.Errorf("not fetched (%v), or not run first (%d)", err, ran)
 	}
-	if out, code := homelabCmd(t, root, "", "media", "install", "beets"); code == 0 || !strings.Contains(out, "only one it fetches is ffmpeg") {
+	if out, code := homelabCmd(t, root, "", "media", "install", "beets"); code == 0 || !strings.Contains(out, "only ones it fetches are ffmpeg") {
 		t.Errorf("exit %d\n%s", code, out)
 	}
 	mediacmd.MediaPin = func() (media.Pin, bool) { return media.Pin{}, false }

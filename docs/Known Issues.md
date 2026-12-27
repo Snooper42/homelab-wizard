@@ -215,17 +215,18 @@ Library and Finances from Dec 21, 2026 (Lane B, ISSUE-0200 to 0299); the table a
 
 | ID | Title | Severity | Status |
 |---|---|---|---|
+| ISSUE-0314 | A music setup made on Python 3.10 moves to a newer one, not yet seen on a real computer | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0313 | Links TorBox dropped went unseen while the download apps rested | High | READY FOR MAC VERIFICATION |
 | ISSUE-0312 | Nothing said so when no request arrived | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0311 | Requested movies and shows never arrived | High | READY FOR MAC VERIFICATION |
 | ISSUE-0306 | A better film that never arrived is tried again from another copy, not yet seen on the real homelab | Medium | READY FOR MAC VERIFICATION |
-| ISSUE-0305 | Fix all in Library, not yet run on the real libraries | Medium | MERGED |
-| ISSUE-0307 | Book names from the real title, not yet run on the real Calibre library | Medium | MERGED |
-| ISSUE-0308 | Author pictures, narrator names and collections in Audiobookshelf, not yet run on the real one | Low | MERGED |
-| ISSUE-0310 | Songs named, and *(clean)* off album names, not yet run on the real library | Low | MERGED |
-| ISSUE-0309 | Film series collections in Jellyfin, not yet run on the real one or seen in Infuse | Low | MERGED |
+| ISSUE-0305 | Fix all in Library, not yet run on the real libraries | Medium | READY FOR MAC VERIFICATION |
+| ISSUE-0307 | Book names from the real title, not yet run on the real Calibre library | Medium | READY FOR MAC VERIFICATION |
+| ISSUE-0308 | Author pictures, narrator names and collections in Audiobookshelf, not yet run on the real one | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0310 | Songs named, and *(clean)* off album names, not yet run on the real library | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0309 | Film series collections in Jellyfin, not yet run on the real one or seen in Infuse | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0300 | Best versions: requests, the library's links and dropped links, not yet run on the real homelab | Medium | READY FOR MAC VERIFICATION |
-| ISSUE-0304 | Album names lose notes about the copy, not yet run on the real library | Low | MERGED |
+| ISSUE-0304 | Album names lose notes about the copy, not yet run on the real library | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0303 | Links TorBox dropped, found every day and renewed first, not yet seen on the real library | Medium | READY FOR MAC VERIFICATION; not needed for 1.0: can't be seen before Jan 21, 2027 |
 | ISSUE-0302 | Clean albums swapped for explicit ones, not yet run from the app on the real library | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0301 | A requested film came back as its trailer | Medium | READY FOR MAC VERIFICATION; seen with ISSUE-0300 |
@@ -331,6 +332,14 @@ Library and Finances from Dec 21, 2026 (Lane B, ISSUE-0200 to 0299); the table a
 | ISSUE-0203 | A bank read through Plaid not yet seen on the real Mac with real Plaid keys | Medium | READY FOR MAC VERIFICATION; seen with ISSUE-0275 |
 
 ---
+
+## ISSUE-0314: A music setup made on Python 3.10 moves to a newer one, not yet seen on a real computer
+
+Pillow's security fixes need Python 3.11, so 3.10's pins went. A setup made on 3.10 is made again on a newer Python at the next music job, and put back if that fails; without a newer one, Library has one row with **Install** (Homebrew, winget) or **Get Python**. Tried on Linux with a real 3.10 setup: it moved to 3.13 with Pillow 13.0.0, beets' own library untouched. A computer already on 3.11 or newer sees no change.
+
+**Verify:** `~/.music-cleanup/venv/bin/python -c "import sys, PIL; print(sys.version.split()[0], PIL.__version__)"` after a music job. Expected: 3.11 or newer, and `13.0.0`.
+
+Receipt: `ISSUE-0314: Python ___, Pillow ___`
 
 ## ISSUE-0313: Links TorBox dropped went unseen while the download apps rested
 

@@ -182,18 +182,26 @@ func TestLibraryWorksFromTheMirror(t *testing.T) {
 	downloads := filepath.Join(l.home, "Downloads")
 	_ = os.MkdirAll(downloads, 0o755)
 	l.call(t, "TidySetInbox", []string{downloads}, "daily").served(t, "TidySetInbox")
+	// A folder it doesn't watch yet, and where the libraries live, are chosen on the host, as in Settings.
 	moved := filepath.Join(l.home, "Elsewhere")
-	l.call(t, "TidySetMediaRoot", moved).served(t, "TidySetMediaRoot")
+	for _, add := range [][]string{{downloads, moved}, {downloads + ";" + moved}} {
+		if a := l.call(t, "TidySetInbox", add, "arrive"); a.status == http.StatusOK || !strings.Contains(a.err, "on the computer") {
+			t.Errorf("a new folder to watch from the other computer: %d %q, want it refused", a.status, a.err)
+		}
+	}
+	if a := l.call(t, "TidySetMediaRoot", moved); a.status != http.StatusForbidden || !a.hostOnly {
+		t.Errorf("where the libraries live from the other computer: %d %q, want 403", a.status, a.err)
+	}
 	env := core.Env(l.root)
 	if env["TIDY_HIDDEN"] != "games" {
 		t.Errorf("Hide from the other computer: TIDY_HIDDEN %q", env["TIDY_HIDDEN"])
 	}
-	if env["TIDY_TDARR_PACE"] != "fast" || env["TIDY_INBOX_WHEN"] != "daily" || env["TIDY_INBOX_FOLDERS"] != downloads || env["MEDIA_ROOT"] != moved {
+	if env["TIDY_TDARR_PACE"] != "fast" || env["TIDY_INBOX_WHEN"] != "daily" || env["TIDY_INBOX_FOLDERS"] != downloads || env["MEDIA_ROOT"] == moved {
 		t.Errorf("the host's .env after the other computer's changes: pace %q, when %q, folders %q, media %q",
 			env["TIDY_TDARR_PACE"], env["TIDY_INBOX_WHEN"], env["TIDY_INBOX_FOLDERS"], env["MEDIA_ROOT"])
 	}
-	if fi, err := os.Stat(moved); err != nil || !fi.IsDir() {
-		t.Errorf("the new libraries' folder should be made on the host: %v", err)
+	if _, err := os.Stat(moved); !os.IsNotExist(err) {
+		t.Errorf("a refused folder was made on the host: %v", err)
 	}
 
 	// Where the libraries could live: the host's drives and folders.
