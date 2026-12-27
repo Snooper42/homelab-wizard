@@ -214,6 +214,7 @@ Library and Finances from Dec 21, 2026 (Lane B, ISSUE-0200 to 0299); the table a
 | ISSUE-0350 | Install got no ffmpeg on a Mac without Homebrew | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0353 | The green button on a wide screen, not yet seen on the owner's | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0355 | Home's second column on a wide window, not yet seen on a real homelab | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0367 | Updating Gluetun left Prowlarr, qBittorrent and slskd *Not answering* | High | MERGED |
 | ISSUE-0366 | *Turn on…* opened Login Items with nothing there to switch on | Medium | MERGED |
 | ISSUE-0365 | Giving qBittorrent 5.3 its password changed nothing | Medium | MERGED |
 | ISSUE-0364 | An update behind a VPN that was down said only *Something went wrong* | Low | MERGED |
@@ -395,6 +396,16 @@ On an ultrawide screen the green button filled it, and most of it was empty. Fro
 **Expect:** the window stands as tall as the screen and about half as wide; it goes back to its size and place; then it fills the screen.
 
 **Receipt:** `ISSUE-0353: green button fits yes/no, goes back yes/no, Option gives full screen yes/no`
+
+## ISSUE-0367: Updating Gluetun left Prowlarr, qBittorrent and slskd *Not answering*
+
+They live in Gluetun's network. Docker keeps them in the old one when Gluetun is made again or restarted, so they ran and nothing reached them (the owner's Mac, Dec 27, 0.77.0; the same seen with Docker 29.10 on a test computer). A plain restart then stops them. Now whatever updates or restarts Gluetun brings them back after it, and the watchdog does if anything else restarted it. Nothing leaves outside the VPN meanwhile.
+
+**Verify:** Gluetun's page › **Restart**, and wait two minutes.
+
+**Expect:** Prowlarr, qBittorrent and slskd *Up*, without touching them.
+
+**Receipt:** `ISSUE-0367: Prowlarr, qBittorrent and slskd back by themselves yes/no`
 
 ## ISSUE-0366: *Turn on…* opened Login Items with nothing there to switch on
 

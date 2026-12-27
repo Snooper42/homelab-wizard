@@ -65,6 +65,8 @@ type FakeContainer struct {
 	// NetworkMode is HostConfig.NetworkMode ("container:id1" for one in
 	// the second container's network, its ids being id0, id1, …).
 	NetworkMode string
+	// StartedAt is when it last started; zero leaves it out.
+	StartedAt time.Time
 }
 
 // Output implements Runner.
@@ -184,6 +186,9 @@ func (f *FakeRunner) inspect() ([]byte, error) {
 		state := map[string]any{"Status": status, "Running": c.Running, "ExitCode": c.ExitCode, "OOMKilled": c.OOMKilled, "Error": c.Error}
 		if c.Health != "" {
 			state["Health"] = map[string]any{"Status": c.Health}
+		}
+		if !c.StartedAt.IsZero() {
+			state["StartedAt"] = c.StartedAt.UTC().Format(time.RFC3339Nano)
 		}
 		if !c.FinishedAt.IsZero() {
 			state["FinishedAt"] = c.FinishedAt.UTC().Format(time.RFC3339Nano)

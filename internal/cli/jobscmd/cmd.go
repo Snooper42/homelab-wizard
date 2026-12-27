@@ -30,7 +30,9 @@ type Cmd struct {
 	// check); StartApps starts apps of one Compose project (the battery
 	// saver's and stopped apps' way back).
 	AlertFilling func(ctx context.Context, vols []diskspace.Volume, env map[string]string)
-	StartApps    func(ctx context.Context, client *docker.Client, p docker.Project, profiles []string, action string, ids []string) error
+	// Rejoin brings back the apps cut off from the network they share.
+	Rejoin    func(ctx context.Context, client *docker.Client, through []string) []string
+	StartApps func(ctx context.Context, client *docker.Client, p docker.Project, profiles []string, action string, ids []string) error
 	// Here runs another homelab command in this process, saying what it says
 	// to u: the agent's always-on parts, one program rather than one each.
 	Here func(ctx context.Context, u *ui.UI, args ...string) error
