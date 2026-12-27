@@ -10,7 +10,6 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
-	"regexp"
 	"sort"
 	"strconv"
 	"strings"
@@ -50,8 +49,6 @@ type qbitRefused struct{ why, fix string }
 func (e *qbitRefused) Error() string        { return e.why }
 func (e *qbitRefused) Is(target error) bool { return target == errQbitSignIn }
 
-var qbitUserRe = regexp.MustCompile(`(?m)^WebUI\\Username=(.*?)\r?$`)
-
 // qbitWhyRefused tells apart a login that differs from Settings (read in
 // qBittorrent's own settings file, checked as qBittorrent checks it) and a
 // computer locked out after wrong passwords (403: qBittorrent's ban, an
@@ -62,11 +59,7 @@ func (w *Wirer) qbitWhyRefused(status int) error {
 		user = "admin"
 	}
 	if conf, err := os.ReadFile(filepath.Join(w.Apps["qbittorrent"].ConfigDir, qbitconf.Path)); err == nil {
-		saved := "admin" // qBittorrent's own default
-		if m := qbitUserRe.FindSubmatch(conf); m != nil {
-			saved = string(m[1])
-		}
-		if saved != user || !qbitconf.Verify(conf, w.Env["QBITTORRENT_PASSWORD"]) {
+		if qbitconf.User(conf) != user || !qbitconf.Verify(conf, w.Env["QBITTORRENT_PASSWORD"]) {
 			return &qbitRefused{"qBittorrent keeps its own password, set before the homelab made one, so the one in Settings doesn't open it. Give it the one in Settings: qBittorrent stops for a moment, then connect again.", FixQbitPassword}
 		}
 	}

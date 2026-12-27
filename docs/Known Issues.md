@@ -214,6 +214,7 @@ Library and Finances from Dec 21, 2026 (Lane B, ISSUE-0200 to 0299); the table a
 | ISSUE-0350 | Install got no ffmpeg on a Mac without Homebrew | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0353 | The green button on a wide screen, not yet seen on the owner's | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0355 | Home's second column on a wide window, not yet seen on a real homelab | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0365 | Giving qBittorrent 5.3 its password changed nothing | Medium | MERGED |
 | ISSUE-0364 | An update behind a VPN that was down said only *Something went wrong* | Low | MERGED |
 | ISSUE-0363 | A removed app's database and cache kept running | Low | MERGED |
 | ISSUE-0362 | Library's History listed faults as done, not yet seen on the owner's | Low | READY FOR MAC VERIFICATION |
@@ -378,6 +379,16 @@ On an ultrawide screen the green button filled it, and most of it was empty. Fro
 **Expect:** the window stands as tall as the screen and about half as wide; it goes back to its size and place; then it fills the screen.
 
 **Receipt:** `ISSUE-0353: green button fits yes/no, goes back yes/no, Option gives full screen yes/no`
+
+## ISSUE-0365: Giving qBittorrent 5.3 its password changed nothing
+
+From 5.3 qBittorrent reads its sign-in under `[WebUI]` in its settings file, not `[Preferences]`. *Give qBittorrent its password* wrote the old place, then read it back there and called it right. Both now follow the file's own version. The real 5.3.2 loaded and kept the password written so; a sign-in with it is not yet seen on a real homelab.
+
+**Verify:** if *Connect apps* says qBittorrent keeps its own password, press **Give qBittorrent its password**, then **Connect again**.
+
+**Expect:** qBittorrent under *Connected*, and its page opens with the password in its *Sign-in details*.
+
+**Receipt:** `ISSUE-0365: qBittorrent signs in: yes/no`
 
 ## ISSUE-0364: An update behind a VPN that was down said only *Something went wrong*
 

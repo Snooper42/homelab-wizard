@@ -100,3 +100,39 @@ func TestSetLogin(t *testing.T) {
 		t.Error("an empty password was set")
 	}
 }
+
+// From 5.3 qBittorrent keeps its login under [WebUI] and reads nothing under
+// [Preferences]: a password written there changed nothing, yet read as given
+// (seen on a real homelab, Dec 27).
+func TestSetLoginFrom53(t *testing.T) {
+	old, err := SetLogin([]byte("[Preferences]\n"), "admin", "ignored")
+	if err != nil {
+		t.Fatal(err)
+	}
+	conf := append([]byte("[Meta]\nMigrationVersion=12\n\n"), old...)
+	conf = append(conf, "Downloads\\SavePath=/data/\n\n[WebUI]\nPort=8082\nUsername=someone\nPassword_PBKDF2=\"@ByteArray(c2FsdA==:a2V5)\"\n\n[Zed]\nUsername=kept\n"...)
+	if Verify(conf, "ignored") || User(conf) != "someone" {
+		t.Errorf("read where qBittorrent no longer looks: user %q", User(conf))
+	}
+	got, err := SetLogin(conf, "admin", "new-pass")
+	if err != nil {
+		t.Fatal(err)
+	}
+	s := string(got)
+	if !Verify(got, "new-pass") || User(got) != "admin" {
+		t.Errorf("not set:\n%s", s)
+	}
+	if !strings.Contains(s, "[WebUI]\nPort=8082\nUsername=admin\nPassword_PBKDF2=") || !strings.Contains(s, "Downloads\\SavePath=/data/") || !strings.Contains(s, "[Zed]\nUsername=kept") {
+		t.Errorf("wrong place, or something else changed:\n%s", s)
+	}
+	if strings.Count(s, "Password_PBKDF2") != 1 || strings.Contains(s, "someone") {
+		t.Errorf("an old login left:\n%s", s)
+	}
+	// No [WebUI] yet: made. An older version still reads [Preferences].
+	if got, err = SetLogin([]byte("[Meta]\nMigrationVersion=11\n"), "admin", "p"); err != nil || !Verify(got, "p") || !strings.Contains(string(got), "[WebUI]\nUsername=admin\n") {
+		t.Errorf("made: %v\n%s", err, got)
+	}
+	if got, err = SetLogin([]byte("[Meta]\nMigrationVersion=10\n"), "admin", "p"); err != nil || !Verify(got, "p") || !strings.Contains(string(got), "[Preferences]\nWebUI\\Username=admin\n") {
+		t.Errorf("before 5.3: %v\n%s", err, got)
+	}
+}
