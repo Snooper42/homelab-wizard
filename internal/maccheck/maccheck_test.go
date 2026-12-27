@@ -234,6 +234,9 @@ func TestChecks(t *testing.T) {
 		{"0058", No, "1 of 2", func(f *fake) {
 			f.Containers = []docker.Container{{ID: "new", Running: true}, {ID: "old"}, {ID: "a", Running: true, NetworkMode: "container:new"}, {ID: "b", Running: true, NetworkMode: "container:old"}}
 		}},
+		{"0058", No, "1 of 2 apps are cut off", func(f *fake) { // the VPN restarted after one of them
+			f.Containers = []docker.Container{{ID: "vpn", Running: true, StartedAt: now}, {ID: "a", Running: true, StartedAt: now.Add(time.Minute), NetworkMode: "container:vpn"}, {ID: "b", Running: true, StartedAt: now.Add(-time.Hour), NetworkMode: "container:vpn"}}
+		}},
 		{"0058", OK, "1 apps", func(f *fake) {
 			f.Containers = []docker.Container{{ID: "new", Running: true}, {ID: "a", Running: true, NetworkMode: "container:new"}, {ID: "b", NetworkMode: "container:old"}}
 		}},

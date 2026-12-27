@@ -208,18 +208,19 @@ func noDeadNetwork(_ context.Context, m *Machine) Result {
 	if !m.Up {
 		return noDocker
 	}
-	running := map[string]bool{}
-	for _, c := range m.Containers {
-		running[c.ID] = c.Running
+	// In a network that is gone or was made again under them, they run and nothing reaches them.
+	cut := map[string]bool{}
+	for _, c := range docker.CutOff(m.Containers) {
+		cut[c.ID] = true
 	}
 	inside, dead := 0, 0
 	for _, c := range m.Containers {
-		id, shared := strings.CutPrefix(c.NetworkMode, "container:")
-		if !c.Running || !shared {
+		shares, with := c.SharesWith(m.Containers)
+		if !shares || !c.Running && !cut[c.ID] {
 			continue
 		}
 		inside++
-		if !running[id] {
+		if cut[c.ID] || with == nil || !with.Running {
 			dead++
 		}
 	}
@@ -227,9 +228,9 @@ func noDeadNetwork(_ context.Context, m *Machine) Result {
 	case inside == 0:
 		return cantTell("no app uses the VPN's network now")
 	case dead > 0:
-		return no("%d of %d apps are in a network that is gone", dead, inside)
+		return no("%d of %d apps are cut off from the VPN's network", dead, inside)
 	}
-	return ok("%d apps in the VPN's network, all in the one that runs", inside)
+	return ok("%d apps in the VPN's network, all in the one that runs now", inside)
 }
 
 func oldContainersListed(ctx context.Context, m *Machine) Result {
