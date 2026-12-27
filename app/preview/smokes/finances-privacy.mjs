@@ -84,7 +84,9 @@ export const financesPrivacySmokes = [
     await page.click('#finPrivateOpen button:text-is("Lock")');
     // The page opened afresh away from home: no answer from the computer, nor from /api/me.
     const m = await page.evaluate(() => ({ sealed: window.__MOCK.sealed, sealedRev: window.__MOCK.sealedRev, sealedSaves: window.__MOCK.sealedSaves }));
-    await page.evaluate((m) => sessionStorage.setItem('mock.next', JSON.stringify({ ...m, away: true, meAway: true })), m);
+    // Set as the page opens, not through its sessionStorage: Chromium now and then gives a file:// page a new window as
+    // it reloads, with nothing in it (browser.mjs, served), and the computer then answered that nothing is private.
+    await page.addInitScript((m) => { Object.assign(window.__MOCK, m, { away: true, meAway: true }); window.phoneMe = Promise.resolve({}); }, m);
     // The server marks the page itself, before its script: marked only after, the page opened without Finances first.
     await page.addInitScript(() => { const mark = () => document.documentElement?.classList.add('preview', 'companion', 'finances'); mark(); if (!document.documentElement) new MutationObserver((_, o) => { if (document.documentElement) { mark(); o.disconnect(); } }).observe(document, { childList: true }); });
     await page.reload();
@@ -114,6 +116,21 @@ export const financesPrivacySmokes = [
     await page.waitForFunction((b) => window.__MOCK.sealedRev !== b, before, { timeout: 5000 });
     await page.waitForSelector('#finPrivateOpen:not(:has-text("Offline"))', { timeout: 5000 });
     if (/"pending"/.test((await keptInPage(page)).sealed)) throw new Error('the change sent still waits');
+  } },
+  { name: 'Private Finances offline: a change the phone could not keep is refused, never said to wait', screen: 'finances', phone: ['companion', 'finances'], mock: { person: 'anna', passkey: true }, run: async (page) => {
+    await makePrivate(page, '');
+    const r = await page.evaluate(async () => {
+      window.__MOCK.away = true;
+      const app = window.go.main.App, v = await app.Finances(), put = IDBObjectStore.prototype.put;
+      // Its storage is full: the write is taken, then undone.
+      IDBObjectStore.prototype.put = function (...a) { const q = put.apply(this, a); q.addEventListener('success', () => this.transaction.abort()); return q; };
+      let said = '';
+      try { await app.SaveFinances({ ...v.plan, cushion: 777 }); } catch (e) { said = e.message; }
+      IDBObjectStore.prototype.put = put;
+      return { said, cushion: (await app.Finances()).plan.cushion };
+    });
+    if (!/couldn’t keep this change/.test(r.said) || r.cushion === 777) throw new Error(JSON.stringify(r));
+    if (await page.locator('#finPrivateOpen :text("waits for the homelab")').count()) throw new Error('it says the change waits');
   } },
   { name: 'Private Finances offline: a change another device made meanwhile is said plainly when home again', screen: 'finances', phone: ['companion', 'finances'], mock: { person: 'anna', passkey: true }, run: async (page) => {
     await makePrivate(page, '');
