@@ -26,7 +26,10 @@ func TestFixRowsSayWhatWouldChange(t *testing.T) {
 	}
 	row := func(m map[string]any) []any { return []any{m} }
 	keep("movies", looks["films-twice"], map[string]any{"duplicate_list": row(map[string]any{"keep": "/f/Night Ferry/good.mkv", "extra": []any{"/f/Night Ferry/small.mkv", "/f/Night Ferry/old.avi"}})})
-	keep("audiobooks", looks["narrators"], map[string]any{"rows": map[string]any{"narrators": row(map[string]any{"id": "Jon Exmaple", "name": "Jon Example"})}})
+	keep("audiobooks", looks["narrators"], map[string]any{"rows": map[string]any{"narrators": row(map[string]any{"id": "Jon Exmaple", "name": "Jon Example"}), "series": []any{
+		map[string]any{"id": "b1", "name": "High Water", "author": "Ann Harbor", "was": "River Saga #3", "to": "River Saga #2"},
+		map[string]any{"id": "b2", "name": "Neap Tide", "author": "Ann Harbor", "was": "", "to": "River Saga #4"},
+		map[string]any{"id": "b3", "name": "Night Train", "author": "Bo Quill", "was": "Unabridged", "to": ""}}}})
 	keep("music", looks["music-twice"], map[string]any{
 		"names":  row(map[string]any{"id": "1", "artist": "The Example Band", "name": "First Song", "album": "Debut", "was": "Track 1"}),
 		"twice":  row(map[string]any{"id": "2", "artist": "The Example Band", "name": "Second Song", "keep": "a.flac", "drop": "b.mp3", "songs": 1.0}),
@@ -38,6 +41,7 @@ func TestFixRowsSayWhatWouldChange(t *testing.T) {
 		"music-twice": "Second Song [b.mp3->To the Trash kept:->a.flac]",
 		"albums":      "Debut [Debut (clean)->Debut]",
 		"narrators":   "Jon Example [Jon Exmaple->Jon Example]",
+		"series":      "High Water [series:River Saga #3->River Saga #2]; Neap Tide [series:->River Saga #4]; Night Train [series:Unabridged->]",
 		"books":       "",
 		"books-held":  "",
 		"../secret":   "",

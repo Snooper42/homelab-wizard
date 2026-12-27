@@ -597,6 +597,7 @@ Each is a sitting of its own, and **each changes your library or an app**. The s
 | Swap clean albums | Downloads, up to two hours | *Undo* | 0302 |
 | Best versions › **Look now**, then again a day later | Downloads better copies | Turning it off stops it; the copies stay | 0315 |
 | Free up space on one small show | Its episodes on the drive become TorBox links | Sonarr's recycle bin, until you press **Empty…** | 0316 |
+| Library › **Fix all…** › *Audiobook series*: read its list, then **Fix all** | Series and numbers in Audiobookshelf, and every other part listed there | *Undo* in *History* | 0317 |
 | Setup's button for Ollama, with Open WebUI installed | Installs Ollama and Llama 3.2, about 2 GB | Uninstalling it | 0358 |
 
 Answer with the item's own receipt line.

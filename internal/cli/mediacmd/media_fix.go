@@ -565,6 +565,7 @@ func (x *fixer) undo(ctx context.Context, only []string) error {
 		}
 		st := library.LoadFix(x.h.Root)
 		st.Last = last
+		delete(st.Known, d.ID) // what's found again isn't new: it waits for a press, not for tonight
 		if err := st.Save(x.h.Root); err != nil {
 			return err
 		}

@@ -35,8 +35,8 @@ const mediaUsage = `homelab media: Library, your music, books, films, TV, and au
                   series [--apply] (movies: a collection in Jellyfin for each film series), series-undo <run>,
                   letgo <names> (to %[1]s: Library's Keep or let go)
       audiobooks  scan, run (one .m4b a book), file <paths>, match (through Audiobookshelf), undo,
-                  shelf (author pictures, narrators' names and collections there:
-                  a look; pictures|narrators|collections --apply sets that part right), shelf-undo <run>, status
+                  shelf (author pictures, narrators' names, series and collections there:
+                  a look; pictures|narrators|series|collections --apply sets that part right), shelf-undo <run>, status
       comics      scan (match against Comic Vine; changes nothing), file [--apply] (as the scan
                   matched, Comic Vine's details written in), undo [--apply], status
       games       scan (what filing would move; changes nothing), file [--apply] (into the
