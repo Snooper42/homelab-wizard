@@ -126,6 +126,8 @@ def describe(kind, item, files, res):
         did.append("renamed and filed")
     entry = {"id": uuid.uuid4().hex[:12], "kind": kind, "title": title, "where": where, "did": did,
              "from": str(item), "files": [str(f) for f in files], "undo": True}
+    if res.get("merged"):
+        entry["merged"] = res["merged"]  # a book's parts, in the Trash: Undo puts them back, not the one file they became
     if res.get("put_aside"):
         entry["put_aside"] = res["put_aside"]  # the copies it took the place of, in the Trash: Undo puts them back
     return entry

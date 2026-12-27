@@ -153,6 +153,7 @@ func TestTidyArgsTakesOnlyWhatTheScreenSends(t *testing.T) {
 		{"inbox", "leave", []string{vid, show}, "media inbox leave " + vid + " " + show + " --events json"},
 		{"inbox", "keep", []string{vid}, "media inbox keep " + vid + " --events json"},
 		{"inbox", "discard", []string{vid}, "media inbox discard " + vid + " --events json"},
+		{"inbox", "music", []string{vid}, "media inbox music " + vid + " --events json"},
 	} {
 		got, err := tidyArgs(c.kind, c.action, c.args, false)
 		if err != nil || strings.Join(got, " ") != c.want {
@@ -310,7 +311,7 @@ func TestTidyLockFollowsAJobItDidNotStart(t *testing.T) {
 // Every job a button on Tidy Up sends, with the flags written into the screen's code, is one the app runs. The
 // preview's fake backend runs anything, so a smoke case can't see the app refuse a flag: Tidy lyrics sent --tidy,
 // which the app refused, and every smoke case passed.
-// rumours is a MusicBrainz release id, as Name these songs sends it.
+// rumours is a MusicBrainz release id, as Choose album sends it.
 const rumours = "0e7f9bd8-ae28-3d16-8c3e-5b0c0c8e5a3d"
 
 func TestTidyArgsTakeEveryJobTheScreenSends(t *testing.T) {
@@ -344,7 +345,7 @@ func TestTidyArgsTakeEveryJobTheScreenSends(t *testing.T) {
 				args = append(args, "0123456789ab")
 			}
 			// Needs a look's: the download, then what the sheet asked.
-			if m[1] == "inbox" && (m[2] == "leave" || m[2] == "keep" || m[2] == "discard") {
+			if m[1] == "inbox" && (m[2] == "leave" || m[2] == "keep" || m[2] == "discard" || m[2] == "music") {
 				args = []string{vid}
 			}
 			if m[1] == "inbox" && m[2] == "name" {

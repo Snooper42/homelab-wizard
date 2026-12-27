@@ -60,14 +60,14 @@ import inbox_check
 import inbox_file
 import media_common as mc
 from inbox_classify import (ARCHIVE_WHY, archive_in, classify, downloads_in, held_by_torrent, is_app_folder, is_book,
-                            is_recycle, leftovers_only, settled, torrent_holds, unzip)
+                            is_recycle, leftovers_only, said_book, settled, torrent_holds, unzip)
 from inbox_file import KIND_TITLE, add_books, describe, plural
 # put_back_aside is here for the tests, which call it as inbox.put_back_aside.
-from inbox_needs import discard, put_back_aside, friendly_why, keep_both, leave, name_as, note_waiting, note_why, save, undo
+from inbox_needs import discard, put_back_aside, friendly_why, keep_both, leave, name_as, note_waiting, note_why, save, to_music, undo
 
 mo = mc.mo
 ui = mc.ui
-__all__ = ["sweep", "organize", "main", "undo", "leave", "keep_both", "discard", "name_as", "put_back_aside", "unzip", "note_why"]
+__all__ = ["sweep", "organize", "main", "undo", "leave", "keep_both", "discard", "name_as", "to_music", "put_back_aside", "unzip", "note_why"]
 SKIP_NAMES = {"music - needs attention", "incomplete", ".incomplete", "temp", "tmp", "torrents", "watch",
               "reports", "$recycle.bin"}
 SKIP_PREFIX = ("music_cleanup_", "books_organizer", "calibre_cleanup", "navidrome-backup-", "cleanup_online_cache")
@@ -112,6 +112,20 @@ def stragglers(folder, minutes, holds=([], None)):
     return out
 
 
+# Raised when the sweep learns to place what it once couldn't: what waits for one of these reasons is tried once more.
+RULES = 2
+OLD_WORDS = ("These songs don't say which artist", "The library has ", "Already in your library, as other songs")
+
+
+def look_again(tried):
+    if (tried.get("rules") or 1) >= RULES:
+        return
+    tried["rules"] = RULES
+    for p, w in list((tried.get("why") or {}).items()):
+        if (w.get("why") or "").startswith(OLD_WORDS) and p in tried["failed"]:
+            del tried["failed"][p], tried["why"][p]
+
+
 def sweep(apply):
     minutes = float(mc.cfg("inbox", "settle_minutes") or 5)
     ui.title("Inbox", ", ".join(mc.pretty_path(f) for f in inbox_folders()) + ("" if apply else " (preview)"))
@@ -125,6 +139,7 @@ def sweep(apply):
     for key in ("failed", "why", "waiting"):  # an app's folder, listed whole by an earlier version
         tried[key] = {k: v for k, v in (tried.get(key) or {}).items()
                       if not is_app_folder(k) and not any(is_recycle(k, f) for f in inbox_folders())}
+    look_again(tried)
     holds = torrent_holds()
     found = [(f, downloads_in(f, holds)) for f in inbox_folders()]
     looked = inbox_file.counting(sum(len(items) for _, items in found) if apply else 0)
@@ -273,6 +288,10 @@ def organize(want, paths, apply):
             continue
         inbox_file.next_up(item.name, n)
         kinds = classify(item)
+        if want == "audiobooks" and want not in kinds and "music" in kinds:
+            songs = [item] if item.is_file() else mc.walk_files(item, mc.MUSIC_EXT)
+            if said_book(songs):  # length alone can't say; the person just did
+                kinds = {want: kinds["music"]}
         if want != "auto":
             kinds = {want: kinds[want]} if want in kinds else {}
         if not kinds:
@@ -316,7 +335,7 @@ def organize(want, paths, apply):
 
 
 def main():
-    ap = mc.base_parser("inbox.py", __doc__, ["scan", "undo", "name", "leave", "keep", "discard", "organize"])
+    ap = mc.base_parser("inbox.py", __doc__, ["scan", "undo", "name", "leave", "keep", "discard", "music", "organize"])
     args = ap.parse_args()
     mc.begin(args, "inbox", "inbox %s" % (args.action if args.action != "scan" else "apply" if args.apply else "preview"))
     if args.action == "undo":
@@ -329,10 +348,10 @@ def main():
             mc.die("Which one? inbox.py leave <path>")
         leave(*args.paths)
         return
-    if args.action in ("keep", "discard"):
+    if args.action in ("keep", "discard", "music"):
         if not args.paths:
             mc.die("Which one? inbox.py %s <path>" % args.action)
-        (keep_both if args.action == "keep" else discard)(args.paths[0])
+        {"keep": keep_both, "discard": discard, "music": to_music}[args.action](args.paths[0])
         return
     if args.action == "name":
         if len(args.paths) < 3:

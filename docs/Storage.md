@@ -54,6 +54,7 @@
 | `data/setup.json` | Setup | Steps marked done by hand |
 | `data/alerts-off.json` | `homelab notify off\|on <app>` (an app's page › **Tell me if it stops**, or a phone) | The apps the watchdog still checks and shows on Home but does not alert about. It used to be `ALERTS_OFF` in `.env`: the first install or `homelab notify` after an upgrade moves it here and takes the key out |
 | `data/home-only.json` | `homelab away off\|on <app>` (an app's page › **Reach it away from home**, or a phone); a new install of a public app adds it | The public apps kept off the internet: Set up the domain leaves them out of the tunnel and Cloudflare's DNS, and `homelab away off` removes the tunnel rule and DNS record the homelab made for one. Never a `.env` key |
+| `data/removed.json` | `homelab remove <app>` (an app's page › **Remove**) | The standard apps taken out on purpose: nothing calls them missing or starts them again. Installing or starting one takes it off |
 | `data/alerts-snoozed.json` | `homelab notify snooze <check> 1h\|1d\|off`, or Settings › Alerts › **Snooze…** beside a failing check | Each snoozed check and when it wakes: the watchdog still checks it but does not alert about it until then, and alerts then if it still fails. Safe to delete (every check alerts again) |
 | `data/alerts-unsent.json` | An alert ntfy couldn’t take; the watchdog sends it once ntfy answers, within 12 hours, and removes the file |
 | `data/signups-open.json` | `homelab signups open`: until when Vaultwarden takes new accounts; removed once it runs with them closed |

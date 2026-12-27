@@ -154,9 +154,9 @@ func screenArgs(kind, action string, args []string, staged func([]string) ([]str
 // release id>. A word that looks
 // like a flag is refused, so a title can't turn into --library.
 // NeedsAnswer is one of Needs a look's answers for a download it lists: name it, leave it, keep both (file
-// songs the library has already), or trash it.
+// songs the library has already), trash it, or move music taken for an audiobook to Music.
 func NeedsAnswer(action string) bool {
-	return action == "name" || action == "leave" || action == "keep" || action == "discard"
+	return action == "name" || action == "leave" || action == "keep" || action == "discard" || action == "music"
 }
 
 func tidyNameArgs(action string, args []string) ([]string, error) {
@@ -179,7 +179,7 @@ func tidyNameArgs(action string, args []string) ([]string, error) {
 		}
 		return args, nil
 	}
-	// Name these songs: the album picked, by its MusicBrainz id and nothing else.
+	// Choose album: the album picked, by its MusicBrainz id and nothing else.
 	if len(args) >= 2 && args[1] == "album" {
 		if len(args) != 3 || !media.IsReleaseID(args[2]) {
 			return nil, bad

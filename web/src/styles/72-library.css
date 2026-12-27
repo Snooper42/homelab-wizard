@@ -25,3 +25,6 @@
 @media (min-width: 701px) and (max-width: 960px) { #tidy .tidytonight li button { gap:10px; } #tidy .tidytonight :is(img, .tidytonightnone) { width:60px; } #tidy .tidytonight .tidytonightyear { display:none; } }
 /* A film's or an album's facts break between them, never inside one (8.4 GB). */
 .tidyitemfacts span { display:inline-block; }
+/* A question's buttons sit at its end, the main one last, as every sheet's do. */
+#tidySheet > .actions { justify-content:flex-end; }
+#tidySheet > .lead { overflow-wrap:anywhere; }

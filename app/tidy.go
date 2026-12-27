@@ -68,7 +68,7 @@ func (a *App) TidyPickFolder() (string, error) {
 	return directoryDialog(a.ctx, runtime.OpenDialogOptions{Title: "Choose a folder for Library to watch", CanCreateDirectories: true})
 }
 
-// TidyFindAlbums is Name these songs' Look it up: the albums MusicBrainz has by that name and artist.
+// TidyFindAlbums is Choose album' Look it up: the albums MusicBrainz has by that name and artist.
 func (a *App) TidyFindAlbums(artist, album string) ([]media.Album, error) {
 	return library.FindAlbums(a.ctx, artist, album)
 }

@@ -443,7 +443,7 @@ class NameTheseSongs(Base):
         self.assertNotIn("import", [c[0] for c in calls])
         self.assertNotIn(str(self.album), self.trashed, "nor is the download thrown away")
         self.assertEqual(res["dupes"], [str(self.album)])
-        self.assertIn("Already in your library, as other songs: \u201cSong 1\u201d", res["why"])
+        self.assertIn("You have another edition of it: \u201cSong 1\u201d", res["why"])
 
     def test_the_same_title_at_another_length_is_not_the_same_song(self):
         calls = self.beets()
@@ -489,6 +489,16 @@ class NameTheseSongs(Base):
         self.assert_library_kept(calls, have)
         self.assertIn("import", [c[0] for c in calls])
 
+    def test_keep_both_files_a_part_of_an_album_too(self):
+        # Keep both on one disc of an album asked again, for ever: the count was checked before the answer.
+        calls = self.beets()
+        have = self.library_has(5, calls)
+        mock.patch.object(music_tidy_file.mo, "read_genre_fields", return_value=[]).start()
+        import argparse
+        music_tidy_file.file_music(argparse.Namespace(apply=True, yes=False, library=None, paths=[str(self.album)], album=None, keep_both=True))
+        self.assert_library_kept(calls, have)
+        self.assertIn("import", [c[0] for c in calls])
+
     def test_one_song_of_an_album_the_library_has_more_of_is_left_and_said(self):
         calls = self.beets()
         have = self.library_has(5, calls)
@@ -499,7 +509,7 @@ class NameTheseSongs(Base):
         self.assertNotIn("import", [c[0] for c in calls])
         self.assertFalse(res["ok"])
         self.assertEqual(res["partial"], [str(self.album)])
-        self.assertIn("The library has 5 songs of this album", res["why"])
+        self.assertEqual(res["why"], "Part of an album you have: 3 of its 5 songs.")
 
     def songs_in_library(self, calls, length="3:41", here=True):
         """beets knows Intro by Mustard, 3:41, on Perfect Ten; the download's songs say Mustard, Intro, 221.4 s."""
@@ -553,6 +563,43 @@ class NameTheseSongs(Base):
 
     def test_beets_lengths_are_read_as_seconds(self):
         self.assertEqual([music_tidy_file.beets_seconds(t) for t in ("3:41", "1:02:03", "221.5", "", "n/a")], [221.0, 3723.0, 221.5, None, None])
+
+    def by_name(self, folder, lengths, releases=None, down=False):
+        """What the folder's own name and its songs' lengths find on a made-up MusicBrainz."""
+        d = self.tmp / "Downloads" / folder
+        files = [self.touch(d / ("%02d track.mp3" % (i + 1))) for i in range(len(lengths))]
+        rel = rumours()
+        found = {"releases": releases if releases is not None else [{"id": RUMOURS, "title": "Rumours", "track-count": 3, "artist-credit": [{"name": "Fleetwood Mac"}]}]}
+
+        def http(method, url, **kw):
+            if down:
+                raise RuntimeError("can't reach it")
+            return found if "query=" in url else rel
+        self.http_mock.side_effect = http
+        mock.patch.object(music_tidy_album.time, "sleep").start()
+        mock.patch.object(music_tidy_album, "song_length", side_effect=lambda f: lengths[files.index(f)]).start()
+        return music_tidy_album.album_by_name(d, files)
+
+    def test_a_folders_name_and_its_songs_lengths_name_the_album(self):
+        right = [t["length"] for t in music_tidy_album.album_tracks(rumours())]
+        folder = "Fleetwood Mac - Rumours (1977) [MP3]"
+        self.assertEqual(self.by_name(folder, [n + 1 for n in right]), RUMOURS)
+        self.assertEqual(self.by_name(folder, [right[0], right[1] + 9, right[2]]), "", "a song of another length: the person picks")
+        self.assertEqual(self.by_name(folder, [right[0], None, right[2]]), "", "a length that can't be read")
+        self.assertEqual(self.by_name("Rumours", right), "", "no artist said")
+        self.assertEqual(self.by_name(folder, right, down=True), "", "offline")
+        other = {"id": RUMOURS, "title": "Rumours", "track-count": 3, "artist-credit": [{"name": "A Tribute Band"}]}
+        self.assertEqual(self.by_name(folder, right, [other]), "", "the same title by someone else")
+
+    def test_songs_named_by_their_folder_are_filed_as_that_album(self):
+        calls = self.beets()
+        mock.patch.object(music_tidy_file, "album_key", side_effect=[("", ""), ("Fleetwood Mac", "Rumours")]).start()
+        mock.patch.object(music_tidy_file, "album_by_name", return_value=RUMOURS).start()
+        named = mock.patch.object(music_tidy_file, "name_album").start()
+        self.file()
+        self.assertEqual(named.call_args[0][2], RUMOURS)
+        got = [c for c in calls if c[0] == "import"]
+        self.assertEqual(got[0][1:3], ("--search-id", RUMOURS))
 
     def test_songs_with_no_names_are_not_filed_as_they_are(self):
         calls = self.beets()

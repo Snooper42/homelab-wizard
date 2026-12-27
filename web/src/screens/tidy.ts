@@ -119,7 +119,7 @@ function onFix(ev: Record<string, any>) {
 }
 // One download left where it is, kept, named, put in the Trash or put back: over in a moment, so its own row says it, with
 // no card. Several pressed in a row follow each other. Each by its path (or its filing), with what its row says meanwhile.
-const smallJobs: Record<string, string> = { leave: 'Leaving…', keep: 'Filing…', name: 'Filing…', discard: 'Moving…', undo: 'Putting back…' };
+const smallJobs: Record<string, string> = { leave: 'Leaving…', keep: 'Filing…', name: 'Filing…', discard: 'Moving…', music: 'Moving…', undo: 'Putting back…' };
 let doing: Record<string, string> = {};
 let lastSmall: Promise<void> = Promise.resolve();
 let tidyActs: TidyActions | null = null;

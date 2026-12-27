@@ -265,7 +265,7 @@ func TestLibraryWorksFromTheMirror(t *testing.T) {
 		t.Errorf("TidyFindTitles from the other computer: %s, want the host's Jellyfin's film", a.result)
 	}
 
-	// Name these songs' Look it up: MusicBrainz, asked from the host.
+	// Choose album' Look it up: MusicBrainz, asked from the host.
 	mb := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		_, _ = w.Write([]byte(`{"releases":[{"id":"0a1b2c3d-0000-4000-8000-000000000001","title":"Blue","date":"1971","artist-credit":[{"name":"Joni Mitchell"}],"media":[{"track-count":10}]}]}`))
 	}))

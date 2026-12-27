@@ -295,6 +295,11 @@ func Describe(kind string, run Run) (text, sub string) {
 		return "Put back where it came from", ""
 	case "inbox name":
 		return "Filed as you named it", ""
+	case "inbox music":
+		if len(anyList(res["filed"])) == 0 {
+			return "Taken out of Audiobooks", "Which album it is comes next"
+		}
+		return "Moved to Music", ""
 	case "inbox leave":
 		return "Left where it is", ""
 	case "books build":

@@ -44,6 +44,11 @@ var (
 	// watchdog checks and alerts about, by their names (homelab outside
 	// watch|unwatch <container>, Home › Your own apps). Never a .env key.
 	Watched = List{File: "watched.json"}
+	// Removed are the standard apps taken out on purpose (homelab remove,
+	// an app's page): from then on each is one to add, as an optional app
+	// is, so nothing calls it broken or puts it back by itself. Installing
+	// or starting one takes it off. Never a .env key.
+	Removed = List{File: "removed.json"}
 
 	Moved = []List{AlertsOff, Pinned}
 )

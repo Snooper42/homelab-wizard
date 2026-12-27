@@ -1903,6 +1903,10 @@ declare namespace media {
     why: string;
     since?: string;
     waiting?: boolean;
+    artist?: string;
+    album?: string;
+    songs?: number;
+    tomusic?: boolean;
   }
   interface Run {
     action: string;
