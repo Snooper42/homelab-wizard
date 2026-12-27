@@ -35,7 +35,7 @@ const mirrorSmokes = [
     await page.click('#mirrorConnect');
     await page.waitForSelector('#mirrorError', { timeout: 3000 });
     if (!/ran out/.test(await page.textContent('#mirrorError'))) throw new Error('the refusal says ' + await page.textContent('#mirrorError'));
-    await page.click('#mirrorSheet button:text-is("Cancel")');
+    await page.click('#mirrorSheet button:text-is("Back")');
     await page.click('#mirrorHere button');
     if (await page.isVisible('#mirrorSheet')) throw new Error('This computer left the sheet open');
     await page.waitForSelector('#createHomelab', { timeout: 3000 });
