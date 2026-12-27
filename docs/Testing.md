@@ -460,6 +460,7 @@ Answer: `Fix all: ___ found, ___ fixed, all right but ___`
 | 4 | Make the window narrow, with *Apply new settings* waiting | Every category's name can be read | 0163 |
 | 5 | Home › All apps | Your own apps are in sight without a long scroll | 0160 |
 | 6 | Use Home for a day, on the iPad too | Apps stay under their categories | 0143 |
+| 7 | On a wide screen, press the green button; start a scan in Library and come back to Home | A second column: *Lately* names last night's backup and updates, and the scan is under *Happening now*; a narrow window has no such column | 0355 |
 
 Answer: `Home: all right but ___`
 

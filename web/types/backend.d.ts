@@ -1489,6 +1489,21 @@ declare namespace library {
     name: string;
     why: string;
   }
+  interface Lately {
+    running: library.TidyRunning;
+    shrinking: library.LatelyVideo[];
+    done: library.LatelyDone[];
+  }
+  interface LatelyDone {
+    at: string;
+    text: string;
+    more?: string;
+  }
+  interface LatelyVideo {
+    kind: string;
+    name: string;
+    percent: number;
+  }
   interface Reader {
     name: string;
     ready: boolean;
@@ -2406,6 +2421,7 @@ interface Backend {
     Kept(): Promise<Record<string, boolean>>;
     LastCrash(): Promise<crash.Crash | null>;
     LastStatus(): Promise<api.Reading | null>;
+    Lately(): Promise<library.Lately>;
     Links(): Promise<app.LinksView>;
     LogProblems(arg1: string): Promise<api.LogReport>;
     LoginItemOff(): Promise<boolean>;

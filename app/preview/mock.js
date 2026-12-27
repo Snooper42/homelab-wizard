@@ -824,6 +824,8 @@ try { if ((window.__MOCK || {}).tidyTab) localStorage.setItem('homelab.tidyTab',
     // Tidy Up (M.tidy): what the screen reads, and its jobs: each run is kept
     // in M.tidyRuns and plays M.tidyEvents["kind action"] as media:event.
     TidyUp: () => (M.tidyNever ? new Promise(() => {}) : later(M.tidy)),
+    // Home's second column (M.lately): what runs, and the last day's news.
+    Lately: () => { M.latelyAsked = (M.latelyAsked || 0) + 1; return later(M.lately || { running: { now: {} }, shrinking: [], done: [] }); },
     TidyReview: () => later(M.tidyReview || []),
     TidyCover: () => later(''),
     // A library's items (app/tidy.go's TidyItems): made-up albums (or films, books…), M.tidyItemCount of them (60 unless
