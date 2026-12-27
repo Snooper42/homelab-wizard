@@ -228,7 +228,10 @@ func swapWindows(in Installed, pid, staged, reopen string) error {
 // zip reader, not Expand-Archive: a newer Archive module on Windows
 // PowerShell calls an overload .NET Framework lacks, as GitHub's Windows
 // image of Nov 16, 2026 showed; a file that would land outside the folder
-// stops it): as this account
+// stops it): all of it beside the old files first, then each swapped in,
+// tried for half a minute while something holds one (an antivirus reading
+// it), and every old file put back when one can't be: never half an app
+// ($HW_SWAP_TRIES is the tests' shorter wait). It runs as this account
 // where it may write there, else by Windows's own PowerShell run as an
 // administrator (Program Files), which asks for approval once. A release
 // with only the installer runs it silently instead. Each step goes in the
@@ -239,18 +242,49 @@ const swapWindowsScript = `param([int]$AppPid, [string]$Dir, [string]$Exe, [stri
 $ErrorActionPreference = 'Continue'
 function Unpack {
   param([string]$Zip, [string]$To)
+  $ErrorActionPreference = 'Stop'
   Add-Type -AssemblyName System.IO.Compression.FileSystem
-  $root = [IO.Path]::GetFullPath($To).TrimEnd('\') + '\'
-  $z = [IO.Compression.ZipFile]::OpenRead($Zip)
-  try {
-    foreach ($e in $z.Entries) {
-      $path = [IO.Path]::GetFullPath([IO.Path]::Combine($root, $e.FullName))
-      if (-not $path.StartsWith($root, [StringComparison]::OrdinalIgnoreCase)) { throw ('the update has a file outside its folder: ' + $e.FullName) }
-      if ($e.Name -eq '') { [void][IO.Directory]::CreateDirectory($path); continue }
-      [void][IO.Directory]::CreateDirectory([IO.Path]::GetDirectoryName($path))
-      [IO.Compression.ZipFileExtensions]::ExtractToFile($e, $path, $true)
+  $tries = if ($env:HW_SWAP_TRIES) { [int]$env:HW_SWAP_TRIES } else { 60 }
+  $move = { param($from, $dest, $name)
+    for ($i = 1; ; $i++) {
+      try { [IO.File]::Move($from, $dest); return } catch {
+        if ($i -ge $tries) { throw ($name + ' could not be replaced: ' + $_.Exception.GetBaseException().Message) }
+        Start-Sleep -Milliseconds 500
+      }
     }
-  } finally { $z.Dispose() }
+  }
+  $drop = { param($p) try { [IO.File]::Delete($p) } catch { } }
+  $root = [IO.Path]::GetFullPath($To).TrimEnd('\') + '\'
+  $files = @(); $moved = @()
+  try {
+    $z = [IO.Compression.ZipFile]::OpenRead($Zip)
+    try {
+      foreach ($e in $z.Entries) {
+        $path = [IO.Path]::GetFullPath([IO.Path]::Combine($root, $e.FullName))
+        if (-not $path.StartsWith($root, [StringComparison]::OrdinalIgnoreCase)) { throw ('the update has a file outside its folder: ' + $e.FullName) }
+        if ($e.Name -eq '') { [void][IO.Directory]::CreateDirectory($path); continue }
+        [void][IO.Directory]::CreateDirectory([IO.Path]::GetDirectoryName($path))
+        $files += $path
+        [IO.Compression.ZipFileExtensions]::ExtractToFile($e, $path + '.hw-new', $true)
+      }
+    } finally { $z.Dispose() }
+    foreach ($f in $files) {
+      $name = [IO.Path]::GetFileName($f)
+      & $drop ($f + '.hw-old')
+      if ([IO.File]::Exists($f)) { & $move $f ($f + '.hw-old') $name }
+      $moved += $f
+      & $move ($f + '.hw-new') $f $name
+    }
+  } catch {
+    $why = $_
+    foreach ($f in $moved) {
+      & $drop $f
+      if ([IO.File]::Exists($f + '.hw-old')) { try { & $move ($f + '.hw-old') $f $f } catch { } }
+    }
+    foreach ($f in $files) { & $drop ($f + '.hw-new') }
+    throw $why
+  }
+  foreach ($f in $files) { & $drop ($f + '.hw-old') }
 }
 function Note([string]$m) { if ($Log) { Add-Content -LiteralPath $Log -Value ((Get-Date -Format s) + ' ' + $m) -ErrorAction SilentlyContinue } }
 if ($Log) { New-Item -ItemType Directory -Force -Path (Split-Path -Parent $Log) -ErrorAction SilentlyContinue | Out-Null; Set-Content -LiteralPath $Log -Value ((Get-Date -Format s) + ' update: ' + $Staged + ' into ' + $Dir) -ErrorAction SilentlyContinue }
