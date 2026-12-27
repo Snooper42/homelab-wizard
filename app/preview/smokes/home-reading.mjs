@@ -188,7 +188,7 @@ export const homeReadingSmokes = [
     if (card.y < h.y + h.height || card.y - (h.y + h.height) > 24) throw new Error('Your apps is not right above the categories');
   } },
   // A bad day's one thing to click (the owner's Vision for Home, Nov 28): with the runtime not running, Home's note
-  // starts it, then reads the apps again until it answers; one that won't start says why; the phone's page has no Start.
+  // starts it, then reads the apps again until it answers; one that won't start says why; a phone that only looks has no Start (home-phone).
   { name: "With the runtime down, Home's Start opens it, and the apps come back once it answers", screen: 'status', mock: { statusError: 'OrbStack is not running: open -a OrbStack' }, run: async (page) => {
     const start = page.locator('#statusNote .notice button:has-text("Start OrbStack")');
     await start.waitFor({ timeout: 5000 });

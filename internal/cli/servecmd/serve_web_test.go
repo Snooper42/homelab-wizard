@@ -3,6 +3,8 @@ package servecmd
 import (
 	"context"
 	"encoding/json"
+	"errors"
+	"fmt"
 	"slices"
 	"strings"
 	"testing"
@@ -11,6 +13,7 @@ import (
 	"github.com/Snooper42/homelab-wizard/internal/cli"
 	"github.com/Snooper42/homelab-wizard/internal/cli/clitest"
 	"github.com/Snooper42/homelab-wizard/internal/companion"
+	"github.com/Snooper42/homelab-wizard/internal/host"
 	"github.com/Snooper42/homelab-wizard/internal/selfupdate"
 	"github.com/Snooper42/homelab-wizard/internal/ui"
 )
@@ -233,9 +236,45 @@ func TestWebMethodTablesDoNotOverlap(t *testing.T) {
 	}
 	slices.Sort(got)
 	want := []string{"Answers", "BackupGaps", "ClearStopped", "CopyAppKey", "CopySetting", "CrashSeen", "DownloadsPrivate", "Explainer",
-		"Kept", "MarkKept", "MeasureStorage", "People", "QR", "RecoveryKit", "SendTargets", "SendToPhone", "Storage", "Unkept", "UpdateWizard", "Usage", "WizardUpdate"}
+		"Kept", "MarkKept", "MeasureStorage", "People", "QR", "RecoveryKit", "SendTargets", "SendToPhone", "StartRuntime", "Storage", "Unkept", "UpdateWizard", "Usage", "WizardUpdate"}
 	if !slices.Equal(got, want) || len(seen) != len(want) {
 		t.Errorf("webMethods = %v (%d in the tables), want %v", got, len(seen), want)
+	}
+}
+
+// Home's Start from a phone: a change (a device that only looks is refused), which opens the runtime or says why not,
+// never a command to type.
+func TestStartingTheRuntimeFromAPhone(t *testing.T) {
+	was := AskRuntime
+	defer func() { AskRuntime = was }()
+	root, _ := clitest.RepoCopy(t)
+	h, err := newCmd(&ui.UI{Out: &strings.Builder{}}, root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	h.Host = host.For("darwin")
+	m := h.webMethods()["StartRuntime"]
+	if !m.Change {
+		t.Error("a device that only looks can start it")
+	}
+	for _, c := range []struct {
+		asked bool
+		err   error
+		want  string
+	}{
+		{true, nil, ""},
+		{false, nil, "Start it on the computer"},
+		{true, errors.New("exit status 1"), "OrbStack didn't open: is someone signed in on the computer?"},
+	} {
+		var got host.Profile
+		AskRuntime = func(p host.Profile) (bool, error) { got = p; return c.asked, c.err }
+		_, _, err := m.Call(context.Background(), nil)
+		if said := fmt.Sprint(err); (err == nil) != (c.want == "") || (err != nil && said != c.want) {
+			t.Errorf("asked %v, %v: said %v, want %q", c.asked, c.err, err, c.want)
+		}
+		if got.Runtime != "OrbStack" {
+			t.Errorf("started %q", got.Runtime)
+		}
 	}
 }
 

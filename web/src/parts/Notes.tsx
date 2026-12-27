@@ -3,9 +3,11 @@
 import { render } from './guard';
 import { useState } from 'preact/hooks';
 import { Card } from './Card';
+import { remote } from '../core';
 
 /** Home's line under the cards; down: why Home could not read the apps. With the runtime not running (its name in
- * runtime), start opens it from here, on the computer: a bad day's one thing to click (the owner, Nov 28). */
+ * runtime), start opens it, from the computer or a device allowed to make changes: a bad day's one thing to click (the owner,
+ * Nov 28). A screen that only looks says where, never a command to type. */
 export function StatusNote({ text, down, runtime, start }: { text: string; down?: string; runtime?: string; start?: () => Promise<void> }) {
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState('');
@@ -22,7 +24,7 @@ export function StatusNote({ text, down, runtime, start }: { text: string; down?
   return (
     <Card kind="notice">
       <strong>{off ? `${name} isn’t running` : frozen ? `${name} isn’t responding` : 'Home can’t read the apps right now'}</strong>
-      {!(off && start) && <div class="muted">{frozen ? 'Quit it and open it again.' : down}</div>}
+      {!(off && start) && <div class="muted">{frozen ? 'Quit it and open it again.' : off && remote() ? 'Start it on the computer.' : down}</div>}
       {!frozen && <div class="muted">Every app is paused until it starts.</div>}
       {off && start && <div class="actions"><button type="button" class="primary small" disabled={busy} onClick={click}>{busy ? 'Starting…' : `Start ${runtime || 'it'}`}</button></div>}
       {failed && <div class="bad">{failed}</div>}

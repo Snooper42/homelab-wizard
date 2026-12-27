@@ -24,6 +24,7 @@ import (
 	"github.com/Snooper42/homelab-wizard/internal/core"
 	"github.com/Snooper42/homelab-wizard/internal/diskspace"
 	"github.com/Snooper42/homelab-wizard/internal/explain"
+	"github.com/Snooper42/homelab-wizard/internal/host"
 	"github.com/Snooper42/homelab-wizard/internal/kept"
 	"github.com/Snooper42/homelab-wizard/internal/people"
 	"github.com/Snooper42/homelab-wizard/internal/selfupdate"
@@ -76,10 +77,25 @@ func webRead(fn func(ctx context.Context, args []json.RawMessage) (any, error)) 
 	}}
 }
 
+// AskRuntime starts the container runtime; tests replace it.
+var AskRuntime = host.AskRuntime
+
 // webStatusMethods: what Status and the apps' pages read.
 func (h *Cmd) webStatusMethods() map[string]companion.Method {
 	root := h.Root
 	return map[string]companion.Method{
+		// Home's Start, with OrbStack not running: beside Restart OrbStack, which a device allowed to make changes has too.
+		// Only where it needs no one's password (AskRuntime): never a prompt on a screen nobody is at.
+		"StartRuntime": {Change: true, Call: func(context.Context, []json.RawMessage) (any, []string, error) {
+			asked, err := AskRuntime(h.Host)
+			if err != nil {
+				return nil, nil, fmt.Errorf("%s didn't open: is someone signed in on the computer?", h.Host.Runtime)
+			}
+			if !asked {
+				return nil, nil, errors.New("Start it on the computer")
+			}
+			return nil, nil, nil
+		}},
 		// The proxy's page's Clear (What CrowdSec stopped today): the list starts again from now, on every screen.
 		// Only a device that may make changes; it bans or lifts nothing.
 		"ClearStopped": {Change: true, Call: func(ctx context.Context, _ []json.RawMessage) (any, []string, error) {

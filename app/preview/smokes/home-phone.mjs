@@ -5,7 +5,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { phoneMethods } from '../fixtures/base.mjs';
 import { assertCleanLayout, layoutScreens, safariBars, webLayoutScreens } from '../fixtures/layout.mjs';
-import { usageSeries, withOwnStack } from '../fixtures/home.mjs';
+import { status, usageSeries, withOwnStack } from '../fixtures/home.mjs';
 import { findApp, homeCards, homeCount, homeRows, openAppPage, phoneSettings, stackPage, toStatusPart } from '../fixtures/steps.mjs';
 import { wiredLinks } from './home-add.mjs';
 
@@ -545,15 +545,36 @@ export const homePhoneSmokes = [
     if (new Set(cols).size !== 1 || cols[0].split(',').length !== 4) throw new Error('its columns: ' + [...new Set(cols)].join(' | '));
     if (await page.locator('#statusPart h1').evaluate((h) => h.getBoundingClientRect().width > 2)) throw new Error('Analytics is named twice: in the menu and under it');
   } },
-  { name: "With the runtime down, the phone's page says so, with no Start", screen: 'status', phone: ['companion', 'can-change'], mock: { statusError: 'OrbStack is not running: open -a OrbStack' }, run: async (page) => {
+  { name: "With the runtime down, a phone that only looks says so, with no Start and no command", screen: 'status', phone: ['companion'], mock: { statusError: 'OrbStack is not running: open -a OrbStack' }, run: async (page) => {
     await page.waitForSelector('#statusNote .notice strong:has-text("OrbStack isn’t running")', { timeout: 5000 });
     if (await page.isVisible('#statusNote .notice button')) throw new Error('a Start button on the phone');
-    if (!(await page.isVisible('#statusNote .notice :text("open -a OrbStack")'))) throw new Error('no word on how to start it');
+    if (!(await page.isVisible('#statusNote .notice :text("Start it on the computer.")'))) throw new Error('no word on where to start it');
+    if (await page.isVisible('#statusNote .notice :text("open -a")')) throw new Error('a command to type, on a phone');
     // What stopped comes before what is left to set up, and no card says only a dash.
     if (await page.isVisible('#setupOnStatus > *')) throw new Error('Finish setting up, over what stopped');
     if (await page.locator('#tiles h2:text-is("Updates")').count()) throw new Error('an Updates card with nothing to say');
     if (!/Can’t read/.test(await page.textContent('#statusMachine'))) throw new Error("this machine's card: " + await page.textContent('#statusMachine'));
   } },
+  { name: 'With the runtime down, a phone allowed to make changes starts it, and the apps come back', screen: 'status', phone: ['companion', 'can-change'], mock: { statusError: 'OrbStack is not running: open -a OrbStack' }, run: async (page) => {
+    const start = page.locator('#statusNote .notice button:text-is("Start OrbStack")');
+    await start.waitFor({ timeout: 5000 });
+    if (await page.isVisible('#statusNote .notice :text("open -a")')) throw new Error('a command to type, on a phone');
+    await assertCleanLayout(page);
+    await page.evaluate(() => { window.go.main.App.StartRuntime = async () => { window.__MOCK.started = true; window.__MOCK.statusError = ''; }; });
+    await start.click();
+    await page.waitForSelector(homeRows, { timeout: 10000 });
+    if (!(await page.evaluate(() => window.__MOCK.started))) throw new Error('Start asked the computer for nothing');
+    if (await page.isVisible('#statusNote .notice')) throw new Error('the notice stayed after the runtime answered');
+  } },
+  ...[['can-change', true], ['kiosk', false]].map(([kind, may]) => ({ name: `No apps yet, on ${may ? 'a phone allowed to make changes: Find an app opens All apps' : 'a wall screen: no button'}`, screen: 'status', phone: ['companion', kind], mock: { status: { ...status, apps: [], savings: 0 } }, run: async (page) => {
+    await page.waitForSelector('#statusEmpty:has-text("No apps yet")', { timeout: 5000 });
+    const find = page.locator('#statusEmpty button:text-is("Find an app")');
+    if (await find.isVisible() !== may) throw new Error(may ? 'no way to add the first app' : 'a wall screen offers to add apps');
+    if (!may) return;
+    await assertCleanLayout(page);
+    await find.click();
+    await page.waitForSelector('#statusPart .cattile.set', { timeout: 5000 });
+  } })),
   { name: 'With the runtime down, the web page on an iPad says so first, not what is left to set up', screen: 'status', phone: ['companion', 'can-change'], mock: { statusError: 'OrbStack is not running: open -a OrbStack' }, run: async (page) => {
     await page.setViewportSize({ width: 1210, height: 834 });
     await page.waitForSelector('#statusNote .notice strong:has-text("OrbStack isn’t running")', { timeout: 5000 });

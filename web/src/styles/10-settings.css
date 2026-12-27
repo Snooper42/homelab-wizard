@@ -40,7 +40,7 @@ nav { overflow:hidden auto; }
 #tiles > .emptystate h2 { margin:0 0 6px; font-size:17px; text-transform:none; letter-spacing:-.01em; color:var(--text); }
 #tiles > .emptystate p { margin:0 auto 14px; max-width:46ch; color:var(--muted); }
 #tiles > .emptystate .btn.primary { width:auto; margin:0; padding:7px 16px; }
-html.companion #tiles > .emptystate button { display:none; }
+html.companion:not(.can-change) #tiles > .emptystate button, html.kiosk #tiles > .emptystate button { display:none; }
 #settings .setting .inputrow { flex-wrap:wrap; }
 #settings .setting .inputrow input { min-width:min(12em, 100%); }
 @container (max-width: 760px) {

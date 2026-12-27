@@ -30,7 +30,7 @@ var OnTheMirror = []string{
 }
 
 // OnlyOnHost are the desktop app's methods that need someone at the host:
-// its own folder pickers and file manager, its runtime and native apps,
+// its own folder pickers and file manager, installing its runtime, its native apps,
 // what runs in its background, taking the homelab off it or moving it
 // (rule 6: never remotely), the homelab files' upgrade, a setup step's own
 // commands (some ask for the host's password), Finances' print (a page the
@@ -39,7 +39,7 @@ var OnTheMirror = []string{
 // waits in that window to be organized.
 var OnlyOnHost = []string{
 	"ChooseFolder", "Move", "RestoreBackup", "RestoreFolder", "RestoreLeft", "Uninstall", "UninstallPlan",
-	"StartRuntime", "InstallRuntime", "OpenNativeApp", "RevealReport", "EmailReport", "Background", "Health",
+	"InstallRuntime", "OpenNativeApp", "RevealReport", "EmailReport", "Background", "Health",
 	"UpgradeCheck",
 	"RunSetup", "RunSetupChoice",
 	"PrintFinances", "FinancesConnectBank", "FinancesTurnOffBank",
