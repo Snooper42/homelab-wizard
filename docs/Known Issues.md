@@ -407,7 +407,7 @@ Best versions sends another copy when TorBox refuses one, tells Sonarr which sho
 
 **What was wrong:** Library's tools and music needed a Python found or installed on the Mac.
 
-**What changed:** the Mac app carries its own Python, with music's packages, inside the app. Nothing is installed, and nothing already on the Mac is touched. There is a smaller download for each processor; an update picks the right one.
+**What changed:** the Mac app carries its own Python, with music's packages, inside the app. Nothing is installed, and nothing already on the Mac is touched. There is one download for each processor, larger because it carries Python (131 MB for Apple Silicon and 138 MB for Intel in v0.75.10, against 110 MB for the one without it); an update picks the right one.
 
 **On the Mac:** after updating, Library › Movies › **Scan again**, with `ps -axo command | grep -i python | grep -v grep` in Terminal while it runs. Expected: the path starts with `/Applications/Homelab Wizard.app/`.
 
