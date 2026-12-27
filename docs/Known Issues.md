@@ -218,7 +218,7 @@ Library and Finances from Dec 21, 2026 (Lane B, ISSUE-0200 to 0299); the table a
 | ISSUE-0350 | Install got no ffmpeg on a Mac without Homebrew | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0353 | The green button on a wide screen, not yet seen on the owner's | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0355 | Home's second column on a wide window, not yet seen on a real homelab | Low | READY FOR MAC VERIFICATION |
-| ISSUE-0352 | One Homelab Wizard with its window open too, not yet seen on the owner's Mac | High | MERGED |
+| ISSUE-0352 | One Homelab Wizard with its window open too, not yet seen on the owner's Mac | High | READY FOR MAC VERIFICATION |
 | ISSUE-0351 | Python built into the Mac app, not yet seen on a real Mac | Medium | MERGED |
 | ISSUE-0314 | A music setup made on Python 3.10 moves to a newer one, not yet seen on a real computer | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0354 | An app that lost its drive for a moment kept running with its library gone | High | READY FOR MAC VERIFICATION |
