@@ -61,12 +61,17 @@ func TestAnAppThatLostItsDriveIsRestartedOnce(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	run := &docker.FakeRunner{Exec: func(c string, _ []string) (string, error) {
-		if c == "id-navidrome" {
+	run, lost := &docker.FakeRunner{}, true
+	run.Exec = func(c string, _ []string) (string, error) {
+		// A restart brings it back.
+		if n := len(run.Calls); n > 1 && strings.HasSuffix(run.Calls[n-2], "restart id-navidrome") {
+			lost = false
+		}
+		if c == "id-navidrome" && lost {
 			return "", errors.New("ls: /music: Bad file descriptor")
 		}
 		return "Artist", nil
-	}}
+	}
 	client, apps := &docker.Client{Runner: run, Bin: "docker"}, []docker.Container{onDrive("navidrome"), onDrive("beets")}
 	restarts := func() (n int) {
 		for _, c := range run.Calls {
@@ -91,7 +96,8 @@ func TestAnAppThatLostItsDriveIsRestartedOnce(t *testing.T) {
 	if err := look(nil, true, now); err != nil || restarts() != 1 || !slices.ContainsFunc(run.Calls, func(c string) bool { return strings.HasSuffix(c, "restart id-navidrome") }) {
 		t.Fatalf("err %v, calls:\n%s", err, strings.Join(run.Calls, "\n"))
 	}
-	// Still lost 15 minutes later: not again and again, and what helps is said.
+	// Lost again 15 minutes later: not again and again, and what helps is said.
+	lost = true
 	if err := look(nil, true, now.Add(15*time.Minute)); err == nil || !strings.Contains(err.Error(), "Navidrome can't read it: quit ") || restarts() != 1 {
 		t.Fatalf("err %v, %d restarts", err, restarts())
 	}
@@ -143,5 +149,29 @@ func TestALostDriveWaitsForWhatPlays(t *testing.T) {
 	look()
 	if !restarted("jellyfin") || !restarted("decypharr") {
 		t.Fatalf("once it ended:\n%s", strings.Join(run.Calls, "\n"))
+	}
+}
+
+// The runtime itself lost the drive: one restart shows it, the others are left running, and it isn't called fixed.
+func TestARestartThatDoesntHelpIsSaid(t *testing.T) {
+	there, has := jobscmd.DriveThere, jobscmd.HasFiles
+	jobscmd.DriveThere, jobscmd.HasFiles = func(string) bool { return true }, func(string) bool { return true }
+	t.Cleanup(func() { jobscmd.DriveThere, jobscmd.HasFiles = there, has })
+	root, _ := clitest.RepoCopy(t)
+	var out bytes.Buffer
+	h, err := newHomelab(&ui.UI{Out: &out}, root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	run := &docker.FakeRunner{Exec: func(string, []string) (string, error) { return "", errors.New("ls: /music: Bad file descriptor") }}
+	r := h.jobsCmd().LostDrives(context.Background(), &docker.Client{Runner: run, Bin: "docker"}, []docker.Container{onDrive("navidrome"), onDrive("beets")}, nil, true, time.Now())
+	if len(r) != 1 || r[0].Err == nil || !strings.Contains(r[0].Err.Error(), "can't read it: quit ") || !strings.HasPrefix(r[0].Err.Error(), "Navidrome, ") {
+		t.Fatalf("results %v", r)
+	}
+	if n := strings.Count(strings.Join(run.Calls, "\n"), "restart id-"); n != 1 {
+		t.Errorf("%d restarts, want 1:\n%s", n, strings.Join(run.Calls, "\n"))
+	}
+	if strings.Contains(out.String(), "restarted, their drive") {
+		t.Errorf("called fixed: %s", out.String())
 	}
 }

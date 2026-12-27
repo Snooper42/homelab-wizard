@@ -98,7 +98,7 @@ func (h *Cmd) LostDrives(ctx context.Context, client *docker.Client, containers 
 		_ = json.Unmarshal(data, &last)
 	}
 	var back, still []string
-	healed := map[string]time.Time{}
+	healed, gone := map[string]time.Time{}, map[string]bool{} // drives a restart didn't bring back: the runtime lost them itself
 	for _, c := range containers {
 		drive := LostDrive(ctx, client, c, HasFiles)
 		if drive == "" || ctx.Err() != nil {
@@ -109,7 +109,7 @@ func (h *Cmd) LostDrives(ctx context.Context, client *docker.Client, containers 
 		if a, ok := h.Catalog.Get(id); ok {
 			name = a.Name()
 		}
-		if !may || held.Has(id) || now.Sub(last[key]) < lostAgain {
+		if !may || gone[drive] || held.Has(id) || now.Sub(last[key]) < lostAgain {
 			still = append(still, name)
 			continue
 		}
@@ -125,6 +125,12 @@ func (h *Cmd) LostDrives(ctx context.Context, client *docker.Client, containers 
 			continue
 		}
 		h.NoteStarted(whyDrive, id)
+		if LostDrive(ctx, client, c, HasFiles) == drive {
+			h.Record("heal", id, history.Watchdog, "Restarted "+name+", which still can't read its drive")
+			gone[drive] = true
+			still = append(still, name)
+			continue
+		}
 		h.Record("heal", id, history.Watchdog, "Restarted "+name+": it had lost its drive")
 		back = append(back, name)
 	}
