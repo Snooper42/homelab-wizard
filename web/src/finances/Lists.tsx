@@ -212,11 +212,11 @@ export function Recurring({ v, L, edit, keep, running, fromWallos, phone }: List
       // Into the account it is named for (Mortgage → Mortgage) says nothing.
       const into = x.to ? (L.account[x.to]?.name === x.name ? '' : ' → ' + (L.account[x.to]?.name || x.to)) : x.payer ? ' → ' + (L.account[v.checking]?.name || 'checking') : '';
       return <Row key={x.id} lead={<PayMark x={x} />}
-        title={x.name} sub={<>{scheduleText(x.schedule, L) + into + (x.card ? ' · the card\'s balance' : x.estimate ? ' · about' : '')
+        title={x.name} sub={<>{scheduleText(x.schedule, L) + into + (x.card ? ' · the card\'s balance' : '')
           // Not monthly (weekly, every 3 months, yearly…): what it comes to a month, as Largest first orders by.
           + (!x.card && (!phone || order === 'size') && Math.abs(perMonth(x.schedule, v.plan.people || [], v.checking) - 1) > 0.001 && monthly(x) > 0.005 ? ` · ${money(monthly(x))} a month` : '')}{paidLine(x)}</>}
         end={<span class="fx-next">{n ? <><span>{dayLong(n.date)}</span>{from && <span class="fx-sub">{from}</span>}</> : later ? <><span>{dayLong(later)}{later.slice(0, 4) !== v.today.slice(0, 4) ? ', ' + later.slice(0, 4) : ''}</span><span class="fx-sub">{after(later, v.today)}</span></> : <span class="fx-sub">Nothing ahead</span>}</span>}
-        when={<Amount value={amountOf(x)} sign={!!x.payer} tone={x.payer ? 'in' : ''} form="full" />} whenPlain
+        when={<>{x.estimate && !x.card && <span title="About">≈ </span>}<Amount value={amountOf(x)} sign={!!x.payer} tone={x.payer ? 'in' : ''} form="full" /></>} whenPlain
         onOpen={edit ? () => edit('payment', x.id) : undefined} openLabel="edit" />;
   };
   return (

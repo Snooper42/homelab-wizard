@@ -40,3 +40,16 @@
   #finRoot .fx-transactions .fx-txflat .fx-txcat { grid-column:4 / span 2; max-width:min(14em, 32cqw); }
   #finRoot .fx-transactions .fx-txflat .fx-txcat.fx-txmoved ~ .fx-txacct { grid-column:3 / -1; }
 }
+/* A page-wide card's title keeps its line: buttons with no room beside it go under it, from the left. */
+#finRoot .card.fx-widget.spanall > .row { flex-wrap:wrap; justify-content:space-between; row-gap:10px; }
+#finRoot .card.fx-widget.spanall > .row > .fx-actions { margin-left:0; justify-content:flex-start; max-width:100%; }
+/* A large figure's change that went under it starts where the figure does. */
+.fx-worthchart .fx-stat.lg .fx-statmain { justify-content:flex-start; gap:4px 12px; }
+.fx-worthchart .fx-stat.lg .fx-aside { flex:1 1 auto; margin-left:0; }
+@media (max-width: 480px) { .fx-worthchart .fx-stat.lg .fx-aside { flex-basis:100%; } .fx-worthchart .fx-stat.lg .fx-aside .fx-right { display:flex; align-items:baseline; gap:8px; text-align:left; } }
+/* Never one figure alone on a row: Reports' four are two and two until all fit, Money flow's three side by side. */
+@container (max-width: 599px) { .fx-reportsum .fx-stats { grid-template-columns:repeat(2, minmax(0, 1fr)); } }
+@container (min-width: 480px) and (max-width: 640px) {
+  .fx-flowstrip:not(:has(> :nth-child(4))) { grid-template-columns:repeat(3, minmax(0, 1fr)); }
+  .fx-flowstrip:not(:has(> :nth-child(4))) > .fx-flowtile:nth-child(3) { grid-column:auto; border-top:0; border-left:1px solid var(--line); }
+}

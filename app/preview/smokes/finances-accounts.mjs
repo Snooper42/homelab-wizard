@@ -473,7 +473,8 @@ export const financesAccountsSmokes = [
   // A car read from its purchase: Net worth says what it cost and when; its form keeps the purchase, and a new one needs its day.
   { name: "Finances: a car's worth read from what it cost and when", screen: 'finances', run: async (page) => {
     await finTab(page, 'Accounts', { timeout: 5000 });
-    await page.waitForSelector('.fx-acctgroup li:has-text("RAV4") .line:has-text("bought for $32,000, Mar 2022")', { timeout: 5000 });
+    await page.waitForSelector('.fx-acctgroup li:has-text("RAV4") [title="Bought for $32,000, Mar 2022"]:has-text("equity")', { timeout: 5000 });
+    if (await page.locator('.fx-acctgroup li:has-text("RAV4") :text("ought for")').count()) throw new Error("the car's line still spells out its purchase");
     await acctForm(page, '.fx-acctgroup li:has-text("RAV4") button');
     if ((await page.inputValue('#finSheet label:has-text("Bought for") input')) !== '32000' || (await page.inputValue('#finSheet label:has-text("Bought on") input')) !== '2022-03-15' || (await page.inputValue('#finSheet label:has-text("How it holds its value") select')) !== 'holds') throw new Error('the purchase is not in the form');
     await page.waitForSelector('#finSheet .formsub:has-text("At its age it is worth about $"):has-text("falls from the day you type it")', { timeout: 5000 });

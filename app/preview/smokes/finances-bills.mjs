@@ -405,6 +405,9 @@ export const financesBillsSmokes = [
     { id: 'e2', date: '2026-09-18', account: 'chk', amount: -131.1, payee: 'FPL', payment: 'electric' },
     { id: 'e3', date: '2026-10-18', account: 'chk', amount: -152.4, payee: 'FPL', payment: 'electric' }] } }, run: async (page) => {
     await finTab(page, 'Recurring', { timeout: 5000 });
+    // An amount that's about right says so beside the figure, not as a word left over on the line under its name.
+    const electric = await page.innerText('.fx-payments li:has(.grow > strong:text-is("Electric"))');
+    if (!/≈\s*\$140\.00/.test(electric) || /about/i.test(electric)) throw new Error('Electric says ' + electric);
     await page.click('.fx-payments li:has(.grow > strong:text-is("Electric")) button');
     await page.waitForSelector('#finSheet .paidlately h3:has-text("Paid lately, $141.17 on average")', { timeout: 5000 });
     const rows = await page.$$eval('#finSheet .paidlately li', (l) => l.map((x) => x.textContent.replace(/\s+/g, ' ').trim()));

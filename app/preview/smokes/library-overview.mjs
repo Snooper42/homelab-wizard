@@ -741,6 +741,18 @@ export const libraryOverviewSmokes = [
     await page.waitForTimeout(150);
     if (await page.locator('#tidyNew').count()) throw new Error('an empty New row');
   } },
+  // On an iPad upright: the buttons beside the page's name, not under it, and Tonight's three in one row, each word whole.
+  { name: 'Library: Overview on an iPad upright, its buttons by the name and Tonight in one row', screen: 'tidy', phone: ['companion', 'can-change'], run: async (page) => {
+    await page.setViewportSize({ width: 834, height: 1194 });
+    await page.waitForSelector('#tidyTonight li strong', { timeout: 5000 });
+    const at = await page.evaluate(() => {
+      const box = (q) => document.querySelector(q).getBoundingClientRect(), h = box('#tidy h1'), t = box('#tidy .tidytools');
+      return { under: t.top >= h.bottom, rows: new Set([...document.querySelectorAll('#tidyTonight li')].map((l) => Math.round(l.getBoundingClientRect().top))).size,
+        cut: [...document.querySelectorAll('#tidyTonight li strong')].filter((x) => x.scrollWidth > x.clientWidth + 1).map((x) => x.textContent) };
+    });
+    if (at.under || at.rows !== 1 || at.cut.length) throw new Error(JSON.stringify(at));
+    await assertCleanLayout(page);
+  } },
   // Tonight: three nobody has watched, by length and mood; the pick is kept on this device; others are other ones.
   ...[['on the Mac', {}], ['on a phone', { phone: ['companion', 'can-change'], small: true }]].map(([where, { small, ...o }]) => ({
     name: `Library: Tonight picks something unwatched by length and mood ${where}`, screen: small ? 'status' : 'tidy', ...o, run: async (page) => {

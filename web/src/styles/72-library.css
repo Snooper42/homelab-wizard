@@ -14,9 +14,12 @@
 #tidy .tidystillhead { margin:0 0 8px 4px; font-size:15px; font-weight:600; letter-spacing:0; text-transform:none; color:var(--text); }
 #tidy .tidyhistory .tidyfold { margin-bottom:22px !important; }
 /* On a phone what Library is shrinking runs the page's whole width, under the buttons too: beside them it broke in three. */
-@media (max-width: 700px) {
+@media (max-width: 960px) {
   #tidy .row.header:has(.tidyshrinkline) { display:grid; grid-template-columns:minmax(0, 1fr) auto; column-gap:10px; }
   #tidy .row.header:has(.tidyshrinkline) > div:first-child { display:contents; }
   #tidy .row.header:has(.tidyshrinkline) > .tidytools { grid-column:2; grid-row:1; }
   #tidy .row.header:has(.tidyshrinkline) .lead { grid-column:1 / -1; grid-row:2; }
 }
+/* Tonight's three side by side at every width, never the third alone. */
+#tidy .tidytonight ul { grid-template-columns:repeat(3, minmax(0, 1fr)); }
+@media (min-width: 701px) and (max-width: 960px) { #tidy .tidytonight li button { gap:10px; } #tidy .tidytonight :is(img, .tidytonightnone) { width:60px; } #tidy .tidytonight .tidytonightyear { display:none; } }
