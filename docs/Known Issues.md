@@ -353,7 +353,7 @@ Library and Finances from Dec 21, 2026 (Lane B, ISSUE-0200 to 0299); the table a
 
 **On the Mac**, an iPad or an iPhone:
 
-1. Library › **Fix all…** lists *Audiobook series* with how many. The first look takes a second or two a book. Press **Fix all**.
+1. Library › **Fix all…** lists *Audiobook series* with how many. The first look takes a second or two a book. Press the number: each book, its series now and the one it gets. If they're right, press **Fix all**; it does every part listed.
 2. Audiobookshelf › Series: no series named after an edition or a genre, and books that had none are in theirs.
 3. Library › History: **Undo** beside *Audiobook series* puts them back.
 

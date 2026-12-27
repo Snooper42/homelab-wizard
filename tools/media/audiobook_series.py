@@ -189,7 +189,7 @@ class Series:
                 b["to"] = b["to"] + [x for x in b["said"] if key(x[0]) not in has and there.get((b["lib"], key(x[0])), set()) - {b["id"]}]
         self.one_name(books, mine)
         return [{"id": b["id"], "name": b["title"], "was": b["in"], "to": b["to"], "lib": b["lib"],
-                 "words": {"was": said(b["in"]), "to": said(b["to"])}}
+                 "words": {"author": ", ".join(b["author"]), "was": said(b["in"]), "to": said(b["to"])}}
                 for b in books if not same(b["in"], b["to"])]
 
     def goes_in(self, b, votes, taken):

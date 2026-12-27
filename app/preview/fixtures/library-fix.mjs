@@ -24,6 +24,8 @@ const fixRows = {
   books: [...Array(44)].map((_, i) => (i ? { name: `Made-Up Book ${i}`, changes: [{ field: 'series_index', old: '0', new: String(i) }] }
     : { name: 'Harbour Tales [03]: The Salt Road', changes: [{ field: 'title', old: 'Harbour Tales [03]: The Salt Road', new: 'The Salt Road' }, { field: 'series', old: '', new: 'Harbour Tales' }, { field: 'cover', old: '', new: 'A sharper cover' }] })),
   'films-twice': [{ name: 'Night Ferry (2011) 720p.mkv', changes: [{ field: '', old: '', new: 'To the Trash' }, { field: 'kept', old: '', new: 'Night Ferry (2011) 1080p.mkv' }] }],
+  series: [{ name: 'High Water', sub: 'Ann Harbor', changes: [{ field: 'series', old: 'River Saga #3', new: 'River Saga #2' }] }, { name: 'Neap Tide', sub: 'Ann Harbor', changes: [{ field: 'series', old: '', new: 'River Saga #4' }] },
+    { name: 'Night Train', sub: 'Bo Quill', changes: [{ field: 'series', old: 'Unabridged', new: '' }] }],
   'books-held': [{ name: 'A Field Guide to Lighthouses', changes: [{ field: 'title', old: 'A Field Guide to Lighthouses', new: 'Salt and Stone' }] }],
 };
 const openFix = async (page) => { await page.click('#tidyFix button', { timeout: 5000 }); await page.waitForSelector('#fixSheet:not([hidden]) .fixrow', { timeout: 5000 }); };

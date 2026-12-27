@@ -140,6 +140,18 @@ export const libraryFixSmokes = [
       if (await runs(page)) throw new Error('looking ran something');
       if (process.env.SMOKE_SHOTS) await page.screenshot({ path: `${process.env.SMOKE_SHOTS}/fixrows-${where.includes('phone') ? 'phone' : 'mac'}-${process.env.THEME}.png` });
     } })),
+  ...[['on the Mac', {}], ['from a phone', { phone: ['companion', 'can-change'] }]].map(([where, at]) => (
+    { name: `Library: Fix all lists each audiobook’s series, old to new, ${where}`, screen: 'tidy', ...at, mock: { ...fixMock({ found: [{ id: 'series', kind: 'audiobooks', n: 3 }], count: 3, needs: [] }), fixRows }, run: async (page) => {
+      await openFix(page);
+      await page.click('#fixSheet [data-part="series"]');
+      await page.waitForSelector('#fixSheet .fixchanges li', { timeout: 3000 });
+      const rows = await page.$$eval('#fixSheet .fixchanges > li', (ls) => ls.map((l) => l.innerText.replace(/\s+/g, ' ').trim()));
+      const want = [/^High Water.*River Saga #3 → River Saga #2$/, /^Neap Tide.*River Saga #4$/, /^Night Train.*Unabridged → None$/];
+      if (rows.length !== 3 || want.some((w, i) => !w.test(rows[i]))) throw new Error('rows: ' + JSON.stringify(rows));
+      await assertCleanLayout(page);
+      if (await runs(page)) throw new Error('looking ran something');
+      if (process.env.SMOKE_SHOTS) await page.screenshot({ path: `${process.env.SMOKE_SHOTS}/series-${where.includes('phone') ? 'phone' : 'mac'}-${await page.evaluate(() => (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'))}.png` });
+    } })),
   { name: 'Library: a list Fix all can’t read says so', screen: 'tidy', mock: { ...fixMock(fixFound), fixRowsFail: true }, run: async (page) => {
     await openFix(page);
     await page.click('#fixSheet [data-part="albums"]');
