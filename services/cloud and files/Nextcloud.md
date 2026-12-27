@@ -31,7 +31,7 @@ It is heavy and optional, in no starter. The homelab already covers its parts wi
 4. On each computer, install the Nextcloud desktop app and sign in with `https://cloud.example.com` (with a domain) or `https://<TAILSCALE_HOST>:8089` (Home mode); on each phone, the Nextcloud app with the same address.
 5. **Administration settings › Overview** lists anything left to set up; the homelab has already set the background jobs (cron, every 5 minutes), the night maintenance window, the proxy, and the addresses it answers on.
 
-The addresses it answers on are set at each start from `HOMELAB_DOMAIN` and `TAILSCALE_HOST`, so after changing either, `./homelab up` is enough.
+The addresses it answers on are set at each start from `HOMELAB_DOMAIN` and `TAILSCALE_HOST`, so after changing either, `./homelab restart nextcloud` is enough.
 
 ## How it works
 
@@ -100,8 +100,8 @@ The nightly updates bring fixes for the major version in `NEXTCLOUD_VERSION` (35
 
 ## Troubleshooting
 
-- **It keeps restarting, and the log says *Nextcloud did not install*:** its first install failed (the lines above in `./homelab logs nextcloud` say why, often a files folder it cannot write). Fix that, delete `appdata/nextcloud/html`, and `./homelab up`; it installs again.
-- **Access through untrusted domain:** the address you opened is not `localhost`, `cloud.<HOMELAB_DOMAIN>`, or `TAILSCALE_HOST`; set the one you use in Settings, then `./homelab up`.
+- **It keeps restarting, and the log says *Nextcloud did not install*:** its first install failed (the lines above in `./homelab logs nextcloud` say why, often a files folder it cannot write). Fix that, delete `appdata/nextcloud/html`, and `./homelab restart nextcloud`; it installs again.
+- **Access through untrusted domain:** the address you opened is not `localhost`, `cloud.<HOMELAB_DOMAIN>`, or `TAILSCALE_HOST`; set the one you use in Settings, then `./homelab restart nextcloud`.
 - **Slow, or *file is locked*:** check that `nextcloud-redis` is running (`./homelab compose nextcloud ps`).
 - **Stuck in maintenance mode** after an update: read `./homelab logs nextcloud`, then `occ maintenance:mode --off` (Useful commands).
 - **Files copied into the data folder by hand do not show:** `occ files:scan --all`.

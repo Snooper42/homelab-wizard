@@ -118,6 +118,6 @@ It is heavy and optional: decoding video and running detection keeps the process
 ## Troubleshooting
 
 - **A camera shows nothing:** check its address in VLC first; in Frigate's log, *Connection refused* or *401* means the address or the camera's password is wrong.
-- **Bus error, or Frigate restarting:** raise `shm_size` in `stacks/frigate/compose.yaml`, then `./homelab up`.
+- **Bus error, or Frigate restarting:** raise `shm_size` in `stacks/frigate/compose.yaml`, then `./homelab restart frigate`.
 - **The processor is always busy:** lower each camera's `detect` size and `fps` (5 is enough), add motion masks, or add a detector chip where the system allows it.
 - **Home Assistant shows no events:** its MQTT integration must use `frigate-mqtt` and the `frigate` account; Frigate's log says *MQTT connected* when its own side works.
