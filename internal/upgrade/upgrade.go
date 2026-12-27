@@ -106,7 +106,10 @@ func Inspect(ctx context.Context, root string, fetch bool) (Check, error) {
 	if fetch {
 		remote := strings.SplitN(up, "/", 2)[0]
 		fctx, cancel := context.WithTimeout(ctx, 90*time.Second)
-		_, err := git(fctx, root, "fetch", "--quiet", "--tags", remote)
+		// Not --tags: with it, one tag moved on GitHub since fails the whole
+		// fetch without a word, and it read as "could not reach GitHub" (the
+		// owner's Mac, Dec 27). New tags on the branch come by themselves.
+		_, err := git(fctx, root, "fetch", "--quiet", remote)
 		cancel()
 		if err != nil {
 			c.FetchError = err.Error()

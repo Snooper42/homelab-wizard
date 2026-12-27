@@ -292,6 +292,7 @@ func (h *Homelab) JobsCmd() *jobscmd.Cmd {
 		Serve:        h.ServeCmd,
 		AlertFilling: h.CareCmd().AlertFilling,
 		StartApps:    h.AppsCmd().StartApps,
+		Rejoin:       h.AppsCmd().Rejoin,
 		Here: func(ctx context.Context, u *ui.UI, args ...string) error {
 			if code := Run(ctx, u, append([]string{"--root", h.Root, "--no-color"}, args...)); code != 0 {
 				return fmt.Errorf("homelab %s ended with %d", args[0], code)

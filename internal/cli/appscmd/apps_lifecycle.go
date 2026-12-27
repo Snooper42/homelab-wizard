@@ -161,6 +161,12 @@ func (h *Cmd) Lifecycle(action string) func(context.Context, []string) error {
 		}
 		h.markStopped(action, append(done, updated...), end)
 		h.noteLifecycle(action, o.nightly, done, updated, asked)
+		// Those that go online through one of these come back with it.
+		if through := append(slices.Clone(done), updated...); len(through) > 0 && action != "remove" && action != "stop" {
+			for _, line := range h.Rejoin(ctx, client, through) {
+				h.UI.Info("%s", line)
+			}
+		}
 		if action == "update" {
 			// Keep what they ran before, to go back to (homelab rollback),
 			// and say what changed, in words.
@@ -441,8 +447,8 @@ func (h *Cmd) tunnelUp(ctx context.Context, client *docker.Client, apps []*catal
 		return apps, nil
 	}
 	for _, a := range apps {
-		via, ok := strings.CutPrefix(a.NetworkMode, "service:")
-		down := ok && slices.ContainsFunc(containers, func(c docker.Container) bool {
+		via := sharesWith(a, containers)
+		down := via != "" && slices.ContainsFunc(containers, func(c docker.Container) bool {
 			return c.Service() == via && c.Project() == a.Project() && c.Health == "unhealthy"
 		})
 		if down && !slices.ContainsFunc(apps, func(o *catalog.App) bool { return o.ID == via }) {
@@ -761,6 +767,76 @@ func (h *Cmd) StartApps(ctx context.Context, client *docker.Client, p docker.Pro
 	return nil
 }
 
+// sharesWith is the app whose network a's container lives in, "" with one of
+// its own. Prowlarr's compose file doesn't say so: an overlay puts it in
+// Gluetun's (install.SearchOverlay), and only its container tells.
+func sharesWith(a *catalog.App, cs []docker.Container) string {
+	if via, ok := strings.CutPrefix(a.NetworkMode, "service:"); ok {
+		return via
+	}
+	for _, c := range cs {
+		if c.Service() != a.ID || c.Project() != a.Project() {
+			continue
+		}
+		switch shares, with := c.SharesWith(cs); {
+		case !shares:
+			return ""
+		case with != nil:
+			return with.Service()
+		}
+		return catalog.VPNApp // the one it shared is gone: only the VPN's is shared
+	}
+	return ""
+}
+
+// Rejoin brings back the apps cut off from the network they share
+// (docker.CutOff): Gluetun updated on its own left Prowlarr, qBittorrent and
+// slskd running in the old one's network, where nothing reached them, until
+// each was restarted by hand (the owner's Mac, Dec 27). With through, only
+// those that share one of these apps'. Apps stopped on purpose stay so. It
+// returns a line per app brought back.
+func (h *Cmd) Rejoin(ctx context.Context, client *docker.Client, through []string) []string {
+	ctx = context.WithoutCancel(ctx) // an interrupted update too: they are cut off
+	containers, err := client.Containers(ctx)
+	if err != nil {
+		h.UI.Warn("could not see which apps share a network that was replaced: %v", err)
+		return nil
+	}
+	held := stopped.Load(stopped.Path(h.Root))
+	var apps []*catalog.App
+	vias := map[string]string{}
+	for _, c := range docker.CutOff(containers) {
+		a, ok := h.Catalog.Get(c.Service())
+		if !ok || a.Project() != c.Project() || held.Has(a.ID) {
+			continue
+		}
+		via := sharesWith(a, containers)
+		if via == "" || through != nil && !slices.Contains(through, via) {
+			continue
+		}
+		// Nothing to join while that one is stopped or its VPN is down: Compose
+		// would take these down and not start them again. The watchdog looks again.
+		if !slices.ContainsFunc(containers, func(o docker.Container) bool {
+			return o.Service() == via && o.Project() == a.Project() && o.Running && o.Health != "unhealthy"
+		}) {
+			continue
+		}
+		apps, vias[a.ID] = append(apps, a), via
+	}
+	var lines []string
+	for _, pa := range h.ByProject(apps) {
+		if err := h.StartApps(ctx, client, h.Project(pa.File), pa.Profiles, "restart", pa.IDs); err != nil {
+			h.UI.Warn("%s: not back on the network they share yet: %v", strings.Join(pa.IDs, ", "), err)
+			continue
+		}
+		for _, id := range pa.IDs {
+			a, _ := h.Catalog.Get(id)
+			lines = append(lines, fmt.Sprintf("%s: back online through %s", a.Name(), h.AppName(vias[id])))
+		}
+	}
+	return lines
+}
+
 // changedIn is which of ids, in project p, run a container made from other
 // settings than p's compose file and .env give now: only p is asked, so a
 // restart doesn't read every project's settings (api.Changed does, for
@@ -793,19 +869,10 @@ func (h *Cmd) changedIn(ctx context.Context, client *docker.Client, p docker.Pro
 func LostNetwork(cs []docker.Container, project string) map[string]bool {
 	lost := map[string]bool{}
 	for _, c := range cs {
-		target, ok := strings.CutPrefix(c.NetworkMode, "container:")
-		if !ok || target == "" || c.Project() != project {
+		if c.Project() != project {
 			continue
 		}
-		found := false
-		for _, o := range cs {
-			// Docker may name it by its full id, a short one, or its name.
-			if strings.HasPrefix(o.ID, target) || strings.HasPrefix(target, o.ID) || o.Name == target || o.Name == "/"+target {
-				found = true
-				break
-			}
-		}
-		if !found {
+		if shares, with := c.SharesWith(cs); shares && with == nil {
 			lost[c.Service()] = true
 		}
 	}
