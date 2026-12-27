@@ -595,6 +595,18 @@ export const financesBillsSmokes = [
     const kept = await page.evaluate(() => window.__MOCK.financesSaved?.at(-1)?.payments?.at(-1));
     if (kept?.name !== 'Gym' || kept.amount !== 100) throw new Error(`kept ${JSON.stringify(kept)}`);
   } },
+  { name: 'Finances: Try a change has its kinds whole on the Mac, each on one line', screen: 'finances', run: async (page) => {
+    for (const [width, height] of [[1280, 800], [1024, 720]]) {
+      await page.setViewportSize({ width, height });
+      await finTab(page, 'Pay', { timeout: 5000 });
+      await page.click('.fx-forecast button:text-is("Try a change")');
+      await page.waitForSelector('#finSheet .finway [role=radio]:text-is("Extra on a debt")', { timeout: 5000 });
+      const kinds = await page.$$eval('#finSheet .finway [role=radio]', (els) => els.map((e) => { const r = document.createRange(); r.selectNodeContents(e); return { says: e.textContent, lines: new Set([...r.getClientRects()].map((c) => Math.round(c.top))).size, cut: r.getBoundingClientRect().width > e.clientWidth }; }));
+      if (kinds.length !== 6 || kinds.some((k) => k.lines !== 1 || k.cut)) throw new Error(`at ${width}: ${JSON.stringify(kinds)}`);
+      await assertCleanLayout(page);
+      await page.click('#finSheet button:text-is("Cancel")');
+    }
+  } },
   { name: 'Finances on a phone: Try a change has its kinds whole, each on one line', screen: 'finances', phone: ['companion', 'finances', 'can-change'], run: async (page) => {
     for (const [width, height] of [[390, 844], [382, 580], [320, 640]]) {
       await page.setViewportSize({ width, height });
