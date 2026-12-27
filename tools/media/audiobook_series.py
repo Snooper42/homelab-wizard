@@ -255,7 +255,7 @@ class Series:
         for shared in names.values():
             for g in shared:
                 for b, x in g["of"]:
-                    if b["id"] in mine:
+                    if b["id"] in mine or no_series(x[0], b):   # one kept only until its book is answered for
                         continue
                     if len(shared) == 1:
                         b["to"] = [[g["name"], y[1]] if y is x else y for y in b["to"]]
