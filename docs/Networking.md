@@ -32,7 +32,7 @@ AdGuard Home on this machine (port 53) answers for the LAN.
 | Setting | Value |
 |---|---|
 | Rewrite | `*.example.com` → 192.168.1.10 (added by `./homelab domain setup`) |
-| Upstream | Encrypted DNS of your choice, for example `https://dns.quad9.net/dns-query` and `https://cloudflare-dns.com/dns-query` |
+| Upstream | Cloudflare and Quad9, over TLS, asked together (`./homelab adguard setup` sets them on a fresh AdGuard Home; one you chose yourself stays) |
 | Bootstrap | 9.9.9.9, 1.1.1.1 |
 | Clients | Each device's DNS is set to 192.168.1.10 by hand (when the router cannot hand it out), or Tailscale's DNS setting does it for every Tailscale device |
 

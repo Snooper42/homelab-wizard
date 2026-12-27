@@ -13,6 +13,8 @@
 #     with Claude Code" footer) outside .claude/ and .githooks/
 #   - every internal Markdown link resolves, and each page's version:
 #     front matter is VERSION's (homelab validate)
+#   - every outside address the code can call is on the privacy page or in
+#     docs/Security.md's list of what leaves the computer
 #   - VERSION is a plain version number; app/wails.json's productVersion is
 #     a placeholder the release build overwrites, so it is only reported
 #   - no host name under the owner's GitHub name (their domain shares it);
@@ -33,7 +35,7 @@ for a in "$@"; do
 	--check-deps) deps=1 ;;
 	--check-generated) generated=1 ;;
 	--fix) fix=1 ;;
-	-h | --help) sed -n '2,26p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+	-h | --help) sed -n '2,25p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
 	*) echo "unknown option: $a" >&2; exit 2 ;;
 	esac
 done
@@ -79,6 +81,20 @@ if [ "$check" = 1 ]; then
 	else
 		fail "homelab validate:"
 		printf '%s\n' "$out" | grep -v '^\s*✓' | tail -20 | sed 's/^/    /'
+	fi
+	# The hosts written in the code that runs on the household's computer.
+	# Left out: the ones only ever opened in a browser or named, never called.
+	opened='^(www\.apple\.com|www\.w3\.org|slsa\.dev|token\.actions\.githubusercontent\.com|account\.protonvpn\.com|aistudio\.google\.com|calibre-ebook\.com|(one\.)?dash\.cloudflare\.com|dashboard\.plaid\.com|docs\.docker\.com|docs\.ntfy\.sh|fpl\.com|hardcover\.app|healthchecks\.io|hc-ping\.com|login\.tailscale\.com|ollama\.com|orbstack\.dev|platform\.(claude|openai)\.com|tailscale\.com|torbox\.app|www\.docker\.com|www\.python\.org|host\.docker\.internal)$'
+	hosts="$(git grep -h -I -o -E '(https?|tls)://[A-Za-z0-9.-]+\.[a-z]{2,}' -- 'internal/*.go' 'cmd/*.go' 'app/*.go' 'web/src' 'tools/media/*.py' ':!*_test.go' ':!*/test_*.py' ':!internal/tools' |
+		sed -E 's#^[a-z]+://##' | sort -u | grep -v -E '(^|\.)example\.(com|org|net|test)$' | grep -v -E "$opened" || true)"
+	missing=""
+	for h in $hosts; do
+		grep -q -F "$h" docs/Privacy.md docs/Security.md || missing="$missing $h"
+	done
+	if [ -n "$missing" ]; then
+		fail "outside addresses the code names and docs/Security.md (What leaves this computer) doesn't:$missing"
+	else
+		ok "every outside address is written down ($(printf '%s\n' "$hosts" | grep -c .))"
 	fi
 	v="$(tr -d '[:space:]' < VERSION)"
 	if [[ "$v" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?$ ]]; then

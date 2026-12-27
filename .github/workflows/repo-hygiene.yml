@@ -10,9 +10,10 @@
 # kept clean on each machine by .githooks/commit-msg.
 #
 # Weekly (Monday, and by hand): go mod tidy and the generated service
-# notes, in one "Weekly repo hygiene" pull request that is opened or brought
-# up to date only when something changed, and the branches untouched for 14
-# days in the run's summary.
+# notes, pushed to the repo-hygiene/weekly branch only when something changed,
+# with a link in the run's summary that opens its pull request, and the
+# branches untouched for 14 days. It opens no pull request itself: Actions may
+# not in this repository, on purpose (the owner, Dec 2026).
 name: Repo hygiene
 
 on:
@@ -50,7 +51,6 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
-      pull-requests: write
     env:
       BRANCH: repo-hygiene/weekly
       GH_TOKEN: ${{ github.token }}
@@ -63,7 +63,7 @@ jobs:
           go-version-file: go.mod
       - name: The page, built from web/src
         uses: ./.github/actions/frontend
-      - name: Start from the open weekly pull request, else from main
+      - name: Start from the weekly branch still waiting, else from main
         run: |
           if git ls-remote --exit-code --heads origin "$BRANCH" >/dev/null; then
             git fetch origin "$BRANCH"
@@ -90,17 +90,21 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
       - name: go mod tidy and the generated docs
         run: scripts/repo-hygiene.sh --fix
-      - name: Open or update the weekly pull request
+      - name: Push what changed, with a link to open it
         run: |
-          if git diff --quiet; then
+          if ! git diff --quiet; then
+            git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+              commit -qam "Weekly repo hygiene: go mod tidy and the generated service notes"
+          fi
+          if git diff --quiet origin/main HEAD; then
             echo "Nothing to change this week." | tee -a "$GITHUB_STEP_SUMMARY"
             exit 0
           fi
-          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
-            commit -qam "Weekly repo hygiene: go mod tidy and the generated service notes"
           git push origin "$BRANCH"
-          if [ -z "$(gh pr list --head "$BRANCH" --state open --json number --jq '.[0].number')" ]; then
-            gh pr create --head "$BRANCH" --base main --title "Weekly repo hygiene" \
-              --body "What \`scripts/repo-hygiene.sh --fix\` changed this week: \`go mod tidy\` in both modules, and the generated service notes (\`homelab docs\`). Review it like any other pull request; the run's summary lists the checks and the branches untouched for 14 days." \
-              || echo "::warning::Couldn't open the pull request: let Actions create pull requests (Settings › Actions › General › Workflow permissions), or open it from the $BRANCH branch by hand."
-          fi
+          {
+            echo "## To merge"
+            echo "[Open the pull request]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/compare/main...$BRANCH?expand=1): \`go mod tidy\` and the generated service notes. One already open is up to date."
+            echo '```'
+            git diff --stat origin/main HEAD
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
