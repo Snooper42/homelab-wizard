@@ -1,5 +1,6 @@
 // Home's smokes: the numbers on Home, Library and Backups, put right with one click (status/clearNumbers.tsx).
 // Each is { name, screen, mock?, phone?, run }: shoot.mjs opens the screen with the mock and runs it, in light and dark.
+import { tidyHistory } from '../fixtures/steps-library.mjs';
 import { hoursAgo } from '../fixtures/base.mjs';
 import { backups, status, watchdog } from '../fixtures/home.mjs';
 import { finances } from '../fixtures/finances.mjs';
@@ -67,7 +68,10 @@ export const homeNumbersSmokes = [
     if (await page.isVisible('#tidyNeeds li')) throw new Error('open before it was asked');
     await over.click();
     await page.waitForSelector('#tidyNeeds li:has-text("stuff")', { timeout: 5000 });
-    await page.waitForSelector('#tidyNeeds li.tidygroup:has-text("Waiting")', { timeout: 5000 });
+    if (await page.locator('#tidyNeeds h3:text-is("Waiting")').count()) throw new Error('what sorts itself is still under Needs you');
+    await assertCleanLayout(page);
+    await tidyHistory(page);
+    await page.waitForSelector('#tidyWaits li', { timeout: 5000 });
     await assertCleanLayout(page);
   } },
   { name: "The numbers: a check with nothing left to compare is over, and says no error", screen: 'tidy', phone: ['companion', 'can-change'], mock: { status: well, tidy: { ...swappedIn(), needs: [] } }, run: async (page) => {

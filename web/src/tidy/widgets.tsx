@@ -1,11 +1,8 @@
 // What a library's numbers fill: its genres, how fast Tdarr shrinks, and what was done.
 import { remote } from '../core';
-import { ago, clockText } from '../format';
-import { Empty } from '../parts/Empty';
-import { Row, Rows } from '../parts/Row';
-import { Widget } from '../finances/ui/Widget';
+import { clockText } from '../format';
 import type { TidyActions, TidyJob } from './types';
-import { count, dayName, doneRows, last, lib, size, whereDone, worrying } from './words';
+import { dayName, doneRows, last, lib, size, worrying } from './words';
 import { Go, LibIcon, OnHost } from './shared';
 import { Fold, FoldGroup, FoldRow } from './Fold';
 import { ours } from './todos';
@@ -36,12 +33,9 @@ export function genresOf(d: library.TidyUp): Record<string, { total: number; gen
 export const PACES: [string, string][] = [['gentle', 'Gentle'], ['fast', 'Fast']];
 
 /** What was done lately, newest first; Undo where an undo exists (the music swap, the books' apply, the audiobooks' match). */
-export function DoneWidget({ d, job, act, kind, span = 'all', only, boxed, max }: { d: library.TidyUp; job: TidyJob | null; act: TidyActions; kind?: string; span?: 1 | 'all';
-  /** Overview's two cards: undo, every run that can still be put back (each its own Undo); rest, everything else (the
-   * download apps' lines among them), the last six. */
-  only?: 'undo' | 'rest';
-  /** A box of rows, as Settings has (Library's front page and Music), not a card; nothing when there's nothing. */
-  boxed?: boolean;
+export function DoneWidget({ d, job, act, kind, alone, max }: { d: library.TidyUp; job: TidyJob | null; act: TidyActions; kind?: string;
+  /** History has no other list just now. */
+  alone?: boolean;
   /** At most this many rows (Music's page: three, above its albums). */
   max?: number }) {
   const music = lib(d, 'music'), books = lib(d, 'books');
@@ -81,57 +75,22 @@ export function DoneWidget({ d, job, act, kind, span = 'all', only, boxed, max }
   // Every Undo is the host's (rule 6): on the mirror and the web page, Only on the Mac in its place.
   const onHost = remote();
   const all = d.activity.map((a, i) => ({ a, i })).filter(({ a }) => !kind || ours(kind, a.kind)).reverse();
-  const picked = only === 'undo' ? all.filter(({ i }) => undo(i)) : only === 'rest' ? all.filter(({ i }) => !undo(i)) : all;
-  const items = only === 'undo' ? picked : picked.slice(0, 6);
+  if (!all.length) return null;
   const mark = (a: media.Activity) => <LibIcon kind={a.kind === 'inbox' || a.kind === 'scrubber' || a.kind === 'downloads' ? 'inbox' : a.kind} />;
-  if (boxed) {
-    if (!items.length) return null;
-    // Folded to one line, as Needs you, Today and To do are (the owner: nothing that just hangs around).
-    if (only === 'undo') return (
-      // What, where and when, each with its one Undo.
-      <Fold id="tidyUndo" kind="tidydone tidyundo" head="Undo" sub={count(items.length, 'thing')}>
-        {items.map(({ a, i }) => <FoldRow key={i} lead={mark(a)} name={a.text} sub={[whereDone(a.kind), a.sub].filter(Boolean).join(' · ')}
-          end={<><span class="muted tidywhen">{dayName(a.at)}, {clockText(new Date(a.at))}</span>{onHost ? <OnHost /> : <Go label="Undo" job={job} onClick={undo(i)!} />}</>} />)}
-      </Fold>
-    );
-    // By day, each thing once: the same one again that day is counted on its line. A line with an Undo of its own stays its own.
-    const rows = [...doneRows(picked.filter(({ i }) => !undo(i))), ...picked.filter(({ i }) => undo(i)).map(({ a, i }) => ({ a, i, times: 1, subs: a.sub ? [a.sub] : [], freed: a.freed || 0 }))]
-      .sort((x, y) => y.i - x.i).slice(0, max || 6);
-    let day = '';
-    return (
-      <Fold id="tidyDone" kind="tidydone" head="Recently done" sub={items[0].a.text} peek>
-        {rows.flatMap(({ a, i, times, subs, freed }) => {
-          const u = onHost ? null : undo(i), name = dayName(a.at), said = times > 1 ? `${times} times` : a.sub;
-          const row = <FoldRow key={i} lead={mark(a)} name={a.text} sub={said ? <span class={worrying(a.text) ? 'warn' : undefined} title={times > 1 ? subs.join('\n') || undefined : undefined}>{said}</span> : undefined}
-            end={<>{!!freed && <><span class="fx-amount fx-in tidygain">{size(freed)}</span><span class="tidyfreed"> freed</span></>}<span class="muted tidywhen">{clockText(new Date(a.at))}</span>{u && <Go label="Undo" job={job} onClick={u} />}</>} />;
-          if (name === day) return [row];
-          day = name;
-          return [<FoldGroup key={name} name={name} />, row];
-        })}
-      </Fold>
-    );
-  }
-  if (only === 'undo') return (
-    <Widget title="Undo" span={span} kind="fx-renewing tidydone tidyundo" actions={items.length ? <span class="muted">{items.length}</span> : undefined}>
-      {items.length ? (
-        <Rows kind="fx-rows tidydone">
-          {items.map(({ a, i }) => <Row key={i} lead={<LibIcon kind={a.kind === 'inbox' || a.kind === 'scrubber' || a.kind === 'downloads' ? 'inbox' : a.kind} />} title={a.text} sub={ago(a.at)}
-            end={onHost ? <OnHost /> : <Go label="Undo" job={job} onClick={undo(i)!} />} />)}
-        </Rows>
-      ) : <Empty>Nothing to undo.</Empty>}
-    </Widget>
-  );
+  // By day, each thing once: the same one again that day is counted on its line. A line with an Undo of its own stays its own.
+  const rows = [...doneRows(all.filter(({ i }) => !undo(i))), ...all.filter(({ i }) => undo(i)).map(({ a, i }) => ({ a, i, times: 1, subs: a.sub ? [a.sub] : [], freed: a.freed || 0 }))]
+    .sort((x, y) => y.i - x.i).slice(0, max || 6);
+  let day = '';
   return (
-    <Widget title="Recently done" span={span} kind="fx-renewing tidydone">
-      {items.length ? (
-        <Rows kind="fx-rows tidydone">
-          {items.map(({ a, i }) => {
-            const u = onHost ? null : undo(i);
-            return <Row key={i} lead={<LibIcon kind={a.kind === 'inbox' || a.kind === 'scrubber' || a.kind === 'downloads' ? 'inbox' : a.kind} />} title={a.text} sub={a.sub} subTone={worrying(a.text) ? 'warn' : undefined}
-              end={<>{!!a.freed && <><span class="fx-amount fx-in tidygain">{size(a.freed)}</span><span class="tidyfreed"> freed</span></>}<span class="muted tidywhen">{ago(a.at)}</span>{u && <Go label="Undo" job={job} onClick={u} />}</>} />;
-          })}
-        </Rows>
-      ) : <Empty>Nothing yet.</Empty>}
-    </Widget>
+    <Fold id="tidyDone" kind="tidydone" head={kind ? 'Recently done' : 'Done'} sub={all[0].a.text} peek still={!kind} alone={alone}>
+      {rows.flatMap(({ a, i, times, subs, freed }) => {
+        const u = onHost ? null : undo(i), name = dayName(a.at), said = times > 1 ? `${times} times` : a.sub;
+        const row = <FoldRow key={i} lead={mark(a)} name={a.text} sub={said ? <span class={worrying(a.text) ? 'warn' : undefined} title={times > 1 ? subs.join('\n') || undefined : undefined}>{said}</span> : undefined}
+          end={<>{!!freed && <><span class="fx-amount fx-in tidygain">{size(freed)}</span><span class="tidyfreed"> freed</span></>}<span class="muted tidywhen">{clockText(new Date(a.at))}</span>{u ? <Go label="Undo" job={job} onClick={u} /> : onHost && !kind && undo(i) && <OnHost />}</>} />;
+        if (name === day) return [row];
+        day = name;
+        return [<FoldGroup key={name} name={name} />, row];
+      })}
+    </Fold>
   );
 }

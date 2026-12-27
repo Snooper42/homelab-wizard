@@ -8,13 +8,16 @@ import (
 // A double-click on the window's top strip does what the Mac's own setting says.
 func TestTitleDoubleClick(t *testing.T) {
 	a, _ := testApp(t)
-	wasSetting, wasFill, wasMin := titleSetting, windowToggleMaximise, windowMinimise
-	t.Cleanup(func() { titleSetting, windowToggleMaximise, windowMinimise = wasSetting, wasFill, wasMin })
+	wasSetting, wasZoom, wasFill, wasMin := titleSetting, windowToggleMaximise, windowFill, windowMinimise
+	t.Cleanup(func() {
+		titleSetting, windowToggleMaximise, windowFill, windowMinimise = wasSetting, wasZoom, wasFill, wasMin
+	})
 	did := ""
-	windowToggleMaximise = func(context.Context) { did += "fill" }
+	windowToggleMaximise = func(context.Context) { did += "zoom" }
+	windowFill = func(context.Context) { did += "fill" }
 	windowMinimise = func(context.Context) { did += "minimise" }
 	for setting, want := range map[string]string{
-		"": "fill", "Maximize\n": "fill", "Fill\n": "fill", "Minimize\n": "minimise", "None\n": "",
+		"": "zoom", "Maximize\n": "zoom", "Fill\n": "fill", "Minimize\n": "minimise", "None\n": "",
 	} {
 		did = ""
 		titleSetting = func() string { return setting }

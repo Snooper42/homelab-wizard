@@ -6,7 +6,7 @@ version: 0.68.0
 
 `.github/workflows/release.yml` builds the desktop app and the CLI for macOS, Windows, and Linux, signs what it has certificates for, and drafts a GitHub release for each `v*` tag. Every change to main that touches the app or the engine also publishes a numbered release with the builds for every system as the latest build (Releases › Latest).
 
-**The pace until 1.0 (the owner, Dec 3, 2026):** every build of main stays a release of its own, as this page describes, until 1.0. Cutting versions by hand ([Release process](<Release Process.md>)) waits until then.
+**The pace until 1.0 (the owner, Dec 3, 2026):** every build of main stays a release of its own, as this page describes, until 1.0. Cutting versions by hand ([From 1.0](#from-10-versions-cut-by-hand)) waits until then.
 
 ## Version numbers
 
@@ -107,3 +107,53 @@ Linux packages are not signed; the checksums and build provenance cover them.
 The app uses its own CLI for Setup's buttons when Go is not installed; with Go, the folder's `./homelab` is used so it always matches the checkout. When the scheduled jobs are installed from an AppImage (mounted only while it runs) or from a Mac app that was not moved out of the download folder, the CLI is copied to `bin/homelab` in the homelab folder first, so the jobs keep working when the app is closed.
 
 The Linux packages and the AppImage carry AppStream metadata (`app/packaging/io.github.snooper42.HomelabWizard.metainfo.xml`), so Discover, GNOME Software, and AppImage managers show the app's name and summary. The AppImage holds WebKitGTK and its helper processes; `app/packaging/appimage.sh` builds it, pointing the library at the bundled helpers. Each release run starts it with the system's WebKitGTK moved away (`app/packaging/appimage-smoke.sh`) and fails unless the app comes up on its own copy; the run keeps a screenshot as the `linux-appimage-screenshot` artifact.
+
+## Where the version lives
+
+One number, written everywhere by the release build, so nothing is bumped by hand:
+
+| Where | How it gets the number |
+|---|---|
+| The release's tag (`v0.49.0`) | The workflow makes it |
+| The desktop app (Settings › This Mac) and its installer | `-X main.version=…` at build time, and `app/wails.json`'s `productVersion`, set by the workflow before the build |
+| The `homelab` CLI (`homelab version`) | `-X main.version=…` at build time |
+| The iPhone and iPad app (Settings › About) | The newest release tag in the checkout (`apple-client/scripts/app-version.sh`) |
+| `VERSION` | The floor the numbers count up from, and the docs' `version:` front matter (`./homelab validate` checks they match). Raised by hand only for a new minor or major line |
+
+### How the app picks up a version
+
+The desktop app's updater installs the repository's **Latest** release when it was built from a different commit than the installed app (`internal/selfupdate`, `Release.Newer`). It doesn't compare version numbers. So a published version reaches every household's app however it's numbered, and a merge that publishes nothing changes nothing for them.
+
+Three other things do read the numbers, which is why versions only ever go up:
+- the iPhone and iPad app's version (the newest tag);
+- the next number the workflow picks (`internal/tools/nextversion`, one more than the newest tag);
+- the upgrade tests, which keep a homelab folder for some releases (`testdata/upgrades/<tag>`).
+
+## From 1.0: versions cut by hand
+
+> [!IMPORTANT]
+> **Not in effect until 1.0** (the owner, Dec 3, 2026). Until then every merge to main that touches the app publishes a numbered release, as [above](#version-numbers).
+
+### The rules
+
+1. **Merging a pull request never publishes a release and never changes a version.** Main moves on its own; the household's apps don't update with every merge.
+2. **A version is cut on purpose**, by hand, from **Actions › Release › Run workflow**, choosing what kind it is:
+
+   | Kind | From v0.48.3 it makes | For |
+   |---|---|---|
+   | `patch` | v0.48.4 | Fixes only |
+   | `minor` | v0.49.0 | New things, a batch of fixes, a change people will notice |
+   | `beta` | v0.49.0-beta.1, then .2, … | Trying a minor version on one machine before everyone gets it |
+
+3. **Its notes are written for the household**, under **New**, **Improved** and **Fixed** in plain words: the version's own section of [CHANGELOG](<../CHANGELOG.md>), moved there from *Unreleased* when the version is cut. A line about CI, the docs, tests or wording doesn't go in.
+4. **One optional rolling pre-release, `beta-nightly`,** may be rebuilt in place from main for testing. It's a pre-release, never the repository's *Latest*, so no household's app installs it unless someone picks it on purpose.
+
+### Cutting a version
+
+1. On a branch, move the lines under `[Unreleased]` in `CHANGELOG.md` into a new `## [0.49.0] - <today>` section with a bold one-line summary. Leave the two marker comments at the top of each `[Unreleased]` part. Merge it. That publishes nothing.
+2. **Actions › Release › Run workflow**, choose the kind, and run it. The workflow works out the number from the newest tag, builds every system, and publishes the release with that section as its notes.
+3. Check the release page, then that an installed app offers the update.
+
+### The releases from before
+
+Since 0.17.0 every merge to main that touches the app has published a release. They're kept for history. `scripts/reset-releases.sh` lists the builds between minor versions, and takes them off the releases page only with `--apply --confirm`; it keeps every tag unless told otherwise.

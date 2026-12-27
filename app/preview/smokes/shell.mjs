@@ -6,7 +6,7 @@ import { byHand, firstSteps, noEngineSteps, host, longWeek, pageMock, setup, sta
 import { demo, finances, ledger } from '../fixtures/finances.mjs';
 import { tidy, tidyAt, tidyRun, tidyYesterday } from '../fixtures/library.mjs';
 import { acctForm, finAdd, finPart, finTab, keptInPage, makePrivate } from '../fixtures/steps-finances.mjs';
-import { tidyTab } from '../fixtures/steps-library.mjs';
+import { tidyHistory, tidyTab } from '../fixtures/steps-library.mjs';
 import { assertCleanLayout, popupsWhole } from '../fixtures/layout.mjs';
 import { cardSays, phoneSettings } from '../fixtures/steps.mjs';
 import { mirrorSmokes } from '../fixtures/mirror.mjs';
@@ -514,7 +514,7 @@ export const shellSmokes = [
       'Undo the last apply?', 'Undo', ['books', 'undo', [], true]],
   ].map(([what, line, lib, title, yes, runs]) => ({ name: `Tidy Up: Undo is offered on ${what} whose line is worded differently`, screen: 'tidy',
     mock: { tidy: lib({ ...tidy, activity: [{ at: tidyAt(0.5), sub: '', ...line }] }) }, run: async (page) => {
-    await tidyTab(page, 'Inbox');
+    await tidyHistory(page);
     await page.click(`#tidy .tidydone li:has-text("${line.text}") button:text-is("Undo")`, { timeout: 5000 });
     await page.waitForSelector(`#tidySheet:not([hidden]) h2:text-is("${title}")`, { timeout: 5000 });
     await page.click(`#tidySheet button:text-is("${yes}")`);

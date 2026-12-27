@@ -27,9 +27,9 @@ async function open(browser, s, look = {}) {
   await ctx.addInitScript({ content: `window.__MOCK = ${JSON.stringify({ ...mock, ...phoneMock(s.phone), ...look.mock, ...s.mock, host: { ...mock.host, ...look.mock?.host, ...s.mock?.host }, screen: s.screen })};\n${readFileSync(join(here, 'mock.js'), 'utf8')}` });
   // What happened overnight shows only in the morning: kept hidden in every case but its own (mock.overnight), so a
   // case or a picture is the same whatever the hour it runs at.
-  // Library's folded boxes (Needs you, Today, Undo, To do) open, as a person who opened them once sees them; a smoke
+  // Library's folded boxes (Needs you, To do, Recently done) open, as a person who opened them once sees them; a smoke
   // about the fold itself asks for them folded.
-  if (!s.mock?.folded) await ctx.addInitScript(() => { try { for (const id of ['tidyNeeds', 'tidyToday', 'tidyUndo', 'tidyTodo', 'tidyDone', 'tidyMissing']) localStorage.setItem('tidy.fold.' + id, 'open'); } catch { /* none */ } });
+  if (!s.mock?.folded) await ctx.addInitScript(() => { try { for (const id of ['tidyNeeds', 'tidyTodo', 'tidyDone', 'tidyMissing']) localStorage.setItem('tidy.fold.' + id, 'open'); } catch { /* none */ } });
   if (!s.mock?.overnight) await ctx.addInitScript(() => { try { localStorage.setItem('homelab.overnightHidden', new Date().toDateString()); } catch { /* none */ } });
   // served: from an address, as a phone gets the page, for a case whose page opens itself again: Chromium now and then
   // gives a file:// page a new window as it reloads, with nothing in its sessionStorage.

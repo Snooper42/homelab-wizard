@@ -5,3 +5,13 @@
   #tidy :is(.tidyshrinkline, .tidyshrinkstrip .grow) > strong:has(~ .tidyjobfact, ~ .muted .tidyjobfact)::after { content:'\A'; white-space:pre; }
   #tidy .tidyjobfact:first-of-type > .tidyjobdot { display:none; }
 }
+/* History: Library's own page of what was done, each list under a plain heading. */
+#tidy .tidystillhead { margin:0 0 8px 4px; font-size:15px; font-weight:600; letter-spacing:0; text-transform:none; color:var(--text); }
+#tidy .tidyhistory .tidyfold { margin-bottom:22px !important; }
+/* On a phone what Library is shrinking runs the page's whole width, under the buttons too: beside them it broke in three. */
+@media (max-width: 700px) {
+  #tidy .row.header:has(.tidyshrinkline) { display:grid; grid-template-columns:minmax(0, 1fr) auto; column-gap:10px; }
+  #tidy .row.header:has(.tidyshrinkline) > div:first-child { display:contents; }
+  #tidy .row.header:has(.tidyshrinkline) > .tidytools { grid-column:2; grid-row:1; }
+  #tidy .row.header:has(.tidyshrinkline) .lead { grid-column:1 / -1; grid-row:2; }
+}

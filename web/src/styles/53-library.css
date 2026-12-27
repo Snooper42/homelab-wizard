@@ -1,11 +1,11 @@
 /* Fix all: its card at the top of Library, and its sheet, in Connect apps' shape. */
-#tidy #tidyFix { display:flex; align-items:center; gap:14px; padding:14px 20px; margin:0 0 16px; }
+#tidy :is(#tidyFix, #tidyFixed) { display:flex; align-items:center; gap:14px; padding:14px 20px; margin:0 0 16px; }
 #tidy .fixmark { width:34px; height:34px; border-radius:9px; display:grid; place-items:center; flex:none; font-size:17px; background:color-mix(in srgb, var(--accent) 14%, transparent); color:var(--accent); }
 #tidy .fixmark.warn { background:color-mix(in srgb, var(--warn) 16%, transparent); color:var(--warn); font-weight:700; }
 #tidy .fixmark.ok { background:color-mix(in srgb, var(--ok) 16%, transparent); color:var(--ok); }
 #tidy .fixwords { display:flex; flex-direction:column; flex:1 1 auto; min-width:0; font-size:13px; }
 #tidy .fixwords strong { font-size:15px; }
-#tidy #tidyFix > button { flex:none; }
+#tidy :is(#tidyFix, #tidyFixed) > button { flex:none; }
 #fixSheet:not([hidden]) { display:flex; flex-direction:column; overflow:hidden; padding:0; }
 #fixSheet .fixhead { display:flex; align-items:baseline; gap:12px; padding:16px 20px 10px; border-bottom:1px solid var(--line); }
 #fixSheet .fixhead h2 { margin:0; font-size:17px; }
@@ -34,7 +34,7 @@
 @media (prefers-reduced-motion: reduce) { #fixSheet .spinner { animation:none; } }
 /* A phone: the note has a line of its own, and the buttons fill theirs. */
 @media (max-width: 700px) {
-  #tidy #tidyFix { padding:12px 14px; gap:12px; }
+  #tidy :is(#tidyFix, #tidyFixed) { padding:12px 14px; gap:12px; }
   #fixSheet .fixfoot { flex-wrap:wrap; }
   #fixSheet .fixnote { flex:1 0 100%; text-align:center; }
   #fixSheet .fixfoot .grow { display:none; }

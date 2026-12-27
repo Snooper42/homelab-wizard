@@ -60,19 +60,19 @@ nav:
       - A tour of the app: docs/Tour.md
       - Getting Started: docs/Getting Started.md
       - Everyday tasks: docs/Everyday Tasks.md
-      - Testing a new build: docs/Testing.md
-      - Upgrading: docs/Upgrading.md
-      - Commands: docs/Commands.md
+      - Troubleshooting: docs/Troubleshooting.md
+      - Privacy: docs/Privacy.md
   - Run it:
-      - Runbooks: docs/Runbooks.md
-      - Automation: docs/Automation.md
-      - Monitoring: docs/Monitoring.md
-      - Backups: docs/Backups.md
       - Library: docs/Tidy Up.md
       - Private Finances: docs/Private Finances.md
+      - Bank sync: docs/Bank Sync.md
+      - Backups: docs/Backups.md
       - Disaster Recovery: docs/Disaster Recovery.md
-      - Troubleshooting: docs/Troubleshooting.md
-      - Known Issues: docs/Known Issues.md
+      - Upgrading: docs/Upgrading.md
+      - Automation: docs/Automation.md
+      - Monitoring: docs/Monitoring.md
+      - Runbooks: docs/Runbooks.md
+      - Commands: docs/Commands.md
   - How it works:
       - Architecture: docs/Architecture.md
       - Networking: docs/Networking.md
@@ -88,21 +88,25 @@ nav:
   - The apps:
       - Services: docs/Services.md
       - Inventory: docs/Inventory.md
+      - Free software: docs/Free Software.md
       - Savings: docs/Savings.md
       - Service Organization: docs/Service Organization.md
   - The project:
+      - Where things stand: docs/Where Things Stand.md
+      - What's new: CHANGELOG.md
+      - Known Issues: docs/Known Issues.md
+      - Testing a new build: docs/Testing.md
+      - To-do: docs/To-do.md
       - Roadmap: docs/Roadmap.md
       - Feature Roadmap: docs/Feature Roadmap.md
       - Decisions: docs/Decisions.md
-      - What's new: CHANGELOG.md
       - Contributing: CONTRIBUTING.md
       - Contributing (services): docs/Contributing.md
       - Standards: docs/Standards.md
       - Releasing: docs/Releasing.md
       - Security policy: SECURITY.md
-      - Homelab Manifest: docs/Homelab Manifest.md
+      - SRE audit, November 2026: docs/SRE-Audit-2026-11.md
       - Homelab Context: docs/Homelab Context.md
       - Maintainer Guide: docs/Maintainer Guide.md
-      - To-do: docs/To-do.md
       - Knowledge base index: docs/README.md
 

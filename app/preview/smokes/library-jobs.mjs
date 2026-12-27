@@ -4,21 +4,23 @@
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { tidy, tidyAt, tidyRun } from '../fixtures/library.mjs';
-import { tidyItem, tidyTab } from '../fixtures/steps-library.mjs';
+import { tidyHistory, tidyItem, tidyTab } from '../fixtures/steps-library.mjs';
 import { assertCleanLayout } from '../fixtures/layout.mjs';
 
 export const libraryJobsSmokes = [
   // Arr item 2c: stall rescue's line in Recently done, in words, with the inbox's mark (not the computer's).
-  { name: 'Tidy Up: Recently done says when a stuck download was swapped for another', screen: 'tidy', mock: { tidy: { ...tidy, activity: [...tidy.activity,
+  { name: 'Tidy Up: History says when a stuck download was swapped for another', screen: 'tidy', mock: { tidy: { ...tidy, activity: [...tidy.activity,
     { at: tidyAt(0.2), kind: 'downloads', text: 'Nobody was sharing “A Film (2024)” for 6 hours, so Radarr is looking for another.' }] } }, run: async (page) => {
+    await tidyHistory(page);
     const row = page.locator('#tidyDone li:has-text("Nobody was sharing")');
     await row.waitFor({ timeout: 5000 });
     if (!(await row.textContent()).includes('Radarr is looking for another')) throw new Error('the words');
   } },
   // Rows as Finances lists them (L5): what a job freed is on the right of its line in Recently done, where Finances puts an
   // amount, and its words no longer repeat it; a line from before, its size in its words, reads as it did.
-  { name: 'Tidy Up: Recently done puts what a job freed on the right, as Finances does an amount', screen: 'tidy', mock: { tidy: { ...tidy, activity: [...tidy.activity,
+  { name: 'Tidy Up: History puts what a job freed on the right, as Finances does an amount', screen: 'tidy', mock: { tidy: { ...tidy, activity: [...tidy.activity,
     { at: tidyAt(0.5), kind: 'tv', text: 'Extra copies in the Trash', sub: '3 copies · 13 GB freed' }] } }, run: async (page) => {
+    await tidyHistory(page);
     const row = page.locator('#tidyDone li:has-text("Movies shrunk")');
     await row.waitFor({ timeout: 5000 });
     const got = await row.evaluate((li) => {
@@ -35,7 +37,7 @@ export const libraryJobsSmokes = [
   } },
   // Whatever a run put in the Trash, its line can put back: it asks, then runs the restore with that run.
   { name: 'Tidy Up: Undo on a sweep puts it back, after asking', screen: 'tidy', mock: { tidy: { ...tidy, activity: [...tidy.activity, { at: tidyAt(0.5), kind: 'scrubber', text: 'Leftovers swept', sub: '14 leftovers and 3 empty folders in the Trash', undo: 'scrubber-scan-1793' }] } }, run: async (page) => {
-    await tidyTab(page, 'Inbox');
+    await tidyHistory(page);
     await page.click('#tidy .tidydone li:has-text("Leftovers swept") button:text-is("Undo")', { timeout: 3000 });
     await page.waitForSelector('#tidySheet:not([hidden]) h2:text-is("Put it all back?")', { timeout: 5000 });
     if ((await page.evaluate(() => window.__MOCK.tidyRuns || [])).length) throw new Error('it ran before the yes');
@@ -46,7 +48,7 @@ export const libraryJobsSmokes = [
   } },
   // Undo on the swap asks first, then puts the old library back.
   { name: 'Tidy Up: Undo on the swap asks first, then puts the old library back', screen: 'tidy', run: async (page) => {
-    await tidyTab(page, 'Inbox');
+    await tidyHistory(page);
     await page.click('#tidy .tidydone li:has-text("Cleaned library swapped in") button:text-is("Undo")');
     await page.waitForSelector('#tidySheet:not([hidden]) h2:text-is("Put the old library back?")', { timeout: 5000 });
     if ((await page.evaluate(() => window.__MOCK.tidyRuns || [])).length) throw new Error('it ran before the yes');
@@ -96,8 +98,11 @@ export const libraryJobsSmokes = [
     if (!(await page.isDisabled('#tidy .tidyneeds button:text-is("Scan")'))) throw new Error('a second job could start');
     await tidyTab(page, 'Inbox');
     // Every button that does something waits; a switch's choices (Genres' library) only pick what a card shows.
-    await page.waitForSelector('#tidyNeeds li button', { timeout: 3000 });
     if (await page.$('#tidy .tidyfront .boxend button:enabled')) throw new Error('a button on Overview could start a second job');
+    await tidyTab(page, 'Music');
+    await page.waitForSelector('#tidyTodo li .boxend button', { timeout: 3000 });
+    if (await page.$('#tidyTodo .boxend button:enabled')) throw new Error('a button on Music could start a second job');
+    await tidyTab(page, 'Inbox');
     await page.click('#tidyJob button:text-is("Stop")');
     await page.waitForFunction(() => window.__MOCK.tidyStopped === true, null, { timeout: 5000 });
     await page.waitForSelector('#tidyJob .jobclose', { timeout: 5000 });
@@ -137,7 +142,9 @@ export const libraryJobsSmokes = [
     const running = [{ type: 'progress', label: 'Lyrics', done: 334, total: 13933, note: '02 Divine (Meditation).m4a' }];
     const start = async (page, wait = true) => {
       await tidyTab(page, 'Inbox');
+      await tidyTab(page, 'Music');
       await page.click('#tidy .tidyneeds li:has-text("could get lyrics") button:text-is("Add lyrics")', { timeout: 5000 });
+      await tidyTab(page, 'Inbox');
       if (wait) await page.waitForSelector('#tidyJob .jobfar', { timeout: 5000 });
     };
     // A picture of the card in each state, light and dark, for the pull request (SMOKE_SHOTS=folder).

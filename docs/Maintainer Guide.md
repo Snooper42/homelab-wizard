@@ -35,7 +35,7 @@ The facts, code layout, and rules for anyone changing this repository.
 |---|---|
 | `cmd/homelab` | The CLI's entry point and its end-to-end tests. The commands are in `internal/cli`, a package per group (`appscmd`, `backupcmd`, `carecmd`, `domaincmd`, `jobscmd`, `linkscmd`, `mediacmd`, `notescmd`, `servecmd`), all on top of `internal/` |
 | `cmd/homelab-run` | Windows only: starts the scheduled jobs without a console window |
-| `cmd/financewasm` | Finances' projection as WebAssembly, for the phone's page when a household member keeps her Finances sealed |
+| `cmd/financewasm` | Finances' projection as WebAssembly, for the phone's page when a household member keeps their Finances sealed |
 | `app/` | The Wails desktop app (`app.go` binds the engine to the frontend), `internal/tray` and `cmd/homelab-tray` for the menu bar item, `app/packaging` for the Linux packages and AppImage, `app/preview` for `make screenshots` |
 | `web/src` | The frontend: `app.ts` (which screen shows, the keyboard, and starting up), `screens/*.ts` (each screen's data, kept in a store, and its commands), `core.ts` and `jobs.ts` (what they share), and a folder of Preact components per screen, compiled by `web/build.mjs` (esbuild) into `web/dist/app.js` |
 | `web/dist` | The frontend as served (`app.js` and `style.css`, built from `web/src` and not committed; `companion.js` for the phone), shared by the desktop app and `homelab serve` |

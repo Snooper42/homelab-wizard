@@ -4,7 +4,7 @@
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { tidy, tidyAt } from '../fixtures/library.mjs';
-import { tidyTab } from '../fixtures/steps-library.mjs';
+import { tidyHistory, tidyTab } from '../fixtures/steps-library.mjs';
 import { assertCleanLayout } from '../fixtures/layout.mjs';
 
 const press = async (page, button) => { const b = await button.boundingBox(); await page.mouse.click(b.x + b.width / 2, b.y + b.height / 2); };
@@ -88,10 +88,9 @@ export const libraryInboxSmokes = [
     { id: 'a1', kind: 'movies', title: 'Heat (1995)', where: 'Movies › Heat (1995)', did: ['too big, so Tdarr is shrinking it first'], from: '/Users/you/Downloads/Heat.1995.mkv', undo: true, at: tidyAt(2) },
   ] } }, run: async (page) => {
     await tidyTab(page, 'Inbox');
+    if (await page.locator('#tidyToday').count()) throw new Error('what was filed is still on the front page');
+    await tidyHistory(page);
     const card = '#tidy .tidytoday';
-    // Folded to one line until opened: how many were filed (one put back isn't counted) and where to; no titles.
-    const sub = (await page.textContent('#tidyToday .tidyfoldsub', { timeout: 5000 })).trim();
-    if (sub !== '2 filed · TV, Movies') throw new Error('the folded line says ' + sub);
     const titles = await page.$$eval(`${card} li strong`, (e) => e.map((x) => x.textContent));
     if (JSON.stringify(titles) !== JSON.stringify(['Show · 10 episodes', 'Album · Artist', 'Heat (1995)'])) throw new Error(JSON.stringify(titles));
     await page.waitForSelector(`${card} li:has(strong:text-is("Heat (1995)")):has-text("Movies › Heat (1995)")`, { timeout: 2000 });
@@ -151,22 +150,15 @@ export const libraryInboxSmokes = [
     await tidyTab(page, 'Inbox');
     const card = '#tidy .tidyneedslook';
     await page.waitForSelector(`${card} li:has(strong:text-is("IMG_2041.mov"))`, { timeout: 5000 });
-    // What couldn't be filed is blocked, so it leads, with a missing folder; then what only a person can say; then the
-    // chores. All are counted.
+    // What couldn't be filed is blocked, so it leads, with a missing folder; then what only a person can say. No chores:
+    // those are their library's.
     const firsts = await page.$$eval('#tidyNeeds li strong', (ss) => ss.slice(0, 5).map((x) => x.textContent));
-    if (JSON.stringify(firsts) !== JSON.stringify(['track01.mp3', 'Audiobooks: folder not found', 'IMG_2041.mov', 'stuff', '2,402 songs could get lyrics'])) throw new Error('Needs you starts with ' + JSON.stringify(firsts));
-    if ((await page.textContent('#tidyNeeds .tidyfoldsub')).trim() !== '3 waiting, 6 to tidy') throw new Error('the count leaves out the downloads: ' + (await page.textContent('#tidyNeeds .tidyfoldsub')));
+    if (JSON.stringify(firsts) !== JSON.stringify(['track01.mp3', 'Audiobooks: folder not found', 'IMG_2041.mov', 'stuff'])) throw new Error('Needs you starts with ' + JSON.stringify(firsts));
+    if ((await page.textContent('#tidyNeeds .tidyfoldsub')).trim() !== '4 things') throw new Error('the count leaves out the downloads: ' + (await page.textContent('#tidyNeeds .tidyfoldsub')));
     const groups = await page.$$eval('#tidyNeeds h3', (hs) => hs.map((h) => h.textContent));
-    if (JSON.stringify(groups) !== JSON.stringify(['Blocked', 'Needs a look', 'Can be tidier'])) throw new Error('the groups: ' + JSON.stringify(groups));
-    // One kind of media at a time: only its own rows, and a kind with nothing says so.
-    const pickKind = (name) => page.click(`#tidyNeeds .seg button:text-is("${name}")`);
-    const listed = () => page.$$eval('#tidyNeeds li strong', (ss) => ss.map((x) => x.textContent));
-    await pickKind('TV');
-    if (JSON.stringify(await listed()) !== JSON.stringify(['stuff', 'Look at your shows first'])) throw new Error('TV lists ' + JSON.stringify(await listed()));
-    await pickKind('Podcasts');
-    await page.waitForSelector('#tidyNeeds .tidynone:text-is("Nothing for Podcasts")', { timeout: 2000 });
-    if ((await listed()).length || await page.locator('#tidyNeeds h3').count()) throw new Error('Podcasts lists something');
-    await pickKind('All');
+    if (JSON.stringify(groups) !== JSON.stringify(['Blocked', 'Needs a look'])) throw new Error('the groups: ' + JSON.stringify(groups));
+    // The list is short: no picker of kinds over it.
+    if (await page.locator('#tidyNeeds .seg').count()) throw new Error('the picker of kinds is still there');
     await page.waitForSelector(`${card} li:has(strong:text-is("IMG_2041.mov")) .warn:has-text("Couldn't tell which film it is from its name.")`, { timeout: 2000 });
     const song = `${card} li:has(strong:text-is("track01.mp3"))`;
     if (await page.$(`${song} button:text-is("It's a film…")`)) throw new Error('a song offered as a film');
@@ -247,7 +239,10 @@ export const libraryInboxSmokes = [
     if (await page.locator('#tidyNeeds strong:text-is("clip3.mov")').count()) throw new Error('each is listed before it is asked for');
     if (!await page.locator('#tidyNeeds li:has(strong:text-is("new stuff")) button:text-is("Name these songs…")').count()) throw new Error('one of its own is lost in the group');
     // What only the Mac does is under one heading that says so, not on every row.
-    const mac = await page.locator('#tidyNeeds h3:text-is("Only on the Mac")').count(), each = await page.locator('#tidyNeeds .hostonly').count();
+    await tidyTab(page, 'Music');
+    await page.waitForSelector('#tidyTodo li', { timeout: 5000 });
+    const mac = await page.locator('#tidyTodo h3:text-is("Only on the Mac")').count(), each = await page.locator('#tidyTodo .hostonly').count();
+    await tidyTab(page, 'Overview');
     if (mac !== 1 || each) throw new Error(`Only on the Mac: ${mac} headings, ${each} rows`);
     for (const [width, height] of [[1210, 834], [390, 844]]) {
       await page.setViewportSize({ width, height });
@@ -278,14 +273,15 @@ export const libraryInboxSmokes = [
   // A longer job started from down the page: nothing moves, and a line at the foot says how it goes, with Show to its card.
   { name: 'Library: a job started from down the page moves nothing, and is followed at the foot', screen: 'tidy', phone: ['companion', 'can-change'], mock: { tidyHold: true, tidy: { ...tidy, checks: [],
     needs: Array.from({ length: 24 }, (_, i) => ({ path: `/Users/you/Downloads/clip${i}.mov`, name: `clip${i}.mov`, kind: '', why: "Couldn't tell what it is" })) } }, run: async (page) => {
-    await page.setViewportSize({ width: 1210, height: 834 });
+    await page.setViewportSize({ width: 1210, height: 420 });
     // Its shelves in first: one coming in late is the next case.
-    await page.waitForSelector('#tidyNew', { timeout: 5000 });
+    await tidyTab(page, 'TV');
+    await page.waitForSelector('#tidyTodo li', { timeout: 5000 });
     await page.waitForTimeout(100);
-    const go = page.locator('#tidyNeeds li button:text-is("Scan"):not([disabled])').last();
+    const go = page.locator('#tidyTodo li button:text-is("Scan"):not([disabled])').last();
     await go.waitFor({ timeout: 5000 });
-    await go.evaluate((e) => e.scrollIntoView({ block: 'center' }));
-    const li = page.locator('#tidyNeeds li').last(), above = (await li.boundingBox()).y;
+    await go.evaluate((e) => e.scrollIntoView({ block: 'start' }));
+    const li = page.locator('#tidyTodo li').last(), above = (await li.boundingBox()).y;
     await press(page, go);
     const ok = page.locator('#tidySheet button.primary:visible, #tidySheet button.danger:visible');
     if (await ok.count()) await ok.first().click();
@@ -301,7 +297,7 @@ export const libraryInboxSmokes = [
   // The shelves are read a moment after the page: scrolled down, one coming in above moves nothing under your finger, and the
   // press lands. (CI, Dec 24: New came in between finding a button and pressing it, and the press missed.)
   { name: 'Library: a shelf that comes in late moves nothing you scrolled to', screen: 'tidy', phone: ['companion', 'can-change'], mock: { tidyHold: true, tidy: { ...tidy, checks: [] } }, run: async (page) => {
-    await page.setViewportSize({ width: 1210, height: 834 });
+    await page.setViewportSize({ width: 1210, height: 300 });
     await page.waitForSelector('#tidyNew', { timeout: 5000 });
     // A visit with nothing on the shelves: what was last seen isn't drawn at once, so they do come in late.
     await page.evaluate(() => {
@@ -319,9 +315,9 @@ export const libraryInboxSmokes = [
     await tidyTab(page, 'Music');
     await tidyTab(page, 'Overview');
     await page.waitForFunction(() => window.__late.length >= 3 && !document.querySelector('#tidyNew, #tidyTonight'), null, { timeout: 5000 });
-    const go = page.locator('#tidyNeeds li button:text-is("Scan"):not([disabled])').last();
+    const go = page.locator('#tidyDrive .storagebar');
     await go.waitFor({ timeout: 5000 });
-    await go.evaluate((e) => e.scrollIntoView({ block: 'center' }));
+    await go.evaluate((e) => e.scrollIntoView({ block: 'start' }));
     if (!(await page.evaluate(() => document.querySelector('main').scrollTop))) throw new Error('nothing to scroll: the case proves nothing');
     const was = (await go.boundingBox()).y;
     await page.evaluate(() => window.__late.forEach((f) => f()));
@@ -330,7 +326,7 @@ export const libraryInboxSmokes = [
     // As it's drawn: a busy machine may not have drawn it yet, and the page is held as each picture is.
     await page.evaluate(() => new Promise((r) => { let n = 4; const next = () => (--n ? requestAnimationFrame(next) : r()); requestAnimationFrame(next); }));
     const now = (await go.boundingBox()).y;
-    if (Math.abs(now - was) > 1) throw new Error(`the button moved ${Math.round(now - was)}`);
+    if (Math.abs(now - was) > 1) throw new Error(`the drive moved ${Math.round(now - was)}`);
   } },
   // Coming back, each shelf is there at once as it was last seen, however slow its answer; and an emptied one goes.
   { name: 'Library: coming back, the shelves are there before their answers are', screen: 'tidy', phone: ['companion', 'can-change'], mock: { tidyHold: true, tidy: { ...tidy, checks: [] } }, run: async (page) => {
@@ -510,7 +506,7 @@ export const libraryInboxSmokes = [
   // Library audit L15: the front page's boxes never touch (a gap between each, folded or open).
   { name: 'Library: the front page keeps a gap between each box, folded or open', screen: 'tidy', mock: { folded: true, tidy: { ...tidy, today: [
     { id: 'a1', kind: 'movies', title: 'Heat (1995)', where: 'Movies › Heat (1995)', did: [], from: '/Users/you/Downloads/Heat.1995.mkv', undo: true, at: tidyAt(2) }] } }, run: async (page) => {
-    await page.waitForSelector('#tidyToday', { timeout: 5000 });
+    await page.waitForSelector('#tidyNeeds', { timeout: 5000 });
     const gaps = () => page.$$eval('#tidy .tidyfront > *', (es) => es.slice(1).map((e, i) => Math.round(e.getBoundingClientRect().top - es[i].getBoundingClientRect().bottom)));
     let g = await gaps();
     if (g.some((x) => x < 8)) throw new Error('folded, boxes touch: ' + JSON.stringify(g));

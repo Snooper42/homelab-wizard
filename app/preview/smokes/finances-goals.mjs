@@ -11,6 +11,14 @@ const alex = finances.plan.people[0].id;
 const twoScores = [{ id: 's1', who: alex, on: '2026-08-01', score: 731, kind: 'fico' }, { id: 's2', who: alex, on: '2026-10-12', score: 742, kind: 'fico' }];
 
 export const financesGoalsSmokes = [
+  // The owner's iPhone Duo, closed: a short goal's name broke in two beside its mark.
+  { name: "Finances: a goal's name keeps one line on a folded phone", screen: 'finances', phone: ['companion', 'finances'], run: async (page) => {
+    await page.setViewportSize({ width: 382, height: 580 });
+    await finTab(page, 'Goals', { timeout: 5000 });
+    const lines = await page.$$eval('.fx-goalname strong', (l) => l.map((x) => [x.textContent, Math.round(x.getBoundingClientRect().height / parseFloat(getComputedStyle(x).lineHeight))]));
+    if (!lines.length || lines.some(([, n]) => n !== 1)) throw new Error('names over more than a line: ' + JSON.stringify(lines));
+    await assertCleanLayout(page);
+  } },
   // The years ahead: net worth decades out, each life event a flag to drag to another month, press to change, or move by keyboard.
   { name: 'Finances: the years ahead, an event dragged, moved by keyboard, and opened', screen: 'finances', mock: eventPlan(lifeEvents), run: async (page) => {
     await finTab(page, 'Net worth', { timeout: 5000 });

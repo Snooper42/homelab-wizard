@@ -141,9 +141,6 @@ export function dayName(at: string, now = new Date()): string {
   return dayText(d, { weekday: 'short', month: 'short', day: 'numeric', ...(d.getFullYear() === now.getFullYear() ? {} : { year: 'numeric' }) });
 }
 
-/** Where a thing done was: its library, or Downloads. */
-export const whereDone = (kind: string) => (kind === 'lyrics' ? names.music : (SECTIONS as readonly string[]).includes(kind) ? names[kind] : names.inbox);
-
 export interface DoneRow { a: media.Activity; i: number; times: number; subs: string[]; freed: number }
 /** Recently done without repeats, newest first: the same thing done again the same day is one line, with how many times,
  * what each said (for its hover) and what they freed together. */

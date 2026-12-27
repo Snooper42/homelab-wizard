@@ -436,7 +436,7 @@ What waits in [Known Issues](<Known Issues.md>) to be seen on a real Mac, in the
 
 ### Fix all
 
-Library is plugged in, and Radarr, Jellyfin and Audiobookshelf run. **Fix all renames films, songs and books, and makes collections.** Each kind has its own **Undo** in *Recently done*.
+Library is plugged in, and Radarr, Jellyfin and Audiobookshelf run. **Fix all renames films, songs and books, and makes collections.** Each kind has its own **Undo** in *History*, behind the clock beside Library's title.
 
 | Step | Do | Right when | Item |
 |---|---|---|---|
@@ -523,15 +523,16 @@ Answer: `Settings more: all right but ___`
 |---|---|---|---|
 | 1 | Open Home, Library, Settings; swipe two fingers diagonally, then level to the right | Diagonal stays; level goes back one page | 0098 |
 | 2 | Double-click beside the red, yellow and green buttons, twice | It fills the screen, then goes back; dragging there moves the window | 0117 |
-| 3 | Customize the sidebar: move a row, hide one, choose *Right*, reopen the app, then *Reset* and *Left* | Kept after reopening, and nothing is under the window's buttons | 0110 |
-| 4 | Press the arrow beside *Analytics* | It stays beside *Analytics* | 0197 |
-| 5 | Make the window narrow: Budgets, Podcasts, Books | Names can be read | 0161 |
-| 6 | Analytics beside Activity Monitor | Processor within a few points; Memory near *Memory Used*; Drives near System Settings › Storage | 0059, 0080 |
-| 7 | Analytics › Memory, and Activity Monitor's OrbStack, OrbStack Helper, Jellyfin Server and homelab added up | Within about 1 GB | 0148 |
-| 8 | Analytics on the iPad; tap **Processor** | Under 100%, *in use*, and its screen opens | 0147 |
-| 9 | Open All apps, then in Activity Monitor search *Homelab Wizard* | Say the figures added up; it was 430 MB | 0062 |
+| 3 | On a screen 2,000 points wide or more: press the green button, again, then Option-click it | About half the screen's width and all its height; back as it was; then the whole screen | 0353 |
+| 4 | Customize the sidebar: move a row, hide one, choose *Right*, reopen the app, then *Reset* and *Left* | Kept after reopening, and nothing is under the window's buttons | 0110 |
+| 5 | Press the arrow beside *Analytics* | It stays beside *Analytics* | 0197 |
+| 6 | Make the window narrow: Budgets, Podcasts, Books | Names can be read | 0161 |
+| 7 | Analytics beside Activity Monitor | Processor within a few points; Memory near *Memory Used*; Drives near System Settings › Storage | 0059, 0080 |
+| 8 | Analytics › Memory, and Activity Monitor's OrbStack, OrbStack Helper, Jellyfin Server and homelab added up | Within about 1 GB | 0148 |
+| 9 | Analytics on the iPad; tap **Processor** | Under 100%, *in use*, and its screen opens | 0147 |
+| 10 | Open All apps, then in Activity Monitor search *Homelab Wizard* | Say the figures added up; it was 430 MB | 0062 |
 
-Answer: `Window: all right but ___, step 7 ___ and ___ GB, step 9 ___ MB`
+Answer: `Window: all right but ___, step 8 ___ and ___ GB, step 10 ___ MB`
 
 ### Library, looking
 
@@ -539,7 +540,7 @@ Answer: `Window: all right but ___, step 7 ___ and ___ GB, step 9 ___ MB`
 |---|---|---|---|
 | 1 | Open Library | *New* has sharp covers, newest first; the drive's bar names Games and Podcasts | 0204, 0220 |
 | 2 | Click the number beside Library | It is how many wait, and goes down as you use one's button | 0278 |
-| 3 | *Needs you* › **Show** | *Blocked* first; alike downloads are one line | 0204, 0281 |
+| 3 | Open *Needs you*, when it's there | What is blocked is first; alike downloads are one line | 0204, 0281 |
 | 4 | ✎ Press **Leave it** on one far down | It goes, and the page holds still | 0280 |
 | 5 | *Carry on*: click one | It is something you started, and opens there | 0245 |
 | 6 | *Tonight*: under 90 minutes, and a mood | It fits, and nobody here has seen it | 0242 |
@@ -568,7 +569,7 @@ Answer: `Movies and TV: all right but ___`
 | 2 | Podcasts | The same as Audiobookshelf's, newest first | 0101 |
 | 3 | Games › *Platforms* | Counts as RomM's, and typing finds a game | 0097 |
 | 4 | Books › **Check**; when it ends, search Activity Monitor for *calibre* and *camoufox* | Neither is there | 0149 |
-| 5 | ✎ **Put two albums in Downloads, then Tidy up now.** They are filed; *Undo* in *What I did today* | The count is of downloads, and it ends by itself | 0194 |
+| 5 | ✎ **Put two albums in Downloads, then Tidy up now.** They are filed; *Undo* is in *History*, behind the clock | The count is of downloads, and it ends by itself | 0194 |
 | 6 | With a job running, open two pages of Library on the iPad | One line on its own page, the small bar on the others | 0296 |
 | 7 | On the phone, with something waiting | Big jobs say *Only on the Mac*; a download can still be left | 0211 |
 
@@ -592,6 +593,7 @@ Each is a sitting of its own, and **each changes your library or an app**. The s
 | Music cleanup, one copy | The Trash | *Undo* | 0260 |
 | Best versions | Downloads better copies | Turning it off stops it; the copies stay | 0300 |
 | Swap clean albums | Downloads, up to two hours | *Undo* | 0302 |
+| Best versions › **Look now**, then again a day later | Downloads better copies | Turning it off stops it; the copies stay | 0315 |
 
 Answer with the item's own receipt line.
 
@@ -759,6 +761,7 @@ Each stops something or takes a while; the steps are in the item.
 
 | What | What it does | Item |
 |---|---|---|
+| Eject the external drive, plug it in, wait 20 minutes | Apps that use it stop finding their files, then are restarted by themselves | 0354 |
 | Unplug the Mac for 15 minutes, then for 25 | The heavy apps pause after 20 minutes, and start again once it is plugged in | 0099 |
 | An export | Writes a folder of your data in the homelab's folder; put it in the Trash after | 0123 |
 | Quit OrbStack and run the watchdog twice | Every app stops until OrbStack opens again | 0124 |
@@ -771,6 +774,7 @@ A Mac, or a new user account on one, with no homelab yet. Never the Mac your hom
 | What | Item |
 |---|---|
 | Set it up from the Welcome ([a new Mac, from zero](<Runbooks.md#a-new-mac-from-zero>)) | 0107 |
+| With no Homebrew: Library › **Install** beside ffmpeg | 0350 |
 | Restore a backup there, and don't leave both running | 0171 |
 | Press *Update ready*, then *Update now*; it ends *Updated to*, and isn't offered again | 0192 |
 
