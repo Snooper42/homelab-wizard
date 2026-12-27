@@ -45,6 +45,8 @@ for f in Contents/Helpers/homelab-tray Contents/Resources/homelab-kit.tar.gz Con
 	[ -e "$bundle/$f" ] || { echo "$f is missing from the app" >&2; exit 1; }
 done
 
+plutil -extract NSLocalNetworkUsageDescription raw "$bundle/Contents/Info.plist" >/dev/null || { echo "The app doesn't say why it asks about the home network." >&2; exit 1; }
+
 # A homelab folder an older app made is offered this one's files, by the
 # CLI as it sits in the bundle: it once looked beside itself only, found
 # none, and called the old files up to date.
