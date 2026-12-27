@@ -143,7 +143,7 @@ func Setup(ctx context.Context, root string) []setup.Step {
 	p := host.Current()
 	env := Env(root)
 	in := setup.Inputs{Env: env, Host: p, Done: setup.LoadDone(root), Skipped: setup.LoadSkipped(root), Since: setup.FirstSeen(root), Probe: setup.NetProbe{}, Backups: setup.DuplicatiJobs(ctx, env), Power: battery.Power,
-		Ollama: func() bool { return explain.Up(ctx) }, AwakeRefused: func() bool { return awake.Refused(ctx) }}
+		Ollama: func() bool { return explain.Up(ctx) }, OllamaModel: func() bool { _, err := explain.Model(ctx, ""); return !errors.Is(err, explain.ErrNoModel) }, AwakeRefused: func() bool { return awake.Refused(ctx) }}
 	in.ThisMac = domain.FindsByName
 	in.Brew, in.HostTailscale = host.BrewHere(), func() bool { return tailnet.HostConnected(ctx) }
 	restore := backup.LoadRestoreLog(filepath.Join(root, "scripts", "logs", "restore-test.json"))

@@ -2,6 +2,7 @@ package carecmd
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"github.com/Snooper42/homelab-wizard/internal/host"
 	"github.com/Snooper42/homelab-wizard/internal/tailnet"
@@ -101,7 +102,7 @@ func (h *Cmd) SetupChecklist(ctx context.Context, args []string) error {
 func (h *Cmd) setupInputs(ctx context.Context) setup.Inputs {
 	env := h.EnvMap()
 	in := setup.Inputs{Env: env, Host: h.Host, Done: setup.LoadDone(h.Root), Skipped: setup.LoadSkipped(h.Root), Since: setup.FirstSeen(h.Root), Probe: setup.NetProbe{}, Backups: setup.DuplicatiJobs(ctx, env), Power: battery.Power,
-		Ollama: func() bool { return explain.Up(ctx) }, AwakeRefused: func() bool { return awake.Refused(ctx) }}
+		Ollama: func() bool { return explain.Up(ctx) }, OllamaModel: func() bool { _, err := explain.Model(ctx, ""); return !errors.Is(err, explain.ErrNoModel) }, AwakeRefused: func() bool { return awake.Refused(ctx) }}
 	in.ThisMac = domain.FindsByName
 	in.Brew, in.HostTailscale = host.BrewHere(), func() bool { return tailnet.HostConnected(ctx) }
 	restore := backup.LoadRestoreLog(h.Backup().RestoreLogPath())

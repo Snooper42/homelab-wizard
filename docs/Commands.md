@@ -11,6 +11,8 @@ Everything runs from a terminal in the homelab folder: `./homelab` on macOS and 
 ./homelab doctor        # anything wrong with this machine, the runtime, disk space, drive health, or .env
 ./homelab doctor --live # the real engine, a backup and a blind restore, the scheduled agent, and the apps, in a throwaway workspace: a PASS/FAIL table to paste back (scripts/verify-mac-live.sh); --cloud also backs up into BACKUP_DESTINATION (a folder of its own there, removed after) and restores from it, --keep keeps what it made to look at
 ./homelab mac-check     # what docs/Known Issues.md waits to see on a real Mac: ok, no or can't tell, a line each, to paste back; it only reads, and says no names, titles or addresses
+./homelab ollama install --apply    # Mac: Ollama with Homebrew, for Open WebUI and Paperless-AI
+./homelab ollama model --apply      # a model for the Ollama on this machine: llama3.2 unless you name another
 ./homelab runtime install --apply   # Linux and SteamOS: Docker in your home folder, run as you, kept across system updates
 ./homelab kit           # a folder the app made: which build of the homelab files it is
 ./homelab kit update homelab-kit.tar.gz   # bring such a folder up to a newer kit (never .env, data, or your own apps)

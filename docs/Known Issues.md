@@ -214,6 +214,7 @@ Library and Finances from Dec 21, 2026 (Lane B, ISSUE-0200 to 0299); the table a
 | ISSUE-0350 | Install got no ffmpeg on a Mac without Homebrew | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0353 | The green button on a wide screen, not yet seen on the owner's | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0355 | Home's second column on a wide window, not yet seen on a real homelab | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0358 | Setup's button for Ollama and its model, not yet pressed on a real Mac | Low | MERGED |
 | ISSUE-0357 | Podcasts looked after in the app's own code, not yet seen with the real Audiobookshelf | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0356 | A second *homelab* came and went every minute | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0352 | One Homelab Wizard with its window open too, not yet seen on the owner's Mac | High | READY FOR MAC VERIFICATION |
@@ -371,6 +372,16 @@ On an ultrawide screen the green button filled it, and most of it was empty. Fro
 **Expect:** the window stands as tall as the screen and about half as wide; it goes back to its size and place; then it fills the screen.
 
 **Receipt:** `ISSUE-0353: green button fits yes/no, goes back yes/no, Option gives full screen yes/no`
+
+## ISSUE-0358: Setup's button for Ollama and its model, not yet pressed on a real Mac
+
+Open WebUI and Paperless-AI needed two commands typed in a terminal before they could answer. Setup's step now installs Ollama with Homebrew and gets Llama 3.2 (about 2 GB), or gets only the model where Ollama already runs (`internal/cli/carecmd/ollama.go`). The tests use a made-up Ollama.
+
+**Verify:** with Open WebUI installed, Settings › Setup, under *Optional*: *Install Ollama*, or *Get a model*. Without Open WebUI there is nothing to check.
+
+**Expect:** a bar that moves to 100%, then the step under *Done*, and Llama 3.2 in Open WebUI's list of models.
+
+**Receipt:** `ISSUE-0358: bar moved yes/no, model in Open WebUI yes/no`
 
 ## ISSUE-0357: Podcasts looked after in the app's own code, not yet seen with the real Audiobookshelf
 

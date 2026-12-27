@@ -29,7 +29,7 @@ function draw() {
   box.hidden = !shown;
   // Red when it failed: Update now's run, or a new build that did not go in place.
   const failed = step?.step === 'failed' || (!!state.notInstalled && !step && !state.updated);
-  box.className = 'updateline' + (failed ? ' failed' : state.updated && !ready() && !running() ? ' done' : '');
+  box.className = 'updateline' + (failed ? ' failed' : state.updated && !ready() && !running() ? ' done' : ready() && !step ? ' waits' : '');
   mountUpdateLine(box, shown ? { s: state, step, download, log, part, update: companion() ? updateFromPhone : updateNow, later, close, open: (url) => go().Open(url), whatsNew, drive: found?.drive, away } : null);
   if (companion()) return;
   drawFoot({ update: running() ? 'finishing' : ready() && hidden ? 'ready' : '', openSetup: showLine });
@@ -44,8 +44,10 @@ function whatsNew() {
   else if (state.updated) openWhatsNew(state.updated);
 }
 
-/** Settings › This Mac's What's new: the last update that went in, however long ago; none before the first. */
+/** Settings › This Mac's What's new: the last update that went in, however long ago; none before the first. On the web page
+ * the one that waits, as its bar isn't on that page. */
 export function lastNews() {
+  if (companion() && ready() && !step && state!.notes?.length) return { version: state!.version || '', open: whatsNew };
   const last = companion() ? found?.last : state?.last;
   return last ? { version: last.version || '', open: () => openWhatsNew(last) } : undefined;
 }

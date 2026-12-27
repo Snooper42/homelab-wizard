@@ -16,7 +16,7 @@ import (
 // person answers yes to in a terminal takes its turn then (cli.GoAhead).
 func Changes(cmd string, args []string) bool {
 	switch cmd {
-	case "media", "agent", "serve", "awake", "watchdog", "quit", "menu":
+	case "media", "agent", "serve", "awake", "watchdog", "quit", "menu", "ollama":
 		return false
 	case "drives":
 		// It refuses while another job runs rather than stop every app hours later, and takes its turn itself.

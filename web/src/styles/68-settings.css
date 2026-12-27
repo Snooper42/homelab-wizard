@@ -29,3 +29,5 @@
   html.companion #settings #phonesCard .alertlist > li > button { order:1; flex:none; }
   html.companion #settings #phonesCard .alertlist > li:has(> .deviceicon) > .grow { flex:1 1 calc(100% - 160px); min-width:0; }
 }
+/* An update waiting is said once on This Mac: in Updates, not in the bar at the top as well. */
+html.companion body:has(#settings.active #thisMacCard:not(.offpage) #updateWizard) #updateLine.waits { display:none; }

@@ -118,7 +118,8 @@ export function cliProgress(s) {
   fetching = fetch && s.total > 1;
   fetched ||= fetching;
   // One group of apps to update after the fetch is still the bar's second half: its words, not the fetch's.
-  if (s.total < 2 && !fetched) return;
+  // A single step has a bar only when it says how far it is (a model's download).
+  if (s.total < 2 && !fetched && !s.percent) return;
   jobSteps = true;
   box.hidden = false;
   box.classList.remove('failed', 'busy');
