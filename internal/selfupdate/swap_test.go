@@ -6,6 +6,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"errors"
+	"fmt"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -348,6 +349,94 @@ func TestSwapWindowsWaitsOnlyForTheApp(t *testing.T) {
 		}
 	}
 	t.Fatalf("the update waited for a process that isn't the app; the helper's log:\n%s", read(LogPath()))
+}
+
+// Something else has one of the app's files open as the update goes in (an antivirus reading it): the update waits for
+// it, and when it is never let go, the app stays whole as it was. It used to stop there, half new and half old.
+func TestSwapWindowsWaitsForAFileThatIsHeld(t *testing.T) {
+	if runtime.GOOS != "windows" {
+		t.Skip("the Windows helper runs in PowerShell; the Windows runner runs this")
+	}
+	names := []string{"first.exe", "homelab-wizard.exe", "last.exe"}
+	start := func(t *testing.T) (app, staged string, held *os.File) {
+		t.Helper()
+		dir := t.TempDir()
+		app = filepath.Join(dir, "Homelab")
+		staged = filepath.Join(dir, "update", portable())
+		for _, d := range []string{app, filepath.Dir(staged)} {
+			if err := os.MkdirAll(d, 0o755); err != nil {
+				t.Fatal(err)
+			}
+		}
+		f, err := os.Create(staged)
+		if err != nil {
+			t.Fatal(err)
+		}
+		z := zip.NewWriter(f)
+		for _, n := range names {
+			if err := os.WriteFile(filepath.Join(app, n), []byte("old"), 0o644); err != nil {
+				t.Fatal(err)
+			}
+			w, _ := z.Create(n)
+			w.Write([]byte("new"))
+		}
+		w, _ := z.Create("added.txt")
+		w.Write([]byte("new"))
+		z.Close()
+		f.Close()
+		if held, err = os.Open(filepath.Join(app, "homelab-wizard.exe")); err != nil {
+			t.Fatal(err)
+		}
+		t.Cleanup(func() { held.Close() })
+		if err := swapWindows(Installed{Kind: KindWindowsPortable, Path: app}, gone(t), staged, "0"); err != nil {
+			t.Fatal(err)
+		}
+		return app, staged, held
+	}
+	// Whether the folder holds just these, and nothing the swap set aside.
+	holds := func(app, body string, files ...string) error {
+		in, err := os.ReadDir(app)
+		if err != nil {
+			return err
+		}
+		if len(in) != len(files) {
+			return fmt.Errorf("%d files, want %d: %v", len(in), len(files), in)
+		}
+		for _, n := range files {
+			if got := read(filepath.Join(app, n)); got != body {
+				return fmt.Errorf("%s holds %q, want %q", n, got, body)
+			}
+		}
+		return nil
+	}
+	cleared := func(t *testing.T, staged string) {
+		t.Helper()
+		waitFor(t, "the staged build cleared", func() bool { _, err := os.Stat(staged); return os.IsNotExist(err) })
+	}
+	t.Run("for a moment", func(t *testing.T) {
+		app, staged, held := start(t)
+		waitFor(t, "the unpacking", func() bool { return strings.Contains(read(LogPath()), " unpacking") })
+		time.Sleep(2 * time.Second)
+		held.Close()
+		cleared(t, staged)
+		if why := Failure(); why != "" {
+			t.Errorf("the log says %q", why)
+		}
+		if err := holds(app, "new", append(names, "added.txt")...); err != nil {
+			t.Error(err)
+		}
+	})
+	t.Run("and never let go", func(t *testing.T) {
+		t.Setenv("HW_SWAP_TRIES", "3")
+		app, staged, _ := start(t)
+		cleared(t, staged)
+		if why := Failure(); !strings.Contains(why, "homelab-wizard.exe could not be replaced") {
+			t.Errorf("the log says %q", why)
+		}
+		if err := holds(app, "old", names...); err != nil {
+			t.Errorf("the app was left half updated: %v", err)
+		}
+	})
 }
 
 func TestSwapWindowsScriptUnpacksThePortableBuild(t *testing.T) {

@@ -18,6 +18,7 @@ import { bgAside } from '../job/Background';
 import { checkNow } from './checkNow';
 import { fixFlow, startStopped } from './commandSheet';
 import { backupsNamed, drawHealth, healthItems, reason, type Fix } from './healthCount';
+import { turnOnLoginItem } from './loginItem';
 import { isPutAway, putAway, stillThere } from './putAway';
 
 interface Needs { key: string; name: string; why: string; tip?: string; how?: string; open: () => void; fix?: Fix }
@@ -27,7 +28,7 @@ const BEGUN = 'homelab.backup.row';
 function place(x: ReturnType<typeof healthItems>[number]) {
   if (x.app) pageOpener.open(x.app);
   else if (x.setting) showSettings([x.setting]);
-  else if (x.page === 'storage') { navigate('settings'); showSettingsPage('Storage'); }
+  else if (x.page === 'storage' || x.page === 'general') { navigate('settings'); showSettingsPage(x.page === 'general' ? 'General' : 'Storage'); }
   else navigate(x.page || 'status');
 }
 
@@ -160,6 +161,7 @@ const fixes: Record<Fix['does'], { busy: string; done: string; run: (f: Fix, at:
   addresses: { busy: 'Fixing…', done: 'Fixed', run: () => go().Homelab('domain-repair', '', true) },
   requests: { busy: 'Restarting Decypharr…', done: 'Sent again', run: () => go().Homelab('links-unstick', '', true) },
   drive: { busy: 'Restarting OrbStack…', done: 'Drive is back', run: () => go().Homelab('drives-reconnect', '', true) },
+  login: { busy: 'Switch it on there…', done: 'On', run: async () => { if (!(await turnOnLoginItem())) throw new Error('Still off'); } },
   token: { busy: 'Checking…', done: 'Saved', run: async () => {} },
   job: { busy: 'Backing up…', done: 'Backed up', run: backUpJobs },
   backup: { busy: 'Backing up…', done: 'Backed up', run: () => backUpNow() },

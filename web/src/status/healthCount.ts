@@ -11,18 +11,22 @@ export interface HealthTrouble {
 /** One of the watchdog's checks that fails, in its own words. */
 export interface Failing { name: string; problem?: string }
 /** What a row's button does: a new certificate, a backup job run again, a new backup, the sign-ups closed, a new token. */
-export interface Fix { label: string; does: 'renew' | 'addresses' | 'requests' | 'job' | 'backup' | 'signups' | 'token' | 'drive'; jobs?: string[]; key?: 'comicvine' }
+export interface Fix { label: string; does: 'renew' | 'addresses' | 'requests' | 'job' | 'backup' | 'signups' | 'token' | 'drive' | 'login'; jobs?: string[]; key?: 'comicvine' }
 interface Named { name: string; why: string; tip?: string; how?: string; // what to do first, said under why
-  app?: string; setting?: string; page?: 'backups' | 'storage'; fix?: Fix }
+  app?: string; setting?: string; page?: 'backups' | 'storage' | 'general'; fix?: Fix }
 
 let apps: HealthTrouble[] = [];
 let checks: Failing[] = [];
+let loginOff = false;
 const told: ((n: number) => void)[] = [];
 
 /** The apps in trouble, from each Status drawn. */
 export function setHealthApps(list: HealthTrouble[]) { apps = list; stillThere('status', keysNow(), 'app:'); drawHealth(); }
 /** The watchdog's failing checks that are no app's (an app's is in its row); `known` once it has been read. */
 export function setHealthChecks(list: Failing[], known: boolean) { checks = list; if (known) stillThere('status', keysNow(), 'check:'); drawHealth(); }
+/** The Mac's Login Items, with Homelab Wizard off there: the old helper runs beside it (the owner's Mac, Dec 27, where only
+ * Settings said so). Nothing is down for it, so its count is amber. */
+export function setLoginOff(off: boolean) { loginOff = off; stillThere('status', keysNow(), 'login:'); drawHealth(); }
 /** Called with the count each time it changes (the Dock's badge says the same; Home's second column lists them). */
 export function onHealthCount(fn: (n: number) => void) { told.push(fn); }
 
@@ -49,7 +53,8 @@ function troubles(): (Named & { key: string })[] {
   // A token alone, with the certificate well: only the token.
   const first = cert.find((c) => c.name === 'website certificate') || cert.find((c) => c.name.startsWith('log (')) || cert[0];
   return together(checks.filter((c) => c === first || !cert.includes(c)).map((c) => ({ key: `check:${c.name}`, ...named(c),
-    ...(c === first && !c.name.startsWith('saved key') && { name: 'Website certificate', fix: renew }) })));
+    ...(c === first && !c.name.startsWith('saved key') && { name: 'Website certificate', fix: renew }) })))
+    .concat(loginOff ? [{ key: 'login:off', name: 'Login Items', why: 'Homelab Wizard is off', page: 'general' as const, fix: { label: 'Turn on…', does: 'login' } }] : []);
 }
 
 /** The settings whose keys the watchdog tests, by the name it gives them (internal/setup, SavedKeys). */
