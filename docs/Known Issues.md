@@ -214,7 +214,7 @@ Library and Finances from Dec 21, 2026 (Lane B, ISSUE-0200 to 0299); the table a
 | ISSUE-0350 | Install got no ffmpeg on a Mac without Homebrew | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0353 | The green button on a wide screen, not yet seen on the owner's | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0355 | Home's second column on a wide window, not yet seen on a real homelab | Low | READY FOR MAC VERIFICATION |
-| ISSUE-0358 | Setup's button for Ollama and its model, not yet pressed on a real Mac | Low | MERGED |
+| ISSUE-0358 | Setup's button for Ollama and its model, not yet pressed on a real Mac | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0357 | Podcasts looked after in the app's own code, not yet seen with the real Audiobookshelf | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0356 | A second *homelab* came and went every minute | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0352 | One Homelab Wizard with its window open too, not yet seen on the owner's Mac | High | READY FOR MAC VERIFICATION |
