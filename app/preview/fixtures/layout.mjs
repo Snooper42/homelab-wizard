@@ -671,6 +671,8 @@ const webLayoutScreens = [
   ["A member's Home, an app not working", 'status', async (page) => { await page.waitForSelector('#mineHome .mineapp.stuck', { timeout: 5000 }); }, { phone: ['companion', 'finances'], mock: { person: 'anna', mineApps: ['immich-server', 'jellyfin', 'mealie', 'vaultwarden', 'seerr'], stuck: ['mealie'] } }],
   ["A member's Edit", 'status', async (page) => { await page.click('#mineHome button:has-text("Edit")', { timeout: 5000 }); await page.waitForSelector('#mineEditSheet .minerow'); }, { phone: ['companion', 'finances'], mock: { person: 'anna', mineApps: ['immich-server', 'jellyfin', 'mealie'] } }],
   ["A member's Library", 'tidy', async (page) => { await page.waitForSelector('#mineLibrary .minecovers li', { timeout: 5000 }); }, { phone: ['companion', 'finances'], mock: { person: 'anna', mineApps: ['jellyfin'] } }],
+  ...[['to free', space], ['running', spaceRunning], ['done', spaceDone]].map(([w, x]) => [`Library › TV, Free up space, ${w}`, 'tidy', async (page) => {
+    await tidyTab(page, 'TV'); await page.waitForSelector(x.running ? '#tidySpace' : '#tidyTodo', { timeout: 5000 }); }, { mock: { folded: false, ...withSpace(x) } }]),
 ];
 // Safari's page on an iPhone Duo with its controls showing (WebKit, Safari 27.1): closed, closed and turned, open,
 // open and turned. A half of the open screen (385×571) is the closed one within 9 px.
