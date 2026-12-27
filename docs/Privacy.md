@@ -48,8 +48,8 @@ Every outside address Homelab Wizard itself contacts. What each request carries,
 | **Get the real logo** | That company's own website | Nothing but the visit |
 | What an update brings | GitHub (`api.github.com`) | Which app |
 | Install ffmpeg for Library, on a Mac or Linux PC without Homebrew | Its builder (`ffmpeg.martin-riedl.de`) | Nothing but the download |
-| Install Python or ffmpeg, with Homebrew or winget on the computer | Homebrew or winget, from its own servers | What is being installed |
-| Library's first music job, once | Python's package index (`pypi.org`), for the music tools | Which tools. Each download is checked before it is used |
+| Install Python or ffmpeg, with Homebrew or winget on the computer. The Mac app brings its own Python | Homebrew or winget, from its own servers | What is being installed |
+| Library's first music job, once, where the app has no Python of its own (Windows, Linux, and the Mac download for both processors until its first update) | Python's package index (`pypi.org`), for the music tools | Which tools. Each download is checked before it is used |
 | Set up Docker, on Linux | Docker (`download.docker.com`) and GitHub | Nothing but the download |
 | `homelab mac-check` in Terminal, with slskd running | `ipinfo.io`, once from this computer and once through the VPN, to see that the two differ | Both addresses, and nothing else |
 
