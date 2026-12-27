@@ -387,7 +387,8 @@ jobs:
           retention-days: 14
 
   # A failed night is told, whichever job it was: one issue naming each that
-  # failed or ran out of time. real-docker and catalog open their own when a
+  # failed or ran out of time, and the next bad night added to it until
+  # someone closes it. real-docker and catalog open their own when a
   # test fails, with its report, so here only when they were cut off.
   told:
     if: always() && github.event_name == 'schedule'
@@ -408,4 +409,8 @@ jobs:
           if [ -z "$jobs" ]; then echo "Nothing to tell."; exit 0; fi
           printf 'These nightly jobs did not pass: %s\n\n%s\n' "$RUN_URL" "$jobs" > issue.md
           cat issue.md
-          gh issue create --repo "$GITHUB_REPOSITORY" --title "Nightly jobs failed on $(date -u +%Y-%m-%d)" --body-file issue.md
+          title="Nightly jobs are failing"
+          open="$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --limit 200 --json number,title,author \
+            | jq -r --arg t "$title" '[.[] | select(.title == $t and .author.is_bot)][0].number // empty')"
+          if [ -n "$open" ]; then gh issue comment "$open" --repo "$GITHUB_REPOSITORY" --body-file issue.md
+          else gh issue create --repo "$GITHUB_REPOSITORY" --title "$title" --body-file issue.md; fi
