@@ -25,7 +25,7 @@ A home inventory: what you own, where it is, what it cost, its serial number, th
 
 1. `./homelab install homebox` and open `https://<TAILSCALE_HOST>:7745` in Home mode, or `https://inventory.example.com` with a domain.
 2. Register an account, create a group for the household, and invite the others from Profile.
-3. Once everyone has an account, set `HOMEBOX_ALLOW_REGISTRATION=false` in Settings and run `./homelab install homebox` again.
+3. Once everyone has an account, set `HOMEBOX_ALLOW_REGISTRATION=false` in Settings and run `./homelab restart homebox`; until then registration stays open.
 
 ## Away from home
 
