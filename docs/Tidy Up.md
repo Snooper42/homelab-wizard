@@ -77,7 +77,7 @@ Sizes are counted as the Finder and Explorer count a drive (1000 to a KB), the w
 
 ## The engines
 
-The work is done by Python scripts in `tools/media`, run by the homelab with Python 3.8 or newer (3.11 to 3.14 for music run on this computer, found by itself when it isn't the usual one: its one-time setup installs beets and its helpers at the versions pinned in `tools/media/requirements`, each checked against its hashes):
+The work is done by Python scripts in `tools/media`, run on a Mac with the Python inside the app, which has music's packages too, so nothing is installed. Elsewhere the homelab uses Python 3.8 or newer (3.11 to 3.14 for music run on this computer, found by itself when it isn't the usual one: its one-time setup installs beets and its helpers at the versions pinned in `tools/media/requirements`, each checked against its hashes):
 
 | Script | What it does |
 |---|---|
@@ -138,7 +138,7 @@ Tdarr's Tidy Up libraries never scan by themselves: Tidy Up hands Tdarr each fil
 
 Without ffmpeg, **Install** (`homelab media install ffmpeg --yes`) gets it with no Terminal and no password. With Homebrew (a Mac, or Linux) or winget (Windows) already there, it runs `brew install ffmpeg` or `winget install Gyan.FFmpeg` itself, each line shown on the card, so ffmpeg is updated with everything else. Without either, it fetches ffmpeg for Tidy Up alone: one pinned build per system (Martin Riedl's for macOS and Linux, GPL; Windows gets Gyan Doshi's through winget), downloaded over HTTPS and checked against its SHA-256 in `internal/media/ffmpeg-pins.json` before anything is unpacked, then run once (`ffmpeg -version`) before it is kept in `~/.homelab-media/bin`. A download that doesn't match is thrown away and never run, and what was there stays. An ffmpeg installed another way (Homebrew, winget, apt) comes first. The pins are written by `go run ./internal/tools/ffmpegpins`, which follows each publisher's latest link to its versioned file and downloads it once; run it to move to a newer ffmpeg.
 
-Music needs a newer Python than the rest (3.11 to 3.14). Where there is none, one row offers **Install** (`homelab media install python --yes`: Homebrew or winget again), or **Get Python** without either. A music setup made on an older Python is made again on the newer one at the next music job; no song is touched, and the old setup is put back if the new one can't be installed.
+Without the app's own Python, music needs a newer one than the rest (3.11 to 3.14). Where there is none, one row offers **Install** (`homelab media install python --yes`: Homebrew or winget again), or **Get Python** without either. A music setup made on an older Python is made again on the newer one at the next music job; no song is touched, and the old setup is put back if the new one can't be installed.
 
 ## Shrink and strip
 
