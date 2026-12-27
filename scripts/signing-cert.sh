@@ -6,17 +6,39 @@
 #   scripts/signing-cert.sh --repo you/your-fork     another repository
 #   scripts/signing-cert.sh --into <folder>          files instead of secrets (the test on GitHub's Mac)
 #
+#   scripts/signing-cert.sh --replace                a new certificate in place of the one there: every copy of the app
+#                                                    already installed refuses its updates, and is installed again by hand
+#
 # Run it once. With the gh command signed in it saves the secrets itself; without, it opens GitHub's page for each one
 # with the value on the clipboard. The key is never shown, and no copy of it stays on this Mac.
 set -euo pipefail
-repo=Snooper42/homelab-wizard into="" name="Homelab Wizard Signing"
+repo=Snooper42/homelab-wizard into="" replace="" name="Homelab Wizard Signing"
 while [ $# -gt 0 ]; do
   case "$1" in
     --repo) repo="$2"; shift 2 ;;
     --into) into="$2"; shift 2 ;;
+    --replace) replace=1; shift ;;
     *) echo "unknown option: $1" >&2; exit 2 ;;
   esac
 done
+
+# An installed copy takes only builds by its own signer (internal/selfupdate, keepsSigner), and the key can't be read
+# back from GitHub: a second run would cut every one of them off from its updates.
+if [ -z "$into$replace" ]; then
+  if command -v gh >/dev/null && gh auth status >/dev/null 2>&1; then
+    have="$(gh secret list --repo "$repo")" || { echo "GitHub didn't say whether there is a certificate already. Nothing was changed." >&2; exit 1; }
+    if grep -q '^MACOS_CERT_P12[[:space:]]' <<<"$have"; then
+      echo "There is a certificate already, and nothing was changed. With another one, installed copies of the app refuse their updates." >&2
+      exit 1
+    fi
+  else
+    echo "Go on only if GitHub's list has no MACOS_CERT_P12 yet: https://github.com/$repo/settings/secrets/actions"
+    echo "With a second certificate, installed copies of the app refuse their updates."
+    printf 'Is it missing there? Type yes: '
+    read -r answer < /dev/tty
+    [ "$answer" = yes ] || { echo "Nothing was changed."; exit 1; }
+  fi
+fi
 
 umask 077
 work="$(mktemp -d)"
