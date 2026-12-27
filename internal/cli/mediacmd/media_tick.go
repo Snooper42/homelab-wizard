@@ -78,6 +78,13 @@ func (h *Cmd) mediaTick(ctx context.Context, engine func(ctx context.Context, ki
 			errs = append(errs, err)
 		}
 	}
+	for _, kind := range []string{"movies", "tv", "books"} {
+		if genresDue(kind, media.Library(env, home, kind), now, rec.Last[kind]["genre-counts"].At) {
+			if err := engine(ctx, kind, "genre-counts", nil); err != nil && !errors.Is(err, media.ErrBusy) {
+				errs = append(errs, err)
+			}
+		}
+	}
 	_ = romm.Look(ctx, h.Root, env) // what it was owed while it was stopped, or scanning
 	h.restTdarr(ctx, env, home, now)
 	h.rescueStalled(ctx, env, now) // before the rest: a rescued download is no longer pending
@@ -155,6 +162,21 @@ func gamesDue(folder string, now time.Time, last map[string]media.Run) bool {
 	}
 	fi, err := os.Stat(filepath.Join(folder, "roms"))
 	return err == nil && fi.IsDir()
+}
+
+// genresDue: the genres Library's lists are narrowed by are read once at first, then nightly, so what
+// arrived has its own the next day with nothing to press. A drive that's away waits, as does a books
+// folder Calibre doesn't keep.
+func genresDue(kind, folder string, now, last time.Time) bool {
+	if !last.IsZero() && !scrubDue(now, last) {
+		return false
+	}
+	if kind == "books" {
+		fi, err := os.Stat(filepath.Join(folder, "metadata.db"))
+		return err == nil && fi.Mode().IsRegular()
+	}
+	in, err := os.ReadDir(folder)
+	return err == nil && slices.ContainsFunc(in, func(e os.DirEntry) bool { return !strings.HasPrefix(e.Name(), ".") })
 }
 
 // inboxDue is whether the agent sweeps the watched folders now, by

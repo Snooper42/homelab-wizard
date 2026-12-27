@@ -66,3 +66,7 @@
   html.companion #finSheet .fx-whatiftable :is(th, td) { display:table-cell; width:auto; padding:9px 10px; border-bottom:0; vertical-align:middle; }
   html.companion #finSheet .fx-whatiftable tbody tr { border-top:1px solid var(--line); }
 }
+/* While arranging, Safe to spend's amount leaves its corner to the card's menu. */
+#finRoot .fx-board.editing .fx-safebtn { padding-right:72px; }
+/* A card account's three figures share one row on a phone. */
+@media (min-width: 360px) and (max-width: 700px) { .fx-acctmonth { display:grid; grid-auto-flow:column; justify-content:start; align-items:end; gap:14px; } .fx-acctmonth dd { font-size:15px; } }

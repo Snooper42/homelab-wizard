@@ -35,6 +35,8 @@ class VideoGenres:
         items = self.items()
         from_jf = self.jellyfin_genres()  # None: Jellyfin can't be asked (or didn't answer)
         jf = from_jf or {}
+        # Jellyfin asleep or closed (this is read nightly): what it said before is kept, not blanked.
+        before = mc.load_state("genres-" + self.kind) if from_jf is None and not self.jellyfin_why() else {}
         counts, unplaced, used, each = {}, 0, set(), {}
         conf = mc.Servers().conf.get("jellyfin") or {}
         with ui.progress(len(items), "Reading genres") as bar:
@@ -47,7 +49,11 @@ class VideoGenres:
                     g = self.nfo_genre(it)
                     if g:
                         used.add("the .nfo files")
-                each[it.relative_to(self.lib).as_posix()] = g or ""
+                rel = it.relative_to(self.lib).as_posix()
+                if not g and before.get(rel):
+                    g = before[rel]
+                    used.add("Jellyfin")
+                each[rel] = g or ""
                 if g:
                     counts[g] = counts.get(g, 0) + 1
                 else:

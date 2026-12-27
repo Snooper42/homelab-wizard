@@ -2,6 +2,7 @@ package main
 
 import (
 	"fmt"
+	"maps"
 	"os"
 	"path/filepath"
 	"strings"
@@ -402,4 +403,50 @@ func TestTheAgentSetsWhatArrivedRight(t *testing.T) {
 	fmt.Fprintln(f, "\nSHOW_LIBRARY=false")
 	f.Close()
 	tick("Library is off", 0, func(s *library.FixState) { s.Now = nil })
+}
+
+// New films, shows and books have their genre the next day with nothing pressed: each library is read once,
+// and not again that night, even when a read failed.
+func TestTheAgentReadsGenresOnceANight(t *testing.T) {
+	root, calls, lib := fixHomelab(t, map[string][]string{
+		"movies_organizer.py genre-counts": {`{"type":"result","action":"genre-counts","ok":true,"items":1,"genres":{"Crime":1},"each":true}`},
+		"tv_organizer.py genre-counts":     {`{"type":"result","action":"genre-counts","ok":false,"error":"the drive went away"}`},
+		"books_tidy.py genre-counts":       {`{"type":"result","action":"genre-counts","ok":true,"items":1,"genres":{"Fantasy":1},"each":true}`},
+	})
+	for _, d := range []string{filepath.Join("movies", "Heat (1995)"), filepath.Join("tv", "A Show")} {
+		if err := os.MkdirAll(filepath.Join(lib, d), 0o755); err != nil {
+			t.Fatal(err)
+		}
+	}
+	d := time.Now()
+	now := time.Date(d.Year(), d.Month(), d.Day(), 12, 0, 0, 0, d.Location())
+	clock, fix := mediacmd.TickNow, mediacmd.FixByItself
+	mediacmd.TickNow = func() time.Time { return now }
+	mediacmd.FixByItself = func(*mediacmd.Cmd) error { return nil }
+	t.Cleanup(func() { mediacmd.TickNow, mediacmd.FixByItself = clock, fix })
+	// How many times each library was read, after another minute of the agent's.
+	tick := func() map[string]int {
+		t.Helper()
+		homelabCmd(t, root, "", "media", "tick")
+		n := map[string]int{}
+		for _, c := range ran(t, calls) {
+			if engine, ok := strings.CutSuffix(c, " genre-counts"); ok {
+				n[engine]++
+			}
+		}
+		return n
+	}
+	once := map[string]int{"movies_organizer": 1, "tv_organizer": 1, "books_tidy": 1}
+	if got := tick(); !maps.Equal(got, once) {
+		t.Fatalf("the first minute read %v", got)
+	}
+	// The runs are dated by the real clock, so the rest of the day is measured from there.
+	now = time.Now()
+	if got := tick(); !maps.Equal(got, once) {
+		t.Fatalf("a minute later they were read again: %v", got)
+	}
+	now = time.Date(d.Year(), d.Month(), d.Day()+1, 12, 0, 0, 0, d.Location()) // midday: before 03:00 nothing is due
+	if got := tick(); !maps.Equal(got, map[string]int{"movies_organizer": 2, "tv_organizer": 2, "books_tidy": 2}) {
+		t.Fatalf("the next night: %v", got)
+	}
 }
