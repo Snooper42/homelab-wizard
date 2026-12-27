@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"net/url"
 	"path/filepath"
 	"strings"
 	"time"
@@ -27,7 +28,7 @@ func decypharrHolds(ctx context.Context, a *wiring.App, env map[string]string, r
 	if a == nil {
 		return []torrentHold{{Path: folder, Why: "waiting: Decypharr isn't running, and it may still have albums to finish"}}
 	}
-	albums, err := decypharrAlbums(ctx, *a, env)
+	albums, err := decypharrList(ctx, *a, env, wiring.DecypharrMusic)
 	if err != nil {
 		return []torrentHold{{Path: folder, Why: fmt.Sprintf("waiting: Decypharr couldn't be read (%v), so its albums stay put until it can", err)}}
 	}
@@ -56,19 +57,14 @@ func decypharrHolds(ctx context.Context, a *wiring.App, env map[string]string, r
 	return out
 }
 
-type decypharrAlbum struct {
-	Name  string `json:"name"`
-	State string `json:"state"`
-}
-
-// decypharrAlbums is Decypharr's own queue of music, read as qBittorrent's
+// decypharrList is Decypharr's own queue, one app's part of it or ("") all, read as qBittorrent's
 // is (its API speaks qBittorrent's), signed in with its token.
-func decypharrAlbums(ctx context.Context, a wiring.App, env map[string]string) ([]decypharrAlbum, error) {
+func decypharrList(ctx context.Context, a wiring.App, env map[string]string, category string) ([]qbitTorrent, error) {
 	token := decypharrconf.Token(a.ConfigDir, env["DECYPHARR_API_TOKEN"])
 	if token == "" {
 		return nil, fmt.Errorf("no sign-in token")
 	}
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, strings.TrimRight(a.URL, "/")+"/api/v2/torrents/info?category="+wiring.DecypharrMusic, nil)
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, strings.TrimRight(a.URL, "/")+"/api/v2/torrents/info?category="+url.QueryEscape(category), nil)
 	if err != nil {
 		return nil, err
 	}
@@ -81,7 +77,7 @@ func decypharrAlbums(ctx context.Context, a wiring.App, env map[string]string) (
 	if resp.StatusCode != http.StatusOK {
 		return nil, fmt.Errorf("it answered %s", resp.Status)
 	}
-	var out []decypharrAlbum
+	var out []qbitTorrent
 	if err := json.NewDecoder(io.LimitReader(resp.Body, 32<<20)).Decode(&out); err != nil {
 		return nil, fmt.Errorf("its answer couldn't be read")
 	}

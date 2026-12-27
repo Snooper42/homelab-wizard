@@ -190,6 +190,8 @@ Notes are grouped as **New**, **Improved**, and **Fixed**, one line each, in pla
 - **Warned weeks before a disk fills:** the watchdog keeps each disk's free space once a day, and when one is filling fast enough to be full within two weeks, an alert says which, how fast, and about when, before a full disk can stop the apps or damage their databases.
 - **Gold Tier apps:** `homelab apps` marks the household's core apps (Immich, Vaultwarden, Paperless-ngx, Jellyfin, Navidrome, Seerr, Sonarr, Radarr, Prowlarr, AdGuard Home, Tailscale, Duplicati) as *gold* and every other as *experimental*, and `homelab apps --gold` lists only the core; `--json` gives each app's `tier`. Nothing is removed.
 <!-- Lane B (Library, Finances): add a line just below this one. -->
+- **Broken downloads don't stay:** what TorBox couldn't finish is handed back after 6 hours and another copy is looked for. Before, it sat in Sonarr's list for good.
+- **No alert for a search site that is only resting** after too many questions; one out for over 6 hours, or all of them at once, is still said.
 - **Private Finances away from home:** a change the phone has no room to keep is said at once, not shown as waiting.
 - **Try one before you Fix all.** Open a line of what Library found and press *Try one*: it changes one thing, reads the library again to see it took, and has its own *Undo*. *Fix all* checks what it changed the same way.
 - **What a series is missing:** Audiobooks lists each series with a number missing (*Missing 3, 5*); **Find** opens it in ReadMeABook. Nothing is asked for by itself.

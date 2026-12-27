@@ -28,13 +28,15 @@ func TestMediaHealth(t *testing.T) {
 			{"source": "ImportMechanismCheck", "type": "warning", "message": "Enable Completed Download Handling if possible"},
 			{"source": "DownloadClientCheck", "type": "error", "message": "Unable to communicate with qBittorrent. Connection refused"},
 			{"source": "UpdateCheck", "type": "warning", "message": "Cannot install update"},
+			// A site resting after too many questions is back by itself: the count below has no line for it.
+			{"source": "IndexerStatusCheck", "type": "warning", "message": "Indexers unavailable due to failures: SomeSite"},
 		},
 		"radarr": {
 			{"source": "IndexerSearchCheck", "type": "warning", "message": "No indexers available with Automatic Search enabled"},
 			{"source": "RootFolderCheck", "type": "error", "message": "Missing root folder: /movies"},
 		},
 		"prowlarr": {
-			{"source": "IndexerStatusCheck", "type": "warning", "message": "Indexers unavailable due to failures: SomeSite"},
+			{"source": "IndexerLongTermStatusCheck", "type": "warning", "message": "Indexers unavailable due to failures for more than 6 hours: SomeSite"},
 			{"source": "SomethingNew", "type": "error", "message": "Database is locked"},
 		},
 	}
@@ -92,7 +94,7 @@ func TestMediaHealth(t *testing.T) {
 	if len(said) != 5 {
 		t.Errorf("said %d lines, want 5: %q", len(said), said)
 	}
-	for _, never := range []string{"Completed Download Handling", "update", "SomeSite"} {
+	for _, never := range []string{"Completed Download Handling", "update", "SomeSite", "aren't answering Sonarr"} {
 		if strings.Contains(all, never) {
 			t.Errorf("said %q: %q", never, said)
 		}
@@ -174,5 +176,32 @@ func TestMediaDriveSaidOnceAcrossPasses(t *testing.T) {
 	}
 	if loadMediaHealth(root).Drive != 95 {
 		t.Errorf("kept %+v", loadMediaHealth(root))
+	}
+}
+
+// Some search sites resting after too many questions need nobody; every one out does, and so does one out over 6 hours,
+// once. Sonarr's IndexerStatusCheck is a warning for some and an error for all.
+func TestSearchSitesResting(t *testing.T) {
+	now := time.Date(2026, 12, 27, 12, 0, 0, 0, time.UTC)
+	for _, c := range []struct{ source, kind, want string }{
+		{"IndexerStatusCheck", "warning", ""},
+		{"IndexerStatusCheck", "error", "No search site is answering Sonarr"},
+		{"IndexerLongTermStatusCheck", "warning", "Some search sites aren't answering Sonarr"},
+		{"IndexerLongTermStatusCheck", "error", "No search site is answering Sonarr"},
+	} {
+		s := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			json.NewEncoder(w).Encode([]map[string]string{{"source": c.source, "type": c.kind, "message": "SomeSite"}})
+		}))
+		dir := t.TempDir()
+		os.WriteFile(filepath.Join(dir, "config.xml"), []byte("<Config><ApiKey>k</ApiKey></Config>"), 0o644)
+		apps := map[string]wiring.App{"sonarr": {ID: "sonarr", Name: "Sonarr", URL: s.URL, ConfigDir: dir}}
+		st, said := &mediaHealthState{}, []string{}
+		for i := range 12 { // six hours of passes
+			said = append(said, mediaHealthIn(context.Background(), apps, st, nil, now.Add(time.Duration(i)*31*time.Minute))...)
+		}
+		s.Close()
+		if c.want == "" && len(said) != 0 || c.want != "" && (len(said) != 1 || !strings.HasPrefix(said[0], c.want)) {
+			t.Errorf("%s, %s: said %q, want %q once", c.source, c.kind, said, c.want)
+		}
 	}
 }

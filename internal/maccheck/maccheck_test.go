@@ -132,6 +132,27 @@ func (f *fake) mac(vault, login, power string) {
 	}
 }
 
+// broken is Decypharr holding two that broke long ago, one that just did and one that finished, and Sonarr listing these.
+func (f *fake) broken(listed ...string) {
+	f.file("sonarr/config.xml", "<Config><ApiKey>"+private+"</ApiKey></Config>", 0)
+	f.apps["decypharr"] = docker.Container{Ports: []docker.PublishedPort{{Port: 8282, HostPort: 8283}}}
+	f.apps["sonarr"] = docker.Container{Mounts: []docker.Mount{{Source: filepath.Join(f.Root, "sonarr"), Target: "/config"}}, Ports: []docker.PublishedPort{{Port: 8989, HostPort: 8989}}}
+	var rows []string
+	for _, id := range listed {
+		rows = append(rows, `{"title":"`+private+`","downloadId":"`+id+`"}`)
+	}
+	f.HTTP.Transport = web(func(r *http.Request) (int, string) {
+		switch {
+		case r.URL.Port() == "8283" && strings.HasPrefix(r.Header.Get("Authorization"), "Bearer"):
+			old, late := now.Add(-90*time.Hour).Unix(), now.Add(-time.Hour).Unix()
+			return 200, fmt.Sprintf(`[{"hash":"aa","name":"%s","state":"error","added_on":%d},{"hash":"bb","state":"error","added_on":%d},{"hash":"cc","state":"error","added_on":%d},{"hash":"dd","state":"pausedUP","added_on":%d}]`, private, old, old, late, old)
+		case r.URL.Port() == "8989" && r.Header.Get("X-Api-Key") == private:
+			return 200, `{"records":[` + strings.Join(rows, ",") + `]}`
+		}
+		return 401, ""
+	})
+}
+
 // asked is Seerr with this many requests, those on the way being so many hours old.
 // It closes what arrived as completed, and counts none of it as available, as the real one does.
 func (f *fake) asked(total, arrived int, waiting ...int) {
@@ -428,6 +449,12 @@ func TestChecks(t *testing.T) {
 			f.file("data/links-stuck.json", `{"restarted":"`+ago(4*time.Hour)+`"}`, 0)
 		}},
 		{"0312", OK, "no restart", func(f *fake) { f.file("data/links-best.json", `{"on":true}`, 0) }},
+
+		{"0315", CantTell, "isn't running", func(*fake) {}},
+		{"0315", CantTell, "Decypharr didn't say", func(f *fake) { f.runs("decypharr") }},
+		{"0315", No, "2 broken over a day, 1 still listed", func(f *fake) { f.broken("AA", "AA", "CC", "DD") }},
+		{"0315", OK, "2 broken over a day, none", func(f *fake) { f.broken("CC", "DD") }},
+		{"0315", CantTell, "2 broken over a day; Sonarr", func(f *fake) { f.broken(); delete(f.apps, "sonarr") }},
 
 		{"0313", CantTell, "", func(*fake) {}},
 		{"0313", No, "72 hours", func(f *fake) { f.file("data/links-check.json", `{"checkedAt":"`+ago(72*time.Hour)+`","playing":9}`, 0) }},
