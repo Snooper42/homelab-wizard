@@ -424,6 +424,10 @@ Upgrades are proven on every pull request: `testdata/upgrades` keeps the files a
 
 What waits in [Known Issues](<Known Issues.md>) to be seen on a real Mac, in the fewest steps. The last column is the item's number there, with the details.
 
+**All of it in one go:** `python3 scripts/mac-walk.py` in the homelab folder. It goes through the pages below, the important ones first: it opens the app on each, takes one answer for the page, and runs what a command can answer meanwhile. Stop whenever you like; it carries on from there and prints one thing to paste back. By itself it only reads. It keeps your answers in `~/.homelab-walk.json`, and says no names or titles but what you type. A pasted answer is checked against its item before that is closed.
+
+Or by hand:
+
 **First, the command.** `./homelab mac-check` answers what a command can. It only reads. Paste back all it prints; an *ok* is checked against its item before that is closed.
 
 **Then a sitting at a time**, in any order, a few minutes each. Skip what you don't have. Answer with one line: the sitting, then *all right*, or the steps that weren't and what they showed: `Home 1: all right but 3, still says Can't read`. Leave out names, titles, amounts and addresses.
@@ -528,6 +532,7 @@ Answer: `Settings more: all right but ___`
 | 8 | Analytics › Memory, and Activity Monitor's OrbStack, OrbStack Helper, Jellyfin Server and homelab added up | Within about 1 GB | 0148 |
 | 9 | Analytics on the iPad; tap **Processor** | Under 100%, *in use*, and its screen opens | 0147 |
 | 10 | Open All apps, then in Activity Monitor search *Homelab Wizard* | Say the figures added up; it was 430 MB | 0062 |
+| 11 | With no job running in Library, search Activity Monitor for *homelab* and watch for three minutes | The list stays the same, but for the 15-minute check | 0356 |
 
 Answer: `Window: all right but ___, step 8 ___ and ___ GB, step 10 ___ MB`
 
@@ -591,6 +596,8 @@ Each is a sitting of its own, and **each changes your library or an app**. The s
 | Best versions | Downloads better copies | Turning it off stops it; the copies stay | 0300 |
 | Swap clean albums | Downloads, up to two hours | *Undo* | 0302 |
 | Best versions › **Look now**, then again a day later | Downloads better copies | Turning it off stops it; the copies stay | 0315 |
+| Free up space on one small show | Its episodes on the drive become TorBox links | Sonarr's recycle bin, until you press **Empty…** | 0316 |
+| Setup's button for Ollama, with Open WebUI installed | Installs Ollama and Llama 3.2, about 2 GB | Uninstalling it | 0358 |
 
 Answer with the item's own receipt line.
 
@@ -762,6 +769,7 @@ Each stops something or takes a while; the steps are in the item.
 | Unplug the Mac for 15 minutes, then for 25 | The heavy apps pause after 20 minutes, and start again once it is plugged in | 0099 |
 | An export | Writes a folder of your data in the homelab's folder; put it in the Trash after | 0123 |
 | Quit OrbStack and run the watchdog twice | Every app stops until OrbStack opens again | 0124 |
+| Log out and in, then restart the Mac once | Every app stops until you log in again | 0352 |
 | One sign-in with a passkey | Changes how the apps listed sign in | 0170 |
 
 ### On another Mac
