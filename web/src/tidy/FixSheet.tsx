@@ -27,6 +27,8 @@ export interface FixProps {
   job: TidyJob | null;
   /** Another Library job of this window's is running: nothing starts beside it. */
   busy: boolean;
+  /** This window has looked: Fix all is offered even if a library couldn't be read. */
+  looked: boolean;
   /** Why the last one didn't finish; '' otherwise. */
   error: string;
   run: (action: 'look' | 'all' | 'undo', part?: string) => void;
@@ -39,6 +41,8 @@ export interface FixProps {
   close: () => void;
 }
 
+/** Something here was never looked at, so what Fix all would do there isn't listed yet: Check comes first. */
+const first = (p: FixProps) => !!p.fix.unlooked && !p.looked;
 const running = (p: FixProps) => !!(p.job && !p.job.ended) || !!p.fix.now;
 const at = (p: FixProps) => Object.entries(p.job?.parts || {}).find(([, x]) => x.state === 'running' || x.state === 'waiting' || x.state === 'looking')?.[0] || p.fix.now || '';
 const fixed = (r?: library.FixRun | null) => (r?.parts || []).reduce((n, x) => n + (x.undone ? 0 : x.done), 0);
@@ -205,14 +209,14 @@ function Body(p: FixProps) {
         </>}
       </div>
       <div class="row fixfoot">
-        <span class="muted fixnote">{going ? 'Carries on if you close this' : f.count ? 'Nothing is deleted. Undo any of it.' : ''}</span>
+        <span class="muted fixnote">{going ? 'Carries on if you close this' : f.count && first(p) ? 'Not everything is checked yet' : f.count ? 'Nothing is deleted. Undo any of it.' : ''}</span>
         <span class="grow" />
         {going ? <>
           {mine && <button type="button" class="btn" disabled={p.job!.stopping} onClick={p.stop}>{p.job!.stopping ? 'Stopping…' : 'Stop'}</button>}
           <button type="button" class="btn" data-closes onClick={p.close}>Hide</button>
         </> : f.count && change ? <>
           <button type="button" class="btn" data-closes onClick={p.close}>Not now</button>
-          <button type="button" class="primary small" id="fixAll" disabled={p.busy} onClick={() => p.run('all')}>Fix all</button>
+          <button type="button" class="primary small" id={first(p) ? 'fixCheck' : 'fixAll'} disabled={p.busy} onClick={() => p.run(first(p) ? 'look' : 'all')}>{first(p) ? 'Check' : 'Fix all'}</button>
         </> : <>
           {change && ended.filter((x) => x.undo).length > 1 && <button type="button" class="btn" id="fixUndoAll" disabled={p.busy} onClick={() => p.run('undo')}>Undo all</button>}
           {change && !!(stuck.length || not.length) && <button type="button" class="btn" id="fixAgain" disabled={p.busy} onClick={() => p.run('all')}>Try again</button>}

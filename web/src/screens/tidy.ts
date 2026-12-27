@@ -72,7 +72,7 @@ function drawBest() {
     close: () => { const s = $('bestSheet'); if (!s.hidden) s.hidden = true; } });
 }
 // Fix all (homelab media fix): this window's own while it runs, apart from the job card: its card and sheet say how it goes.
-let fixJob: TidyJob | null = null, fixError = '', fixStopping = false;
+let fixJob: TidyJob | null = null, fixError = '', fixStopping = false, fixLooked = false;
 const fixing = () => !!fixJob || !!tidyData.value?.fix?.now;
 const fixOpen = () => { drawFix(); $('fixSheet').hidden = false; };
 const fixClose = () => { const s = $('fixSheet'); if (!s.hidden) s.hidden = true; };
@@ -83,7 +83,7 @@ function fixProps(): FixProps | null {
   const g = !fixJob && fix.now ? fix.going : undefined;
   const theirs: TidyJob | null = g ? { kind: 'fix', action: g.action, args: [], yes: true, title: '', started: 0, lines: [], log: [], parts: (g.parts || {}) as TidyJob['parts'], stopping: fixStopping } : null;
   if (!fix.now) fixStopping = false;
-  return { fix: g?.found?.length ? { ...fix, found: g.found } : fix, job: fixJob || theirs, rows: (part) => Promise.resolve(go().TidyFixRows(part)), busy: fixing() || !!(job && !job.ended) || !!Object.keys(doing).length || !!(running ? running.lock : d.lock), error: fixError,
+  return { fix: g?.found?.length ? { ...fix, found: g.found } : fix, job: fixJob || theirs, rows: (part) => Promise.resolve(go().TidyFixRows(part)), busy: fixing() || !!(job && !job.ended) || !!Object.keys(doing).length || !!(running ? running.lock : d.lock), error: fixError, looked: fixLooked,
     run: runFix, open: fixOpen, close: fixClose,
     stop: () => { if (!fixJob) { fixStopping = true; drawFix(); Promise.resolve(go().TidyStopFix()).catch((e) => { fixStopping = false; showError(e); drawFix(); }); return; } fixJob.stopping = true; drawFix(); draw(); go().TidyStop(); },
     answer: (id) => {
@@ -103,6 +103,7 @@ async function runFix(action: 'look' | 'all' | 'undo', part?: string) {
   const mine: TidyJob = fixJob = { kind: 'fix', action, args, yes: true, title: jobTitle('fix', action, args), started: Date.now(), lines: [], log: [], parts: {} };
   draw(); drawFix();
   try { await go().TidyRun('fix', action, args, true); } catch (e) { if (!mine.stopping) fixError = errorText(e); }
+  if (action === 'look') fixLooked = true;
   // What it did is read before it's said to be over, so nothing old shows between.
   await Promise.resolve(tidyData.load()).catch(() => {});
   // Books' review is of what the books were: read again when it's next opened.
