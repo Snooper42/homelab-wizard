@@ -20,7 +20,7 @@ How to change the homelab safely, and how to slot in a new service.
 3. Plan the rollback.
 4. Change the compose file or settings; run `./homelab plan` or the command without `--apply`.
 5. Apply, then verify the app actually works (open it, check `./homelab status`).
-6. Run `./homelab docs`, update the hand-written parts of the affected notes, and add a line to `CHANGELOG.md`. Put it directly below your lane's marker in its `[Unreleased]` section (*The iPhone and iPad app (lane 4)* for `apple-client/` work; *Lane A (the system side)* at the top of the section, or *Lane B (Library, Finances)* at its bottom, as `CLAUDE.md` splits the lanes): the lanes then never add at the same spot, so their pull requests don't conflict on it. Never move or delete a marker.
+6. Run `./homelab docs`, update the hand-written parts of the affected notes, and add a line to `CHANGELOG.md`. Put it directly below the marker that fits in its `[Unreleased]` section (*The iPhone and iPad app (lane 4)* for `apple-client/`, *Lane A (the system side)*, or *Lane B (Library, Finances)*): changes made side by side then rarely land on the same line. Never move or delete a marker.
 7. Run `make check` and commit.
 
 ## Slotting in a new service
