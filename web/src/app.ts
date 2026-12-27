@@ -39,8 +39,7 @@ import { browserBack, browserForward, landed, numberSteps, stepIsAt, stepTaken, 
 
 let placed = false; // a screen was shown: the one the page starts on has no place of its own to keep yet
 export function show(name) {
-  // Library or Finances, turned off, or a device's Finances taken away since (its Back still knows them).
-  if (!sectionOn(name) || (name === 'finances' && !financesHere())) name = 'status';
+  if (!sectionOn(name) || (name === 'finances' && !financesHere())) name = 'status'; // turned off, or this device's Finances taken away
   if (name === 'choose') { show('status'); pickStatusPart('find'); return; }
   // An app's page and Backups are part of Home (status); Setup is a page of Settings.
   const picked = name === 'app' || name === 'backups' ? 'status' : name === 'setup' ? 'settings' : name;
