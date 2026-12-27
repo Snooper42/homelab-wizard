@@ -293,6 +293,13 @@ func TestSpaceWaitsForTheDrive(t *testing.T) {
 		t.Fatalf("%+v, %v", b.SpaceStatus(now), err)
 	}
 	look.Files = there
+	reads := h.w.Disk
+	h.w.Disk = func(context.Context, string) (DiskLook, error) { return DiskLook{}, errors.New("Bad file descriptor") }
+	b.Space.Why = ""
+	if r, err := h.round(t, b, now, "3"); err != nil || len(r.Sent) != 0 || !b.Space.Running() || b.Space.Why != noDriveReason {
+		t.Fatalf("a stale drive: %+v, %v", b.Space, err)
+	}
+	h.w.Disk = reads
 	if r, err := h.round(t, b, now.Add(time.Minute), "3"); err != nil || len(r.Sent) != 1 || b.Space.Why != "" {
 		t.Fatalf("%+v %+v, %v", r, b.Space, err)
 	}

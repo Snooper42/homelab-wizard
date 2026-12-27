@@ -417,8 +417,9 @@ func (w *Wirer) dueSpace(ctx context.Context, b *Best, top int, now time.Time) (
 	}
 	j.Why = ""
 	look, err := w.Disk(ctx, "")
-	if err != nil {
-		return nil, err
+	if err != nil { // away, or back under a container that still holds the old one
+		j.Why = noDriveReason
+		return nil, ctx.Err()
 	}
 	read, open := 0, false
 	for i := range j.Shows {
