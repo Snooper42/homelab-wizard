@@ -241,7 +241,7 @@ func TestWhatArrivesIsSetRightAndWhatWasThereWaits(t *testing.T) {
 func TestFixAllFillsInAudiobookshelf(t *testing.T) {
 	shelf := func(more string, pictures, collections string) string {
 		n := func(rows string) int { return strings.Count(rows, `"id"`) }
-		return fmt.Sprintf(`{"type":"result","action":"shelf","ok":true%s,"counts":{"pictures":%d,"narrators":0,"collections":%d},"rows":{"pictures":[%s],"narrators":[],"collections":[%s]}}`,
+		return fmt.Sprintf(`{"type":"result","action":"shelf","ok":true%s,"counts":{"pictures":%d,"narrators":0,"collections":%d},"rows":{"pictures":[%s],"narrators":[],"series":[],"collections":[%s]}}`,
 			more, n(pictures), n(collections), pictures, collections)
 	}
 	king, horror := `{"id":"L1/author:stephen king"}`, `{"id":"L1/genre:horror"}`
@@ -285,6 +285,28 @@ func TestFixAllFillsInAudiobookshelf(t *testing.T) {
 	}
 	all := strings.Join(ran(t, calls), "; ")
 	if !strings.Contains(all, "audiobook_organizer shelf collections --apply L1/genre:horror") || strings.Contains(all, "--apply L1/author") {
+		t.Errorf("ran %s", all)
+	}
+}
+
+// A series put back is found again by the next look. It waits for a press: the daily run doesn't take it for new.
+func TestWhatWasPutBackIsNotSetRightAgainOvernight(t *testing.T) {
+	shelf := func(more, series string) string {
+		return fmt.Sprintf(`{"type":"result","action":"shelf","ok":true%s,"counts":{"series":%d},"rows":{"pictures":[],"narrators":[],"series":[%s],"collections":[]}}`, more, strings.Count(series, `"id"`), series)
+	}
+	one := `{"id":"b1","name":"Low Water"}`
+	root, calls, lib := fixHomelab(t, map[string][]string{
+		// The first look, Fix all, and then every day's look after its Undo.
+		"audiobook_organizer.py shelf":      {shelf("", ""), shelf("", one), shelf(`,"part":"series","done":1`, ""), shelf("", one)},
+		"audiobook_organizer.py shelf-undo": {`{"type":"result","action":"shelf-undo","ok":true,"restored":1}`},
+	})
+	_ = os.MkdirAll(filepath.Join(lib, "audiobooks"), 0o755)
+	for _, args := range [][]string{{"--new"}, {"--apply"}, {"undo", "series"}, {"--new"}, {"--new"}} {
+		if out, code := homelabCmd(t, root, "", append([]string{"media", "fix"}, args...)...); code != 0 {
+			t.Fatalf("%v: %d\n%s", args, code, out)
+		}
+	}
+	if all := strings.Join(ran(t, calls), "; "); strings.Count(all, "shelf series --apply") != 1 {
 		t.Errorf("ran %s", all)
 	}
 }

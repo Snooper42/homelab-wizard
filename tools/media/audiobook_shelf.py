@@ -1,8 +1,8 @@
-"""Audiobookshelf filled in by Library: a picture for each author, one spelling for each narrator, and a collection for
-each author and genre with enough books.
+"""Audiobookshelf filled in by Library: a picture for each author, one spelling for each narrator, each book in its series
+(audiobook_series.py), and a collection for each author and genre with enough books.
 
     audiobook_organizer.py shelf                                          looks, changing nothing
-    audiobook_organizer.py shelf pictures|narrators|collections [id ...] --apply    sets that part right
+    audiobook_organizer.py shelf pictures|narrators|series|collections [id ...] --apply    sets that part right
     audiobook_organizer.py shelf-undo <run>                               puts back what that run did
 
 Its API as read from its code at master (Dec 24, 2026):
@@ -16,7 +16,7 @@ Its API as read from its code at master (Dec 24, 2026):
   POST   /api/collections/{id}/batch/add     books; one in it already is passed over
   POST   /api/collections/{id}/batch/remove  books
   DELETE /api/collections/{id}
-  PATCH  /api/items/{id}/media               metadata.narrators, every one of the book's
+  PATCH  /api/items/{id}/media               metadata.narrators, or metadata.series, every one of the book's
 
 The finder takes a name three letters off, which is somebody else as often as not, so a picture is asked for only when
 the name it found is the author's own. Two narrators a letter apart may be two people: only where Audible has the book
@@ -34,13 +34,14 @@ import zlib
 from collections import Counter
 
 import audiobook_match as am
+import audiobook_series
 import media_common as mc
 
 ui = mc.ui
 
 STATE = "audiobook_shelf"
-FRESH = {"made": {}, "dropped": [], "faces": {}, "spelt": {}, "runs": {}}
-PARTS = ("pictures", "narrators", "collections")
+FRESH = {"made": {}, "dropped": [], "faces": {}, "spelt": {}, "series": {}, "said": {}, "runs": {}}
+PARTS = ("pictures", "narrators", "series", "collections")
 ASK_AGAIN = 14 * 86400   # what the finder didn't know is asked for again after this
 KEEP_RUNS = 20
 ENOUGH = 3
@@ -52,14 +53,17 @@ NOT_GENRES = {"audiobook", "audiobooks", "audio book", "audio books", "unabridge
 HELPED = re.compile(r"(?i)\s[-\u2013\u2014]\s*(translat|narrat|introduc|foreword|afterword|preface|prologue|edit(or|ed)|illustrat|contribut|adapt|cover|notes)")
 
 
-class Shelf:
+class Shelf(audiobook_series.Series):
     """Audiobookshelf as it stands, and what there is to set right in it."""
 
     def __init__(self, api, url):
         self.api, self.url = api, url
         self.st = dict(copy.deepcopy(FRESH), **mc.load_state(STATE, {}))
         try:
-            self.libs = api.libraries()
+            found = [x for x in (api.call("GET", "/api/libraries") or {}).get("libraries") or [] if x.get("mediaType") == "book"]
+            self.libs = [x["id"] for x in found]
+            # The Audible store each library is matched from: an ASIN is one store's.
+            self.store = {x["id"]: x["provider"] if str(x.get("provider") or "").startswith("audible") else am.PROVIDER for x in found}
             there = (api.call("GET", "/api/collections") or {}).get("collections")
             if there is None:
                 raise RuntimeError("it didn't say which collections it has")
@@ -89,9 +93,14 @@ class Shelf:
                         m = (self.api.item(it["id"]).get("media") or {}).get("metadata") or {}
                     else:
                         m = dict(m, authors=[{"name": m.get("authorName")}], narrators=[m.get("narratorName")])
+                series = m.get("series")
+                if series is None and not m.get("seriesName"):
+                    series = []
                 year = re.search(r"\d{4}", str(m.get("publishedYear") or ""))
                 out.append({"id": it["id"], "title": m.get("title") or "", "year": int(year.group()) if year else 9999,
                             "author": [a["name"] for a in m.get("authors") or [] if am.plain(a.get("name")) not in NOBODY and not HELPED.search(a["name"])],
+                            "asin": str(m.get("asin") or "").strip().upper(), "publisher": m.get("publisher") or "",
+                            "in": None if series is None else [[s["name"], s.get("sequence") or ""] for s in series if s.get("name")],
                             "narrator": [n for n in m.get("narrators") or [] if n],
                             "genre": [g for g in m.get("genres") or [] if isinstance(g, str) and am.plain(g) not in NOT_GENRES]})
             if len(got) < am.PAGE:
@@ -292,7 +301,7 @@ def begin(action):
 def shelf(args, apply=False):
     part, only = (args[0], args[1:]) if args else (None, [])
     if args and part not in PARTS:
-        mc.die("Which part?", "audiobook_organizer.py shelf [pictures|narrators|collections --apply]")
+        mc.die("Which part?", "audiobook_organizer.py shelf [pictures|narrators|series|collections --apply]")
     s = begin("shelf")
     if not s:
         return
@@ -398,4 +407,4 @@ def undo_collection(api, st, r):
     return 1
 
 
-UNDO = {"pictures": undo_picture, "narrators": undo_narrators, "collections": undo_collection}
+UNDO = {"pictures": undo_picture, "narrators": undo_narrators, "series": audiobook_series.undo_series, "collections": undo_collection}

@@ -60,8 +60,9 @@ class Shelf:
     def item(self, iid):
         return self.call("GET", "/api/items/%s?expanded=1" % iid) or {}
 
-    def find(self, title, author):
-        q = urllib.parse.urlencode({"provider": PROVIDER, "title": title, "author": author})
+    def find(self, title, author, provider=PROVIDER):
+        """An ASIN as the title finds that very recording."""
+        q = urllib.parse.urlencode({"provider": provider, "title": title, "author": author})
         r = self.call("GET", "/api/search/books?" + q, timeout=60)
         return r if isinstance(r, list) else []
 

@@ -39,6 +39,7 @@ var FixParts = []FixPart{
 	{ID: "albums", Kind: "music", Look: []string{"cleanup"}, Apply: []string{"cleanup", "albums", "--apply"}, New: true},
 	{ID: "narrators", Kind: "audiobooks", Look: []string{"shelf"}, Apply: []string{"shelf", "narrators", "--apply"}, New: true},
 	{ID: "pictures", Kind: "audiobooks", Look: []string{"shelf"}, Apply: []string{"shelf", "pictures", "--apply"}, New: true},
+	{ID: "series", Kind: "audiobooks", Look: []string{"shelf"}, Apply: []string{"shelf", "series", "--apply"}, New: true},
 	{ID: "collections", Kind: "audiobooks", Look: []string{"shelf"}, Apply: []string{"shelf", "collections", "--apply"}, New: true},
 	{ID: "books", Kind: "books", Look: []string{"review"}, Apply: []string{"apply"}, New: true},
 	// Last: a film just renamed is a new one to Jellyfin, which needs a moment to see it.
@@ -211,8 +212,11 @@ func FixIDs(root string, p FixPart, last map[string]media.Run) (ids []string, lo
 	}
 	rows := func(key string) []string { return list(run.Result[key]) }
 	switch p.ID {
-	case "narrators", "pictures", "collections":
+	case "narrators", "pictures", "series", "collections":
 		parts, _ := run.Result["rows"].(map[string]any)
+		if _, asked := parts[p.ID]; !asked && p.ID == "series" {
+			return nil, false // a look from before series were looked for
+		}
 		return list(parts[p.ID]), true
 	case "films-names", "episodes-names", "film-series":
 		return rows("rows"), true

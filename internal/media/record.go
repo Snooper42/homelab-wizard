@@ -397,6 +397,8 @@ func Describe(kind string, run Run) (text, sub string) {
 			return "Author pictures added", plural(n, "author")
 		case "narrators":
 			return "Narrators' names set right", plural(n, "narrator")
+		case "series":
+			return "Audiobook series set right", plural(n, "book")
 		}
 		return "Audiobook collections updated", plural(n, "collection")
 	case "audiobooks shelf-undo":
