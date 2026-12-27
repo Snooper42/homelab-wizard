@@ -107,7 +107,7 @@ plutil -replace Program -string "$bundle/$program" "$job"
 plutil -remove BundleProgram "$job"
 kind() { lsappinfo info -only ApplicationType "$1" | tr -d '"' | sed 's/.*=//'; }
 # Its pages' processes. Put away, the app has none: they are what a window costs.
-pages() { pgrep -f com.apple.WebKit.WebContent | wc -l | tr -d ' '; }
+pages() { { pgrep -f com.apple.WebKit.WebContent || true; } | wc -l | tr -d ' '; } # none is a count too
 sleep 5
 before="$(pages)"
 launchctl bootstrap "gui/$(id -u)" "$job"
