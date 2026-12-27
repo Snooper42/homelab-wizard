@@ -22,14 +22,19 @@ LINUXDEPLOY=1-alpha-20251107-1
 PLUGIN_APPIMAGE=1-alpha-20250213-1
 PLUGIN_GTK=7a3fbc31a9e5075073ff8790f26effbac5f84453
 
+LINUXDEPLOY_SHA256=c20cd71e3a4e3b80c3483cef793cda3f4e990aca14014d23c544ca3ce1270b4d
+PLUGIN_APPIMAGE_SHA256=992d502a248e14ab185448ddf6f6e7d25558cb84d4623c354c3af350c25fccb3
+
 mkdir -p "$tools"
+# fetch <name> <address> [sha256]: pinned by checksum, or by the commit in its address.
 fetch() {
 	# A dropped connection is tried again (it stopped a release once), and half a file is never taken for a whole one.
 	[ -s "$tools/$1" ] || { curl -fsSL --retry 5 --retry-delay 3 --retry-all-errors -o "$tools/$1.part" "$2" && mv "$tools/$1.part" "$tools/$1"; }
+	[ -z "${3:-}" ] || echo "$3  $tools/$1" | sha256sum --check --quiet - || { rm -f "$tools/$1"; echo "$1 isn't the file this build expects." >&2; exit 1; }
 	chmod +x "$tools/$1"
 }
-fetch linuxdeploy-x86_64.AppImage "https://github.com/linuxdeploy/linuxdeploy/releases/download/$LINUXDEPLOY/linuxdeploy-x86_64.AppImage"
-fetch linuxdeploy-plugin-appimage-x86_64.AppImage "https://github.com/linuxdeploy/linuxdeploy-plugin-appimage/releases/download/$PLUGIN_APPIMAGE/linuxdeploy-plugin-appimage-x86_64.AppImage"
+fetch linuxdeploy-x86_64.AppImage "https://github.com/linuxdeploy/linuxdeploy/releases/download/$LINUXDEPLOY/linuxdeploy-x86_64.AppImage" "$LINUXDEPLOY_SHA256"
+fetch linuxdeploy-plugin-appimage-x86_64.AppImage "https://github.com/linuxdeploy/linuxdeploy-plugin-appimage/releases/download/$PLUGIN_APPIMAGE/linuxdeploy-plugin-appimage-x86_64.AppImage" "$PLUGIN_APPIMAGE_SHA256"
 fetch linuxdeploy-plugin-gtk.sh "https://raw.githubusercontent.com/linuxdeploy/linuxdeploy-plugin-gtk/$PLUGIN_GTK/linuxdeploy-plugin-gtk.sh"
 export PATH="$PWD/$tools:$PATH"
 # Runs the tools without FUSE (containers and CI runners often lack it).
