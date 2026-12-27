@@ -158,7 +158,7 @@ nav .tidymenuitem.away:not(.on) { color:var(--muted); }
 /* How many things wait in each library: a plain number, not a badge (the owner, Nov 28: no excess badges). */
 nav .tidymenuitem .total { margin-left:auto; font-size:12px; color:var(--nav-muted); font-variant-numeric:tabular-nums; }
 nav .tidymenuitem.on .total { color:inherit; }
-.tidystanding .tidystandingacts { display:flex; flex-wrap:wrap; gap:8px; }
+.tidystanding .tidystandingacts { display:flex; flex-wrap:wrap; align-items:center; gap:8px; }
 @media (max-width: 600px) { .tidyshelf > ul { grid-template-columns:minmax(0, 1fr); } }
 .tidyshelf > ul > li .muted, .tidyshelf > ul > li small { overflow-wrap:normal; word-break:keep-all; }
 .tidyshelf > ul > li { display:flex; min-width:0; }
