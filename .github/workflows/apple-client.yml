@@ -46,13 +46,16 @@ jobs:
   # Shared/Resources/PayeeLogos.json and Tests/Resources/PayeeVectors.json are
   # made from the computer's own logos and matching by
   # scripts/make-payee-logos.mjs; this fails when they're out of date. It
-  # also says whether the app changed, so the Mac job is skipped for a
-  # change on the computer's side alone.
+  # also says whether the app changed, so the Mac jobs are skipped for a
+  # change on the computer's side alone, and whether anything its pictures
+  # could show did: its tests alone (apple-client/Tests/, the companion's
+  # contract among them) are for build-and-test, which still runs.
   payee-logos:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     outputs:
       app: ${{ steps.changed.outputs.app }}
+      pictures: ${{ steps.changed.outputs.pictures }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -72,6 +75,13 @@ jobs:
           else
             echo "app=false" >> "$GITHUB_OUTPUT"; echo "Only the computer's side changed"
           fi
+          # Taken unless the files are known and the app's are all its tests.
+          pictures=true
+          if [ -n "$BASE" ] && files="$(git diff --name-only "$BASE" HEAD 2>/dev/null)" && [ -n "$files" ] \
+            && ! printf '%s\n' "$files" | grep -v '^apple-client/Tests/' | grep -qE '^(apple-client/|mobile/|internal/finance/|\.github/workflows/apple-client\.yml$)'; then
+            pictures=false
+          fi
+          echo "pictures=$pictures" >> "$GITHUB_OUTPUT"; echo "The app's pictures are taken: $pictures"
       - name: The payee logos match the computer's
         env:
           PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: "1"
@@ -221,7 +231,7 @@ jobs:
   # doesn't come is only missing from the set.
   screenshots:
     needs: payee-logos
-    if: ${{ !cancelled() && needs.payee-logos.outputs.app == 'true' }}
+    if: ${{ !cancelled() && needs.payee-logos.outputs.app == 'true' && needs.payee-logos.outputs.pictures == 'true' }}
     runs-on: macos-latest
     # On main, the iPhone and the iPad (landscape in light, dark and the largest text, upright in light):
     # about 45 minutes in all (Nov 15); a pull request, the iPhone's only.
@@ -305,8 +315,6 @@ jobs:
           PY
           )"
           echo "IPAD=$UDID" >> "$GITHUB_ENV"
-          xcrun simctl boot "$UDID" || true
-          xcrun simctl bootstatus "$UDID" -b
 
       # Every screen on the iPhone, then on main on the iPad: the iPhone in light and dark, the largest
       # text, and Finances with its amounts hidden; the iPad the same in landscape (ipad-land-…, the way
@@ -327,6 +335,11 @@ jobs:
               sleep 6
               xcrun simctl io "$1" screenshot "$2" > /dev/null 2>&1 || true
             done
+            # Still blank: said on the run, and never one of the docs' pictures (the next step).
+            if [ "$(stat -f %z "$2")" -lt 120000 ]; then
+              echo "::warning title=Blank picture::$(basename "$2" .png) is still blank after three retakes"
+              basename "$2" .png >> "$RUNNER_TEMP/blank.txt"
+            fi
           }
           # take <simulator> <name prefix> <looks> <extras: the largest text and hidden amounts, yes or no>
           take() {
@@ -375,6 +388,10 @@ jobs:
           take "$UDID" "" "light dark" yes
           if [ -n "${IPAD:-}" ]; then
             xcrun simctl shutdown "$UDID" || true
+            # Started only now: started before the iPhone's pictures, it took the Mac from them, 35 to 50
+            # seconds each for 14, and some came out blank (Dec 26).
+            xcrun simctl boot "$IPAD" || true
+            xcrun simctl bootstatus "$IPAD" -b
             take "$IPAD" "ipad-" "light" no
             # Turned on its side: the Simulator app shows it, and ⌘→ turns it (Device › Rotate Right).
             open -a Simulator --args -CurrentDeviceUDID "$IPAD" || true
@@ -408,6 +425,7 @@ jobs:
             for look in light dark; do
               src="$RUNNER_TEMP/pictures/$look-$shot.png"
               [ -f "$src" ] || { echo "no $look-$shot to keep"; continue; }
+              if grep -qxF "$look-$shot" "$RUNNER_TEMP/blank.txt" 2>/dev/null; then echo "$look-$shot is blank: the docs keep theirs"; continue; fi
               name="iphone-$shot"; [ "$look" = dark ] && name="$name-dark"
               sips --resampleWidth 603 "$src" --out "$out/$name.png" > /dev/null
             done
