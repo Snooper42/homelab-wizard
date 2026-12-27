@@ -96,6 +96,8 @@ type Activity struct {
 	// done. Sub no longer says it; a line from before has none, and its Sub
 	// still says it.
 	Freed int64 `json:"freed,omitempty"`
+	// Warn is something that went wrong, not something done: History lists it apart.
+	Warn bool `json:"warn,omitempty"`
 }
 
 // Said is the line's words after its title, with what it freed: the
@@ -139,6 +141,12 @@ func (r *Record) Did(kind, text, sub string, at time.Time) {
 	if len(r.Activity) > 40 {
 		r.Activity = r.Activity[len(r.Activity)-40:]
 	}
+}
+
+// Wrong adds one line for something that went wrong outside a run.
+func (r *Record) Wrong(kind, text string, at time.Time) {
+	r.Did(kind, text, "", at)
+	r.Activity[len(r.Activity)-1].Warn = true
 }
 
 // Note keeps a run's outcome, the activity it amounts to, and what it freed.
@@ -194,7 +202,7 @@ func (r *Record) Note(kind string, run Run) {
 		delete(r.Last[kind], "series")
 	}
 	if text, sub := Describe(kind, run); text != "" {
-		a := Activity{At: run.At, Kind: kind, Text: text, Sub: sub}
+		a := Activity{At: run.At, Kind: kind, Text: text, Sub: sub, Warn: !run.OK}
 		if run.OK {
 			a.Action = run.Action
 			a.Freed = max(num(run.Result["freed"]), 0)
@@ -295,6 +303,11 @@ func Describe(kind string, run Run) (text, sub string) {
 		return "Put back where it came from", ""
 	case "inbox name":
 		return "Filed as you named it", ""
+	case "inbox music":
+		if len(anyList(res["filed"])) == 0 {
+			return "Taken out of Audiobooks", "Which album it is comes next"
+		}
+		return "Moved to Music", ""
 	case "inbox leave":
 		return "Left where it is", ""
 	case "books build":
@@ -442,7 +455,15 @@ func Describe(kind string, run Run) (text, sub string) {
 		if b, _ := res["applied"].(bool); !b || num(res["files"])+num(res["folders"]) == 0 {
 			return "", ""
 		}
-		return "Leftovers swept", plural(num(res["files"]), "leftover") + " and " + plural(num(res["folders"]), "empty folder") + " in the Trash"
+		// Only what there was: never "and 0 empty folders".
+		var swept []string
+		if n := num(res["files"]); n > 0 {
+			swept = append(swept, plural(n, "leftover"))
+		}
+		if n := num(res["folders"]); n > 0 {
+			swept = append(swept, plural(n, "empty folder"))
+		}
+		return "Leftovers swept", strings.Join(swept, " and ") + " in the Trash"
 	case "inbox scan":
 		n := int64(0)
 		if m, ok := res["filed"].(map[string]any); ok {

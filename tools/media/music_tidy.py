@@ -42,7 +42,7 @@ def main():
     ap.add_argument("--check", action="store_true", help="lyrics: count only, change nothing")
     ap.add_argument("--tidy", action="store_true", help="lyrics: set the songs' own lyrics right, asking LRCLIB nothing")
     ap.add_argument("--keep-both", action="store_true", help="file: file it even where every song is in the library already")
-    ap.add_argument("--album", help="file: the MusicBrainz album these songs are (Name these songs), written onto them first")
+    ap.add_argument("--album", help="file: the MusicBrainz album these songs are (Choose album), written onto them first")
     args = ap.parse_intermixed_args()  # cleanup artists --apply <id>: a part, a flag, then ids
     mc.begin(args, "music", "music %s" % args.action)
     if args.library:

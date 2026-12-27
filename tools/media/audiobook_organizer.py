@@ -197,9 +197,9 @@ def merge(folder, dest, bitrate, files=None):
         for f in work.glob("*"):
             f.unlink()
         work.rmdir()
-    for f in files:
-        mc.trash(f)
-    return before, after, final, len(files)
+    # Where each part went, for Undo: the book as it came, not the merged copy of it.
+    parts = [{"from": str(f), "to": str(mc.trash(f) or "")} for f in files]
+    return before, after, final, len(files), parts
 
 
 def destination(lib, folder, files=None):
@@ -253,7 +253,7 @@ class Audiobooks:
                 bar.update(note=b.name)
                 try:
                     dest = destination(self.lib, b)
-                    before, after, final, n = merge(b, dest, self.bitrate)
+                    before, after, final, n, _ = merge(b, dest, self.bitrate)
                 except RuntimeError as e:
                     self.state["failed"][str(b)] = str(e)
                     ui.warn("%s: %s; its files stay as they are" % (b.name, e))
@@ -285,7 +285,7 @@ class Audiobooks:
         self.load()
         ui.title("New audiobooks", "filing into %s" % mc.pretty_path(self.lib))
         servers = mc.Servers()
-        filed = []
+        filed, merged = [], []
         for p in paths:
             p = Path(p)
             folder = p if p.is_dir() else p.parent
@@ -305,10 +305,11 @@ class Audiobooks:
                 # A loose file is merged alone: the folder it sat in (a Desktop, Downloads) and the rest of
                 # what is in it were never dropped, so none of it is merged or sent to the Trash.
                 try:
-                    _, _, final, _ = merge(folder, destination(self.lib, folder, files), self.bitrate, files)
+                    _, _, final, _, parts = merge(folder, destination(self.lib, folder, files), self.bitrate, files)
                 except RuntimeError as e:
                     ui.warn("%s: %s; left where it is" % (p.name if single else folder.name, e))
                     continue
+                merged += parts
                 if not single:
                     self.clear_leftovers(folder)
             servers.ping(final, "audiobooks")
@@ -317,7 +318,7 @@ class Audiobooks:
         self.state["history"] = (self.state.get("history") or [])[-180:] + [
             {"when": time.strftime("%Y-%m-%dT%H:%M:%S"), "what": "filed", "path": f} for f in filed]
         self.save()
-        ui.result(action="file", ok=True, media="audiobooks", filed=filed, told=servers.sent)
+        ui.result(action="file", ok=True, media="audiobooks", filed=filed, merged=merged, told=servers.sent)
         return True
 
     def status(self, as_json):

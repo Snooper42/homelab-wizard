@@ -19,10 +19,17 @@ const fixMock = (fix, after = fixDone) => ({ tidy: fixTidy(fix), tidyAfter: { 'f
     { type: 'fix', id: 'films-twice', kind: 'movies', state: 'running' }, { type: 'fix', id: 'films-twice', kind: 'movies', state: 'done', done: 3 },
     { type: 'fix', id: 'films-names', kind: 'movies', state: 'running' }, { type: 'fix', id: 'films-names', kind: 'movies', state: 'done', done: 12 },
     { type: 'fix', id: 'episodes-names', kind: 'tv', state: 'running', done: 19, of: 41 }] } });
+/** What a part would change, as its last look found it. */
+const fixRows = {
+  books: [...Array(44)].map((_, i) => (i ? { name: `Made-Up Book ${i}`, changes: [{ field: 'series_index', old: '0', new: String(i) }] }
+    : { name: 'Harbour Tales [03]: The Salt Road', changes: [{ field: 'title', old: 'Harbour Tales [03]: The Salt Road', new: 'The Salt Road' }, { field: 'series', old: '', new: 'Harbour Tales' }, { field: 'cover', old: '', new: 'A sharper cover' }] })),
+  'films-twice': [{ name: 'Night Ferry (2011) 720p.mkv', changes: [{ field: '', old: '', new: 'To the Trash' }, { field: 'kept', old: '', new: 'Night Ferry (2011) 1080p.mkv' }] }],
+  'books-held': [{ name: 'A Field Guide to Lighthouses', changes: [{ field: 'title', old: 'A Field Guide to Lighthouses', new: 'Salt and Stone' }] }],
+};
 const openFix = async (page) => { await page.click('#tidyFix button', { timeout: 5000 }); await page.waitForSelector('#fixSheet:not([hidden]) .fixrow', { timeout: 5000 }); };
 const startFix = async (page) => { await openFix(page); await page.click('#fixAll', { timeout: 5000 }); await page.waitForSelector('#fixSheet :text("19 of 41")', { timeout: 5000 }); };
 
 /** The one-press copy, kept where a smoke can read it. */
 const keepCopy = (page) => page.evaluate(() => { const to = async (t) => { window.__copied = t; }; if (window.runtime) window.runtime.ClipboardSetText = to; Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: to } }); });
 
-export { fixDone, fixFound, fixMock, fixTidy, fixTidyNow, fixUnlooked, keepCopy, openFix, startFix };
+export { fixDone, fixFound, fixMock, fixRows, fixTidy, fixTidyNow, fixUnlooked, keepCopy, openFix, startFix };

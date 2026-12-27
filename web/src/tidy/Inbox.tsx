@@ -86,20 +86,27 @@ export function NeedsLookWidget({ d, job, act, todos, waiting, pick }: { d: libr
       none: 'Nothing by that name. Check the spelling, or file it as typed.' },
     go: (v) => { const p = picked(v); act.run('inbox', 'name', [x.path, 'movie', ...(p ? [p[0], ...opt(p[1])] : [v.title, ...opt(v.year)])]); },
   });
-  // Songs with no names: the artist and album, looked up on MusicBrainz, and the one they are picked.
-  const album = (x: media.Need) => act.ask({
-    title: `Which album is ${x.name}?`, action: 'File them',
-    lead: "Its name, and the artist if you know it. It's looked up on MusicBrainz: pick the one these songs are, and they get the album's names and are filed in Music.",
-    fields: [{ key: 'artist', label: 'Artist', optional: true }, { key: 'album', label: 'Album' }],
-    find: {
-      label: 'Look it up', what: 'Albums found',
-      run: (v) => act.albums(v.artist, v.album).then((list) => list.map((a) => ({
-        id: a.id, title: a.title, sub: [a.artist, a.year, count(a.songs, 'song'), [a.format, a.country].filter(Boolean).join(', ')].filter(Boolean).join(' · '),
-      }))),
-      none: 'MusicBrainz has no album by that name. Check the spelling, or leave the artist out.',
-    },
-    go: (v) => act.run('inbox', 'name', [x.path, 'album', v.picked]),
-  });
+  // Songs with no names: the artist and album their folder says, looked up on MusicBrainz at once, and the one they are
+  // picked. The albums with as many songs come first, and one that fits is picked already.
+  const album = (x: media.Need) => {
+    let fits = '';
+    act.ask({
+      title: 'Which album is this?', action: 'File them', lead: x.name,
+      fields: [{ key: 'artist', label: 'Artist', optional: true }, { key: 'album', label: 'Album' }],
+      start: x.artist && x.album ? { artist: x.artist, album: x.album } : undefined,
+      find: {
+        label: 'Look it up', what: 'Albums found', best: () => fits,
+        run: (v) => act.albums(v.artist, v.album).then((list) => {
+          const off = (a: media.Album) => (x.songs ? Math.abs(a.songs - x.songs) : 0);
+          const by = [...list].sort((a, b) => off(a) - off(b));
+          fits = x.songs && by[0]?.songs === x.songs ? by[0].id : '';
+          return by.map((a) => ({ id: a.id, title: a.title, sub: [a.artist, a.year, count(a.songs, 'song'), [a.format, a.country].filter(Boolean).join(', ')].filter(Boolean).join(' · ') }));
+        }),
+        none: 'No album by that name. Check the spelling, or leave the artist out.',
+      },
+      go: (v) => act.run('inbox', 'name', [x.path, 'album', v.picked]),
+    });
+  };
   const episode = (x: media.Need) => act.ask({
     title: `Which show is ${x.name}?`, lead: "The show and the season, and the episode if it's one: it's renamed to that and filed in TV. A folder of episodes keeps each one's own number.", action: 'File it',
     fields: [{ key: 'show', label: 'Show' }, { key: 'season', label: 'Season', number: true }, { key: 'episode', label: 'Episode', number: true, optional: true }],
@@ -107,13 +114,14 @@ export function NeedsLookWidget({ d, job, act, todos, waiting, pick }: { d: libr
       none: 'Nothing by that name. Check the spelling, or file it as typed.' },
     go: (v) => act.run('inbox', 'name', [x.path, 'episode', picked(v)?.[0] || v.show, v.season, ...opt(v.episode)]),
   });
-  // Songs the library has already (music_tidy's DUPE): Keep both, or Trash it, rather than naming them.
-  const dupe = (x: media.Need) => /^(Still couldn't file it: )?Already in your library/.test(x.why);
+  // Songs the library has already, or part of or another edition of an album in it (music_tidy_file's words): Keep both, or Trash it, rather than naming them.
+  const dupe = (x: media.Need) => /^(Still couldn't file it: )?(Already in your library|You have another edition|Part of an album you have)/.test(x.why);
   const buttons = (x: media.Need) => <>
     {x.kind === 'music' && (dupe(x) ? <>
       <Go label="Keep both" job={job} title={`File ${x.name} beside the copy you have`} onClick={() => act.run('inbox', 'keep', [x.path])} />
       {!hostOnlyJob('inbox', 'discard') && <Go label="Trash it" job={job} title={`${x.name} goes to the Trash: the copy in your library stays`} onClick={() => act.run('inbox', 'discard', [x.path])} />}
-    </> : <Go label="Name these songs…" job={job} onClick={() => album(x)} />)}
+    </> : <Go label="Choose album…" job={job} onClick={() => album(x)} />)}
+    {x.tomusic && <Go label="Move to Music" job={job} title="Its songs come back from the Trash and are filed as the album" onClick={() => act.run('inbox', 'music', [x.path])} />}
     {(x.kind === 'movies' || x.kind === 'tv') && <>
       <Go label="It's a film…" job={job} onClick={() => film(x)} />
       <Go label="It's an episode…" job={job} onClick={() => episode(x)} />

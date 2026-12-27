@@ -127,6 +127,23 @@ func StopElsewhere(root string, pid int, start string) error {
 	return Interrupt(p)
 }
 
+// StopFix asks a Fix all another window or device started to stop where it's safe, as its own Stop does. One that has
+// ended is nothing to stop.
+func StopFix(root string) error {
+	st := LoadFix(root)
+	if st.Running() == "" {
+		return nil
+	}
+	if st.Now.PID <= 1 || st.Now.PID == os.Getpid() {
+		return errors.New("that job is this window's own: use its Stop")
+	}
+	p, err := os.FindProcess(st.Now.PID)
+	if err != nil {
+		return err
+	}
+	return Interrupt(p)
+}
+
 // Interrupt asks a job to stop as Ctrl-C would, so the engine saves where
 // it got to; Windows has no such signal for another process: it ends.
 func Interrupt(p *os.Process) error {

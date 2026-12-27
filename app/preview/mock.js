@@ -965,6 +965,8 @@ try { if ((window.__MOCK || {}).tidyTab) localStorage.setItem('homelab.tidyTab',
     FinancesCardPrices: () => later(M.cardPrices ?? { 'ember-fox': [{ date: '2026-09-01', amount: 120 }, { date: '2026-10-01', amount: 150 }, { date: '2026-10-29', amount: 182.4 }] }),
     SendToPhone: (device, link, title) => { (M.sent ??= []).push({ device, link, title }); return later(null); },
     SetStatusFolds: (open) => { M.statusFolds = open; (M.statusFoldsSaved ??= []).push(open); return later(null); },
+    TidyFixRows: (part) => { (M.fixRowsAsked ??= []).push(part); return M.fixRowsFail ? Promise.reject(new Error('x')) : later((M.fixRows || {})[part] || []); },
+    TidyStopFix: () => { M.fixStopped = true; return later(null); },
     TidyStop: () => { M.tidyStopped = true; return later(null); },
     // What waits to be organized (app/tidydrop.go): M.staged; Choose files… adds M.chosen; × takes one off.
     TidyStaged: () => later(M.staged || []),

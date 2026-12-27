@@ -64,6 +64,23 @@ type FixAll struct {
 	Last *FixRun `json:"last,omitempty"`
 	// Now is the part being set right (or put back) by any window or device; "" when none is.
 	Now string `json:"now,omitempty"`
+	// Going is how far that one is, for a window that didn't start it.
+	Going *FixGoing `json:"going,omitempty"`
+}
+
+// FixGoing is a Fix all under way: what was asked (look, all, undo), what was there to do when it began, and each part.
+type FixGoing struct {
+	Action string             `json:"action"`
+	Found  []FixFound         `json:"found,omitempty"`
+	Parts  map[string]FixStep `json:"parts,omitempty"`
+}
+
+// FixStep is where one part has got to: looking, looked, waiting, running, done, failed.
+type FixStep struct {
+	State string `json:"state"`
+	Done  int    `json:"done"`
+	Of    int    `json:"of,omitempty"`
+	Why   string `json:"why,omitempty"`
 }
 
 // FixFound is how many of one part.
@@ -150,6 +167,7 @@ type FixNow struct {
 	PID   int       `json:"pid"`
 	Start time.Time `json:"start"`
 	ID    string    `json:"id"`
+	FixGoing
 }
 
 // Running is the part a Fix all is on now; "" when none runs (one that ended without saying so isn't running).
@@ -332,7 +350,9 @@ func ReadFix(root string, libs []TidyLibrary) *FixAll {
 			}
 		}
 	}
-	out.Now = st.Running()
+	if out.Now = st.Running(); out.Now != "" && st.Now.Action != "" {
+		out.Going = &st.Now.FixGoing
+	}
 	out.Cut = st.Open && out.Now == ""
 	if st.Last != nil {
 		run := *st.Last

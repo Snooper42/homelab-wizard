@@ -142,7 +142,9 @@ var actions = map[string]map[string]Action{
 		"leave": {Script: "inbox.py", Lock: true},
 		// A download whose songs are in the library already: filed all the same, or to the Trash.
 		"keep":    {Script: "inbox.py", Lock: true},
-		"discard": {Script: "inbox.py", Lock: true}},
+		"discard": {Script: "inbox.py", Lock: true},
+		// Music taken for an audiobook: its songs from the Trash into Music, the one file made of them to the Trash.
+		"music": {Script: "inbox.py", Lock: true}},
 	"scrubber": {"scan": {Script: "scrubber.py", Lock: true}},
 	"tdarr":    {"setup": {Script: "tdarr_setup.py"}},
 	// Audiobookshelf's podcasts: what each is missing asked for, auto-download

@@ -52,6 +52,7 @@ const mediaUsage = `homelab media: Library, your music, books, films, TV, and au
   homelab media inbox leave <path>...      leave downloads be: Tidy Up never files them
   homelab media inbox keep <path>          songs already in the library: file them all the same
   homelab media inbox discard <path>       songs already in the library: the download to %[1]s
+  homelab media inbox music <path>         an album taken for an audiobook: its songs into music
   homelab media inbox organize <library> <path>... [--apply]
                                            file files you chose into music, movies, tv, books,
                                            audiobooks (or auto) now, with Undo, as a download is
@@ -89,7 +90,7 @@ func (h *Cmd) Media(ctx context.Context, args []string) error {
 		// What I did today's Undo, and Needs a look's answers: homelab media
 		// inbox undo <id>, name <path> movie|episode|album ..., leave <path>.
 		// organize <library> <path>...: what was dropped on Library, filed now.
-		if len(args) > 1 && (args[1] == "undo" || args[1] == "name" || args[1] == "leave" || args[1] == "keep" || args[1] == "discard" || args[1] == "organize") {
+		if len(args) > 1 && (args[1] == "undo" || args[1] == "name" || args[1] == "leave" || args[1] == "keep" || args[1] == "discard" || args[1] == "music" || args[1] == "organize") {
 			return h.mediaEngine(ctx, "inbox", args[1], args[2:])
 		}
 		return h.mediaEngine(ctx, "inbox", "scan", args[1:])

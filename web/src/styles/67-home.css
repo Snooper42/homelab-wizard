@@ -107,3 +107,11 @@ nav[aria-label="Screens"] > button .count.working::after { border-color:color-mi
 #homeColumn .needstoken { display:flex; flex-wrap:wrap; align-items:center; gap:8px 12px; }
 #homeColumn .needstoken > :first-child { flex:1 1 160px; }
 #homeColumn .needstoken input { flex:1 1 100%; order:1; box-sizing:border-box; min-width:0; height:34px; margin:0; padding:0 10px; border:1px solid var(--line); border-radius:8px; }
+/* Worth doing: every row the same height with air round its button, the buttons one width, and as much room under the
+ * last row as over the title (the owner, Dec 27: on an iPad the two buttons all but touched). */
+#worthDoing .worthdoing { padding:16px 20px 8px; }
+#worthDoing .worthdoing .row { min-height:32px; }
+#worthDoing .worthlist { margin:6px 0 0; }
+#worthDoing .worthlist li { gap:16px; min-height:56px; padding:8px 0; box-sizing:border-box; }
+#worthDoing .worthlist button { min-width:112px; justify-content:center; text-align:center; }
+@media (max-width: 480px) { #worthDoing .worthlist button { min-width:92px; } }

@@ -614,6 +614,18 @@ func ApplyWithProgress(ctx context.Context, p *Plan, client *docker.Client, c *c
 					}
 				}
 			}
+			// An app the household had removed is one of its own again.
+			if c.Root != "" {
+				removed := applist.Removed.Load(c.Root, nil)
+				for _, a := range p.Start {
+					if !slices.Contains(removed, a.ID) {
+						continue
+					}
+					if err := applist.Removed.Set(c.Root, a.ID, false); err != nil {
+						return fmt.Errorf("adding %s back: %w", a.Name(), err)
+					}
+				}
+			}
 		case "folders":
 			for _, d := range p.Dirs {
 				if err := os.MkdirAll(d, 0o755); err != nil {

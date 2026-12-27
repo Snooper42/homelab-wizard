@@ -13,7 +13,7 @@ import (
 	"github.com/Snooper42/homelab-wizard/internal/wiring"
 )
 
-// FindAlbums is Name these songs' Look it up: the albums MusicBrainz
+// FindAlbums is Choose album' Look it up: the albums MusicBrainz
 // has by that name and artist, for the person to pick the one these songs
 // are. Only the two names typed are sent.
 func FindAlbums(ctx context.Context, artist, album string) ([]media.Album, error) {

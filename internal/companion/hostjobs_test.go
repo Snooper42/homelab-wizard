@@ -34,7 +34,7 @@ var fromAnywhere = []string{
 	"tv status", "tv scan", "tv genre-counts", "tv posters",
 	"audiobooks status", "audiobooks scan", "audiobooks match", "comics status", "comics scan",
 	"games status", "games scan", "games romm",
-	"inbox name", "inbox leave", "inbox keep", "tdarr setup", "podcasts status", "podcasts tend",
+	"inbox name", "inbox leave", "inbox keep", "inbox music", "tdarr setup", "podcasts status", "podcasts tend",
 }
 
 func TestEveryLibraryJobThatChangesManyFilesIsHostOnly(t *testing.T) {

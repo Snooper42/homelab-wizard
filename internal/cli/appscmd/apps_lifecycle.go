@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/Snooper42/homelab-wizard/internal/api"
+	"github.com/Snooper42/homelab-wizard/internal/applist"
 	"github.com/Snooper42/homelab-wizard/internal/asleep"
 	"github.com/Snooper42/homelab-wizard/internal/catalog"
 	"github.com/Snooper42/homelab-wizard/internal/cli"
@@ -446,6 +447,29 @@ func (h *Cmd) forgetRemoved(apps []*catalog.App) {
 	}
 }
 
+// markRemoved keeps which standard apps were taken out on purpose
+// (applist.Removed): each is one to add from then on, not one that is
+// missing. Started again, it comes off.
+func (h *Cmd) markRemoved(action string, ids []string) {
+	listed := applist.Removed.Load(h.Root, nil)
+	for _, id := range ids {
+		a, ok := h.Catalog.Get(id)
+		if !ok {
+			continue
+		}
+		var err error
+		switch on := slices.Contains(listed, id); {
+		case action == "remove" && !on && !a.Optional():
+			err = applist.Removed.Set(h.Root, id, true)
+		case action != "remove" && action != "stop" && on:
+			err = applist.Removed.Set(h.Root, id, false)
+		}
+		if err != nil {
+			h.UI.Warn("could not keep that %s was removed: %v", a.Name(), err)
+		}
+	}
+}
+
 // markStopped keeps which apps were stopped on purpose (data/stopped.json):
 // stopped ones go in, until end when it is set, so nothing that starts apps
 // by itself starts them; started, restarted, updated, or removed ones come
@@ -483,6 +507,7 @@ func (h *Cmd) noteLifecycle(action string, nightly bool, done, updated []string)
 	} else {
 		h.recordLifecycle(action, nightly, done)
 	}
+	h.markRemoved(action, append(slices.Clone(done), updated...))
 	switch action {
 	case "start", "restart":
 		h.Jobs().NoteStarted(started.You, done...)

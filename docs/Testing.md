@@ -154,7 +154,7 @@ cd ~/Homelab
 | Library › **Needs you** › **It's a film…** › **Look it up**, with Radarr running (or Jellyfin and its key in Settings) | Type *lebowski*, **Look it up**: *The Big Lebowski* with *1998 · from Radarr* among what's listed; pick it, **File it**: it's in Movies as *The Big Lebowski (1998)*. **It's an episode…**, *severance*, **Look it up** (Sonarr): *Severance* is picked, typing the season keeps it, and it's filed under *Severance*. With Radarr, Sonarr and Jellyfin's key all gone: the sheet says nothing here can look titles up, and **File it** files what's typed |
 | Library › **Needs you**, after a `.rar` (or a folder of `.rar` parts) is dropped in Downloads | A minute later it is listed with *It's packed in a .rar file, which Tidy Up doesn't open…*, with **Show in Finder** and **Leave it** and no film or episode buttons. Double-click it to open it: a minute later what was inside is filed, and the row stays until **Leave it** or the archive is removed |
 | Library › **Needs you**, after a video named `vid_0042.mkv` is dropped in Downloads | A minute later it is listed with *Couldn't tell which film it is from its name.* and is still in Downloads. **It's a film…**, *Heat*, *1995*, **File it**: it's in Movies as *Heat (1995)*, gone from the card, and *Filed today*, in History, has it. Undo on it: back in Downloads and listed again with *You put it back*. **Leave it**: gone from the card, and still in Downloads an hour later. **Show in Finder** opens Downloads with it selected |
-| Library › **Needs you** › **Name these songs…**, after a folder of untagged songs (`01.mp3`, `02.mp3`…, no artist or album) is dropped in Downloads | A minute later it is listed with *These songs don't say which artist or album they are.*, and nothing new is in Music. **Name these songs…**, *Fleetwood Mac*, *Rumours*, **Look it up**: the editions MusicBrainz has, each with its year, songs, and format. Pick the one with as many songs as the folder, **File them**: the songs are in Music under *Fleetwood Mac/Rumours* with their titles, *Filed today*, in History, has it, and its Undo puts the files back. Pick one with a different count instead: the folder stays, saying *That album has … songs and this has …* |
+| Library › **Needs you** › **Choose album…**, after a folder of untagged songs (`01.mp3`, `02.mp3`…, no artist or album) is dropped in Downloads | A minute later it is listed with *Which album is it?*, and nothing new is in Music. **Choose album…**, *Fleetwood Mac*, *Rumours*, **Look it up**: the editions MusicBrainz has, each with its year, songs, and format. Pick the one with as many songs as the folder, **File them**: the songs are in Music under *Fleetwood Mac/Rumours* with their titles, *Filed today*, in History, has it, and its Undo puts the files back. Pick one with a different count instead: the folder stays, saying *That album has … songs and this has …* |
 | `homelab history` after restarting an app from the window, stopping one from the iPhone, and changing a setting | Newest first: *Changed settings: QUIET_HOURS (this computer)*, *Stopped Immich (Sam's iPhone)*, *Restarted Vikunja (this computer)*; `data/homelab.db` is there, 0600. The watchdog's restarts say *(the watchdog)*, the nightly update's *(the nightly update)*. After the nightly backup, the Secrets backup's `data/` has a `homelab.db` that opens |
 | Library with Tdarr installed and nothing with it (no film or episode shrinking), on the agent, 15 minutes after the last Shrink or Collect | Tdarr's container is stopped (Activity Monitor or `docker ps` no longer shows it), `data/stopped.json` lists `tdarr` with `"why": "tidy"`, and Tdarr's memory is free. Press **Shrink** on Movies: the job's first line is *Starting Tdarr, which was resting*, and it goes on as before. Start Tdarr from Home instead: it stays up until the next Shrink, then rests 15 minutes after it. With `TIDY_TDARR_REST=false` in Settings it stays up |
 | Library with Sonarr, Radarr and qBittorrent installed, nothing downloading or requested, on the agent, 15 minutes after the last download | Their containers are stopped (`docker ps`), `data/stopped.json` lists each with `"why": "tidy"`. With a torrent seeding (and `QBITTORRENT_PASSWORD` set), qBittorrent and Gluetun stay up. Request a film in Seerr: within a minute they start again and Radarr picks it up. If nothing is found, they rest again about two hours later and look every 6 hours. Start Sonarr from Home: it stays up until the next 12-hour wake. With `TIDY_ARR_REST=false` they stay up |
@@ -424,6 +424,10 @@ Upgrades are proven on every pull request: `testdata/upgrades` keeps the files a
 
 What waits in [Known Issues](<Known Issues.md>) to be seen on a real Mac, in the fewest steps. The last column is the item's number there, with the details.
 
+**All of it in one go:** `python3 scripts/mac-walk.py` in the homelab folder. It goes through the pages below, the important ones first: it opens the app on each, takes one answer for the page, and runs what a command can answer meanwhile. Stop whenever you like; it carries on from there and prints one thing to paste back. By itself it only reads. It keeps your answers in `~/.homelab-walk.json`, and says no names or titles but what you type. A pasted answer is checked against its item before that is closed.
+
+Or by hand:
+
 **First, the command.** `./homelab mac-check` answers what a command can. It only reads. Paste back all it prints; an *ok* is checked against its item before that is closed.
 
 **Then a sitting at a time**, in any order, a few minutes each. Skip what you don't have. Answer with one line: the sitting, then *all right*, or the steps that weren't and what they showed: `Home 1: all right but 3, still says Can't read`. Leave out names, titles, amounts and addresses.
@@ -528,6 +532,7 @@ Answer: `Settings more: all right but ___`
 | 8 | Analytics › Memory, and Activity Monitor's OrbStack, OrbStack Helper, Jellyfin Server and homelab added up | Within about 1 GB | 0148 |
 | 9 | Analytics on the iPad; tap **Processor** | Under 100%, *in use*, and its screen opens | 0147 |
 | 10 | Open All apps, then in Activity Monitor search *Homelab Wizard* | Say the figures added up; it was 430 MB | 0062 |
+| 11 | With no job running in Library, search Activity Monitor for *homelab* and watch for three minutes | The list stays the same, but for the 15-minute check | 0356 |
 
 Answer: `Window: all right but ___, step 8 ___ and ___ GB, step 10 ___ MB`
 
@@ -591,6 +596,8 @@ Each is a sitting of its own, and **each changes your library or an app**. The s
 | Best versions | Downloads better copies | Turning it off stops it; the copies stay | 0300 |
 | Swap clean albums | Downloads, up to two hours | *Undo* | 0302 |
 | Best versions › **Look now**, then again a day later | Downloads better copies | Turning it off stops it; the copies stay | 0315 |
+| Free up space on one small show | Its episodes on the drive become TorBox links | Sonarr's recycle bin, until you press **Empty…** | 0316 |
+| Setup's button for Ollama, with Open WebUI installed | Installs Ollama and Llama 3.2, about 2 GB | Uninstalling it | 0358 |
 
 Answer with the item's own receipt line.
 
@@ -762,6 +769,7 @@ Each stops something or takes a while; the steps are in the item.
 | Unplug the Mac for 15 minutes, then for 25 | The heavy apps pause after 20 minutes, and start again once it is plugged in | 0099 |
 | An export | Writes a folder of your data in the homelab's folder; put it in the Trash after | 0123 |
 | Quit OrbStack and run the watchdog twice | Every app stops until OrbStack opens again | 0124 |
+| Log out and in, then restart the Mac once | Every app stops until you log in again | 0352 |
 | One sign-in with a passkey | Changes how the apps listed sign in | 0170 |
 
 ### On another Mac

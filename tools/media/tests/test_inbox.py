@@ -385,6 +385,17 @@ class InboxToday(Base):
         inbox.sweep(apply=True)
         self.assertEqual(inbox_file.engine.call_count, 0, "put back by Undo, then filed again")
 
+    def test_what_waited_for_an_old_reason_is_tried_once_more(self):
+        old, new = self.d / "old", self.d / "new"
+        for d in (old, new):
+            self.touch(d / "1.mp3")
+        tried = {"failed": {str(old): 1, str(new): 1}, "why": {str(old): {"why": "The library has 49 songs of this album"}, str(new): {"why": "Which album is it?"}}}
+        inbox.look_again(tried)
+        self.assertEqual((list(tried["failed"]), list(tried["why"])), ([str(new)], [str(new)]))
+        tried["failed"][str(old)], tried["why"][str(old)] = 1, {"why": "The library has 49 songs of this album"}
+        inbox.look_again(tried)
+        self.assertIn(str(old), tried["failed"], "once, not at every sweep")
+
     def test_undo_of_one_already_undone_or_unknown_says_so(self):
         inbox.sweep(apply=True)
         film = [e for e in self.entries() if e["kind"] == "movies"][0]

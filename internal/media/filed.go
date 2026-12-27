@@ -85,6 +85,13 @@ type Need struct {
 	// Waiting is a download the sweep is waiting on, not one it couldn't
 	// place: an unfinished download, a torrent still shared (Why says which).
 	Waiting bool `json:"waiting,omitempty"`
+	// Artist, Album and Songs are what a music download's own name says and how
+	// many songs it holds, for Choose album to start from.
+	Artist string `json:"artist,omitempty"`
+	Album  string `json:"album,omitempty"`
+	Songs  int    `json:"songs,omitempty"`
+	// ToMusic is an audiobook that is an album, whose songs can be put in Music.
+	ToMusic bool `json:"tomusic,omitempty"`
 }
 
 // NeedsPath is Needs a look's list, passed to every job as

@@ -68,7 +68,7 @@ func (a *App) TidyPickFolder() (string, error) {
 	return directoryDialog(a.ctx, runtime.OpenDialogOptions{Title: "Choose a folder for Library to watch", CanCreateDirectories: true})
 }
 
-// TidyFindAlbums is Name these songs' Look it up: the albums MusicBrainz has by that name and artist.
+// TidyFindAlbums is Choose album' Look it up: the albums MusicBrainz has by that name and artist.
 func (a *App) TidyFindAlbums(artist, album string) ([]media.Album, error) {
 	return library.FindAlbums(a.ctx, artist, album)
 }
@@ -149,6 +149,12 @@ func (a *App) TidyReveal(path string) error {
 	}
 	return core.Reveal(clean)
 }
+
+// TidyFixRows are what a part of Fix all would change, each old to new, from what its last look found.
+func (a *App) TidyFixRows(part string) []library.FixRow { return library.FixRows(a.root, part) }
+
+// TidyStopFix stops the Fix all another window or device started.
+func (a *App) TidyStopFix() error { return library.StopFix(a.root) }
 
 // TidyReview is the last books review, read from its reports.
 func (a *App) TidyReview() ([]library.TidyBook, error) {

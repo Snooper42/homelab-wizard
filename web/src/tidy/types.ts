@@ -116,7 +116,7 @@ export interface TidyActions {
   useMediaRoot?: (root: string, name: string) => void;
   /** The system's folder picker, for Another folder…: '' when cancelled; none on the mirror. */
   pickMediaFolder?: () => Promise<string>;
-  /** Name these songs' Look it up: the albums MusicBrainz has by that name (and artist, if typed). */
+  /** Choose album' Look it up: the albums MusicBrainz has by that name (and artist, if typed). */
   albums: (artist: string, album: string) => Promise<media.Album[]>;
   /** It's a film…'s and It's an episode…'s Look it up: what Radarr, Sonarr, or Jellyfin find for a typed name. */
   titles: (kind: 'movie' | 'show', name: string) => Promise<media.Title[]>;
@@ -142,7 +142,9 @@ export interface TidyConfirm {
   twice?: boolean;
   /** What the person types first (Needs a look's "Which film is it?"): the button waits for the ones not optional. */
   fields?: TidyField[];
-  /** Looks what's typed up (Name these songs: the albums by that name), for the person to pick one; the button waits
+  /** What the boxes start with (the artist and album a folder's name says); with find, it's looked up at once. */
+  start?: Record<string, string>;
+  /** Looks what's typed up (Choose album: the albums by that name), for the person to pick one; the button waits
    * for a pick, and go gets its id as picked. */
   find?: TidyFind;
   go: (typed: Record<string, string>, picked: string[]) => void;
@@ -154,6 +156,8 @@ export interface TidyFind {
   /** What the list is, for VoiceOver ("Albums found"). */
   what: string;
   run: (typed: Record<string, string>) => Promise<TidyChoice[]>;
+  /** The one to have picked already, when one plainly fits ('' or nothing for none). */
+  best?: () => string;
   none: string;
   /** The box it looks up (a film's name): Look it up waits for that one alone, and only typing there asks to look again. */
   needs?: string;

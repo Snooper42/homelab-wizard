@@ -1070,6 +1070,20 @@ export const shellSmokes = [
     await page.waitForSelector('#worthDoingCard', { timeout: 8000 });
     const rows = await page.$$eval('#worthDoingCard li', (ls) => ls.map((l) => l.dataset.step));
     if (rows.join() !== 'alerts,password-manager') throw new Error('Worth doing lists ' + rows.join(', '));
+    // The rows are even: buttons one width, room between them, and the same over the title as under the last row.
+    const even = () => page.$eval('#worthDoingCard', (card) => {
+      const c = card.getBoundingClientRect(), b = [...card.querySelectorAll('.worthlist button')].map((x) => x.getBoundingClientRect()), h = card.querySelector('h2').getBoundingClientRect(), end = Math.max(...[...card.querySelectorAll('.worthlist li:last-child > *')].map((x) => x.getBoundingClientRect().bottom));
+      return { widths: b.map((x) => Math.round(x.width)), gap: Math.round(b[1].top - b[0].bottom), over: Math.round(h.top - c.top), under: Math.round(c.bottom - end) };
+    });
+    for (const [width, height] of [[1280, 800], [1024, 720], [834, 1194], [390, 844]]) {
+      await page.setViewportSize({ width, height });
+      const e = await even();
+      if (new Set(e.widths).size !== 1) throw new Error(`${width}: the buttons are ${e.widths} wide`);
+      if (e.gap < 12) throw new Error(`${width}: only ${e.gap}px between the buttons`);
+      if (Math.abs(e.over - e.under) > 6) throw new Error(`${width}: ${e.over}px over the title, ${e.under}px under the last button`);
+      if (process.env.SMOKE_SHOTS) { mkdirSync(process.env.SMOKE_SHOTS, { recursive: true }); await page.locator('#worthDoingCard').screenshot({ path: join(process.env.SMOKE_SHOTS, `worth-${width}-${process.env.THEME || ''}.png`) }); }
+    }
+    await page.setViewportSize({ width: 1280, height: 800 });
     if (await page.locator('#setupOnStatusCard').count()) throw new Error('Finish setting up on Home with Setup done');
     await page.click('#statusSide button[data-key="overview"]').catch(() => {});
     await page.click('nav button[data-screen="settings"]');

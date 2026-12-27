@@ -10,7 +10,7 @@ export function ConfirmSheet({ c, close }: { c: TidyConfirm | null; close: () =>
   // What's typed belongs to the question it was typed for: a new question starts empty at once, with no effect after
   // the sheet shows that could wipe what was already typed (a busy machine ran it after the first keys, and File it stayed grey).
   const [entry, setEntry] = useState<{ c: TidyConfirm | null; v: Record<string, string> }>({ c: null, v: {} });
-  const typed = entry.c === c ? entry.v : {};
+  const typed: Record<string, string> = { ...(c?.start || {}), ...(entry.c === c ? entry.v : {}) };
   const type = (key: string, v: string) => setEntry((e) => ({ c, v: { ...(e.c === c ? e.v : {}), [key]: v } }));
   useEffect(() => setSure(false), [c]);
   // What Look it up found belongs to its question and to what was typed: typing again asks to look again.
@@ -26,9 +26,11 @@ export function ConfirmSheet({ c, close }: { c: TidyConfirm | null; close: () =>
     const asked = c;
     setFound({ c: asked, busy: true });
     c.find.run(values()).then(
-      (list) => setFound((f) => (f?.c === asked && f.busy ? { c: asked, list, picked: list.length === 1 ? list[0].id : undefined } : f)),
+      (list) => setFound((f) => (f?.c === asked && f.busy ? { c: asked, list, picked: list.length === 1 ? list[0].id : asked.find?.best?.() || undefined } : f)),
       (e) => setFound((f) => (f?.c === asked && f.busy ? { c: asked, error: errorText(e) } : f)));
   };
+  // What the folder's name already says is looked up as the sheet opens: often the pick is there to press.
+  useEffect(() => { if (c?.start && c.find) find(); }, [c]);
   // The ticks and names belong to their question too.
   const [chosen, setChosen] = useState<{ c: TidyConfirm | null; off: string[]; name: Record<string, string> }>({ c: null, off: [], name: {} });
   const mine = chosen.c === c ? chosen : { c, off: [], name: {} };

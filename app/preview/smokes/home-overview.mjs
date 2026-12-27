@@ -733,7 +733,9 @@ export const homeOverviewSmokes = [
     if (await page.locator('.statepop :text-is("Start"), #statusApps :text-is("Start")').count()) throw new Error('the Apps card offers Start');
     await page.keyboard.press('Escape');
     await toStatusPart(page, 'media');
-    const words = await page.innerText('.cattile[data-app="navidrome"]');
-    if (!words.includes('Not installed') || !words.includes('Install') || /Not running|Start/.test(words)) throw new Error('its tile: ' + words);
+    // Its category has it on the shelf to add, never among the apps that are here (the owner, Dec 27).
+    if (await page.locator('.cattile:not(.toadd)[data-app="navidrome"]').count()) throw new Error('it is still among the apps on this Mac');
+    const words = await page.innerText('.cattile.toadd[data-app="navidrome"]');
+    if (!words.includes('Install') || /Not installed|Not running|Start/.test(words)) throw new Error('its tile: ' + words);
   } },
 ];

@@ -8,22 +8,22 @@ import time
 from pathlib import Path
 
 import media_common as mc
-from music_tidy_album import MBID_RE, name_album
+from music_tidy_album import MBID_RE, album_by_name, name_album
 from music_tidy_common import mo, music_lib, need, ui
 from music_tidy_genres import write_genre_fields
 from music_tidy_lyrics import lyrics
 
 LOSSLESS_EXT = {".flac", ".wav", ".aiff", ".aif", ".alac", ".ape", ".wv"}
-UNNAMED = "These songs don't say which artist or album they are."
+UNNAMED = "Which album is it?"
 # One song of an album was filed, then the album's zip was compared with that one song alone and
 # went to the Trash as "the library's copy is as good". Songs are counted first now.
-DUPE = "Already in your library: %s. Keep both, or Trash it."
+DUPE = "Already in your library: %s."
 # How far apart two copies' lengths may be and still be the one song (a second or two of silence either end).
 SAME_SONG_SECONDS = 2.5
 # A download that is to replace an album the library has must hold each of the library's songs (the same title, the
 # same length within SAME_SONG_SECONDS): another edition, a live album or a mistagged one never takes a rip's place.
-OTHER_EDITION = "Already in your library, as other songs: %s isn't in this download. Keep both, or Trash it."
-PARTIAL = "The library has %d songs of this album and this download only %d, so it's left where it is: file it by hand, or Leave it."
+OTHER_EDITION = "You have another edition of it: %s isn't in this download."
+PARTIAL = "Part of an album you have: %d of its %d songs."
 
 
 
@@ -229,7 +229,9 @@ def file_music(args):
     album_id = getattr(args, "album", None)
     if album_id and not MBID_RE.match(album_id):
         mc.die("That isn't a MusicBrainz album: %s" % album_id)
+    picked = album_id
     for item in [Path(p) for p in args.paths]:
+        album_id = picked
         files = [item] if item.is_file() else mc.walk_files(item, mo.AUDIO_EXT)
         files = [f for f in files if f.suffix.lower() in mo.AUDIO_EXT]
         if not files:
@@ -239,6 +241,14 @@ def file_music(args):
         beet.wait = min(3600, 600 + 30 * len(files))
         artist, album = album_key(files)
         by_sound = False
+        if not (artist and album) and not album_id:
+            # Its folder often says ("Artist - Album (1999)"): the album MusicBrainz has by that name, when every
+            # song's length is that album's too.
+            album_id = album_by_name(item, files)
+            if album_id:
+                name_album(item, files, album_id, apply)
+                if apply:
+                    artist, album = album_key(files)
         if not (artist and album) and not album_id:
             # Filed as they are, they'd land in a folder with no name. With AcoustID, beets tries them by their
             # sound first (and leaves what it can't match where it is); otherwise, or if it can't, Needs a look asks.
@@ -263,10 +273,10 @@ def file_music(args):
                 ui.warn(dupe_why)
                 dupes.append(str(item))
                 continue
-        if existing and len(files) < len(existing):
+        if existing and len(files) < len(existing) and not keep_both:
             # A part of an album the library has more of (one song of it, say): neither the library's copy nor
             # the download is a better copy of the other, so neither goes anywhere. Needs a look says so.
-            partial_why = PARTIAL % (len(existing), len(files))
+            partial_why = PARTIAL % (len(files), len(existing))
             ui.warn(partial_why)
             partial.append(str(item))
             continue

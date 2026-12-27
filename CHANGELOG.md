@@ -18,6 +18,12 @@ Notes are grouped as **New**, **Improved**, and **Fixed**, one line each, in pla
 - **Library on the iPhone and iPad:** a tab of its own with your music, films, shows, books and games: what came lately, how the drive is filled, a search across all of them, and a page for each with its cover, files and missing episodes. **Open** starts it in Jellyfin, Navidrome or its own app. It only looks; nothing there changes a file.
 - **Storage with logos and fewer words:** on the iPhone and iPad, Settings › Storage shows each app's logo beside its folder's size, and says when it was measured (*5 hours ago*) instead of *Each app's folder, as the nightly backup measured it… Photos and films on their own drive aren't counted.* An app whose logo ships under its part's name (Immich, MoneyMatter) shows it everywhere, as on the computer.
 <!-- Lane A (the system side): add a line just below this one. -->
+- **Fix all shows what it would change.** Press a number for each thing, old to new, and which copy is kept; the books that look misfiled are listed too. It works on an iPad or a phone, where the bar and *Stop* now also show for a Fix all started elsewhere.
+- **Library's History keeps problems apart** from what was done, each once and short.
+- **An app you remove stays removed.** A standard one, such as MoneyMatter, still stood under *On the server* as *Not installed*, and *Fix it* installed it again. It now moves to the shelf of apps to add.
+- **Music is no longer filed as an audiobook.** A box set of long tracks could be. One that already was shows in Library's *Needs you*, with *Move to Music*.
+- **An album its folder names is filed by itself** when a release matches it song for song. Otherwise *Choose album…* opens with the best match picked.
+- *Worth doing* on Home has even rows, with room between its buttons.
 - Home says when Homelab Wizard is off in the Mac's Login Items (the old helper then runs beside it), with *Turn on…* right there. Only Settings said so.
 - On Windows, an update waits when something holds one of the app's files (an antivirus reading it), and puts every old file back if it can't go in: the app is never left half new.
 - **`homelab mac-check` counts requests that arrived.** It said none had, because Seerr closes a request once it is there. It also names the setting macOS didn't say.
