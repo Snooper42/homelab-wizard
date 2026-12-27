@@ -189,6 +189,15 @@ export const settingsGeneralSmokes = [
     await page.click(`${row} button`);
     await page.waitForSelector(row, { state: 'detached', timeout: 5000 });
   } },
+  { name: 'Settings, General: macOS refusing Homelab Wizard as a login item says why, and it can be tried again', screen: 'settings', mock: { loginItemOff: true, loginItemWhy: 'macOS didn’t add Homelab Wizard to Login Items: Invalid signature' }, run: async (page) => {
+    await page.click('#loginItemOn', { timeout: 5000 });
+    await page.waitForSelector(':text("Invalid signature")', { timeout: 5000 });
+    if (!(await page.isEnabled('#loginItemOn'))) throw new Error('it can’t be tried again');
+    await page.evaluate(() => { delete window.__MOCK.loginItemWhy; window.__MOCK.loginItemAllowed = true; });
+    if (await page.isVisible('dialog[open] button')) await page.locator('dialog[open] button').last().click();
+    await page.click('#loginItemOn');
+    await page.waitForSelector('#loginItemOn', { state: 'detached', timeout: 5000 });
+  } },
   // Settings looks like a Mac's System Settings (the owner's pick, Dec 3, direction A): squares in the list with the
   // search at its top, the page's name in the bar beside ‹ › and no Settings title over the page, every row in a
   // rounded box (a small heading over most), and Take the homelab off's ticks in a sheet that Close puts away.

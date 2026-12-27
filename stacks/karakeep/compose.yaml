@@ -33,6 +33,7 @@ services:
       MEILI_ADDR: http://karakeep-meilisearch:7700
       MEILI_MASTER_KEY: ${KARAKEEP_MEILI_MASTER_KEY}
       BROWSER_WEB_URL: http://karakeep-chrome:9222
+      DISABLE_SIGNUPS: ${KARAKEEP_DISABLE_SIGNUPS:-false}
     # Sign-in with Pocket ID, once homelab sso setup has written it.
     env_file:
       - path: ../../data/sso/karakeep.env

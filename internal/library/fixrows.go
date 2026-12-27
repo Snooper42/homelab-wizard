@@ -4,12 +4,15 @@ import (
 	"path/filepath"
 	"slices"
 	"strconv"
+	"strings"
 
 	"github.com/Snooper42/homelab-wizard/internal/media"
 )
 
 // FixRow is one thing Fix all would set right, in words: what it is, and what changes.
 type FixRow struct {
+	// ID is the engine's own for it (an extra copy's: the copy that is kept), what Try one is told.
+	ID   string `json:"id,omitempty"`
 	Name string `json:"name"`
 	// Sub is whose or where it is.
 	Sub     string       `json:"sub,omitempty"`
@@ -29,7 +32,7 @@ func FixRows(root, id string) []FixRow {
 			if b.Held != (id == "books-held") {
 				continue
 			}
-			r := FixRow{Name: b.Title, Changes: b.Changes}
+			r := FixRow{ID: strconv.Itoa(b.ID), Name: b.Title, Changes: slices.Clone(b.Changes)}
 			if b.Cover {
 				r.Changes = append(r.Changes, TidyChange{Field: "cover", New: "A sharper cover"})
 			}
@@ -57,7 +60,14 @@ func FixRows(root, id string) []FixRow {
 	}
 	for _, v := range anySlice(rows) {
 		m, _ := v.(map[string]any)
-		out = append(out, fixRow(id, m)...)
+		of, _ := m["id"].(string)
+		if keep, _ := m["keep"].(string); strings.HasSuffix(id, "-twice") && of == "" {
+			of = keep
+		}
+		for _, r := range fixRow(id, m) {
+			r.ID = of
+			out = append(out, r)
+		}
 	}
 	return out[:min(len(out), fixRowsMax)]
 }
@@ -104,4 +114,21 @@ func fixRow(id string, m map[string]any) []FixRow {
 		return one(word("name"), "", word("id"), word("name"))
 	}
 	return one(word("name"), "", "", "")
+}
+
+// FixFirst is the one thing of a part that Try one changes: the first of its list that wasn't tried and left before.
+func FixFirst(root string, p FixPart, stuck []FixStuck) (FixRow, bool) {
+	rows := FixRows(root, p.ID)
+	i := slices.IndexFunc(rows, func(r FixRow) bool {
+		return r.ID != "" && !slices.ContainsFunc(stuck, func(k FixStuck) bool { return k.Part == p.ID && k.ID == r.ID })
+	})
+	if i < 0 {
+		return FixRow{}, false
+	}
+	return rows[i], true
+}
+
+// FixHas is whether a part's last look still lists a thing.
+func FixHas(root string, p FixPart, id string) bool {
+	return slices.ContainsFunc(FixRows(root, p.ID), func(r FixRow) bool { return r.ID == id })
 }

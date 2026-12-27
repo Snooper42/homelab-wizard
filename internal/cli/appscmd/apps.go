@@ -88,7 +88,7 @@ func (h *Cmd) Status(ctx context.Context, args []string) error {
 		u.Printf("\n  %s\n", u.Yellow(fmt.Sprintf("%d of the homelab's own apps are not running: homelab up shows why.", st.Missing)))
 	}
 	if changed > 0 {
-		u.Printf("\n  %s\n", u.Yellow(fmt.Sprintf("%d app(s) still run the settings they started with: homelab fix (or up) applies the changed ones.", changed)))
+		u.Printf("\n  %s\n", u.Yellow(fmt.Sprintf("%d app(s) still run the settings they started with: homelab fix applies the changed ones.", changed)))
 	}
 	if st.Unmatched > 0 {
 		u.Printf("\n  %s\n", u.Dim(fmt.Sprintf("%d other running container(s) are not catalog apps (homelab detect).", st.Unmatched)))

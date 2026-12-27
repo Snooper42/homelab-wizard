@@ -214,11 +214,13 @@ Library and Finances from Dec 21, 2026 (Lane B, ISSUE-0200 to 0299); the table a
 | ISSUE-0350 | Install got no ffmpeg on a Mac without Homebrew | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0353 | The green button on a wide screen, not yet seen on the owner's | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0355 | Home's second column on a wide window, not yet seen on a real homelab | Low | READY FOR MAC VERIFICATION |
-| ISSUE-0367 | Updating Gluetun left Prowlarr, qBittorrent and slskd *Not answering* | High | MERGED |
-| ISSUE-0366 | *Turn on…* opened Login Items with nothing there to switch on | Medium | MERGED |
-| ISSUE-0365 | Giving qBittorrent 5.3 its password changed nothing | Medium | MERGED |
-| ISSUE-0364 | An update behind a VPN that was down said only *Something went wrong* | Low | MERGED |
-| ISSUE-0363 | A removed app's database and cache kept running | Low | MERGED |
+| ISSUE-0369 | Testing the homelab took scripts pasted into Terminal | Medium | MERGED |
+| ISSUE-0368 | Fix all changed everything at once, and nothing showed that it took | Medium | MERGED |
+| ISSUE-0367 | Updating Gluetun left Prowlarr, qBittorrent and slskd *Not answering* | High | READY FOR MAC VERIFICATION |
+| ISSUE-0366 | *Turn on…* opened Login Items with nothing there to switch on | Medium | READY FOR MAC VERIFICATION |
+| ISSUE-0365 | Giving qBittorrent 5.3 its password changed nothing | Medium | READY FOR MAC VERIFICATION |
+| ISSUE-0364 | An update behind a VPN that was down said only *Something went wrong* | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0363 | A removed app's database and cache kept running | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0362 | Library's History listed faults as done, not yet seen on the owner's | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0361 | Fix all gave only numbers, and no bar or *Stop* on another device | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0360 | A removed standard app was called broken, and *Fix it* installed it again | Medium | READY FOR MAC VERIFICATION |
@@ -396,6 +398,26 @@ On an ultrawide screen the green button filled it, and most of it was empty. Fro
 **Expect:** the window stands as tall as the screen and about half as wide; it goes back to its size and place; then it fills the screen.
 
 **Receipt:** `ISSUE-0353: green button fits yes/no, goes back yes/no, Option gives full screen yes/no`
+
+## ISSUE-0369: Testing the homelab took scripts pasted into Terminal
+
+The owner (Dec 27) wanted a button for it that can be trusted. Home › More… › *Test everything* runs every check of the watchdog's, says what passed by name and what needs you, and leads to each one's fix. It changes nothing. *Copy result* runs `homelab mac-check`, only on the homelab's own computer.
+
+**Verify:** Home › More… › **Test everything**, open *Drives*, then **Copy result** and paste it somewhere.
+
+**Expect:** your drives by name under *Drives*; the pasted text is `mac-check`'s lines, with no name or address.
+
+**Receipt:** `ISSUE-0369: checks shown yes/no, … passed, the pasted lines yes/no`
+
+## ISSUE-0368: Fix all changed everything at once, and nothing showed that it took
+
+The owner (Dec 27) couldn't trust one press that changes a whole library. An opened line now has *Try one*: the first of its list only, the library read again after, *Checked* or why not, and *Undo*. Fix all reads each library it changed again too, and says *checked* only of what is no longer found.
+
+**Verify:** Library › **Fix all…**, press a number, then **Try one**. Look at that one in its app, then press **Undo**.
+
+**Expect:** one thing under *Tried* with *Checked*, right in its app; after Undo it is as before and back in the list.
+
+**Receipt:** `ISSUE-0368: one changed yes/no, right in the app yes/no, Undo put it back yes/no`
 
 ## ISSUE-0367: Updating Gluetun left Prowlarr, qBittorrent and slskd *Not answering*
 

@@ -73,7 +73,7 @@ func (h *Cmd) UpgradeCmd(ctx context.Context, args []string) error {
 	}
 	if c.Behind == 0 && c.Unfinished {
 		u.Warn("the files are at %s, but the last upgrade stopped before the apps started on them", where)
-		if err := h.GoAhead(*apply, "Finish it, and restart what changed?"); err != nil {
+		if err := h.GoAhead(*apply, "Finish it, and start what is not running?"); err != nil {
 			return err
 		}
 		return h.finishUpgrade(ctx)
@@ -116,7 +116,7 @@ func (h *Cmd) UpgradeCmd(ctx context.Context, args []string) error {
 	}
 	u.Info("before it moves, the release is checked to come from the project's own release build")
 	u.Info("docs/Upgrading.md says what each batch of changes asks of you")
-	if err := h.GoAhead(*apply, "Get the update and restart what changed?"); err != nil {
+	if err := h.GoAhead(*apply, "Get the update, and start what is not running?"); err != nil {
 		return err
 	}
 	// Where to come back to: homelab upgrade --back.
@@ -165,7 +165,18 @@ func (h *Cmd) finishUpgrade(ctx context.Context) error {
 	if err := cmd.Run(); err != nil {
 		return fmt.Errorf("homelab up: %w (%s)", err, again)
 	}
+	h.sayChanged(ctx)
 	return upgrade.Finish(h.Root)
+}
+
+// sayChanged names the running apps whose files the upgrade changed: up
+// leaves a running app as it is, so a new line in its compose file waits
+// until Fix makes it again (with a copy of its data first).
+func (h *Cmd) sayChanged(ctx context.Context) {
+	f := &fixRun{h: h, u: h.UI}
+	if err := f.find(ctx); err == nil && len(f.changed) > 0 {
+		h.UI.Warn("still running as they were before the update: %s. homelab fix (Fix on Home) applies it", cli.Names(f.changed))
+	}
 }
 
 // upgradeBack returns the folder to where it was before the last upgrade,
@@ -183,7 +194,7 @@ func (h *Cmd) upgradeBack(ctx context.Context, apply bool) error {
 	u.Title("Back to the previous version")
 	u.Info("go back to %s (%s), as it was before the upgrade on %s", p.Version, short, p.When.Local().Format("Mon 2 Jan 15:04"))
 	u.Info("settings, data, and your own apps stay as they are")
-	if err := h.GoAhead(apply, "Go back and restart what changed?"); err != nil {
+	if err := h.GoAhead(apply, "Go back, and start what is not running?"); err != nil {
 		return err
 	}
 	if err := upgrade.Back(ctx, h.Root, p); err != nil {

@@ -188,6 +188,7 @@ Each app's port on this machine is a variable named `<APP>_PORT` (for example `V
 | `WALLOS_API_KEY` | Optional: Wallos's API key (Profile › API Key), for Finances › Recurring to read its subscriptions, on a click |
 | `BESZEL_EMAIL`, `BESZEL_PASSWORD` | Beszel's first account, made on its first start (the password is generated) |
 | `BESZEL_AGENT_KEY` | The hub's public key, from Beszel's Add System; the agent starts once it is set |
+| `KARAKEEP_DISABLE_SIGNUPS` | `false`. Turn it on once the household has its accounts, then restart Karakeep |
 | `LINKWARDEN_DB_PASSWORD`, `LINKWARDEN_NEXTAUTH_SECRET`, `LINKWARDEN_MEILI_MASTER_KEY` | Secrets |
 | `LINKWARDEN_DISABLE_REGISTRATION` | `false`. Turn it on once the household has its accounts (the first one is the administrator) |
 | `MONEYMATTER_URL` | Empty: `https://money.<domain>`. MoneyMatter only signs in at exactly this address |

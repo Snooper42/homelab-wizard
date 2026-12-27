@@ -307,7 +307,7 @@ def main():
     if args.action == "genre-counts":
         return eng.genre_counts()
     if args.action == "dedupe":
-        return eng.dedupe()
+        return eng.dedupe(args.paths)
     if args.action == "leftovers":
         return eng.keep_originals()
     if args.action == "letgo":

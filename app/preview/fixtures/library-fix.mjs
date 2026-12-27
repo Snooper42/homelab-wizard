@@ -30,10 +30,15 @@ const fixRows = {
     { name: 'Night Train', sub: 'Bo Quill', changes: [{ field: 'series', old: 'Unabridged', new: '' }] }],
   'books-held': [{ name: 'A Field Guide to Lighthouses', changes: [{ field: 'title', old: 'A Field Guide to Lighthouses', new: 'Salt and Stone' }] }],
 };
+/** Extra film copies with one tried: it took, or it didn't. */
+const twice = (n) => ({ found: [{ id: 'films-twice', kind: 'movies', n }, { id: 'books', kind: 'books', n: 115 }], count: n + 115, needs: [] });
+const triedOne = (more) => ({ ...twice(2), tried: [{ id: 'films-twice', kind: 'movies', done: 1, undo: true, runs: ['movies-dedupe-1'], checked: true, row: { id: '/m/Night Ferry.mkv', ...fixRows['films-twice'][0] }, ...more }] });
+const tryMock = (more) => ({ ...fixMock(twice(3)), fixRows, tidyAfter: { 'fix try': { tidy: fixTidy(triedOne(more)) }, 'fix untry': { tidy: fixTidy(twice(3)) } }, tidyEvents: {
+  'fix try': [{ type: 'fix', id: 'films-twice', kind: 'movies', state: 'running' }, { type: 'fix', id: 'films-twice', kind: 'movies', state: 'checking', done: 40, of: 300 }] } });
 const openFix = async (page) => { await page.click('#tidyFix button', { timeout: 5000 }); await page.waitForSelector('#fixSheet:not([hidden]) .fixrow', { timeout: 5000 }); };
 const startFix = async (page) => { await openFix(page); await page.click('#fixAll', { timeout: 5000 }); await page.waitForSelector('#fixSheet :text("19 of 41")', { timeout: 5000 }); };
 
 /** The one-press copy, kept where a smoke can read it. */
 const keepCopy = (page) => page.evaluate(() => { const to = async (t) => { window.__copied = t; }; if (window.runtime) window.runtime.ClipboardSetText = to; Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: to } }); });
 
-export { fixDone, fixFound, fixMock, fixPartly, fixRows, fixTidy, fixTidyNow, fixUnlooked, keepCopy, openFix, startFix };
+export { triedOne, tryMock, fixDone, fixFound, fixMock, fixPartly, fixRows, fixTidy, fixTidyNow, fixUnlooked, keepCopy, openFix, startFix };

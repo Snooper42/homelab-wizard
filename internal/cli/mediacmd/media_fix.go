@@ -31,7 +31,7 @@ type fixEvent struct {
 	Type  string `json:"type"` // "fix"
 	ID    string `json:"id"`
 	Kind  string `json:"kind"`
-	State string `json:"state"` // looking, waiting, running, done, failed
+	State string `json:"state"` // looking, waiting, running, checking, done, failed
 	Done  int    `json:"done"`
 	Of    int    `json:"of,omitempty"`
 	Why   string `json:"why,omitempty"`
@@ -48,7 +48,7 @@ type fixer struct {
 }
 
 // mediaFix is homelab media fix: a look at every library, changing nothing; with --apply, everything found set right;
-// undo puts the last one back, or one part of it; --new sets right only what arrived since the first look.
+// undo puts the last one back, or one part of it; try sets right one thing of a part, and untry puts that back; --new sets right only what arrived since the first look.
 func (h *Cmd) mediaFix(ctx context.Context, args []string) error {
 	f := parseMediaFlags(args)
 	home := HomeDir()
@@ -64,6 +64,12 @@ func (h *Cmd) mediaFix(ctx context.Context, args []string) error {
 	case slices.Equal(f.rest, []string{"--new"}):
 		x.going.Action = "all"
 		return x.arrived(ctx)
+	case len(f.rest) == 2 && f.rest[0] == "try":
+		x.going.Action = "try"
+		return x.try(ctx, f.rest[1])
+	case len(f.rest) == 2 && f.rest[0] == "untry":
+		x.going.Action = "untry"
+		return x.undoTry(ctx, f.rest[1])
 	case slices.Equal(f.rest, []string{"--apply"}):
 		x.going.Action = "all"
 		return x.apply(ctx)
@@ -71,7 +77,7 @@ func (h *Cmd) mediaFix(ctx context.Context, args []string) error {
 		x.going.Action = "look"
 		return x.look(ctx, false)
 	}
-	return errors.New("homelab media fix [--apply | undo [<part>]]")
+	return errors.New("homelab media fix [--apply | undo [<part>] | try <part> | untry <part>]")
 }
 
 // awake keeps a Mac from going to sleep by itself until this ends: it may be left to run overnight. A closed lid still
@@ -273,6 +279,14 @@ func (x *fixer) apply(ctx context.Context) error {
 	if st.Last != nil && (st.Open || time.Since(st.Last.At) < fixSame) {
 		run.Parts = slices.DeleteFunc(st.Last.Parts, func(d library.FixDone) bool { return d.Undone || d.Done == 0 })
 	}
+	// What was tried first is part of it: one Undo puts it all back.
+	for _, d := range st.Tried {
+		if d.Done > 0 && !d.Undone {
+			d.Row = nil
+			run.Add(d)
+		}
+	}
+	st.Last, st.Tried = run, nil
 	st.Open = true
 	if err := st.Save(x.h.Root); err != nil {
 		return err
@@ -289,7 +303,7 @@ func (x *fixer) apply(ctx context.Context) error {
 		}
 	}
 	fixed, tried, stuck := 0, map[string][]string{}, map[string]library.FixStuck{}
-	booked := false
+	booked, read := false, map[string]bool{} // read: looked at again since the last thing done there
 	for pass := 1; pass <= fixPasses; pass++ {
 		did, hindered := 0, false
 		// What a scan or a review counts isn't counted again by setting it right: looked at after.
@@ -304,6 +318,9 @@ func (x *fixer) apply(ctx context.Context) error {
 			}
 			d, left := x.set(ctx, p, x.args(p, nil))
 			booked = booked || p.ID == "books" && d.Done > 0
+			if d.Done > 0 {
+				delete(read, p.Kind+" "+p.Look[0])
+			}
 			tried[p.ID] = ids
 			for _, k := range left {
 				stuck[k.Part+" "+k.ID] = k
@@ -346,6 +363,8 @@ func (x *fixer) apply(ctx context.Context) error {
 					return x.cut(len(killed) > 0)
 				}
 				hindered = true
+			} else {
+				read[p.Kind+" "+p.Look[0]] = true
 			}
 		}
 		if x.left() == 0 || did == 0 && !hindered || pass == fixPasses {
@@ -359,12 +378,18 @@ func (x *fixer) apply(ctx context.Context) error {
 			}
 		}
 	}
+	if err := x.prove(ctx, run, read); err != nil {
+		return x.cut(len(killed) > 0)
+	}
 	for _, d := range run.Parts {
 		fixed += d.Done
 	}
 	st = library.LoadFix(x.h.Root)
 	st.Last, st.Open = run, false
 	st.Stuck = x.stuck(run, tried, stuck)
+	for i, d := range run.Parts {
+		run.Parts[i].Checked = d.Checked && !slices.ContainsFunc(st.Stuck, func(k library.FixStuck) bool { return k.Part == d.ID && k.Why == cameBack })
+	}
 	if err := st.Save(x.h.Root); err != nil {
 		return err
 	}
@@ -377,6 +402,116 @@ func (x *fixer) apply(ctx context.Context) error {
 		x.h.Alert(ctx, cli.DigestTopic, notify.Message{Title: "Library is tidied", Body: said, Priority: 2, Tags: []string{"sparkles"}})
 	}
 	x.result(true, map[string]any{"fixed": fixed, "stuck": len(st.Stuck)})
+	return nil
+}
+
+// cameBack is said of what an engine set right and the library still has as it was.
+const cameBack = "Fixed, but it came back"
+
+// ProveAgain is how long Jellyfin gets to file a new collection before it's looked for again; tests shorten it.
+var ProveAgain = 10 * time.Second
+
+// proof reads a part's library again, in a run of its own: whether what was set right is really there isn't taken from the
+// engine that said so. A Jellyfin still filing a collection is asked twice more while still finds something.
+func (x *fixer) proof(ctx context.Context, p library.FixPart, still func() bool) error {
+	for n := 0; ; n++ {
+		if _, err := x.engine(ctx, p, "checking", p.Kind, p.Look...); err != nil {
+			return err
+		}
+		if p.ID != "film-series" || n == 2 || !still() {
+			return nil
+		}
+		select {
+		case <-ctx.Done():
+			return ctx.Err()
+		case <-time.After(ProveAgain):
+		}
+	}
+}
+
+// prove reads again every library this Fix all changed, once each, but for those read since. One that can't be read now isn't called checked.
+func (x *fixer) prove(ctx context.Context, run *library.FixRun, read map[string]bool) error {
+	for _, p := range library.FixHere(x.libs) {
+		i := slices.IndexFunc(run.Parts, func(d library.FixDone) bool { return d.ID == p.ID && d.Done > 0 && !d.Undone && !d.Checked })
+		if i < 0 {
+			continue
+		}
+		key := p.Kind + " " + p.Look[0]
+		ok, done := read[key]
+		if !done {
+			err := x.proof(ctx, p, func() bool { n, _ := library.FixCount(x.h.Root, p, x.last(p.Kind)); return n > 0 })
+			if ctx.Err() != nil {
+				return ctx.Err()
+			}
+			ok = err == nil
+			read[key] = ok
+			x.say(fixEvent{ID: p.ID, Kind: p.Kind, State: "done", Done: run.Parts[i].Done})
+		}
+		run.Parts[i].Checked = ok
+	}
+	return nil
+}
+
+// try sets right one thing of a part, the first of its list, and reads the library again to see that it took. Its Undo
+// is its own.
+func (x *fixer) try(ctx context.Context, id string) error {
+	i := slices.IndexFunc(library.FixHere(x.libs), func(p library.FixPart) bool { return p.ID == id })
+	if i < 0 {
+		return fmt.Errorf("there is no %s to try here", id)
+	}
+	p := library.FixHere(x.libs)[i]
+	st := library.LoadFix(x.h.Root)
+	row, ok := library.FixFirst(x.h.Root, p, st.Stuck)
+	if n, _ := library.FixCount(x.h.Root, p, x.last(p.Kind)); !ok || n == 0 {
+		return errors.New("there is nothing left to try")
+	}
+	x.arrs(ctx)
+	d, left := x.set(ctx, p, x.args(p, []string{row.ID}))
+	d.Row = &row
+	if d.Why == "" && len(left) > 0 {
+		d.Why = left[0].Why
+	}
+	// Kept before it's checked: one cut off still has its Undo.
+	keep := func() error {
+		st := library.LoadFix(x.h.Root)
+		run := library.FixRun{Parts: slices.DeleteFunc(st.Tried, func(o library.FixDone) bool { return o.Undone || o.ID == d.ID && o.Done == 0 })}
+		run.Add(d)
+		st.Tried = run.Parts
+		return st.Save(x.h.Root)
+	}
+	if err := keep(); err != nil {
+		return err
+	}
+	if ctx.Err() != nil {
+		return errors.New("stopped")
+	}
+	if d.Done > 0 {
+		still := func() bool { return library.FixHas(x.h.Root, p, row.ID) }
+		err := x.proof(ctx, p, still)
+		if ctx.Err() != nil {
+			return errors.New("stopped")
+		}
+		st := library.LoadFix(x.h.Root)
+		for i := range st.Tried {
+			if t := &st.Tried[i]; t.ID == p.ID {
+				t.Checked = err == nil && !still()
+				if err == nil && !t.Checked {
+					t.Why = cameBack
+				}
+				d = *t
+			}
+		}
+		if err := st.Save(x.h.Root); err != nil {
+			return err
+		}
+	} else if d.Why == "" {
+		d.Why = "It changed since it was checked"
+		if err := keep(); err != nil {
+			return err
+		}
+	}
+	x.say(fixEvent{ID: p.ID, Kind: p.Kind, State: map[bool]string{true: "done", false: "failed"}[d.Checked], Done: d.Done, Why: d.Why})
+	x.result(true, map[string]any{"tried": row.Name, "checked": d.Checked, "why": d.Why})
 	return nil
 }
 
@@ -425,7 +560,7 @@ func (x *fixer) stuck(run *library.FixRun, tried map[string][]string, why map[st
 				continue // it came to light since: the next one sets it right
 			}
 			if !said {
-				k = library.FixStuck{Part: p.ID, Kind: p.Kind, ID: id, Name: names[id], Why: "Fixed, but it came back"}
+				k = library.FixStuck{Part: p.ID, Kind: p.Kind, ID: id, Name: names[id], Why: cameBack}
 			}
 			out = append(out, k)
 		}
@@ -517,6 +652,17 @@ func (x *fixer) undo(ctx context.Context, only []string) error {
 	if last == nil {
 		return errors.New("there is nothing to undo")
 	}
+	return x.putBack(ctx, last.Parts, only, func(st *library.FixState) { st.Last = last })
+}
+
+// undoTry puts back what Try one did to a part.
+func (x *fixer) undoTry(ctx context.Context, id string) error {
+	tried := library.LoadFix(x.h.Root).Tried
+	return x.putBack(ctx, tried, []string{id}, func(st *library.FixState) { st.Tried = tried })
+}
+
+// putBack undoes the runs of parts, or of only some, the newest first; keep puts them in the state after each.
+func (x *fixer) putBack(ctx context.Context, parts []library.FixDone, only []string, keep func(*library.FixState)) error {
 	x.arrs(ctx)
 	type step struct {
 		part int
@@ -524,7 +670,7 @@ func (x *fixer) undo(ctx context.Context, only []string) error {
 	}
 	var steps []step
 	rec := media.LoadRecord(x.h.Root)
-	for i, d := range last.Parts {
+	for i, d := range parts {
 		if len(only) > 0 && !slices.Contains(only, d.ID) || !d.CanUndo(x.libs, rec) {
 			continue
 		}
@@ -540,7 +686,7 @@ func (x *fixer) undo(ctx context.Context, only []string) error {
 	slices.SortStableFunc(steps, func(a, b step) int { return library.RunAt(b.run).Compare(library.RunAt(a.run)) })
 	back, why := map[int]bool{}, ""
 	for _, u := range steps {
-		d := &last.Parts[u.part]
+		d := &parts[u.part]
 		p := library.FixPart{ID: d.ID, Kind: d.Kind}
 		kind, args := "trash", []string{"restore", u.run}
 		switch {
@@ -564,7 +710,7 @@ func (x *fixer) undo(ctx context.Context, only []string) error {
 			back[u.part] = true
 		}
 		st := library.LoadFix(x.h.Root)
-		st.Last = last
+		keep(&st)
 		delete(st.Known, d.ID) // what's found again isn't new: it waits for a press, not for tonight
 		if err := st.Save(x.h.Root); err != nil {
 			return err

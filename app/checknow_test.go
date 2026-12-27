@@ -78,3 +78,30 @@ exit 1
 		t.Fatalf("a run that never saved: %v", err)
 	}
 }
+
+// Test everything's Copy result is mac-check's own lines, and a run that
+// failed says why instead of copying half of it.
+func TestMacCheck(t *testing.T) {
+	if goruntime.GOOS == "windows" {
+		t.Skip("the fake CLI is a shell script")
+	}
+	root := t.TempDir()
+	write := func(cli string) {
+		t.Helper()
+		if err := os.WriteFile(filepath.Join(root, "homelab"), []byte("#!/bin/sh\n"+cli), 0o755); err != nil {
+			t.Fatal(err)
+		}
+	}
+	a := &App{root: root}
+	write("echo \"$*\" >> \"" + root + "/args\"\necho 'mac-check, darwin'\necho 'ISSUE-0193  ok  3 jobs ran'\n")
+	if got, err := a.MacCheck(); err != nil || got != "mac-check, darwin\nISSUE-0193  ok  3 jobs ran" {
+		t.Fatalf("copied %q, %v", got, err)
+	}
+	if args, _ := os.ReadFile(filepath.Join(root, "args")); !strings.Contains(string(args), "mac-check") {
+		t.Fatalf("ran %q", args)
+	}
+	write("echo '! could not read the drives'\nexit 1\n")
+	if got, err := a.MacCheck(); err == nil || got != "" || err.Error() != "could not read the drives" {
+		t.Fatalf("a run that failed: %q, %v", got, err)
+	}
+}

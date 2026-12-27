@@ -264,13 +264,14 @@ class VideoScan:
         ui.result(action="letgo", ok=not kept, removed=removed, freed=freed, kept=kept, untold=untold, told=servers.sent)
         return not kept
 
-    def dedupe(self):
-        """Put the extra copies the last scan found in the Trash, each checked again first."""
+    def dedupe(self, only=()):
+        """Put the extra copies the last scan found in the Trash, each checked again first; with only, those of the copies
+        kept that it names."""
         self.load()
         ui.title("%s library" % self.kind.title(), "the extra copies, to %s" % mc.trash_words("%TRASH%"))
         known = self.state["files"]
         files = [Path(k) for k in known if Path(k).exists()]
-        dupes = self.duplicates(files, known)
+        dupes = [d for d in self.duplicates(files, known) if not only or d["keep"] in only]
         if not dupes:
             ui.ok("Nothing is in the library twice")
             ui.result(action="dedupe", ok=True, removed=0, freed=0)

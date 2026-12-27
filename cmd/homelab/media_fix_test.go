@@ -5,6 +5,7 @@ import (
 	"maps"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -20,8 +21,9 @@ func fixHomelab(t *testing.T, by map[string][]string) (root, calls, lib string) 
 	t.Helper()
 	clitest.FakeDocker(t, nil)
 	was := mediacmd.FixAgain
-	mediacmd.FixAgain = time.Millisecond
-	t.Cleanup(func() { mediacmd.FixAgain = was })
+	again := mediacmd.ProveAgain
+	mediacmd.FixAgain, mediacmd.ProveAgain = time.Millisecond, time.Millisecond
+	t.Cleanup(func() { mediacmd.FixAgain, mediacmd.ProveAgain = was, again })
 	lib = t.TempDir()
 	for _, d := range []string{"movies", "tv", "music", "Books"} {
 		_ = os.MkdirAll(filepath.Join(lib, d), 0o755)
@@ -104,7 +106,8 @@ func TestFixAllLooksThenSetsRightWhatItFoundAndUndoesIt(t *testing.T) {
 	if code != 0 {
 		t.Fatalf("fix: %d\n%s", code, out)
 	}
-	want := []string{"movies_organizer dedupe", "movies_organizer names --apply", "music_tidy cleanup albums --apply", "movies_organizer scan"}
+	// Each library it changed is read again after, in a run of its own: nothing is right because its engine said so.
+	want := []string{"movies_organizer dedupe", "movies_organizer names --apply", "music_tidy cleanup albums --apply", "movies_organizer scan", "movies_organizer names", "music_tidy cleanup"}
 	if got := ran(t, calls)[before:]; strings.Join(got, "; ") != strings.Join(want, "; ") {
 		t.Errorf("ran %q, want only what was found, copies before names: %q", got, want)
 	}
@@ -117,7 +120,7 @@ func TestFixAllLooksThenSetsRightWhatItFoundAndUndoesIt(t *testing.T) {
 		t.Error("an engine's own result was passed on")
 	}
 	f = fixRead(root)
-	if f.Count != 0 || f.Last == nil || len(f.Last.Parts) != 3 || !f.Last.Parts[0].Undo || f.Last.Stopped {
+	if f.Count != 0 || f.Last == nil || len(f.Last.Parts) != 3 || !f.Last.Parts[0].Undo || f.Last.Stopped || slices.ContainsFunc(f.Last.Parts, func(d library.FixDone) bool { return !d.Checked }) {
 		t.Fatalf("after: %+v %+v", f, f.Last)
 	}
 
@@ -260,7 +263,7 @@ func TestFixAllFillsInAudiobookshelf(t *testing.T) {
 			got = append(got, c)
 		}
 	}
-	if want := "audiobook_organizer shelf; audiobook_organizer shelf pictures --apply; audiobook_organizer shelf collections --apply"; strings.Join(got, "; ") != want {
+	if want := "audiobook_organizer shelf; audiobook_organizer shelf pictures --apply; audiobook_organizer shelf collections --apply; audiobook_organizer shelf"; strings.Join(got, "; ") != want {
 		t.Errorf("ran %q", got)
 	}
 	before := len(ran(t, calls))
@@ -325,7 +328,7 @@ func TestFixAllTriesAgainAndKeepsWhatIsStuckApart(t *testing.T) {
 	root, calls, _ := fixHomelab(t, map[string][]string{
 		"movies_organizer.py scan": {`{"type":"result","action":"scan","ok":true,"duplicates":0}`},
 		"movies_organizer.py names": {names(0, "", "a", "b", "c", "d"), names(1, taken+","+busy, "b", "c", "d"), names(1, taken, "b", "d"), names(0, taken, "b", "d"),
-			names(0, "", "b", "d", "new")},
+			names(0, "", "b", "d"), names(0, "", "b", "d", "new")},
 		"music_tidy.py cleanup": {`{"type":"result","action":"cleanup","ok":true,"counts":{"albums":0},"names":[],"albums":[]}`},
 	})
 	if out, code := homelabCmd(t, root, "", "media", "fix", "--apply", "--events", "json"); code != 0 || !strings.Contains(out, `"stuck":2`) {
@@ -470,5 +473,81 @@ func TestTheAgentReadsGenresOnceANight(t *testing.T) {
 	now = time.Date(d.Year(), d.Month(), d.Day()+1, 12, 0, 0, 0, d.Location()) // midday: before 03:00 nothing is due
 	if got := tick(); !maps.Equal(got, map[string]int{"movies_organizer": 2, "tv_organizer": 2, "books_tidy": 2}) {
 		t.Fatalf("the next night: %v", got)
+	}
+}
+
+// One thing of a part, chosen from its list, then read again: its Undo is its own, and the next Fix all takes it in.
+func TestTryOneChangesOneThingAndProvesIt(t *testing.T) {
+	names := func(done int, ids ...string) string {
+		var rows []string
+		for _, id := range ids {
+			rows = append(rows, `{"id":"`+id+`","name":"`+id+`.mkv","to":"`+id+` (1999).mkv"}`)
+		}
+		return fmt.Sprintf(`{"type":"result","action":"names","ok":true,"done":%d,"count":%d,"rows":[%s]}`, done, len(ids), strings.Join(rows, ","))
+	}
+	twice := `{"type":"result","action":"scan","ok":true,"duplicates":%d,"duplicate_list":[%s]}`
+	pair := func(n string) string { return `{"keep":"/m/` + n + `.mkv","extra":["/m/` + n + ` copy.mkv"]}` }
+	root, calls, _ := fixHomelab(t, map[string][]string{
+		"movies_organizer.py scan":   {fmt.Sprintf(twice, 2, pair("One")+","+pair("Two")), fmt.Sprintf(twice, 1, pair("Two")), fmt.Sprintf(twice, 0, "")},
+		"movies_organizer.py dedupe": {`{"type":"result","action":"dedupe","ok":true,"removed":1}`},
+		"movies_organizer.py names":  {names(0, "a", "b"), names(1, "b"), names(0, "a", "b"), names(0, "a", "b")},
+	})
+	run := func(args ...string) string {
+		t.Helper()
+		out, code := homelabCmd(t, root, "", append([]string{"media", "fix"}, args...)...)
+		if code != 0 {
+			t.Fatalf("%q: %d\n%s", args, code, out)
+		}
+		return out
+	}
+	run()
+	before := len(ran(t, calls))
+	run("try", "films-twice")
+	if got, want := strings.Join(ran(t, calls)[before:], "; "), "movies_organizer dedupe /m/One.mkv; movies_organizer scan"; got != want {
+		t.Errorf("ran %q, want %q", got, want)
+	}
+	f := fixRead(root)
+	if len(f.Tried) != 1 || !f.Tried[0].Checked || !f.Tried[0].Undo || f.Tried[0].Row == nil || f.Tried[0].Row.Name != "One copy.mkv" || f.Last != nil {
+		t.Fatalf("%+v", f)
+	}
+	// The engine says it was named; the library still has it as it was. It isn't called done.
+	before = len(ran(t, calls))
+	run("try", "films-names")
+	if got, want := strings.Join(ran(t, calls)[before:], "; "), "movies_organizer names --apply a; movies_organizer names"; got != want {
+		t.Errorf("ran %q, want %q", got, want)
+	}
+	if f = fixRead(root); len(f.Tried) != 2 || f.Tried[1].Checked || f.Tried[1].Why != "Fixed, but it came back" || !f.Tried[1].Undo {
+		t.Errorf("%+v", f.Tried)
+	}
+	before = len(ran(t, calls))
+	run("untry", "films-names")
+	if got := ran(t, calls)[before:]; len(got) != 1 || !strings.HasPrefix(got[0], "trash_restore restore movies-names-") {
+		t.Errorf("undo ran %q", got)
+	}
+	if f = fixRead(root); len(f.Tried) != 1 || f.Tried[0].ID != "films-twice" {
+		t.Errorf("%+v", f.Tried)
+	}
+	if out, code := homelabCmd(t, root, "", "media", "fix", "try", "books"); code == 0 {
+		t.Errorf("tried a part with nothing found\n%s", out)
+	}
+	run("--apply")
+	f = fixRead(root)
+	i := slices.IndexFunc(f.Last.Parts, func(d library.FixDone) bool { return d.ID == "films-twice" })
+	if len(f.Tried) != 0 || i < 0 || f.Last.Parts[i].Done != 2 || len(f.Last.Parts[i].Runs) != 2 || f.Last.Parts[i].Row != nil {
+		t.Errorf("what was tried isn't in Fix all's Undo: %+v %+v", f.Tried, f.Last)
+	}
+}
+
+func TestTheScreenCanTryAPartButNotSayWhich(t *testing.T) {
+	for action, want := range map[string]string{"try": "media fix try albums --events json", "untry": "media fix untry albums --events json"} {
+		cli, err := library.Args("fix", action, []string{"albums"}, true, nil)
+		if err != nil || strings.Join(cli, " ") != want {
+			t.Errorf("%s: %q %v", action, cli, err)
+		}
+		for _, bad := range [][]string{nil, {"albums", "/etc/hosts"}, {"--apply"}, {"books-held"}} {
+			if cli, err := library.Args("fix", action, bad, true, nil); err == nil {
+				t.Errorf("%s %q runs %q", action, bad, cli)
+			}
+		}
 	}
 }

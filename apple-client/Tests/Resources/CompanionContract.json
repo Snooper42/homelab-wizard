@@ -215,6 +215,7 @@
         "away"
       ],
       "hostOnly": [
+        "MacCheck",
         "ChooseFolder",
         "Move",
         "RestoreBackup",

@@ -773,6 +773,11 @@ Each stops something or takes a while; the steps are in the item.
 | Unplug the Mac for 15 minutes, then for 25 | The heavy apps pause after 20 minutes, and start again once it is plugged in | 0099 |
 | An export | Writes a folder of your data in the homelab's folder; put it in the Trash after | 0123 |
 | Quit OrbStack and run the watchdog twice | Every app stops until OrbStack opens again | 0124 |
+| Gluetun's page › **Restart**, and wait two minutes | What downloads through it stops, then comes back by itself | 0367 |
+| Home's number › **Turn on…**, switch **Homelab Wizard** on, then restart the Mac | Every app stops until you log in again; after it, one Homelab Wizard | 0366 |
+| **Give qBittorrent its password** in *Connect apps*, only if it is offered | qBittorrent restarts, and signs in with the saved password | 0365 |
+| *Update apps* while Gluetun is unwell, only if it happens | Nothing: the row says to fix Gluetun first | 0364 |
+| Remove an app you no longer use, such as MoneyMatter | Its database and cache stop with it; its data stays | 0363 |
 | Log out and in, then restart the Mac once | Every app stops until you log in again | 0352 |
 | One sign-in with a passkey | Changes how the apps listed sign in | 0170 |
 

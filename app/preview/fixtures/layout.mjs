@@ -12,7 +12,7 @@ import { finAdd, finTab } from './steps-finances.mjs';
 import { tidyHistory, tidyTab } from './steps-library.mjs';
 import { best, bestMock, bestNoKey, bestQuiet, space, spaceDone, spaceRunning, withSpace } from './library-best.mjs';
 import { clean, explicitTidy } from './library-explicit.mjs';
-import { fixDone, fixFound, fixMock, fixPartly, fixUnlooked, openFix, startFix } from './library-fix.mjs';
+import { triedOne, tryMock, fixDone, fixFound, fixMock, fixPartly, fixUnlooked, openFix, startFix } from './library-fix.mjs';
 import { cleanupTidy, found as cleanupFound } from './library-cleanup.mjs';
 import { mirrorMock, noHomelab } from './mirror.mjs';
 import { needsWatchdog, numbersWatchdog, proxied } from '../smokes/home-numbers.mjs';
@@ -411,6 +411,8 @@ const layoutScreens = [
   // Fix all: its card on the front page, and its sheet as found, part-way, and done (with what needs a person first).
   ...[['not looked yet', fixUnlooked], ['found', fixFound], ['done', fixDone]].map(([w, f]) => [`Library, Fix all’s card, ${w}`, 'tidy', async (page) => { await page.waitForSelector('#tidyFix', { timeout: 5000 }); }, { mock: fixMock(f) }]),
   ...[['found', fixFound], ['partly checked', fixPartly], ['done', fixDone]].map(([w, f]) => [`Library, Fix all’s sheet, ${w}`, 'tidy', openFix, { mock: fixMock(f) }]),
+  ['Library, Fix all’s sheet, a line opened with Try one', 'tidy', async (page) => { await openFix(page); await page.click('#fixSheet [data-part="films-twice"]'); await page.waitForSelector('#fixSheet .fixtry', { timeout: 3000 }); }, { mock: tryMock() }],
+  ['Library, Fix all’s sheet, one tried', 'tidy', openFix, { mock: { ...tryMock(), ...fixMock(triedOne()) } }],
   ['Library, Fix all’s sheet, running', 'tidy', startFix, { mock: { ...fixMock(fixFound), tidyHold: true } }],
   ['Library, folded', 'tidy', async (page) => { await page.waitForSelector('#tidyNeeds .tidyfoldhead[aria-expanded="false"]', { timeout: 5000 }); }, { mock: { folded: true } }],
   ['Library › Movies, folded', 'tidy', async (page) => { await tidyTab(page, 'Movies'); await page.waitForSelector('#tidy .tidygenre', { timeout: 5000 }); }, { mock: { folded: true } }],
@@ -605,6 +607,9 @@ const layoutScreens = [
   // The restore test's outcomes (the owner, Dec 20): Not ready yet and Failed, each with its card.
   ['Home › Backups › restore test not ready', 'backups', async (page) => { await page.click('#restoreTest', { timeout: 5000 }); await page.waitForSelector('#backupTitle:text-is("Not ready yet")', { timeout: 5000 }); }, { mock: { restoreSkip: 'Homelab Stack Data: too few settled files yet' } }],
   ['Home › Backups › restore test failed', 'backups', async (page) => { await page.click('#restoreTest', { timeout: 5000 }); await page.waitForSelector('#backupCopy:visible', { timeout: 5000 }); }, { mock: { homelabFails: { 'restore-test': 'Duplicati is not answering' } } }],
+  // Test everything (the owner, Dec 27): what passed by kind, and what needs you.
+  ['Home › More › Test everything', 'status', async (page) => { await page.click('#statusMore', { timeout: 5000 }); await page.click('#testAll'); await page.waitForSelector('#testSheet .testkind', { timeout: 5000 }); await page.click('#testSheet .testkind >> nth=0'); },
+    { mock: { checkNow: { lastRun: new Date().toISOString(), checks: 4, names: ['vikunja', 'paperless', 'disk space (Hobbies)', 'website certificate'], failing: [{ name: 'website certificate', problem: 'it runs out in 5 days', since: new Date().toISOString(), found: true }], pending: 0, week: {} } } }],
   // An app's Store page (the owner, Dec 20: Open WebUI's head and facts stacked over each other).
   ['Store › Open WebUI', 'status', async (page) => { await findApp(page, 'Open WebUI'); await installSheet(page, 'open-webui'); await page.waitForSelector('#storeNotes .storeworks', { timeout: 5000 }); },
     { mock: { status: { ...status, apps: status.apps.filter((a) => a.id !== 'open-webui') }, guides: { 'open-webui': storeGuide } } }],
