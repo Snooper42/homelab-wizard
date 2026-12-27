@@ -296,12 +296,12 @@ func TestWhatWasPutBackIsNotSetRightAgainOvernight(t *testing.T) {
 	}
 	one := `{"id":"b1","name":"Low Water"}`
 	root, calls, lib := fixHomelab(t, map[string][]string{
-		// The first look, Fix all, and then every day's look after its Undo.
-		"audiobook_organizer.py shelf":      {shelf("", ""), shelf("", one), shelf(`,"part":"series","done":1`, ""), shelf("", one)},
+		// Fix all's look and its fix, the next day's look, and those after its Undo.
+		"audiobook_organizer.py shelf":      {shelf("", one), shelf(`,"part":"series","done":1`, ""), shelf("", ""), shelf("", one)},
 		"audiobook_organizer.py shelf-undo": {`{"type":"result","action":"shelf-undo","ok":true,"restored":1}`},
 	})
 	_ = os.MkdirAll(filepath.Join(lib, "audiobooks"), 0o755)
-	for _, args := range [][]string{{"--new"}, {"--apply"}, {"undo", "series"}, {"--new"}, {"--new"}} {
+	for _, args := range [][]string{{"--apply"}, {"--new"}, {"undo", "series"}, {"--new"}, {"--new"}} {
 		if out, code := homelabCmd(t, root, "", append([]string{"media", "fix"}, args...)...); code != 0 {
 			t.Fatalf("%v: %d\n%s", args, code, out)
 		}
