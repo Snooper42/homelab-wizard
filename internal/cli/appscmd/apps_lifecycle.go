@@ -88,6 +88,10 @@ func (h *Cmd) Lifecycle(action string) func(context.Context, []string) error {
 		if err != nil {
 			return err
 		}
+		asked := apps
+		if action == "remove" {
+			apps = append(slices.Clone(apps), h.helpersLeft(ctx, client, apps)...)
+		}
 		// What each runs now, to say afterwards what changed (SayUpdated).
 		var ranBefore map[string]RanImage
 		if action == "update" {
@@ -139,7 +143,7 @@ func (h *Cmd) Lifecycle(action string) func(context.Context, []string) error {
 			if err != nil {
 				if !o.all {
 					h.markStopped(action, done, end)
-					h.noteLifecycle(action, o.nightly, done, updated)
+					h.noteLifecycle(action, o.nightly, done, updated, asked)
 					return err
 				}
 				h.UI.Warn("%s: %v", strings.Join(pa.IDs, ", "), err)
@@ -151,7 +155,7 @@ func (h *Cmd) Lifecycle(action string) func(context.Context, []string) error {
 			}
 		}
 		h.markStopped(action, append(done, updated...), end)
-		h.noteLifecycle(action, o.nightly, done, updated)
+		h.noteLifecycle(action, o.nightly, done, updated, asked)
 		if action == "update" {
 			// Keep what they ran before, to go back to (homelab rollback),
 			// and say what changed, in words.
@@ -434,6 +438,27 @@ func (h *Cmd) newImage(ctx context.Context, client *docker.Client, containers []
 	return true
 }
 
+// helpersLeft are the removed apps' own databases and the like that nothing
+// else here needs, which go with them: left running, they took memory for
+// nothing. Their data stays, as the app's does. With the containers unread,
+// none.
+func (h *Cmd) helpersLeft(ctx context.Context, client *docker.Client, apps []*catalog.App) []*catalog.App {
+	containers, err := client.Containers(ctx)
+	if err != nil {
+		return nil
+	}
+	var ids, here []string
+	for _, a := range apps {
+		ids = append(ids, a.ID)
+	}
+	for _, c := range containers {
+		if a, ok := h.Catalog.Get(c.Service()); ok && a.Native() == nil && a.Project() == c.Project() {
+			here = append(here, a.ID)
+		}
+	}
+	return h.Catalog.HelpersLeft(ids, here)
+}
+
 // forgetRemoved: apps taken out on purpose, which the watchdog no longer
 // counts as apps that ran and went missing.
 func (h *Cmd) forgetRemoved(apps []*catalog.App) {
@@ -452,6 +477,12 @@ func (h *Cmd) forgetRemoved(apps []*catalog.App) {
 // missing. Started again, it comes off.
 func (h *Cmd) markRemoved(action string, ids []string) {
 	listed := applist.Removed.Load(h.Root, nil)
+	if action != "remove" {
+		// Its helpers start with it.
+		for _, id := range slices.Clone(ids) {
+			ids = append(ids, h.Catalog.Needs(id)...)
+		}
+	}
 	for _, id := range ids {
 		a, ok := h.Catalog.Get(id)
 		if !ok {
@@ -501,11 +532,14 @@ func (h *Cmd) markStopped(action string, ids []string, end time.Time) {
 
 // noteLifecycle keeps why the apps a lifecycle command started did: you
 // (Start, Restart), or an update, yours or the nightly one's.
-func (h *Cmd) noteLifecycle(action string, nightly bool, done, updated []string) {
+// Helpers that went with a removed app aren't lines of their own (asked).
+func (h *Cmd) noteLifecycle(action string, nightly bool, done, updated []string, asked []*catalog.App) {
 	if action == "update" {
 		h.recordLifecycle(action, nightly, updated)
 	} else {
-		h.recordLifecycle(action, nightly, done)
+		h.recordLifecycle(action, nightly, slices.DeleteFunc(slices.Clone(done), func(id string) bool {
+			return !slices.ContainsFunc(asked, func(a *catalog.App) bool { return a.ID == id })
+		}))
 	}
 	h.markRemoved(action, append(slices.Clone(done), updated...))
 	switch action {
