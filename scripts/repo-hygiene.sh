@@ -96,6 +96,17 @@ if [ "$check" = 1 ]; then
 	else
 		ok "every outside address is written down ($(printf '%s\n' "$hosts" | grep -c .))"
 	fi
+	# The Wails command that builds the app, wherever it is named, is the version the app is written for.
+	w="$(sed -n 's#^[[:space:]]*github.com/wailsapp/wails/v2 \(v[0-9.]*\).*#\1#p' app/go.mod | head -1)"
+	other="$(git grep -n -I -o -E 'wails/v2/cmd/wails@v[0-9.]+' -- . ':!CHANGELOG.md' | grep -v -E "@${w//./\\.}\$" || true)"
+	if [ -z "$w" ]; then
+		fail "app/go.mod names no Wails version"
+	elif [ -n "$other" ]; then
+		fail "app/go.mod has Wails $w, and these name another:"
+		printf '%s\n' "$other" | sed 's/^/    /'
+	else
+		ok "one Wails version ($w)"
+	fi
 	v="$(tr -d '[:space:]' < VERSION)"
 	if [[ "$v" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?$ ]]; then
 		ok "VERSION is $v"

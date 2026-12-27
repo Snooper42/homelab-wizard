@@ -30,6 +30,9 @@ on:
       - "package-lock.json"
       - "VERSION"
       - ".github/workflows/release.yml"
+      # Tests are in no build, so a merge of tests alone publishes nothing (these come last: they take away).
+      - "!**/*_test.go"
+      - "!**/testdata/**"
   workflow_dispatch:
     inputs:
       platforms:
