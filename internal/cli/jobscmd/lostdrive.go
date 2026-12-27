@@ -113,6 +113,11 @@ func (h *Cmd) LostDrives(ctx context.Context, client *docker.Client, containers 
 			still = append(still, name)
 			continue
 		}
+		// A link already playing comes over the internet, drive or no drive: a restart would stop it. The next pass asks again.
+		if (id == "jellyfin" || id == "decypharr") && h.Links().Playing(ctx, env) {
+			h.UI.Info("%s lost its drive: restarted once nothing plays", name)
+			continue
+		}
 		healed[key] = now
 		if _, err := client.Runner.Output(ctx, client.Bin, "restart", c.ID); err != nil {
 			h.UI.Warn("restart %s: %v", id, err)

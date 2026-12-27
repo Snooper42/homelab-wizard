@@ -134,6 +134,12 @@ func (h *Cmd) playing(ctx context.Context, env map[string]string) (yes, known bo
 	return yes, true
 }
 
+// Playing is whether something plays now, as far as Jellyfin says, for another part that would restart what plays it.
+func (h *Cmd) Playing(ctx context.Context, env map[string]string) bool {
+	yes, _ := h.playing(ctx, env)
+	return yes
+}
+
 // torboxAnswers asks TorBox one small question with the saved key.
 func (h *Cmd) torboxAnswers(ctx context.Context, env map[string]string) error {
 	_, err := links.Checker{TorBox: TorBoxAPI, TorBoxKey: env["TORBOX_API_KEY"]}.Cached(ctx, []string{strings.Repeat("0", 40)})

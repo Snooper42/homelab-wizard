@@ -4,6 +4,8 @@ import (
 	"bytes"
 	"context"
 	"errors"
+	"net/http"
+	"net/http/httptest"
 	"slices"
 	"strings"
 	"testing"
@@ -99,5 +101,47 @@ func TestAnAppThatLostItsDriveIsRestartedOnce(t *testing.T) {
 	// No app on a drive: no check at all.
 	if r := h.jobsCmd().LostDrives(context.Background(), client, []docker.Container{{ID: "x", Running: true}}, nil, true, now); r != nil {
 		t.Errorf("checked %v", r)
+	}
+}
+
+// A film from a TorBox link plays on with the drive lost: the restart waits for it to end.
+func TestALostDriveWaitsForWhatPlays(t *testing.T) {
+	there, has := jobscmd.DriveThere, jobscmd.HasFiles
+	jobscmd.DriveThere, jobscmd.HasFiles = func(string) bool { return true }, func(string) bool { return true }
+	t.Cleanup(func() { jobscmd.DriveThere, jobscmd.HasFiles = there, has })
+	sessions := `[{"NowPlayingItem":{"Name":"A film"}}]`
+	jf := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { _, _ = w.Write([]byte(sessions)) }))
+	defer jf.Close()
+	env := map[string]string{"JELLYFIN_API_KEY": "k", "JELLYFIN_PORT": jf.URL[strings.LastIndex(jf.URL, ":")+1:]}
+	root, _ := clitest.RepoCopy(t)
+	h, err := newHomelab(&ui.UI{Out: &bytes.Buffer{}}, root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	run := &docker.FakeRunner{}
+	restarted := func(id string) bool {
+		return slices.ContainsFunc(run.Calls, func(c string) bool { return strings.HasSuffix(c, "restart id-"+id) })
+	}
+	run.Exec = func(c string, _ []string) (string, error) {
+		if restarted(strings.TrimPrefix(c, "id-")) {
+			return "Artist", nil
+		}
+		return "", errors.New("ls: /music: Bad file descriptor")
+	}
+	client := &docker.Client{Runner: run, Bin: "docker"}
+	look := func() {
+		if r := h.jobsCmd().LostDrives(context.Background(), client, []docker.Container{onDrive("jellyfin"), onDrive("decypharr"), onDrive("navidrome")}, env, true, time.Now()); len(r) != 1 || r[0].Err != nil {
+			t.Fatalf("results %v", r)
+		}
+	}
+	look()
+	if restarted("jellyfin") || restarted("decypharr") || !restarted("navidrome") {
+		t.Fatalf("while a film plays:\n%s", strings.Join(run.Calls, "\n"))
+	}
+	// It ended: the next pass doesn't wait the 6 hours a tried restart does.
+	sessions = `[{}]`
+	look()
+	if !restarted("jellyfin") || !restarted("decypharr") {
+		t.Fatalf("once it ended:\n%s", strings.Join(run.Calls, "\n"))
 	}
 }

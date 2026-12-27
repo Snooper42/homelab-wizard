@@ -1682,7 +1682,7 @@ The inbox took each folder directly in downloads for one download, the apps' own
 
 **What was wrong:** an external drive dropped out and came back. The Mac read it again, but Navidrome, running through it, got "Bad file descriptor" and greyed out every album. *Tidy Navidrome* would then have removed those songs' entries, with their plays. And *Fix all* stood at 0% with its ring on the wrong row while it was still checking.
 
-**What changed:** the watchdog, every 15 minutes, restarts an app that can't read a drive the computer can (once in 6 hours at most; *Restart an app that stops answering* turns it off), and says so. *Tidy Navidrome* keeps every entry whose song is on the drive, and stops when that is most of them. *Fix all* says *Checking your libraries*, on the row it is on.
+**What changed:** the watchdog, every 15 minutes, restarts an app that can't read a drive the computer can (once in 6 hours at most; *Restart an app that stops answering* turns it off), and says so. Jellyfin and Decypharr wait until nothing plays. *Tidy Navidrome* keeps every entry whose song is on the drive, and stops when that is most of them. *Fix all* says *Checking your libraries*, on the row it is on.
 
 **Verify on the Mac:** with Navidrome open, eject the drive, plug it in again, and wait 20 minutes. Then, in the homelab folder: `docker exec $(docker ps -q --filter label=com.docker.compose.service=navidrome) ls /Volumes/<drive>/music | wc -l`. Expected: as many folders as the Mac shows, and a notice that names Navidrome.
 
