@@ -183,6 +183,8 @@ Maintenance:
   homelab doctor                       check this machine, the container runtime, and settings
   homelab doctor --live                the real engine, backups, restores, jobs, and apps, in a
                                        throwaway workspace: a PASS/FAIL table (also verify-live)
+  homelab mac-check                    what docs/Known Issues.md waits to see on a real Mac, a line
+                                       each to paste back; it only reads, and says no names
   homelab runtime install              Linux (SteamOS too): set up Docker in your home folder, run
                                        as you, kept across system updates
   homelab fix                          repair what usually goes wrong: the runtime stopped,
@@ -422,6 +424,7 @@ func run(ctx context.Context, u *ui.UI, args []string) int {
 		"schedule":     h.jobsCmd().Schedule,
 		"doctor":       h.careCmd().Doctor,
 		"verify-live":  h.backupCmd().VerifyLive,
+		"mac-check":    h.macCheck,
 		"report":       h.careCmd().Report,
 		"setup":        h.careCmd().SetupChecklist,
 		"docs":         h.careCmd().Docs,
