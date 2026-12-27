@@ -8,6 +8,8 @@ Open issues, risks, and items to verify on the Mac. Close an issue by moving it 
 
 **How an item's status reads (the reliability reset, Nov 27, 2026):** a fix can be `MERGED` (on main, CI green against fakes: it proves the logic, not the machine), then `READY FOR MAC VERIFICATION` (the owner has the exact commands and expected output, in the item's **Verify** line), then `VERIFIED` (the owner ran it on the real machine and pasted the output back). Only the owner's pasted output makes an item `VERIFIED`; CI passing never does. "To verify" in the table below means none of these yet.
 
+**The quickest way through them:** `./homelab mac-check`, then [the short sittings](<Testing.md#short-sittings-for-known-issues>). *Seen with* another item means one look answers both; it stays open until that look. *Not needed for 1.0* says why.
+
 | ID | Title | Severity | Status |
 |---|---|---|---|
 | ISSUE-0001 | Custom proxy image not yet built on the Mac | High | Verified on Linux, to verify on the Mac |
@@ -24,9 +26,9 @@ Open issues, risks, and items to verify on the Mac. Close an issue by moving it 
 | ISSUE-0012 | Linux host profile not yet run on the Steam Machine | Medium | To verify |
 | ISSUE-0013 | Windows host profile not yet run on the Windows PC | Medium | To verify |
 | ISSUE-0014 | Release builds not yet opened on a Mac, a Windows PC, or SteamOS | Medium | Partly verified, to verify |
-| ISSUE-0015 | App wiring and the menu bar item not yet run against real apps | Medium | Wiring VERIFIED (Dec 11–12, 2026, v0.59.3), but for the Usenet server; the menu bar half READY FOR MAC VERIFICATION |
+| ISSUE-0015 | App wiring and the menu bar item not yet run against real apps | Medium | Wiring VERIFIED (Dec 11–12, 2026, v0.59.3), but for the Usenet server; the menu bar half READY FOR MAC VERIFICATION; seen with ISSUE-0177 |
 | ISSUE-0016 | Duplicati jobs, restores, and repairs through its API not yet run against the real image | High | VERIFIED (Dec 11, 2026, v0.58.9) |
-| ISSUE-0017 | Updates from the app not yet run on the Mac | Medium | READY FOR MAC VERIFICATION |
+| ISSUE-0017 | Updates from the app not yet run on the Mac | Medium | READY FOR MAC VERIFICATION; seen with ISSUE-0191 |
 | ISSUE-0018 | Disk space readings not yet compared on the Mac | Low | VERIFIED (Dec 11, 2026, v0.58.9) |
 | ISSUE-0019 | A cloud drive's own quota cannot be read | Low | Accepted |
 | ISSUE-0020 | Vaultwarden web vault shows a black screen in LibreWolf | Low | Accepted |
@@ -35,100 +37,100 @@ Open issues, risks, and items to verify on the Mac. Close an issue by moving it 
 | ISSUE-0023 | Nextcloud's default port is the phone companion's | Low | Resolved |
 | ISSUE-0025 | A home-only app could stay on the internet, unnoticed | High | VERIFIED (Dec 11, 2026, v0.58.9) |
 | ISSUE-0024 | The homelab's own records in `data/` were not in the off-site backup | Medium | Resolved |
-| ISSUE-0026 | AdGuard Home's DNS could stop while its page answered, unnoticed | High | Fixed; watchdog half VERIFIED (Dec 11, 2026); the outage test READY FOR MAC VERIFICATION |
+| ISSUE-0026 | AdGuard Home's DNS could stop while its page answered, unnoticed | High | Fixed; watchdog half VERIFIED (Dec 11, 2026); the outage test READY FOR MAC VERIFICATION; not needed for 1.0: the test takes the house's DNS down |
 | ISSUE-0030 | Phones reached the homelab's Tailscale only through a relay, even at home | Medium | Fixed (the Mac's own Tailscale); READY FOR MAC VERIFICATION |
 | ISSUE-0031 | The iPad loses all internet while Tailscale is connected; tailnet traffic still works | Medium | Open (not the homelab's code); one lead: the house account's managed Screen Time web filter |
 | ISSUE-0029 | The house couldn't reach AdGuard Home at the Mac's address, and nothing said so | High | Detection fixed, READY FOR MAC VERIFICATION; cause open, narrowed to port 53; the relay can't take port 53 on a Mac |
 | ISSUE-0028 | AdGuard Home's one upstream dropped lookups (`unexpected EOF`) | Medium | VERIFIED (Dec 11, 2026, v0.58.9) |
 | ISSUE-0027 | Every device lost DNS when the Mac's address moved, while every check passed | High | VERIFIED (Dec 11, 2026, v0.58.9) |
-| ISSUE-0032 | The Mac's app mirrored on another computer not yet run between two real computers | Medium | READY FOR MAC VERIFICATION |
-| ISSUE-0033 | Syncthing over the tailnet not yet run with a real phone away from home | Medium | READY FOR MAC VERIFICATION |
+| ISSUE-0032 | The Mac's app mirrored on another computer not yet run between two real computers | Medium | READY FOR MAC VERIFICATION; not needed for 1.0: needs a second computer |
+| ISSUE-0033 | Syncthing over the tailnet not yet run with a real phone away from home | Medium | READY FOR MAC VERIFICATION; not needed for 1.0: needs a phone away from home |
 | ISSUE-0034 | TV's missing episodes from Sonarr not yet compared with a real Sonarr | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0035 | Audiobooks' match through Audiobookshelf not yet run against a real Audiobookshelf | Low | READY FOR MAC VERIFICATION |
-| ISSUE-0036 | The inbox's check of a download with Radarr and Sonarr not yet run against the real apps | Low | READY FOR MAC VERIFICATION |
-| ISSUE-0038 | `homelab notes` not yet run against the real Syncthing, CouchDB, Deno and an iPad | Medium | READY FOR MAC VERIFICATION |
+| ISSUE-0036 | The inbox's check of a download with Radarr and Sonarr not yet run against the real apps | Low | READY FOR MAC VERIFICATION; not needed for 1.0: long, and optional |
+| ISSUE-0038 | `homelab notes` not yet run against the real Syncthing, CouchDB, Deno and an iPad | Medium | READY FOR MAC VERIFICATION; not needed for 1.0: long, and optional |
 | ISSUE-0037 | CouchDB for Obsidian's LiveSync not yet reached from a real iPhone or iPad over the tailnet | Medium | READY FOR MAC VERIFICATION |
-| ISSUE-0039 | Comics' match against Comic Vine not yet run against the real Comic Vine | Low | READY FOR MAC VERIFICATION |
-| ISSUE-0040 | Filing comics not yet run with the real ComicTagger, Komga and Kavita | Medium | READY FOR MAC VERIFICATION |
-| ISSUE-0041 | Decypharr from the Store not yet started on a real Mac with a real TorBox key | Medium | READY FOR MAC VERIFICATION |
-| ISSUE-0042 | Decypharr's wiring to Sonarr, Radarr and Bazarr not yet run against the real apps | Medium | READY FOR MAC VERIFICATION |
+| ISSUE-0039 | Comics' match against Comic Vine not yet run against the real Comic Vine | Low | READY FOR MAC VERIFICATION; seen with ISSUE-0299 |
+| ISSUE-0040 | Filing comics not yet run with the real ComicTagger, Komga and Kavita | Medium | READY FOR MAC VERIFICATION; seen with ISSUE-0299 |
+| ISSUE-0041 | Decypharr from the Store not yet started on a real Mac with a real TorBox key | Medium | READY FOR MAC VERIFICATION; seen with ISSUE-0311 |
+| ISSUE-0042 | Decypharr's wiring to Sonarr, Radarr and Bazarr not yet run against the real apps | Medium | READY FOR MAC VERIFICATION; seen with ISSUE-0311 |
 | ISSUE-0043 | The weekly link check and Links card not yet run against the real Decypharr and TorBox | Medium | VERIFIED |
 | ISSUE-0044 | The foreign-dub rule from Connect apps not yet run against the real Sonarr and Radarr | Low | VERIFIED |
 | ISSUE-0045 | slskd from the Store not yet started on a real Mac with a real Soulseek login | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0046 | DroppedNeedle and its wiring not yet run against the real app, slskd and the Mac's Music | High | READY FOR MAC VERIFICATION |
-| ISSUE-0048 | The first run's Welcome not yet run on a fresh folder on a real Mac | Medium | READY FOR MAC VERIFICATION |
-| ISSUE-0049 | Install OrbStack with Homebrew, and Home mode on the Mac's own Tailscale, not yet run on a real Mac | Medium | READY FOR MAC VERIFICATION |
-| ISSUE-0050 | The sidebar's resizing, Categories fold and the back bar not yet tried in the real Mac app | Low | READY FOR MAC VERIFICATION |
-| ISSUE-0051 | An app to add's shorter page not yet tried with a key already in the real `.env` | Medium | READY FOR MAC VERIFICATION |
+| ISSUE-0048 | The first run's Welcome not yet run on a fresh folder on a real Mac | Medium | READY FOR MAC VERIFICATION; seen with ISSUE-0107 |
+| ISSUE-0049 | Install OrbStack with Homebrew, and Home mode on the Mac's own Tailscale, not yet run on a real Mac | Medium | READY FOR MAC VERIFICATION; seen with ISSUE-0107 |
+| ISSUE-0050 | The sidebar's resizing, Categories fold and the back bar not yet tried in the real Mac app | Low | READY FOR MAC VERIFICATION; seen with ISSUE-0110 |
+| ISSUE-0051 | An app to add's shorter page not yet tried with a key already in the real `.env` | Medium | READY FOR MAC VERIFICATION; seen with ISSUE-0184 |
 | ISSUE-0052 | An app's page: the version from its image and the Updates schedule not yet tried on the real Mac | Low | READY FOR MAC VERIFICATION |
-| ISSUE-0053 | Backups' count and Skipped not yet checked against the real Mac's 18 apps | Medium | READY FOR MAC VERIFICATION |
+| ISSUE-0053 | Backups' count and Skipped not yet checked against the real Mac's 18 apps | Medium | READY FOR MAC VERIFICATION; seen with ISSUE-0173 |
 | ISSUE-0054 | Connect apps' sheet not yet checked against the real Mac's DroppedNeedle and LazyLibrarian links | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0055 | Analytics' disk per app, from the volumes' sizes, not yet read on the real Mac | Low | READY FOR MAC VERIFICATION |
-| ISSUE-0063 | Fix it's new sheet not yet run on the real Mac | Medium | READY FOR MAC VERIFICATION |
+| ISSUE-0063 | Fix it's new sheet not yet run on the real Mac | Medium | READY FOR MAC VERIFICATION; seen with ISSUE-0112 |
 | ISSUE-0058 | Fix it and Prowlarr's 502 in Gluetun's network not yet tried on the real Mac | High | READY FOR MAC VERIFICATION |
-| ISSUE-0060 | Analytics' sort keeping its place not yet tried in the real Mac app | Low | READY FOR MAC VERIFICATION |
-| ISSUE-0064 | Settings' sidebar corner, pinned search and Apps not yet seen on the real Mac | Low | READY FOR MAC VERIFICATION |
-| ISSUE-0067 | Update apps' rows not yet seen on the real Mac | Low | READY FOR MAC VERIFICATION |
-| ISSUE-0066 | Home's More… items doing nothing in the real Mac app | Medium | READY FOR MAC VERIFICATION |
-| ISSUE-0068 | Finances' eye on the web page: a bare *403 Forbidden* | Medium | READY FOR MAC VERIFICATION |
+| ISSUE-0060 | Analytics' sort keeping its place not yet tried in the real Mac app | Low | READY FOR MAC VERIFICATION; seen with ISSUE-0147 |
+| ISSUE-0064 | Settings' sidebar corner, pinned search and Apps not yet seen on the real Mac | Low | READY FOR MAC VERIFICATION; seen with ISSUE-0169 |
+| ISSUE-0067 | Update apps' rows not yet seen on the real Mac | Low | READY FOR MAC VERIFICATION; seen with ISSUE-0114 |
+| ISSUE-0066 | Home's More… items doing nothing in the real Mac app | Medium | READY FOR MAC VERIFICATION; seen with ISSUE-0054 |
+| ISSUE-0068 | Finances' eye on the web page: a bare *403 Forbidden* | Medium | READY FOR MAC VERIFICATION; seen with ISSUE-0078 |
 | ISSUE-0078 | Saving Finances through the proxy refused by CrowdSec (too_many_args) | High | READY FOR MAC VERIFICATION |
 | ISSUE-0079 | Storage's split bar and Measure now not yet seen on the real Mac | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0076 | Remove old containers' rows not yet seen against the real Mac's old containers | Low | READY FOR MAC VERIFICATION |
-| ISSUE-0083 | Job panels opened onto a raw command log | Low | READY FOR MAC VERIFICATION |
-| ISSUE-0081 | Restore test Passed on the card above a failed log (too few settled files) | Medium | READY FOR MAC VERIFICATION |
-| ISSUE-0082 | Store page overlap on Open WebUI not reproduced in the preview | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0083 | Job panels opened onto a raw command log | Low | READY FOR MAC VERIFICATION; seen with ISSUE-0114 |
+| ISSUE-0081 | Restore test Passed on the card above a failed log (too few settled files) | Medium | READY FOR MAC VERIFICATION; seen with ISSUE-0173 |
+| ISSUE-0082 | Store page overlap on Open WebUI not reproduced in the preview | Low | READY FOR MAC VERIFICATION; seen with ISSUE-0106 |
 | ISSUE-0080 | Analytics' Processor counting only the apps (3.6% on a Mac at 61%) | Medium | READY FOR MAC VERIFICATION |
-| ISSUE-0077 | Updating left on Home's tiles after the updates finished | Medium | READY FOR MAC VERIFICATION |
-| ISSUE-0074 | The window's frame shifting between Settings and the other screens: the fix not yet seen on the real Mac | Medium | READY FOR MAC VERIFICATION |
-| ISSUE-0075 | Home steady while Update all runs, not yet watched on the real Mac | Low | READY FOR MAC VERIFICATION |
-| ISSUE-0073 | Finances' third-wide cards in a split window not yet seen on the real Mac | Low | READY FOR MAC VERIFICATION |
-| ISSUE-0072 | Settings › Library's grouped settings not yet seen against the real Mac's `.env` | Low | READY FOR MAC VERIFICATION |
-| ISSUE-0069 | Settings' fields in one column, Saved and Restart, not yet seen on the real Mac | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0077 | Updating left on Home's tiles after the updates finished | Medium | READY FOR MAC VERIFICATION; seen with ISSUE-0114 |
+| ISSUE-0074 | The window's frame shifting between Settings and the other screens: the fix not yet seen on the real Mac | Medium | READY FOR MAC VERIFICATION; seen with ISSUE-0285 |
+| ISSUE-0075 | Home steady while Update all runs, not yet watched on the real Mac | Low | READY FOR MAC VERIFICATION; seen with ISSUE-0114 |
+| ISSUE-0073 | Finances' third-wide cards in a split window not yet seen on the real Mac | Low | READY FOR MAC VERIFICATION; seen with ISSUE-0182 |
+| ISSUE-0072 | Settings › Library's grouped settings not yet seen against the real Mac's `.env` | Low | READY FOR MAC VERIFICATION; seen with ISSUE-0169 |
+| ISSUE-0069 | Settings' fields in one column, Saved and Restart, not yet seen on the real Mac | Low | READY FOR MAC VERIFICATION; seen with ISSUE-0169 |
 | ISSUE-0071 | Settings › Alerts' Quiet hours picker and Alerts sent not yet seen on the real Mac | Low | READY FOR MAC VERIFICATION |
-| ISSUE-0070 | Setup's Not needed and Access's tidier rows not yet tried on the real Mac | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0070 | Setup's Not needed and Access's tidier rows not yet tried on the real Mac | Low | READY FOR MAC VERIFICATION; seen with ISSUE-0174 |
 | ISSUE-0065 | Settings' General, This Mac, Appearance and the disk colours not yet seen on the real Mac | Low | READY FOR MAC VERIFICATION |
-| ISSUE-0057 | An app to add's new page not yet looked at in the real Mac app | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0057 | An app to add's new page not yet looked at in the real Mac app | Low | READY FOR MAC VERIFICATION; seen with ISSUE-0106 |
 | ISSUE-0059 | Free space with what macOS purges, and the Mac's memory in use, not yet read on the real Mac | Medium | READY FOR MAC VERIFICATION |
-| ISSUE-0061 | Library went black after a resize: what failed to draw not yet seen | Medium | READY FOR MAC VERIFICATION |
+| ISSUE-0061 | Library went black after a resize: what failed to draw not yet seen | Medium | READY FOR MAC VERIFICATION; not needed for 1.0: only if its error shows |
 | ISSUE-0062 | Homelab Wizard's own memory: the smaller logos not yet measured on the real Mac | Low | READY FOR MAC VERIFICATION |
-| ISSUE-0056 | Setup's three stages and Worth doing not yet seen on the real Mac's steps | Low | READY FOR MAC VERIFICATION |
-| ISSUE-0047 | Finances' show-amounts eye refused (403) in the Windows app showing the Mac: cause not yet seen | Medium | READY FOR MAC VERIFICATION |
+| ISSUE-0056 | Setup's three stages and Worth doing not yet seen on the real Mac's steps | Low | READY FOR MAC VERIFICATION; seen with ISSUE-0174 |
+| ISSUE-0047 | Finances' show-amounts eye refused (403) in the Windows app showing the Mac: cause not yet seen | Medium | READY FOR MAC VERIFICATION; seen with ISSUE-0078 |
 | ISSUE-0084 | Library's Not set up, Folder not found, Hide and Games not yet seen against the real Mac's drive | Medium | READY FOR MAC VERIFICATION |
-| ISSUE-0085 | Library Overview's covers not yet read from the real Mac's libraries | Low | READY FOR MAC VERIFICATION |
-| ISSUE-0086 | Library's pages on one shell not yet seen in the real Mac app | Low | READY FOR MAC VERIFICATION |
-| ISSUE-0087 | Games' box art not yet read from the real Mac's RomM | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0085 | Library Overview's covers not yet read from the real Mac's libraries | Low | READY FOR MAC VERIFICATION; seen with ISSUE-0204 |
+| ISSUE-0086 | Library's pages on one shell not yet seen in the real Mac app | Low | READY FOR MAC VERIFICATION; seen with ISSUE-0204 |
+| ISSUE-0087 | Games' box art not yet read from the real Mac's RomM | Low | READY FOR MAC VERIFICATION; seen with ISSUE-0097 |
 | ISSUE-0088 | Library's new front page, folds and Music's album table not yet seen with the real Mac's libraries | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0089 | Movies' and TV's tables and shrink filters not yet seen with the real Mac's libraries and Tdarr | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0090 | Remove extras… offered extras and a shrink's work file as copies (fixed); the .tidy-new files left on the Mac not yet looked at | High | READY FOR MAC VERIFICATION |
-| ISSUE-0091 | Measure now's time on the real Hobbies drive not yet seen after the parallel walk | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0091 | Measure now's time on the real Hobbies drive not yet seen after the parallel walk | Low | READY FOR MAC VERIFICATION; seen with ISSUE-0079 |
 | ISSUE-0097 | Games' platforms fold and table not yet seen with the real Mac's RomM folder | Low | READY FOR MAC VERIFICATION |
-| ISSUE-0093 | Audiobooks' and Comics' folds and tables not yet seen with the real Mac's libraries | Medium | READY FOR MAC VERIFICATION |
-| ISSUE-0095 | Library's one-line job cards and TV's counts not yet seen against the real Mac's TV library | Medium | READY FOR MAC VERIFICATION |
-| ISSUE-0092 | Books' review line and table not yet seen with the real Mac's Calibre library | Medium | READY FOR MAC VERIFICATION |
-| ISSUE-0094 | Update apps' shorter list not yet seen against the real Mac's apps; Calibre-Web, qBittorrent and Audiobookshelf staying behind not yet explained | Medium | READY FOR MAC VERIFICATION |
+| ISSUE-0093 | Audiobooks' and Comics' folds and tables not yet seen with the real Mac's libraries | Medium | READY FOR MAC VERIFICATION; seen with ISSUE-0298 |
+| ISSUE-0095 | Library's one-line job cards and TV's counts not yet seen against the real Mac's TV library | Medium | READY FOR MAC VERIFICATION; seen with ISSUE-0100 |
+| ISSUE-0092 | Books' review line and table not yet seen with the real Mac's Calibre library | Medium | READY FOR MAC VERIFICATION; seen with ISSUE-0205 |
+| ISSUE-0094 | Update apps' shorter list not yet seen against the real Mac's apps; Calibre-Web, qBittorrent and Audiobookshelf staying behind not yet explained | Medium | READY FOR MAC VERIFICATION; seen with ISSUE-0114 |
 | ISSUE-0113 | The app's own hover bubbles, in place of the system's that stayed on screen, not yet seen in the real Mac app | Low | READY FOR MAC VERIFICATION |
-| ISSUE-0096 | A long trackpad swipe back not yet tried on the real Mac's trackpad | Medium | READY FOR MAC VERIFICATION |
+| ISSUE-0096 | A long trackpad swipe back not yet tried on the real Mac's trackpad | Medium | READY FOR MAC VERIFICATION; seen with ISSUE-0098 |
 | ISSUE-0098 | Diagonal two-finger strokes no longer going Back or Forward not yet tried on the Mac's trackpad | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0099 | The battery saver's 20 minutes on battery before it pauses anything not yet tried on the real Mac | Medium | READY FOR MAC VERIFICATION |
-| ISSUE-0138 | Renewing the certificate and rerunning a backup from Home's number, not yet tried against the real Mac | High | READY FOR MAC VERIFICATION |
-| ISSUE-0144 | Pinchflat: YouTube channels saved for Jellyfin | Low | READY FOR MAC VERIFICATION |
-| ISSUE-0145 | Dispatcharr: live TV in Jellyfin | Low | READY FOR MAC VERIFICATION |
-| ISSUE-0139 | A failed off-site job showed Duplicati's own error, six lines of it | Medium | READY FOR MAC VERIFICATION |
+| ISSUE-0138 | Renewing the certificate and rerunning a backup from Home's number, not yet tried against the real Mac | High | READY FOR MAC VERIFICATION; seen with ISSUE-0133 |
+| ISSUE-0144 | Pinchflat: YouTube channels saved for Jellyfin | Low | READY FOR MAC VERIFICATION; not needed for 1.0: an optional app |
+| ISSUE-0145 | Dispatcharr: live TV in Jellyfin | Low | READY FOR MAC VERIFICATION; not needed for 1.0: an optional app |
+| ISSUE-0139 | A failed off-site job showed Duplicati's own error, six lines of it | Medium | READY FOR MAC VERIFICATION; seen with ISSUE-0173 |
 | ISSUE-0140 | Safari's tab showed a grey letter, not the shield | Low | READY FOR MAC VERIFICATION |
-| ISSUE-0141 | Home's Needs you says why a backup failed, and what to do | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0141 | Home's Needs you says why a backup failed, and what to do | Low | READY FOR MAC VERIFICATION; seen with ISSUE-0193 |
 | ISSUE-0142 | Library and Finances turned on or off, from the Welcome and in Settings | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0143 | Home kept every app under Your own apps after a lost answer | Medium | READY FOR MAC VERIFICATION |
-| ISSUE-0146 | An off-site backup that failed could only be tried again, with nothing to say how far it was | High | READY FOR MAC VERIFICATION |
+| ISSUE-0146 | An off-site backup that failed could only be tried again, with nothing to say how far it was | High | READY FOR MAC VERIFICATION; seen with ISSUE-0193 |
 | ISSUE-0147 | Analytics on an iPad counted the processor in single cores | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0148 | The homelab's memory is one figure | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0149 | Library jobs left hidden browsers running | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0150 | Download apps kept running by one request nothing was found for | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0151 | Apps nobody uses sleep, and wake when opened | Low | READY FOR MAC VERIFICATION |
-| ISSUE-0152 | SeerrNG: one request for a book and its audiobook | Low | READY FOR MAC VERIFICATION |
-| ISSUE-0153 | ROMarrNG: games on the same request page | Low | READY FOR MAC VERIFICATION |
-| ISSUE-0154 | Comics fetched by Kapowarr, and filed from Downloads | Low | READY FOR MAC VERIFICATION |
-| ISSUE-0155 | Apps already running here move in with one button | Low | READY FOR MAC VERIFICATION |
-| ISSUE-0156 | An audiobook asked for while the download apps rest could wait for good | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0152 | SeerrNG: one request for a book and its audiobook | Low | READY FOR MAC VERIFICATION; not needed for 1.0: an optional app |
+| ISSUE-0153 | ROMarrNG: games on the same request page | Low | READY FOR MAC VERIFICATION; not needed for 1.0: an optional app |
+| ISSUE-0154 | Comics fetched by Kapowarr, and filed from Downloads | Low | READY FOR MAC VERIFICATION; not needed for 1.0: an optional app |
+| ISSUE-0155 | Apps already running here move in with one button | Low | READY FOR MAC VERIFICATION; not needed for 1.0: nothing to move |
+| ISSUE-0156 | An audiobook asked for while the download apps rest could wait for good | Low | READY FOR MAC VERIFICATION; not needed for 1.0: an optional app |
 | ISSUE-0157 | Languages to keep took codes only, and a change never reached Tdarr | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0158 | Backups and an app's page were long to scroll on a phone | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0159 | All apps was thirteen screens on a phone | Low | READY FOR MAC VERIFICATION |
@@ -137,23 +139,23 @@ Open issues, risks, and items to verify on the Mac. Close an issue by moving it 
 | ISSUE-0162 | Words printed over each other on a sideways or very small iPhone | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0163 | Home: a count printed over a category's name in a narrow window | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0164 | Phone: a stack's name broke in two, and a device's lists were cut | Low | READY FOR MAC VERIFICATION |
-| ISSUE-0165 | Finances' forms: titles whole and level | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0165 | Finances' forms: titles whole and level | Low | READY FOR MAC VERIFICATION; seen with ISSUE-0235 |
 | ISSUE-0166 | New stack on a phone turned on its side | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0167 | Library: an item's buttons on a phone turned on its side | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0168 | Keep or let go and All activity: buttons out of sight in a low window | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0169 | Settings jumped as something changed, and Save covered the title | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0170 | The apps' one sign-in could only be set up in a terminal | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0171 | A lost computer could only be brought back in a terminal | Medium | READY FOR MAC VERIFICATION |
-| ISSUE-0172 | Back up now could sit at one line for hours | High | READY FOR MAC VERIFICATION |
+| ISSUE-0172 | Back up now could sit at one line for hours | High | READY FOR MAC VERIFICATION; seen with ISSUE-0193 |
 | ISSUE-0173 | Backups: what needs a look is first, with its button | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0174 | Setup on the web page: steps with nothing to press, and no way to clear Home's card | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0175 | The web page's Face ID lock: another app answered in the phone's place, and it asked over and over | High | READY FOR MAC VERIFICATION |
 | ISSUE-0176 | Small things that made people stop, screen by screen | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0177 | One app, several programs in Activity Monitor | Low | READY FOR MAC VERIFICATION |
-| ISSUE-0178 | Checking the books opened a hidden browser | Low | READY FOR MAC VERIFICATION |
-| ISSUE-0179 | The calendar's first week sat under the wrong weekdays | Medium | READY FOR MAC VERIFICATION |
+| ISSUE-0178 | Checking the books opened a hidden browser | Low | READY FOR MAC VERIFICATION; seen with ISSUE-0149 |
+| ISSUE-0179 | The calendar's first week sat under the wrong weekdays | Medium | READY FOR MAC VERIFICATION; seen with ISSUE-0262 |
 | ISSUE-0180 | An update ran again and again when two copies of the app were on one Mac, and blocked installing apps | High | READY FOR MAC VERIFICATION |
-| ISSUE-0181 | Login Items showed a black "homelab" on a new Mac | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0181 | Login Items showed a black "homelab" on a new Mac | Low | READY FOR MAC VERIFICATION; seen with ISSUE-0195 |
 | ISSUE-0182 | The Dashboard left empty space beside its cards at some widths | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0183 | Songs listed as file names, and three smaller things | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0184 | An app waiting for a key said it twice, and Other apps was one long list | Low | READY FOR MAC VERIFICATION |
@@ -161,7 +163,7 @@ Open issues, risks, and items to verify on the Mac. Close an issue by moving it 
 | ISSUE-0186 | On an iPhone, the ad-blocking warning gave commands to type | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0187 | An update to a folder the app made never went in, and came up again without end | High | READY FOR MAC VERIFICATION |
 | ISSUE-0188 | Library was a blank page while the Mac waited for Allow on a drive | Medium | READY FOR MAC VERIFICATION |
-| ISSUE-0189 | A Mac without the media drive could not use its own disk, and Duplicati would not install | High | READY FOR MAC VERIFICATION |
+| ISSUE-0189 | A Mac without the media drive could not use its own disk, and Duplicati would not install | High | READY FOR MAC VERIFICATION; seen with ISSUE-0107 |
 | ISSUE-0190 | An update from a phone left the Mac asking about its drive, with nobody told | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0191 | On a phone an update was hard to find, and gave no sign of how far it was | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0192 | On a Mac, the app's new homelab files never went in | High | READY FOR MAC VERIFICATION |
@@ -173,22 +175,22 @@ Open issues, risks, and items to verify on the Mac. Close an issue by moving it 
 | ISSUE-0198 | Home's cards show a mark, and pressing it fixes what's wrong, not yet seen on the Mac | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0199 | What's new's own page, not yet seen after a real update | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0136 | A photo and a paper added from an iPhone or iPad's Safari, not yet tried on real ones | Medium | READY FOR MAC VERIFICATION |
-| ISSUE-0137 | A backup started on the web page, followed to its end, not yet seen on a real iPad | High | READY FOR MAC VERIFICATION |
+| ISSUE-0137 | A backup started on the web page, followed to its end, not yet seen on a real iPad | High | READY FOR MAC VERIFICATION; seen with ISSUE-0193 |
 | ISSUE-0135 | The web page updating Homelab Wizard, and an alert's buttons opening it, not yet tried on a real Mac, iPhone and iPad | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0132 | The web page on an iPhone: a tab goes to its first page, Settings as a list, and Home's cards on an iPad, not yet seen on real ones | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0134 | Problems on an app's page, and the look through every log, not yet tried against the real Mac's apps | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0133 | The domain's certificate renewed with a new Cloudflare token, not yet tried against the real Cloudflare and Let's Encrypt | High | READY FOR MAC VERIFICATION |
 | ISSUE-0131 | Send a report from an iPad, and a click on Home's number, not yet tried against the real Mac's apps | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0130 | Files dropped on the window and added to Paperless-ngx, Immich and Library, not yet tried on the Mac | Low | READY FOR MAC VERIFICATION |
-| ISSUE-0128 | The Ask box, with a real key from Claude, OpenAI or Google, not yet tried on the Mac | Low | READY FOR MAC VERIFICATION |
-| ISSUE-0129 | ReadMeABook, one request for an audiobook from its page to Audiobookshelf, not yet tried on the Mac | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0128 | The Ask box, with a real key from Claude, OpenAI or Google, not yet tried on the Mac | Low | READY FOR MAC VERIFICATION; not needed for 1.0: needs an AI key of your own |
+| ISSUE-0129 | ReadMeABook, one request for an audiobook from its page to Audiobookshelf, not yet tried on the Mac | Low | READY FOR MAC VERIFICATION; not needed for 1.0: an optional app |
 | ISSUE-0126 | A person's own Homelab on their phone, from the code to Finances locked with Face ID, not yet tried on a real iPhone | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0125 | Home's cards as links and Backups' one list of what was skipped, not yet seen with the real Mac's apps | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0124 | OrbStack stopped or stuck: the alert and the night's jobs, not yet tried on the real Mac | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0123 | An export without passwords, tokens and keys, not yet read over with the real apps' tables | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0122 | A new Pocket ID's first account, and its way in with no passkey, not yet seen on the Mac | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0121 | Watching a container that isn't the homelab's, not yet tried on the real ones | Low | READY FOR MAC VERIFICATION |
-| ISSUE-0120 | The web page's own lock (Face ID), and its sidebar, calculator and shortcuts, not yet tried on a real iPad | Medium | READY FOR MAC VERIFICATION |
+| ISSUE-0120 | The web page's own lock (Face ID), and its sidebar, calculator and shortcuts, not yet tried on a real iPad | Medium | READY FOR MAC VERIFICATION; seen with ISSUE-0175 |
 | ISSUE-0119 | Alerts from the web page itself, on an iPad, an iPhone and a browser, not yet received on a real one | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0116 | Putting back AdGuard Home's settings, which never worked, not yet tried on the real Mac | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0117 | A double-click along the top of the window, and the web page's sidebar on an iPad, not yet tried on the real ones | Low | READY FOR MAC VERIFICATION |
@@ -203,22 +205,22 @@ Open issues, risks, and items to verify on the Mac. Close an issue by moving it 
 | ISSUE-0114 | Update apps' simple list, and Apply new settings' own sheet, not yet seen on the real Mac | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0112 | Update apps and Fix it while they run and once done, and Fix it's disk row, not yet seen on the real Mac | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0110 | The sidebar customized in place, and on the right, not yet tried in the real Mac app | Low | READY FOR MAC VERIFICATION |
-| ISSUE-0105 | Update apps comparing each image with its registry not yet seen with the real Mac's apps | Medium | READY FOR MAC VERIFICATION |
+| ISSUE-0105 | Update apps comparing each image with its registry not yet seen with the real Mac's apps | Medium | READY FOR MAC VERIFICATION; seen with ISSUE-0114 |
 | ISSUE-0104 | Home's cards, one line each, and back by themselves after the apps couldn't be read, not yet seen on the real Mac | Medium | READY FOR MAC VERIFICATION |
-| ISSUE-0103 | The finished install's Ready card, and the sign-in sheet without Update apps' rows, not yet seen on the real Mac | Low | READY FOR MAC VERIFICATION |
-| ISSUE-0102 | Update apps fetching first and touching only the apps with a new image, and Home's cards when a figure can't be read, not yet seen on the real Mac | Medium | READY FOR MAC VERIFICATION |
+| ISSUE-0103 | The finished install's Ready card, and the sign-in sheet without Update apps' rows, not yet seen on the real Mac | Low | READY FOR MAC VERIFICATION; seen with ISSUE-0106 |
+| ISSUE-0102 | Update apps fetching first and touching only the apps with a new image, and Home's cards when a figure can't be read, not yet seen on the real Mac | Medium | READY FOR MAC VERIFICATION; seen with ISSUE-0114 |
 | ISSUE-0101 | Library's Podcasts page not yet seen with the real Mac's podcasts folder and Audiobookshelf | Low | READY FOR MAC VERIFICATION |
 
 Library and Finances from Dec 21, 2026 (Lane B, ISSUE-0200 to 0299); the table above takes the system side's (Lane A, ISSUE-0104 to 0199):
 
 | ID | Title | Severity | Status |
 |---|---|---|---|
-| ISSUE-0350 | Install got no ffmpeg on a Mac without Homebrew | Medium | MERGED |
-| ISSUE-0353 | The green button on a wide screen, not yet seen on the owner's | Low | MERGED |
-| ISSUE-0355 | Home's second column on a wide window, not yet seen on a real homelab | Low | MERGED |
+| ISSUE-0350 | Install got no ffmpeg on a Mac without Homebrew | Medium | READY FOR MAC VERIFICATION |
+| ISSUE-0353 | The green button on a wide screen, not yet seen on the owner's | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0355 | Home's second column on a wide window, not yet seen on a real homelab | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0352 | One Homelab Wizard with its window open too, not yet seen on the owner's Mac | High | MERGED |
 | ISSUE-0314 | A music setup made on Python 3.10 moves to a newer one, not yet seen on a real computer | Low | READY FOR MAC VERIFICATION |
-| ISSUE-0354 | An app that lost its drive for a moment kept running with its library gone | High | MERGED |
+| ISSUE-0354 | An app that lost its drive for a moment kept running with its library gone | High | READY FOR MAC VERIFICATION |
 | ISSUE-0313 | Links TorBox dropped went unseen while the download apps rested | High | READY FOR MAC VERIFICATION |
 | ISSUE-0312 | Nothing said so when no request arrived | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0311 | Requested movies and shows never arrived | High | READY FOR MAC VERIFICATION |
@@ -230,30 +232,30 @@ Library and Finances from Dec 21, 2026 (Lane B, ISSUE-0200 to 0299); the table a
 | ISSUE-0309 | Film series collections in Jellyfin, not yet run on the real one or seen in Infuse | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0300 | Best versions: requests, the library's links and dropped links, not yet run on the real homelab | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0304 | Album names lose notes about the copy, not yet run on the real library | Low | READY FOR MAC VERIFICATION |
-| ISSUE-0303 | Links TorBox dropped, found every day and renewed first, not yet seen on the real library | Medium | READY FOR MAC VERIFICATION |
+| ISSUE-0303 | Links TorBox dropped, found every day and renewed first, not yet seen on the real library | Medium | READY FOR MAC VERIFICATION; not needed for 1.0: can't be seen before Jan 21, 2027 |
 | ISSUE-0315 | Requests put themselves right: refused copies, new shows, resting search sites, broken downloads; not yet seen on the real homelab | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0302 | Clean albums swapped for explicit ones, not yet run from the app on the real library | Medium | READY FOR MAC VERIFICATION |
-| ISSUE-0301 | A requested film came back as its trailer | Medium | READY FOR MAC VERIFICATION |
+| ISSUE-0301 | A requested film came back as its trailer | Medium | READY FOR MAC VERIFICATION; seen with ISSUE-0300 |
 | ISSUE-0215 | Free software in Home › Subscriptions, not yet seen with the owner's own programs | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0216 | A book from Downloads added by Calibre-Web, not yet seen with the real one | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0217 | The calculator, not yet seen on the Mac | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0218 | Reports for any dates, rules, past budgets and the month's bills, not yet seen on the real plan | Low | READY FOR MAC VERIFICATION |
-| ISSUE-0219 | Moving in from Monarch, Mint or YNAB with one file, not yet run on a real export | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0219 | Moving in from Monarch, Mint or YNAB with one file, not yet run on a real export | Low | READY FOR MAC VERIFICATION; not needed for 1.0: needs an export from another finance app |
 | ISSUE-0220 | Library's New row, search, picture sizes and videos that won't open, not yet seen on the real drive | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0221 | Investments: money put in told from gain, not yet seen on the real accounts | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0222 | Library's Not watched, not yet seen with the real Jellyfin | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0223 | Finances' saved reports, not yet seen on the real plan | Low | READY FOR MAC VERIFICATION |
-| ISSUE-0224 | Investments set against the market, not yet seen with the real Ghostfolio | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0224 | Investments set against the market, not yet seen with the real Ghostfolio | Low | READY FOR MAC VERIFICATION; seen with ISSUE-0271 |
 | ISSUE-0225 | Library's drive saying when it fills, not yet seen on the real drive | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0226 | One shop by month, a budget covered from another, and a charge that came twice, not yet seen on the real plan | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0227 | Recurring transactions added or skipped with a tap, and saving after a payment lost its ID, not yet seen on the real plan | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0228 | Transactions file themselves | Low | READY FOR MAC VERIFICATION |
-| ISSUE-0229 | A paycheck typed into Transactions was counted twice | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0229 | A paycheck typed into Transactions was counted twice | Low | READY FOR MAC VERIFICATION; seen with ISSUE-0227 |
 | ISSUE-0230 | Adding a transaction on the phone took the long form for a card or a day | Low | READY FOR MAC VERIFICATION |
-| ISSUE-0231 | Finances: pages slid when a kind was picked, and cards left empty space between them | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0231 | Finances: pages slid when a kind was picked, and cards left empty space between them | Low | READY FOR MAC VERIFICATION; seen with ISSUE-0182 |
 | ISSUE-0232 | A transaction added away from home was lost | Low | READY FOR MAC VERIFICATION |
-| ISSUE-0233 | Finances: arranging the Dashboard was fiddly | Low | READY FOR MAC VERIFICATION |
-| ISSUE-0234 | In a browser, pop-ups ran past the window and Esc did nothing on an iPad | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0233 | Finances: arranging the Dashboard was fiddly | Low | READY FOR MAC VERIFICATION; seen with ISSUE-0266 |
+| ISSUE-0234 | In a browser, pop-ups ran past the window and Esc did nothing on an iPad | Low | READY FOR MAC VERIFICATION; seen with ISSUE-0291 |
 | ISSUE-0235 | Finances' forms were wide and long | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0236 | Paychecks didn't say what each account comes to | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0237 | A balance that is off didn't say why | Low | READY FOR MAC VERIFICATION |
@@ -273,7 +275,7 @@ Library and Finances from Dec 21, 2026 (Lane B, ISSUE-0200 to 0299); the table a
 | ISSUE-0251 | Finances: every screen as tidy as Paychecks, and shorter on a phone | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0252 | Complete a set: films missing from a series | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0253 | The phone's Transactions list takes too much scrolling | Low | READY FOR MAC VERIFICATION |
-| ISSUE-0254 | An iPhone opens a list over Add a transaction | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0254 | An iPhone opens a list over Add a transaction | Low | READY FOR MAC VERIFICATION; seen with ISSUE-0230 |
 | ISSUE-0255 | Net worth without the repeats, and a card for each goal | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0256 | A month to swipe through on the phone, and tidier Budgets, Recurring and Library | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0257 | Transactions keeps up with years of history, and a clear first day | Low | READY FOR MAC VERIFICATION |
@@ -293,10 +295,10 @@ Library and Finances from Dec 21, 2026 (Lane B, ISSUE-0200 to 0299); the table a
 | ISSUE-0271 | Investments compared with one ticker at a time | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0272 | Nothing said whether this month's spending runs ahead | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0273 | Budgets took a form to change, and never said what was left to budget | Low | READY FOR MAC VERIFICATION |
-| ISSUE-0274 | Bank Sync was hard to find, and missing on iPad and phone | Medium | READY FOR MAC VERIFICATION |
+| ISSUE-0274 | Bank Sync was hard to find, and missing on iPad and phone | Medium | READY FOR MAC VERIFICATION; seen with ISSUE-0276 |
 | ISSUE-0275 | Connecting a bank was a plain form, on the Mac only | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0276 | Nothing listed what the app is connected to | Low | READY FOR MAC VERIFICATION |
-| ISSUE-0277 | An empty Finances page was a line of grey text | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0277 | An empty Finances page was a line of grey text | Low | READY FOR MAC VERIFICATION; not needed for 1.0: only if a page is empty |
 | ISSUE-0278 | The numbers in the sidebar didn't say what to do | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0279 | A transaction's rule was hard to click and to read | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0280 | Library jumped to the top after Leave it | Low | READY FOR MAC VERIFICATION |
@@ -306,21 +308,21 @@ Library and Finances from Dec 21, 2026 (Lane B, ISSUE-0200 to 0299); the table a
 | ISSUE-0284 | Budgets edited on a phone weren't saved | High | READY FOR MAC VERIFICATION |
 | ISSUE-0285 | Finances moved from page to page | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0286 | Transactions added on two devices at once were refused | Medium | READY FOR MAC VERIFICATION |
-| ISSUE-0287 | Library and Accounts moved as their parts came in | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0287 | Library and Accounts moved as their parts came in | Low | READY FOR MAC VERIFICATION; seen with ISSUE-0285 |
 | ISSUE-0288 | A list's headings were hard to tap on a phone | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0289 | A phone turned on its side closed a list opened in Library | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0290 | Still to come stood in a narrow strip on the Dashboard | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0291 | On an iPad, a pop-up ran below the screen, its Save cut in two | Medium | READY FOR MAC VERIFICATION |
-| ISSUE-0292 | Comics: a refused Comic Vine key is said, and the list shows series, not publishers | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0292 | Comics: a refused Comic Vine key is said, and the list shows series, not publishers | Low | READY FOR MAC VERIFICATION; seen with ISSUE-0298 |
 | ISSUE-0293 | A streamed film says its picture and sound; Send to Kindle on a book's page | Low | READY FOR MAC VERIFICATION |
-| ISSUE-0294 | The web page on a folding phone (iPhone Duo): closed, turned, open | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0294 | The web page on a folding phone (iPhone Duo): closed, turned, open | Low | READY FOR MAC VERIFICATION; not needed for 1.0: needs a folding iPhone |
 | ISSUE-0295 | Genres of streamed films and shows, not yet counted on the real library | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0296 | A job from the Mac as one line, not yet seen on the owner's iPad | Low | READY FOR MAC VERIFICATION |
-| ISSUE-0297 | A film or show asked for never came, and only said Requested | High | READY FOR MAC VERIFICATION |
+| ISSUE-0297 | A film or show asked for never came, and only said Requested | High | READY FOR MAC VERIFICATION; seen with ISSUE-0311 |
 | ISSUE-0298 | Comics: nowhere to add the Comic Vine key on an iPad, and no covers | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0299 | Collected comics said "no issue number", and filing needed ComicTagger | Medium | READY FOR MAC VERIFICATION |
-| ISSUE-0214 | The redrawn logos (Royal Caribbean, Fidelity, American Express, Truly Nolen), not yet seen on the owner's own accounts | Low | READY FOR MAC VERIFICATION |
-| ISSUE-0212 | The logos of subscriptions and payees, not yet seen on the owner's own transactions | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0214 | The redrawn logos (Royal Caribbean, Fidelity, American Express, Truly Nolen), not yet seen on the owner's own accounts | Low | READY FOR MAC VERIFICATION; seen with ISSUE-0259 |
+| ISSUE-0212 | The logos of subscriptions and payees, not yet seen on the owner's own transactions | Low | READY FOR MAC VERIFICATION; seen with ISSUE-0259 |
 | ISSUE-0208 | Filing games already on the drive for RomM, and its Undo, not yet run on the real games | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0200 | slskd's folder in Needs you, and each album in the apps' folders filed by itself, not yet seen on the real Mac | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0201 | The bank read by itself each day not yet seen on the real Mac with a real SimpleFIN link | Medium | READY FOR MAC VERIFICATION |
@@ -330,10 +332,10 @@ Library and Finances from Dec 21, 2026 (Lane B, ISSUE-0200 to 0299); the table a
 | ISSUE-0210 | Whose each account is, shared bills, and each member's own reminders, not yet seen with the real household | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0209 | Pending charges from the bank, and what's on the cards already, not yet seen with the real banks | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0207 | Finances' new Investments line, bills to settle, goals and Your banks, not yet seen on the real plan | Low | READY FOR MAC VERIFICATION |
-| ISSUE-0206 | Logos in Finances after the logo service asks once more, not yet seen on the real plan | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0206 | Logos in Finances after the logo service asks once more, not yet seen on the real plan | Low | READY FOR MAC VERIFICATION; seen with ISSUE-0259 |
 | ISSUE-0205 | Library's genre menu and its phone dropdown, not yet seen with the real library | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0204 | Library's new front page, with Games and Podcasts in the drive's bar, not yet seen on the real Mac | Low | READY FOR MAC VERIFICATION |
-| ISSUE-0203 | A bank read through Plaid not yet seen on the real Mac with real Plaid keys | Medium | READY FOR MAC VERIFICATION |
+| ISSUE-0203 | A bank read through Plaid not yet seen on the real Mac with real Plaid keys | Medium | READY FOR MAC VERIFICATION; seen with ISSUE-0275 |
 
 ---
 
@@ -3249,7 +3251,7 @@ Found on the owner's machine (Nov 30, 2026): with the devices pointed at the Mac
 
 **Open:** the cause on the owner's Mac. **The way round it (the owner's yes, Nov 30):** `homelab adguard relay on` has the homelab answer DNS on the Mac's own address, as a plain program on the Mac, which the house already reaches, and pass each lookup to AdGuard Home on `127.0.0.1` (`internal/dnsrelay`, [AdGuard Home](<../services/network/AdGuard Home.md#the-dns-relay>)). `READY FOR MAC VERIFICATION` once merged: whether macOS lets the homelab take port 53 without an administrator, and asks *Allow it to find devices on your local network?* for it, is for the Mac to show.
 
-**Verify:** `./homelab adguard check` ends with *What to give the phones and computers*; AdGuard Home's page in the app shows *Your devices' DNS*.
+**Verify:** `./homelab adguard check` (it **writes** a copy of AdGuard Home's settings beside them when they have changed, and changes nothing else) ends with *What to give the phones and computers*; AdGuard Home's page in the app shows *Your devices' DNS*.
 
 **Narrowed (Dec 1, 2026, the owner's iPhone on home Wi-Fi, Tailscale off):** the home network does reach OrbStack's published web port: `https://passwords.example.com`, which leads to `192.168.1.10:443`, opened, as did Jellyfin at `192.168.1.10:8096` (a program on the Mac itself). Only port 53 is blocked from the house. **The relay can't help on a Mac yet:** macOS refused it port 53 at `192.168.1.10` (`listen udp 192.168.1.10:53: bind: permission denied`); a program that isn't an administrator may take a port below 1024 only on every address at once. The way round it now is Tailscale (ISSUE-0030).
 
@@ -3277,7 +3279,7 @@ Found on the owner's machine (Dec 1, 2026): with the tailnet's DNS on the homela
 
 **Fixed (Dec 1, 2026; `MERGED` once merged, not `VERIFIED`):** the homelab reads the Mac's own Tailscale (`internal/tailnet` `HostCLI`, `cmd/homelab/hosttailnet.go`). AdGuard Home's page and `homelab adguard check` give its address for the tailnet's DNS when AdGuard Home listens on every address. `homelab adguard names tailnet` points the rewrite at it (`NAMES_ON_TAILNET`), domain setup and the watchdog keep it there, and `homelab doctor` warns when the Mac itself uses Tailscale's DNS. Set by hand on the owner's Mac the same evening, it worked at home and on mobile data.
 
-**Verify:** in the homelab folder, `./homelab adguard names tailnet` says `AdGuard Home: *.example.com → <the Mac's Tailscale address> (unchanged)` with no warning about this machine's own DNS; `./homelab adguard check | tail -6` gives the same address under *Devices with Tailscale on*; `./homelab doctor | grep -i -E 'tailscale|home dns'` has no *uses Tailscale's DNS for itself* warning. On the phone, on mobile data, the passwords address opens and a news site has no ads.
+**Verify:** in the homelab folder, `./homelab adguard names tailnet` (this one **changes** something: it points the apps' names at the Mac's Tailscale address, unless they are there already) says `AdGuard Home: *.example.com → <the Mac's Tailscale address> (unchanged)` with no warning about this machine's own DNS; `./homelab adguard check | tail -6` gives the same address under *Devices with Tailscale on*; `./homelab doctor | grep -i -E 'tailscale|home dns'` has no *uses Tailscale's DNS for itself* warning. On the phone, on mobile data, the passwords address opens and a news site has no ads.
 
 ---
 

@@ -99,6 +99,7 @@ internal/tray 79
 internal/turn 92
 internal/lockedfile 94
 internal/logwatch 90
+internal/maccheck 97
 internal/applist 83
 internal/stopped 92
 internal/storage 86
