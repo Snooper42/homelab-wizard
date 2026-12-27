@@ -25,6 +25,7 @@ import (
 	"testing"
 	"time"
 
+	engine "github.com/Snooper42/homelab-wizard/internal/docker"
 	"github.com/Snooper42/homelab-wizard/internal/envfile"
 	"github.com/Snooper42/homelab-wizard/internal/updates"
 )
@@ -379,6 +380,19 @@ func docker(t *testing.T, args ...string) string {
 	return strings.TrimSpace(string(out))
 }
 
+// pull gets an image as the homelab does, waiting out a registry that asks
+// for a moment: docker's own pull and run give up at its first answer.
+func pull(t *testing.T, image string) {
+	t.Helper()
+	client, err := engine.New()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := client.EnsureImage(context.Background(), image); err != nil {
+		t.Fatalf("pulling %s: %v", image, err)
+	}
+}
+
 // container is an app's running container's name.
 func (l *lab) container(id string) string {
 	l.t.Helper()
@@ -424,7 +438,7 @@ func TestAHomelabsLife(t *testing.T) {
 		if !slices.Contains(ids, "ntfy") {
 			t.Skip("ntfy is not in this run")
 		}
-		docker(t, "pull", "binwiederhier/ntfy:"+ntfyOld)
+		pull(t, "binwiederhier/ntfy:"+ntfyOld)
 		docker(t, "tag", "binwiederhier/ntfy:"+ntfyOld, "binwiederhier/ntfy:latest")
 	})
 

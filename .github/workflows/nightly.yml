@@ -56,6 +56,8 @@ jobs:
       - name: Playwright and Chromium
         run: |
           npm ci
+          # It updates apt first. Microsoft's package source is the runners' own and nothing here comes from it; when it refuses, the update fails.
+          grep -l packages.microsoft.com /etc/apt/sources.list.d/* 2>/dev/null | xargs -r sudo rm -f
           npx --no-install playwright install --with-deps chromium
       # How long Status and the restore drill took in the last run that
       # passed; this run fails at more than twice either, and keeps its own

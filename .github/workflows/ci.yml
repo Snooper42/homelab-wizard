@@ -11,6 +11,11 @@ on:
 permissions:
   contents: read
 
+# Go asks its proxy once. The | goes to a module's own source when that fails in any way (a comma, Go's default, only
+# when it says "not found"); versions stay pinned and checksums checked either way.
+env:
+  GOPROXY: "https://proxy.golang.org|direct"
+
 # A pull request's newer push cancels its older run (one group per PR,
 # by its ref; the PR's own text never goes in), which no longer
 # decides anything, so a branch pushed several times in a row does not
@@ -356,6 +361,8 @@ jobs:
       - name: Playwright and Chromium
         run: |
           npm ci
+          # It updates apt first. Microsoft's package source is the runners' own and nothing here comes from it; when it refuses, the update fails.
+          grep -l packages.microsoft.com /etc/apt/sources.list.d/* 2>/dev/null | xargs -r sudo rm -f
           npx --no-install playwright install --with-deps chromium
       # Three at once, each every ninth check (SMOKE_SHARD), this part's
       # three of the nine: in about a third of the time on the runner's four

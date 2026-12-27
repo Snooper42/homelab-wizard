@@ -24,7 +24,8 @@ name="Homelab Wizard Library"
 
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
-curl -fsSL --retry 4 -o "$work/python.tar.gz" \
+# A dropped connection is tried again too; the checksum below decides whatever comes.
+curl -fsSL --retry 4 --retry-all-errors -o "$work/python.tar.gz" \
 	"https://github.com/astral-sh/python-build-standalone/releases/download/$build/cpython-$version%2B$build-$triple-install_only_stripped.tar.gz"
 if command -v shasum >/dev/null; then got="$(shasum -a 256 "$work/python.tar.gz")"; else got="$(sha256sum "$work/python.tar.gz")"; fi
 [ "${got%% *}" = "$sha" ] || { echo "Python's download does not match its checksum (expected $sha, got ${got%% *})" >&2; exit 1; }

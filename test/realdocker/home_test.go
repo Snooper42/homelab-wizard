@@ -208,6 +208,7 @@ func fakeTailnet(t *testing.T) string {
 	}
 	name := "realdocker-headscale"
 	_ = exec.Command("docker", "rm", "-f", name).Run()
+	pull(t, headscaleImage)
 	docker(t, "run", "-d", "--name", name, "--network", "homelab", "--network-alias", "headscale",
 		"-v", conf+":/etc/headscale/config.yaml:ro", headscaleImage, "serve")
 	t.Cleanup(func() { _ = exec.Command("docker", "rm", "-f", name).Run() })
