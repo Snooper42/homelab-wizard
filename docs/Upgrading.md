@@ -34,6 +34,10 @@ cd ~/Homelab
   <img alt="Home with one line at the top: Homelab Wizard, the next version, is ready, with What's new, Later, and Update now" src="images/app-update.png">
 </picture>
 
+## After 0.77.0: Karakeep's sign-ups have a setting
+
+If you closed Karakeep's sign-ups by adding `DISABLE_SIGNUPS` to `stacks/karakeep/compose.yaml`, this update brings a new copy of that file. Turn on *Karakeep sign-ups closed* in Settings, then restart Karakeep, or they open again.
+
 ## 5 December 2026: main's history was rewritten
 
 The commit messages on `main` were cleaned up. Every file, author, and date is the same, but each commit has a new name. A homelab folder from before then sees its old commits as changes of its own, so the update line says *The homelab folder has changes of its own, so it cannot update by itself*, and `./homelab upgrade` stops. Line it up once, in Terminal.
