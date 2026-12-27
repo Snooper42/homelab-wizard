@@ -52,8 +52,8 @@ def need(modules):
     venv = py.parent.parent
     if venv.is_dir() and not starts(py):
         shutil.rmtree(str(venv), ignore_errors=True)
-    if not py.exists():
-        # The organizer's own one-time setup: a venv with beets, mutagen and the rest.
+    if not py.exists() or music_setup.old_venv(venv):
+        # The organizer's own one-time setup: a venv with beets, mutagen and the rest, on a Python that has pins.
         # (relaunch is swapped where bootstrap reads it, in music_setup.)
         real = music_setup.relaunch
         music_setup.relaunch = lambda _py: None  # install, but don't restart as the organizer

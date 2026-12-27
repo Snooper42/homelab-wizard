@@ -6,10 +6,13 @@ import (
 	"errors"
 	"os"
 	"os/exec"
+	"slices"
+	"strings"
 	"time"
 
 	"github.com/Snooper42/homelab-wizard/internal/cli"
 	"github.com/Snooper42/homelab-wizard/internal/companion"
+	"github.com/Snooper42/homelab-wizard/internal/core"
 	"github.com/Snooper42/homelab-wizard/internal/history"
 	"github.com/Snooper42/homelab-wizard/internal/library"
 	"github.com/Snooper42/homelab-wizard/internal/media"
@@ -19,6 +22,18 @@ import (
 
 // libraryJob is the one Library job homelab serve runs for another computer, for its Stop.
 var libraryJob library.Job
+
+// inboxFrom refuses a folder the inbox doesn't already watch: what it finds there is filed away by itself.
+func inboxFrom(root string, folders []string) error {
+	home, _ := os.UserHomeDir()
+	now := media.InboxFolders(core.Env(root), home)
+	for _, f := range folders {
+		if f = strings.TrimSpace(f); f != "" && !slices.Contains(now, f) {
+			return errors.New("add a folder on the computer, not from a phone")
+		}
+	}
+	return nil
+}
 
 // libraryMethods are Library's (Tidy Up's) methods for Homelab Wizard on another computer (the
 // mirror), answered from internal/library as the desktop app answers them on the host. What
@@ -188,6 +203,10 @@ func (h *Cmd) libraryMethods() map[string]companion.Method {
 			if err := arg(args, 1, &when); err != nil {
 				return nil, err
 			}
+			// When, and which of today's folders: a new one is chosen on the computer, as in Settings.
+			if err := inboxFrom(root, folders); err != nil {
+				return nil, err
+			}
 			if err := library.SetInbox(folders, when, save(ctx)); err != nil {
 				return nil, err
 			}
@@ -225,16 +244,6 @@ func (h *Cmd) libraryMethods() map[string]companion.Method {
 				return nil, err
 			}
 			if err := library.SetHidden(d, sections, save(ctx)); err != nil {
-				return nil, err
-			}
-			return library.Read(ctx, root)
-		}),
-		"TidySetMediaRoot": change(func(ctx context.Context, args []json.RawMessage) (any, error) {
-			var at string
-			if err := arg(args, 0, &at); err != nil {
-				return nil, err
-			}
-			if err := library.SetMediaRoot(root, at, save(ctx)); err != nil {
 				return nil, err
 			}
 			return library.Read(ctx, root)

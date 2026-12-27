@@ -286,12 +286,17 @@ func (t Tester) heartbeat(ctx context.Context) (string, error) {
 	if !strings.HasPrefix(u, "https://") && !strings.HasPrefix(u, "http://") {
 		return "", errors.New("HEARTBEAT_URL should be the check's ping URL, such as https://hc-ping.com/…")
 	}
+	// The address is a secret (anyone with it can ping the check), so no error repeats it.
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, u, nil)
 	if err != nil {
-		return "", err
+		return "", errors.New("HEARTBEAT_URL isn't an address; copy it again from the check's page")
 	}
 	resp, err := http.DefaultClient.Do(req)
 	if err != nil {
+		var ue *url.Error
+		if errors.As(err, &ue) {
+			err = ue.Err
+		}
 		return "", fmt.Errorf("the ping did not get through: %w", err)
 	}
 	resp.Body.Close()

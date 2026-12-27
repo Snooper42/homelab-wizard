@@ -93,7 +93,11 @@ func TestAMembersPhoneCallsOnlyMemberMethods(t *testing.T) {
 		t.Errorf("me: %+v", me)
 	}
 	// Given back, it's the owner's again; a wall screen is nobody's.
-	if d, err := store.SetPerson(wife.ID, "", "Sam"); err != nil || d.Person != "" || d.PersonName != "" {
+	if _, err := store.SetFinances(wife.ID, FinancesEdit); err != nil {
+		t.Fatal(err)
+	}
+	// Given back it has no Finances: hers were her own, and now they would be the household's.
+	if d, err := store.SetPerson(wife.ID, "", "Sam"); err != nil || d.Person != "" || d.PersonName != "" || d.Finances != "" {
 		t.Errorf("given back: %+v %v", d, err)
 	}
 	if code, _ := call("Backups", wifeToken); code != http.StatusOK {

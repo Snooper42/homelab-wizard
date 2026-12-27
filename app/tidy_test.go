@@ -108,6 +108,7 @@ func TestTidyArgs(t *testing.T) {
 		{"tdarr", "setup", []string{"--apply"}, false, "media tdarr setup --apply --events json"},
 		{"arr", "apply", nil, false, "media arr --apply"},
 		{"install", "ffmpeg", nil, true, "media install ffmpeg --events json --yes"},
+		{"install", "python", nil, true, "media install python --events json --yes"},
 	} {
 		got, err := tidyArgs(c.kind, c.action, c.args, c.yes)
 		if err != nil || strings.Join(got, " ") != c.want {

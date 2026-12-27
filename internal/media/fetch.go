@@ -275,22 +275,29 @@ func FetchedRecord(home string) (Fetched, bool) {
 }
 
 // Manager is a package manager already on this machine that installs
-// ffmpeg without a terminal or a password: Homebrew (a Mac, or Linux), or
+// ffmpeg, or Python, without a terminal or a password: Homebrew (a Mac, or Linux), or
 // winget (Windows, as a per-user package). Its ffmpeg is updated with it.
 type Manager struct {
 	Name string
 	// Shown is the command as a person would type it: "brew install ffmpeg".
 	Shown string
-	// Command installs ffmpeg, answering nothing on the way.
+	// Command installs it, answering nothing on the way.
 	Command []string
 }
 
 // FFmpegManager is the package manager Install uses for ffmpeg, when one is here.
-func FFmpegManager(p Probe) (Manager, bool) {
+func FFmpegManager(p Probe) (Manager, bool) { return manager(p, "ffmpeg", "Gyan.FFmpeg") }
+
+// PythonManager is the one Install uses for the Python music needs.
+func PythonManager(p Probe) (Manager, bool) {
+	return manager(p, "python@"+musicPythons[0], "Python.Python."+musicPythons[0])
+}
+
+func manager(p Probe, formula, winID string) (Manager, bool) {
 	switch p.GOOS {
 	case "windows":
 		if w, err := p.LookPath("winget"); err == nil {
-			return Manager{Name: "winget", Shown: "winget install Gyan.FFmpeg", Command: []string{w, "install", "--id", "Gyan.FFmpeg", "--exact", "--silent",
+			return Manager{Name: "winget", Shown: "winget install " + winID, Command: []string{w, "install", "--id", winID, "--exact", "--silent",
 				"--accept-source-agreements", "--accept-package-agreements", "--disable-interactivity"}}, true
 		}
 	case "darwin", "linux":
@@ -303,7 +310,7 @@ func FFmpegManager(p Probe) (Manager, bool) {
 		}
 		for _, b := range cands {
 			if _, err := p.Stat(b); err == nil {
-				return Manager{Name: "Homebrew", Shown: "brew install ffmpeg", Command: []string{b, "install", "ffmpeg"}}, true
+				return Manager{Name: "Homebrew", Shown: "brew install " + formula, Command: []string{b, "install", formula}}, true
 			}
 		}
 	}

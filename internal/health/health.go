@@ -487,7 +487,7 @@ func Heartbeat(ctx context.Context, client *http.Client, url string, failures []
 	}
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, target, strings.NewReader(strings.Join(failures, "\n")))
 	if err != nil {
-		return err
+		return errors.New("heartbeat: HEARTBEAT_URL isn't an address") // the parser's error quotes it
 	}
 	resp, err := client.Do(req)
 	if err != nil {

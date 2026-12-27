@@ -131,6 +131,28 @@ export const libraryOverviewSmokes = [
     await page.waitForFunction(() => !document.querySelector('#tidy .tidyneeds li button')?.closest('li')?.textContent.includes('Install ffmpeg'), null, { timeout: 5000 })
       .catch(() => { throw new Error('the Install row stayed after ffmpeg was fetched'); });
   } },
+  // Music needs a newer Python than the rest: one row, Install with Homebrew here, and no other library asks for it.
+  { name: 'Library: music without a new enough Python has Install, and only music asks', screen: 'tidy', mock: (() => {
+    const check = { id: 'music-python', name: 'Python 3.13', ok: false, needs: 'music', note: 'Music needs a newer Python than 3.10', fix: 'Music needs it: Install runs brew install python@3.13 for you', install: 'python' };
+    return { tidy: { ...tidy, checks: [...tidy.checks, check] },
+      tidyEvents: { 'install python': [{ type: 'ok', text: 'Python is ready: Library uses it from now on' }] }, tidyAfter: { 'install python': { tidy } } };
+  })(), run: async (page) => {
+    await tidyTab(page, 'Inbox');
+    await page.waitForSelector('#tidy .tidyneeds li:has-text("Install Python 3.13") button:text-is("Install")', { timeout: 5000 });
+    await tidyTab(page, 'TV');
+    if (await page.locator('#tidy li:has-text("Install Python 3.13")').count()) throw new Error('TV asks for the Python only music needs');
+    await page.evaluate(() => { window.__MOCK.tidyRuns = []; });
+    await tidyTab(page, 'Inbox');
+    await page.click('#tidy .tidyneeds li:has-text("Install Python 3.13") button:text-is("Install")');
+    await page.waitForFunction(() => !document.querySelector('#tidy .tidyneeds')?.textContent.includes('Install Python'), null, { timeout: 5000 });
+    const runs = await page.evaluate(() => window.__MOCK.tidyRuns.map((r) => r.slice(0, 2).join(' ')));
+    if (runs.join() !== 'install python') throw new Error('ran: ' + runs.join());
+  } },
+  // With no Homebrew or winget: python.org's page.
+  { name: 'Library: a newer Python with nothing here to install it opens python.org', screen: 'tidy', mock: { tidy: { ...tidy, checks: [...tidy.checks, { id: 'music-python', name: 'Python 3.13', ok: false, needs: 'music', note: 'Music needs a newer Python than 3.10', fix: 'Music needs it: get it from python.org, or your package manager' }] } }, run: async (page) => {
+    await tidyTab(page, 'Music');
+    await page.waitForSelector('#tidy li:has-text("Install Python 3.13") button:text-is("Get Python")', { timeout: 5000 });
+  } },
   // Calibre missing: its row opens Calibre's download page (it's a whole app, so the app doesn't fetch it).
   { name: 'Tidy Up: Calibre missing: its row opens Calibre’s download page', screen: 'tidy', mock: { tidy: { ...tidy, checks: tidy.checks.map((c) => (c.id === 'calibredb' ? { ...c, ok: false, note: 'Not installed', fix: "Install the Calibre app (Calibre-Web doesn't include its tools)" } : c)) } }, run: async (page) => {
     await tidyTab(page, 'Inbox');
