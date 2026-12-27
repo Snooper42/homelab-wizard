@@ -18,6 +18,9 @@ func Changes(cmd string, args []string) bool {
 	switch cmd {
 	case "media", "agent", "serve", "awake", "watchdog", "quit", "menu":
 		return false
+	case "drives":
+		// It refuses while another job runs rather than stop every app hours later, and takes its turn itself.
+		return false
 	case "start", "stop", "restart":
 		return true
 	case "update":

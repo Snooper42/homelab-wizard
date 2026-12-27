@@ -85,6 +85,7 @@ Every command that takes apps (`install`, `plan`, `start`, `stop`, `restart`, `u
 ./homelab updates notes <app>    # what updating it brings: its newer releases' notes
 ./homelab wire                   # connect running apps: Prowlarr, FlareSolverr, qBittorrent, root folders, Library, Bazarr, Seerr
 ./homelab links unstick --apply    # nothing requested arrives: checks TorBox's key, then restarts Decypharr (not while something plays)
+./homelab drives reconnect --apply # apps can't read a drive the Mac can: restarts OrbStack, every app with it (not while something plays or runs)
 ./homelab links space                      # TV on the drive that could be TorBox links, by show
 ./homelab links space --start 12,40        # swap those shows' episodes, each once a link as good plays (--start all; --stop)
 ./homelab links space empty --apply        # delete what Sonarr's recycle bin holds, for good
