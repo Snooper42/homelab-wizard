@@ -30,7 +30,8 @@ func (h *Cmd) qbitPassword(ctx context.Context) error {
 	if user == "" {
 		user = "admin"
 	}
-	dir := wiring.AppsFrom(h.Catalog, func(id string) bool { return id == "qbittorrent" }, env, mediacmd.HomeDir())["qbittorrent"].ConfigDir
+	apps := wiring.AppsFrom(h.Catalog, func(id string) bool { return id == "qbittorrent" }, env, mediacmd.HomeDir())
+	dir := apps["qbittorrent"].ConfigDir
 	if dir == "" {
 		return errors.New("can't find qBittorrent's settings folder")
 	}
@@ -66,8 +67,19 @@ func (h *Cmd) qbitPassword(ctx context.Context) error {
 	if serr := h.Lifecycle("start")(context.WithoutCancel(ctx), []string{"qbittorrent"}); err == nil {
 		err = serr
 	}
-	if err == nil {
+	if err != nil {
+		return err
+	}
+	// Tried, not taken for granted: qBittorrent 5.3 read its login elsewhere,
+	// and this said it signed in while nothing had changed.
+	refused, err := (&wiring.Wirer{Apps: apps, Env: env, Wait: WireWait}).QbitRefuses(ctx)
+	switch {
+	case refused:
+		return errors.New("qBittorrent still refuses the password in Settings")
+	case err != nil:
+		h.UI.Warn("qBittorrent has the password in Settings, but hasn't answered yet")
+	default:
 		h.UI.OK("qBittorrent signs in with the password in Settings")
 	}
-	return err
+	return nil
 }

@@ -11,6 +11,7 @@ import (
 	"encoding/base64"
 	"errors"
 	"regexp"
+	"strconv"
 	"strings"
 )
 
@@ -72,16 +73,80 @@ func First(user, password string) ([]byte, error) {
 	return []byte(defaults + `WebUI\LocalHostAuth=false` + "\n" + `WebUI\Username=` + user + "\n" + `WebUI\Password_PBKDF2="@ByteArray(` + h + `)"` + "\n"), nil
 }
 
-var storedRe = regexp.MustCompile(`(?m)^WebUI\\Password_PBKDF2="@ByteArray\(([^)]+)\)"\r?$`)
+// loginMoved is the settings version (Meta/MigrationVersion) from which
+// qBittorrent (5.3 on) keeps its Web UI login under [WebUI], and no longer
+// reads it under [Preferences] (its upgrade.cpp, migrateWebUISettings). A
+// file with no version, or an older one, is moved by qBittorrent itself the
+// next time it starts.
+const loginMoved = 11
+
+var (
+	versionRe = regexp.MustCompile(`^MigrationVersion=(\d+)$`)
+	storedRe  = regexp.MustCompile(`^"@ByteArray\(([^)]+)\)"$`)
+)
+
+// place is where a settings file's login is read: its section, and what its
+// keys start with there.
+type place struct{ section, prefix string }
+
+var (
+	before53 = place{"[Preferences]", `WebUI\`}
+	from53   = place{"[WebUI]", ""}
+)
+
+// eachLine calls f with every line of a settings file and its section.
+func eachLine(conf []byte, f func(section, line string)) {
+	section := ""
+	for _, line := range strings.Split(strings.TrimRight(string(conf), "\n"), "\n") {
+		if strings.HasPrefix(line, "[") {
+			section = strings.TrimSpace(line)
+		}
+		f(section, line)
+	}
+}
+
+func loginPlace(conf []byte) place {
+	at := before53
+	eachLine(conf, func(section, line string) {
+		if m := versionRe.FindStringSubmatch(strings.TrimSpace(line)); m != nil && section == "[Meta]" {
+			if v, err := strconv.Atoi(m[1]); err == nil && v >= loginMoved {
+				at = from53
+			}
+		}
+	})
+	return at
+}
+
+// value is what a settings file gives one of the login's keys, where
+// qBittorrent reads it.
+func value(conf []byte, key string) (string, bool) {
+	at, got, ok := loginPlace(conf), "", false
+	eachLine(conf, func(section, line string) {
+		if v, found := strings.CutPrefix(strings.TrimRight(line, "\r"), at.prefix+key+"="); found && section == at.section {
+			got, ok = v, true
+		}
+	})
+	return got, ok
+}
+
+// User is the Web UI user name in a settings file: qBittorrent's own
+// default, admin, when it has none.
+func User(conf []byte) string {
+	if user, ok := value(conf, "Username"); ok {
+		return user
+	}
+	return "admin"
+}
 
 // Verify reports whether a settings file's Web UI password is password,
 // checked as qBittorrent checks it (Utils::Password::PBKDF2::verify).
 func Verify(conf []byte, password string) bool {
-	m := storedRe.FindSubmatch(conf)
+	stored, _ := value(conf, "Password_PBKDF2")
+	m := storedRe.FindStringSubmatch(stored)
 	if m == nil {
 		return false
 	}
-	salt64, key64, ok := strings.Cut(string(m[1]), ":")
+	salt64, key64, ok := strings.Cut(m[1], ":")
 	if !ok {
 		return false
 	}
@@ -109,24 +174,25 @@ func SetLogin(conf []byte, user, password string) ([]byte, error) {
 	if err != nil {
 		return nil, err
 	}
-	login := []string{`WebUI\Username=` + user, `WebUI\Password_PBKDF2="@ByteArray(` + h + `)"`}
+	to := loginPlace(conf)
+	login := []string{to.prefix + "Username=" + user, to.prefix + `Password_PBKDF2="@ByteArray(` + h + `)"`}
 	var out []string
-	section, at := "", -1
-	for _, line := range strings.Split(strings.TrimRight(string(conf), "\n"), "\n") {
-		t := strings.TrimRight(line, "\r")
-		if strings.HasPrefix(t, "[") {
-			section = t
-		}
-		if section == "[Preferences]" && (strings.HasPrefix(t, `WebUI\Username=`) || strings.HasPrefix(t, `WebUI\Password_PBKDF2=`)) {
-			continue
+	at := -1
+	eachLine(conf, func(section, line string) {
+		// Out of both places: from 5.3 a line left under [Preferences] is
+		// read by nothing.
+		for _, p := range []place{before53, from53} {
+			if section == p.section && (strings.HasPrefix(line, p.prefix+"Username=") || strings.HasPrefix(line, p.prefix+"Password_PBKDF2=")) {
+				return
+			}
 		}
 		out = append(out, line)
-		if section == "[Preferences]" && strings.TrimSpace(t) != "" {
+		if section == to.section && strings.TrimSpace(line) != "" {
 			at = len(out) // after the section's last line
 		}
-	}
+	})
 	if at < 0 {
-		out = append(out, "", "[Preferences]")
+		out = append(out, "", to.section)
 		at = len(out)
 	}
 	out = append(out[:at], append(login, out[at:]...)...)

@@ -74,6 +74,8 @@ export const NO_DRIVE = /media drive .* is not mounted/i;
 export function updateWhy(log: string): string {
   if (/no space left/i.test(log)) return 'The disk is full: free some space first';
   if (/download limit|too ?many ?requests/i.test(log)) return 'Too many downloads today: try again in an hour';
+  if (/gluetun isn['’]t connected|gluetun\S* is unhealthy/i.test(log)) return 'The VPN isn’t connected: fix Gluetun first';
+  if (/dependency failed to start/i.test(log)) return 'An app it needs isn’t running: fix that one first';
   if (/could not reach|no such host|i\/o timeout|connection refused|network is unreachable/i.test(log)) return 'It couldn’t be downloaded: check the internet connection';
   if (/database is damaged/i.test(log)) return 'Its library’s database is damaged, so it was left as it is';
   if (/changed while it was copied/i.test(log)) return 'It was busy: try again in a minute';

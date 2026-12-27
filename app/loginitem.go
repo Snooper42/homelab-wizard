@@ -5,6 +5,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"strings"
 	"time"
 
 	"github.com/Snooper42/homelab-wizard/internal/core"
@@ -26,6 +27,7 @@ type agentJobs interface {
 	Status(label string) schedule.Status
 	Remove(label string) error
 	Enable(label string)
+	FromApp(label string) bool
 }
 
 // loginItem switches the agent from its launchd job to the login item.
@@ -34,50 +36,77 @@ type loginItem struct {
 	state    func() int          // SMAppService's state (loginItemState)
 	set      func(on bool) error // register or unregister (loginItemSet)
 	fallback func() error        // the launchd job again (homelab schedule install)
+	wait     func(time.Duration) // time passes
 }
 
-// use makes the agent the login item when its launchd job runs it now,
-// and says what happened ("" when there was nothing to do). A login item
-// that does not end up enabled (an error, or one waiting for approval in
-// System Settings) is taken back, and the launchd job installed again, so
-// the homelab is never left without its agent.
+// use makes the agent the login item when its launchd job runs it now, and says what happened ("" when there was nothing
+// to do). A login item that does not end up enabled leaves the launchd job running, so the homelab is never without its
+// agent. One macOS wants approved stays registered: taken back, it would have no row to switch on (the owner's Mac, Dec 27).
 func (li loginItem) use() string {
-	// macOS says "not found" for a login item it has never seen, until its
-	// first register, so that one is tried too (useLoginItem has checked
-	// this build carries its plist); one still not enabled after it falls
-	// back to the launchd job below.
+	job := li.jobs.Status(agentLabel)
+	// macOS says "not found" for a login item it has never seen, until its first register, so that one is tried too
+	// (useLoginItem has checked this build carries its plist).
 	switch li.state() {
-	case itemEnabled, itemNone:
-		return "" // done already, or macOS 12
-	case itemRequiresApproval:
-		_ = li.set(false)
-		if err := li.fallback(); err != nil {
-			return "waiting for approval; the launchd job could not come back: " + err.Error()
+	case itemNone:
+		return "" // macOS 12
+	case itemEnabled:
+		if !job.Loaded || li.jobs.FromApp(agentLabel) {
+			return "" // done already
 		}
-		return "waiting for approval: the launchd job again"
-	}
-	// Only once the jobs are installed (Setup does that) and the agent is
-	// not stopped by Quit.
-	if !li.jobs.Status(agentLabel).Loaded {
-		return ""
+		// Switched on while the launchd job had its name: that one goes, and the login item is made again to start.
+		_ = li.set(false)
+	case itemRequiresApproval:
+		if !job.Loaded {
+			if err := li.fallback(); err != nil {
+				return "waiting for approval; the launchd job could not come back: " + err.Error()
+			}
+		}
+		return "waiting for approval: the launchd job runs"
+	default:
+		// Only once the jobs are installed (Setup does that) and the agent is not stopped by Quit.
+		if !job.Loaded {
+			return ""
+		}
 	}
 	if err := li.jobs.Remove(agentLabel); err != nil {
 		return "the launchd job stays: " + err.Error()
 	}
 	li.jobs.Enable(agentLabel)
-	err := li.set(true)
-	if err == nil && li.state() == itemEnabled {
+	err := li.register()
+	if li.state() == itemEnabled {
 		return "registered"
 	}
-	_ = li.set(false)
 	why := "not enabled"
 	if err != nil {
 		why = err.Error()
+	}
+	if li.state() == itemRequiresApproval {
+		why = "waiting for approval"
+	} else {
+		_ = li.set(false)
 	}
 	if ferr := li.fallback(); ferr != nil {
 		return why + "; the launchd job could not come back: " + ferr.Error()
 	}
 	return why + ": the launchd job again"
+}
+
+// registerTries is how often register asks, half a second apart: the old job can take ten seconds to put its parts away.
+const registerTries = 30
+
+// register adds the login item. Right after another job of its name goes, macOS refuses it for a moment, so it asks again
+// until it's in, or waits only for a person.
+func (li loginItem) register() error {
+	var err error
+	for try := 0; try < registerTries; try++ {
+		if err = li.set(true); err == nil || li.state() == itemEnabled || li.state() == itemRequiresApproval {
+			return err
+		}
+		if li.wait != nil {
+			li.wait(500 * time.Millisecond)
+		}
+	}
+	return err
 }
 
 // loginItemNote is what the app remembers of its last try, so it tries
@@ -136,7 +165,7 @@ func (a *App) loginItem() (loginItem, bool) {
 	if !ok {
 		return loginItem{}, false
 	}
-	return loginItem{jobs: ld, state: loginItemState, set: loginItemSet,
+	return loginItem{jobs: ld, state: loginItemState, set: loginItemSet, wait: time.Sleep,
 		fallback: func() error { return core.CLI(a.root, "schedule", "install", "--apply").Run() }}, true
 }
 
@@ -144,8 +173,8 @@ func (a *App) loginItem() (loginItem, bool) {
 // Mac that has none yet: macOS then lists Homelab Wizard with its icon from
 // the start, in place of a bare "homelab" until the app's next start. The
 // jobs' install then finds the agent loaded, and adds no launchd job of its
-// own. One that does not end up enabled is taken back, and the install goes
-// on with its launchd job.
+// own. One that does not end up enabled leaves the install to go on with its
+// launchd job.
 func (li loginItem) first() bool {
 	if s := li.state(); s != itemNotRegistered && s != itemNotFound {
 		return s == itemEnabled
@@ -154,8 +183,12 @@ func (li loginItem) first() bool {
 		return false // there already: use moves it
 	}
 	li.jobs.Enable(agentLabel)
-	if li.set(true) == nil && li.state() == itemEnabled {
+	_ = li.register()
+	switch li.state() {
+	case itemEnabled:
 		return true
+	case itemRequiresApproval:
+		return false // its row waits there to be switched on
 	}
 	_ = li.set(false)
 	return false
@@ -184,12 +217,12 @@ func readLoginItemNote(path string) loginItemNote {
 
 func (li loginItem) off() bool {
 	s := li.state()
-	return s != itemEnabled && s != itemNone && li.jobs.Status(agentLabel).Loaded
+	return s != itemNone && (s != itemEnabled || !li.jobs.FromApp(agentLabel)) && li.jobs.Status(agentLabel).Loaded
 }
 
 // UseLoginItem tries it now, not only once per version, and reports whether
-// Homelab Wizard has it. Where macOS still refuses, show opens the list it is
-// switched on in.
+// Homelab Wizard has it. Where it only waits to be switched on, show opens the list it is in; refused for another
+// reason, it has no row there, so the reason is said instead.
 func (a *App) UseLoginItem(show bool) (bool, error) {
 	li, ok := a.loginItem()
 	if !ok {
@@ -200,30 +233,41 @@ func (a *App) UseLoginItem(show bool) (bool, error) {
 	if li.now(loginItemNotePath(), version) {
 		return true, nil
 	}
-	if show {
+	waits := li.state() == itemRequiresApproval
+	if show && waits {
 		loginItemsOpen()
 	}
 	// Never left without its agent: the launchd job is back, or this says so.
 	if !li.jobs.Status(agentLabel).Loaded {
 		return false, errors.New("the background helper isn't running: open Setup and start it")
 	}
+	if !waits {
+		return false, errors.New(loginItemWhy(readLoginItemNote(loginItemNotePath()).Result))
+	}
 	return false, nil
+}
+
+// loginItemWhy is what macOS said of a login item it didn't take, from the last try's note.
+func loginItemWhy(note string) string {
+	why, _, _ := strings.Cut(note, ": the launchd job again")
+	if why == "" || why == "not enabled" {
+		return "macOS didn't add Homelab Wizard to Login Items, and didn't say why"
+	}
+	return "macOS didn't add Homelab Wizard to Login Items: " + why
 }
 
 // now moves the agent over if macOS allows it, and notes how it went.
 func (li loginItem) now(path, build string) bool {
-	if li.state() == itemRequiresApproval {
-		_ = li.set(false) // a try from before; the launchd job runs the agent
-	}
 	li.try(path, build)
 	return li.state() == itemEnabled
 }
 
 // once tries the login item once per build, noting the result at path;
-// one waiting for approval is tried again at each start.
+// one waiting for approval, or switched on since beside the launchd job, is
+// seen to again at each start.
 func (li loginItem) once(path, build string) string {
 	note := readLoginItemNote(path)
-	if note.Version == build && li.state() != itemRequiresApproval {
+	if note.Version == build && li.state() != itemRequiresApproval && !(li.state() == itemEnabled && li.off()) {
 		return ""
 	}
 	return li.try(path, build)

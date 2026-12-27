@@ -64,6 +64,8 @@ export interface AppPageActions {
   openPeople: () => void;
   /** Connect apps (qBittorrent's page, when it ties qBittorrent to the VPN's tunnel), then asks again. */
   connect: () => void;
+  /** Gives qBittorrent the password homelab keeps, connects the apps that use it, then asks again. */
+  givePassword: () => void;
 }
 
 /** One day of the week's bars: the watchdog's passing and total runs. */

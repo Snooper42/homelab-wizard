@@ -493,6 +493,17 @@ export const homeOverviewSmokes = [
       await page.mouse.click(b.x + b.width - 80, b.y + b.height - 12);
       await page.waitForSelector(there, { state: 'visible', timeout: 5000 });
     } })),
+  // The owner's iPad (Dec 27): Media automation's names stood a letter to a line between its count and Restart (3).
+  { name: 'Home: a category with a Fix pill keeps its words whole at every width', screen: 'status', mock: { statusOpen: '', status: { ...status, apps: status.apps.map((a) => ({ ...a, state: 'running', health: 'unhealthy' })) } }, run: async (page) => {
+    await page.waitForSelector('#statusPanelCard .ovfix .pillgo', { timeout: 5000 });
+    for (const width of [1440, 1280, 1210, 1100, 1024, 834, 720]) {
+      await page.setViewportSize({ width, height: 900 });
+      await page.waitForTimeout(80);
+      const bad = await page.$$eval('#statusPanelCard .ovli:has(.ovfix) .ovname', (ns) => ns.map((n) => { const m = n.querySelector('.muted'); return [Math.round(n.clientWidth), m ? Math.round(m.getBoundingClientRect().height) : 0]; }).filter(([w, h]) => w < 110 || h > 54));
+      if (bad.length) throw new Error(`squeezed at ${width}: ${JSON.stringify(bad)}`);
+      if (process.env.SMOKE_SHOTS && width === 1210) await page.screenshot({ path: `${process.env.SMOKE_SHOTS}/ovfix-${process.env.THEME}.png` });
+    }
+  } },
   // Quiet while all is well: a dot and the count; only trouble has a coloured pill. No line under the last row.
   { name: 'Home: healthy categories are quiet, only trouble is in colour, and the last row has no line', screen: 'status', mock: { statusOpen: '' }, run: async (page) => {
     await page.waitForSelector('#statusPanelCard .ovrun', { timeout: 5000 });

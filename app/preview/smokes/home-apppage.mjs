@@ -147,6 +147,19 @@ export const homeAppPageSmokes = [
     await card.getByRole('button', { name: 'Connect apps' }).click();
     await card.locator('li:has(.dot.ok):has-text("Yes: only through the VPN")').waitFor({ timeout: 5000 });
   } },
+  // The owner's iPad (Dec 27): "Not yet", in red, and QBITTORRENT_PASSWORD to look up, for a password one press puts right.
+  { name: 'qBittorrent’s page: another password is put right there', screen: 'app:qbittorrent', mock: { status: { ...status, apps: [...status.apps, qbit] }, privacy: { private: false, said: "Can't ask qBittorrent: its password isn't the one homelab has. The VPN is connected, and qBittorrent has no other network.", fix: 'qbit-password' } }, run: async (page) => {
+    const card = page.locator('#appPrivate');
+    await card.locator('li:has(.dot.warn):has-text("Can’t check")').waitFor({ timeout: 5000 });
+    if (await card.locator('.dot.bad, :text("Not yet"), :text("QBITTORRENT_"), button:text-is("Connect apps")').count()) throw new Error('it still says Not yet, or names a setting');
+    for (const [width, height] of [[1280, 800], [1024, 720]]) { await page.setViewportSize({ width, height }); await assertCleanLayout(page); }
+    if (process.env.SMOKE_SHOTS) { await card.scrollIntoViewIfNeeded(); await page.screenshot({ path: `${process.env.SMOKE_SHOTS}/qbitpw-${process.env.THEME}.png` }); }
+    await page.evaluate(() => { window.__MOCK.privacy = { private: true, said: "qBittorrent's downloads leave only through ProtonVPN, never your home connection." }; });
+    await card.getByRole('button', { name: 'Fix password' }).click();
+    await card.locator('li:has(.dot.ok):has-text("Yes: only through the VPN")').waitFor({ timeout: 5000 });
+    if (!await page.evaluate(() => window.__MOCK.qbitPasswordGiven)) throw new Error('qBittorrent was not given its password');
+    if (await card.getByRole('button', { name: 'Fix password' }).count()) throw new Error('Fix password stays once it is done');
+  } },
   { name: 'qBittorrent’s page when the check can’t be read', screen: 'app:qbittorrent', mock: { status: { ...status, apps: [...status.apps, qbit] } }, run: async (page) => {
     await page.locator('#appPrivate').getByText("Can't check right now.").waitFor({ timeout: 5000 });
   } },

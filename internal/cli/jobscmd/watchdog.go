@@ -342,6 +342,13 @@ func (w *watchRun) lookAfter(ctx context.Context) ([]docker.Container, error) {
 			return nil, err
 		}
 	}
+	// Before the updates are judged: an app cut off by another's update isn't
+	// answering for a reason of its own, and going back wouldn't help it.
+	if w.scheduled && h.rejoin(ctx, client, containers, w.env) {
+		if containers, err = client.Containers(ctx); err != nil {
+			return nil, err
+		}
+	}
 	// Updates: keep what each app ran before, and roll back one that
 	// stays unwell after its update.
 	if notes := h.trackUpdatesIf(ctx, client, containers, w.scheduled); len(notes) > 0 {

@@ -18,6 +18,15 @@ Notes are grouped as **New**, **Improved**, and **Fixed**, one line each, in pla
 - **Library on the iPhone and iPad:** a tab of its own with your music, films, shows, books and games: what came lately, how the drive is filled, a search across all of them, and a page for each with its cover, files and missing episodes. **Open** starts it in Jellyfin, Navidrome or its own app. It only looks; nothing there changes a file.
 - **Storage with logos and fewer words:** on the iPhone and iPad, Settings › Storage shows each app's logo beside its folder's size, and says when it was measured (*5 hours ago*) instead of *Each app's folder, as the nightly backup measured it… Photos and films on their own drive aren't counted.* An app whose logo ships under its part's name (Immich, MoneyMatter) shows it everywhere, as on the computer.
 <!-- Lane A (the system side): add a line just below this one. -->
+- **Updating Gluetun no longer cuts off the apps behind it.** Prowlarr, qBittorrent, SABnzbd and slskd come back by themselves after it is updated or restarted; before, they said *Not answering* until each was restarted.
+- An update no longer says it couldn't reach GitHub when it did.
+- **Turn on… for Login Items works.** When macOS wanted Homelab Wizard switched on first, the list opened with nothing in it to switch. It is there now, and the black *homelab* goes once it is on.
+- **Giving qBittorrent its password works with qBittorrent 5.3 and later.** It keeps its sign-in in a new place in its settings file; homelab wrote the old one, said it was done, and nothing changed. It now tries the password before saying it works.
+- qBittorrent's page: when its password isn't the one homelab has, *Downloads are private* says so, with **Fix password** beside it, instead of *Not yet* and a setting's name.
+- **The closed window's memory stays given back on a Mac.** A page macOS brought back by itself was kept until the app was quit.
+- **An update that can't start because the VPN is down says so.** qBittorrent, SABnzbd, slskd and Prowlarr are left running as they were while Gluetun isn't connected, instead of *Something went wrong*.
+- On an iPad, a Home category with a *Restart* pill keeps its words whole: they stood a letter to a line.
+- **Removing an app stops its helpers too.** Its database, cache and server kept running and using memory. They go with it once no other app needs them; their data stays.
 - **Fix all shows what it would change.** Press a number for each thing, old to new, and which copy is kept; the books that look misfiled are listed too. It works on an iPad or a phone, where the bar and *Stop* now also show for a Fix all started elsewhere.
 - **Library's History keeps problems apart** from what was done, each once and short.
 - **An app you remove stays removed.** A standard one, such as MoneyMatter, still stood under *On the server* as *Not installed*, and *Fix it* installed it again. It now moves to the shelf of apps to add.

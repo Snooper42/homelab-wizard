@@ -27,7 +27,7 @@ const vpnInterface = "tun0"
 type Privacy struct {
 	Private bool   `json:"private"`
 	Said    string `json:"said"`
-	// Fix is "wire" when Connect apps puts it right.
+	// Fix is "wire" when Connect apps puts it right, FixQbitPassword when qBittorrent's password isn't the one here.
 	Fix string `json:"fix,omitempty"`
 	// Search says where Prowlarr's searches leave from (searching through
 	// the VPN, catalog.SearchThroughVPN); "" while Prowlarr isn't running.
@@ -91,7 +91,12 @@ func (w *Wirer) downloadsPrivate(ctx context.Context) Privacy {
 	if err == nil {
 		err = once.qbitCall(ctx, sid, "app/preferences", nil, &prefs)
 	}
+	var refused *qbitRefused
 	switch {
+	case errors.As(err, &refused) && refused.fix != "":
+		return Privacy{Said: "Can't ask qBittorrent: its password isn't the one homelab has. The VPN is connected, and qBittorrent has no other network.", Fix: refused.fix}
+	case errors.As(err, &refused):
+		return Privacy{Said: "Can't ask qBittorrent which network it uses. " + refused.why}
 	case errors.Is(err, errQbitSignIn):
 		return Privacy{Said: "Can't ask qBittorrent which network it uses: it refused the sign-in. Check QBITTORRENT_PASSWORD (and QBITTORRENT_USER) in Settings."}
 	case err != nil:

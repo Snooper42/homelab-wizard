@@ -166,3 +166,35 @@ func TestUpdateAllLeavesTheAppsOnTheirNewestAlone(t *testing.T) {
 		}
 	}
 }
+
+// While Gluetun is unhealthy, an app behind it can't start again on a new
+// image: it is left running as it is, said by name, and the rest go on (the
+// owner, Dec 27: qBittorrent's update said only "Something went wrong").
+func TestUpdateLeavesAnAppAloneWhileItsVPNIsDown(t *testing.T) {
+	run := func(health string) (string, string) {
+		calls := clitest.FakeDocker(t, []docker.FakeContainer{
+			{Name: "gluetun", Image: "qmcgaw/gluetun:latest", ImageID: "sha256:g1", Running: true, Health: health, Project: "homelab_media_automation", Service: "gluetun"},
+			{Name: "qbittorrent", Image: "x", ImageID: "sha256:q1", Running: true, Project: "homelab_media_automation", Service: "qbittorrent"},
+			{Name: "tdarr", Image: "x", ImageID: "sha256:t1", Running: true, Project: "homelab_media_automation", Service: "tdarr"},
+		})
+		root, _ := clitest.RepoCopy(t)
+		out, _ := homelabCmd(t, root, "", "update", "qbittorrent", "tdarr", "--apply")
+		var ups string
+		for _, l := range strings.Split(clitest.ReadCalls(t, calls), "\n") {
+			if strings.Contains(l, " up ") || strings.Contains(l, " stop ") {
+				ups += l + "\n"
+			}
+		}
+		return out, ups
+	}
+	out, ups := run("unhealthy")
+	if strings.Contains(ups, "qbittorrent") || !strings.Contains(ups, "tdarr") {
+		t.Errorf("it was stopped or started, or Tdarr wasn't:\n%s", ups)
+	}
+	if !strings.Contains(out, "qbittorrent: Gluetun isn't connected") {
+		t.Errorf("not said:\n%s", out)
+	}
+	if out, ups := run("healthy"); !strings.Contains(ups, "qbittorrent") {
+		t.Errorf("with the VPN up it wasn't updated:\n%s\n%s", ups, out)
+	}
+}

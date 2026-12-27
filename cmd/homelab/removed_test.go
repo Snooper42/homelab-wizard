@@ -109,3 +109,55 @@ func TestAnOlderRemovalIsReadFromTheHistory(t *testing.T) {
 		t.Error("the older removal wasn't kept")
 	}
 }
+
+// Removing an app takes its own helpers with it, once nothing else here needs
+// them: MoneyMatter's server, database and cache kept running, for nothing.
+func TestRemovingAnAppTakesItsHelpers(t *testing.T) {
+	part := func(id string) docker.FakeContainer {
+		return docker.FakeContainer{Name: "homelab_budget_tracker-" + id + "-1", Image: "x", Running: true, Health: "healthy", Project: "homelab_budget_tracker", Service: id}
+	}
+	helpers := []string{"moneymatter-backend", "moneymatter-db", "moneymatter-redis", "moneymatter-rates"}
+	all := []docker.FakeContainer{budget, {Name: "homelab_finance-wallos-1", Image: "x", Running: true, Project: "homelab_finance", Service: "wallos"}}
+	for _, id := range helpers {
+		all = append(all, part(id))
+	}
+	calls := clitest.FakeDocker(t, all)
+	root, _ := clitest.RepoCopy(t, "UPDATES_PAUSED=true", "TUNNEL_TOKEN=")
+	if out, code := homelabCmd(t, root, "", "remove", budget.Service, "--apply"); code != 0 {
+		t.Fatalf("remove exit %d:\n%s", code, out)
+	}
+	var gone string
+	for _, l := range strings.Split(clitest.ReadCalls(t, calls), "\n") {
+		if strings.Contains(l, " rm ") {
+			gone += l
+		}
+	}
+	for _, id := range append([]string{budget.Service}, helpers...) {
+		if !strings.Contains(gone, id) {
+			t.Errorf("%s was left: %s", id, gone)
+		}
+		if !optional(t, root, id) {
+			t.Errorf("%s would be put back", id)
+		}
+	}
+	if strings.Contains(gone, "wallos") || strings.Contains(gone, "--volumes") || strings.Contains(gone, " -v") {
+		t.Errorf("it took more than that: %s", gone)
+	}
+	db, err := history.Open(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	rows, err := db.List(history.Filter{Limit: 20})
+	db.Close()
+	if err != nil || len(rows) != 1 || rows[0].App != budget.Service {
+		t.Errorf("history: %+v, %v", rows, err)
+	}
+
+	// Started again, none of them counts as removed.
+	if out, code := homelabCmd(t, root, "", "start", budget.Service); code != 0 {
+		t.Fatalf("start exit %d:\n%s", code, out)
+	}
+	if left := applist.Removed.Load(root, nil); len(left) != 0 {
+		t.Errorf("still on the removed list: %v", left)
+	}
+}
