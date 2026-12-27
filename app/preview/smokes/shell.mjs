@@ -1029,6 +1029,23 @@ export const shellSmokes = [
     // Setup is in Settings' list while the first two stages have steps left.
     await page.waitForSelector('#settingsNav .pagebtn[data-page="Setup"]', { state: 'attached', timeout: 5000 });
   } },
+  // Open WebUI's AI: a button and a bar, not two commands to type in a terminal.
+  { name: 'Setup: Ollama’s model is one button, with how far it is', screen: 'setup', mock: { runMarksDone: true, setup: [
+    { id: 'runtime', title: 'OrbStack is running', why: 'x', state: 'done', stage: 1 },
+    { id: 'devices', title: 'Tailscale on phones and computers', why: 'x', state: 'done', stage: 2, manual: true },
+    { id: 'ollama', title: 'Ollama answers on this machine', do: 'Get a model for Ollama', why: 'Open WebUI uses the AI models it runs here, outside a container, where it can use the GPU.', detail: 'Llama 3.2, about 2 GB.', state: 'todo', stage: 3, run: [['ollama', 'model', '--apply']], runLabel: 'Get a model' }],
+  runSteps: { ollama: [{ n: 1, total: 1, text: 'Downloading llama3.2', percent: 10 }, { n: 1, total: 1, text: 'Downloading llama3.2', percent: 60 }, { n: 1, total: 1, text: 'Downloading llama3.2', percent: 90 }] } }, run: async (page) => {
+    if (await page.locator('#toggleLater').count()) await page.click('#toggleLater');
+    const row = page.locator('#checklist li:has(.title:text-is("Get a model for Ollama"))');
+    await row.waitFor({ timeout: 5000 });
+    if (/ollama pull|brew/.test(await page.textContent('#checklist'))) throw new Error('a command to type: ' + await row.textContent());
+    await assertCleanLayout(page);
+    await shooter(page)('setup-ollama');
+    await row.locator('button:text-is("Get a model")').click({ timeout: 3000 });
+    await page.waitForSelector('#setupProgress:not([hidden]) .step:has-text("Downloading llama3.2 · 90%")', { timeout: 5000 });
+    await shooter(page)('setup-ollama-bar');
+    await page.waitForFunction(() => !document.querySelector('#checklist li.todo'), null, { timeout: 5000 });
+  } },
   // A newcomer sees at most 3 steps: the stage at hand's first three, the rest folded under N more.
   { name: 'Setup shows at most three steps at once, the rest under N more', screen: 'setup', mock: { setup: [
     ...['jobs', 'started', 'tailnet', 'domain', 'adguard'].map((id, i) => ({ id, title: `Step ${i + 1}`, why: 'x', state: 'todo', stage: 1, manual: true })),

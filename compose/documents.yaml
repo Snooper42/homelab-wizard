@@ -84,7 +84,7 @@ services:
       description: Private AI chat with models that run on this machine (Ollama)
       subdomain: ai
       web: 8080
-      warning: "needs Ollama running on this machine, outside a container so it can use the GPU (homelab doctor shows how to install it here), then ollama pull llama3.2"
+      warning: "needs Ollama on this machine, for its models: Settings › Setup sets it up (homelab setup)"
 
   changedetection:
     <<: *service

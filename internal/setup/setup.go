@@ -185,6 +185,9 @@ type Inputs struct {
 	// Ollama reports whether Ollama answers on this machine; nil skips
 	// the step.
 	Ollama func() bool
+	// OllamaModel reports whether the Ollama that answers has a model to run;
+	// nil takes it that it has.
+	OllamaModel func() bool
 	// AwakeRefused reports a Linux machine whose awake job Linux refuses
 	// to let hold sleep off (awake.Refused); nil skips the step.
 	AwakeRefused func() bool
@@ -420,8 +423,21 @@ func (b *stepList) ollama() {
 		if len(users) == 1 {
 			verb = " uses"
 		}
-		b.add(Step{ID: "ollama", Title: "Ollama answers on this machine", Do: "Install Ollama on this machine", Why: strings.Join(users, " and ") + verb + " the AI models it runs here, outside a container, where it can use the GPU.",
-			Detail: "Install it: " + in.Host.InstallOllama + ". Then get a model: ollama pull llama3.2.", Open: "https://ollama.com/download"}, in.Ollama(), "started")
+		model := [][]string{{"ollama", "model", "--apply"}}
+		s := Step{ID: "ollama", Title: "Ollama answers on this machine", Do: "Install Ollama on this machine", Why: strings.Join(users, " and ") + verb + " the AI models it runs here, outside a container, where it can use the GPU."}
+		up := in.Ollama()
+		has := up && (in.OllamaModel == nil || in.OllamaModel())
+		switch {
+		case up: // running, and nothing to run: Open WebUI's list of models is empty
+			s.Do, s.Detail = "Get a model for Ollama", "Llama 3.2, about 2 GB."
+			s.Run, s.RunLabel = model, "Get a model"
+		case in.Host.OS == "darwin" && in.Brew != "":
+			s.Detail = "Installs with Homebrew, then gets a model, about 2 GB."
+			s.Run, s.RunLabel = append([][]string{{"ollama", "install", "--apply"}}, model...), "Install Ollama"
+		default:
+			s.Detail, s.Open = "Install it: "+in.Host.InstallOllama+". Then come back here for a model.", "https://ollama.com/download"
+		}
+		b.add(s, has, "started")
 	}
 }
 

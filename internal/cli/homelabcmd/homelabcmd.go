@@ -185,6 +185,8 @@ Maintenance:
                                        each to paste back; it only reads, and says no names
   homelab runtime install              Linux (SteamOS too): set up Docker in your home folder, run
                                        as you, kept across system updates
+  homelab ollama install               Mac: Ollama with Homebrew, for the AI apps, started with it
+  homelab ollama model [name]          get a model for the Ollama on this machine (llama3.2)
   homelab fix                          repair what usually goes wrong: the runtime stopped,
                                        apps down or unwell, a full disk, jobs missing
   homelab report [--stdout]            a diagnostics file to share, with every secret removed
@@ -421,6 +423,7 @@ func Run(ctx context.Context, u *ui.UI, args []string) int {
 		"upgrade":      h.CareCmd().UpgradeCmd,
 		"kit":          h.CareCmd().KitCmd,
 		"awake":        h.JobsCmd().Awake,
+		"ollama":       h.CareCmd().Ollama,
 		"agent":        h.JobsCmd().Agent,
 		"quit":         h.JobsCmd().Quit,
 		"resume":       h.JobsCmd().Resume,

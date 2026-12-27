@@ -393,6 +393,27 @@ func TestOllamaStep(t *testing.T) {
 			t.Errorf("%s, Ollama missing: %+v", goos, s)
 		}
 	}
+	// A Mac with Homebrew: one press installs it and gets a model, with no command to type.
+	in := Inputs{Env: map[string]string{}, Host: host.For("darwin"), Status: &api.Status{Apps: ai}, Probe: fakeProbe{}, Brew: "/opt/homebrew/bin/brew"}
+	one := func(up, model bool) Step {
+		in.Ollama, in.OllamaModel = func() bool { return up }, func() bool { return model }
+		for _, s := range Steps(context.Background(), in) {
+			if s.ID == "ollama" {
+				return s
+			}
+		}
+		return Step{}
+	}
+	if s := one(false, false); s.State != "todo" || len(s.Run) != 2 || s.Run[0][1] != "install" || s.Run[1][1] != "model" || s.Open != "" || strings.Contains(s.Detail, "ollama pull") {
+		t.Errorf("with Homebrew: %+v", s)
+	}
+	// Running with nothing to run is not done: Open WebUI has no model to pick.
+	if s := one(true, false); s.State != "todo" || s.Do != "Get a model for Ollama" || len(s.Run) != 1 || s.Run[0][1] != "model" {
+		t.Errorf("no model: %+v", s)
+	}
+	if s := one(true, true); s.State != "done" {
+		t.Errorf("with a model: %+v", s)
+	}
 	if s, _ := step("darwin", ai[1:], true); s.State != "done" || !strings.HasPrefix(s.Why, "Paperless-AI uses") {
 		t.Errorf("Ollama answering: %+v", s)
 	}
