@@ -122,7 +122,7 @@ Each layer catches what the one before it cannot:
 | A container stops or crashes | Docker's events, at once | Docker's restart policy |
 | A container runs but its page does not answer, or its health check fails | Home asks each app's address as it loads (`internal/api`); the watchdog every 15 minutes | The watchdog restarts it after two failed checks in a row, once in 6 hours at most (`AUTO_HEAL`); **Fix it** restarts, then recreates |
 | An update leaves an app unwell (unhealthy, restarting, or not answering) | The watchdog, 20 minutes to 6 hours after the update | Rolled back to the image it ran before, its updates held (`AUTO_ROLLBACK`) |
-| `.env` or a compose file changed, but the container still runs the old settings | Compose's configuration hash on each container against what Compose would make now (`api.Changed`) | **Fix it** (or `up`) recreates it |
+| `.env` or a compose file changed, but the container still runs the old settings | Compose's configuration hash on each container against what Compose would make now (`api.Changed`) | **Fix it**, or **Restart** on its page, recreates it (`up` leaves a running app as it is) |
 | Backups, indexing, or downloads crowd out the apps in use | | CPU weights: background containers get a quarter of the default share while the CPU is busy |
 
 Before an update, the app reads the GitHub releases of the project each image comes from (`internal/releases`: from `releases:` in `x-homelab`, the image's source label, or a `ghcr.io` name), newer than the version it runs, cached for 6 hours. **Explain this** sends an app's last lines, with passwords and tokens taken out, to the Ollama on this machine (`internal/explain`); nothing goes to a service outside the house.
