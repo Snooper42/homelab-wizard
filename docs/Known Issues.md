@@ -214,6 +214,8 @@ Library and Finances from Dec 21, 2026 (Lane B, ISSUE-0200 to 0299); the table a
 | ISSUE-0350 | Install got no ffmpeg on a Mac without Homebrew | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0353 | The green button on a wide screen, not yet seen on the owner's | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0355 | Home's second column on a wide window, not yet seen on a real homelab | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0362 | Library's History listed faults as done, not yet seen on the owner's | Low | MERGED |
+| ISSUE-0361 | Fix all gave only numbers, and no bar or *Stop* on another device | Medium | MERGED |
 | ISSUE-0360 | A removed standard app was called broken, and *Fix it* installed it again | Medium | MERGED |
 | ISSUE-0359 | Music filed as an audiobook, and albums nobody could name | Medium | MERGED |
 | ISSUE-0358 | Setup's button for Ollama and its model, not yet pressed on a real Mac | Low | READY FOR MAC VERIFICATION |
@@ -374,6 +376,26 @@ On an ultrawide screen the green button filled it, and most of it was empty. Fro
 **Expect:** the window stands as tall as the screen and about half as wide; it goes back to its size and place; then it fills the screen.
 
 **Receipt:** `ISSUE-0353: green button fits yes/no, goes back yes/no, Option gives full screen yes/no`
+
+## ISSUE-0362: Library's History listed faults as done, not yet seen on the owner's
+
+What an app couldn't do stood under *Done*, in whole sentences. *Problems* now has each once: what was wrong, and under it what to do. *Only on the Mac* is said once under the list.
+
+**Verify:** Library › the clock, on the Mac and on the iPad.
+
+**Expect:** nothing under *Done* that went wrong, and no *0 empty folders*.
+
+**Receipt:** `ISSUE-0362: problems apart yes/no, rows tidy on the iPad yes/no`
+
+## ISSUE-0361: Fix all gave only numbers, and no bar or *Stop* on another device
+
+"Book details 115" didn't say which books, or what would change. Each number now opens its list from the last look, on any device; looking changes nothing. How far a run is, is kept in `data/media-fix.json`, so a device that didn't start it, or a page opened again, shows the same bar, and one allowed to make changes can stop it.
+
+**Verify:** on the iPad, Library › *Fix all…* › *Book details*. Read down the list, then press *Fix all*, reload the page and open it again. Then *Undo* for *Book details*.
+
+**Expect:** the list says what each book becomes; the bar is still there after the reload; Undo puts the books back.
+
+**Receipt:** `ISSUE-0361: list right yes/no (wrong ones: ___), bar after reload yes/no, Undo yes/no`
 
 ## ISSUE-0360: A removed standard app was called broken, and *Fix it* installed it again
 

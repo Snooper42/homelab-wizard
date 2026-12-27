@@ -25,7 +25,7 @@ Otherwise **Overview** opens on your libraries, with **Find anything** over them
 
 ### Fix all
 
-The card at the top says how many names, pictures and doubles there are to set right, and goes once there are none. The first time, **Check** looks and changes nothing. **Fix all…** lists what was found, sets it right in one go, and shows how far it is. Afterwards the same sheet (in **History**, once the card has gone) has three lists: *Needs you* (what only you can say), *Not fixed* (each with why) and *Fixed*, with an **Undo** for each part. It never deletes anything: extra copies go to the Trash. It works from any device allowed to make changes, Undo included. How it decides is under [How it keeps out of the way](#how-it-keeps-out-of-the-way).
+The card at the top says how many names, pictures and doubles there are to set right, and goes once there are none. The first time, **Check** looks and changes nothing. **Fix all…** lists what was found (press a number for each thing, old to new; looking changes nothing), sets it right in one go, and shows how far it is. Afterwards the same sheet (in **History**, once the card has gone) has three lists: *Needs you* (what only you can say), *Not fixed* (each with why) and *Fixed*, with an **Undo** for each part. It never deletes anything: extra copies go to the Trash. It works from any device allowed to make changes, Undo included. How it decides is under [How it keeps out of the way](#how-it-keeps-out-of-the-way).
 
 ### Best versions
 
