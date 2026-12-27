@@ -216,7 +216,7 @@ Library and Finances from Dec 21, 2026 (Lane B, ISSUE-0200 to 0299); the table a
 | ID | Title | Severity | Status |
 |---|---|---|---|
 | ISSUE-0314 | A music setup made on Python 3.10 moves to a newer one, not yet seen on a real computer | Low | READY FOR MAC VERIFICATION |
-| ISSUE-0354 | An app that lost its drive for a moment kept running with its library gone | High | MERGED |
+| ISSUE-0354 | An app that lost its drive for a moment kept running with its library gone | High | READY FOR MAC VERIFICATION |
 | ISSUE-0313 | Links TorBox dropped went unseen while the download apps rested | High | READY FOR MAC VERIFICATION |
 | ISSUE-0312 | Nothing said so when no request arrived | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0311 | Requested movies and shows never arrived | High | READY FOR MAC VERIFICATION |
