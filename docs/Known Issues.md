@@ -214,6 +214,7 @@ Library and Finances from Dec 21, 2026 (Lane B, ISSUE-0200 to 0299); the table a
 | ISSUE-0350 | Install got no ffmpeg on a Mac without Homebrew | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0353 | The green button on a wide screen, not yet seen on the owner's | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0355 | Home's second column on a wide window, not yet seen on a real homelab | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0356 | A second *homelab* came and went every minute | Low | MERGED |
 | ISSUE-0352 | One Homelab Wizard with its window open too, not yet seen on the owner's Mac | High | READY FOR MAC VERIFICATION |
 | ISSUE-0351 | Python built into the Mac app, not yet seen on a real Mac | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0314 | A music setup made on Python 3.10 moves to a newer one, not yet seen on a real computer | Low | READY FOR MAC VERIFICATION |
@@ -369,6 +370,16 @@ On an ultrawide screen the green button filled it, and most of it was empty. Fro
 **Expect:** the window stands as tall as the screen and about half as wide; it goes back to its size and place; then it fills the screen.
 
 **Receipt:** `ISSUE-0353: green button fits yes/no, goes back yes/no, Option gives full screen yes/no`
+
+## ISSUE-0356: A second *homelab* came and went every minute
+
+The background part started another copy of itself each minute to look at Library, requests and links, even with nothing to do. It now looks by itself. A Library job, the 15-minute check, backups and updates are still programs of their own while they run, so *Stop* ends only the job.
+
+**Verify:** with nothing running in Library, type *homelab* in Activity Monitor's search and watch for three minutes.
+
+**Expect:** the list stays the same, except for the 15-minute check.
+
+**Receipt:** `ISSUE-0356: list stayed still yes/no`
 
 ## ISSUE-0355: Home's second column on a wide window, not yet seen on a real homelab
 

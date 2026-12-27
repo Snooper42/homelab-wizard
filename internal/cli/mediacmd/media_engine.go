@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/Snooper42/homelab-wizard/internal/cli"
+	"github.com/Snooper42/homelab-wizard/internal/library"
 	"github.com/Snooper42/homelab-wizard/internal/media"
 	"github.com/Snooper42/homelab-wizard/internal/procattr"
 	"github.com/Snooper42/homelab-wizard/internal/wiring"
@@ -200,6 +201,41 @@ func (h *Cmd) noteMediaRun(kind string, run media.Run, apply, lock bool) {
 	}
 }
 
+// mediaWords is a Library job as a homelab command.
+func (h *Cmd) mediaWords(kind, action string) []string {
+	full := []string{"--root", h.Root, "media"}
+	switch kind {
+	case "inbox", "scrubber":
+		full = append(full, map[string]string{"inbox": "inbox", "scrubber": "scrub"}[kind])
+		if kind == "inbox" && action != "scan" {
+			full = append(full, action)
+		}
+	case "tdarr":
+		full = append(full, "tdarr", "setup")
+	case "trash":
+		full = append(full, "restore")
+	default:
+		full = append(full, kind, action)
+	}
+	return full
+}
+
+// mediaOwnProcess is mediaEngine as a process of its own, waited for: what it says goes where this one's does.
+func (h *Cmd) mediaOwnProcess(ctx context.Context, kind, action string, args []string) error {
+	self, err := cli.Program()
+	if err != nil {
+		return err
+	}
+	c := procattr.Hide(exec.CommandContext(ctx, self, append(append(h.mediaWords(kind, action), args...), "--no-color")...)) // #nosec G204 -- this program, with the tick's own words
+	c.Dir, c.Stdout, c.Stderr = h.Root, h.UI.Out, h.UI.Out
+	// The agent stopping (an update) asks the job to stop as Stop does, so it saves where it was.
+	c.Cancel, c.WaitDelay = func() error { return library.Interrupt(c.Process) }, 10*time.Second
+	if err := c.Run(); err != nil {
+		return fmt.Errorf("%s %s: %w", kind, action, err)
+	}
+	return nil
+}
+
 // mediaBackground starts the same command detached: it outlives the
 // window and the app, writing its events to scripts/logs/media.
 func (h *Cmd) mediaBackground(kind, action string, args []string) error {
@@ -216,20 +252,7 @@ func (h *Cmd) mediaBackground(kind, action string, args []string) error {
 	if !slices.Contains(rest, "--events") && !slices.Contains(rest, "--events=json") {
 		rest = append(rest, "--events", "json")
 	}
-	full := []string{"--root", h.Root, "media"}
-	switch kind {
-	case "inbox", "scrubber":
-		full = append(full, map[string]string{"inbox": "inbox", "scrubber": "scrub"}[kind])
-		if kind == "inbox" && action != "scan" {
-			full = append(full, action)
-		}
-	case "tdarr":
-		full = append(full, "tdarr", "setup")
-	case "trash":
-		full = append(full, "restore")
-	default:
-		full = append(full, kind, action)
-	}
+	full := h.mediaWords(kind, action)
 	if err := os.MkdirAll(media.LogDir(h.Root), 0o755); err != nil {
 		return err
 	}
