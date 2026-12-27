@@ -61,7 +61,7 @@ export function OpenHomelab({ on, found, looking, look }: { on: OpenActions; fou
         <p class="mirrorwhere">On the Mac: Settings › Devices › Pair a phone<Hover label="i" cls="helptip" tip="Tick Can make changes there first, to make changes from here." /></p>
         {error && <p class="bad" id="mirrorError" role="alert">{error}</p>}
         <div class="actions mirroractions">
-          <button type="button" class="btn" disabled={busy} onClick={() => { setPicked(null); setError(''); }}>Cancel</button>
+          <button type="button" class="btn" disabled={busy} onClick={() => { setPicked(null); setError(''); }}>Back</button>
           <button type="button" id="mirrorConnect" class="primary" disabled={!ready} onClick={connect}>{busy ? 'Connecting…' : 'Connect'}</button>
         </div>
       </div>

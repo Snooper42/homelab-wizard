@@ -62,7 +62,7 @@ const setup = JSON.parse(execFileSync('go', ['run', './cmd/homelab', 'setup', '-
 const done = new Set(['runtime', 'started', 'address', 'adguard', 'cloudflare']);
 let blocked = false;
 for (const s of setup) {
-  if (s.id === 'runtime') s.title = 'OrbStack is running';
+  if (s.id === 'runtime') [s.title, s.do] = ['OrbStack is running', 'Start OrbStack'];
   if (done.has(s.id)) { s.state = 'done'; continue; }
   s.state = blocked && s.state === 'waiting' ? 'waiting' : 'todo';
   if (s.id === 'domain') blocked = true;
@@ -341,11 +341,11 @@ const pastedRead = { apps: [
 
 // A Mac with Homebrew and no OrbStack (DEV-11): the engine's step offers the install; what follows waits.
 const noEngineSteps = [
-  { id: 'runtime', title: 'OrbStack is running', why: 'Every app runs inside it.', state: 'todo', detail: 'Installs with Homebrew; OrbStack opens after.', run: [['runtime', 'install', '--apply']], runLabel: 'Install OrbStack' },
-  { id: 'started', title: 'The homelab is started', why: "Your homelab's own apps start.", state: 'waiting', detail: 'after “OrbStack is running”', run: [['up', '--apply']], runLabel: 'Start the homelab' },
+  { id: 'runtime', title: 'OrbStack is running', do: 'Install OrbStack', why: 'Every app runs inside it.', state: 'todo', detail: 'Installs with Homebrew; OrbStack opens after.', run: [['runtime', 'install', '--apply']], runLabel: 'Install OrbStack' },
+  { id: 'started', title: 'The homelab is started', do: 'Start the homelab', why: "Your homelab's own apps start.", state: 'waiting', detail: 'after “OrbStack is running”', run: [['up', '--apply']], runLabel: 'Start the homelab' },
 ];
 // The first run's steps (DEV-10): the homelab not started yet, the one step the Welcome runs itself.
-const firstSteps = [{ id: 'started', title: 'The homelab is started', why: "Your homelab's own apps start.", state: 'todo', run: [['up', '--apply']], runLabel: 'Start the homelab' }];
+const firstSteps = [{ id: 'started', title: 'The homelab is started', do: 'Start the homelab', why: "Your homelab's own apps start.", state: 'todo', run: [['up', '--apply']], runLabel: 'Start the homelab' }];
 // An app the computer installs itself, as the plan says it on a Mac without Homebrew.
 const byHand = { jellyfin: 'runs natively on this Mac, so you install it yourself: see https://jellyfin.org/downloads/server' };
 export { alertLogRich, byHand, firstSteps, freeSoftware, noEngineSteps, linksBroken, linksDown, linksHeld, linksNone, linksPlaying, linksUnchecked, notesAsked, notesNone, notesView, actionLog, alertLog, alerts, apps, backups, blocked, cliLog, cliPreview, cliSteps, crashed, dnsOnMac, dnsReached, dnsUnreached, done, dumped, duplicatiJobs, envFor, fillingDisks, health, help, history, host, installed, logs, longWeek, memoryHigh, navidromeLog, ownStack, pageMock, pastedRead, people, phones, protection, qbit, redDot, runningToo, sampleIcon, savingsHistory, savingsRows, section, settings, setup, status, stoppedByItself, tests, tinyIcon, lastUpdate, update, upgrade, usage, usageSeries, watchdog, withOwnStack, withWallos , otherContainers };

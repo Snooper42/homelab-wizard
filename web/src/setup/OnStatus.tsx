@@ -3,7 +3,7 @@ import { useState } from 'preact/hooks';
 import { Icon } from '../Icon';
 import { Card, CardHead } from '../parts/Card';
 import { HomeMark } from '../status/HomeMark';
-import { progress, waits } from './Checklist';
+import { nameOf, progress, waits } from './Checklist';
 
 export function SetupOnStatus({ steps, open }: { steps: setup.Step[]; open: () => void }) {
   const p = progress(steps);
@@ -12,7 +12,7 @@ export function SetupOnStatus({ steps, open }: { steps: setup.Step[]; open: () =
   return (
     <Card kind="setuponstatus" id="setupOnStatusCard">
       <CardHead title={<><HomeMark of="setup" />Finish setting up <span class="n">{p.left} left</span></>}>{/* Plain: Home's one main button is the Apps card's, for an app that is down. */}<button type="button" class="small" onClick={open}>Continue</button></CardHead>
-      <ul class="setupnext">{next.map((s) => <li key={s.id}>{s.title}</li>)}</ul>
+      <ul class="setupnext">{next.map((s) => <li key={s.id}>{nameOf(s)}</li>)}</ul>
     </Card>
   );
 }
@@ -34,7 +34,7 @@ export function WorthDoing({ steps, open, save }: { steps: setup.Step[]; open: (
     <Card kind="worthdoing" id="worthDoingCard">
       <CardHead title="Worth doing"><button type="button" class="iconbtn" aria-label="Hide" title="Hide until something new" onClick={hide}><Icon name="x" /></button></CardHead>
       <ul class="worthlist">{items.map((s) => (
-        <li key={s.id} data-step={s.id}><span class="worthname">{s.title}</span>
+        <li key={s.id} data-step={s.id}><span class="worthname">{nameOf(s)}</span>
           <button type="button" class="small" onClick={() => (s.keep?.length ? save(s) : open(s.id))}>{!s.keep?.length ? 'Set up' : s.keep.length === 1 ? 'Save it' : 'Save them'}</button></li>
       ))}</ul>
     </Card>

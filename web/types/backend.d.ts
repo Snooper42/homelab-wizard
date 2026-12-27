@@ -2110,6 +2110,7 @@ declare namespace setup {
   interface Step {
     id: string;
     title: string;
+    do?: string;
     why: string;
     state: string;
     detail?: string;
