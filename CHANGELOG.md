@@ -38,6 +38,7 @@ Notes are grouped as **New**, **Improved**, and **Fixed**, one line each, in pla
 - *Worth doing* on Home has even rows, with room between its buttons.
 - Home says when Homelab Wizard is off in the Mac's Login Items (the old helper then runs beside it), with *Turn on…* right there. Only Settings said so.
 - On Windows, an update waits when something holds one of the app's files (an antivirus reading it), and puts every old file back if it can't go in: the app is never left half new.
+- **`homelab mac-check` sees an app cut off from the VPN.** One left behind when Gluetun restarted ran on, so it said all was well.
 - **`homelab mac-check` counts requests that arrived.** It said none had, because Seerr closes a request once it is there. It also names the setting macOS didn't say.
 - Setup sets up the AI for Open WebUI and Paperless-AI: on a Mac with Homebrew one button installs Ollama and gets a model; where Ollama runs without a model, *Get a model* downloads one.
 - An update waiting shows once on Settings › This Mac on a phone or an iPad, not in a bar above it as well.
