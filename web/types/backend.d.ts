@@ -1599,6 +1599,11 @@ declare namespace library {
     season: number;
     episodes: number[];
   }
+  interface TidyGaps {
+    series: library.TidySeriesGap[];
+    books: number;
+    find?: boolean;
+  }
   interface TidyGenre {
     name: string;
     count: number;
@@ -1754,6 +1759,11 @@ declare namespace library {
     number: number;
     episodes: library.TidyEpisode[];
     size?: number;
+  }
+  interface TidySeriesGap {
+    id: string;
+    name: string;
+    missing: string;
   }
   interface TidySet {
     name: string;
@@ -2576,6 +2586,7 @@ interface Backend {
     TidyFindAlbums(arg1: string, arg2: string): Promise<media.Album[]>;
     TidyFindTitles(arg1: string, arg2: string): Promise<media.Title[]>;
     TidyFixRows(arg1: string): Promise<library.FixRow[]>;
+    TidyGaps(): Promise<library.TidyGaps>;
     TidyItem(arg1: string, arg2: string): Promise<library.TidyItemDetail>;
     TidyItemCovers(arg1: string, arg2: string[]): Promise<Record<string, string>>;
     TidyItems(arg1: string, arg2: string, arg3: string, arg4: number, arg5: number, arg6: string): Promise<library.TidyItems>;

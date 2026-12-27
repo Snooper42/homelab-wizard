@@ -8,6 +8,7 @@ import { TodoFold } from './TodoFold';
 import type { Todo } from './todos';
 import { DoneWidget } from './widgets';
 import { ItemTable } from './Table';
+import { Gaps } from './Gaps';
 
 export function ShelfPage({ l, d, job, act, rows }: { l: library.TidyLibrary; d: library.TidyUp; job: TidyJob | null; act: TidyActions; rows: Todo[] }) {
   const main = rows.find((t) => t.go && !t.go.quiet && !t.go.risky && !t.go.onHost);
@@ -18,6 +19,7 @@ export function ShelfPage({ l, d, job, act, rows }: { l: library.TidyLibrary; d:
       <div class="tidyfolds">
         <TodoFold rows={rows} job={job} main={main} />
         <DoneWidget d={d} job={job} act={act} kind={l.kind} max={6} />
+        {ab && act.gaps && <Gaps gaps={act.gaps} open={act.carryOn?.open} />}
       </div>
       {ab ? (
         <ItemTable act={act} kind="audiobooks" one="audiobook" label="Audiobooks" cls="tidyaudiobooktable" find="Find a book or author" empty="No audiobooks here yet."

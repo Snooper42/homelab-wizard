@@ -5,6 +5,8 @@ import { tidyAt } from './library.mjs';
 const parts = [['films-twice', 'movies', 3], ['films-names', 'movies', 12], ['episodes-names', 'tv', 41], ['music-names', 'music', 4], ['music-twice', 'music', 6], ['albums', 'music', 26], ['pictures', 'audiobooks', 36], ['series', 'audiobooks', 11], ['collections', 'audiobooks', 14], ['books', 'books', 18], ['film-series', 'movies', 9]];
 const fixFound = { found: parts.map(([id, kind, n]) => ({ id, kind, n })), count: 180, needs: [] };
 const fixUnlooked = { found: [], count: 0, needs: [], unlooked: true };
+/** After an update: a new part was never looked at, beside what the last look found. */
+const fixPartly = { found: fixFound.found.filter((x) => x.id !== 'series'), count: 169, needs: [], unlooked: true };
 const fixTidyNow = { found: [], count: 0, needs: [] };
 const fixDone = { found: [], count: 0, stuck: [
   { part: 'episodes-names', kind: 'tv', id: 'e1', name: 'the.bear.s01e03.720p.mkv', why: 'another file has that name' }, { part: 'episodes-names', kind: 'tv', id: 'e2', name: 'south.park.s26e05.mkv', why: 'Fixed, but it came back' }],
@@ -34,4 +36,4 @@ const startFix = async (page) => { await openFix(page); await page.click('#fixAl
 /** The one-press copy, kept where a smoke can read it. */
 const keepCopy = (page) => page.evaluate(() => { const to = async (t) => { window.__copied = t; }; if (window.runtime) window.runtime.ClipboardSetText = to; Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: to } }); });
 
-export { fixDone, fixFound, fixMock, fixRows, fixTidy, fixTidyNow, fixUnlooked, keepCopy, openFix, startFix };
+export { fixDone, fixFound, fixMock, fixPartly, fixRows, fixTidy, fixTidyNow, fixUnlooked, keepCopy, openFix, startFix };

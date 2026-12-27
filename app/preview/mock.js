@@ -879,6 +879,7 @@ try { if ((window.__MOCK || {}).tidyTab) localStorage.setItem('homelab.tidyTab',
     },
     // Complete a set: none unless a smoke or a picture sets M.tidySets; each request is kept in M.tidyRequested (M.requestFails: refused).
     TidySets: () => later(M.tidySets ?? { sets: [], requests: true }),
+    TidyGaps: () => (M.gapsFail ? Promise.reject(new Error("Audiobookshelf didn't answer")) : later(M.tidyGaps ?? { series: [], books: 0 })),
     TidyRequest: (id) => { if (M.requestFails) return Promise.reject(new Error(M.requestFails)); (M.tidyRequested ||= []).push(id); return later(null); },
     // Keep or let go: none unless a smoke or a picture sets M.tidyLetGo; each mark is kept in M.tidyMarks.
     TidyLetGo: () => { const g = M.tidyLetGo, marks = M.tidyMarks ||= {};
