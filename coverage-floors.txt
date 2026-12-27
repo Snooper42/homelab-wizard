@@ -26,6 +26,7 @@ internal/cli/appscmd 79
 internal/cli/backupcmd 76
 internal/cli/carecmd 71
 internal/cli/domaincmd 76
+internal/cli/homelabcmd 75
 internal/cli/jobscmd 73
 internal/cli/mediacmd 38
 internal/cli/notescmd 77

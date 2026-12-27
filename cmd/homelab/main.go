@@ -19,7 +19,10 @@ import (
 // version is set at build time with -ldflags "-X main.version=...".
 var version = "dev"
 
-func main() {
+func main() { os.Exit(program(os.Args[1:])) }
+
+// program is the whole of it with these arguments, and the code it exits with.
+func program(args []string) int {
 	// A closed terminal (SIGHUP) cancels like Ctrl-C, so cleanups such as
 	// closing Vaultwarden sign-ups still run. Output to a reader that went
 	// away (the app quit) is dropped instead of killing the command.
@@ -27,5 +30,5 @@ func main() {
 	defer stop()
 	signal.Ignore(syscall.SIGPIPE)
 	cli.Version = version
-	os.Exit(around(ctx, stop, os.Args[1:], func() int { return homelabcmd.Run(ctx, ui.New(), os.Args[1:]) }))
+	return around(ctx, stop, args, func() int { return homelabcmd.Run(ctx, ui.New(), args) })
 }
