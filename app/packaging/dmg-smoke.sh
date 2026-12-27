@@ -134,6 +134,8 @@ stuck() {
 	echo "$1" >&2
 	echo "It is $(kind "$(pgrep -x "$name" | head -1)"). Pages before: $(echo $before); now:" >&2
 	ps -axo pid=,ppid=,etime=,rss=,comm= | grep -E "WebKit|$name" | grep -v grep >&2 || true
+	/usr/bin/log show --last 2m --style compact --predicate "process == \"$name\" AND subsystem == \"com.apple.WebKit\"" 2>/dev/null |
+		grep -iE "terminat|reload|launch|crash|didFinish" | tail -40 >&2 || true
 	screencapture -x "$shot" || true
 	exit 1
 }

@@ -214,10 +214,15 @@ Library and Finances from Dec 21, 2026 (Lane B, ISSUE-0200 to 0299); the table a
 | ISSUE-0350 | Install got no ffmpeg on a Mac without Homebrew | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0353 | The green button on a wide screen, not yet seen on the owner's | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0355 | Home's second column on a wide window, not yet seen on a real homelab | Low | READY FOR MAC VERIFICATION |
-| ISSUE-0362 | Library's History listed faults as done, not yet seen on the owner's | Low | MERGED |
-| ISSUE-0361 | Fix all gave only numbers, and no bar or *Stop* on another device | Medium | MERGED |
-| ISSUE-0360 | A removed standard app was called broken, and *Fix it* installed it again | Medium | MERGED |
-| ISSUE-0359 | Music filed as an audiobook, and albums nobody could name | Medium | MERGED |
+| ISSUE-0367 | Updating Gluetun left Prowlarr, qBittorrent and slskd *Not answering* | High | MERGED |
+| ISSUE-0366 | *Turn on…* opened Login Items with nothing there to switch on | Medium | MERGED |
+| ISSUE-0365 | Giving qBittorrent 5.3 its password changed nothing | Medium | MERGED |
+| ISSUE-0364 | An update behind a VPN that was down said only *Something went wrong* | Low | MERGED |
+| ISSUE-0363 | A removed app's database and cache kept running | Low | MERGED |
+| ISSUE-0362 | Library's History listed faults as done, not yet seen on the owner's | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0361 | Fix all gave only numbers, and no bar or *Stop* on another device | Medium | READY FOR MAC VERIFICATION |
+| ISSUE-0360 | A removed standard app was called broken, and *Fix it* installed it again | Medium | READY FOR MAC VERIFICATION |
+| ISSUE-0359 | Music filed as an audiobook, and albums nobody could name | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0358 | Setup's button for Ollama and its model, not yet pressed on a real Mac | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0357 | Podcasts looked after in the app's own code, not yet seen with the real Audiobookshelf | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0356 | A second *homelab* came and went every minute | Low | READY FOR MAC VERIFICATION |
@@ -391,6 +396,56 @@ On an ultrawide screen the green button filled it, and most of it was empty. Fro
 **Expect:** the window stands as tall as the screen and about half as wide; it goes back to its size and place; then it fills the screen.
 
 **Receipt:** `ISSUE-0353: green button fits yes/no, goes back yes/no, Option gives full screen yes/no`
+
+## ISSUE-0367: Updating Gluetun left Prowlarr, qBittorrent and slskd *Not answering*
+
+They live in Gluetun's network. Docker keeps them in the old one when Gluetun is made again or restarted, so they ran and nothing reached them (the owner's Mac, Dec 27, 0.77.0; the same seen with Docker 29.10 on a test computer). A plain restart then stops them. Now whatever updates or restarts Gluetun brings them back after it, and the watchdog does if anything else restarted it. Nothing leaves outside the VPN meanwhile.
+
+**Verify:** Gluetun's page › **Restart**, and wait two minutes.
+
+**Expect:** Prowlarr, qBittorrent and slskd *Up*, without touching them.
+
+**Receipt:** `ISSUE-0367: Prowlarr, qBittorrent and slskd back by themselves yes/no`
+
+## ISSUE-0366: *Turn on…* opened Login Items with nothing there to switch on
+
+On the owner's Mac (Dec 27, 0.76.10, after the list was reset) macOS answered *Operation not permitted*: a person had to allow Homelab Wizard first. The app then took its own entry out and opened the list, which held only the black "homelab". The entry now stays to be switched on, the old helper works until then and goes after, and any other refusal is said in macOS's own words. That macOS waits for approval is read from its answer; its own word for it (*requires approval*) wasn't seen there. A Mac on GitHub registers a stand-in app each run, new and after an old helper (`TestLoginItemForReal`).
+
+**Verify:** Home's number, or Settings › General › Login Items: **Turn on…**, switch **Homelab Wizard** on, and come back to the app. Then restart the Mac.
+
+**Expect:** Login Items lists Homelab Wizard with its icon and no black "homelab"; a memory list has one Homelab Wizard.
+
+**Receipt:** `ISSUE-0366: Homelab Wizard in the list yes/no, homelab gone yes/no, one in memory yes/no`
+
+## ISSUE-0365: Giving qBittorrent 5.3 its password changed nothing
+
+From 5.3 qBittorrent reads its sign-in under `[WebUI]` in its settings file, not `[Preferences]`. *Give qBittorrent its password* wrote the old place, then read it back there and called it right. Both now follow the file's own version, and the button tries the password before saying it works. On the owner's homelab the sign-in worked once the password was moved there by hand (Dec 27); the button itself is not yet seen there.
+
+**Verify:** if *Connect apps* says qBittorrent keeps its own password, press **Give qBittorrent its password**, then **Connect again**.
+
+**Expect:** qBittorrent under *Connected*, and its page opens with the password in its *Sign-in details*.
+
+**Receipt:** `ISSUE-0365: qBittorrent signs in: yes/no`
+
+## ISSUE-0364: An update behind a VPN that was down said only *Something went wrong*
+
+qBittorrent, SABnzbd, slskd and Prowlarr can go through Gluetun, and can't start again while it isn't healthy. Their update stopped them for nothing. They are now left as they were, and the row says *The VPN isn't connected: fix Gluetun first*.
+
+**Verify:** the next time *Update apps* can't update one of them, read its row.
+
+**Expect:** that line while Home says Gluetun is unwell, and the app still running.
+
+**Receipt:** `ISSUE-0364: what the row said: ___`
+
+## ISSUE-0363: A removed app's database and cache kept running
+
+Remove took only the app's own container, so MoneyMatter's server, database, cache and rates stayed up. What nothing else here needs now goes with it. Data stays, and installing the app again brings them all back.
+
+**Verify:** remove MoneyMatter from its page, then run `docker ps --format '{{.Names}}' | grep -c moneymatter`.
+
+**Expect:** `0`
+
+**Receipt:** `ISSUE-0363: moneymatter containers left: ___`
 
 ## ISSUE-0362: Library's History listed faults as done, not yet seen on the owner's
 

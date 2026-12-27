@@ -57,9 +57,10 @@ func (h *Cmd) heal(ctx context.Context, client *docker.Client, unwell, missing [
 	held := stopped.Load(stopped.Path(h.Root))
 	var done []string
 	healed := map[string]time.Time{}
+	lost := cutOff(ctx, client)
 	for _, id := range append(slices.Clone(unwell), missing...) {
 		a, ok := h.Catalog.Get(id)
-		if !ok || !state.Confirmed(id) || now.Sub(last[id]) < healEvery || held.Has(id) {
+		if !ok || !state.Confirmed(id) || now.Sub(last[id]) < healEvery || held.Has(id) || lost[id] {
 			continue
 		}
 		if r := hist.Apps[id]; rollback && r != nil && r.Previous != "" && now.Sub(r.Updated) <= updates.Watch {
@@ -94,6 +95,38 @@ func (h *Cmd) heal(ctx context.Context, client *docker.Client, unwell, missing [
 		h.noteHealed(path, healed, now)
 	}
 	return done
+}
+
+// rejoin brings back the apps cut off from the network they share (Prowlarr,
+// qBittorrent, SABnzbd and slskd through Gluetun), whatever replaced or
+// restarted the one that has it, and says whether it did. Not while another
+// job has the turn, nor with AUTO_HEAL=false.
+func (h *Cmd) rejoin(ctx context.Context, client *docker.Client, containers []docker.Container, env map[string]string) bool {
+	if strings.EqualFold(env["AUTO_HEAL"], "false") || len(docker.CutOff(containers)) == 0 {
+		return false
+	}
+	if _, busy := turn.First(h.Root); busy && os.Getenv(turn.Env) == "" {
+		return false
+	}
+	back := h.Rejoin(ctx, client, nil)
+	for _, line := range back {
+		h.UI.Info("%s", line)
+	}
+	return len(back) > 0
+}
+
+// cutOff is the apps heal leaves be: a plain restart can't join a network
+// that is gone, and leaves them stopped. rejoin brings them back.
+func cutOff(ctx context.Context, client *docker.Client) map[string]bool {
+	out := map[string]bool{}
+	containers, err := client.Containers(ctx)
+	if err != nil {
+		return out
+	}
+	for _, c := range docker.CutOff(containers) {
+		out[c.Service()] = true
+	}
+	return out
 }
 
 // noteHealed adds this run's restarts to the note, read again under its

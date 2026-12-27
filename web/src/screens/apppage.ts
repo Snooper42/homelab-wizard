@@ -277,6 +277,11 @@ function draw() {
         try { await inTurn('Connect apps', () => go().Wire()); } catch (e) { showError(e); }
         readRest();
       },
+      // Sonarr and Radarr sign in to it too: they get the same one.
+      givePassword: async () => {
+        try { await inTurn('Fix password', async () => { await go().FixQbitPassword(); await go().Wire(); }); } catch (e) { showError(e); }
+        readRest();
+      },
       openPeople: () => { navigate('settings'); showSettingsPage('People'); $('peopleCard')?.scrollIntoView({ block: 'start' }); },
     },
   });

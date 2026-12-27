@@ -58,8 +58,10 @@ export function Stopped({ stopped, clear }: { stopped: crowdsec.Protection | nul
 }
 
 /** qBittorrent's page: whether its downloads leave only through the VPN, as Setup checks it. */
-export function Private({ privacy, connect, busy }: { privacy: wiring.Privacy | null | 'reading'; connect: () => void; busy: boolean }) {
+export function Private({ privacy, connect, givePassword, busy }: { privacy: wiring.Privacy | null | 'reading'; connect: () => void; givePassword: () => void; busy: boolean }) {
   const reading = privacy === 'reading', v = reading ? null : privacy;
+  // Not being able to ask isn't the same as not private.
+  const unsure = !!v && !v.private && /^Can't ask/.test(v.said);
   return (
     <Card kind="alerts pagecard" id="appPrivate">
       <CardHead title="Downloads are private">{null}</CardHead>
@@ -67,8 +69,9 @@ export function Private({ privacy, connect, busy }: { privacy: wiring.Privacy | 
       {!v && !reading && <Empty>Can't check right now.</Empty>}
       {v && (
         <Rows>
-          <Row dot={v.private ? 'ok' : 'bad'} title={v.private ? 'Yes: only through the VPN' : 'Not yet'} sub={v.said}
-            end={v.fix === 'wire' && <button class="small change" disabled={busy} onClick={connect}>Connect apps</button>} />
+          <Row dot={v.private ? 'ok' : unsure ? 'warn' : 'bad'} title={v.private ? 'Yes: only through the VPN' : unsure ? 'Can’t check' : 'Not yet'} sub={v.said}
+            end={v.fix === 'wire' ? <button class="small change" disabled={busy} onClick={connect}>Connect apps</button>
+              : v.fix === 'qbit-password' && <button class="small change" disabled={busy} title="qBittorrent restarts; downloads stay" onClick={givePassword}>Fix password</button>} />
           {/* Searching (Prowlarr) too: through the VPN when it lives in Gluetun's network (SEARCH_THROUGH_VPN). */}
           {v.search && <Row dot={/through ProtonVPN/.test(v.search) ? 'ok' : 'warn'} title={/through ProtonVPN/.test(v.search) ? 'Searching: through the VPN too' : 'Searching: from your home connection'} sub={v.search} />}
         </Rows>

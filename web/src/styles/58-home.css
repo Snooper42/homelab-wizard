@@ -16,6 +16,8 @@
 }
 /* A category's name is never printed over: beside an Apply pill, or in a narrow column, the count stands without its word. */
 @container (max-width: 900px) { .ovli:has(> .ovfix) .ovrun .pillword { display:none; } }
+/* Two columns with a Fix pill in one: the pill says how many already, and the count beside it squeezed the names to a letter a line. */
+@container (max-width: 1100px) { .ovli:has(> .ovfix .pillgo) .ovrun, .ovli:has(> .ovfix .pillgo) .ovrow > .pill { display:none; } }
 @container (max-width: 300px) { .ovrun .pillword { display:none; } }
 @media (max-width: 350px) { .ovli:has(> .ovfix) .ovrun { display:none; } }
 /* A pop-up's title is level with the button that closes it. */

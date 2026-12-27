@@ -88,6 +88,10 @@ func (h *Cmd) Lifecycle(action string) func(context.Context, []string) error {
 		if err != nil {
 			return err
 		}
+		asked := apps
+		if action == "remove" {
+			apps = append(slices.Clone(apps), h.helpersLeft(ctx, client, apps)...)
+		}
 		// What each runs now, to say afterwards what changed (SayUpdated).
 		var ranBefore map[string]RanImage
 		if action == "update" {
@@ -124,7 +128,12 @@ func (h *Cmd) Lifecycle(action string) func(context.Context, []string) error {
 				return err
 			}
 			failed = append(failed, notFetched...)
-			if len(apps) == 0 {
+			var waiting []string
+			apps, waiting = h.tunnelUp(ctx, client, apps)
+			failed = append(failed, waiting...)
+			if len(apps) == 0 && len(waiting) > 0 {
+				h.UI.Printf("Nothing else to update.\n")
+			} else if len(apps) == 0 {
 				h.UI.Printf("No new images: every app already runs its newest.\n")
 			} else if err := h.Backup().BeforeUpdate(ctx, client, apps); err != nil {
 				return err
@@ -139,7 +148,7 @@ func (h *Cmd) Lifecycle(action string) func(context.Context, []string) error {
 			if err != nil {
 				if !o.all {
 					h.markStopped(action, done, end)
-					h.noteLifecycle(action, o.nightly, done, updated)
+					h.noteLifecycle(action, o.nightly, done, updated, asked)
 					return err
 				}
 				h.UI.Warn("%s: %v", strings.Join(pa.IDs, ", "), err)
@@ -151,7 +160,13 @@ func (h *Cmd) Lifecycle(action string) func(context.Context, []string) error {
 			}
 		}
 		h.markStopped(action, append(done, updated...), end)
-		h.noteLifecycle(action, o.nightly, done, updated)
+		h.noteLifecycle(action, o.nightly, done, updated, asked)
+		// Those that go online through one of these come back with it.
+		if through := append(slices.Clone(done), updated...); len(through) > 0 && action != "remove" && action != "stop" {
+			for _, line := range h.Rejoin(ctx, client, through) {
+				h.UI.Info("%s", line)
+			}
+		}
 		if action == "update" {
 			// Keep what they ran before, to go back to (homelab rollback),
 			// and say what changed, in words.
@@ -422,6 +437,30 @@ func (h *Cmd) fetchUpdates(ctx context.Context, client *docker.Client, apps []*c
 	return moving, notFetched, nil
 }
 
+// tunnelUp leaves out the apps whose traffic goes through another container
+// (network_mode: service:gluetun) while that one is unhealthy: they couldn't
+// start again until it is, so they were stopped and copied for nothing, and
+// it read as if their own update were bad. One updated along with it goes on.
+func (h *Cmd) tunnelUp(ctx context.Context, client *docker.Client, apps []*catalog.App) (going []*catalog.App, waiting []string) {
+	containers, err := client.Containers(ctx)
+	if err != nil {
+		return apps, nil
+	}
+	for _, a := range apps {
+		via := sharesWith(a, containers)
+		down := via != "" && slices.ContainsFunc(containers, func(c docker.Container) bool {
+			return c.Service() == via && c.Project() == a.Project() && c.Health == "unhealthy"
+		})
+		if down && !slices.ContainsFunc(apps, func(o *catalog.App) bool { return o.ID == via }) {
+			h.UI.Warn("%s: %s isn't connected, so it was left as it is", a.ID, h.AppName(via))
+			waiting = append(waiting, a.ID)
+			continue
+		}
+		going = append(going, a)
+	}
+	return going, waiting
+}
+
 // newImage: the image a's container would now run differs from the one it
 // runs, it has no container yet, or that can't be told.
 func (h *Cmd) newImage(ctx context.Context, client *docker.Client, containers []docker.Container, a *catalog.App) bool {
@@ -432,6 +471,27 @@ func (h *Cmd) newImage(ctx context.Context, client *docker.Client, containers []
 		}
 	}
 	return true
+}
+
+// helpersLeft are the removed apps' own databases and the like that nothing
+// else here needs, which go with them: left running, they took memory for
+// nothing. Their data stays, as the app's does. With the containers unread,
+// none.
+func (h *Cmd) helpersLeft(ctx context.Context, client *docker.Client, apps []*catalog.App) []*catalog.App {
+	containers, err := client.Containers(ctx)
+	if err != nil {
+		return nil
+	}
+	var ids, here []string
+	for _, a := range apps {
+		ids = append(ids, a.ID)
+	}
+	for _, c := range containers {
+		if a, ok := h.Catalog.Get(c.Service()); ok && a.Native() == nil && a.Project() == c.Project() {
+			here = append(here, a.ID)
+		}
+	}
+	return h.Catalog.HelpersLeft(ids, here)
 }
 
 // forgetRemoved: apps taken out on purpose, which the watchdog no longer
@@ -452,6 +512,12 @@ func (h *Cmd) forgetRemoved(apps []*catalog.App) {
 // missing. Started again, it comes off.
 func (h *Cmd) markRemoved(action string, ids []string) {
 	listed := applist.Removed.Load(h.Root, nil)
+	if action != "remove" {
+		// Its helpers start with it.
+		for _, id := range slices.Clone(ids) {
+			ids = append(ids, h.Catalog.Needs(id)...)
+		}
+	}
 	for _, id := range ids {
 		a, ok := h.Catalog.Get(id)
 		if !ok {
@@ -501,11 +567,14 @@ func (h *Cmd) markStopped(action string, ids []string, end time.Time) {
 
 // noteLifecycle keeps why the apps a lifecycle command started did: you
 // (Start, Restart), or an update, yours or the nightly one's.
-func (h *Cmd) noteLifecycle(action string, nightly bool, done, updated []string) {
+// Helpers that went with a removed app aren't lines of their own (asked).
+func (h *Cmd) noteLifecycle(action string, nightly bool, done, updated []string, asked []*catalog.App) {
 	if action == "update" {
 		h.recordLifecycle(action, nightly, updated)
 	} else {
-		h.recordLifecycle(action, nightly, done)
+		h.recordLifecycle(action, nightly, slices.DeleteFunc(slices.Clone(done), func(id string) bool {
+			return !slices.ContainsFunc(asked, func(a *catalog.App) bool { return a.ID == id })
+		}))
 	}
 	h.markRemoved(action, append(slices.Clone(done), updated...))
 	switch action {
@@ -698,6 +767,76 @@ func (h *Cmd) StartApps(ctx context.Context, client *docker.Client, p docker.Pro
 	return nil
 }
 
+// sharesWith is the app whose network a's container lives in, "" with one of
+// its own. Prowlarr's compose file doesn't say so: an overlay puts it in
+// Gluetun's (install.SearchOverlay), and only its container tells.
+func sharesWith(a *catalog.App, cs []docker.Container) string {
+	if via, ok := strings.CutPrefix(a.NetworkMode, "service:"); ok {
+		return via
+	}
+	for _, c := range cs {
+		if c.Service() != a.ID || c.Project() != a.Project() {
+			continue
+		}
+		switch shares, with := c.SharesWith(cs); {
+		case !shares:
+			return ""
+		case with != nil:
+			return with.Service()
+		}
+		return catalog.VPNApp // the one it shared is gone: only the VPN's is shared
+	}
+	return ""
+}
+
+// Rejoin brings back the apps cut off from the network they share
+// (docker.CutOff): Gluetun updated on its own left Prowlarr, qBittorrent and
+// slskd running in the old one's network, where nothing reached them, until
+// each was restarted by hand (the owner's Mac, Dec 27). With through, only
+// those that share one of these apps'. Apps stopped on purpose stay so. It
+// returns a line per app brought back.
+func (h *Cmd) Rejoin(ctx context.Context, client *docker.Client, through []string) []string {
+	ctx = context.WithoutCancel(ctx) // an interrupted update too: they are cut off
+	containers, err := client.Containers(ctx)
+	if err != nil {
+		h.UI.Warn("could not see which apps share a network that was replaced: %v", err)
+		return nil
+	}
+	held := stopped.Load(stopped.Path(h.Root))
+	var apps []*catalog.App
+	vias := map[string]string{}
+	for _, c := range docker.CutOff(containers) {
+		a, ok := h.Catalog.Get(c.Service())
+		if !ok || a.Project() != c.Project() || held.Has(a.ID) {
+			continue
+		}
+		via := sharesWith(a, containers)
+		if via == "" || through != nil && !slices.Contains(through, via) {
+			continue
+		}
+		// Nothing to join while that one is stopped or its VPN is down: Compose
+		// would take these down and not start them again. The watchdog looks again.
+		if !slices.ContainsFunc(containers, func(o docker.Container) bool {
+			return o.Service() == via && o.Project() == a.Project() && o.Running && o.Health != "unhealthy"
+		}) {
+			continue
+		}
+		apps, vias[a.ID] = append(apps, a), via
+	}
+	var lines []string
+	for _, pa := range h.ByProject(apps) {
+		if err := h.StartApps(ctx, client, h.Project(pa.File), pa.Profiles, "restart", pa.IDs); err != nil {
+			h.UI.Warn("%s: not back on the network they share yet: %v", strings.Join(pa.IDs, ", "), err)
+			continue
+		}
+		for _, id := range pa.IDs {
+			a, _ := h.Catalog.Get(id)
+			lines = append(lines, fmt.Sprintf("%s: back online through %s", a.Name(), h.AppName(vias[id])))
+		}
+	}
+	return lines
+}
+
 // changedIn is which of ids, in project p, run a container made from other
 // settings than p's compose file and .env give now: only p is asked, so a
 // restart doesn't read every project's settings (api.Changed does, for
@@ -730,19 +869,10 @@ func (h *Cmd) changedIn(ctx context.Context, client *docker.Client, p docker.Pro
 func LostNetwork(cs []docker.Container, project string) map[string]bool {
 	lost := map[string]bool{}
 	for _, c := range cs {
-		target, ok := strings.CutPrefix(c.NetworkMode, "container:")
-		if !ok || target == "" || c.Project() != project {
+		if c.Project() != project {
 			continue
 		}
-		found := false
-		for _, o := range cs {
-			// Docker may name it by its full id, a short one, or its name.
-			if strings.HasPrefix(o.ID, target) || strings.HasPrefix(target, o.ID) || o.Name == target || o.Name == "/"+target {
-				found = true
-				break
-			}
-		}
-		if !found {
+		if shares, with := c.SharesWith(cs); shares && with == nil {
 			lost[c.Service()] = true
 		}
 	}

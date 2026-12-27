@@ -50,6 +50,9 @@ func stayingApp(t *testing.T) (*App, *[]string) {
 		}
 		add("back")
 	}
+	checks := awayChecks
+	awayChecks = nil // a test that wants them says so
+	t.Cleanup(func() { awayChecks = checks })
 	keep := []any{dockIcon, windowReload, windowUnminimise, windowShow, appShow, emitEvent}
 	t.Cleanup(func() {
 		dockIcon, windowReload = keep[0].(func(bool)), keep[1].(func(context.Context))
@@ -125,6 +128,27 @@ func TestOneRowEndsThePageOfAClosedWindow(t *testing.T) {
 	a.row.away(a)
 	a.openOn("") // before the empty page loaded
 	is("closed and opened at once", "no dock", "reload", "dock", "reload", "unminimise", "show", "front")
+}
+
+// A page that comes back by itself while the window is put away is ended again; an open window's is left alone.
+func TestOneRowEndsAPageThatComesBack(t *testing.T) {
+	a, _ := stayingApp(t)
+	checks := []time.Duration{time.Millisecond, time.Millisecond}
+	ends := 0
+	end := func(away func() bool) {
+		if away() {
+			ends++
+		}
+	}
+	a.row.keepEnded(checks, end)
+	if ends != 2 {
+		t.Errorf("put away: its page was looked at %d times, want 2", ends)
+	}
+	a.row.shown.Store(true)
+	a.row.keepEnded(checks, end)
+	if ends != 2 {
+		t.Error("an open window's page was ended")
+	}
 }
 
 // Opened by hand while the process that stays is only starting (after an update, or a quit), its window still opens.

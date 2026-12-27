@@ -172,9 +172,32 @@ func (r *row) ready(a *App) {
 	r.first.Do(func() {
 		if screen, ok := askedOpen(); ok {
 			go a.openOn(screen)
+			return
 		}
+		go r.keepEnded(awayChecks, endPage)
 	})
-	endPage(func() bool { return !r.shown.Load() })
+	endPage(r.isAway)
+}
+
+func (r *row) isAway() bool { return !r.shown.Load() }
+
+// awayChecks is when, after the window is put away, its page is looked at again.
+var awayChecks = []time.Duration{5 * time.Second, 10 * time.Second, 30 * time.Second, 2 * time.Minute}
+
+// keepEnded ends the page of a window put away again, should it come back: macOS loads one whose process it lost by
+// itself, which kept its memory for as long as the app ran.
+func (r *row) keepEnded(checks []time.Duration, end func(away func() bool)) {
+	for _, wait := range checks {
+		select {
+		case <-r.ctx.Done():
+			return
+		case <-time.After(wait):
+		}
+		if !r.isAway() {
+			return // opened: closing it looks again
+		}
+		end(r.isAway)
+	}
 }
 
 // away puts the window away, as its red button asks: the page is emptied, so it can finish, then ends (ready), and what
@@ -188,6 +211,7 @@ func (r *row) away(a *App) {
 	r.screen.Store("")
 	dockIcon(false)
 	windowReload(a.ctx)
+	go r.keepEnded(awayChecks, endPage)
 }
 
 // awayPage is the page of a window put away.

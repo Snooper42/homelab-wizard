@@ -7,6 +7,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/Snooper42/homelab-wizard/internal/qbitconf"
 )
 
 // Downloads are private (arr-loop item 2): qBittorrent lives in Gluetun's
@@ -58,6 +60,22 @@ func TestDownloadsArePrivate(t *testing.T) {
 	// A wrong password: it can't tell, and says how to fix it, without the password.
 	w.Env["QBITTORRENT_PASSWORD"] = "old"
 	check(false, "QBITTORRENT_PASSWORD", "")
+	// One its own settings file shows to be another is put right with a press (the owner's iPad, Dec 27).
+	conf := filepath.Join(t.TempDir(), qbitconf.Path)
+	if err := os.MkdirAll(filepath.Dir(conf), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	other, err := qbitconf.SetLogin([]byte("[Preferences]\n"), "admin", "pw")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(conf, other, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	q := w.Apps["qbittorrent"]
+	q.ConfigDir = strings.TrimSuffix(conf, string(filepath.Separator)+filepath.FromSlash(qbitconf.Path))
+	w.Apps["qbittorrent"] = q
+	check(false, "its password isn't the one homelab has", FixQbitPassword)
 	w.Env["QBITTORRENT_PASSWORD"] = ""
 	check(false, "QBITTORRENT_PASSWORD", "")
 	w.Env["QBITTORRENT_PASSWORD"] = "pw"

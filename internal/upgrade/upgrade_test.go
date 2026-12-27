@@ -125,9 +125,16 @@ func TestInspectAndPull(t *testing.T) {
 
 	run(t, dev, "tag", "v0.2.0")
 	run(t, dev, "push", "origin", "--tags")
+	// A tag moved on GitHub since (the owner's Mac, Dec 27): it was reached, and says so.
+	run(t, home, "tag", "moved", "v0.1.0^{commit}")
+	run(t, dev, "tag", "moved", "v0.2.0")
+	run(t, dev, "push", "origin", "moved")
 	write(t, filepath.Join(home, "compose.yaml"), "services: {} # edited here\n")
 	if c, err = Inspect(ctx, home, true); err != nil {
 		t.Fatal(err)
+	}
+	if c.FetchError != "" || c.Target != "v0.2.0" {
+		t.Errorf("one tag moved: %q, target %q", c.FetchError, c.Target)
 	}
 	if c.Target != "v0.2.0" || c.Behind != 2 || c.Unreleased != 0 || len(c.Changes) != 2 || c.Changes[0].Subject != "A new setting" || !c.AppChanged || !c.SettingsChanged || c.NewVersion != "0.2.0-alpha" {
 		t.Fatalf("behind: %+v", c)

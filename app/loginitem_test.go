@@ -14,8 +14,9 @@ import (
 // fakeJobs is launchd for the switch: the agent's job loaded or not, and
 // what was done to it.
 type fakeJobs struct {
-	loaded bool
-	did    []string
+	loaded  bool
+	fromApp bool
+	did     []string
 }
 
 func (f *fakeJobs) Status(string) schedule.Status {
@@ -26,7 +27,8 @@ func (f *fakeJobs) Remove(string) error {
 	f.loaded = false
 	return nil
 }
-func (f *fakeJobs) Enable(string) { f.did = append(f.did, "enable") }
+func (f *fakeJobs) FromApp(string) bool { return f.fromApp }
+func (f *fakeJobs) Enable(string)       { f.did = append(f.did, "enable") }
 
 // The agent moves from its launchd job to the app's login item only once
 // the jobs run, and comes back to the launchd job when the login item does
@@ -40,11 +42,8 @@ func TestLoginItem(t *testing.T) {
 			set: func(on bool) error {
 				if on {
 					calls = append(calls, "register")
-					if setErr != nil {
-						return setErr
-					}
 					state = registers
-					return nil
+					return setErr
 				}
 				calls = append(calls, "unregister")
 				state = itemNotRegistered
@@ -64,14 +63,21 @@ func TestLoginItem(t *testing.T) {
 		name  string
 		after int
 		err   error
-	}{{"refused", itemNotRegistered, errors.New("Operation not permitted")}, {"waiting for approval", itemRequiresApproval, nil}} {
+		calls string
+	}{
+		// Asked again while the old job's name frees, then given up.
+		{"refused", itemNotRegistered, errors.New("Operation not permitted"), strings.Repeat("register ", registerTries) + "unregister schedule install"},
+		// It keeps its row in Login Items, or there is nothing there to switch on (the owner's Mac, Dec 27).
+		{"waiting for approval", itemRequiresApproval, nil, "register schedule install"},
+		{"waiting for approval, said as a refusal", itemRequiresApproval, errors.New("Operation not permitted"), "register schedule install"},
+	} {
 		got, _, calls := run(itemNotRegistered, true, c.after, c.err)
-		if strings.Join(calls, " ") != "register unregister schedule install" || !strings.HasSuffix(got, "the launchd job again") {
+		if strings.Join(calls, " ") != c.calls || !strings.HasSuffix(got, "the launchd job again") {
 			t.Errorf("%s: %q, calls %q", c.name, got, calls)
 		}
 	}
-	// One left waiting for approval from before: back to the launchd job.
-	if got, _, calls := run(itemRequiresApproval, false, itemEnabled, nil); strings.Join(calls, " ") != "unregister schedule install" || !strings.Contains(got, "approval") {
+	// One left waiting for approval from before: the launchd job runs meanwhile.
+	if got, _, calls := run(itemRequiresApproval, false, itemEnabled, nil); strings.Join(calls, " ") != "schedule install" || !strings.Contains(got, "approval") {
 		t.Errorf("waiting from before: %q, %q", got, calls)
 	}
 	// Never registered, which macOS calls "not found" (the owner's Mac, 29
@@ -83,9 +89,16 @@ func TestLoginItem(t *testing.T) {
 	if got, _, calls := run(itemNotFound, true, itemNotFound, nil); strings.Join(calls, " ") != "register unregister schedule install" || !strings.HasSuffix(got, "the launchd job again") {
 		t.Errorf("still not found after register: %q, calls %q", got, calls)
 	}
+	if got, jobs, calls := run(itemRequiresApproval, true, itemEnabled, nil); len(calls)+len(jobs.did) != 0 || !strings.Contains(got, "approval") {
+		t.Errorf("waiting, its launchd job running: %q, %q, %q", got, jobs.did, calls)
+	}
+	// Switched on while the launchd job ran: that one goes, and one Homelab Wizard is left.
+	if got, jobs, calls := run(itemEnabled, true, itemEnabled, nil); got != "registered" || strings.Join(jobs.did, " ") != "remove enable" || strings.Join(calls, " ") != "unregister register" {
+		t.Errorf("switched on beside the launchd job: %q, %q, %q", got, jobs.did, calls)
+	}
 	// Done already, or macOS 12: nothing to do.
 	for _, st := range []int{itemEnabled, itemNone} {
-		if got, jobs, calls := run(st, true, itemEnabled, nil); got != "" || len(jobs.did)+len(calls) != 0 {
+		if got, jobs, calls := run(st, st == itemNone, itemEnabled, nil); got != "" || len(jobs.did)+len(calls) != 0 {
 			t.Errorf("state %d: %q, %q, %q", st, got, jobs.did, calls)
 		}
 	}
@@ -101,7 +114,7 @@ func TestLoginItemSwitchedOnLater(t *testing.T) {
 		set: func(on bool) error {
 			switch {
 			case !on:
-				state = itemNotRegistered
+				t.Error("taken out of Login Items, where it is to be switched on")
 			case !allowed:
 				state = itemRequiresApproval
 				return errors.New("Operation not permitted")
@@ -118,6 +131,7 @@ func TestLoginItemSwitchedOnLater(t *testing.T) {
 			t.Fatalf("refused: state %d, off %v, agent running %v", state, li.off(), jobs.loaded)
 		}
 	}
+	state = itemNotRegistered
 	allowed = true
 	if li.once(path, "1.0"); state == itemEnabled {
 		t.Fatal("the once-per-version try went again")
@@ -126,11 +140,27 @@ func TestLoginItemSwitchedOnLater(t *testing.T) {
 		t.Fatalf("switched on: state %d, off %v, launchd job left %v", state, li.off(), jobs.loaded)
 	}
 	// One waiting for approval from before counts as off too, and macOS 12 never does.
-	jobs.loaded = true
+	jobs.loaded, jobs.fromApp = true, true
 	for st, want := range map[int]bool{itemRequiresApproval: true, itemNotFound: true, itemEnabled: false, itemNone: false} {
 		if state = st; li.off() != want {
 			t.Errorf("state %d: off %v", st, li.off())
 		}
+	}
+	// Switched on in the list with the app closed, the launchd job still there: the next start leaves one.
+	set := li.set
+	li.set = func(on bool) error {
+		if !on {
+			state = itemNotRegistered
+			return nil
+		}
+		return set(on)
+	}
+	state, jobs.fromApp, jobs.loaded = itemEnabled, false, true
+	if !li.off() {
+		t.Error("two helpers, and nothing says so")
+	}
+	if li.once(path, "1.0"); state != itemEnabled || jobs.loaded {
+		t.Errorf("the next start: state %d, launchd job left %v", state, jobs.loaded)
 	}
 }
 
@@ -168,8 +198,8 @@ func TestLoginItemFirst(t *testing.T) {
 		{"a new Mac", itemNotFound, false, itemEnabled, nil, true, "enable", "register"},
 		{"registered before", itemEnabled, false, itemEnabled, nil, true, "", ""},
 		{"its launchd job runs already", itemNotRegistered, true, itemEnabled, nil, false, "", ""},
-		{"refused", itemNotRegistered, false, itemNotRegistered, errors.New("Operation not permitted"), false, "enable", "register unregister"},
-		{"waiting for approval", itemNotRegistered, false, itemRequiresApproval, nil, false, "enable", "register unregister"},
+		{"refused", itemNotRegistered, false, itemNotRegistered, errors.New("Operation not permitted"), false, "enable", strings.Repeat("register ", registerTries) + "unregister"},
+		{"waiting for approval", itemNotRegistered, false, itemRequiresApproval, nil, false, "enable", "register"},
 		{"macOS 12", itemNone, false, itemNone, nil, false, "", ""},
 	} {
 		if ok, did, calls := run(c.state, c.loaded, c.after, c.err); ok != c.ok || did != c.did || calls != c.calls {
@@ -244,5 +274,18 @@ func TestLoginItemOncePerBuild(t *testing.T) {
 	}
 	if bundledLoginItem() {
 		t.Error("a test binary carries the login item")
+	}
+}
+
+// Refused for another reason than waiting to be allowed, Turn on… says what macOS said, not an empty list.
+func TestLoginItemSaysWhyMacOSRefused(t *testing.T) {
+	for note, want := range map[string]string{
+		"Invalid signature: the launchd job again": "macOS didn't add Homelab Wizard to Login Items: Invalid signature",
+		"not enabled: the launchd job again":       "macOS didn't add Homelab Wizard to Login Items, and didn't say why",
+		"":                                         "macOS didn't add Homelab Wizard to Login Items, and didn't say why",
+	} {
+		if got := loginItemWhy(note); got != want {
+			t.Errorf("%q: %q", note, got)
+		}
 	}
 }
