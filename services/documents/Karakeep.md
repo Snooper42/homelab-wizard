@@ -1,7 +1,3 @@
----
-version: 0.68.0
----
-
 # Karakeep
 
 Saved links and read-later, with full-page archives and search.

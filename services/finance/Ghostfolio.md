@@ -1,7 +1,3 @@
----
-version: 0.68.0
----
-
 # Ghostfolio
 
 Investments and net worth across every account, with performance and dividends.

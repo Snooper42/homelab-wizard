@@ -1,7 +1,3 @@
----
-version: 0.68.0
----
-
 # Phone companion
 
 Status, alerts, backups, and Finances on your phones, each paired with a code; home network and tailnet only.

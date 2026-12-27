@@ -1,7 +1,3 @@
----
-version: 0.68.0
----
-
 # Actual Budget
 
 An envelope budget, lighter than MoneyMatter, with the same budget on every device.

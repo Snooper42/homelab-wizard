@@ -1,7 +1,3 @@
----
-version: 0.68.0
----
-
 # Runbooks
 
 Step-by-step procedures. Each one ends with a check that it worked.

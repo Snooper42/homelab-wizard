@@ -1,7 +1,3 @@
----
-version: 0.68.0
----
-
 # Monitoring
 
 Three layers: the watchdog checks every app every 15 minutes (and an outside heartbeat notices if the watchdog itself stops), Uptime Kuma adds history and a dashboard, and CrowdSec watches who is knocking. All alerts arrive through ntfy, and on this machine's screen.

@@ -1,7 +1,3 @@
----
-version: 0.68.0
----
-
 # Beszel agent
 
 Reads this machine and its containers for Beszel.

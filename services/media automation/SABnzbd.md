@@ -1,7 +1,3 @@
----
-version: 0.68.0
----
-
 # SABnzbd
 
 Usenet downloader, preferred over torrents. It has no network except the ProtonVPN tunnel.

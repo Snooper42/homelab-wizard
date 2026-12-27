@@ -1,7 +1,3 @@
----
-version: 0.68.0
----
-
 # Redis and Valkey
 
 In-memory stores used as caches and job queues. They hold nothing that cannot be rebuilt, so none is backed up.

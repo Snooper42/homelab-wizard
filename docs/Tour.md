@@ -1,7 +1,3 @@
----
-version: 0.68.0
----
-
 # A tour of Homelab Wizard
 
 Homelab Wizard turns a computer you already own into your household's own private cloud. It installs free apps that do the jobs you would otherwise pay subscriptions for (photos, passwords, documents, films, music, books), connects them, and then looks after them: a copy of everything every night, updates while you sleep with a one-click undo, a restart for anything that hangs, and an alert on your phone when something needs you.

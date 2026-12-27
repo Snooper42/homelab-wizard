@@ -1,7 +1,3 @@
----
-version: 0.68.0
----
-
 # Contributing
 
 How to change the homelab safely, and how to slot in a new service.

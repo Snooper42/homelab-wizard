@@ -1,7 +1,3 @@
----
-version: 0.68.0
----
-
 # Getting Started
 
 From an empty computer to a homelab the whole household uses, without reading any code. Set aside an afternoon; most of it is waiting for downloads. The steps below show a Mac; [on Windows, Linux, or a Steam Machine](#on-windows-linux-or-a-steam-machine) only the first section differs.

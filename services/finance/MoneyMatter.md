@@ -1,7 +1,3 @@
----
-version: 0.68.0
----
-
 # MoneyMatter
 
 The household budget tracker: accounts, transactions, budgets, and reports, with exchange rates for foreign currencies.

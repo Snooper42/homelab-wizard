@@ -1,7 +1,3 @@
----
-version: 0.68.0
----
-
 # Dawarich
 
 Where you have been, from the phone's location history, on a map with trips and stats.

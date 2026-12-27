@@ -1,7 +1,3 @@
----
-version: 0.68.0
----
-
 # Paperless-ngx
 
 The household's document archive. Scan or drop a file in, and Paperless reads it (OCR), tags it, and makes it searchable.

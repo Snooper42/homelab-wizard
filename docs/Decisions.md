@@ -1,7 +1,3 @@
----
-version: 0.68.0
----
-
 # Decisions
 
 Architecture decisions and why they were made.

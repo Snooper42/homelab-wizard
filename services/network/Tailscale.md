@@ -1,7 +1,3 @@
----
-version: 0.68.0
----
-
 # Tailscale
 
 Reach the home network from anywhere, privately, without opening router ports.

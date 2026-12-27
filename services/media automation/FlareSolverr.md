@@ -1,7 +1,3 @@
----
-version: 0.68.0
----
-
 # FlareSolverr
 
 A helper for Prowlarr: it opens indexer sites in a headless browser to get past Cloudflare challenges.

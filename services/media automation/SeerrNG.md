@@ -1,7 +1,3 @@
----
-version: 0.68.0
----
-
 # SeerrNG
 
 Book and audiobook requests on one page.

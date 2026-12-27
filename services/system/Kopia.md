@@ -1,7 +1,3 @@
----
-version: 0.68.0
----
-
 # Kopia
 
 A second, independent backup beside Duplicati, to another drive.

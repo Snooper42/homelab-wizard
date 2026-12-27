@@ -1,7 +1,3 @@
----
-version: 0.68.0
----
-
 # Services
 
 One note per app, grouped by category. Each note starts with a generated table of facts (image, address, data, backups, updates), followed by hand-written sections: Purpose and Setup; how it works, where things live, everyday use, what it connects to, ideas to try, useful commands, and its API where it has one; links to learn more; then Backup and Troubleshooting.

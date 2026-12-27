@@ -1,7 +1,3 @@
----
-version: 0.68.0
----
-
 # qBittorrent
 
 The torrent client for the *arr apps. It has no network of its own: it runs inside Gluetun's network, so every byte goes through ProtonVPN, and nothing leaves if the VPN is down.

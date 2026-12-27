@@ -1,7 +1,3 @@
----
-version: 0.68.0
----
-
 # ChaptarrNG
 
 Finds the books and audiobooks [SeerrNG](<SeerrNG.md>) is asked for.

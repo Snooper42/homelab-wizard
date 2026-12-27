@@ -1,7 +1,3 @@
----
-version: 0.68.0
----
-
 # Redesign
 
 What the screens are being rebuilt toward, on the computer and on the iPhone, agreed with the owner on Nov 23, 2026 from the mocks below. **Nothing here is built yet.** The pictures are mocks drawn from `app/preview/redesign` (`make redesign`) with the screenshots' example household, not the app. Each screen is rebuilt to match its picture, one screen at a time, and this page says what "matching" means.

@@ -1,7 +1,3 @@
----
-version: 0.68.0
----
-
 # What each device can do
 
 One page that says what works on each device, and why something doesn't. It was read from the code on Nov 11, 2026: the computer's screens (`web/src/screens`), what a phone may call (`phoneMethods` in `internal/cli/servecmd/serve.go`), what the phone's page hides (`html.companion` and `.can-change` in `web/dist/style.css`), and the Apple app's views (`apple-client/Shared/Views`). Where a description elsewhere disagreed with the code, the code won, and the row says so.

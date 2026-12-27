@@ -1,18 +1,14 @@
----
-version: 0.68.0
----
-
 # Standards
 
 ## Versioning
 
 - The repository has one version, in `VERSION`, following Semantic Versioning. Every build of main adds a patch number to it (`0.9.5-beta`); [Releasing](<Releasing.md>) says how.
-- Every note in `docs/` and `services/` carries the same version in its front matter. `./homelab validate` fails if one differs.
-- A release bumps `VERSION`, every front matter `version`, and adds a section to `CHANGELOG.md`. Notes carry no change history of their own.
+- No note carries a version: it could only repeat `VERSION`, which is behind the release. `./homelab validate` fails if one does.
+- A new minor or major line raises `VERSION` and adds a section to `CHANGELOG.md`. Notes carry no change history of their own.
 
 ## Notes
 
-- Front matter with `version`, then a title that matches the file name.
+- A title that matches the file name comes first, with no front matter above it.
 - Facts that come from the compose files (image, ports, addresses, data, backups, updates) live only in the generated block; never edit inside the markers.
 - Service notes have hand-written sections after the generated block: Purpose, Setup, How it works, Where things live, Everyday use, Connects to, Tinkering ideas, Useful commands, API (where the app has one), Learn more, Backup, Troubleshooting.
 - Write for the person fixing it at 2 AM: commands they can paste, expected results, and what to do if the result differs.

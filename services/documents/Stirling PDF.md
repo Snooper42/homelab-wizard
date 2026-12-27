@@ -1,7 +1,3 @@
----
-version: 0.68.0
----
-
 # Stirling PDF
 
 A toolbox for PDFs that never leaves the house: merge, split, rotate, compress, convert, OCR, and sign.

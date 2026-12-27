@@ -1,7 +1,3 @@
----
-version: 0.68.0
----
-
 # Vaultwarden
 
 The household password manager. It speaks the Bitwarden protocol, so the official Bitwarden apps and browser extensions work with it. It also holds every homelab credential.

@@ -28,7 +28,6 @@ const (
 type Generator struct {
 	Catalog *catalog.Catalog
 	Env     map[string]string // .env.example values, so output is the same on every Mac
-	Version string
 }
 
 func (g Generator) lookup() compose.Lookup { return compose.MapLookup(g.Env) }
@@ -78,11 +77,7 @@ func (g Generator) Required() []string {
 
 // Skeleton is a new service note for an app that has none yet.
 func (g Generator) Skeleton(a *catalog.App) string {
-	return fmt.Sprintf(`---
-version: %s
----
-
-# %s
+	return fmt.Sprintf(`# %s
 
 %s
 
@@ -105,7 +100,7 @@ What is backed up and how, or the gap.
 ## Troubleshooting
 
 Known problems and fixes.
-`, g.Version, a.Name(), sentence(a.Meta.Description), Begin, g.service(a), End)
+`, a.Name(), sentence(a.Meta.Description), Begin, g.service(a), End)
 }
 
 // sentence ends a catalog description with a full stop, as a note's
@@ -575,23 +570,19 @@ func (g Generator) Sync(apply bool) (changed []string, issues []Issue, err error
 	return changed, issues, nil
 }
 
-// CheckVersions reports Markdown files under dirs whose front matter version
-// is missing or differs from version.
-func CheckVersions(root, version string, dirs ...string) []Issue {
+// CheckStamps reports Markdown files under dirs whose front matter holds a
+// version. It could only repeat VERSION, the floor the releases count up
+// from, so a page said 0.68.0 at the top while the release was 0.75.6.
+func CheckStamps(root string, dirs ...string) []Issue {
 	var issues []Issue
 	for _, d := range dirs {
 		_ = filepath.WalkDir(filepath.Join(root, d), func(path string, e os.DirEntry, err error) error {
 			if err != nil || e.IsDir() || filepath.Ext(path) != ".md" {
 				return nil
 			}
-			rel, _ := filepath.Rel(root, path)
-			rel = filepath.ToSlash(rel)
-			if v := frontMatterVersion(path); v != version {
-				msg := "no version in front matter"
-				if v != "" {
-					msg = fmt.Sprintf("version %s, expected %s", v, version)
-				}
-				issues = append(issues, Issue{rel, msg})
+			if hasStamp(path) {
+				rel, _ := filepath.Rel(root, path)
+				issues = append(issues, Issue{filepath.ToSlash(rel), "has a version in its front matter, and a note carries none"})
 			}
 			return nil
 		})
@@ -599,24 +590,24 @@ func CheckVersions(root, version string, dirs ...string) []Issue {
 	return issues
 }
 
-func frontMatterVersion(path string) string {
+func hasStamp(path string) bool {
 	f, err := os.Open(path)
 	if err != nil {
-		return ""
+		return false
 	}
 	defer f.Close()
 	s := bufio.NewScanner(f)
 	if !s.Scan() || strings.TrimSpace(s.Text()) != "---" {
-		return ""
+		return false
 	}
 	for s.Scan() {
 		line := strings.TrimSpace(s.Text())
 		if line == "---" {
 			break
 		}
-		if v, ok := strings.CutPrefix(line, "version:"); ok {
-			return strings.Trim(strings.TrimSpace(v), `"'`)
+		if strings.HasPrefix(line, "version:") {
+			return true
 		}
 	}
-	return ""
+	return false
 }

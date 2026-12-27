@@ -1,7 +1,3 @@
----
-version: 0.68.0
----
-
 # PostgreSQL
 
 How the databases are run. Each app that needs PostgreSQL has its own database container in its own stack; none is shared and none is reachable from outside its stack.

@@ -1,7 +1,3 @@
----
-version: 0.68.0
----
-
 # Paperless-AI
 
 Titles, tags, and correspondents for Paperless-ngx's documents, from an AI model.

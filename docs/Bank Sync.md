@@ -1,7 +1,3 @@
----
-version: 0.68.0
----
-
 # Bank sync: the choices
 
 Researched Dec 4, 2026. SimpleFIN Bridge was chosen first, with Plaid's free Trial beside it for a bank SimpleFIN can't read (*Plaid*, below). **Built:** Finances › Accounts › **Bank Sync** (or Transactions › **From the bank**), off until a bank is connected; a setup code and Plaid's keys are typed in on the computer only (`Decisions.md`), then read by itself once a day (*The daily read*, below).

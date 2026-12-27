@@ -4,6 +4,7 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
+	"slices"
 	"strings"
 	"testing"
 
@@ -21,7 +22,7 @@ func generator(t *testing.T, root string) Generator {
 	if err != nil {
 		t.Fatal(err)
 	}
-	return Generator{Catalog: c, Env: ex.Map(), Version: "0.1.0-alpha"}
+	return Generator{Catalog: c, Env: ex.Map()}
 }
 
 func repoRoot() string {
@@ -101,14 +102,14 @@ func TestSyncCreatesAndRefreshes(t *testing.T) {
 	}
 	_ = os.MkdirAll(filepath.Join(root, "docs"), 0o755)
 	for _, name := range []string{"Inventory.md", "Services.md", "Automation.md"} {
-		_ = os.WriteFile(filepath.Join(root, "docs", name), []byte("---\nversion: 0.1.0-alpha\n---\n# X\n\n"+Begin+"\nstale placeholder\n"+End+"\n\nHand-written.\n"), 0o644)
+		_ = os.WriteFile(filepath.Join(root, "docs", name), []byte("# X\n\n"+Begin+"\nstale placeholder\n"+End+"\n\nHand-written.\n"), 0o644)
 	}
 	changed, issues, err := g.Sync(true)
 	if err != nil || len(issues) != 0 || len(changed) < 10 {
 		t.Fatalf("apply: changed %d, issues %v, %v", len(changed), issues, err)
 	}
 	note, _ := os.ReadFile(filepath.Join(root, "services", "media automation", "Sonarr.md"))
-	if !strings.HasPrefix(string(note), "---\nversion: 0.1.0-alpha\n---\n\n# Sonarr") || !strings.Contains(string(note), "## Troubleshooting") {
+	if !strings.HasPrefix(string(note), "# Sonarr") || !strings.Contains(string(note), "## Troubleshooting") {
 		t.Fatalf("skeleton:\n%s", note)
 	}
 	inv, _ := os.ReadFile(filepath.Join(root, "docs", "Inventory.md"))
@@ -118,12 +119,43 @@ func TestSyncCreatesAndRefreshes(t *testing.T) {
 	if changed, issues, _ := g.Sync(false); len(changed) != 0 || len(issues) != 0 {
 		t.Fatalf("second run should be clean: %v %v", changed, issues)
 	}
-	if v := CheckVersions(root, "0.1.0-alpha", "docs", "services"); len(v) != 0 {
-		t.Fatalf("versions: %v", v)
+	if v := CheckStamps(root, "docs", "services"); len(v) != 0 {
+		t.Fatalf("a note made here has no version: %v", v)
 	}
-	_ = os.WriteFile(filepath.Join(root, "docs", "Old.md"), []byte("# no front matter\n"), 0o644)
-	if v := CheckVersions(root, "0.1.0-alpha", "docs"); len(v) != 1 || v[0].Path != "docs/Old.md" {
-		t.Fatalf("versions: %v", v)
+}
+
+// A note's version could only repeat VERSION, which is behind the release:
+// none comes back, whatever else its front matter holds.
+func TestCheckStampsFindsAVersion(t *testing.T) {
+	root := t.TempDir()
+	for name, text := range map[string]string{
+		"docs/Plain.md":         "# Plain\n\nversion: 1.0.0 in its text is fine.\n",
+		"docs/Titled.md":        "---\ntitle: Titled\n---\n\n# Titled\n",
+		"docs/Rule.md":          "# Rule\n\n---\nversion: after a rule\n---\n",
+		"docs/Stamped.md":       "---\nversion: 0.68.0\n---\n\n# Stamped\n",
+		"docs/deep/Second.md":   "---\ntitle: Second\nversion: \"1.0\"\n---\n\n# Second\n",
+		"services/a/Windows.md": "---\r\nversion: 0.68.0\r\n---\r\n\r\n# Windows\r\n",
+		"services/b/Empty.md":   "---\nversion:\n---\n\n# Empty\n",
+		"docs/notes.txt":        "---\nversion: 0.68.0\n---\n",
+	} {
+		p := filepath.Join(root, filepath.FromSlash(name))
+		if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(p, []byte(text), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	var got []string
+	for _, i := range CheckStamps(root, "docs", "services", "missing") {
+		if !strings.Contains(i.Message, "version") {
+			t.Errorf("%s: %s", i.Path, i.Message)
+		}
+		got = append(got, i.Path)
+	}
+	want := []string{"docs/Stamped.md", "docs/deep/Second.md", "services/a/Windows.md", "services/b/Empty.md"}
+	if !slices.Equal(got, want) {
+		t.Fatalf("got %v, want %v", got, want)
 	}
 }
 
@@ -133,7 +165,7 @@ func TestSkeletonOpensWithASentence(t *testing.T) {
 	if !ok {
 		t.Fatal("no tailscale in the catalog")
 	}
-	if want := "\n# Tailscale\n\n" + a.Meta.Description + ".\n"; !strings.Contains(g.Skeleton(a), want) {
+	if want := "# Tailscale\n\n" + a.Meta.Description + ".\n"; !strings.HasPrefix(g.Skeleton(a), want) {
 		t.Errorf("skeleton does not open with %q:\n%s", want, g.Skeleton(a))
 	}
 	if got := sentence("Done."); got != "Done." {

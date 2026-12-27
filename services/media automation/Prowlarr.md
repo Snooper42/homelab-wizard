@@ -1,7 +1,3 @@
----
-version: 0.68.0
----
-
 # Prowlarr
 
 The indexer manager for the *arr apps: add each indexer once here, and Prowlarr keeps Sonarr, Radarr, Lidarr, and LazyLibrarian in sync.

@@ -1,7 +1,3 @@
----
-version: 0.68.0
----
-
 # CrowdSec
 
 Reads Nginx Proxy Manager's logs, recognises attacks (scans, brute force, exploit attempts), and bans the source. The ban is enforced by the bouncer inside the proxy image, for LAN and tunnel traffic alike. It also pulls CrowdSec's community blocklist.

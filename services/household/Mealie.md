@@ -1,7 +1,3 @@
----
-version: 0.68.0
----
-
 # Mealie
 
 Recipes and meal planning. Import a recipe from any website by its URL, plan the week, and build the shopping list.

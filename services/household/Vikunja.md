@@ -1,7 +1,3 @@
----
-version: 0.68.0
----
-
 # Vikunja
 
 To-do lists and projects, shared with the household.

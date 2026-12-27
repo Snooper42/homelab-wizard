@@ -1,7 +1,3 @@
----
-version: 0.68.0
----
-
 # Navidrome
 
 The music server. It indexes the music folder and streams it to Feishin and to any Subsonic-compatible app.

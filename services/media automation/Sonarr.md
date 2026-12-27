@@ -1,7 +1,3 @@
----
-version: 0.68.0
----
-
 # Sonarr
 
 TV automation: follows series, picks releases from the indexers, sends them to qBittorrent, and files finished episodes into the TV library.

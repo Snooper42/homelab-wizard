@@ -1,7 +1,3 @@
----
-version: 0.68.0
----
-
 # Pocket ID
 
 One sign-in with passkeys for the household's apps (OpenID Connect)

@@ -1,7 +1,3 @@
----
-version: 0.68.0
----
-
 # ROMarrNG
 
 Finds the games [SeerrNG](<SeerrNG.md>) is asked for.

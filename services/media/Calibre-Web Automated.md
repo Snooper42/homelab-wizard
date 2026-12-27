@@ -1,7 +1,3 @@
----
-version: 0.68.0
----
-
 # Calibre-Web Automated
 
 The household's e-books: browse, read in the browser, add by dropping a file in a folder, and send to a Kindle or another e-reader. It is Calibre-Web with those jobs built in, and took its place here in December 2026.

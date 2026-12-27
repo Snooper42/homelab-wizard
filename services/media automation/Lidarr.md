@@ -1,7 +1,3 @@
----
-version: 0.68.0
----
-
 # Lidarr
 
 Music automation: follows artists and files new albums into the music library, where Navidrome picks them up.

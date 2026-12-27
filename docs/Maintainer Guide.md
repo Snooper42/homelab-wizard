@@ -1,7 +1,3 @@
----
-version: 0.68.0
----
-
 # Maintainer Guide
 
 The facts, code layout, and rules for anyone changing this repository.
@@ -113,6 +109,6 @@ The facts, code layout, and rules for anyone changing this repository.
 ## Documentation rules
 
 - Facts that come from the compose files are generated between `homelab:generated` markers. Change the compose file and run `./homelab docs`; never edit inside the markers.
-- Every note has `version:` front matter equal to `VERSION`. `./homelab validate` fails otherwise.
+- No note has a `version:` in front matter. `./homelab validate` fails if one does.
 - History goes in `CHANGELOG.md` only. Notes describe the current state.
 - Never invent ports, versions, or variable values. Flag anything the docs and the live state disagree on.

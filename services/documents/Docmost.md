@@ -1,7 +1,3 @@
----
-version: 0.68.0
----
-
 # Docmost
 
 The household wiki, with pages, spaces, comments, and diagrams.

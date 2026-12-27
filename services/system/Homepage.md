@@ -1,7 +1,3 @@
----
-version: 0.68.0
----
-
 # Homepage
 
 A fast, static dashboard configured with YAML files: links, bookmarks, and service widgets.

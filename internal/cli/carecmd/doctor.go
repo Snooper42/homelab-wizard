@@ -56,7 +56,7 @@ func (h *Cmd) docsGenerator() (docs.Generator, error) {
 	if err != nil {
 		return docs.Generator{}, err
 	}
-	return docs.Generator{Catalog: h.Catalog, Env: ex.Map(), Version: h.RepoVersion()}, nil
+	return docs.Generator{Catalog: h.Catalog, Env: ex.Map()}, nil
 }
 
 // Docs refreshes the generated facts in docs/ and services/ and creates a
@@ -103,8 +103,7 @@ func (h *Cmd) Validate(_ context.Context, _ []string) error {
 			h.UI.Warn("%s", i.Message)
 		}
 	}
-	version := h.RepoVersion()
-	if version == "" {
+	if h.RepoVersion() == "" {
 		errs++
 		h.UI.Fail("VERSION is missing")
 	}
@@ -116,7 +115,7 @@ func (h *Cmd) Validate(_ context.Context, _ []string) error {
 	if err != nil {
 		return err
 	}
-	docIssues = append(docIssues, docs.CheckVersions(h.Root, version, "docs", "services")...)
+	docIssues = append(docIssues, docs.CheckStamps(h.Root, "docs", "services")...)
 	docIssues = append(docIssues, docs.CheckLinks(h.Root, "README.md", "CHANGELOG.md", "CONTRIBUTING.md", "app/README.md", "docs", "services")...)
 	docIssues = append(docIssues, docs.CheckConflicts(h.Root, "README.md", "CHANGELOG.md", "CONTRIBUTING.md", "app/README.md", "docs", "services", "compose", "stacks", "compose.yaml", ".env.example", ".github")...)
 	for _, i := range docIssues {
@@ -126,7 +125,7 @@ func (h *Cmd) Validate(_ context.Context, _ []string) error {
 	if errs > 0 {
 		return fmt.Errorf("%d error(s)", errs)
 	}
-	h.UI.OK("%d apps in %d Compose projects, docs at %s (%d warning(s))", len(h.Catalog.Apps), len(h.Catalog.Files), version, warnings)
+	h.UI.OK("%d apps in %d Compose projects, docs in order (%d warning(s))", len(h.Catalog.Apps), len(h.Catalog.Files), warnings)
 	return nil
 }
 

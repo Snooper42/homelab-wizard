@@ -1,7 +1,3 @@
----
-version: 0.68.0
----
-
 # Audiobookshelf
 
 Audiobooks and podcasts, with progress synced between devices.

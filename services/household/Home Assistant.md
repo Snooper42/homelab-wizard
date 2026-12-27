@@ -1,7 +1,3 @@
----
-version: 0.68.0
----
-
 # Home Assistant
 
 Smart-home hub for lights, locks, sensors, and automations.

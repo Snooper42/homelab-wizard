@@ -1,7 +1,3 @@
----
-version: 0.68.0
----
-
 # Duplicati
 
 Encrypted, versioned, deduplicated backups of everything that matters, written to the Proton Drive folder on the Mac.

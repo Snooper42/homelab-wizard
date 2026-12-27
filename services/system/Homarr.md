@@ -1,7 +1,3 @@
----
-version: 0.68.0
----
-
 # Homarr
 
 A dashboard with live container status: one page of links to every app, with which ones are running.

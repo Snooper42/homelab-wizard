@@ -1,7 +1,3 @@
----
-version: 0.68.0
----
-
 # Changedetection.io
 
 Watches web pages for price drops, restocks, and changes, and tells you through ntfy.

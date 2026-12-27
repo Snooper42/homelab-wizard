@@ -1,7 +1,3 @@
----
-version: 0.68.0
----
-
 # Seerr
 
 Media requests for Jellyfin: family members ask for a film or show, and once approved it goes to Radarr or Sonarr. Seerr is the merged successor to Overseerr and Jellyseerr.

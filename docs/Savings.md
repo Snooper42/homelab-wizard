@@ -1,7 +1,3 @@
----
-version: 0.68.0
----
-
 # Savings
 
 What the homelab could replace if the household used it to the full: every paid service each app can stand in for, with its monthly and annual price, organised by stack (the same categories as `services/`).

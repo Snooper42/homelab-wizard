@@ -11,8 +11,8 @@
 # Several can be given at once. --check:
 #   - no AI-attribution line (a co-author or session trailer, a "Generated
 #     with Claude Code" footer) outside .claude/ and .githooks/
-#   - every internal Markdown link resolves, and each page's version:
-#     front matter is VERSION's (homelab validate)
+#   - every internal Markdown link resolves, and no page has a version of
+#     its own (homelab validate)
 #   - every outside address the code can call is on the privacy page or in
 #     docs/Security.md's list of what leaves the computer
 #   - VERSION is a plain version number; app/wails.json's productVersion is

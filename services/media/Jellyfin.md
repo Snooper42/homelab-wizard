@@ -1,7 +1,3 @@
----
-version: 0.68.0
----
-
 # Jellyfin
 
 Movies and TV for the household, streamed to TVs, phones, and browsers. It runs as the native macOS app, not a container, so it can use Apple Silicon's hardware video encoder.

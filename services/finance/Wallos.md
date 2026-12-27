@@ -1,7 +1,3 @@
----
-version: 0.68.0
----
-
 # Wallos
 
 Every subscription you still pay for, with renewal dates and the yearly total.

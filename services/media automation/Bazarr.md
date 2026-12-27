@@ -1,7 +1,3 @@
----
-version: 0.68.0
----
-
 # Bazarr
 
 Subtitles for everything Sonarr and Radarr manage: finds, downloads, and keeps them in sync.

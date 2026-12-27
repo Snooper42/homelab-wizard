@@ -1,7 +1,3 @@
----
-version: 0.68.0
----
-
 # Dozzle
 
 Live logs of every container, in the browser.

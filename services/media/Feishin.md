@@ -1,7 +1,3 @@
----
-version: 0.68.0
----
-
 # Feishin
 
 A modern web player for Navidrome. It runs entirely in the browser and talks to Navidrome directly.

@@ -1,7 +1,3 @@
----
-version: 0.68.0
----
-
 # Environment
 
 Every setting lives in `~/Homelab/.env`, read by every Compose project. `.env.example` in the repository is the template.

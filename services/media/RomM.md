@@ -1,7 +1,3 @@
----
-version: 0.68.0
----
-
 # RomM
 
 The game library, with artwork, saves, and play in the browser.

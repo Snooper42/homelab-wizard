@@ -1,7 +1,3 @@
----
-version: 0.68.0
----
-
 # Nginx Proxy Manager
 
 The front door: every request, from the LAN or through the Cloudflare Tunnel, enters here. It terminates TLS and forwards to the app by service name. The image is built locally with CrowdSec's bouncer inside.

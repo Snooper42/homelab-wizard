@@ -1,7 +1,3 @@
----
-version: 0.68.0
----
-
 # CouchDB
 
 Syncs Obsidian notes to the iPhone and iPad (Self-hosted LiveSync).

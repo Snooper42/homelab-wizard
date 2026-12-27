@@ -1,7 +1,3 @@
----
-version: 0.68.0
----
-
 # Architecture
 
 One computer runs everything: containers in its container runtime (OrbStack on a Mac, Docker Engine on Linux, Docker Desktop on Windows; [Host](<Host.md#linux-and-windows-hosts>)), plus two native apps (Jellyfin, and the phone companion that `homelab serve` runs). The drawings below use the Mac. Apps are split into Compose projects that share one Docker network.
