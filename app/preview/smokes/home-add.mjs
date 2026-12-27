@@ -3,6 +3,7 @@
 import { guides } from '../fixtures/base.mjs';
 import { host, pageMock, pastedRead, settings, status, withOwnStack } from '../fixtures/home.mjs';
 import { backendCalls, diffCalls } from '../fixtures/browser.mjs';
+import { assertCleanLayout } from '../fixtures/layout.mjs';
 import { closeSheet, findApp, homeRows, installSheet, newStack, openAppPage, openSet, pick, showAll, stackPage, toBackups, toStacks, toStatusPart } from '../fixtures/steps.mjs';
 
 // Update all apps now, running 13 apps in two steps, the second naming them all; held open after.
@@ -61,6 +62,22 @@ export async function openUpdateAllGetting(page) {
 export const homeAddSmokes = [
   // With the list of every app gone (the owner, Dec 4), a letter typed on Home goes to its Find an app, which opens All
   // apps with it; on a category's page, to that page's own box. Keys that aren't a letter for a name do nothing.
+  // The Photos stack is one app, and it runs: its tile's Install had nothing to do. It says Installed, after what there is to add.
+  { name: 'All apps: a stack that is all here says Installed, after the ones to install', screen: 'choose', run: async (page) => {
+    await showAll(page);
+    const tile = '#statusPart .cattile.set[data-set="photos"]';
+    await page.waitForSelector(`${tile} .catbtn:text-is("Installed")`, { timeout: 5000 });
+    if (await page.locator(`${tile} button`).count()) throw new Error('Photos is all here and still has a button');
+    const order = await page.$$eval('#statusPart .cattile.set', (l) => l.map((t) => !t.querySelector('button')));
+    if (order.indexOf(true) < order.lastIndexOf(false)) throw new Error('a stack that is here comes before one to install: ' + order);
+    await assertCleanLayout(page);
+  } },
+  { name: 'All apps: a stack that is all here with one app stopped has Start, not Install', screen: 'choose',
+    mock: { status: { ...status, apps: status.apps.map((a) => (a.id === 'immich-server' ? { ...a, state: 'stopped' } : a)) } }, run: async (page) => {
+      await showAll(page);
+      await page.click('#statusPart .cattile.set[data-set="photos"] .catname');
+      await page.waitForSelector('#installBtn:text-is("Start")', { state: 'visible', timeout: 5000 });
+    } },
   { name: 'A letter typed on Home goes to Find an app, and opens All apps with it', screen: 'status', mock: { statusOpen: '' }, run: async (page) => {
     await page.waitForSelector(homeRows, { timeout: 8000 });
     await page.locator('body').click({ position: { x: 5, y: 400 } }).catch(() => {});
