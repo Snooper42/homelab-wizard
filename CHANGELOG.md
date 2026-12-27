@@ -18,6 +18,7 @@ Notes are grouped as **New**, **Improved**, and **Fixed**, one line each, in pla
 - **Library on the iPhone and iPad:** a tab of its own with your music, films, shows, books and games: what came lately, how the drive is filled, a search across all of them, and a page for each with its cover, files and missing episodes. **Open** starts it in Jellyfin, Navidrome or its own app. It only looks; nothing there changes a file.
 - **Storage with logos and fewer words:** on the iPhone and iPad, Settings › Storage shows each app's logo beside its folder's size, and says when it was measured (*5 hours ago*) instead of *Each app's folder, as the nightly backup measured it… Photos and films on their own drive aren't counted.* An app whose logo ships under its part's name (Immich, MoneyMatter) shows it everywhere, as on the computer.
 <!-- Lane A (the system side): add a line just below this one. -->
+- An update waiting shows once on Settings › This Mac on a phone or an iPad, not in a bar above it as well.
 - **Setup says what to do.** A step still to do reads *Start OrbStack*, not *OrbStack is running* while it isn't; once done it says how things are.
 - **The nightly cleanup leaves posters and notes alone when the drive can't open a folder.** It took such a folder for an empty one and put what was above it in the Trash.
 - **Downloads is looked over less often while nothing changes.** Something waiting there, such as a torrent still shared, no longer starts Python every few minutes.

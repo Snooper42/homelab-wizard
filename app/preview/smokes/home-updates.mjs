@@ -594,6 +594,26 @@ export const homeUpdatesSmokes = [
     await webSettingsPage(page, 'This Mac');
     await page.waitForSelector('#updateWizard', { timeout: 5000 });
   } },
+  // This Mac has the update in its Updates: the bar at the top said it a second time.
+  ...[[390, 844], [820, 1180]].map(([w, h]) => ({ name: `The web page: This Mac says an update once, at ${w}`, screen: 'status', phone: ['companion', 'can-change'], mock: { wizard: { ready: true, version: '0.74.0', notes: ['Backups finish sooner'] }, wizardSteps: [{ step: 'app', percent: 60 }, { error: 'GitHub did not answer' }] }, run: async (page) => {
+    await page.setViewportSize({ width: w, height: h });
+    await page.waitForSelector('#updateLine:not([hidden]) #updateNow', { timeout: 9000 });
+    await page.click('nav button[data-screen="settings"]');
+    await page.waitForTimeout(200);
+    if (!(await page.isVisible('#updateLine'))) throw new Error('the bar is gone from the list of settings too');
+    await webSettingsPage(page, 'This Mac');
+    await page.waitForSelector('#updateWizard', { timeout: 5000 });
+    if (await page.isVisible('#updateLine')) throw new Error('the update is said twice');
+    await assertCleanLayout(page);
+    await shooter(page)(`this-mac-update-${w}`);
+    // What it brings is still a tap away, and so is how it goes.
+    await page.click('#showWhatsNew', { timeout: 3000 });
+    await page.waitForSelector('#whatsNewSheet:has-text("Backups finish sooner")', { timeout: 3000 });
+    await page.locator('#whatsNewSheet button:text-is("Close")').click({ timeout: 3000 });
+    await page.click('#updateWizard');
+    await page.waitForSelector('#updateLine.failed:has-text("GitHub did not answer")', { timeout: 9000 });
+    if (!(await page.isVisible('#updateLine'))) throw new Error('an update that failed says nothing');
+  } })),
   { name: 'The web page: an update that stops says why, and can be tried again', screen: 'status', phone: ['companion', 'can-change'], mock: { wizard: { ready: true, version: '0.74.0' }, wizardSteps: [{ step: 'app', percent: 60 }, { error: 'GitHub did not answer' }] }, run: async (page) => {
     await page.click('#updateNow', { timeout: 9000 });
     await page.waitForSelector('#updateLine.failed:has-text("GitHub did not answer")', { timeout: 9000 });
