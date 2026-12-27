@@ -3,7 +3,8 @@ import { Card } from '../parts/Card';
 import { Hover } from '../parts/Hover';
 import type { TidyActions } from './types';
 import { folderOf, names, standing } from './words';
-import { HideButton } from './shared';
+import { HideButton, OnHost } from './shared';
+import { remote } from '../core';
 
 /** What comes with a section that's never been set up: an app that makes its folder. */
 const comesWith: Record<string, string> = { comics: 'Its folder comes with Komga or Kavita', games: 'Its folder comes with RomM', podcasts: 'Its folder comes with Audiobookshelf' };
@@ -20,7 +21,7 @@ export function Standing({ d, kind, act }: { d: library.TidyUp; kind: string; ac
       <strong>{names[kind]}: {word.toLowerCase()}<Hover label="" cls="helptip tidyhint" lazy tip={tip} /></strong>
       <span class="muted">{l.folder}</span>
       <span class="tidystandingacts">
-        {(word !== 'Drive not plugged in' || d.neverHere) && <button type="button" class="btn small" onClick={() => act.places(true)}>{word === 'Folder not found' ? 'Choose another…' : 'Choose folder…'}</button>}
+        {(word !== 'Drive not plugged in' || d.neverHere) && (remote() ? <OnHost what={word === 'Folder not found' ? 'Choose another' : 'Choose folder'} /> : <button type="button" class="btn small" onClick={() => act.places(true)}>{word === 'Folder not found' ? 'Choose another…' : 'Choose folder…'}</button>)}
         <HideButton kind={kind} inUse={l.inUse} act={act} />
       </span>
     </Card>

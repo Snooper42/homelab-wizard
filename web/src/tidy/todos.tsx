@@ -1,4 +1,5 @@
 // The libraries, as things to do: what each could do now, in the order to do them, and their rows.
+import { remote } from '../core';
 import { hostOnlyJob } from '../mirror';
 import { diskBytes } from '../format';
 import type { TidyActions, TidyTab } from './types';
@@ -265,11 +266,11 @@ export function needsFor(d: library.TidyUp, act: TidyActions, review: library.Ti
   const plug: Todo[] = drive ? [{ kind: 'machine', warn: true, away: true, title: `Plug in ${drive.name.replace(/^The /, 'the ')}`,
     sub: onIt.length ? `${listed(onIt)} ${onIt.length === 1 ? 'is' : 'are'} on it` : root,
     hint: `${onIt.length ? root + '. ' : ''}Each library shows up once it's back; or choose the folder your media is in.`,
-    go: { label: 'Choose another…', run: () => act.places(true), quiet: true } }] : [];
+    go: { label: 'Choose another…', onHost: remote(), run: () => act.places(true), quiet: true } }] : [];
   // Not on the missing drive: the folder itself is gone from a drive that's here (moved or renamed): choosing where the libraries live is the fix.
   // Comics is optional (its folder comes with Komga or Kavita): one never used isn't asked about.
   const gone: Todo[] = away.filter((l) => !onIt.includes(l) && !(l.kind === 'comics' && !Object.keys(l.last || {}).length)).map((l) => ({ kind: l.kind, title: `${names[l.kind]}: folder not found`, sub: l.folder, hint: 'Its drive is plugged in: moved or renamed?', warn: true, away: true,
-    go: { label: 'Choose another…', run: () => act.places(true), quiet: true } }));
+    go: { label: 'Choose another…', onHost: remote(), run: () => act.places(true), quiet: true } }));
   // A tool only a library that's away needs waits for it: with the drive unplugged, only Python is asked for.
   const here = new Set(d.libraries.filter((l) => l.found).map((l) => l.kind));
   const tools = toolsRow(d, act, (needs) => needs === 'all' || (toolFor[needs] || []).some((k) => here.has(k)));
