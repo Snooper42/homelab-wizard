@@ -246,6 +246,10 @@ export const financesAccountsSmokes = [
     const card = (await acct.locator('.fx-register li').allTextContents()).map((t) => t.replace(/\s+/g, ' '));
     if (!card[0]?.includes('Costco') || !card[0].includes('$1,240.55') || !card[1]?.includes('$1,154.45')) throw new Error(`the card's register: ${card.join(' | ')}`);
     if (!(await acct.locator('.fx-acctcoming li:has-text("Chase Freedom")').textContent()).includes('+$1,324.65')) throw new Error('its payoff is not money in');
+    // On a phone its three figures (due, came in, went out) share one row.
+    await page.setViewportSize({ width: 390, height: 844 });
+    const ends = await acct.locator('.fx-acctmonth > div').evaluateAll((l) => l.map((e) => Math.round(e.getBoundingClientRect().bottom)));
+    if (ends.length !== 3 || new Set(ends).size !== 1) throw new Error(`a card's figures aren't in one row on a phone: ${ends}`);
   } },
   { name: 'Finances: a long register shows 25, then more', screen: 'finances', mock: { ledger: { rev: 'r1', transactions: Array.from({ length: 60 }, (_, i) => ({ id: 'n' + i, date: `2026-10-${String(1 + (i % 28)).padStart(2, '0')}`, account: 'chk', amount: -10, payee: 'Costco', category: 'Groceries' })) } }, run: async (page) => {
     await finTab(page, 'Accounts', { timeout: 5000 });

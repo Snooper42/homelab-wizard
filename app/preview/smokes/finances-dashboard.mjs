@@ -435,6 +435,9 @@ export const financesDashboardSmokes = [
     for (const [k, a] of Object.entries(usual)) if (!begun[k] || Math.abs(a.l - begun[k].l) > 3 || Math.abs(a.t - begun[k].t) > 3 || Math.abs(a.w - begun[k].w) > 3) throw new Error(`arranging moved ${k}: ${JSON.stringify(a)} → ${JSON.stringify(begun[k])}`);
     if (await kept()) throw new Error('a layout was kept before anything moved');
     await shot('arranging');
+    // No card's menu lies over its figure (Safe to spend's amount was under it).
+    const under = await page.evaluate(() => { const m = document.querySelector('#finRoot .fx-slot[data-card="safe"] .fx-slotmenu').getBoundingClientRect(), f = document.querySelector('#finRoot .fx-safebtn .fx-figure').getBoundingClientRect(); return f.width < 1 || f.right > m.left; });
+    if (under) throw new Error('Safe to spend’s amount is under its card’s menu while arranging');
     // Dragged by its middle over the card beside it: that one moves away while it is still held, and what is held follows the pointer.
     await card('networth').evaluate((e) => e.scrollIntoView({ block: 'center' }));
     const from = await box('networth'), over = await box('latest');
