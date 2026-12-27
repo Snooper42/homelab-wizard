@@ -35,6 +35,8 @@ type BestStatus struct {
 	Done []BestDone `json:"done"`
 	// Unreleased are those nobody can have yet, the soonest first.
 	Unreleased []BestUnreleased `json:"unreleased,omitempty"`
+	// Space is TV on the drive that could be links, and how freeing it goes.
+	Space *SpaceStatus `json:"space,omitempty"`
 }
 
 // BestWaiting is a film, or a season's missing episodes.
@@ -108,7 +110,7 @@ func (b *Best) LookNow() {
 
 // Status is it all from the record: nothing is asked of any app.
 func (b Best) Status(key bool) BestData {
-	st := &BestStatus{Key: key, Waiting: []BestWaiting{}, Done: append([]BestDone{}, b.Done...), Unreleased: b.Unreleased}
+	st := &BestStatus{Key: key, Waiting: []BestWaiting{}, Done: append([]BestDone{}, b.Done...), Unreleased: b.Unreleased, Space: b.SpaceStatus(time.Now())}
 	for _, t := range b.Titles {
 		if t.Name == "" {
 			continue // looked for before names were kept

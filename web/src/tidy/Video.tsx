@@ -12,6 +12,7 @@ import { DoneWidget, PACES } from './widgets';
 import { ItemTable } from './Table';
 import { BestStrip } from './BestSheet';
 import { Sets } from './Sets';
+import { SpaceStrip, spaceRows } from './Space';
 import { TodoFold } from './TodoFold';
 
 /** What Tdarr is shrinking, in one line: the video, how far, how long, how many after it; how fast it goes; Apply. */
@@ -39,7 +40,8 @@ function ShrinkStrip({ l, d, job, act, pace }: { l: library.TidyLibrary; d: libr
   );
 }
 
-export function VideoPage({ l, d, job, act, rows, pace }: { l: library.TidyLibrary; d: library.TidyUp; job: TidyJob | null; act: TidyActions; rows: Todo[]; pace?: string }) {
+export function VideoPage({ l, d, job, act, rows: todo, pace }: { l: library.TidyLibrary; d: library.TidyUp; job: TidyJob | null; act: TidyActions; rows: Todo[]; pace?: string }) {
+  const rows = l.kind === 'tv' ? [...todo, ...spaceRows(act)] : todo;
   const main = rows.find((t) => t.go && !t.go.quiet && !t.go.risky && !t.go.onHost);
   const scan = last(l, 'scan')?.result;
   const gaps = l.kind === 'tv' ? (scan?.missing_list || []) as { show: string; season: number | null; episodes: number[] }[] : [];
@@ -51,6 +53,7 @@ export function VideoPage({ l, d, job, act, rows, pace }: { l: library.TidyLibra
   return (
     <div class="tidymusic tidyvideo">
       {act.best && <BestStrip kind={l.kind} best={act.best} />}
+      {tv && act.space && <SpaceStrip space={act.space} />}
       <ShrinkStrip l={l} d={d} job={job} act={act} pace={pace} />
       <div class="tidyfolds">
         <TodoFold rows={rows} job={job} main={main} />

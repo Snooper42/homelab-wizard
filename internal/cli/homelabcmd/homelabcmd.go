@@ -153,6 +153,10 @@ Links (Decypharr, films and shows from TorBox):
   homelab links file                   have Sonarr and Radarr file Decypharr's finished grabs (every 5 minutes)
   homelab links best [--on | --off | --again | --status]
                                        the best version TorBox has ready for what's requested (every minute, once on)
+  homelab links space [--start all|<show>,<show> | --stop]
+                                       TV on the drive that could be TorBox links; --start swaps those shows'
+                                       episodes as each has a link as good that plays (old files to Sonarr's recycle bin)
+  homelab links space empty [--apply]  what Sonarr's recycle bin holds; --apply deletes it for good
   homelab links unstick [--apply]      when nothing requested arrives: check TorBox's key and restart Decypharr
 
 Finances:

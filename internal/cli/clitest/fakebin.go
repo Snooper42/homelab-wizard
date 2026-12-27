@@ -201,6 +201,9 @@ func FakeDockerMain(d string, args []string) int {
 				break
 			}
 			fmt.Println("answers")
+		// FAKE_DISK: what the TV folder holds (wiring.ReadDiskScript), \n for each line.
+		case has("stat -c 'f %h %n'"):
+			fmt.Println(strings.ReplaceAll(os.Getenv("FAKE_DISK"), `\n`, "\n"))
 		case arg(1) == "-i" && has("psql -q"):
 			// A dump loaded into PostgreSQL: what it was sent is kept in
 			// psql-stdin.sql; FAKE_PSQL_OUT is what psql printed (\n for

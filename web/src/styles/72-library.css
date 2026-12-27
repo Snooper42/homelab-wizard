@@ -5,6 +5,11 @@
   #tidy :is(.tidyshrinkline, .tidyshrinkstrip .grow) > strong:has(~ .tidyjobfact, ~ .muted .tidyjobfact)::after { content:'\A'; white-space:pre; }
   #tidy .tidyjobfact:first-of-type > .tidyjobdot { display:none; }
 }
+
+/* Free up space's line: how far it is, beside its words. */
+#tidy .tidyspacetrack { flex:0 1 140px; min-width:48px; margin:0; }
+@media (max-width: 599.98px) { #tidy .tidyspacetrack { display:none; } }
+
 /* History: Library's own page of what was done, each list under a plain heading. */
 #tidy .tidystillhead { margin:0 0 8px 4px; font-size:15px; font-weight:600; letter-spacing:0; text-transform:none; color:var(--text); }
 #tidy .tidyhistory .tidyfold { margin-bottom:22px !important; }
