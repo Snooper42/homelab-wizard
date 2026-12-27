@@ -85,8 +85,9 @@ export const financesPrivacySmokes = [
     // The page opened afresh away from home: no answer from the computer, nor from /api/me.
     const m = await page.evaluate(() => ({ sealed: window.__MOCK.sealed, sealedRev: window.__MOCK.sealedRev, sealedSaves: window.__MOCK.sealedSaves }));
     await page.evaluate((m) => sessionStorage.setItem('mock.next', JSON.stringify({ ...m, away: true, meAway: true })), m);
+    // The server marks the page itself, before its script: marked only after, the page opened without Finances first.
+    await page.addInitScript(() => { const mark = () => document.documentElement?.classList.add('preview', 'companion', 'finances'); mark(); if (!document.documentElement) new MutationObserver((_, o) => { if (document.documentElement) { mark(); o.disconnect(); } }).observe(document, { childList: true }); });
     await page.reload();
-    await page.evaluate(() => document.documentElement.classList.add('preview', 'companion', 'finances'));
     await page.click('nav button[data-screen="finances"]');
     await page.waitForSelector('#finPrivateLocked', { timeout: 5000 });
     await page.click('#finPrivateLocked button:text-is("Use your recovery code")');

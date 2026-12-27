@@ -49,7 +49,7 @@ func modTime(path string) time.Time {
 
 // Changed is the running apps whose container was made from other
 // settings than their compose file and .env give now (an edit to .env, or
-// a homelab upgrade `up` has not applied yet), by app id. Apps whose
+// a homelab upgrade: `up` leaves a running app as it is), by app id. Apps whose
 // project Compose cannot read are left out.
 func Changed(ctx context.Context, c *catalog.Catalog, h Hasher, envFile string, containers []docker.Container) map[string]bool {
 	report := detect.Analyze(c, containers)
