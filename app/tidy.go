@@ -150,6 +150,12 @@ func (a *App) TidyReveal(path string) error {
 	return core.Reveal(clean)
 }
 
+// TidyFixRows are what a part of Fix all would change, each old to new, from what its last look found.
+func (a *App) TidyFixRows(part string) []library.FixRow { return library.FixRows(a.root, part) }
+
+// TidyStopFix stops the Fix all another window or device started.
+func (a *App) TidyStopFix() error { return library.StopFix(a.root) }
+
 // TidyReview is the last books review, read from its reports.
 func (a *App) TidyReview() ([]library.TidyBook, error) {
 	return library.Review(a.root)

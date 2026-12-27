@@ -1460,6 +1460,7 @@ declare namespace library {
     unlooked?: boolean;
     last?: library.FixRun | null;
     now?: string;
+    going?: library.FixGoing | null;
   }
   interface FixDone {
     id: string;
@@ -1477,10 +1478,26 @@ declare namespace library {
     kind: string;
     n: number;
   }
+  interface FixGoing {
+    action: string;
+    found?: library.FixFound[];
+    parts?: Record<string, library.FixStep>;
+  }
+  interface FixRow {
+    name: string;
+    sub?: string;
+    changes: library.TidyChange[];
+  }
   interface FixRun {
     at: string;
     stopped?: boolean;
     parts: library.FixDone[];
+  }
+  interface FixStep {
+    state: string;
+    done: number;
+    of?: number;
+    why?: string;
   }
   interface FixStuck {
     part: string;
@@ -1842,6 +1859,7 @@ declare namespace media {
     undo?: string;
     action?: string;
     freed?: number;
+    warn?: boolean;
   }
   interface Album {
     id: string;
@@ -2557,6 +2575,7 @@ interface Backend {
     TidyDrives(): Promise<library.TidyDriveChoice[]>;
     TidyFindAlbums(arg1: string, arg2: string): Promise<media.Album[]>;
     TidyFindTitles(arg1: string, arg2: string): Promise<media.Title[]>;
+    TidyFixRows(arg1: string): Promise<library.FixRow[]>;
     TidyItem(arg1: string, arg2: string): Promise<library.TidyItemDetail>;
     TidyItemCovers(arg1: string, arg2: string[]): Promise<Record<string, string>>;
     TidyItems(arg1: string, arg2: string, arg3: string, arg4: number, arg5: number, arg6: string): Promise<library.TidyItems>;
@@ -2580,6 +2599,7 @@ interface Backend {
     TidyStaged(): Promise<app.TidyStaged[]>;
     TidyStop(): Promise<void>;
     TidyStopElsewhere(arg1: number, arg2: string): Promise<void>;
+    TidyStopFix(): Promise<void>;
     TidyTonight(arg1: number, arg2: string, arg3: string[]): Promise<library.TidyTonight>;
     TidyUnstage(arg1: string): Promise<app.TidyStaged[]>;
     TidyUp(): Promise<library.TidyUp>;

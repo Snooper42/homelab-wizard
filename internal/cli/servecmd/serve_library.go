@@ -73,8 +73,15 @@ func (h *Cmd) libraryMethods() map[string]companion.Method {
 		return nil
 	}
 	return map[string]companion.Method{
-		"TidyUp":     read(func(ctx context.Context, _ []json.RawMessage) (any, error) { return library.Read(ctx, root) }),
-		"TidyLock":   read(func(context.Context, []json.RawMessage) (any, error) { return library.Lock(root), nil }),
+		"TidyUp":   read(func(ctx context.Context, _ []json.RawMessage) (any, error) { return library.Read(ctx, root) }),
+		"TidyLock": read(func(context.Context, []json.RawMessage) (any, error) { return library.Lock(root), nil }),
+		"TidyFixRows": read(func(_ context.Context, args []json.RawMessage) (any, error) {
+			var part string
+			if err := arg(args, 0, &part); err != nil {
+				return nil, err
+			}
+			return library.FixRows(root, part), nil
+		}),
 		"TidyReview": read(func(context.Context, []json.RawMessage) (any, error) { return library.Review(root) }),
 		"TidyCover": read(func(_ context.Context, args []json.RawMessage) (any, error) {
 			var id int
@@ -263,6 +270,7 @@ func (h *Cmd) libraryMethods() map[string]companion.Method {
 			libraryJob.Stop()
 			return nil, nil
 		}),
+		"TidyStopFix": change(func(context.Context, []json.RawMessage) (any, error) { return nil, library.StopFix(root) }),
 		"TidyStopElsewhere": change(func(_ context.Context, args []json.RawMessage) (any, error) {
 			var pid int
 			var start string

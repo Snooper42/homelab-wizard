@@ -918,6 +918,26 @@ export const libraryOverviewSmokes = [
     await tidyTab(page, 'Music');
     await page.waitForSelector('#tidy .tidydone li:has-text("Cleaned library swapped in") button:text-is("Undo")', { timeout: 3000 });
   } },
+  // The owner (Dec 27): faults stood under Done in whole sentences, and "Only on the Mac" was on each row.
+  ...[['on the Mac', {}], ['from a phone', { phone: ['companion', 'can-change'] }]].map(([where, at]) => (
+    { name: `Library: History lists what went wrong apart from what was done, ${where}`, screen: 'tidy', ...at, mock: { tidy: { ...tidy, activity: [
+      { at: new Date(Date.now() - 90e3).toISOString(), kind: 'downloads', text: "Prowlarr can't reach Sonarr, Radarr or Lidarr. Connect apps sets them up again.", warn: true },
+      { at: new Date(Date.now() - 80e3).toISOString(), kind: 'downloads', text: "Lidarr can't find its library folder: is the media drive plugged in?" },
+      { at: new Date(Date.now() - 70e3).toISOString(), kind: 'inbox', text: 'Inbox: scan stopped', sub: 'The log says why' },
+      { at: new Date(Date.now() - 60e3).toISOString(), kind: 'inbox', text: 'Inbox: scan stopped', sub: 'The log says why' },
+      { at: new Date(Date.now() - 50e3).toISOString(), kind: 'downloads', text: 'A stuck download was replaced' },
+      ...[1, 2].map((n) => ({ at: new Date(Date.now() - n * 10e3).toISOString(), kind: 'scrubber', text: 'Leftovers swept', sub: `${n + 1} leftovers in the Trash`, undo: 'scrub-' + n }))] } }, run: async (page) => {
+      await tidyHistory(page);
+      const names = (id) => page.$$eval(`#${id} li strong`, (ls) => ls.map((l) => l.textContent));
+      const wrong = await names('tidyWrong'), done = await names('tidyDone');
+      if (JSON.stringify(wrong) !== JSON.stringify(['Inbox: scan stopped', "Lidarr can't find its library folder", "Prowlarr can't reach Sonarr, Radarr or Lidarr"])) throw new Error('Problems: ' + JSON.stringify(wrong));
+      if (JSON.stringify(done) !== JSON.stringify(['Leftovers swept', 'Leftovers swept', 'A stuck download was replaced'])) throw new Error('Done: ' + JSON.stringify(done));
+      const phone = where.includes('phone');
+      if (await page.locator('#tidyDone .hostonly, #tidyDone :text-is("Only on the Mac")').count() > 1) throw new Error('Only on the Mac is on each row');
+      if ((await page.locator('#tidyDone .tidyundohost').count()) !== (phone ? 1 : 0)) throw new Error('where Undo is isn’t said once');
+      await assertCleanLayout(page);
+      if (process.env.SMOKE_SHOTS) await page.screenshot({ path: `${process.env.SMOKE_SHOTS}/hist-${phone ? 'phone' : 'mac'}-${process.env.THEME}.png`, fullPage: true });
+    } })),
   { name: 'Library: History with nothing done yet says so', screen: 'tidy', mock: { tidy: { ...tidy, activity: [], today: [], needs: [] } }, run: async (page) => {
     await tidyHistory(page);
     await page.waitForSelector('#tidy :text-is("Nothing yet.")', { timeout: 3000 });

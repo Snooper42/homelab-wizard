@@ -72,16 +72,20 @@ function drawBest() {
     close: () => { const s = $('bestSheet'); if (!s.hidden) s.hidden = true; } });
 }
 // Fix all (homelab media fix): this window's own while it runs, apart from the job card: its card and sheet say how it goes.
-let fixJob: TidyJob | null = null, fixError = '';
+let fixJob: TidyJob | null = null, fixError = '', fixStopping = false;
 const fixing = () => !!fixJob || !!tidyData.value?.fix?.now;
 const fixOpen = () => { drawFix(); $('fixSheet').hidden = false; };
 const fixClose = () => { const s = $('fixSheet'); if (!s.hidden) s.hidden = true; };
 function fixProps(): FixProps | null {
   const d = tidyData.value, fix = d?.fix;
   if (!d || !fix) return null;
-  return { fix, job: fixJob, busy: fixing() || !!(job && !job.ended) || !!Object.keys(doing).length || !!(running ? running.lock : d.lock), error: fixError,
+  // One another window or device started: how far it is, as it wrote it down.
+  const g = !fixJob && fix.now ? fix.going : undefined;
+  const theirs: TidyJob | null = g ? { kind: 'fix', action: g.action, args: [], yes: true, title: '', started: 0, lines: [], log: [], parts: (g.parts || {}) as TidyJob['parts'], stopping: fixStopping } : null;
+  if (!fix.now) fixStopping = false;
+  return { fix: g?.found?.length ? { ...fix, found: g.found } : fix, job: fixJob || theirs, rows: (part) => Promise.resolve(go().TidyFixRows(part)), busy: fixing() || !!(job && !job.ended) || !!Object.keys(doing).length || !!(running ? running.lock : d.lock), error: fixError,
     run: runFix, open: fixOpen, close: fixClose,
-    stop: () => { if (!fixJob) return; fixJob.stopping = true; drawFix(); draw(); go().TidyStop(); },
+    stop: () => { if (!fixJob) { fixStopping = true; drawFix(); Promise.resolve(go().TidyStopFix()).catch((e) => { fixStopping = false; showError(e); drawFix(); }); return; } fixJob.stopping = true; drawFix(); draw(); go().TidyStop(); },
     answer: (id) => {
       fixClose();
       const act = tidyActs!;

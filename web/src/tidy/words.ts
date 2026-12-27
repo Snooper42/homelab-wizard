@@ -141,6 +141,15 @@ export function dayName(at: string, now = new Date()): string {
   return dayText(d, { weekday: 'short', month: 'short', day: 'numeric', ...(d.getFullYear() === now.getFullYear() ? {} : { year: 'numeric' }) });
 }
 
+/** A line of what went wrong, not of something done: by its own word, or for a line kept before lines said so, by its words. */
+export const wrong = (a: media.Activity) => !!a.warn || (!a.action && !a.undo && /\b(can't|couldn't|stopped|full|missing)\b/i.test(a.text) && !/\bnothing went missing\b/i.test(a.text));
+
+/** A problem's line in two: what is wrong, and what to do about it, which is its small print. */
+export function inTwo(text: string): [string, string] {
+  const at = text.search(/[:.] [A-Z\u2018\u201ca-z]/);
+  return at > 0 && at < 90 ? [text.slice(0, at), text.slice(at + 2, at + 3).toUpperCase() + text.slice(at + 3).replace(/\.$/, '')] : [text.replace(/\.$/, ''), ''];
+}
+
 export interface DoneRow { a: media.Activity; i: number; times: number; subs: string[]; freed: number }
 /** Recently done without repeats, newest first: the same thing done again the same day is one line, with how many times,
  * what each said (for its hover) and what they freed together. */

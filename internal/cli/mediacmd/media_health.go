@@ -173,7 +173,7 @@ func (h *Cmd) mediaHealth(ctx context.Context, env map[string]string, now time.T
 	}
 	rec := media.LoadRecord(h.Root)
 	for _, s := range said {
-		rec.Did("downloads", s, "", now)
+		rec.Wrong("downloads", s, now)
 	}
 	_ = rec.Save(h.Root)
 	title := "Media: something needs a look"
@@ -205,7 +205,7 @@ func (h *Cmd) mediaDrive(ctx context.Context, env map[string]string, now time.Ti
 		return
 	}
 	rec := media.LoadRecord(h.Root)
-	rec.Did("downloads", said, "", now)
+	rec.Wrong("downloads", said, now)
 	_ = rec.Save(h.Root)
 	title := "Media: the drive is filling up"
 	if strings.Contains(said, "almost full") {

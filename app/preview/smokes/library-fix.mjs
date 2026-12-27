@@ -1,6 +1,6 @@
 // Library's smokes for Fix all (homelab media fix): one card, one press, how far it is, and Undo, on every device.
 import { assertCleanLayout } from '../fixtures/layout.mjs';
-import { fixDone, fixFound, fixMock, fixTidy, fixTidyNow, fixUnlooked, keepCopy, openFix, startFix } from '../fixtures/library-fix.mjs';
+import { fixDone, fixFound, fixMock, fixRows, fixTidy, fixTidyNow, fixUnlooked, keepCopy, openFix, startFix } from '../fixtures/library-fix.mjs';
 import { tidyHistory, tidyTab } from '../fixtures/steps-library.mjs';
 
 const runs = (page) => page.evaluate(() => (window.__MOCK.tidyRuns || []).map((r) => [r[0], r[1], ...r[2]].join(' ')).join('; '));
@@ -116,6 +116,46 @@ export const libraryFixSmokes = [
     await gone(page, '#fixAll', 'Fix all is offered while another runs');
     await page.evaluate((t) => { window.__MOCK.tidy = t; }, fixTidy(fixTidyNow));
     await page.waitForSelector('#fixSheet button:text-is("Done")', { timeout: 9000 });
+  } },
+  // The owner (Dec 27): "115" alone didn't say what would change, and the misfiled books couldn't be seen from an iPad.
+  ...[['on the Mac', {}], ['from a phone', { phone: ['companion', 'can-change'] }]].map(([where, at]) => (
+    { name: `Library: Fix all shows what each number would change, ${where}`, screen: 'tidy', ...at, mock: { ...fixMock({ found: [{ id: 'films-twice', kind: 'movies', n: 1 }, { id: 'books', kind: 'books', n: 115 }], count: 116, needs: [{ id: 'books-held', kind: 'books', n: 1 }] }), fixRows }, run: async (page) => {
+      await openFix(page);
+      await gone(page, '#fixSheet .fixchanges', 'a list opened by itself');
+      await page.click('#fixSheet [data-part="books"]');
+      const first = await page.innerText('#fixSheet .fixchanges li >> nth=0');
+      if (!/Harbour Tales \[03\]: The Salt Road\s*→\s*The Salt Road/.test(first.replace(/\n/g, ' '))) throw new Error('its first book: ' + first);
+      if (await page.locator('#fixSheet .fixchanges > li').count() !== 41) throw new Error('not 40 and a way to more');
+      await page.click('#fixSheet .fixchanges button:text-is("Show more")');
+      await page.waitForSelector('#fixSheet .fixchanges li:has-text("and 71 more")', { timeout: 3000 });
+      await assertCleanLayout(page);
+      await page.click('#fixSheet [data-part="books"]');
+      await page.waitForSelector('#fixSheet .fixchanges', { state: 'detached', timeout: 3000 });
+      await page.click('#fixSheet [data-part="films-twice"]');
+      await page.waitForSelector('#fixSheet .fixchanges li:has-text("To the Trash"):has-text("Kept Night Ferry (2011) 1080p.mkv")', { timeout: 3000 });
+      await page.click('#fixSheet [data-part="books-held"]');
+      await page.waitForSelector('#fixSheet .fixchanges li:has-text("A Field Guide to Lighthouses")', { timeout: 3000 });
+      await gone(page, '#fixSheet :text("Only on the Mac")', 'the misfiled books are still only on the Mac');
+      if (await runs(page)) throw new Error('looking ran something');
+      if (process.env.SMOKE_SHOTS) await page.screenshot({ path: `${process.env.SMOKE_SHOTS}/fixrows-${where.includes('phone') ? 'phone' : 'mac'}-${process.env.THEME}.png` });
+    } })),
+  { name: 'Library: a list Fix all can’t read says so', screen: 'tidy', mock: { ...fixMock(fixFound), fixRowsFail: true }, run: async (page) => {
+    await openFix(page);
+    await page.click('#fixSheet [data-part="albums"]');
+    await page.waitForSelector('#fixSheet .fixsay:text-is("Couldn’t read the list.")', { timeout: 3000 });
+  } },
+  { name: 'Library: Fix all started on another device shows its bar here, and can be stopped', screen: 'tidy', phone: ['companion', 'can-change'], mock: { tidy: fixTidy({ found: [], count: 0, needs: [], now: 'episodes-names', going: { action: 'all', found: fixFound.found,
+    parts: { 'films-twice': { state: 'done', done: 3 }, 'films-names': { state: 'done', done: 12 }, 'episodes-names': { state: 'running', done: 19, of: 41 } } } }) }, run: async (page) => {
+    await card(page, 'Tidying up');
+    await page.click('#tidyFix button:text-is("Show…")');
+    await page.waitForSelector('#fixSheet :text("19 of 41")', { timeout: 5000 });
+    const at = Number(await page.getAttribute('#fixSheet [role=progressbar]', 'aria-valuenow'));
+    if (at !== 18) throw new Error(`the bar is at ${at}`);
+    await gone(page, '#fixSheet :text("Under way")', 'it still only says Under way');
+    await page.click('#fixSheet button:text-is("Stop")');
+    await page.waitForSelector('#fixSheet button:text-is("Stopping…")[disabled]', { timeout: 3000 });
+    if (!(await page.evaluate(() => window.__MOCK.fixStopped))) throw new Error('Stop asked nothing of it');
+    await assertCleanLayout(page);
   } },
   { name: 'The web page: Fix all and Undo work from a phone allowed to make changes', screen: 'tidy', phone: ['companion', 'can-change'], mock: fixMock(fixFound), run: async (page) => {
     await openFix(page);
