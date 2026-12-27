@@ -63,7 +63,7 @@ func str(s string) json.RawMessage { b, _ := json.Marshal(s); return b }
 // turnOn is her phone turning privacy on: her plain plan first, as today.
 func turnOn(t *testing.T, h *homelab, plain string) (rev string) {
 	t.Helper()
-	m := h.serveCmd().PhoneMethods()
+	m := h.ServeCmd().PhoneMethods()
 	ctx := phoneOf(anna)
 	plan, _ := json.Marshal(finance.Plan{Rev: "new", Currency: "USD", Accounts: []finance.Account{{Name: "Example Checking", Kind: finance.Checking, Balance: 812.34}}})
 	if _, _, err := m["SaveFinances"].Call(ctx, []json.RawMessage{plan}); err != nil {
@@ -80,7 +80,7 @@ func turnOn(t *testing.T, h *homelab, plain string) (rev string) {
 // 0700 folder and holds nothing her phone sealed.
 func TestHerPrivateFinancesAreKeptSealed(t *testing.T) {
 	h := memberHomelab(t, []people.Person{anna, sam})
-	m := h.serveCmd().PhoneMethods()
+	m := h.ServeCmd().PhoneMethods()
 	none, _, err := m["FinancesSealed"].Call(phoneOf(anna), nil)
 	if err != nil || none != nil {
 		t.Fatalf("none yet: %v %v", none, err)
@@ -119,7 +119,7 @@ func TestHerPrivateFinancesAreKeptSealed(t *testing.T) {
 func TestOnlyHerPhoneReachesThem(t *testing.T) {
 	removed := people.Person{Username: "lee", Name: "Lee", Removed: time.Now()}
 	h := memberHomelab(t, []people.Person{anna, removed})
-	m := h.serveCmd().PhoneMethods()
+	m := h.ServeCmd().PhoneMethods()
 	for name, ctx := range map[string]context.Context{
 		"the owner's phone":      companion.WithCaller(context.Background(), companion.Device{ID: "o", CanChange: true, Finances: companion.FinancesEdit}),
 		"no phone at all":        context.Background(),
@@ -159,7 +159,7 @@ func TestOnlyHerPhoneReachesThem(t *testing.T) {
 // owner shares with her still answers.
 func TestOnceSealedThePlainCallsAreRefused(t *testing.T) {
 	h := memberHomelab(t, []people.Person{anna})
-	m := h.serveCmd().PhoneMethods()
+	m := h.ServeCmd().PhoneMethods()
 	ctx := phoneOf(anna)
 	turnOn(t, h, "x")
 	plan, _ := json.Marshal(finance.Plan{Rev: "new"})
@@ -193,7 +193,7 @@ func TestOnceSealedThePlainCallsAreRefused(t *testing.T) {
 // a save that fails leaves them as they were.
 func TestTurningOnRemovesThePlainOnlyAfterTheSave(t *testing.T) {
 	h := memberHomelab(t, []people.Person{anna})
-	m := h.serveCmd().PhoneMethods()
+	m := h.ServeCmd().PhoneMethods()
 	ctx := phoneOf(anna)
 	froot := servecmd.MemberRoot(h.Root, "anna")
 	plan, _ := json.Marshal(finance.Plan{Rev: "new", Currency: "USD"})
@@ -230,7 +230,7 @@ func TestTurningOnRemovesThePlainOnlyAfterTheSave(t *testing.T) {
 // A stale save is refused as a plan's is; a later one with the rev read goes in.
 func TestASealedSaveReadBeforeAnotherIsRefused(t *testing.T) {
 	h := memberHomelab(t, []people.Person{anna})
-	m := h.serveCmd().PhoneMethods()
+	m := h.ServeCmd().PhoneMethods()
 	ctx := phoneOf(anna)
 	first := turnOn(t, h, "one")
 	got, _, err := m["SaveFinancesSealed"].Call(ctx, []json.RawMessage{str(first), sealedByPhone(t, "two")})
@@ -248,7 +248,7 @@ func TestASealedSaveReadBeforeAnotherIsRefused(t *testing.T) {
 // Her sealed receipts: kept and read back by the hash of their sealed bytes.
 func TestHerSealedReceipts(t *testing.T) {
 	h := memberHomelab(t, []people.Person{anna})
-	m := h.serveCmd().PhoneMethods()
+	m := h.ServeCmd().PhoneMethods()
 	ctx := phoneOf(anna)
 	turnOn(t, h, "x")
 	blob := base64.StdEncoding.EncodeToString(bytes.Repeat([]byte{7}, 200))
@@ -270,7 +270,7 @@ func TestHerSealedReceipts(t *testing.T) {
 // she read may be turned off.
 func TestTurningPrivacyOff(t *testing.T) {
 	h := memberHomelab(t, []people.Person{anna})
-	m := h.serveCmd().PhoneMethods()
+	m := h.ServeCmd().PhoneMethods()
 	ctx := phoneOf(anna)
 	rev := turnOn(t, h, "x")
 	froot := servecmd.MemberRoot(h.Root, "anna")
@@ -352,7 +352,7 @@ func TestRemovingHerKeepsThemUnlessAsked(t *testing.T) {
 // the record of what was done (history), whatever her phone saves.
 func TestHerSavesLeaveNoRecord(t *testing.T) {
 	h := memberHomelab(t, []people.Person{anna})
-	m := h.serveCmd().PhoneMethods()
+	m := h.ServeCmd().PhoneMethods()
 	rev := turnOn(t, h, "x")
 	if _, _, err := m["SaveFinancesSealed"].Call(phoneOf(anna), []json.RawMessage{str(rev), sealedByPhone(t, "y")}); err != nil {
 		t.Fatal(err)

@@ -100,7 +100,7 @@ Linux packages are not signed; the checksums and build provenance cover them.
 | Web view | WKWebView (the system's) | WebView2 (the installer fetches it when missing) | WebKitGTK 4.1, a package dependency | WebKitGTK 4.1 inside the file |
 | The `homelab` CLI | `Contents/Helpers/homelab` | `homelab.exe` beside the app, with `homelab-run.exe` for windowless jobs | `/usr/bin/homelab` | inside the file |
 | The homelab files (`homelab-kit.tar.gz`, for **Set it up for me** and updates without git) | `Contents/Resources/` | beside the app | `/usr/share/homelab-wizard/` | inside the file |
-| Menu bar or tray | inside the background agent; without one, a helper in the bundle (`Contents/Helpers/homelab-tray`) | the app started with `--tray` | the app started with `--tray` (needs a status-notifier tray: KDE, or GNOME's AppIndicator extension) | the AppImage started with `--tray` |
+| Menu bar or tray | inside the app itself, which macOS starts at login; without its login item, a helper in the bundle (`Contents/Helpers/homelab-tray`) | the app started with `--tray` | the app started with `--tray` (needs a status-notifier tray: KDE, or GNOME's AppIndicator extension) | the AppImage started with `--tray` |
 | Start at login (Settings › This Mac) | a LaunchAgent | the user's Run key | `~/.config/autostart` | `~/.config/autostart`, starting the AppImage file |
 | Install | drag to Applications | run the installer, or unzip the portable folder | `sudo apt install ./….deb`, `sudo dnf install ./….rpm`, or `sudo pacman -U ./….pkg.tar.zst` | `chmod +x`, then open it |
 

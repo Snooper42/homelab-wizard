@@ -326,7 +326,7 @@ func (h *Cmd) runLibraryJob(ctx context.Context, kind, action string, args []str
 	if err != nil {
 		return err
 	}
-	exe, err := os.Executable()
+	exe, err := cli.Program()
 	if err != nil {
 		return err
 	}

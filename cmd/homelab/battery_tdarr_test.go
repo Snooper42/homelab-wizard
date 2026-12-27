@@ -42,7 +42,7 @@ func TestBatterySaverLetsTdarrFinishItsVideo(t *testing.T) {
 			t.Fatal(err)
 		}
 		containers, _ := client.Containers(context.Background())
-		h.jobsCmd().BatterySaver(context.Background(), client, containers)
+		h.JobsCmd().BatterySaver(context.Background(), client, containers)
 		return clitest.ReadCalls(t, calls)
 	}
 	path := battery.Path(root)
@@ -119,7 +119,7 @@ func TestBatterySaverRemembersWhatAFailedStopStopped(t *testing.T) {
 	// Cut off as it stops them (the agent quitting): all stay its to start.
 	over, cancel := context.WithCancel(context.Background())
 	cancel()
-	h.jobsCmd().BatterySaver(over, client, containers)
+	h.JobsCmd().BatterySaver(over, client, containers)
 	if st := battery.Load(battery.Path(root)); !slices.Equal(st.Paused, []string{"radarr", "sonarr"}) {
 		t.Errorf("cut off, paused: %v", st.Paused)
 	}
@@ -127,7 +127,7 @@ func TestBatterySaverRemembersWhatAFailedStopStopped(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Setenv("FAKE_FAILS", "radarr")
-	h.jobsCmd().BatterySaver(context.Background(), client, containers)
+	h.JobsCmd().BatterySaver(context.Background(), client, containers)
 	log := clitest.ReadCalls(t, calls)
 	if !strings.Contains(log, "stop radarr sonarr") && !strings.Contains(log, "stop sonarr radarr") {
 		t.Fatalf("not stopped together first:\n%s", log)

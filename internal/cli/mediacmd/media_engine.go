@@ -203,7 +203,7 @@ func (h *Cmd) noteMediaRun(kind string, run media.Run, apply, lock bool) {
 // mediaBackground starts the same command detached: it outlives the
 // window and the app, writing its events to scripts/logs/media.
 func (h *Cmd) mediaBackground(kind, action string, args []string) error {
-	self, err := os.Executable()
+	self, err := cli.Program()
 	if err != nil {
 		return err
 	}

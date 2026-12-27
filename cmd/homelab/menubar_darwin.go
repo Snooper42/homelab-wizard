@@ -2,20 +2,8 @@
 
 package main
 
-/*
-#cgo LDFLAGS: -framework IOKit -framework CoreFoundation
-#include <IOKit/pwr_mgt/IOPMLib.h>
-
-static int holdAwake(IOPMAssertionID *id) {
-	return IOPMAssertionCreateWithName(kIOPMAssertionTypePreventSystemSleep, kIOPMAssertionLevelOn,
-		CFSTR("Homelab Wizard keeps the homelab's apps reachable"), id);
-}
-*/
-import "C"
-
 import (
 	"context"
-	"fmt"
 	"os"
 	"slices"
 	"sync/atomic"
@@ -23,6 +11,7 @@ import (
 
 	"github.com/Snooper42/homelab-wizard/internal/cli/jobscmd"
 	"github.com/Snooper42/homelab-wizard/internal/core"
+	"github.com/Snooper42/homelab-wizard/internal/holdawake"
 	"github.com/Snooper42/homelab-wizard/internal/tray"
 )
 
@@ -31,13 +20,7 @@ import (
 // Mac is one program. Every other build of the CLI has neither.
 func init() {
 	jobscmd.MenuBar = true
-	jobscmd.HoldAwake = func() (func(), error) {
-		var id C.IOPMAssertionID
-		if r := C.holdAwake(&id); r != 0 {
-			return nil, fmt.Errorf("macOS would not hold off sleep (%#x)", uint32(r))
-		}
-		return func() { C.IOPMAssertionRelease(id) }, nil
-	}
+	jobscmd.HoldAwake = holdawake.Hold
 }
 
 // around runs a command; the agent with the menu bar item beside it. macOS

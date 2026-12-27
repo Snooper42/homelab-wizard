@@ -23,7 +23,6 @@ import (
 	"github.com/Snooper42/homelab-wizard/internal/tray"
 	"github.com/Snooper42/homelab-wizard/internal/upgrade"
 	"github.com/wailsapp/wails/v2/pkg/options"
-	"github.com/wailsapp/wails/v2/pkg/runtime"
 )
 
 // version and commit are set at build time with -ldflags
@@ -41,6 +40,8 @@ var (
 // JavaScript as window.go.main.App.<Method>.
 type App struct {
 	ctx context.Context
+	// row is set in the Mac's one program that stays, its window open or closed (onerow.go).
+	row *row
 	// The sign-in under way on Plaid's page, and the bank it is for (none, a new one).
 	signIn  banksync.SignIn
 	root    string
@@ -89,7 +90,12 @@ func (a *App) startup(ctx context.Context) {
 	}
 	followAppImage()
 	updateIsIn()
-	startTray()
+	if a.row != nil {
+		go a.row.menuBar(a)
+		go a.row.quitWhenEnded(a)
+	} else {
+		startTray()
+	}
 	// Files dropped wait to be added to an app (drop.go), or to be organized by Library (tidydrop.go).
 	onFileDrop(ctx, func(_, _ int, paths []string) { a.droppedAnywhere(paths) })
 	go a.watchUpdates()
@@ -110,8 +116,7 @@ func (a *App) startup(ctx context.Context) {
 	// companion leaves it, as a file in the homelab folder): the window
 	// comes forward on it, saying which phone asked.
 	go companion.FollowAsked(ctx, a.root, time.Second, func(x companion.Asked) {
-		runtime.WindowUnminimise(a.ctx)
-		runtime.Show(a.ctx)
+		a.bringForward()
 		emitEvent(a.ctx, "open:link", x)
 	})
 	// Update, pressed on the web page: the update this app finds itself, as its own Update puts it in place.
@@ -127,7 +132,7 @@ func (a *App) startup(ctx context.Context) {
 	a.windowTheme(tray.LoadAppearance())
 	// What Quit and Stop stopped starts again when the app opens (not when
 	// it opens from the tray's Quit, which asks to stop it).
-	if a.root != "" && screenArg(os.Args[1:]) != "quit" {
+	if a.root != "" && a.row == nil && screenArg(os.Args[1:]) != "quit" {
 		go func() { _ = resume(a.root) }()
 	}
 }
@@ -156,6 +161,10 @@ func resume(root string) error {
 // Quit Homelab Wizard…, asks whether to quit.
 func (a *App) domReady(ctx context.Context) {
 	zoomButton()
+	if a.row != nil {
+		a.row.ready(a)
+		return
+	}
 	a.restoreWindow(ctx)
 	if screenArg(os.Args[1:]) == "quit" {
 		go a.quitIfAsked()
@@ -165,20 +174,41 @@ func (a *App) domReady(ctx context.Context) {
 // onSecondInstance brings the window forward when the app is opened again
 // (for example from the menu bar) and shows the screen it asked for.
 func (a *App) onSecondInstance(data options.SecondInstanceData) {
-	runtime.WindowUnminimise(a.ctx)
-	runtime.Show(a.ctx)
-	switch s := screenArg(data.Args); s {
-	case "":
-	case "quit":
-		go a.quitIfAsked()
-	default:
-		emitEvent(a.ctx, "navigate", s)
+	if a.row != nil {
+		askedOpen() // this is that
 	}
+	a.openOn(screenArg(data.Args))
+}
+
+// openOn brings the window forward, on a screen when one is named; "quit" asks whether to quit.
+func (a *App) openOn(screen string) {
+	if a.row != nil && screen != "quit" && !a.row.shown.Load() {
+		a.row.screen.Store(screen) // its page starts on it (Screen)
+	}
+	loaded := a.bringForward()
+	switch {
+	case screen == "quit":
+		go a.quitIfAsked()
+	case screen != "" && loaded:
+		emitEvent(a.ctx, "navigate", screen)
+	}
+}
+
+// bringForward shows the window, and reports whether its page was there already.
+func (a *App) bringForward() bool {
+	loaded := a.row == nil || !a.row.show(a)
+	windowUnminimise(a.ctx)
+	windowShow(a.ctx)
+	appShow(a.ctx)
+	return loaded
 }
 
 // Screen is the screen the app was opened with (--screen NAME), or "".
 // Quit is a question, not a screen: the window opens on its usual one.
 func (a *App) Screen() string {
+	if a.row != nil {
+		return a.row.screen.Load().(string)
+	}
 	if s := screenArg(os.Args[1:]); s != "quit" {
 		return s
 	}

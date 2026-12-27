@@ -282,6 +282,10 @@ jobs:
         if: runner.os == 'macOS'
         working-directory: app
         run: go test -tags forreal -run ZoomForReal -count=1 -v .
+      - name: One program that stays, its window opened and closed, its page given back, and back after a crash, for real
+        if: runner.os == 'macOS'
+        working-directory: app
+        run: go test -tags forreal -run OneRowForReal -count=1 -v .
       # An app of the test's own in the Dock, its badge read in the Dock's own record (lsappinfo).
       - name: The "needs a look" count on the Dock, set and cleared, for real
         if: runner.os == 'macOS'

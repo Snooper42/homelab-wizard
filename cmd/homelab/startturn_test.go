@@ -65,8 +65,8 @@ func TestStartersWaitOutAJob(t *testing.T) {
 	}
 	run := func() {
 		containers, _ := client.Containers(context.Background())
-		h.jobsCmd().BatterySaver(context.Background(), client, containers)
-		h.jobsCmd().StartWhenDue(context.Background(), client, containers, now)
+		h.JobsCmd().BatterySaver(context.Background(), client, containers)
+		h.JobsCmd().StartWhenDue(context.Background(), client, containers, now)
 	}
 	end := holdTurn(t, root, "the nightly update")
 	run()

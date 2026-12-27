@@ -45,6 +45,8 @@ for f in Contents/Helpers/homelab-tray Contents/Resources/homelab-kit.tar.gz Con
 	[ -e "$bundle/$f" ] || { echo "$f is missing from the app" >&2; exit 1; }
 done
 
+plutil -extract NSLocalNetworkUsageDescription raw "$bundle/Contents/Info.plist" >/dev/null || { echo "The app doesn't say why it asks about the home network." >&2; exit 1; }
+
 # A homelab folder an older app made is offered this one's files, by the
 # CLI as it sits in the bundle: it once looked beside itself only, found
 # none, and called the old files up to date.
@@ -93,3 +95,63 @@ screencapture -x "$shot"
 pkill -x "$name" || true
 pkill -f "$bundle/Contents/Helpers/" || true
 echo "The DMG's app starts from Applications; screenshot: $shot"
+
+# One Homelab Wizard: macOS starts the app at login, with no window or Dock icon, and it stays. Opened, that same
+# program shows its window: never a second one.
+while pgrep -x "$name" >/dev/null; do sleep 0.5; done
+label=com.homelab.agent
+plist="$bundle/Contents/Library/LaunchAgents/$label.plist"
+program="$(plutil -extract BundleProgram raw "$plist")"
+[ "$program" = "Contents/MacOS/$name" ] || { echo "The login item starts $program, not the app's own program." >&2; exit 1; }
+job="$work/$label.plist"
+cp "$plist" "$job"
+plutil -replace Program -string "$bundle/$program" "$job"
+plutil -remove BundleProgram "$job"
+kind() { lsappinfo info -only ApplicationType "$1" | tr -d '"' | sed 's/.*=//'; }
+# The pages' processes there are now, but those there were before the login item started: this app's own. Put away, it
+# has none: they are what a window costs.
+all_pages() { pgrep -f com.apple.WebKit.WebContent || true; } # none is an answer too
+pages() { all_pages | grep -vxF -e none -e "$before" || true; }
+# How it stands, and a picture of it, for a run that fails.
+stuck() {
+	echo "$1" >&2
+	echo "It is $(kind "$(pgrep -x "$name" | head -1)"). Pages before: $(echo $before); now:" >&2
+	ps -axo pid=,ppid=,etime=,rss=,comm= | grep -E "WebKit|$name" | grep -v grep >&2 || true
+	screencapture -x "$shot" || true
+	exit 1
+}
+sleep 5
+before="$(all_pages)"
+launchctl bootstrap "gui/$(id -u)" "$job"
+trap 'launchctl bootout "gui/$(id -u)/$label" 2>/dev/null || true; hdiutil detach "$mnt" -quiet || true' EXIT
+sleep 10
+pid="$(pgrep -x "$name")" || { echo "The login item did not start." >&2; exit 1; }
+# Its page loads once, then ends, and stays ended.
+for _ in $(seq 1 20); do [ -n "$(pages)" ] || break; sleep 1; done
+sleep 3
+[ "$(kind "$pid")" = UIElement ] || { echo "Started at login it is $(kind "$pid"): it shows in the Dock." >&2; exit 1; }
+[ -z "$(pages)" ] || stuck "Started at login, with no window, it keeps a page."
+for turn in first second; do
+	open "$bundle"
+	sleep 6
+	[ "$(pgrep -x "$name")" = "$pid" ] || { echo "The $turn open left $(pgrep -x "$name" | tr '\n' ' ')running, not $pid alone." >&2; exit 1; }
+	for _ in $(seq 1 30); do [ -z "$(pages)" ] || break; sleep 1; done
+	[ -n "$(pages)" ] || stuck "The $turn open has no page."
+	[ "$(kind "$pid")" = Foreground ] || { echo "The $turn open showed no window: it is $(kind "$pid")." >&2; exit 1; }
+done
+sleep 3 # its page draws
+screencapture -x "$shot"
+launchctl kill SIGTERM "gui/$(id -u)/$label"
+for _ in $(seq 1 30); do pgrep -x "$name" >/dev/null || break; sleep 1; done
+if pgrep -x "$name" >/dev/null; then echo "Asked to quit, it stayed." >&2; exit 1; fi
+# Opened while it is only starting, as right after an update: its window comes by itself.
+asked="$HOME/Library/Application Support/Homelab Wizard/open-asked"
+mkdir -p "$(dirname "$asked")"
+: >"$asked"
+launchctl kickstart "gui/$(id -u)/$label"
+sleep 10
+pid="$(pgrep -x "$name")" || { echo "It did not start again." >&2; exit 1; }
+[ "$(kind "$pid")" = Foreground ] || { echo "Asked to open as it started, it shows no window: it is $(kind "$pid")." >&2; exit 1; }
+[ ! -e "$asked" ] || { echo "It left the word to open." >&2; exit 1; }
+launchctl kill SIGTERM "gui/$(id -u)/$label"
+echo "One Homelab Wizard: started at login, opened twice, one program throughout, and opened as it started"

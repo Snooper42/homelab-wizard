@@ -87,7 +87,7 @@ func TestBatterySaver(t *testing.T) {
 		t.Fatal(err)
 	}
 	containers, _ := client.Containers(context.Background())
-	h.jobsCmd().BatterySaver(context.Background(), client, containers)
+	h.JobsCmd().BatterySaver(context.Background(), client, containers)
 	if st := battery.Load(battery.Path(root)); strings.Join(st.Paused, ",") != "sonarr" {
 		t.Fatalf("paused %v", st.Paused)
 	}
@@ -101,7 +101,7 @@ func TestBatterySaver(t *testing.T) {
 		{Name: "homelab_security-vaultwarden-1", Image: "x", Running: true, Health: "healthy", Project: "homelab_security", Service: "vaultwarden"},
 	})
 	stopped, _ := client.Containers(context.Background())
-	h.jobsCmd().BatterySaver(context.Background(), client, stopped)
+	h.JobsCmd().BatterySaver(context.Background(), client, stopped)
 	if st := battery.Load(battery.Path(root)); len(st.Paused) != 0 {
 		t.Fatalf("still paused %v", st.Paused)
 	}
@@ -134,7 +134,7 @@ func TestBatterySaverWaitsOutAShortWalk(t *testing.T) {
 			t.Fatal(err)
 		}
 		containers, _ := client.Containers(context.Background())
-		h.jobsCmd().BatterySaver(context.Background(), client, containers)
+		h.JobsCmd().BatterySaver(context.Background(), client, containers)
 		return clitest.ReadCalls(t, calls)
 	}
 	path := battery.Path(root)
@@ -190,7 +190,7 @@ func TestBatterySaverResumesPastOneThatFails(t *testing.T) {
 		t.Fatal(err)
 	}
 	containers, _ := client.Containers(context.Background())
-	h.jobsCmd().BatterySaver(context.Background(), client, containers)
+	h.JobsCmd().BatterySaver(context.Background(), client, containers)
 	if st := battery.Load(battery.Path(root)); strings.Join(st.Paused, ",") != "radarr" {
 		t.Fatalf("paused %v, want only radarr", st.Paused)
 	}
@@ -227,7 +227,7 @@ func TestResumeOnPower(t *testing.T) {
 	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
 	defer cancel()
 	done := make(chan struct{})
-	go func() { h.jobsCmd().ResumeOnPower(ctx); close(done) }()
+	go func() { h.JobsCmd().ResumeOnPower(ctx); close(done) }()
 	for len(battery.Load(battery.Path(root)).Paused) > 0 {
 		if ctx.Err() != nil {
 			t.Fatal("still paused after 20s")
@@ -262,7 +262,7 @@ func TestResumeOnPowerPausesOncePastTheGrace(t *testing.T) {
 	defer cancel()
 	done := make(chan struct{})
 	start := time.Now()
-	go func() { h.jobsCmd().ResumeOnPower(ctx); close(done) }()
+	go func() { h.JobsCmd().ResumeOnPower(ctx); close(done) }()
 	// In the record first, then stopped: both have to come.
 	for len(battery.Load(battery.Path(root)).Paused) == 0 || !strings.Contains(clitest.ReadCalls(t, calls), "stop sonarr") {
 		if ctx.Err() != nil {

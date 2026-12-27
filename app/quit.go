@@ -33,6 +33,10 @@ func (a *App) beforeClose(ctx context.Context) (prevent bool) {
 	if a.uninstalled.Load() {
 		return false
 	}
+	// Asked by macOS or homelab quit to end: it is no question, and a window put away has no place to note.
+	if a.row != nil && a.row.ctx.Err() != nil {
+		return false
+	}
 	a.rememberWindow(ctx)
 	a.update.mu.Lock()
 	swapping := a.update.swapping

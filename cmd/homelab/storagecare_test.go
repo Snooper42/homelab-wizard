@@ -150,7 +150,7 @@ func TestGrowthMeasures(t *testing.T) {
 		t.Fatal(err)
 	}
 	h := &homelab{Homelab: &cli.Homelab{Root: t.TempDir(), Catalog: clitest.CatalogOf(t)}}
-	got := h.careCmd().GrowthMeasures(storage.Record{Apps: []storage.Folder{{App: "lidarr", Bytes: 6 << 30}}}, map[string]string{"MEDIA_ROOT": media}, now)
+	got := h.CareCmd().GrowthMeasures(storage.Record{Apps: []storage.Folder{{App: "lidarr", Bytes: 6 << 30}}}, map[string]string{"MEDIA_ROOT": media}, now)
 	by := map[string]int64{}
 	for _, m := range got {
 		by[m.Name] = m.Bytes

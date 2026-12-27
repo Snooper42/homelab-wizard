@@ -1,4 +1,4 @@
-package main
+package homelabcmd
 
 import (
 	"context"
@@ -24,7 +24,7 @@ var notesWait = 10 * time.Second
 // previews are the release notes of the running apps among ids that say
 // where theirs are published, in ids' order. GitHub not answering leaves
 // an app out.
-func (h *homelab) previews(ctx context.Context, ids []string) []releases.Preview {
+func (h *Homelab) previews(ctx context.Context, ids []string) []releases.Preview {
 	client, err := h.Docker(ctx)
 	if err != nil {
 		return nil
@@ -65,8 +65,8 @@ func (h *homelab) previews(ctx context.Context, ids []string) []releases.Preview
 	return found
 }
 
-// whatsNew prints one line per app on what its update brings.
-func (h *homelab) whatsNew(ctx context.Context, ids []string) {
+// WhatsNew prints one line per app on what its update brings.
+func (h *Homelab) WhatsNew(ctx context.Context, ids []string) {
 	ps := h.previews(ctx, ids)
 	if len(ps) == 0 {
 		return
@@ -83,7 +83,7 @@ func (h *homelab) whatsNew(ctx context.Context, ids []string) {
 
 // releaseNotes prints what updating one app brings: each newer release
 // with the start of its notes (homelab updates notes <app>).
-func (h *homelab) releaseNotes(ctx context.Context, id string) error {
+func (h *Homelab) releaseNotes(ctx context.Context, id string) error {
 	a, ok := h.Catalog.Get(id)
 	if !ok || a.Native() != nil {
 		return fmt.Errorf("unknown container app %q", id)
@@ -138,7 +138,7 @@ func (h *homelab) releaseNotes(ctx context.Context, id string) error {
 }
 
 // explainLogs asks the Ollama on this machine what a's log says.
-func (h *homelab) explainLogs(ctx context.Context, client *docker.Client, a *catalog.App, logArgs []string) error {
+func (h *Homelab) explainLogs(ctx context.Context, client *docker.Client, a *catalog.App, logArgs []string) error {
 	model, err := explain.Model(ctx, h.EnvMap()["OLLAMA_MODEL"])
 	if err != nil {
 		return err
@@ -156,7 +156,7 @@ func (h *homelab) explainLogs(ctx context.Context, client *docker.Client, a *cat
 	}
 	// Without .env's values, as the app and a phone send it: a log can print
 	// a password that no pattern finds (docs/SRE-Audit-2026-11.md, H4).
-	answer, err := explain.Explain(ctx, model, a.Name(), h.serveCmd().PhoneLog(string(out)))
+	answer, err := explain.Explain(ctx, model, a.Name(), h.ServeCmd().PhoneLog(string(out)))
 	if err != nil {
 		return err
 	}

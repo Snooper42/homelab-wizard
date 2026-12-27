@@ -37,7 +37,7 @@ func TestAskFromAPhone(t *testing.T) {
 	if err := os.WriteFile(env, []byte("ASK_WITH=claude\nASK_MODEL=m\nASK_KEY="+key+"\nASK_LIMIT=20\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	m := h.serveCmd().PhoneMethods()
+	m := h.ServeCmd().PhoneMethods()
 	owner := companion.WithCaller(context.Background(), companion.Device{ID: "p1", Name: "iPhone", CanChange: true})
 	member := companion.WithCaller(context.Background(), companion.Device{ID: "s1", Name: "Sam's iPhone", Person: "sam"})
 	wall := companion.WithCaller(context.Background(), companion.Device{ID: "w1", Name: "Hall screen", Kiosk: true})

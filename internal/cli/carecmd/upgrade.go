@@ -218,7 +218,7 @@ func (h *Cmd) launcher(ctx context.Context, args ...string) *exec.Cmd {
 		cmd.Dir = h.Root
 		return cmd
 	}
-	self, _ := os.Executable()
+	self, _ := cli.Program()
 	cmd := procattr.Hide(exec.CommandContext(ctx, self, append([]string{"--root", h.Root}, args...)...))
 	cmd.Dir = h.Root
 	return cmd

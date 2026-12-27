@@ -35,7 +35,7 @@ var mineMethods = []string{"MyHome", "SaveMyHome", "RestartMine", "MyLibrary", "
 // wall screen, nor a phone of someone no longer in the household.
 func TestMineIsForAMembersOwnPhone(t *testing.T) {
 	h := memberHomelab(t, []people.Person{anna})
-	m := h.serveCmd().PhoneMethods()
+	m := h.ServeCmd().PhoneMethods()
 	args := map[string][]json.RawMessage{
 		"SaveMyHome": {raw(t, people.Home{})}, "RestartMine": {str("immich-server")},
 		"MyItems": {str("music"), str(""), str(""), raw(t, 0), raw(t, 20)}, "MyItem": {str("music"), str("x")}, "MyCovers": {str("music"), raw(t, []string{"x"})},
@@ -73,7 +73,7 @@ func TestMineChangesNeedHerPhoneAndHTTPS(t *testing.T) {
 	}
 	hers := token(func() (string, error) { return store.NewPersonPairing("anna", "Anna") })
 	owners := token(func() (string, error) { return store.NewPairing("Mine", true, "edit") })
-	srv := (&companion.Server{Store: store, Methods: h.serveCmd().PhoneMethods()}).Handler()
+	srv := (&companion.Server{Store: store, Methods: h.ServeCmd().PhoneMethods()}).Handler()
 	call := func(tok, method, body, from string) (int, string) {
 		code, _, said := ask(srv, from, tok, http.MethodPost, "/api/call/"+method, body)
 		return code, said
@@ -142,7 +142,7 @@ func TestHerFinancesAreLockedFromTheStart(t *testing.T) {
 	first := anna
 	first.LockFinances = true
 	h := memberHomelab(t, []people.Person{first})
-	m := h.serveCmd().PhoneMethods()
+	m := h.ServeCmd().PhoneMethods()
 	ctx := phoneOf(first)
 	plan := raw(t, finance.Plan{Rev: "new", Currency: "USD"})
 	refused := func(when string, want error) {
@@ -201,7 +201,7 @@ func TestSheBrowsesTheLibrary(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(h.Root, ".env"), []byte("MEDIA_ROOT="+media+"\nTIDY_HIDDEN=tv\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	m := h.serveCmd().PhoneMethods()
+	m := h.ServeCmd().PhoneMethods()
 	call := func(name string, args ...json.RawMessage) string {
 		t.Helper()
 		if !m[name].Private {
@@ -248,7 +248,7 @@ func TestSheBrowsesTheLibrary(t *testing.T) {
 // Their Homelab opens on the page they picked; the owner's phone, on Home.
 func TestAMembersHomelabOpensWhereTheyPicked(t *testing.T) {
 	h := memberHomelab(t, []people.Person{anna})
-	screen := h.serveCmd().PhoneMethods()["Screen"]
+	screen := h.ServeCmd().PhoneMethods()["Screen"]
 	owner := companion.WithCaller(context.Background(), companion.Device{ID: "o", CanChange: true})
 	for start, want := range map[string]string{"": "status", "library": "tidy", "finances": "finances"} {
 		if err := people.SaveHome(h.Root, "anna", people.Home{Start: start}); err != nil {

@@ -82,7 +82,7 @@ func TestAnAppThatLostItsDriveIsRestartedOnce(t *testing.T) {
 		return n
 	}
 	look := func(env map[string]string, scheduled bool, at time.Time) error {
-		r := h.jobsCmd().LostDrives(context.Background(), client, apps, env, scheduled, at)
+		r := h.JobsCmd().LostDrives(context.Background(), client, apps, env, scheduled, at)
 		if len(r) != 1 {
 			t.Fatalf("results %v", r)
 		}
@@ -105,7 +105,7 @@ func TestAnAppThatLostItsDriveIsRestartedOnce(t *testing.T) {
 		t.Fatalf("err %v, %d restarts", err, restarts())
 	}
 	// No app on a drive: no check at all.
-	if r := h.jobsCmd().LostDrives(context.Background(), client, []docker.Container{{ID: "x", Running: true}}, nil, true, now); r != nil {
+	if r := h.JobsCmd().LostDrives(context.Background(), client, []docker.Container{{ID: "x", Running: true}}, nil, true, now); r != nil {
 		t.Errorf("checked %v", r)
 	}
 }
@@ -136,7 +136,7 @@ func TestALostDriveWaitsForWhatPlays(t *testing.T) {
 	}
 	client := &docker.Client{Runner: run, Bin: "docker"}
 	look := func() {
-		if r := h.jobsCmd().LostDrives(context.Background(), client, []docker.Container{onDrive("jellyfin"), onDrive("decypharr"), onDrive("navidrome")}, env, true, time.Now()); len(r) != 1 || r[0].Err != nil {
+		if r := h.JobsCmd().LostDrives(context.Background(), client, []docker.Container{onDrive("jellyfin"), onDrive("decypharr"), onDrive("navidrome")}, env, true, time.Now()); len(r) != 1 || r[0].Err != nil {
 			t.Fatalf("results %v", r)
 		}
 	}
@@ -164,7 +164,7 @@ func TestARestartThatDoesntHelpIsSaid(t *testing.T) {
 		t.Fatal(err)
 	}
 	run := &docker.FakeRunner{Exec: func(string, []string) (string, error) { return "", errors.New("ls: /music: Bad file descriptor") }}
-	r := h.jobsCmd().LostDrives(context.Background(), &docker.Client{Runner: run, Bin: "docker"}, []docker.Container{onDrive("navidrome"), onDrive("beets")}, nil, true, time.Now())
+	r := h.JobsCmd().LostDrives(context.Background(), &docker.Client{Runner: run, Bin: "docker"}, []docker.Container{onDrive("navidrome"), onDrive("beets")}, nil, true, time.Now())
 	if len(r) != 1 || r[0].Err == nil || !strings.Contains(r[0].Err.Error(), "can't read it: quit ") || !strings.HasPrefix(r[0].Err.Error(), "Navidrome, ") {
 		t.Fatalf("results %v", r)
 	}

@@ -121,7 +121,7 @@ func TestAnUpdateNotesTheAppItStops(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	h.jobsCmd().StartWhenDue(context.Background(), client, containers, time.Now())
+	h.JobsCmd().StartWhenDue(context.Background(), client, containers, time.Now())
 	if log := clitest.ReadCalls(t, calls); !strings.Contains(log, "start ntfy") {
 		t.Fatalf("left off:\n%s", log)
 	}

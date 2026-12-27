@@ -87,7 +87,7 @@ func TestRestoreTestSkipsAJobNotReadyYet(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	logPath := h.backupCmd().RestoreLogPath()
+	logPath := h.BackupCmd().RestoreLogPath()
 	// AppData was tested yesterday: Stack Data (never tested) is first in line.
 	l := backup.RestoreLog{}
 	l.Record(backup.RestoreRun{When: time.Now().Add(-24 * time.Hour), Passed: true, Summary: "ok", Job: "Homelab AppData"})
@@ -96,7 +96,7 @@ func TestRestoreTestSkipsAJobNotReadyYet(t *testing.T) {
 	}
 
 	// Nothing settled anywhere: not ready, no error, no drill, no failure.
-	if err := h.backupCmd().RestoreTest(context.Background(), []string{"--auto"}); err != nil {
+	if err := h.BackupCmd().RestoreTest(context.Background(), []string{"--auto"}); err != nil {
 		t.Fatalf("not ready is not a failure: %v\n%s", err, out)
 	}
 	got := backup.LoadRestoreLog(logPath)
@@ -116,7 +116,7 @@ func TestRestoreTestSkipsAJobNotReadyYet(t *testing.T) {
 	// AppData has settled files: Stack Data still has too few, so AppData is tested.
 	settle(t, filepath.Join(root, "data", "appdata"), "vikunja/db/vikunja.db", "mealie/data/settings.json")
 	out.Reset()
-	if err := h.backupCmd().RestoreTest(context.Background(), []string{"--auto"}); err != nil {
+	if err := h.BackupCmd().RestoreTest(context.Background(), []string{"--auto"}); err != nil {
 		t.Fatalf("%v\n%s", err, out)
 	}
 	got = backup.LoadRestoreLog(logPath)
@@ -129,7 +129,7 @@ func TestRestoreTestSkipsAJobNotReadyYet(t *testing.T) {
 
 	// --job naming a job that isn't ready: not ready, not failed.
 	out.Reset()
-	if err := h.backupCmd().RestoreTest(context.Background(), []string{"--auto", "--job", "Homelab Stack Data"}); err != nil {
+	if err := h.BackupCmd().RestoreTest(context.Background(), []string{"--auto", "--job", "Homelab Stack Data"}); err != nil {
 		t.Fatalf("--job not ready is not a failure: %v", err)
 	}
 	if got = backup.LoadRestoreLog(logPath); len(got.History) != 2 {
@@ -148,11 +148,11 @@ func TestRestoreTestThatStopsIsRecordedFailed(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	logPath := h.backupCmd().RestoreLogPath()
+	logPath := h.BackupCmd().RestoreLogPath()
 	l := backup.RestoreLog{}
 	l.Record(backup.RestoreRun{When: time.Now().Add(-time.Hour), Passed: true, Summary: "ok", Job: "Homelab AppData"})
 	_ = l.Save(logPath)
-	if err := h.backupCmd().RestoreTest(context.Background(), []string{"--auto"}); err == nil {
+	if err := h.BackupCmd().RestoreTest(context.Background(), []string{"--auto"}); err == nil {
 		t.Fatal("Duplicati unreachable should fail")
 	}
 	got := backup.LoadRestoreLog(logPath)

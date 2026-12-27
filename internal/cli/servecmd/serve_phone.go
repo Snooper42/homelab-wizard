@@ -369,7 +369,7 @@ func (h *Cmd) phoneRunFor(ctx context.Context, limit time.Duration, args ...stri
 // runSelfLive runs a homelab command as runSelfFor does, sending what it prints as the desktop app's own events: its
 // steps (cli:step), a row per app (job:app), and its lines (cli:log). A failure is in the command's own words.
 func (h *Cmd) runSelfLive(ctx context.Context, limit time.Duration, event func(string, any), args ...string) error {
-	exe, err := os.Executable()
+	exe, err := cli.Program()
 	if err != nil {
 		return err
 	}
@@ -440,7 +440,7 @@ const selfWaitDelay = 5 * time.Second
 
 // runSelfFor is runSelf, stopped after limit.
 func (h *Cmd) runSelfFor(ctx context.Context, limit time.Duration, args ...string) ([]string, error) {
-	exe, err := os.Executable()
+	exe, err := cli.Program()
 	if err != nil {
 		return nil, err
 	}

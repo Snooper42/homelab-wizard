@@ -106,7 +106,7 @@ func TestAFailedBackupStillSendsTheRest(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	b, weekly := h.backupCmd(), 0
+	b, weekly := h.BackupCmd(), 0
 	b.SendWeekly = func(context.Context) { weekly++ }
 	if err := b.Backup(context.Background(), []string{"--apply"}); err == nil || !strings.Contains(err.Error(), "failed") {
 		t.Fatalf("a dump that fails reads as fine: %v", err)

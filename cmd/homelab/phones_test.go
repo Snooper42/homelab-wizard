@@ -26,7 +26,7 @@ func TestPhonesListsThemAndOnlyGivesLess(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	methods := h.serveCmd().PhoneMethods()
+	methods := h.ServeCmd().PhoneMethods()
 	list, lower := methods["Phones"], methods["LowerPhone"]
 	for name, m := range map[string]companion.Method{"Phones": list, "LowerPhone": lower} {
 		if m.Call == nil || !m.Change || !m.Private || m.Member {

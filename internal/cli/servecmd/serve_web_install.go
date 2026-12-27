@@ -41,7 +41,7 @@ type jsonLine struct {
 // KEY=value lines, handing each JSON line to line and any other to text. It
 // returns the error line's message when there is one.
 func (h *Cmd) runSelfJSON(ctx context.Context, limit time.Duration, set map[string]string, line func(jsonLine), text func(string), args ...string) error {
-	exe, err := os.Executable()
+	exe, err := cli.Program()
 	if err != nil {
 		return err
 	}
@@ -106,7 +106,7 @@ func (h *Cmd) runSelfJSON(ctx context.Context, limit time.Duration, set map[stri
 // runSelfInput runs this homelab as runSelf does, with stdin on its input:
 // how a password reaches it without going on its command line.
 func (h *Cmd) runSelfInput(ctx context.Context, limit time.Duration, stdin string, args ...string) ([]string, error) {
-	exe, err := os.Executable()
+	exe, err := cli.Program()
 	if err != nil {
 		return nil, err
 	}

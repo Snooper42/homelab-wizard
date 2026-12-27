@@ -6,6 +6,9 @@
      Items lists the agent as Homelab Wizard. Fixed when the app is built,
      so it names no folder: the agent finds the homelab folder as the app
      does, and with login-item opens its own log and sets its PATH.
+     It is the app's own program (app/onerow.go): one Homelab Wizard, its
+     window open or closed. A backup or an install it started goes on when
+     it ends (AbandonProcessGroup), as when the window was apart from it.
      The same job as homelab schedule install's launchd plist
      (internal/schedule), which stays where this cannot be used. -->
 <plist version="1.0">
@@ -13,14 +16,14 @@
 	<key>Label</key>
 	<string>com.homelab.agent</string>
 	<key>BundleProgram</key>
-	<string>Contents/Library/LoginItems/Homelab Wizard Agent.app/Contents/MacOS/homelab</string>
+	<string>Contents/MacOS/homelab-wizard</string>
 	<key>ProgramArguments</key>
 	<array>
-		<string>homelab</string>
-		<string>--no-color</string>
-		<string>agent</string>
+		<string>homelab-wizard</string>
 		<string>--login-item</string>
 	</array>
+	<key>AbandonProcessGroup</key>
+	<true/>
 	<key>RunAtLoad</key>
 	<true/>
 	<key>KeepAlive</key>

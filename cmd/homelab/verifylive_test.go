@@ -113,7 +113,7 @@ func TestVerifyLiveLaunchdNotInstalled(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	r := &backupcmd.LiveRun{H: h.backupCmd(), WS: t.TempDir()}
+	r := &backupcmd.LiveRun{H: h.BackupCmd(), WS: t.TempDir()}
 	r.Launchd(context.Background())
 	if len(r.Results) != 1 || r.Results[0].State != "FAIL" || !strings.Contains(r.Results[0].Detail, "schedule install --apply") {
 		t.Fatalf("%+v", r.Results)

@@ -1,6 +1,7 @@
 package schedule
 
 import (
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -225,5 +226,25 @@ func TestLaunchdLeavesTheAppsLoginItemToTheApp(t *testing.T) {
 	}
 	if err := l.Remove(label); err != nil || !disabled {
 		t.Fatalf("Remove = %v, left the login item on (disabled %v)", err, disabled)
+	}
+}
+
+// Which program macOS runs for the job: it keeps the one it read when the login item was made, across an update.
+func TestRunsSaysWhichProgram(t *testing.T) {
+	const app = "gui/501/com.homelab.agent = {\n\tpath = /Applications/Homelab Wizard.app/Contents/Library/LaunchAgents/com.homelab.agent.plist\n\tstate = running\n"
+	for print, want := range map[string]bool{
+		app + "\tprogram identifier = Contents/MacOS/homelab-wizard (mode: 2)\n}":                                               true,
+		app + "\tprogram = /Applications/Homelab Wizard.app/Contents/MacOS/homelab-wizard\n}":                                   true,
+		app + "\tprogram identifier = Contents/Library/LoginItems/Homelab Wizard Agent.app/Contents/MacOS/homelab (mode: 2)\n}": false,
+		app + "\targuments = {\n\t\thomelab-wizard\n\t}\n}":                                                                     false,
+	} {
+		l := Launchd{Domain: "gui/501", Run: func(...string) ([]byte, error) { return []byte(print), nil }}
+		if got := l.Runs("com.homelab.agent", "Contents/MacOS/homelab-wizard"); got != want {
+			t.Errorf("%v for\n%s", got, print)
+		}
+	}
+	l := Launchd{Run: func(...string) ([]byte, error) { return nil, errors.New("not loaded") }}
+	if l.Runs("com.homelab.agent", "Contents/MacOS/homelab-wizard") || l.Start("com.homelab.agent") == nil {
+		t.Error("a job that isn't loaded runs")
 	}
 }

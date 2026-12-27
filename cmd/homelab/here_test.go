@@ -18,10 +18,10 @@ func TestAPartRunsInTheAgentsOwnProcess(t *testing.T) {
 		t.Fatal(err)
 	}
 	var said bytes.Buffer
-	if err := h.jobsCmd().Here(context.Background(), &ui.UI{Out: &said}, "serve"); err != nil || !strings.Contains(said.String(), "the phone companion is off") {
+	if err := h.JobsCmd().Here(context.Background(), &ui.UI{Out: &said}, "serve"); err != nil || !strings.Contains(said.String(), "the phone companion is off") {
 		t.Errorf("serve: %v, said %q", err, said.String())
 	}
-	if err := h.jobsCmd().Here(context.Background(), &ui.UI{Out: &said}, "serve", "--port", "x"); err == nil {
+	if err := h.JobsCmd().Here(context.Background(), &ui.UI{Out: &said}, "serve", "--port", "x"); err == nil {
 		t.Error("a part that failed came back as done")
 	}
 }

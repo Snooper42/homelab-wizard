@@ -96,7 +96,7 @@ func TestPhoneFinances(t *testing.T) {
 		t.Fatal(err)
 	}
 	store := companion.NewStore(companion.StorePath(root))
-	srv := httptest.NewServer((&companion.Server{Store: store, Methods: h.serveCmd().PhoneMethods()}).Handler())
+	srv := httptest.NewServer((&companion.Server{Store: store, Methods: h.ServeCmd().PhoneMethods()}).Handler())
 	defer srv.Close()
 	pair := func(name, level string) string {
 		code, _ := store.NewPairing(name, false, level)
@@ -316,7 +316,7 @@ func TestPhoneSettings(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	methods := h.serveCmd().PhoneMethods()
+	methods := h.ServeCmd().PhoneMethods()
 	if !methods["Settings"].Private || !methods["SaveSettings"].Private || !methods["SaveSettings"].Change || methods["Settings"].Change {
 		t.Fatal("Settings must go over https only, and only a phone allowed changes may save them")
 	}
@@ -436,7 +436,7 @@ func TestPhoneInvestments(t *testing.T) {
 		t.Fatal(err)
 	}
 	store := companion.NewStore(companion.StorePath(root))
-	srv := httptest.NewServer((&companion.Server{Store: store, Methods: h.serveCmd().PhoneMethods()}).Handler())
+	srv := httptest.NewServer((&companion.Server{Store: store, Methods: h.ServeCmd().PhoneMethods()}).Handler())
 	defer srv.Close()
 	pair := func(name, level string) string {
 		code, _ := store.NewPairing(name, false, level)

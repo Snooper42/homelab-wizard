@@ -242,7 +242,7 @@ func TestHomeOnlyChecks(t *testing.T) {
 	vw, _ := h.Catalog.Get("vaultwarden")
 	pl, _ := h.Catalog.Get("paperless")
 	t.Setenv("FAKE_PUBLIC_DNS", vw.Subdomain()+".example.com=104.21.32.1;"+pl.Subdomain()+".example.com=10.0.0.30")
-	rs := h.domainCmd().HomeOnlyChecks(context.Background(), "example.com")
+	rs := h.DomainCmd().HomeOnlyChecks(context.Background(), "example.com")
 	byName := map[string]error{}
 	for _, r := range rs {
 		byName[r.Name] = r.Err
@@ -261,7 +261,7 @@ func TestHomeOnlyChecks(t *testing.T) {
 	was := domaincmd.PublicLookup
 	domaincmd.PublicLookup = func(context.Context, string) ([]string, error) { return nil, errors.New("network is unreachable") }
 	t.Cleanup(func() { domaincmd.PublicLookup = was })
-	if rs := h.domainCmd().HomeOnlyChecks(context.Background(), "example.com"); len(rs) != 0 {
+	if rs := h.DomainCmd().HomeOnlyChecks(context.Background(), "example.com"); len(rs) != 0 {
 		t.Errorf("no network: %+v", rs)
 	}
 }

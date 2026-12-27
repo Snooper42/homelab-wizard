@@ -1,4 +1,4 @@
-package main
+package homelabcmd
 
 import (
 	"bufio"
@@ -24,7 +24,7 @@ import (
 
 // macCheck is homelab mac-check: the items of docs/Known Issues.md that a command can prove, looked at on this machine,
 // a line each to paste back (internal/maccheck). A "no" is an answer, not a failure of the command.
-func (h *homelab) macCheck(ctx context.Context, args []string) error {
+func (h *Homelab) macCheck(ctx context.Context, args []string) error {
 	if rest, err := cli.ParseFlags(cli.NewFlags("mac-check"), args); err != nil {
 		return err
 	} else if len(rest) > 0 {
@@ -41,7 +41,7 @@ func (h *homelab) macCheck(ctx context.Context, args []string) error {
 }
 
 // macMachine is this machine, as the checks read it.
-func (h *homelab) macMachine(ctx context.Context) *maccheck.Machine {
+func (h *Homelab) macMachine(ctx context.Context) *maccheck.Machine {
 	home, _ := os.UserHomeDir()
 	m := &maccheck.Machine{
 		Root: h.Root, Home: home, Staging: h.StagingDir(), Now: time.Now(), Env: h.EnvMap(), PID: os.Getpid(), UID: os.Getuid(),
@@ -57,7 +57,7 @@ func (h *homelab) macMachine(ctx context.Context) *maccheck.Machine {
 		Self: func(ctx context.Context, args ...string) (string, error) {
 			var out bytes.Buffer
 			u := &ui.UI{Out: &out, In: bufio.NewReader(strings.NewReader(""))}
-			if code := run(ctx, u, append([]string{"--root", h.Root}, args...)); code != 0 {
+			if code := Run(ctx, u, append([]string{"--root", h.Root}, args...)); code != 0 {
 				return out.String(), fmt.Errorf("homelab %s ended with %d", args[0], code)
 			}
 			return out.String(), nil
@@ -67,7 +67,7 @@ func (h *homelab) macMachine(ctx context.Context) *maccheck.Machine {
 			return c.Behind, c.Unfinished, err
 		},
 		Memory: func(ctx context.Context) (uint64, bool) {
-			return maccheck.WholeMemory(ctx, host.HomelabMemory, memoryWait)
+			return maccheck.WholeMemory(ctx, host.HomelabMemory, MemoryWait)
 		},
 	}
 	client, err := h.Docker(ctx)
@@ -84,5 +84,5 @@ func (h *homelab) macMachine(ctx context.Context) *maccheck.Machine {
 	return m
 }
 
-// memoryWait is how long the first reading of the homelab's memory may take: it is made behind the answer.
-var memoryWait = 6 * time.Second
+// MemoryWait is how long the first reading of the homelab's memory may take: it is made behind the answer.
+var MemoryWait = 6 * time.Second

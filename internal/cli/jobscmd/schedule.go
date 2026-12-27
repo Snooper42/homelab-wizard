@@ -114,7 +114,7 @@ func (h *Cmd) Schedule(_ context.Context, args []string) error {
 		}
 		return nil
 	case "install":
-		bin, err := os.Executable()
+		bin, err := cli.Program()
 		if err != nil {
 			return err
 		}

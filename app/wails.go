@@ -15,6 +15,12 @@ var (
 	clipboardGet    = runtime.ClipboardGetText
 	quitApp         = runtime.Quit
 
+	// The window coming forward, and its page read again (onerow.go).
+	windowUnminimise = runtime.WindowUnminimise
+	windowShow       = runtime.WindowShow
+	appShow          = runtime.Show
+	windowReload     = runtime.WindowReloadApp
+
 	// The window's size and place (window.go).
 	windowIsMinimised  = runtime.WindowIsMinimised
 	windowIsFullscreen = runtime.WindowIsFullscreen

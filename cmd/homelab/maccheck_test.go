@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/Snooper42/homelab-wizard/internal/cli/clitest"
+	"github.com/Snooper42/homelab-wizard/internal/cli/homelabcmd"
 	"github.com/Snooper42/homelab-wizard/internal/docker"
 	"github.com/Snooper42/homelab-wizard/internal/maccheck"
 )
@@ -34,9 +35,9 @@ func files(t *testing.T, root string) map[string]string {
 // homelab mac-check answers every item in a line, changes no file, asks Docker for nothing that changes anything, and
 // says none of what .env holds.
 func TestMacCheckOnlyReads(t *testing.T) {
-	was := memoryWait
-	memoryWait = 0
-	t.Cleanup(func() { memoryWait = was })
+	was := homelabcmd.MemoryWait
+	homelabcmd.MemoryWait = 0
+	t.Cleanup(func() { homelabcmd.MemoryWait = was })
 	root, _ := clitest.RepoCopy(t, "HOMELAB_DOMAIN=zebra-private.example", "DUPLICATI_PASSWORD=zebra-secret", "LAN_BIND_IP=127.0.0.1", "NPM_HTTPS_PORT=1")
 	log := clitest.FakeDocker(t, []docker.FakeContainer{
 		{Name: "homelab_media-automation-gluetun-1", Image: "qmcgaw/gluetun", Running: true, Project: "homelab_media-automation", Service: "gluetun"},
@@ -91,9 +92,9 @@ func TestMacCheckOnlyReads(t *testing.T) {
 
 // With Docker down it still answers every item, and passes none that Docker had to answer.
 func TestMacCheckWithDockerDown(t *testing.T) {
-	was := memoryWait
-	memoryWait = 0
-	t.Cleanup(func() { memoryWait = was })
+	was := homelabcmd.MemoryWait
+	homelabcmd.MemoryWait = 0
+	t.Cleanup(func() { homelabcmd.MemoryWait = was })
 	root, _ := clitest.RepoCopy(t)
 	log := clitest.FakeDocker(t, nil)
 	if err := os.WriteFile(filepath.Join(filepath.Dir(log), "down"), nil, 0o644); err != nil {

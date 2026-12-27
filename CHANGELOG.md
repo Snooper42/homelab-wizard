@@ -22,6 +22,7 @@ Notes are grouped as **New**, **Improved**, and **Fixed**, one line each, in pla
 - **The green button fits a wide screen.** On an ultrawide, it makes the window as wide as its pages need instead of the whole screen. Option-click it for full screen (ISSUE-0353).
 - **Transactions line up at every size:** each account starts under its payee and each category ends under its amount, on a small window and a phone too, pending ones included.
 - Home says *Asleep* for a group whose apps all sleep, and *0 running* has no green dot.
+- **One Homelab Wizard, window open or closed.** The window and the background part are one program on a Mac, and closing the window gives its memory back (ISSUE-0352).
 - **ffmpeg installs itself on a Mac or Linux PC without Homebrew.** Library's **Install** had nothing to fetch there (ISSUE-0350).
 - **What a phone may do holds everywhere:** a device never gives itself, or another, more than Settings › Devices gave it. A phone taken back from someone starts with no Finances, and a wall screen shows no app's log. Where the libraries live, and a new folder to watch, are chosen on the computer.
 - **A drive that drops out and comes back:** an app that lost it is restarted by itself, so Navidrome doesn't sit there with every album grey. *Tidy Navidrome* never removes a song that is on the drive (ISSUE-0354).

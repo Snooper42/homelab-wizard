@@ -124,7 +124,7 @@ func auditServer(t *testing.T, env ...string) (*companion.Server, *companion.Sto
 		t.Fatal(err)
 	}
 	store := companion.NewStore(companion.StorePath(root))
-	return &companion.Server{Store: store, Methods: h.serveCmd().ServedMethods(), Files: web.Files()}, store
+	return &companion.Server{Store: store, Methods: h.ServeCmd().ServedMethods(), Files: web.Files()}, store
 }
 
 // paired is a new phone's token.
