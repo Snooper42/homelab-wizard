@@ -441,7 +441,7 @@ Library is plugged in, and Radarr, Jellyfin and Audiobookshelf run. **Fix all re
 | Step | Do | Right when | Item |
 |---|---|---|---|
 | 1 | Library › **Check** | It says how many things there are, and changes nothing | 0305 |
-| 2 | **Fix all…**, and read the list before going on | No film, book or album in it loses its own name, *Deluxe*, *Live* or a year | 0304, 0307 |
+| 2 | **Fix all…**, and read the list before going on | No film, book or album in it loses its own name, *Deluxe*, *Live* or a year; on the iPad too, a number opens its list | 0304, 0307, 0361 |
 | 3 | ✎ **Fix all** | The bar moves; **Hide** leaves it running | 0305 |
 | 4 | Play a film it renamed | Radarr shows the same quality, and it plays | 0305 |
 | 5 | Look in Audiobookshelf, then Jellyfin | Authors have the right pictures; Collections has authors, genres and film series | 0308, 0309 |
@@ -547,6 +547,7 @@ Answer: `Window: all right but ___, step 8 ___ and ___ GB, step 10 ___ MB`
 | 5 | *Carry on*: click one | It is something you started, and opens there | 0245 |
 | 6 | *Tonight*: under 90 minutes, and a mood | It fits, and nobody here has seen it | 0242 |
 | 7 | Click the drive | It says when it fills, if within a year, and what grew this week | 0225 |
+| 8 | Library's clock, here and on the iPad | What went wrong is under *Problems*, once each, with what to do; nothing of it under *Done* | 0362 |
 
 Answer: `Library: all right but ___`
 
@@ -597,6 +598,8 @@ Each is a sitting of its own, and **each changes your library or an app**. The s
 | Swap clean albums | Downloads, up to two hours | *Undo* | 0302 |
 | Best versions › **Look now**, then again a day later | Downloads better copies | Turning it off stops it; the copies stay | 0315 |
 | Free up space on one small show | Its episodes on the drive become TorBox links | Sonarr's recycle bin, until you press **Empty…** | 0316 |
+| *Needs you* › **Move to Music**, and **Choose album…** | Files the songs in Music | *Undo* | 0359 |
+| MoneyMatter's page › **Remove**, if you don't use it | Its helpers stop, and it moves to *Add to Finance*; its data stays | Installing it again | 0360, 0363 |
 | Setup's button for Ollama, with Open WebUI installed | Installs Ollama and Llama 3.2, about 2 GB | Uninstalling it | 0358 |
 
 Answer with the item's own receipt line.

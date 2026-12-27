@@ -214,11 +214,12 @@ Library and Finances from Dec 21, 2026 (Lane B, ISSUE-0200 to 0299); the table a
 | ISSUE-0350 | Install got no ffmpeg on a Mac without Homebrew | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0353 | The green button on a wide screen, not yet seen on the owner's | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0355 | Home's second column on a wide window, not yet seen on a real homelab | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0364 | An update behind a VPN that was down said only *Something went wrong* | Low | MERGED |
 | ISSUE-0363 | A removed app's database and cache kept running | Low | MERGED |
-| ISSUE-0362 | Library's History listed faults as done, not yet seen on the owner's | Low | MERGED |
-| ISSUE-0361 | Fix all gave only numbers, and no bar or *Stop* on another device | Medium | MERGED |
-| ISSUE-0360 | A removed standard app was called broken, and *Fix it* installed it again | Medium | MERGED |
-| ISSUE-0359 | Music filed as an audiobook, and albums nobody could name | Medium | MERGED |
+| ISSUE-0362 | Library's History listed faults as done, not yet seen on the owner's | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0361 | Fix all gave only numbers, and no bar or *Stop* on another device | Medium | READY FOR MAC VERIFICATION |
+| ISSUE-0360 | A removed standard app was called broken, and *Fix it* installed it again | Medium | READY FOR MAC VERIFICATION |
+| ISSUE-0359 | Music filed as an audiobook, and albums nobody could name | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0358 | Setup's button for Ollama and its model, not yet pressed on a real Mac | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0357 | Podcasts looked after in the app's own code, not yet seen with the real Audiobookshelf | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0356 | A second *homelab* came and went every minute | Low | READY FOR MAC VERIFICATION |
@@ -377,6 +378,16 @@ On an ultrawide screen the green button filled it, and most of it was empty. Fro
 **Expect:** the window stands as tall as the screen and about half as wide; it goes back to its size and place; then it fills the screen.
 
 **Receipt:** `ISSUE-0353: green button fits yes/no, goes back yes/no, Option gives full screen yes/no`
+
+## ISSUE-0364: An update behind a VPN that was down said only *Something went wrong*
+
+qBittorrent, SABnzbd, slskd and Prowlarr can go through Gluetun, and can't start again while it isn't healthy. Their update stopped them for nothing. They are now left as they were, and the row says *The VPN isn't connected: fix Gluetun first*.
+
+**Verify:** the next time *Update apps* can't update one of them, read its row.
+
+**Expect:** that line while Home says Gluetun is unwell, and the app still running.
+
+**Receipt:** `ISSUE-0364: what the row said: ___`
 
 ## ISSUE-0363: A removed app's database and cache kept running
 
