@@ -52,6 +52,8 @@ Every outside address Homelab Wizard itself contacts. What each request carries,
 | **Get the real logo** | That company's own website | Nothing but the visit |
 | What an update brings | GitHub (`api.github.com`) | Which app |
 | Install ffmpeg for Library, on a Mac or Linux PC without Homebrew | Its builder (`ffmpeg.martin-riedl.de`) | Nothing but the download |
+| Install Python or ffmpeg, with Homebrew or winget on the computer | Homebrew or winget, from its own servers | What is being installed |
+| Library's first music job, once | Python's package index (`pypi.org`), for the music tools | Which tools. Each download is checked before it is used |
 | Set up Docker, on Linux | Docker (`download.docker.com`) and GitHub | Nothing but the download |
 
 What a company keeps of a question is in its own terms; Google may use what is asked with a free key to improve its products.
