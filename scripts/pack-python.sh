@@ -9,6 +9,7 @@
 set -euo pipefail
 
 arch="$1"; dest="$2"
+case "$dest" in /*) ;; *) dest="$PWD/$dest" ;; esac # it is run from other folders too
 version=3.13.18; build=20261215
 case "$arch" in
 	arm64) triple=aarch64-apple-darwin; platform=macosx_14_0_arm64; sha=d48c41b0e03bb060c3a87e18b00e4b1947671fb0286fa6c9066e1637f40c82c8 ;;
@@ -63,14 +64,16 @@ mkdir -p "$(dirname "$dest")"
 mv "$py" "$dest"
 [ -n "$runs" ] && with="$dest/bin/$name"
 # Compiled for good (unchecked): dates that change as the app is copied don't make Python write them again.
-"$with" -m compileall -q -j 0 --invalidation-mode unchecked-hash -s "$dest" "$dest/lib/python$short" >"$work/compiled" 2>&1 ||
+PYTHONDONTWRITEBYTECODE=1 "$with" -m compileall -q -f -j 0 --invalidation-mode unchecked-hash -s "$dest" "$dest/lib/python$short" >"$work/compiled" 2>&1 ||
 	{ cat "$work/compiled" >&2; exit 1; }
 
 if [ -n "$runs" ]; then
-	# Loaded as Library loads them, from a folder of its own, with nothing written into the pack.
-	before="$(cd "$dest" && find . -type f | sort)"
+	# Loaded as Library loads them, from a folder of its own, with nothing written into the pack, new dates or not.
+	files() { (cd "$dest" && find . -type f -exec cksum {} + | sort); }
+	before="$(files)"
+	find "$dest" -name '*.py' -exec touch {} +
 	(cd "$work" && "$dest/bin/$name" -c 'import ssl, sqlite3, beets.ui, mediafile, mutagen, numpy, PIL.Image, pylast, requests, acoustid, site, sys
 assert not site.ENABLE_USER_SITE and all(p.startswith(sys.prefix) for p in sys.path if p), sys.path')
-	[ "$before" = "$(cd "$dest" && find . -type f | sort)" ] || { echo "a run wrote into the packed Python" >&2; exit 1; }
+	[ "$before" = "$(files)" ] || { echo "a run wrote into the packed Python" >&2; exit 1; }
 fi
 echo "Python $version for $arch: $(du -sm "$dest" | cut -f1) MB"
