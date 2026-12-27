@@ -97,6 +97,12 @@ export function showStore(key: string, trail: Crumb[]) {
 const storeURL = (id: string) => { const a = statusById?.[id]; return a?.state === 'running' ? openAt(a) : ''; };
 /** The state of the page's one app: '' for a set, or an app not installed. */
 const storeState = () => { const s = shown && !shown.startsWith('set:') ? statusById?.[shown]?.state || '' : ''; return s === 'missing' ? '' : s; };
+/** Whether the page's stack is all here with some of it stopped: its button starts them, it installs nothing. */
+const setStopped = () => {
+  const apps = shown?.startsWith('set:') ? catalog?.presets.find((p) => p.id === shown!.slice(4))?.apps || [] : [];
+  const states = apps.map((id) => statusById?.[id]?.state || 'missing');
+  return states.length > 0 && !states.includes('missing') && states.some((s) => s !== 'running');
+};
 /** The page's button: Install, Start for an app that is stopped, Open for one that runs (gone when it has no page). It sits
  * beside the name while there's nothing more to say; an install under way, a finished one, a plan of several apps and
  * one with settings to fill in keep the card, clear of the header. */
@@ -106,7 +112,7 @@ function dressInstall() {
   const state = storeState(), runs = state === 'running';
   const btn = $('installBtn') as HTMLButtonElement;
   if (!installing) {
-    btn.textContent = runs ? 'Open' : state ? 'Start' : 'Install';
+    btn.textContent = runs ? 'Open' : state || setStopped() ? 'Start' : 'Install';
     if (runs) btn.disabled = false;
   }
   btn.hidden = runs && !storeURL(shown);

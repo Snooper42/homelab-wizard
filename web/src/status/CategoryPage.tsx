@@ -118,15 +118,16 @@ function Shelf({ app, icon, install, change }: { app: api.App; icon: string; ins
   );
 }
 
-/** A set (Music, Household): its first app's logo, its name and what it's for, and Install for all of its apps. */
-function SetTile({ set, catalog, icons, install, change }: { set: api.Preset; catalog: api.Catalog | null; icons?: Record<string, string>; install: (id: string) => void; change: boolean }) {
+/** A set (Music, Household): its first app's logo, its name and what it's for, and Install for all of its apps; none once
+ * every one of them is here. */
+function SetTile({ set, catalog, icons, install, change, whole }: { set: api.Preset; catalog: api.Catalog | null; icons?: Record<string, string>; install: (id: string) => void; change: boolean; whole: boolean }) {
   const first = catalog?.apps.find((a) => a.id === set.apps[0]);
   return (
     <li class={'cattile toadd set' + (change ? ' opens' : '')} data-set={set.id} onClick={change ? (e) => { if (!(e.target as Element).closest('button')) install(set.id); } : undefined}>
       <AppMark id={first?.id} name={set.name} icon={(first && icons?.[first.id]) || ''} />
       <strong class="catname">{set.name}</strong>
       <span class="catline" title={set.description}>{set.description || `${set.apps.length} apps`}</span>
-      {change && <span class="catbtn"><button type="button" class="small" onClick={() => install(set.id)}><Icon name="update" />Install</button></span>}
+      {whole ? <span class="catbtn muted">Installed</span> : change && <span class="catbtn"><button type="button" class="small" onClick={() => install(set.id)}><Icon name="update" />Install</button></span>}
     </li>
   );
 }
@@ -156,7 +157,10 @@ export function CategoryPage({ label, apps, add, here, list, install, sets = [],
   const toAdd = find ? add.filter((x) => words(x).includes(plain(find))) : add;
   // The stacks you made first: they are never behind Show all.
   const setsFound = find ? sets.filter((x) => plain(x.name + ' ' + (x.description || '')).includes(plain(find))) : sets;
-  const mine = setsFound.filter((x) => x.own), setsShown = [...mine, ...setsFound.filter((x) => !x.own)];
+  const mine = setsFound.filter((x) => x.own), rest = setsFound.filter((x) => !x.own);
+  // Then what there is to install; a stack that is all here comes last.
+  const whole = (x: api.Preset) => x.apps.length > 0 && x.apps.every((id) => apps.some((a) => a.id === id));
+  const setsShown = [...mine, ...rest.filter((x) => !whole(x)), ...rest.filter(whole)];
   const change = !list.companion || (document.documentElement.classList.contains('can-change') && !document.documentElement.classList.contains('kiosk'));
   const theirs = watch && <Others others={find ? others.filter((o) => plain(`${o.name} ${o.image || ''}`).includes(plain(find))) : others} change={change} watch={watch} />;
   const facts = [`${apps.length} ${here.replace(/^On /, 'on ')}`, apps.length ? `${running} running` : '', add.length ? `${add.length} to add` : ''].filter(Boolean).join(' · ');
@@ -181,7 +185,7 @@ export function CategoryPage({ label, apps, add, here, list, install, sets = [],
             <span class="catline">Apps that work together</span>
             <span class="catbtn"><button type="button" class="small" onClick={() => newStack()}>New</button></span>
           </li>,
-          ...setsShown.map((x) => <SetTile key={x.id} set={x} catalog={list.catalog} icons={list.icons} install={installSet} change={change} />),
+          ...setsShown.map((x) => <SetTile key={x.id} set={x} catalog={list.catalog} icons={list.icons} install={installSet} change={change} whole={whole(x)} />),
         ].filter(Boolean)} />
       </>}
       {/* No app of your own yet: the containers first, what the page was opened for. */}

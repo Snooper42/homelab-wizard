@@ -26,7 +26,7 @@ import { loadSeen, saveSeen } from '../status/changed';
 import { cleanupFlow, cliFlow, fixFlow, mendFlow, moveInFlow, updateFlow } from '../status/commandSheet';
 // cliFlow is the command sheet's (status/commandSheet.ts); the other screens take it from here, as before.
 export { cliFlow };
-import { $, go, onPhone, osName, remote, showError, thisMachine, sectionOn } from '../core';
+import { $, go, mayChange, onPhone, osName, remote, showError, thisMachine, sectionOn } from '../core';
 import { makeReport } from '../status/sendReport';
 import { setStatusById, state, statusById } from '../status/state';
 // The latest status is Home's state's (status/state.ts); the other screens take it from here, as before.
@@ -347,7 +347,7 @@ function drawStatus() {
     mountCategoryPanel($('statusPanel'), null);
     $('statusAppsHead').hidden = true;
     drawTiles(null, errorWords(statusData.error));
-    mountStatusNote($('statusNote'), { text: '', down: errorWords(statusData.error), runtime: hostData.value?.i.runtime, start: remote() ? undefined : startRuntime });
+    mountStatusNote($('statusNote'), { text: '', down: errorWords(statusData.error), runtime: hostData.value?.i.runtime, start: mayChange() ? startRuntime : undefined });
     return;
   }
   // An app a running job is updating counts as running on Home (job/busy.ts): its restart doesn't flash stopped.

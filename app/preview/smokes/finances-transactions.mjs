@@ -992,6 +992,22 @@ export const financesTransactionsSmokes = [
     await page.fill('#finSheet label:has-text("Paid to") input', 'Shell');
     if ((await page.inputValue('#finSheet label:has-text("Category") input')) !== 'Gifts and giving') throw new Error('a category typed by hand changed with the payee');
   } },
+  // What was done, with Undo: on a phone in as few lines as fit, above the tab bar and never over a tab.
+  ...[[390, 844], [382, 580], [594, 368]].map(([width, height]) => ({ name: `Finances on a phone: Undo's words stand clear of the tab bar at ${width}×${height}`, screen: 'finances', phone: ['companion', 'finances', 'can-change'], mock: { ledger: reviewLedger }, run: async (page) => {
+    await page.setViewportSize({ width, height });
+    await finTab(page, 'Transactions');
+    await page.click('.fx-review li:has-text("Corner Bakery") .fx-cattagbtn', { timeout: 5000 });
+    await page.click('.fx-catmenu .fx-catopt:text-is("Groceries")');
+    await page.waitForSelector('#undoNote:has-text("Corner Bakery put in Groceries")', { timeout: 5000 });
+    const at = await page.evaluate(() => {
+      const box = (q) => document.querySelector(q).getBoundingClientRect(), n = box('#undoNote .undonote'), bar = box('nav'), words = box('#undoNote .undowords');
+      return { over: n.left < bar.right && n.right > bar.left && n.top < bar.bottom && n.bottom > bar.top, out: n.left < 0 || n.right > innerWidth, tall: words.height };
+    });
+    if (at.over) throw new Error('it covers the tab bar');
+    if (at.out) throw new Error('it runs off the screen');
+    if (at.tall > 44) throw new Error(`its words take ${at.tall}px, more than two lines`);
+    await assertCleanLayout(page);
+  } })),
   // The Dashboard shows a few to review and the way to all of them; Transactions takes them all at once, and Undo puts them back.
   { name: 'Finances: the Dashboard shows a few to review, Transactions takes all at once, Undo puts them back', screen: 'finances', mock: { ledger: reviewLedger }, run: async (page) => {
     await page.waitForSelector('.fx-dash .fx-review h2:text-is("5 to review")', { timeout: 5000 });

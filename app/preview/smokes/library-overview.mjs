@@ -353,6 +353,16 @@ export const libraryOverviewSmokes = [
       if (facts.map((f) => f.says).join(' ') !== '40% · about 30 min · 3 after it') throw new Error('it says ' + facts.map((f) => f.says).join(' '));
     }
   } },
+  { name: 'The web page on a phone: a show’s facts break between them, never inside one', screen: 'tidy', phone: ['companion', 'can-change'], run: async (page) => {
+    await tidyTab(page, 'TV');
+    await page.locator('#tidy .tidytvtable .tidyopen').first().click({ timeout: 5000 });
+    await page.waitForSelector('#tidyItem .tidyitemfacts span', { timeout: 5000 });
+    for (const width of [390, 382, 320]) {
+      await page.setViewportSize({ width, height: 844 });
+      const facts = await page.$$eval('#tidyItem .tidyitemfacts span', (els) => els.map((e) => { const r = document.createRange(); r.selectNodeContents(e); return { says: e.textContent, lines: new Set([...r.getClientRects()].map((c) => Math.round(c.top))).size }; }));
+      if (facts.length < 3 || facts.some((f) => f.lines !== 1)) throw new Error(`at ${width}: ${JSON.stringify(facts)}`);
+    }
+  } },
   { name: 'The web page on a phone: Library’s libraries are two across, in under half a screen', screen: 'status', phone: ['companion', 'can-change'], run: async (page) => {
     await page.setViewportSize({ width: 320, height: 640 });
     await page.click('nav button[data-screen="tidy"]');
@@ -740,6 +750,18 @@ export const libraryOverviewSmokes = [
     await page.waitForSelector('#tidyDrive .storagebar', { timeout: 5000 });
     await page.waitForTimeout(150);
     if (await page.locator('#tidyNew').count()) throw new Error('an empty New row');
+  } },
+  // On an iPad upright: the buttons beside the page's name, not under it, and Tonight's three in one row, each word whole.
+  { name: 'Library: Overview on an iPad upright, its buttons by the name and Tonight in one row', screen: 'tidy', phone: ['companion', 'can-change'], run: async (page) => {
+    await page.setViewportSize({ width: 834, height: 1194 });
+    await page.waitForSelector('#tidyTonight li strong', { timeout: 5000 });
+    const at = await page.evaluate(() => {
+      const box = (q) => document.querySelector(q).getBoundingClientRect(), h = box('#tidy h1'), t = box('#tidy .tidytools');
+      return { under: t.top >= h.bottom, rows: new Set([...document.querySelectorAll('#tidyTonight li')].map((l) => Math.round(l.getBoundingClientRect().top))).size,
+        cut: [...document.querySelectorAll('#tidyTonight li strong')].filter((x) => x.scrollWidth > x.clientWidth + 1).map((x) => x.textContent) };
+    });
+    if (at.under || at.rows !== 1 || at.cut.length) throw new Error(JSON.stringify(at));
+    await assertCleanLayout(page);
   } },
   // Tonight: three nobody has watched, by length and mood; the pick is kept on this device; others are other ones.
   ...[['on the Mac', {}], ['on a phone', { phone: ['companion', 'can-change'], small: true }]].map(([where, { small, ...o }]) => ({

@@ -9,7 +9,7 @@ import { Widget } from './ui/Widget';
 import { ArrangeAccounts } from './ArrangeAccounts';
 import { AcctMark, Mark } from './Mark';
 import { useWhose } from './whose';
-import { ago, detailOf } from './Worth';
+import { ago, boughtFor, detailOf } from './Worth';
 import { staleDays, updatedOn } from './widgets/Worth';
 import { balanceSeries, grouped, wantsUpdate, worthOf } from './model';
 import { daysBetween, type Lookup } from './money';
@@ -98,7 +98,7 @@ export function AccountRow({ v, a, all, open, update }: { v: finance.View; a: fi
   const { values } = balanceSeries(v, a, all, trendDays);
   const moved = values.some((x) => Math.abs(x - values[0]) >= 0.5);
   const w = worthOf(v, a);
-  const row = <Row lead={<AcctMark a={a} />} title={a.name} sub={sub} subTone={late ? 'warn' : ''}
+  const row = <Row lead={<AcctMark a={a} />} title={a.name} sub={boughtFor(a) ? <span title={boughtFor(a)}>{sub}</span> : sub} subTone={late ? 'warn' : ''}
     end={moved ? <span class="fx-accttrend" title={`Last ${trendDays} days`}><Spark values={values} w={96} h={24} title={`${a.name}, last ${trendDays} days`} /></span> : undefined}
     when={<Amount value={Math.abs(w)} form="full" />} whenPlain
     onOpen={() => open(a.id)} openLabel="open" />;

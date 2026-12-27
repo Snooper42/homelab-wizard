@@ -107,6 +107,18 @@ export const libraryPlacesSmokes = [
         if (await page.$(`${card} button:text-is("Use New")`)) throw new Error('a phone still has Use');
         await assertCleanLayout(page);
       } },
+      // A missing folder's fix is at the Mac too, so a phone has no button that ends there.
+      { name: 'Library on a phone: a folder that is gone says Only on the Mac, with no Choose another', screen: 'tidy', phone: ['companion', 'can-change'], mock: { tidy, tidyDrives: drives }, run: async (page) => {
+        const row = page.locator('#tidyNeeds li:has-text("Audiobooks: folder not found")');
+        await row.waitFor({ timeout: 5000 });
+        if ((await row.locator('.hostonly').textContent()) !== 'Only on the Mac') throw new Error('the row says ' + await row.textContent());
+        if (await page.locator('#tidy button:has-text("Choose another")').count()) throw new Error('Overview still offers Choose another');
+        await assertCleanLayout(page);
+        await tidyTab(page, 'Audiobooks');
+        await page.waitForSelector('#tidy .tidystanding .hostonly:text-is("Choose another · Only on the Mac")', { timeout: 5000 });
+        if (await page.locator('#tidy button:has-text("Choose another")').count()) throw new Error('its own page still offers Choose another');
+        await assertCleanLayout(page);
+      } },
       { name: 'Tidy Up: the first time, Where should your libraries live? comes first, on the roomiest drive', screen: 'tidy', mock: { tidy: none, tidyDrives: drives.map((x) => ({ ...x, found: [], current: false })), pickMediaFolder: '/Volumes/NAS/Media' }, run: async (page) => {
         const card = '#tidy .tidyplaces';
         await page.waitForSelector(`${card} h2:text-is("Where should your libraries live?")`, { timeout: 5000 });

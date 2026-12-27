@@ -405,6 +405,9 @@ export const financesBillsSmokes = [
     { id: 'e2', date: '2026-09-18', account: 'chk', amount: -131.1, payee: 'FPL', payment: 'electric' },
     { id: 'e3', date: '2026-10-18', account: 'chk', amount: -152.4, payee: 'FPL', payment: 'electric' }] } }, run: async (page) => {
     await finTab(page, 'Recurring', { timeout: 5000 });
+    // An amount that's about right says so beside the figure, not as a word left over on the line under its name.
+    const electric = await page.innerText('.fx-payments li:has(.grow > strong:text-is("Electric"))');
+    if (!/≈\s*\$140\.00/.test(electric) || /about/i.test(electric)) throw new Error('Electric says ' + electric);
     await page.click('.fx-payments li:has(.grow > strong:text-is("Electric")) button');
     await page.waitForSelector('#finSheet .paidlately h3:has-text("Paid lately, $141.17 on average")', { timeout: 5000 });
     const rows = await page.$$eval('#finSheet .paidlately li', (l) => l.map((x) => x.textContent.replace(/\s+/g, ' ').trim()));
@@ -591,6 +594,39 @@ export const financesBillsSmokes = [
     await page.waitForSelector('#finSheet', { state: 'hidden', timeout: 5000 });
     const kept = await page.evaluate(() => window.__MOCK.financesSaved?.at(-1)?.payments?.at(-1));
     if (kept?.name !== 'Gym' || kept.amount !== 100) throw new Error(`kept ${JSON.stringify(kept)}`);
+  } },
+  { name: 'Finances: Try a change has its kinds whole on the Mac, each on one line', screen: 'finances', run: async (page) => {
+    for (const [width, height] of [[1280, 800], [1024, 720]]) {
+      await page.setViewportSize({ width, height });
+      await finTab(page, 'Pay', { timeout: 5000 });
+      await page.click('.fx-forecast button:text-is("Try a change")');
+      await page.waitForSelector('#finSheet .finway [role=radio]:text-is("Extra on a debt")', { timeout: 5000 });
+      const kinds = await page.$$eval('#finSheet .finway [role=radio]', (els) => els.map((e) => { const r = document.createRange(); r.selectNodeContents(e); return { says: e.textContent, lines: new Set([...r.getClientRects()].map((c) => Math.round(c.top))).size, cut: r.getBoundingClientRect().width > e.clientWidth }; }));
+      if (kinds.length !== 6 || kinds.some((k) => k.lines !== 1 || k.cut)) throw new Error(`at ${width}: ${JSON.stringify(kinds)}`);
+      await assertCleanLayout(page);
+      await page.click('#finSheet button:text-is("Cancel")');
+    }
+  } },
+  { name: 'Finances on a phone: Try a change has its kinds whole, each on one line', screen: 'finances', phone: ['companion', 'finances', 'can-change'], run: async (page) => {
+    for (const [width, height] of [[390, 844], [382, 580], [320, 640]]) {
+      await page.setViewportSize({ width, height });
+      await finTab(page, 'Pay', { timeout: 5000 });
+      await page.click('.fx-forecast button:text-is("Try a change")');
+      await page.waitForSelector('#finSheet .finway [role=radio]:text-is("Extra on a debt")', { timeout: 5000 });
+      const kinds = await page.$$eval('#finSheet .finway [role=radio]', (els) => els.map((e) => { const r = document.createRange(); r.selectNodeContents(e); return { says: e.textContent, lines: new Set([...r.getClientRects()].map((c) => Math.round(c.top))).size, cut: r.getBoundingClientRect().width > e.clientWidth }; }));
+      if (kinds.length !== 6 || kinds.some((k) => k.lines !== 1 || k.cut)) throw new Error(`at ${width}: ${JSON.stringify(kinds)}`);
+      // The months below: a table with its heads, every amount under its own.
+      await page.click('#finSheet .finway [role=radio]:text-is("A new bill")');
+      await page.fill('#finSheet label:has-text("Amount") input', '100');
+      await page.waitForSelector('#finSheet .fx-whatiftable tbody tr', { timeout: 5000 });
+      const months = await page.$$eval('#finSheet .fx-whatiftable tr', (l) => l.map((r) => [...r.children].map((c) => Math.round(c.getBoundingClientRect().right))));
+      if (!await page.isVisible('#finSheet .fx-whatiftable th:text-is("As planned")')) throw new Error(`at ${width}: the amounts have no heads`);
+      if (months.length < 3 || months.some((r) => String(r) !== String(months[0]))) throw new Error(`at ${width}: the columns don't line up: ${JSON.stringify(months)}`);
+      const wide = await page.$eval('#finSheet .fx-whatiftable', (t) => t.scrollWidth - t.clientWidth);
+      if (wide > 1) throw new Error(`at ${width}: the table is ${wide}px too wide`);
+      await assertCleanLayout(page);
+      await page.click('#finSheet button:text-is("Cancel")');
+    }
   } },
   // Extra on a debt: both orders side by side, the one picked read forward, and kept as a payment to that debt.
   { name: 'Finances: Try a change puts extra on a debt, highest rate or smallest first', screen: 'finances', mock: { finances: { ...finances, loans: ratedLoans } }, run: async (page) => {

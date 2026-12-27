@@ -19,6 +19,35 @@ export const financesGoalsSmokes = [
     if (!lines.length || lines.some(([, n]) => n !== 1)) throw new Error('names over more than a line: ' + JSON.stringify(lines));
     await assertCleanLayout(page);
   } },
+  // On an iPad upright: a card's title broke in two beside its buttons, and one figure of Reports was left alone on a row.
+  ...[['iPad', 834, 1194], ['iPhone', 390, 844]].map(([device, width, height]) => ({ name: `Finances: titles keep one line and no figure stands alone, ${device}`, screen: 'finances', phone: ['companion', 'finances', 'can-change'], run: async (page) => {
+    await page.setViewportSize({ width, height });
+    for (const tab of ['Transactions', 'Net worth', 'Reports', 'Goals', 'Accounts']) {
+      await finTab(page, tab, { timeout: 5000 });
+      const bad = await page.$$eval('#finRoot .card.fx-widget.spanall > .row', (rows) => rows.filter((r) => r.checkVisibility()).flatMap((r) => {
+        const h = r.querySelector('h2'), acts = r.querySelector('.fx-actions'), hb = h.getBoundingClientRect(), out = [];
+        if (hb.height > 1.6 * parseFloat(getComputedStyle(h).fontSize) * 1.3) out.push(h.textContent + ' breaks in two');
+        // Buttons under their title start where it does.
+        const ab = acts?.getBoundingClientRect();
+        if (ab && ab.top >= hb.bottom && Math.abs(ab.left - hb.left) > 1) out.push(h.textContent + "'s buttons stand apart from it");
+        return out;
+      }));
+      if (bad.length) throw new Error(`${tab}: ${bad.join('; ')}`);
+      if (tab === 'Reports') {
+        const rows = await page.$$eval('.fx-reportsum .fx-stats > *', (l) => l.map((x) => Math.round(x.getBoundingClientRect().top)));
+        if (rows.length !== 4 || rows[0] !== rows[1] || rows[2] !== rows[3]) throw new Error('the four figures stand at ' + rows);
+        if (device === 'iPad') {
+          const flow = await page.$$eval('.fx-flowstrip > *', (l) => l.map((x) => Math.round(x.getBoundingClientRect().top)));
+          if (new Set(flow).size !== 1) throw new Error("Money flow's figures stand at " + flow);
+        }
+      }
+      if (tab === 'Net worth') {
+        const [figure, change] = await page.$eval('.fx-worthchart .fx-stat.lg', (s) => ['.fx-figure', '.fx-aside .fx-amount'].map((q) => { const b = s.querySelector(q).getBoundingClientRect(); return { left: b.left, top: b.top, bottom: b.bottom }; }));
+        if (change.top >= figure.bottom - 2 && Math.abs(change.left - figure.left) > 1) throw new Error(`the change starts at ${change.left}, the figure at ${figure.left}`);
+      }
+      await assertCleanLayout(page);
+    }
+  } })),
   // The years ahead: net worth decades out, each life event a flag to drag to another month, press to change, or move by keyboard.
   { name: 'Finances: the years ahead, an event dragged, moved by keyboard, and opened', screen: 'finances', mock: eventPlan(lifeEvents), run: async (page) => {
     await finTab(page, 'Net worth', { timeout: 5000 });

@@ -9,6 +9,7 @@
   html.companion nav button { min-width:64px; min-height:44px; padding:7px 6px; }
   html.companion main { padding-top:calc(10px + env(safe-area-inset-top)); --main-top:calc(10px + env(safe-area-inset-top)); }
   html.companion .header { margin-bottom:8px; }
+  html.companion #undoNote { bottom:calc(12px + env(safe-area-inset-bottom)); max-width:calc(100vw / var(--zoom, 1) - 200px); }
   html.companion :is(.calc, .askbox, .dropbox) { left:auto; right:88px; bottom:calc(12px + env(safe-area-inset-bottom)); }
   html.companion :is(.askbox, .dropbox) { left:12px; }
   html.companion #bgJob { left:auto; right:calc(100% + 12px); bottom:12px; width:260px; }
