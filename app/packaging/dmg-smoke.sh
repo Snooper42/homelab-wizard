@@ -47,6 +47,18 @@ done
 
 plutil -extract NSLocalNetworkUsageDescription raw "$bundle/Contents/Info.plist" >/dev/null || { echo "The app doesn't say why it asks about the home network." >&2; exit 1; }
 
+# Library's own Python, in each processor's own download: it starts, has what music needs, and running it changes
+# nothing in the signed app.
+case "$dmg" in
+*-Apple-Silicon.dmg | *-Intel.dmg)
+	python="$(ls "$bundle"/Contents/Resources/python/*/bin/"Homelab Wizard Library")"
+	"$python" -c 'import sys, ssl, urllib.request, beets.ui, mediafile, numpy, PIL.Image
+urllib.request.urlopen("https://api.github.com/zen", timeout=30).read()
+print("Python", sys.version.split()[0], "starts, has beets, and reaches a secure address")'
+	codesign --verify --deep --strict "$bundle"
+	;;
+esac
+
 # A homelab folder an older app made is offered this one's files, by the
 # CLI as it sits in the bundle: it once looked beside itself only, found
 # none, and called the old files up to date.
@@ -79,6 +91,7 @@ for f in "Contents/MacOS/$(defaults read "$bundle/Contents/Info" CFBundleExecuta
 	echo "$f: macOS $(echo $mins | tr ' ' ',') and later"
 done
 
+[ -z "${NO_OPEN:-}" ] || { echo "$(basename "$dmg"): sound (not opened here)"; exit 0; }
 name="$(defaults read "$bundle/Contents/Info" CFBundleExecutable)"
 open "$bundle"
 started=""

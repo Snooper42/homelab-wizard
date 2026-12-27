@@ -2,6 +2,7 @@ package selfupdate
 
 import (
 	"regexp"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -61,6 +62,13 @@ func TestAssetFor(t *testing.T) {
 		a, ok := Installed{Kind: c.kind}.assetFor(r, c.arch)
 		if a.Name != c.want || ok != (c.want != "") {
 			t.Errorf("%s/%s: got %q (%v), want %q", c.kind, c.arch, a.Name, ok, c.want)
+		}
+	}
+	// A Mac takes its own processor's build, with Python in it, where the release has one.
+	own := Release{Assets: append(slices.Clone(r.Assets), Asset{Name: "Homelab-Wizard-macOS-Intel.dmg"}, Asset{Name: "Homelab-Wizard-macOS-Apple-Silicon.dmg"})}
+	for arch, want := range map[string]string{"arm64": "Homelab-Wizard-macOS-Apple-Silicon.dmg", "amd64": "Homelab-Wizard-macOS-Intel.dmg"} {
+		if a, ok := (Installed{Kind: KindMac}).assetFor(own, arch); !ok || a.Name != want {
+			t.Errorf("a Mac on %s: %q", arch, a.Name)
 		}
 	}
 	// A release with only the installer still updates the installer's

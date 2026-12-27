@@ -283,12 +283,14 @@ class File(ComicsBase):
         self.ct_log = self.tmp / "comictagger.jsonl"
         tool = self.tmp / "bin" / "comictagger"
         tool.parent.mkdir()
-        tool.write_text("#!%s\n" % sys.executable + FAKE_COMICTAGGER % {"log": str(self.ct_log)})
-        tool.chmod(0o755)
+        script = tool.with_suffix(".py")
+        script.write_text(FAKE_COMICTAGGER % {"log": str(self.ct_log)})
         if os.name == "nt":  # Windows runs no #! script: a .cmd that hands it to Python, as an .exe would run
-            script, tool = tool.with_suffix(".py"), tool.with_suffix(".cmd")
-            (self.tmp / "bin" / "comictagger").rename(script)
+            tool = tool.with_suffix(".cmd")
             tool.write_text('@"%s" "%s" %%*\r\n' % (sys.executable, script))
+        else:  # through sh: a #! line ends at a space, which the path of the app's own Python has
+            tool.write_text('#!/bin/sh\nexec "%s" "%s" "$@"\n' % (sys.executable, script))
+            tool.chmod(0o755)
         mc.mo.config.CFG["comics"]["comictagger"] = str(tool)
         mc.mo.config.CFG["servers"] = {"komga": {"url": "http://komga:25600", "kinds": ["comics"]},
                                       "kavita": {"url": "http://kavita:5500", "kinds": ["comics"]}}
