@@ -397,6 +397,54 @@ func TestMediaTickRunsTheInboxOnlyWhenDownloadsChanged(t *testing.T) {
 	}
 }
 
+// Something waiting (a torrent still shared) with nothing changed: looked at again after 5 minutes, then 10, 20 and 30,
+// not each time the agent looks. Anything new is swept at once.
+func TestMediaTickLooksLessOftenAtWhatStillWaits(t *testing.T) {
+	clitest.FakeDocker(t, nil)
+	inbox := filepath.Join(t.TempDir(), "Downloads")
+	if err := os.MkdirAll(inbox, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	root, calls := mediaHomelab(t, pythonFixture{Lines: []string{`{"type": "result", "action": "inbox", "ok": true, "filed": {}, "waiting": [{"path": "x", "why": "shared"}]}`}},
+		"TIDY_SCRUB=false", "TIDY_INBOX_FOLDERS="+inbox)
+	old := time.Now().Add(-time.Hour)
+	if err := os.WriteFile(filepath.Join(inbox, "Shared.mkv"), []byte("x"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Chtimes(filepath.Join(inbox, "Shared.mkv"), old, old); err != nil {
+		t.Fatal(err)
+	}
+	at := mediacmd.TickNow
+	t.Cleanup(func() { mediacmd.TickNow = at })
+	after := time.Duration(0)
+	mediacmd.TickNow = func() time.Time { return time.Now().Add(after) }
+	tick := func(later time.Duration, want int) {
+		t.Helper()
+		after = later
+		if out, code := homelabCmd(t, root, "", "media", "tick"); code != 0 {
+			t.Fatalf("tick (exit %d):\n%s", code, out)
+		}
+		if n := len(pythonCalls(t, calls)); n != want {
+			t.Fatalf("%v after the last sweep: %d sweeps, want %d", later, n, want)
+		}
+	}
+	tick(0, 1)
+	tick(4*time.Minute, 1)
+	tick(6*time.Minute, 2)
+	tick(9*time.Minute, 2)
+	tick(11*time.Minute, 3)
+	tick(19*time.Minute, 3)
+	tick(21*time.Minute, 4)
+	tick(29*time.Minute, 4)
+	tick(31*time.Minute, 5)
+	tick(29*time.Minute, 5)
+	if err := os.WriteFile(filepath.Join(inbox, "New.mkv"), []byte("x"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	tick(0, 6)
+	tick(6*time.Minute, 7)
+}
+
 // Inside the agent the minute is the agent's own, but a Library job is a program of its own: Stop ends the one that holds
 // Library's lock, and must never end the agent. (Here the stand-in answers in its place, and notes what it was asked.)
 func TestTheAgentsMinuteStartsALibraryJobAsItsOwnProgram(t *testing.T) {

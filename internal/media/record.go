@@ -43,6 +43,10 @@ type Record struct {
 	// InboxSeen is the inbox folders' signature at the last sweep that
 	// left nothing waiting: the agent skips Python while it is unchanged.
 	InboxSeen string `json:"inboxSeen,omitempty"`
+	// InboxTried is their signature at the last sweep that did leave something waiting, and InboxTries how many
+	// sweeps in a row found just that: each waits longer than the one before (InboxResting).
+	InboxTried string `json:"inboxTried,omitempty"`
+	InboxTries int    `json:"inboxTries,omitempty"`
 	// DuplicatiPaused: the media lock paused Duplicati, so it resumes it.
 	DuplicatiPaused bool `json:"duplicatiPaused,omitempty"`
 	// RommOwed: games changed places since RomM last looked, so it is asked

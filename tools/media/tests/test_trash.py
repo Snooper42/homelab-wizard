@@ -327,6 +327,24 @@ class Scrubber(Base):
         self.assertTrue((b / "Author" / "Gone (1)").exists(), "Calibre's folders are Calibre's")
 
 
+    def test_a_folder_the_drive_fails_on_isnt_taken_for_empty(self):
+        # A show's season that can't be listed just now (Bad file descriptor on an exFAT drive): its poster stays.
+        t = self.lib["tv"]
+        self.touch(t / "Show" / "Season 01" / "Show - S01E01.mkv")
+        keep = [self.touch(t / "Show" / "poster.jpg"), self.touch(t / "Show" / "tvshow.nfo")]
+        gone = self.touch(t / "Gone" / "poster.jpg")
+        real = os.scandir
+
+        def failing(path="."):
+            if str(path).endswith("Season 01"):
+                raise OSError(9, "Bad file descriptor", str(path))
+            return real(path)
+        with mock.patch("os.scandir", failing):
+            scrubber.scrub(scrubber.roots_from_settings(), apply=True)
+        self.assertEqual(self.trashed, [str(gone)])
+        for p in keep:
+            self.assertTrue(p.exists(), p)
+
     def test_a_films_own_subtitles_stay(self):
         # Subs/2_English.srt beside its film, and a subtitle in other capitals (made on Windows): the film's.
         m = self.lib["movies"]

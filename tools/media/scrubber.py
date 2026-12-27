@@ -70,7 +70,8 @@ def orphans(root):
             continue
         files = [d / f for f in filenames if not f.startswith("._")]
         anchors = [f for f in files if f.suffix.lower() in ANCHOR_EXT]
-        here = bool(anchors) or any(has_anchor.get(d / sub, False) for sub in dirnames)
+        # A folder that wasn't read (the drive failed on it, or it's a link) may hold the film: what's above it stays.
+        here = bool(anchors) or any(has_anchor.get(d / sub, True) for sub in dirnames)
         has_anchor[d] = here
         if calibre:
             continue

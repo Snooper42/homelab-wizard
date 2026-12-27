@@ -49,13 +49,14 @@ func (h *Cmd) mediaTick(ctx context.Context, engine func(ctx context.Context, ki
 	var errs []error
 	if !off(env["TIDY_INBOX"]) {
 		sig := media.InboxSignature(media.InboxFolders(env, home), now, media.AppFolders(env, home)...)
-		if inboxDue(env["TIDY_INBOX_WHEN"], sig != rec.InboxSeen, now, rec.Last["inbox"]["scan"].At) {
+		before := rec.Last["inbox"]["scan"].At
+		if inboxDue(env["TIDY_INBOX_WHEN"], sig != rec.InboxSeen && !rec.InboxResting(sig, now), now, before) {
 			if err := engine(ctx, "inbox", "scan", []string{"--apply"}); err != nil && !errors.Is(err, media.ErrBusy) {
 				errs = append(errs, err)
 			}
 			rec = media.LoadRecord(h.Root)
-			if last := rec.Last["inbox"]["scan"]; last.OK && len(anyList(last.Result["waiting"])) == 0 {
-				rec.InboxSeen = sig
+			if last := rec.Last["inbox"]["scan"]; !last.At.Equal(before) { // it ran
+				rec.InboxSwept(sig, !last.OK || len(anyList(last.Result["waiting"])) > 0)
 				_ = rec.Save(h.Root)
 			}
 		}
