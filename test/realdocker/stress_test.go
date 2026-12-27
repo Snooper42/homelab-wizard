@@ -56,7 +56,7 @@ func TestTheSystemSideUnderStress(t *testing.T) {
 		}
 		_, _ = l.try("uninstall", "--data", "--apply")
 	})
-	docker(t, "pull", "binwiederhier/ntfy:"+ntfyOld)
+	pull(t, "binwiederhier/ntfy:"+ntfyOld)
 	docker(t, "tag", "binwiederhier/ntfy:"+ntfyOld, "binwiederhier/ntfy:latest")
 	l.run("install", "ntfy", "vaultwarden", "uptime-kuma", "kopia", "--apply")
 	l.setEnv("HOMELAB_BASELINE", "small")

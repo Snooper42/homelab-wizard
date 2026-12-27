@@ -182,6 +182,7 @@ func TestTheProxyBlocksABannedAddress(t *testing.T) {
 	// N21: the visitor's address in CF-Connecting-IP is taken from the
 	// tunnel's own address alone (cloudflared's fixed place on its own
 	// network), never from a device at home or another container.
+	pull(t, "alpine:3") // what the small containers below run
 	npm := l.container("nginx-proxy-manager")
 	seenAs := func(mark string) string {
 		t.Helper()

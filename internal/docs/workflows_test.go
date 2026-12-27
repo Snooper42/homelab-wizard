@@ -71,6 +71,47 @@ func TestWorkflowsGiveAPullRequestNothing(t *testing.T) {
 	}
 }
 
+// aptUpdate is what makes apt read every source it knows; Playwright's --with-deps does it unseen.
+var aptUpdate = regexp.MustCompile(`apt(-get)? update|\$apt update|--with-deps`)
+
+// packages.microsoft.com is on GitHub's Linux machines and gives us nothing, and its refusals stopped three runs.
+func TestAptNeverAsksMicrosoftsSource(t *testing.T) {
+	files, err := filepath.Glob(filepath.Join(repoRoot(), ".github", "workflows", "*.yml"))
+	if err != nil || len(files) == 0 {
+		t.Fatalf("no workflows: %v", err)
+	}
+	steps := 0
+	for _, f := range files {
+		text, err := os.ReadFile(f)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var w struct {
+			Jobs map[string]struct {
+				Steps []struct{ Name, Run string }
+			}
+		}
+		if err := yaml.Unmarshal(text, &w); err != nil {
+			t.Fatal(err)
+		}
+		for job, j := range w.Jobs {
+			for _, s := range j.Steps {
+				at := aptUpdate.FindStringIndex(s.Run)
+				if at == nil {
+					continue
+				}
+				steps++
+				if !strings.Contains(s.Run[:at[0]], "packages.microsoft.com") {
+					t.Errorf("%s, %s, %q updates apt with Microsoft's source still in: take it out first", filepath.Base(f), job, s.Name)
+				}
+			}
+		}
+	}
+	if steps == 0 {
+		t.Error("no step updates apt: this test looks for the wrong words")
+	}
+}
+
 // A night's failure is told only if the last job waits for the one that failed: the rebuild from backups failed on
 // Dec 26 and no issue said so.
 func TestEveryNightlyJobIsTold(t *testing.T) {
