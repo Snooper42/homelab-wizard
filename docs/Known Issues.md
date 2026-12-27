@@ -2341,9 +2341,9 @@ Back up now sat at *Checking 1 of 3*, and the off-site jobs failed night after n
 
 **What was wrong:** With Homelab Wizard switched off in the Mac's Login Items, its background helper kept running as a black "homelab" beside it. Nothing in the app said so, and it tried to move over only once per version.
 
-**What changed:** Settings › General shows *Login Items: Homelab Wizard is off*, with *Turn on…*. It opens the Mac's list, and the app moves over by itself as you come back. While macOS refuses, the helper keeps running as before.
+**What changed:** Settings › General shows *Login Items: Homelab Wizard is off*, with *Turn on…*. It opens the Mac's list, and the app moves over by itself as you come back. While macOS refuses, the helper keeps running as before. Home says it too, with the same *Turn on…*, since only Settings did (Dec 27).
 
-**On the Mac:** Settings › General › Login Items › *Turn on…*, switch Homelab Wizard on, come back. The row goes; in System Settings the black "homelab" is gone and Homelab Wizard says *Running in background*.
+**On the Mac:** the number beside Home, or Settings › General › Login Items: *Turn on…*, switch Homelab Wizard on, come back. The row goes; in System Settings the black "homelab" is gone and Homelab Wizard says *Running in background*.
 
 **Receipt:** `ISSUE-0195: the black homelab is gone: yes/no; Homelab Wizard runs in the background: yes/no`
 
