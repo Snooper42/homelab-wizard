@@ -196,7 +196,7 @@ jobs:
             hdiutil create -volname "Homelab Wizard" -srcfolder "$stage" -ov -format UDZO "dist/$2.dmg"
             rm -rf "$stage"
           }
-          # The one for either processor is what apps before 0.75 update to.
+          # The one for either processor is what older apps, which look for that name, update to.
           dmg "$(ls -d app/build/bin/*.app)" Homelab-Wizard-macOS
           dmg "$(ls -d build/mac/arm64/*.app)" Homelab-Wizard-macOS-Apple-Silicon
           dmg "$(ls -d build/mac/amd64/*.app)" Homelab-Wizard-macOS-Intel
