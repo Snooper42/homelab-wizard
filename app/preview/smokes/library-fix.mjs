@@ -1,4 +1,5 @@
 // Library's smokes for Fix all (homelab media fix): one card, one press, how far it is, and Undo, on every device.
+import { assertCleanLayout } from '../fixtures/layout.mjs';
 import { fixDone, fixFound, fixMock, fixTidy, fixTidyNow, fixUnlooked, keepCopy, openFix, startFix } from '../fixtures/library-fix.mjs';
 import { tidyTab } from '../fixtures/steps-library.mjs';
 
@@ -45,6 +46,21 @@ export const libraryFixSmokes = [
     await page.waitForSelector('#fixSheet button:text-is("Stop")', { state: 'detached', timeout: 5000 });
     await gone(page, '#fixSheet [role=alert]', 'stopping it reads as a failure');
     await ran(page, 'fix all');
+  } },
+  // The owner (Dec 27): it stood at 0% under "Tidying up", its ring on the first row, while it was four parts further on.
+  { name: 'Library: Fix all says it is still checking, on the row it is on', screen: 'tidy', mock: { ...fixMock({ found: [{ id: 'books', kind: 'books', n: 115 }], count: 115, needs: [] }), tidyHold: true, tidyEvents: { 'fix all': [
+    { type: 'fix', id: 'films-twice', kind: 'movies', state: 'looking' }, { type: 'fix', id: 'films-twice', kind: 'movies', state: 'looking', done: 300, of: 300 },
+    { type: 'fix', id: 'episodes-names', kind: 'tv', state: 'looking' }, { type: 'fix', id: 'music-names', kind: 'music', state: 'looking', done: 3200, of: 14000 }] } }, run: async (page) => {
+    await openFix(page);
+    await page.click('#fixAll', { timeout: 5000 });
+    await page.waitForSelector('#fixSheet .fixrow:has-text("Song names"):has-text("3,200 of 14,000") .spinner', { timeout: 5000 });
+    if (await page.textContent('#fixTitle') !== 'Checking your libraries') throw new Error(`its title: ${await page.textContent('#fixTitle')}`);
+    await gone(page, '#fixSheet [role=progressbar]', 'a bar that can only stand at 0');
+    if ((await page.textContent('#fixSummary')).trim()) throw new Error('0% beside a look');
+    if (await page.locator('#fixSheet .spinner').count() !== 1) throw new Error('more than one row turns');
+    if (await page.locator('#fixSheet .fixrow:not(:has-text("Song names")) [aria-label="Checked"]').count() !== 2) throw new Error('what was checked doesn’t say so');
+    if (process.env.SHOT) await page.screenshot({ path: `${process.env.SHOT}-${await page.evaluate(() => (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'))}.png` });
+    await assertCleanLayout(page);
   } },
   { name: 'Library: Fix all is a line on the other sections while it runs', screen: 'tidy', mock: { ...fixMock(fixFound), tidyHold: true }, run: async (page) => {
     await startFix(page);
