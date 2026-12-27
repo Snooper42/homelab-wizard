@@ -31,10 +31,13 @@ func TestKnown(t *testing.T) {
 		"permission":        {"Error: EACCES: permission denied, open '/config/x'"},
 		"names":             {"getaddrinfo EAI_AGAIN api.example.com", "dial tcp: lookup api.example.com: no such host"},
 		"app-key":           {"[Error] Invalid API Key provided"},
-		"too-many":          {"Got status code: 429 from the metadata server"},
-		"photo-missing":     {nest + "Unable to run job handler (AssetGenerateThumbnails): Error: Input file is missing: /data/upload/a/01/b.HEIC"},
-		"photo-damaged":     {nest + "Unable to run job handler (AssetGenerateThumbnails): Error: VipsJpeg: premature end of JPEG image"},
-		"video-thumbnail":   {nest + "Unable to run job handler (AssetGenerateThumbnails): Error: ffmpeg exited with code 234: Conversion failed!"},
+		"torbox-refused": {`"error": "failed to process torrent: failed to submit torrent to debrid: failed to process torrent: error"`,
+			"DownloadDecisions: Couldn't add release 'Show.S01E01.BluRay' from Indexer The Pirate Bay (Prowlarr) to download queue.: Failed to connect to qBittorrent, check your settings."},
+		"search-rest":     {"Torznab: API Request Limit reached for Torrentio (Prowlarr). Disabled for 01:00:00"},
+		"too-many":        {"Got status code: 429 from the metadata server"},
+		"photo-missing":   {nest + "Unable to run job handler (AssetGenerateThumbnails): Error: Input file is missing: /data/upload/a/01/b.HEIC"},
+		"photo-damaged":   {nest + "Unable to run job handler (AssetGenerateThumbnails): Error: VipsJpeg: premature end of JPEG image"},
+		"video-thumbnail": {nest + "Unable to run job handler (AssetGenerateThumbnails): Error: ffmpeg exited with code 234: Conversion failed!"},
 	} {
 		for _, l := range lines {
 			got := Read(l)

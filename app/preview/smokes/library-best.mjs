@@ -14,6 +14,11 @@ export const libraryBestSmokes = [
     const open = await page.$$eval('#bestSheet .bestrow', (rs) => rs.map((r) => r.textContent));
     if (open.length !== 1 || !open[0].includes('Avatar')) throw new Error('what shows first: ' + JSON.stringify(open));
     await page.click('#bestLooking button');
+    const why = await page.textContent('#bestLooking + ul');
+    if (!/Season 3 · No copy yet.*Bee Movie.*A search site is resting.*Specials · Not on TorBox yet/.test(why)) throw new Error('why: ' + why);
+    await page.click('#bestUnreleased button');
+    const soon = await page.textContent('#bestUnreleased + ul');
+    if (!/Harry Potter.*\d.*The Odyssey.*No date yet/.test(soon)) throw new Error('not out yet: ' + soon);
     await page.click('#bestDone button');
     const text = await page.textContent('#bestSheet .bestbody');
     for (const w of ['Specials', 'Season 3', '4K Remux', '1080p Web']) if (!text.includes(w)) throw new Error(`no ${w}: ${text}`);
@@ -54,9 +59,42 @@ export const libraryBestSmokes = [
     await page.waitForTimeout(400);
     if (await page.locator('#tidyBest').count()) throw new Error('offered with no Decypharr running');
   } },
-  { name: 'The mirror: no Best versions', screen: 'tidy', mock: { ...bestMock(best), mirror: { host: 'Mac mini', os: 'darwin' } }, run: async (page) => {
+  { name: 'Library: Best versions looks now when asked', screen: 'tidy', mock: bestMock(best), run: async (page) => {
+    await tidyTab(page, 'TV');
+    await page.click('#tidyBest button', { timeout: 5000 });
+    await page.waitForSelector('#bestSheet:not([hidden]) #bestComing', { timeout: 5000 });
+    await page.click('#bestLooking button');
+    await page.waitForSelector('#bestLooking + ul :text("Again")', { timeout: 5000 });
+    await page.click('#bestAgain');
+    await page.waitForSelector('#bestAgain', { state: 'detached', timeout: 5000 });
+    const text = await page.textContent('#bestLooking + ul');
+    if (!text.includes('Looking…') || text.includes('Again')) throw new Error(text);
+    if (JSON.stringify(await said(page)) !== '["again"]') throw new Error(JSON.stringify(await said(page)));
+  } },
+  { name: 'Library: Best versions has no Look now while off', screen: 'tidy', mock: bestMock({ ...best, on: false }), run: async (page) => {
     await tidyTab(page, 'Movies');
-    await page.waitForTimeout(400);
-    if (await page.locator('#tidyBest').count()) throw new Error('offered away from the Mac');
+    await page.click('#tidyBest button', { timeout: 5000 });
+    await page.waitForSelector('#bestOn', { timeout: 5000 });
+    if (await page.locator('#bestAgain').count()) throw new Error('offered while off');
+  } },
+  { name: 'The mirror: Best versions, as on the Mac', screen: 'tidy', mock: { ...bestMock(best), mirror: { host: 'Mac mini', os: 'darwin' } }, run: async (page) => {
+    await tidyTab(page, 'Movies');
+    await page.click('#tidyBest button', { timeout: 5000 });
+    await page.waitForSelector('#bestSheet:not([hidden]) #bestComing', { timeout: 5000 });
+  } },
+  { name: 'The phone: Best versions fits, names whole', screen: 'tidy', phone: ['companion', 'can-change'], mock: bestMock(best), run: async (page) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await tidyTab(page, 'Movies');
+    await page.click('#tidyBest button', { timeout: 5000 });
+    await page.waitForSelector('#bestSheet:not([hidden]) #bestComing', { timeout: 5000 });
+    await page.click('#bestLooking button');
+    await page.waitForSelector('#bestAgain', { timeout: 5000 });
+    const wide = await page.evaluate(() => Math.max(document.documentElement.scrollWidth - innerWidth, ...[...document.querySelectorAll('#bestSheet .bestrow, #bestSheet .bestfoot')].map((n) => n.scrollWidth - n.clientWidth)));
+    if (wide > 0) throw new Error(`it runs over by ${wide}`);
+    const squeezed = await page.$$eval('#bestSheet .bestname', (ns) => ns.filter((n) => n.clientWidth < 130).map((n) => n.textContent));
+    if (squeezed.length) throw new Error('names squeezed: ' + squeezed.join(', '));
+    await page.click('#bestUnreleased button');
+    const cut = await page.$$eval('#bestSheet .bestname strong', (els) => els.filter((e) => e.scrollWidth > e.clientWidth + 1).map((e) => e.textContent));
+    if (cut.length) throw new Error('names cut: ' + cut);
   } },
 ];

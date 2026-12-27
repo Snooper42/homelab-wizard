@@ -34,6 +34,9 @@ var list = []known{
 	{"photo-missing", regexp.MustCompile(`Input file is missing: `), "A photo or video is missing", nil, false},
 	{"photo-damaged", regexp.MustCompile(`(?i)VipsJpeg: |premature end of JPEG`), "A photo is damaged", nil, false},
 	{"video-thumbnail", regexp.MustCompile(`\(AssetGenerateThumbnails\): .*\bffmpeg exited`), "A video has no thumbnail", nil, false},
+	// Both put themselves right (Best versions, internal/wiring/best.go; the owner's Mac, Dec 26, 2026).
+	{"torbox-refused", regexp.MustCompile(`(?i)failed to submit torrent to debrid|Couldn't add release .* to download queue`), "A copy wasn't taken; another is tried", nil, false},
+	{"search-rest", regexp.MustCompile(`(?i)API Request Limit reached for `), "A search site needs a rest", nil, false},
 	{"too-many", regexp.MustCompile(`(?i)too ?many ?requests|\bstatus(?: code)?:? 429\b|\bHTTP/?[\d.]* 429\b|rate limit (?:exceeded|reached)`), "A site asked it to slow down", nil, false},
 }
 

@@ -146,6 +146,7 @@ Notes are grouped as **New**, **Improved**, and **Fixed**, one line each, in pla
 - **Warned weeks before a disk fills:** the watchdog keeps each disk's free space once a day, and when one is filling fast enough to be full within two weeks, an alert says which, how fast, and about when, before a full disk can stop the apps or damage their databases.
 - **Gold Tier apps:** `homelab apps` marks the household's core apps (Immich, Vaultwarden, Paperless-ngx, Jellyfin, Navidrome, Seerr, Sonarr, Radarr, Prowlarr, AdGuard Home, Tailscale, Duplicati) as *gold* and every other as *experimental*, and `homelab apps --gold` lists only the core; `--json` gives each app's `tier`. Nothing is removed.
 <!-- Lane B (Library, Finances): add a line just below this one. -->
+- **Best versions on the iPhone, iPad and any browser,** as on the Mac, with *Look now* for what's still missing, and *Not out yet* with the day a film or show comes. What's still missing says why, in a few words (ISSUE-0315).
 - **Fix for broken links.** Decypharr's page has *Fix* beside *Broken*, and *Check again* when a check was held back.
 - **When no request arrives,** Homelab Wizard restarts Decypharr by itself. If that doesn't help, *Needs you* says so, with *Fix* (ISSUE-0312).
 - **Requested movies and shows arrive.** Decypharr drops each finished link from its list, so homelab never saw them come and asked for a worse copy instead. It now finds them, and the good copies set aside by mistake are free again.
@@ -414,6 +415,7 @@ Finances: picking a kind of payment no longer moves the page, and the Dashboard,
 - **Duplicati stays on the version the backups were proven with:** its image is pinned (`DUPLICATI_VERSION`, `v2.4.1.1_stable_2026-11-25-ls320`, what `:latest` is today), so the nightly update no longer moves it and a new machine or a rebuild runs the same one. A newer Duplicati is chosen by hand: change the version, `./homelab update duplicati`, then Backups › Test a restore.
 - **Finish setting up says how many are left:** on a phone's Status, the card reads *8 left* instead of *2 of 10 done · 8 left*, as the iPhone's *8 steps left*.
 <!-- Lane B (Library, Finances): add a line just below this one. -->
+- **New episodes and films keep getting better:** for two weeks after one comes out, *Best versions* looks for a better copy every 6 hours, not once a month (ISSUE-0315).
 - Finances: in a narrow card, a figure's comparison (*+3.8% this month*) sits right under it on one line, and small headings such as *Recorded today* and *Paycheck* sit with their rows.
 - **Library on a phone:** the line saying what is being shrunk no longer breaks in the middle of its time.
 - **Transactions and Goals, tidier:** *In* and *Out* sit right under the filters, and on a phone what your goals are short by no longer breaks in the middle of its amounts.
@@ -601,6 +603,10 @@ Finances: picking a kind of payment no longer moves the page, and the Dashboard,
 - **A restore from Proton Drive on a new Mac gets whole files:** `homelab rebuild` and the restore test first download each backup file Proton Drive (or any cloud drive) still keeps online only, and say how many, so Duplicati never reads a placeholder; a drive that doesn't hand one over stops it with what to do.
 - **Connect apps sends Seerr's requests to Sonarr and Radarr again:** a Seerr that already had them, set up by hand or by an older homelab, refused the correction (*request/body/id is read-only*), so both steps failed. A step an app turns down now says what the app said, in its own words, not the address it was sent to and its raw reply.
 <!-- Lane B (Library, Finances): add a line just below this one. -->
+- **One copy TorBox won't take no longer holds up a request:** another is sent in its place. When nothing goes through at all, requests wait minutes, not hours, and the best copy is still the one that comes (ISSUE-0315).
+- **Brand-new shows get the good copies too:** Sonarr knew no show by the name on them and passed them over (ISSUE-0315).
+- **Songs DroppedNeedle gave up on are tried again** once a day (ISSUE-0315).
+- **Downloads that broke partway are replaced by themselves,** instead of sitting in Sonarr with an error (ISSUE-0315).
 - **Music's tools without known security holes on older computers:** a music setup made on Python 3.10 moves to a newer Python by itself, and Library has **Install** where there is none (ISSUE-0314). No song is touched.
 - A page in Library or Finances opens at its top, not as far down as the one before it was scrolled. Back takes you to where you were on it.
 - **Films and shows TorBox dropped come back sooner.** The daily check missed them while Sonarr and Radarr rested. It now sees them, and both stay up until each is fetched again.

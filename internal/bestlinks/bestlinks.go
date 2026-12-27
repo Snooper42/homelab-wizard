@@ -7,12 +7,17 @@ package bestlinks
 
 import (
 	"bytes"
+	"cmp"
 	"encoding/base32"
 	"encoding/hex"
 	"encoding/json"
+	"maps"
 	"regexp"
 	"slices"
+	"strconv"
 	"strings"
+	"time"
+	"unicode"
 )
 
 // Quality is a release's or a file's quality, as the apps say it, and Raw,
@@ -56,6 +61,16 @@ type Release struct {
 	Episodes      []struct {
 		ID int `json:"id"`
 	} `json:"mappedEpisodeInfo"`
+
+	// What Sonarr reads in the title, for a show it can't place it in (Claim).
+	Languages json.RawMessage `json:"languages"`
+	Series    string          `json:"seriesTitle"`
+	Season    int             `json:"seasonNumber"`
+	Numbers   []int           `json:"episodeNumbers"`
+	Full      bool            `json:"fullSeason"`
+	Published time.Time       `json:"publishDate"`
+	// Claimed is one Claim placed: Sonarr has to be told what it is for.
+	Claimed bool `json:"-"`
 }
 
 var (
@@ -113,6 +128,71 @@ func (r Release) Hash() string {
 		return ""
 	}
 	return h
+}
+
+// unplaced is what Sonarr says of a title it knows no show for.
+var unplaced = regexp.MustCompile(`(?i)^unknown series$`)
+
+// Claim places the releases Sonarr knows no show for, as it does with one
+// too new to have its other names yet: they were found searching for this
+// show, and one titled as the show is, in the season looked for, is its.
+// began is the year the show began; numbers are the season's episodes, by
+// their number.
+func Claim(rels []Release, show string, began, season int, numbers map[int]int) {
+	name, y := plainShow(show)
+	since := cmp.Or(y, began)
+	for i := range rels {
+		r := &rels[i]
+		its, ry := plainShow(r.Series)
+		if name == "" || its != name || len(r.Episodes) > 0 || r.Season != season || !slices.ContainsFunc(r.Rejections, unplaced.MatchString) {
+			continue
+		}
+		// Two shows can share a name. A year has to be this show's; with none, the show has to have been new when the
+		// release came, as an older one's releases are from before it.
+		if ry != 0 && ry != since || ry == 0 && (since == 0 || r.Published.Year() < since || r.Published.Year() > since+1) {
+			continue
+		}
+		var ids []int
+		for _, n := range r.Numbers {
+			if numbers[n] == 0 {
+				ids = nil // an episode this season hasn't: another show, or another count
+				break
+			}
+			ids = append(ids, numbers[n])
+		}
+		if r.Full && len(r.Numbers) == 0 {
+			ids = slices.Sorted(maps.Values(numbers))
+		}
+		if len(ids) == 0 {
+			continue
+		}
+		for _, id := range ids {
+			r.Episodes = append(r.Episodes, struct {
+				ID int `json:"id"`
+			}{id})
+		}
+		r.Rejections = slices.DeleteFunc(slices.Clone(r.Rejections), unplaced.MatchString)
+		r.Claimed = true
+	}
+}
+
+// year is the one at a title's end that tells two shows of a name apart.
+var year = regexp.MustCompile(`[ ._(]+((?:19|20)\d\d)\)?$`)
+
+// plainShow is a show's title in letters and digits alone, and the year it
+// ends with; 0 with none.
+func plainShow(s string) (string, int) {
+	s, y := strings.TrimSpace(strings.ToLower(s)), 0
+	if m := year.FindStringSubmatch(s); m != nil {
+		s = strings.TrimSuffix(s, m[0])
+		y, _ = strconv.Atoi(m[1])
+	}
+	return strings.Map(func(r rune) rune {
+		if unicode.IsLetter(r) || unicode.IsDigit(r) {
+			return r
+		}
+		return -1
+	}, strings.ReplaceAll(s, "&", "and")), y
 }
 
 // Hashes are the releases' infohashes, each once, to ask TorBox about.

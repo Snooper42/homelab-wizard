@@ -35,16 +35,39 @@ var (
 func (h *Cmd) best(ctx context.Context, args []string) error {
 	fs := cli.NewFlags("links best")
 	on, off, status := fs.Bool("on", false, ""), fs.Bool("off", false, ""), fs.Bool("status", false, "")
+	again := fs.Bool("again", false, "")
 	if _, err := cli.ParseFlags(fs, args); err != nil {
 		return err
 	}
-	if *on && *off || *status && (*on || *off) {
-		return errors.New("one of --on, --off and --status")
+	asked := 0
+	for _, f := range []bool{*on, *off, *status, *again} {
+		if f {
+			asked++
+		}
+	}
+	if asked > 1 {
+		return errors.New("one of --on, --off, --again and --status")
 	}
 	bestPath := wiring.BestPath(h.Root)
 	b := wiring.LoadBest(bestPath)
 	env := h.EnvMap()
+	if *again {
+		if !b.On {
+			return errors.New("Best versions is off")
+		}
+		if err := wiring.AskAgain(bestPath); err != nil {
+			return err
+		}
+		if !h.UI.JSON {
+			h.UI.OK("Looking again within a minute for what's missing.")
+			return nil
+		}
+		*status = true
+	}
 	if *status {
+		if wiring.Asked(bestPath) { // shown as it is about to be; the round does it
+			b.LookNow()
+		}
 		d := b.Status(env["TORBOX_API_KEY"] != "")
 		if h.UI.JSON {
 			cli.Emit(h.UI, "links-best", d)
@@ -85,6 +108,7 @@ func (h *Cmd) best(ctx context.Context, args []string) error {
 		}
 		return nil
 	}
+	b.TakeAgain(bestPath)
 	// With no Decypharr or key nothing is looked for here, so Seerr's own way is back.
 	_, able := w.Apps["decypharr"]
 	able = able && env["TORBOX_API_KEY"] != ""

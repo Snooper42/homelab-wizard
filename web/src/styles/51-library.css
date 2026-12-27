@@ -272,6 +272,7 @@
 #bestSheet .bestname { display:flex; flex-direction:column; flex:1 1 auto; min-width:0; font-size:13px; }
 #bestSheet .bestname strong { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 #bestSheet .bestname > span { font-size:12px; }
+@media (max-width:600px) { #bestSheet .bestname strong { white-space:normal; overflow-wrap:anywhere; } }
 #bestSheet .bestend { flex:none; font-size:12px; font-variant-numeric:tabular-nums; }
 #bestSheet .bestkey { display:flex; align-items:center; justify-content:space-between; gap:10px; }
 #bestSheet .bestfoot { display:flex; align-items:center; gap:8px; padding:12px 20px; border-top:1px solid var(--line); }

@@ -295,6 +295,12 @@ try { if ((window.__MOCK || {}).tidyTab) localStorage.setItem('homelab.tidyTab',
     Links: () => (M.links ? later(M.links, M.linksMs) : Promise.reject(new Error('Decypharr is not running'))),
     // Best versions: none unless a case gives it (best); bestFails: why it can't be turned on.
     BestVersions: () => (M.best ? later(M.best) : Promise.reject(new Error('Decypharr is not running'))),
+    LookAgain: () => {
+      if (M.bestFails) return Promise.reject(new Error(M.bestFails));
+      (M.bestSet ||= []).push('again');
+      M.best = { ...M.best, status: { ...M.best.status, waiting: M.best.status.waiting.map((w) => (w.coming ? w : { ...w, next: '0001-01-01T00:00:00Z' })) } };
+      return later(M.best, 100);
+    },
     SetBestVersions: (on) => {
       if (M.bestFails) return Promise.reject(new Error(M.bestFails));
       (M.bestSet ||= []).push(on);
