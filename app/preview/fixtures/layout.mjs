@@ -12,7 +12,7 @@ import { finAdd, finTab } from './steps-finances.mjs';
 import { tidyHistory, tidyTab } from './steps-library.mjs';
 import { best, bestMock, bestNoKey, bestQuiet, space, spaceDone, spaceRunning, withSpace } from './library-best.mjs';
 import { clean, explicitTidy } from './library-explicit.mjs';
-import { fixDone, fixFound, fixMock, fixUnlooked, openFix, startFix } from './library-fix.mjs';
+import { triedOne, tryMock, fixDone, fixFound, fixMock, fixUnlooked, openFix, startFix } from './library-fix.mjs';
 import { cleanupTidy, found as cleanupFound } from './library-cleanup.mjs';
 import { mirrorMock, noHomelab } from './mirror.mjs';
 import { needsWatchdog, numbersWatchdog, proxied } from '../smokes/home-numbers.mjs';
@@ -411,6 +411,8 @@ const layoutScreens = [
   // Fix all: its card on the front page, and its sheet as found, part-way, and done (with what needs a person first).
   ...[['not looked yet', fixUnlooked], ['found', fixFound], ['done', fixDone]].map(([w, f]) => [`Library, Fix all’s card, ${w}`, 'tidy', async (page) => { await page.waitForSelector('#tidyFix', { timeout: 5000 }); }, { mock: fixMock(f) }]),
   ...[['found', fixFound], ['done', fixDone]].map(([w, f]) => [`Library, Fix all’s sheet, ${w}`, 'tidy', openFix, { mock: fixMock(f) }]),
+  ['Library, Fix all’s sheet, a line opened with Try one', 'tidy', async (page) => { await openFix(page); await page.click('#fixSheet [data-part="films-twice"]'); await page.waitForSelector('#fixSheet .fixtry', { timeout: 3000 }); }, { mock: tryMock() }],
+  ['Library, Fix all’s sheet, one tried', 'tidy', openFix, { mock: { ...tryMock(), ...fixMock(triedOne()) } }],
   ['Library, Fix all’s sheet, running', 'tidy', startFix, { mock: { ...fixMock(fixFound), tidyHold: true } }],
   ['Library, folded', 'tidy', async (page) => { await page.waitForSelector('#tidyNeeds .tidyfoldhead[aria-expanded="false"]', { timeout: 5000 }); }, { mock: { folded: true } }],
   ['Library › Movies, folded', 'tidy', async (page) => { await tidyTab(page, 'Movies'); await page.waitForSelector('#tidy .tidygenre', { timeout: 5000 }); }, { mock: { folded: true } }],

@@ -337,6 +337,7 @@ try { if ((window.__MOCK || {}).tidyTab) localStorage.setItem('homelab.tidyTab',
     LoginItemOff: () => later(!!M.loginItemOff),
     UseLoginItem: (show) => {
       (M.loginItemTries ||= []).push(show);
+      if (M.loginItemWhy) return Promise.reject(new Error(M.loginItemWhy)); // macOS refused, for a reason of its own
       if (M.loginItemAllowed) M.loginItemOff = false;
       return later(!!M.loginItemAllowed);
     },
