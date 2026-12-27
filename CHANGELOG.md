@@ -19,6 +19,8 @@ Notes are grouped as **New**, **Improved**, and **Fixed**, one line each, in pla
 - **Storage with logos and fewer words:** on the iPhone and iPad, Settings › Storage shows each app's logo beside its folder's size, and says when it was measured (*5 hours ago*) instead of *Each app's folder, as the nightly backup measured it… Photos and films on their own drive aren't counted.* An app whose logo ships under its part's name (Immich, MoneyMatter) shows it everywhere, as on the computer.
 <!-- Lane A (the system side): add a line just below this one. -->
 - **What a phone may do holds everywhere:** a device never gives itself, or another, more than Settings › Devices gave it. A phone taken back from someone starts with no Finances, and a wall screen shows no app's log. Where the libraries live, and a new folder to watch, are chosen on the computer.
+- **A drive that drops out and comes back:** an app that lost it is restarted by itself, so Navidrome doesn't sit there with every album grey. *Tidy Navidrome* never removes a song that is on the drive (ISSUE-0354).
+- **Fix all** says *Checking your libraries* while it only looks, and shows how far it is on the right row.
 - **What's new has a page of its own:** the app and its version, then what is new, improved and fixed, a card each, in place of a list under the update's line. Settings › This Mac opens the last update's again (ISSUE-0199).
 - In Home's sidebar, Analytics' arrow stays beside it when opened (ISSUE-0197).
 - Every app gets its secure address when it is installed, from any device. One that goes missing is noticed and made again by itself, and *Needs you* has a *Fix* for the rest (ISSUE-0196). One address the proxy refuses no longer keeps the apps after it from theirs.

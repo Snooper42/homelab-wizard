@@ -66,6 +66,7 @@ const others: Record<string, Named> = {
   "the devices' DNS": { name: "Your devices' DNS", why: 'Goes around AdGuard Home', app: 'adguard-home' },
   'crowdsec bouncer': { name: 'CrowdSec', why: 'Not blocking', app: 'crowdsec' },
   'vaultwarden sign-ups': { name: 'Vaultwarden', why: 'Still takes new accounts', app: 'vaultwarden', fix: { label: 'Close sign-ups', does: 'signups' } },
+  "apps' drive": { name: 'Drive', why: 'Apps lost it' },
   'docker engine': { name: 'Docker', why: 'Not answering' },
   'duplicati jobs': { name: 'Duplicati', why: 'Not answering', app: 'duplicati' },
 };
