@@ -1,6 +1,7 @@
 package docker
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
@@ -84,11 +85,12 @@ func TestStreamKnowsABusyRegistry(t *testing.T) {
 type refusingRunner struct {
 	FakeRunner
 	refuses, tries int
+	with           error // how; ErrRegistryRefused for nil
 }
 
 func (r *refusingRunner) Stream(context.Context, string, string, ...string) error {
 	if r.tries++; r.tries <= r.refuses {
-		return ErrRegistryRefused
+		return cmp.Or(r.with, ErrRegistryRefused)
 	}
 	return nil
 }
@@ -112,13 +114,15 @@ func TestARefusedDownloadIsTriedAgainTwice(t *testing.T) {
 		"compose": func(c *Client) error { return c.Compose(ctx, p, nil, "up", "--detach", "vaultwarden") },
 		"pull":    func(c *Client) error { return c.Pull(ctx, "vaultwarden/server:latest") },
 	} {
-		r := &refusingRunner{refuses: 1}
-		if err := get(&Client{Runner: r, Bin: "docker"}); err != nil || r.tries != 2 {
-			t.Errorf("%s, refused once: %v after %d tries", name, err, r.tries)
-		}
-		r = &refusingRunner{refuses: 10}
-		if err := get(&Client{Runner: r, Bin: "docker"}); !errors.Is(err, ErrRegistryRefused) || r.tries != 3 {
-			t.Errorf("%s, always refused: %v after %d tries", name, err, r.tries)
+		for _, how := range []error{ErrRegistryRefused, ErrRegistrySlow} {
+			r := &refusingRunner{refuses: 1, with: how}
+			if err := get(&Client{Runner: r, Bin: "docker"}); err != nil || r.tries != 2 {
+				t.Errorf("%s, once %v: %v after %d tries", name, how, err, r.tries)
+			}
+			r = &refusingRunner{refuses: 10, with: how}
+			if err := get(&Client{Runner: r, Bin: "docker"}); !errors.Is(err, how) || r.tries != 3 {
+				t.Errorf("%s, always %v: %v after %d tries", name, how, err, r.tries)
+			}
 		}
 	}
 }
@@ -141,6 +145,34 @@ func TestARefusedDownloadIsKnownByDockersWords(t *testing.T) {
 			if err == nil || errors.Is(err, ErrRegistryRefused) != want {
 				t.Errorf("%s, %q: %v; known as refused should be %v", how, say, err, want)
 			}
+		}
+	}
+}
+
+// A registry too slow to answer is known by docker's words too, on its own address only, and named in plain words. A
+// connection turned down, or a container's own time-out, isn't tried again.
+func TestASlowRegistryIsKnownByDockersWords(t *testing.T) {
+	if say := os.Getenv("HOMELAB_FAKE_SLOW"); say != "" {
+		fmt.Fprintln(os.Stderr, " beets Pulling \n beets Error "+say+"\nError response from daemon: "+say)
+		os.Exit(1)
+	}
+	for say, want := range map[string]bool{
+		`Get "https://lscr.io/v2/": net/http: TLS handshake timeout`:                                                true,
+		`failed to do request: Head "https://lscr.io/v2/a/b/manifests/latest": dial tcp 192.0.2.1:443: i/o timeout`: true,
+		`Get "https://lscr.io/v2/": dial tcp 192.0.2.1:443: connect: connection refused`:                            false,
+		`failed: dependency beets: dial tcp 172.18.0.2:5432: i/o timeout`:                                           false,
+	} {
+		t.Setenv("HOMELAB_FAKE_SLOW", say)
+		ctx, r, run := context.Background(), ExecRunner{Stdout: io.Discard, Stderr: io.Discard}, "-test.run=TestASlowRegistryIsKnownByDockersWords"
+		_, out := r.Output(ctx, os.Args[0], run)
+		stream := r.Stream(ctx, t.TempDir(), os.Args[0], run)
+		for how, err := range map[string]error{"Output": out, "Pipe": r.Pipe(ctx, io.Discard, os.Args[0], run), "Stream": stream} {
+			if err == nil || errors.Is(err, ErrRegistrySlow) != want {
+				t.Errorf("%s, %q: %v; known as slow should be %v", how, say, err, want)
+			}
+		}
+		if want && !strings.Contains(stream.Error(), "could not reach lscr.io") {
+			t.Errorf("%q isn't said in plain words: %v", say, stream)
 		}
 	}
 }
