@@ -214,8 +214,8 @@ Library and Finances from Dec 21, 2026 (Lane B, ISSUE-0200 to 0299); the table a
 | ISSUE-0350 | Install got no ffmpeg on a Mac without Homebrew | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0353 | The green button on a wide screen, not yet seen on the owner's | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0355 | Home's second column on a wide window, not yet seen on a real homelab | Low | READY FOR MAC VERIFICATION |
-| ISSUE-0369 | Testing the homelab took scripts pasted into Terminal | Medium | MERGED |
-| ISSUE-0368 | Fix all changed everything at once, and nothing showed that it took | Medium | MERGED |
+| ISSUE-0369 | Testing the homelab took scripts pasted into Terminal | Medium | READY FOR MAC VERIFICATION |
+| ISSUE-0368 | Fix all changed everything at once, and nothing showed that it took | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0367 | Updating Gluetun left Prowlarr, qBittorrent and slskd *Not answering* | High | READY FOR MAC VERIFICATION |
 | ISSUE-0366 | *Turn on…* opened Login Items with nothing there to switch on | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0365 | Giving qBittorrent 5.3 its password changed nothing | Medium | READY FOR MAC VERIFICATION |
