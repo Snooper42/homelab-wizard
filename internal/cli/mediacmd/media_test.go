@@ -158,3 +158,37 @@ func TestMediaRoom(t *testing.T) {
 		t.Errorf("no media drive set: %+v", r)
 	}
 }
+
+// Genres are read once at first, then after 03:00 each night, and never where there is nothing to read.
+func TestGenresDue(t *testing.T) {
+	day := func(d, h int) time.Time { return time.Date(2026, 12, d, h, 0, 0, 0, time.Local) }
+	films, books, empty := t.TempDir(), t.TempDir(), t.TempDir()
+	for _, p := range []string{filepath.Join(films, "Heat (1995)"), filepath.Join(books, "Some Author"), filepath.Join(empty, ".Trashes")} {
+		if err := os.MkdirAll(p, 0o755); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for _, c := range []struct {
+		what, kind, folder string
+		now, last          time.Time
+		want               bool
+	}{
+		{"never read, whatever the hour", "movies", films, day(22, 21), time.Time{}, true},
+		{"read this night", "movies", films, day(22, 21), day(22, 3), false},
+		{"read yesterday evening, before 03:00", "tv", films, day(22, 2), day(21, 20), false},
+		{"read yesterday evening, after 03:00", "tv", films, day(22, 3), day(21, 20), true},
+		{"the drive is away", "movies", filepath.Join(films, "gone"), day(22, 21), time.Time{}, false},
+		{"nothing in it", "movies", empty, day(22, 21), time.Time{}, false},
+		{"books Calibre doesn't keep", "books", books, day(22, 21), time.Time{}, false},
+	} {
+		if got := genresDue(c.kind, c.folder, c.now, c.last); got != c.want {
+			t.Errorf("%s: %v", c.what, got)
+		}
+	}
+	if err := os.WriteFile(filepath.Join(books, "metadata.db"), []byte("x"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if !genresDue("books", books, day(22, 21), time.Time{}) {
+		t.Error("Calibre's books are never read")
+	}
+}

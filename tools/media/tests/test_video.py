@@ -64,6 +64,26 @@ class VideoGenres(Base):
             movies_organizer.Movies().genre_counts()
         self.assertEqual(self.results()[-1]["genres"], {"Crime": 1})
 
+    def test_jellyfin_asleep_keeps_the_genres_it_gave_before(self):
+        m = self.lib["movies"]
+        for f in ("Heat (1995)", "Up (2009)", "Gone (2001)"):
+            self.touch(m / f / (f + ".mkv"))
+        with mock.patch.dict(os.environ, {"JELLYFIN_API_KEY": "k"}):
+            self.http_mock.return_value = {"Items": [{"Path": "/media/movies/%s/%s.mkv" % (f, f), "Genres": [g]}
+                                                     for f, g in (("Heat (1995)", "Crime"), ("Up (2009)", "Family"), ("Gone (2001)", "Drama"))]}
+            movies_organizer.Movies().genre_counts()
+            (m / "Gone (2001)" / "Gone (2001).mkv").unlink()
+            self.touch(m / "New (2026)" / "New (2026).mkv")
+            self.http_mock.side_effect = RuntimeError("connection refused")
+            movies_organizer.Movies().genre_counts()
+            self.assertEqual(mc.load_state("genres-movies"), {"Heat (1995)": "Crime", "Up (2009)": "Family", "New (2026)": ""})
+            self.assertEqual(self.results()[-1]["genres"], {"Crime": 1, "Family": 1})
+            # Answering again, what it says now wins, a genre taken away included.
+            self.http_mock.side_effect = None
+            self.http_mock.return_value = {"Items": [{"Path": "/media/movies/Heat (1995)/Heat (1995).mkv", "Genres": ["Action"]}]}
+            movies_organizer.Movies().genre_counts()
+        self.assertEqual(mc.load_state("genres-movies"), {"Heat (1995)": "Action", "Up (2009)": "", "New (2026)": ""})
+
     def test_streamed_films_and_shows_count_too(self):
         # A library of links alone (Decypharr's .strm files) said "No films in the library yet to count".
         m, t = self.lib["movies"], self.lib["tv"]
