@@ -172,6 +172,44 @@ jobs:
           gh issue create --repo "$GITHUB_REPOSITORY" --title "Catalog share ${{ matrix.share }} failed to start on $(date -u +%Y-%m-%d)" \
             --body "An app in the catalog's share ${{ matrix.share }} of 7 did not start or answer against real Docker: $RUN_URL (its report is the catalog-${{ matrix.share }}-report artifact)."
 
+  # Library's built-in Python (scripts/pack-python.sh) against its builder's
+  # newest of the same line: one issue, opened when it is behind, kept up to
+  # date, and closed once it isn't. A look that failed fails the job.
+  python:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Library's Python, against the newest
+        id: look
+        run: |
+          code=0; says="$(scripts/python-pin.sh)" || code=$?
+          echo "$says" | tee -a "$GITHUB_STEP_SUMMARY"
+          case "$code" in
+            0 | 10) echo "code=$code" >> "$GITHUB_OUTPUT"; echo "says=$says" >> "$GITHUB_OUTPUT" ;;
+            *) echo "::error title=Library's Python not checked::$says"; exit 1 ;;
+          esac
+      - name: One issue while it is behind
+        if: github.event_name != 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CODE: ${{ steps.look.outputs.code }}
+          SAYS: ${{ steps.look.outputs.says }}
+        run: |
+          title="Library's built-in Python is behind"
+          open="$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --limit 200 --json number,title,author \
+            | jq -r --arg t "$title" '[.[] | select(.title == $t and .author.is_bot)][0].number // empty')"
+          if [ "$CODE" = 10 ]; then
+            printf '%s\n\n%s\n' "$SAYS" "Raise the version, the build and the three checksums in \`scripts/pack-python.sh\`: a newer Python can hold security fixes, and the Mac app carries this one." > issue.md
+            if [ -n "$open" ]; then gh issue edit "$open" --repo "$GITHUB_REPOSITORY" --body-file issue.md
+            else gh issue create --repo "$GITHUB_REPOSITORY" --title "$title" --body-file issue.md; fi
+          elif [ -n "$open" ]; then
+            gh issue close "$open" --repo "$GITHUB_REPOSITORY" --comment "$SAYS"
+          fi
+
   # homelab domain setup against the real Nginx Proxy Manager and AdGuard
   # Home (TestTheDomainThroughTheProxy, ISSUE-0004): each night and by hand,
   # on a homelab of its own, beside the life run.
