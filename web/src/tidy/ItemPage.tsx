@@ -58,7 +58,7 @@ export function ItemPage({ o, read, open, reveal, close }: { o: OpenedItem | nul
           <div>
             <h2 id="tidyItemTitle">{it.title}</h2>
             <p class="muted">{[it.artist || (it.sub !== it.year ? it.sub : ''), it.year].filter(Boolean).join(' · ')}</p>
-            {!!facts.length && <p class="tidyitemfacts muted">{facts.join(' · ')}</p>}
+            {!!facts.length && <p class="tidyitemfacts muted">{facts.map((f, i) => [i ? ' ' : '', <span key={f}>{f}{i < facts.length - 1 ? ' ·' : ''}</span>])}</p>}
           </div>
         </div>
         {now?.why && <p class="warn" role="alert">{now.why}</p>}

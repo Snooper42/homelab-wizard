@@ -353,6 +353,16 @@ export const libraryOverviewSmokes = [
       if (facts.map((f) => f.says).join(' ') !== '40% · about 30 min · 3 after it') throw new Error('it says ' + facts.map((f) => f.says).join(' '));
     }
   } },
+  { name: 'The web page on a phone: a show’s facts break between them, never inside one', screen: 'tidy', phone: ['companion', 'can-change'], run: async (page) => {
+    await tidyTab(page, 'TV');
+    await page.locator('#tidy .tidytvtable .tidyopen').first().click({ timeout: 5000 });
+    await page.waitForSelector('#tidyItem .tidyitemfacts span', { timeout: 5000 });
+    for (const width of [390, 382, 320]) {
+      await page.setViewportSize({ width, height: 844 });
+      const facts = await page.$$eval('#tidyItem .tidyitemfacts span', (els) => els.map((e) => { const r = document.createRange(); r.selectNodeContents(e); return { says: e.textContent, lines: new Set([...r.getClientRects()].map((c) => Math.round(c.top))).size }; }));
+      if (facts.length < 3 || facts.some((f) => f.lines !== 1)) throw new Error(`at ${width}: ${JSON.stringify(facts)}`);
+    }
+  } },
   { name: 'The web page on a phone: Library’s libraries are two across, in under half a screen', screen: 'status', phone: ['companion', 'can-change'], run: async (page) => {
     await page.setViewportSize({ width: 320, height: 640 });
     await page.click('nav button[data-screen="tidy"]');

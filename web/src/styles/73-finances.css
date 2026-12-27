@@ -53,3 +53,15 @@
   .fx-flowstrip:not(:has(> :nth-child(4))) { grid-template-columns:repeat(3, minmax(0, 1fr)); }
   .fx-flowstrip:not(:has(> :nth-child(4))) > .fx-flowtile:nth-child(3) { grid-column:auto; border-top:0; border-left:1px solid var(--line); }
 }
+/* Try a change's six kinds on a phone: three across and two down, not six columns of broken words. */
+@media (max-width: 700px) {
+  html.companion #finSheet .finway .seg:has(> :nth-child(5)) { display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); width:100%; box-sizing:border-box; }
+  html.companion #finSheet .finway .seg:has(> :nth-child(5)) button { min-height:36px; padding:4px; white-space:nowrap; }
+  /* The months stay a table there, heads and all: two amounts with no head can't be told apart. */
+  html.companion #finSheet .fx-whatiftable { display:table; }
+  html.companion #finSheet .fx-whatiftable thead { display:table-header-group; position:static; width:auto; height:auto; clip-path:none; }
+  html.companion #finSheet .fx-whatiftable tbody { display:table-row-group; }
+  html.companion #finSheet .fx-whatiftable tbody tr, html.companion #finSheet .fx-whatiftable thead tr { display:table-row; }
+  html.companion #finSheet .fx-whatiftable :is(th, td) { display:table-cell; width:auto; padding:9px 10px; border-bottom:0; vertical-align:middle; }
+  html.companion #finSheet .fx-whatiftable tbody tr > * { border-top:1px solid var(--line); }
+}

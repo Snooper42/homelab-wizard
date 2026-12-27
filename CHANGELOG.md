@@ -18,6 +18,7 @@ Notes are grouped as **New**, **Improved**, and **Fixed**, one line each, in pla
 - **Library on the iPhone and iPad:** a tab of its own with your music, films, shows, books and games: what came lately, how the drive is filled, a search across all of them, and a page for each with its cover, files and missing episodes. **Open** starts it in Jellyfin, Navidrome or its own app. It only looks; nothing there changes a file.
 - **Storage with logos and fewer words:** on the iPhone and iPad, Settings › Storage shows each app's logo beside its folder's size, and says when it was measured (*5 hours ago*) instead of *Each app's folder, as the nightly backup measured it… Photos and films on their own drive aren't counted.* An app whose logo ships under its part's name (Immich, MoneyMatter) shows it everywhere, as on the computer.
 <!-- Lane A (the system side): add a line just below this one. -->
+- *Try a change* on a phone has its six kinds whole, in two rows, and a film's or album's facts no longer break inside one.
 - *Undo* after a change on a phone reads on one line and no longer covers the tab bar.
 - A library folder that is gone says *Only on the Mac* on a phone, not a *Choose another…* that ends there.
 - **Start OrbStack from your phone.** When it isn't running, Home's button works on any device allowed to make changes, and so does *Find an app* on a homelab with none yet.
