@@ -1,6 +1,6 @@
 package mediacmd
 
-// homelab media install ffmpeg: Tidy Up's Install button. With Homebrew or
+// homelab media install ffmpeg|python: Tidy Up's Install button. With Homebrew or
 // winget here it runs that (which keeps ffmpeg updated); otherwise it fetches
 // the pinned build into ~/.homelab-media/bin (internal/media/fetch.go).
 // Without --yes (or --apply) it only says which, and what.
@@ -39,8 +39,8 @@ var (
 )
 
 func (h *Cmd) mediaInstall(ctx context.Context, args []string) error {
-	if len(args) == 0 || args[0] != "ffmpeg" {
-		return errors.New("homelab media install ffmpeg [--yes]: the only one it fetches is ffmpeg (with ffprobe)")
+	if len(args) == 0 || args[0] != "ffmpeg" && args[0] != "python" {
+		return errors.New("homelab media install ffmpeg|python [--yes]: the only ones it fetches are ffmpeg (with ffprobe) and the Python music needs")
 	}
 	f := parseMediaFlags(args[1:])
 	say := func(typ, text string, kv ...any) {
@@ -60,13 +60,20 @@ func (h *Cmd) mediaInstall(ctx context.Context, args []string) error {
 		line, _ := json.Marshal(ev)
 		fmt.Fprintln(h.UI.Out, string(line))
 	}
+	name, id, find := "ffmpeg", "ffmpeg", media.FFmpegManager
+	if args[0] == "python" {
+		name, id, find = "Python", "music-python", media.PythonManager
+	}
 	// A package manager already here first: no download of ours, and it keeps ffmpeg updated.
-	if m, ok := media.FFmpegManager(MediaProbe()); ok {
+	if m, ok := find(MediaProbe()); ok {
 		if !f.yes && !f.apply {
 			h.UI.Info("Install would run %s (%s is installed here).", m.Shown, m.Name)
 			return cli.ErrPreview
 		}
-		return h.mediaInstallWith(ctx, m, say)
+		return h.mediaInstallWith(ctx, name, id, m, say)
+	}
+	if args[0] == "python" {
+		return errors.New("neither Homebrew nor winget is here to install Python: get it from python.org")
 	}
 	pin, ok := MediaPin()
 	if !ok {
@@ -100,9 +107,9 @@ func (h *Cmd) mediaInstall(ctx context.Context, args []string) error {
 }
 
 // mediaInstallWith runs the package manager's install, each line it writes
-// said as it comes, then checks ffmpeg is found where Tidy Up looks.
-func (h *Cmd) mediaInstallWith(ctx context.Context, m media.Manager, say func(typ, text string, kv ...any)) error {
-	say("step", "Installing ffmpeg with "+m.Name+": "+m.Shown, "n", 1, "total", 2)
+// said as it comes, then checks it is found where Tidy Up looks.
+func (h *Cmd) mediaInstallWith(ctx context.Context, name, id string, m media.Manager, say func(typ, text string, kv ...any)) error {
+	say("step", "Installing "+name+" with "+m.Name+": "+m.Shown, "n", 1, "total", 2)
 	c := procattr.Hide(exec.CommandContext(ctx, m.Command[0], m.Command[1:]...))
 	c.Env = append(os.Environ(), "NONINTERACTIVE=1", "HOMEBREW_NO_ENV_HINTS=1")
 	out, err := c.StdoutPipe()
@@ -126,11 +133,11 @@ func (h *Cmd) mediaInstallWith(ctx context.Context, m media.Manager, say func(ty
 	}
 	say("step", "Checking Library finds it", "n", 2, "total", 2)
 	for _, ch := range media.Preflight(ctx, MediaProbe(), h.EnvMap(), HomeDir()) {
-		if ch.ID == "ffmpeg" && !ch.OK {
-			return fmt.Errorf("%s finished, but ffmpeg isn't where Library looks: open Library again", m.Shown)
+		if ch.ID == id && !ch.OK {
+			return fmt.Errorf("%s finished, but %s isn't where Library looks: open Library again", m.Shown, name)
 		}
 	}
-	say("ok", "ffmpeg is ready: Library uses it from now on")
+	say("ok", name+" is ready: Library uses it from now on")
 	return nil
 }
 

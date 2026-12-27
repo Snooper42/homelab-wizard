@@ -357,6 +357,9 @@ func (h *Cmd) phoneReads() map[string]companion.Method {
 			return entries, err
 		}),
 		"Logs": read(func(ctx context.Context, args []json.RawMessage) (any, error) {
+			if d, ok := companion.Caller(ctx); ok && d.Kiosk {
+				return nil, fmt.Errorf("%s was paired as a wall screen: read an app's log from a phone", d.Name)
+			}
 			var id string
 			lines := 200
 			if len(args) > 0 {
@@ -377,6 +380,9 @@ func (h *Cmd) phoneReads() map[string]companion.Method {
 		// What went wrong in an app's log over the last day, and the text to copy for help: secrets, addresses and whose
 		// homelab it is are out of both already (homelab problems). As Logs, not a member's phone.
 		"LogProblems": read(func(ctx context.Context, args []json.RawMessage) (any, error) {
+			if d, ok := companion.Caller(ctx); ok && d.Kiosk {
+				return nil, fmt.Errorf("%s was paired as a wall screen: read an app's log from a phone", d.Name)
+			}
 			var id string
 			if len(args) > 0 {
 				_ = json.Unmarshal(args[0], &id)
