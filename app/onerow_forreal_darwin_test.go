@@ -31,6 +31,7 @@ static void note(NSString *what) {
 @property (strong) NSWindow *window;
 @property (strong) WKWebView *web;
 @property (strong) dispatch_source_t click;
+@property (strong) dispatch_source_t back;
 @property BOOL shown;
 @end
 @implementation Row
@@ -63,6 +64,11 @@ static void note(NSString *what) {
 		[self load:@"row://app/"];
 	});
 	dispatch_resume(self.click);
+	// SIGUSR2: the closed window's page comes back by itself, as macOS brings one back whose process it lost.
+	signal(SIGUSR2, SIG_IGN);
+	self.back = dispatch_source_create(DISPATCH_SOURCE_TYPE_SIGNAL, SIGUSR2, 0, dispatch_get_main_queue());
+	dispatch_source_set_event_handler(self.back, ^{ [self load:@"row://app/"]; });
+	dispatch_resume(self.back);
 	note(@"quiet");
 }
 - (void)webView:(WKWebView *)w didFinishNavigation:(WKNavigation *)n {
@@ -70,6 +76,7 @@ static void note(NSString *what) {
 	note(self.shown && self.window.visible && dock ? @"window" : !self.shown && !self.window.visible && !dock ? @"closed" : @"neither");
 	if (self.shown) return;
 	if (!rowPageEnd(w)) note(@"kept");
+	else if (rowPageRuns(w)) note(@"runs");
 	// What the app says to its page as it runs doesn't bring one back.
 	[w evaluateJavaScript:@"1" completionHandler:nil];
 }
@@ -198,6 +205,11 @@ func TestOneRowForReal(t *testing.T) {
 		if closed := is("the "+turn+" close", "closed"); closed > open-60 {
 			t.Errorf("the %s close gave back %d MB of %d, less than its page kept", turn, open-closed, open)
 		}
+		// A page that comes back is ended too: a "kept" line would be next, in place of what follows.
+		if err := syscall.Kill(pid, syscall.SIGUSR2); err != nil {
+			t.Fatal(err)
+		}
+		is("the "+turn+" page come back", "closed")
 	}
 
 	// A crash: launchd starts it again, by itself.
