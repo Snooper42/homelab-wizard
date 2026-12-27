@@ -9,7 +9,7 @@ import { navigate } from '../app';
 import { backupsData } from '../screens/backups';
 import { statusData } from '../screens/status';
 import { jobTitle } from '../tidy/words';
-import { chip, homeNeeds, HomeRows, homeRows } from './clearNumbers';
+import { chip, homeNeeds, HomeRows, homeRows, wireNumbers } from './clearNumbers';
 import { updateFlow } from './commandSheet';
 import { onHealthCount } from './healthCount';
 import { updateView } from './UpdateRows';
@@ -134,6 +134,7 @@ async function readUpdates() {
 
 /** Once, from app.ts. */
 export function wireHomeColumn() {
+  wireNumbers(); // the corner's chips, which say what the column doesn't
   const el = box();
   if (!el) return;
   homeNeeds.told = draw;
