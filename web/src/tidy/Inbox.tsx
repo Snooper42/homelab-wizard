@@ -135,6 +135,8 @@ const RANKS = ['Blocked', 'Needs a look', 'Can be tidier', hostOnlyWords, 'Waiti
 /** This many downloads waiting for one reason are one line. */
 const ALIKE = 3;
 
+/** A reason as an earlier version wrote it, without the buttons it named: they stand beside it, where they can be pressed. */
+const plainWhy = (why: string) => why.replace(/\s*Keep both,? or Trash it\.?/, '');
 /** A reason said of one, said of many. */
 const ofMany = (why: string) => why.replace('what it is', 'what they are').replace('which film it is from its name', 'which films they are from their names').replace("Couldn't file it", "Couldn't file them").replace('or leave it', 'or leave them').replace('You put it back. Say what it is', 'You put them back. Say what they are').replace(/^You put it back/, 'You put them back');
 
@@ -144,7 +146,7 @@ function Alike({ xs, job, act, end }: { xs: media.Need[]; job: TidyJob | null; a
   const many = count(xs.length, 'download'), going = xs.every((x) => act.doing?.[x.path]);
   const leaveAll = () => act.ask({ title: `Leave ${many}?`, lead: 'They stay where they are, and Library stops asking.', action: 'Leave all', go: () => act.run('inbox', 'leave', xs.map((x) => x.path)) });
   return <>
-    <FoldRow lead={<LibIcon kind="inbox" />} name={many} sub={<span class={xs[0].waiting ? undefined : 'warn'}>{ofMany(xs[0].why)}</span>}
+    <FoldRow lead={<LibIcon kind="inbox" />} name={many} sub={<span class={xs[0].waiting ? undefined : 'warn'}>{ofMany(plainWhy(xs[0].why))}</span>}
       end={<span class="tidyneedsgo">{going ? <span class="muted" role="status">Leaving…</span> : <Go label="Leave all" job={job} title="They stay where they are, and Library stops asking" onClick={leaveAll} />}
         <button type="button" class="small" aria-expanded={open} onClick={() => setOpen(!open)}>{open ? 'Hide' : 'Show'}</button></span>} />
     {open && xs.map((x) => <li key={x.path} class="tidyalike"><strong title={x.name}>{x.name}</strong>{end(x)}</li>)}
@@ -167,7 +169,7 @@ function NeedsYou({ d, needs, job, act, todos, pick, blocked, buttons }: { d: li
   const all = [
     ...[...alike].flatMap(([k, xs]) => xs.length >= ALIKE
       ? [{ rank: place(xs[0]), kind: xs[0].kind, row: <Alike key={'alike' + k} xs={xs} job={job} act={act} end={end} /> }]
-      : xs.map((x) => ({ rank: place(x), kind: x.kind, row: <FoldRow key={x.path} lead={<LibIcon kind="inbox" />} name={x.name} sub={<span class={x.waiting ? undefined : 'warn'}>{x.why}</span>} end={end(x)} /> }))),
+      : xs.map((x) => ({ rank: place(x), kind: x.kind, row: <FoldRow key={x.path} lead={<LibIcon kind="inbox" />} name={x.name} sub={<span class={x.waiting ? undefined : 'warn'}>{plainWhy(x.why)}</span>} end={end(x)} /> }))),
     // What only the Mac can do is under a heading that says so once, not on each row.
     ...chores.map(({ t, i, rank }) => ({ rank: rank === 2 && t.go?.onHost ? 3 : rank, kind: t.kind === 'lyrics' ? 'music' : t.kind, row: <FoldRow key={t.kind + t.title + i} lead={<LibIcon kind={t.kind} />} open={pick && (SECTIONS as readonly string[]).includes(t.kind) ? { label: `Open ${names[t.kind]}`, go: () => pick(t.kind as TidyTab) } : undefined}
       name={t.hint ? <>{t.title}<Hover label="" cls="helptip tidyhint" lazy tip={t.hint} /></> : t.title}

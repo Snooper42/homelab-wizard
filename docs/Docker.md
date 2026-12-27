@@ -48,6 +48,18 @@ Run Compose through the CLI so the right folder, project name, and `.env` are us
 - **Never** bind a port to a specific LAN address.
 - Use `--remove-orphans` only on purpose.
 
+## Your own change to an app
+
+Change an app through Settings (`.env`) whenever a setting exists: an update never touches it. Some extras, such as a graphics chip for Tdarr, have none, and mean editing the app's file in `compose/` or `stacks/`. Those files are the homelab's, so an update can replace them:
+
+- **A folder the app set up:** when an update changes a file you edited, the new one goes in and yours is kept beside it, with `.local` at the end of its name. Your change stops counting until you put it back: copy your lines into the new file (`diff compose/media.yaml.local compose/media.yaml` shows both), then restart the app.
+- **A git clone:** the update stops before changing anything. `git stash`, update, then `git stash pop`.
+- **See what you have edited:** `./homelab upgrade` lists it before it goes ahead.
+
+After any change, `./homelab restart <app>` makes the app again with it. An added folder deserves the most care: without its line, what the app writes there stays inside its container and goes when the container is made again.
+
+An app of your own (`./homelab custom add`) lives in `stacks/custom`, which updates leave alone.
+
 ## Container standards
 
 Every service starts from the shared settings in its file:

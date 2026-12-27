@@ -1,6 +1,6 @@
 // Library's smokes for Fix all (homelab media fix): one card, one press, how far it is, and Undo, on every device.
 import { assertCleanLayout } from '../fixtures/layout.mjs';
-import { fixDone, fixFound, fixMock, fixPartly, fixRows, fixTidy, fixTidyNow, fixUnlooked, keepCopy, openFix, startFix } from '../fixtures/library-fix.mjs';
+import { fixDone, fixFound, fixMock, fixPartly, fixRows, fixTidy, fixTidyNow, fixUnlooked, keepCopy, openFix, startFix, tryMock } from '../fixtures/library-fix.mjs';
 import { tidyHistory, tidyTab } from '../fixtures/steps-library.mjs';
 
 const runs = (page) => page.evaluate(() => (window.__MOCK.tidyRuns || []).map((r) => [r[0], r[1], ...r[2]].join(' ')).join('; '));
@@ -169,6 +169,44 @@ export const libraryFixSmokes = [
       if (await runs(page)) throw new Error('looking ran something');
       if (process.env.SMOKE_SHOTS) await page.screenshot({ path: `${process.env.SMOKE_SHOTS}/series-${where.includes('phone') ? 'phone' : 'mac'}-${await page.evaluate(() => (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'))}.png` });
     } })),
+  // The owner (Dec 27): "I feel like i cannot trust it yet". One is changed, the library read again, and it can be put back.
+  ...[['on the Mac', {}], ['from a phone', { phone: ['companion', 'can-change'] }]].map(([where, at]) => (
+    { name: `Library: Try one changes one thing, says it was checked, and is undone, ${where}`, screen: 'tidy', ...at, mock: tryMock(), run: async (page) => {
+      await openFix(page);
+      await gone(page, '#fixSheet button:text-is("Try one")', 'Try one before the list is open');
+      await page.click('#fixSheet [data-part="films-twice"]');
+      await page.waitForSelector('#fixSheet button:text-is("Try one")', { timeout: 3000 });
+      await assertCleanLayout(page);
+      if (process.env.SMOKE_SHOTS) await page.screenshot({ path: `${process.env.SMOKE_SHOTS}/tryone-open-${where.includes('phone') ? 'phone' : 'mac'}-${process.env.THEME}.png` });
+      await page.click('#fixSheet button:text-is("Try one")');
+      const row = '#fixSheet [data-tried="films-twice"]';
+      await page.waitForSelector(`${row}:has-text("Night Ferry (2011) 720p.mkv"):has-text("To the Trash"):has-text("Checked")`, { timeout: 5000 });
+      await ran(page, 'fix try films-twice');
+      if (!(await page.isEnabled('#fixAll'))) throw new Error('Fix all isn’t offered after one was tried');
+      await assertCleanLayout(page);
+      if (process.env.SMOKE_SHOTS) await page.screenshot({ path: `${process.env.SMOKE_SHOTS}/tryone-${where.includes('phone') ? 'phone' : 'mac'}-${process.env.THEME}.png` });
+      await page.click(`${row} button:text-is("Undo")`);
+      await page.waitForSelector(row, { state: 'detached', timeout: 5000 });
+      await ran(page, 'fix try films-twice; fix untry films-twice');
+    } })),
+  { name: 'Library: one tried that didn’t take is never called checked', screen: 'tidy', mock: tryMock({ checked: false, why: 'Fixed, but it came back' }), run: async (page) => {
+    await openFix(page);
+    await page.click('#fixSheet [data-part="films-twice"]');
+    await page.click('#fixSheet button:text-is("Try one")', { timeout: 3000 });
+    await page.waitForSelector('#fixSheet [data-tried] .warn:text-is("Fixed, but it came back")', { timeout: 5000 });
+    await gone(page, '#fixSheet [data-tried]:has-text("Checked")', 'it says checked');
+    if (process.env.SMOKE_SHOTS) await page.screenshot({ path: `${process.env.SMOKE_SHOTS}/tryone-not-${process.env.THEME}.png` });
+  } },
+  { name: 'Library: while one is tried only it is listed, and it says it is being checked', screen: 'tidy', mock: { ...tryMock(), tidyHold: true }, run: async (page) => {
+    await openFix(page);
+    await page.click('#fixSheet [data-part="films-twice"]');
+    await page.click('#fixSheet button:text-is("Try one")', { timeout: 3000 });
+    await page.waitForSelector('#fixTitle:text-is("Checking it worked")', { timeout: 5000 });
+    if (await page.locator('#fixSheet .fixrow').count() !== 1) throw new Error('more than the one is listed');
+    await gone(page, '#fixSheet [role=progressbar]', 'a bar for one thing');
+    await gone(page, '#fixSheet button:text-is("Try one"), #fixAll', 'another can be started');
+    if (process.env.SMOKE_SHOTS) await page.screenshot({ path: `${process.env.SMOKE_SHOTS}/tryone-going-${process.env.THEME}.png` });
+  } },
   { name: 'Library: a list Fix all can’t read says so', screen: 'tidy', mock: { ...fixMock(fixFound), fixRowsFail: true }, run: async (page) => {
     await openFix(page);
     await page.click('#fixSheet [data-part="albums"]');

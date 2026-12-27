@@ -25,7 +25,7 @@ Bookmarks the household shares: each saved page is kept as a screenshot, a PDF, 
 
 1. `./homelab install linkwarden` (it brings its PostgreSQL and Meilisearch).
 2. Open it and create the first account: it is the administrator.
-3. Make the household's accounts (each person signs up, or the administrator adds them under Administration), then set `LINKWARDEN_DISABLE_REGISTRATION=true` in Settings and `./homelab up` so no one else can sign up.
+3. Make the household's accounts (each person signs up, or the administrator adds them under Administration), then set `LINKWARDEN_DISABLE_REGISTRATION=true` in Settings and `./homelab restart linkwarden` so no one else can sign up.
 4. Install the Linkwarden browser extension or phone app with the address you open it at (`https://<TAILSCALE_HOST>:3060` in Home mode, or `https://bookmarks.example.com` with a domain).
 
 ## How it works
@@ -97,4 +97,4 @@ curl -s -H "Authorization: Bearer YOUR_TOKEN" "http://localhost:3060/api/v1/link
 
 - **Every page fails to save:** the worker's browser needs memory; check `./homelab logs linkwarden` for out-of-memory errors and give the machine more room, or save fewer pages at once.
 - **Search finds nothing:** `./homelab compose linkwarden restart linkwarden-meilisearch linkwarden`; the index fills again from the database.
-- **Signed out right after signing in:** the address you opened is not `LINKWARDEN_URL`; set it in Settings and `./homelab up`.
+- **Signed out right after signing in:** the address you opened is not `LINKWARDEN_URL`; set it in Settings and `./homelab restart linkwarden`.

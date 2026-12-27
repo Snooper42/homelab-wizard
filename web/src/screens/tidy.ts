@@ -6,7 +6,7 @@ import { hiddenOf, jobTitle, last, lib, tabNow } from '../tidy/words';
 import { askComicKey } from '../tidy/ComicKey';
 import { mountTidy, mountTidyMenu, mountTidySheet, shutHistory } from '../tidy/Tidy';
 import { mountBestSheet } from '../tidy/BestSheet';
-import { mountFixSheet, share, type FixProps } from '../tidy/FixSheet';
+import { mountFixSheet, share, type FixAction, type FixProps } from '../tidy/FixSheet';
 import { artistsAsk } from '../tidy/cleanup';
 import type { TidyActions, TidyConfirm, TidyJob, TidyTab } from '../tidy/types';
 import { store } from '../store';
@@ -94,7 +94,7 @@ function fixProps(): FixProps | null {
     } };
 }
 function drawFix() { mountFixSheet($('fixSheetBox'), fixProps()); }
-async function runFix(action: 'look' | 'all' | 'undo', part?: string) {
+async function runFix(action: FixAction, part?: string) {
   if (fixing() || (job && !job.ended)) return;
   if (!listening) { listening = true; window.runtime.EventsOn('media:event', onEvent); }
   const args = part ? [part] : [];
@@ -119,7 +119,7 @@ function onFix(ev: Record<string, any>) {
   fixJob.parts![String(ev.id)] = { state: ev.state, done: Number(ev.done || 0), of: ev.of ? Number(ev.of) : undefined, why: ev.why ? String(ev.why) : undefined };
   const p = fixProps();
   // The line at the foot of the other sections.
-  if (p && fixJob.action !== 'look') fixJob.progress = { done: share(p), total: 100, label: '' };
+  if (p && !['look', 'try', 'untry'].includes(fixJob.action)) fixJob.progress = { done: share(p), total: 100, label: '' };
   drawFix(); draw();
 }
 // One download left where it is, kept, named, put in the Trash or put back: over in a moment, so its own row says it, with

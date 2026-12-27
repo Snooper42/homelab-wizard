@@ -20,10 +20,10 @@ cd ~/Homelab
 ./homelab doctor
 ```
 
-- A folder the app made with **Set it up for me** has no git: `upgrade` compares it with the homelab files inside the app instead, so a new app build brings the update. When the new app opens, it puts those files in place by itself (the line says *Finishing the update…*), so updating is one step. It keeps `.env`, data, and your own apps, and a file you edited that the update also changes is saved beside it as `.local`.
+- A folder the app made with **Set it up for me** has no git: `upgrade` compares it with the homelab files inside the app instead, so a new app build brings the update. When the new app opens, it puts those files in place by itself (the line says *Finishing the update…*), so updating is one step. It keeps `.env`, data, and your own apps, and a file you edited that the update also changes is saved beside it as `.local` ([put it back](<Docker.md#your-own-change-to-an-app>)).
 - `upgrade` lists the changes waiting on GitHub and what is new in the CHANGELOG, says whether the desktop app or the settings changed, and asks before going ahead. It then moves the folder forward (fast-forward only: your own edits are never merged or overwritten; when the update changes a file you edited, git stops and nothing changes), rebuilds the CLI, and runs `up`.
 - It moves only to a release: a `v*` tag on `main` whose build provenance shows the project's own release workflow built that very commit, as the app's own update is checked. A tag that points elsewhere, or a release with no provenance, is refused and nothing changes. Changes on `main` newer than the latest release come with the next one, once its build is published; `upgrade` says how many are waiting.
-- `up` adds any new settings from `.env.example` to `.env` (generating new secrets), and recreates apps whose compose definition changed. It never touches values you already have.
+- `up` adds any new settings from `.env.example` to `.env` (generating new secrets) and starts always-on apps that aren't running. A running app whose definition changed shows *settings changed* until **Fix it** (`./homelab fix`) recreates it. It never touches values you already have.
 - `doctor` ends without ✗ lines.
 - Which changes you get is `UPDATE_CHANNEL` in Settings: `testing` (every release of `main`, one per change to the app or the engine) or `stable` (only a new minor or major version, `vX.Y.0`).
 - Something wrong after an upgrade: `./homelab upgrade --back` (or *go back to …* beside the version in Settings › This Mac) returns the homelab files to where they were before it, then runs `up`. Settings, data, and your own apps stay. Undo one app's nightly image update with `./homelab rollback <app>` instead.
@@ -33,6 +33,10 @@ cd ~/Homelab
   <source media="(prefers-color-scheme: dark)" srcset="images/app-update-dark.png">
   <img alt="Home with one line at the top: Homelab Wizard, the next version, is ready, with What's new, Later, and Update now" src="images/app-update.png">
 </picture>
+
+## After 0.77.0: Karakeep's sign-ups have a setting
+
+If you closed Karakeep's sign-ups by adding `DISABLE_SIGNUPS` to `stacks/karakeep/compose.yaml`, this update brings a new copy of that file. Turn on *Karakeep sign-ups closed* in Settings, then restart Karakeep, or they open again.
 
 ## 5 December 2026: main's history was rewritten
 

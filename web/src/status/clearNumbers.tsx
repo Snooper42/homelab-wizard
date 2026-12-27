@@ -16,6 +16,7 @@ import { needsYou, songsShort, swapped } from '../tidy/needsYou';
 import { pageOpener, statusById, statusData } from '../screens/status';
 import { bgAside } from '../job/Background';
 import { checkNow } from './checkNow';
+import { toFix } from './TestSheet';
 import { fixFlow, startStopped } from './commandSheet';
 import { backupsNamed, drawHealth, healthItems, reason, type Fix } from './healthCount';
 import { turnOnLoginItem } from './loginItem';
@@ -297,6 +298,7 @@ function clicked(e: Event): string {
 
 /** Wires the numbers, once, from app.ts. */
 export function wireNumbers() {
+  toFix.open = () => { void clearNumbers(['status']); };
   render(<NumbersSheet />, $('numbersSheetBox'));
   tidyData.watch(() => shade('tidy'));
   financesData.watch(() => shade('finances'));

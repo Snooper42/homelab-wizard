@@ -854,14 +854,15 @@ export const homeLooksSmokes = [
     const state = () => page.evaluate(() => `${document.getElementById('statusMenu').hidden ? 'closed' : 'open'} ${(document.activeElement.textContent || '').trim()}`);
     const expect = async (step, want) => { await page.waitForTimeout(120); const got = await state(); if (got !== want) throw new Error(`${step}: ${got}, not ${want}`); };
     await page.focus('#statusMore');
-    await page.keyboard.press('Enter'); await expect('Enter on More…', 'open Connect apps');
+    await page.keyboard.press('Enter'); await expect('Enter on More…', 'open Test everything');
+    await page.keyboard.press('ArrowDown'); await expect('Down from Test everything', 'open Connect apps');
     await page.keyboard.press('ArrowDown'); await expect('Down', 'open Clean up old containers');
     // Pause updates, beside Update apps, is the menu's last item since Nov 29.
     await page.keyboard.press('ArrowDown'); await expect('Down again', 'open Pause updates');
-    await page.keyboard.press('ArrowDown'); await expect('Down from the last item', 'open Connect apps');
+    await page.keyboard.press('ArrowDown'); await expect('Down from the last item', 'open Test everything');
     await page.keyboard.press('ArrowUp'); await expect('Up from the first item', 'open Pause updates');
     await page.keyboard.press('Escape'); await expect('Escape', 'closed More…');
-    await page.keyboard.press('ArrowDown'); await expect('Down on More…', 'open Connect apps');
+    await page.keyboard.press('ArrowDown'); await expect('Down on More…', 'open Test everything');
     for (let i = 0; i < 4 && await page.evaluate(() => !!document.activeElement.closest('.menuwrap')); i++) await page.keyboard.press('Tab');
     await page.waitForTimeout(120);
     if (!(await page.$eval('#statusMenu', (m) => m.hidden))) throw new Error('the menu stays open after the focus left it');

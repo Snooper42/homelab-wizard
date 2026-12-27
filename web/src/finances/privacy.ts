@@ -71,9 +71,10 @@ async function idb<T>(mode: IDBTransactionMode, fn: (s: IDBObjectStore) => IDBRe
   });
   try {
     return await new Promise<T>((ok, no) => {
-      const q = fn(db.transaction('sealed', mode).objectStore('sealed'));
-      q.onsuccess = () => ok(q.result as T);
-      q.onerror = () => no(q.error);
+      const t = db.transaction('sealed', mode), q = fn(t.objectStore('sealed'));
+      // Once it is all in, not when asked: a phone with no room left undoes it after the request went well.
+      t.oncomplete = () => ok(q.result as T);
+      t.onerror = t.onabort = () => no(t.error || q.error);
     });
   } finally {
     db.close();
@@ -243,6 +244,7 @@ async function view(plan: unknown = data!.plan): Promise<finance.View> {
 }
 
 const CHANGED = 'Your Finances were changed on another of your devices after this was read. The latest is shown now: make your change again.';
+const NOT_KEPT = 'The homelab doesn’t answer, and this phone couldn’t keep this change. Make it again at home.';
 const AWAY_CHANGED = 'While you were away, your Finances were changed on another of your devices, so the change made here wasn’t kept. The latest is shown now: make it again.';
 
 /** Seals next and keeps it on the computer; when another device of hers saved first, opens hers instead and says so. */
@@ -261,8 +263,9 @@ async function save(next: Private) {
     if (isAway(e) && kept) {
       // Kept here, sealed, until the homelab answers.
       offlineAt ||= kept.at;
-      kept.pending = { was: base, envelope: sealed, count: (kept.pending?.count || 0) + 1 };
-      await keptWrite();
+      const now = { ...kept, pending: { was: base, envelope: sealed, count: (kept.pending?.count || 0) + 1 } };
+      try { await idb('readwrite', (s) => s.put(now, 'mine')); } catch { throw new Error(NOT_KEPT); }
+      kept = now;
       envelope = { ...sealed, rev: base };
       data = next;
       tell();

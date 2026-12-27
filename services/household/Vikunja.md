@@ -111,5 +111,5 @@ The nightly backup takes a consistent copy of the database (`data/appdata/vikunj
 
 ## Troubleshooting
 
-- **Signed out after every restart:** `VIKUNJA_SECRET` is empty in `.env`. Run `./homelab install vikunja` again to generate it.
+- **Signed out after every restart:** `VIKUNJA_SECRET` is empty in `.env`. Run `./homelab install vikunja` again to generate it, then `./homelab restart vikunja` to use it.
 - **"Permission denied" on start:** the folders under `data/appdata/vikunja` must belong to your user (`PUID`/`PGID` in `.env`).

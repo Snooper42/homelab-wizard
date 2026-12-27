@@ -1395,6 +1395,7 @@ declare namespace health {
     lastRun: string;
     checked?: string;
     checks: number;
+    names?: string[];
     failing: health.Failure[];
     pending: number;
     week: Record<string, number>;
@@ -1459,6 +1460,7 @@ declare namespace library {
     needs: library.FixFound[];
     unlooked?: boolean;
     last?: library.FixRun | null;
+    tried?: library.FixDone[];
     now?: string;
     going?: library.FixGoing | null;
   }
@@ -1472,6 +1474,8 @@ declare namespace library {
     undone?: boolean;
     runs?: string[];
     stamp?: number;
+    checked?: boolean;
+    row?: library.FixRow | null;
   }
   interface FixFound {
     id: string;
@@ -1484,6 +1488,7 @@ declare namespace library {
     parts?: Record<string, library.FixStep>;
   }
   interface FixRow {
+    id?: string;
     name: string;
     sub?: string;
     changes: library.TidyChange[];
@@ -2490,6 +2495,7 @@ interface Backend {
     Logs(arg1: string, arg2: number): Promise<string>;
     LookAgain(): Promise<wiring.BestData>;
     LookForUpdates(arg1: boolean): Promise<app.UpdateState>;
+    MacCheck(): Promise<string>;
     MarkKept(arg1: string, arg2: boolean): Promise<void>;
     MarkSetupDone(arg1: string, arg2: boolean): Promise<setup.Step[]>;
     MeasureStorage(): Promise<app.Disk[]>;

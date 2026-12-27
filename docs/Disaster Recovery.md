@@ -136,7 +136,7 @@ Immich also keeps its own nightly database backups in `IMMICH_UPLOAD_LOCATION/ba
 
 1. `./homelab status` and `./homelab logs cloudflared`.
 2. Check `TUNNEL_TOKEN` in `.env`, then `./homelab restart cloudflared`.
-3. If the token is lost: in Cloudflare Zero Trust › Networks › Tunnels, open the tunnel and copy its token again (or create a new tunnel), update `.env`, `./homelab up`, and run `./homelab domain setup` to rewrite the public hostnames.
+3. If the token is lost: in Cloudflare Zero Trust › Networks › Tunnels, open the tunnel and copy its token again (or create a new tunnel), update `.env`, `./homelab restart cloudflared` (`up` would leave it on the old token), and run `./homelab domain setup` to rewrite the public hostnames.
 
 ## Post-recovery checklist
 

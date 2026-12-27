@@ -26,7 +26,7 @@ The household's game library in one place: ROMs and their saves for every consol
 
 1. Put games on the media drive under `games/roms/<platform>`, using RomM's platform folder names (`snes`, `n64`, `gba`, `psx`, and so on); BIOS files go in `games/bios/<platform>`.
 2. `./homelab install romm` and open `https://<TAILSCALE_HOST>:7676` in Home mode, or `https://games.example.com` with a domain; create the admin account.
-3. **Scan** the library. Covers and details come from LaunchBox and Hasheous, which need no account; LaunchBox's games database is fetched each night at 4:30 AM, or at once from Administration › Tasks (*Update LaunchBox metadata*), and a full rescan then fills in what the first scan missed. For better descriptions, add IGDB too (a free Twitch developer app: its client ID and secret in Settings › `ROMM_IGDB_CLIENT_ID` and `ROMM_IGDB_CLIENT_SECRET`) or ScreenScraper (`ROMM_SCREENSCRAPER_USER` and `_PASSWORD`), then `./homelab install romm` again.
+3. **Scan** the library. Covers and details come from LaunchBox and Hasheous, which need no account; LaunchBox's games database is fetched each night at 4:30 AM, or at once from Administration › Tasks (*Update LaunchBox metadata*), and a full rescan then fills in what the first scan missed. For better descriptions, add IGDB too (a free Twitch developer app: its client ID and secret in Settings › `ROMM_IGDB_CLIENT_ID` and `ROMM_IGDB_CLIENT_SECRET`) or ScreenScraper (`ROMM_SCREENSCRAPER_USER` and `_PASSWORD`), then `./homelab restart romm`.
 4. Add each person as a user under Administration.
 
 Only play games you own; the homelab does not fetch ROMs.

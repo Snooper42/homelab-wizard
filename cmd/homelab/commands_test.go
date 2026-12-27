@@ -854,4 +854,16 @@ func TestUpgradeAFolderTheAppMade(t *testing.T) {
 	if _, err := os.Stat(filepath.Join(root, "docs", "New.md")); !os.IsNotExist(err) {
 		t.Fatalf("the new files stayed after going back: %v", err)
 	}
+
+	// A running app stays as it was made: an upgrade names it, and never says it restarted it.
+	clitest.FakeDocker(t, []docker.FakeContainer{
+		{Name: "homelab_security-ntfy-1", Image: "binwiederhier/ntfy:latest", Running: true, Health: "healthy", Project: "homelab_security", Service: "ntfy", ConfigHash: "old"},
+		{Name: "homelab_security-vaultwarden-1", Image: "vaultwarden/server:latest", Running: true, Health: "healthy", Project: "homelab_security", Service: "vaultwarden", ConfigHash: "same"},
+	})
+	t.Setenv("FAKE_CONFIG_HASHES", "ntfy new\\nvaultwarden same\\n")
+	pack(bundled, strings.Repeat("c", 40), 300)
+	out, code := homelabCmd(t, root, "", "upgrade", "--apply")
+	if code != 0 || !strings.Contains(out, "still running as they were before the update: ntfy. homelab fix") {
+		t.Fatalf("an app the update changed is not named (exit %d):\n%s", code, out)
+	}
 }

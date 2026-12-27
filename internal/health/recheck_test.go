@@ -31,6 +31,9 @@ func TestRecheckOnlyClears(t *testing.T) {
 	last := s.LastRun
 	at := t0.Add(20 * time.Minute)
 	recovered := s.Recheck([]Result{up("dns"), down("disk", "nearly full"), down("new", "refused")}, at)
+	if !reflect.DeepEqual(s.Names, []string{"dns", "disk", "new"}) {
+		t.Fatalf("what Check now tested is %v", s.Names)
+	}
 	if !reflect.DeepEqual(recovered, []string{"dns"}) {
 		t.Fatalf("recovered %v", recovered)
 	}

@@ -219,6 +219,17 @@ class Duplicates(Base):
             self.assertTrue(f[k].exists(), k)
         self.assertEqual(mc.load_state("movies")["freed"], 13000)
 
+    def test_dedupe_of_one_leaves_the_others(self):
+        f = self.films()
+        movies_organizer.Movies().scan()
+        keep = next(d["keep"] for d in self.results()[-1]["duplicate_list"] if str(f["ronin720"]) in d["extra"])
+        self.assertTrue(movies_organizer.Movies().dedupe([keep]))
+        self.assertEqual(self.trashed, [str(f["ronin720"])])
+        self.assertTrue(f["heat264"].exists())
+        self.trashed.clear()
+        self.assertTrue(movies_organizer.Movies().dedupe(["/not/in/the/library.mkv"]))
+        self.assertEqual(self.trashed, [])
+
     def test_a_copy_changed_since_the_scan_is_kept(self):
         f = self.films()
         movies_organizer.Movies().scan()

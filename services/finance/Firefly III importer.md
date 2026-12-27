@@ -22,7 +22,7 @@ Brings bank files into [Firefly III](<Firefly III.md>): a CSV or CAMT export fro
 
 ## Setup
 
-1. Make a personal access token in Firefly III (its note's Setup, steps 3 and 4) and put it in Settings as `FIREFLY_IMPORTER_TOKEN`, then `./homelab up`.
+1. Make a personal access token in Firefly III (its note's Setup, steps 3 and 4) and put it in Settings as `FIREFLY_IMPORTER_TOKEN`, then `./homelab install firefly-iii-importer` (`restart` in place of `install` when it already runs).
 2. Open the importer (`http://localhost:8097`, or `https://firefly-import.example.com` with a domain). It finds Firefly III inside the stack and signs in with the token.
 
 ## How it works
@@ -68,5 +68,5 @@ Nothing to back up of its own: what it imports is in Firefly III's database, whi
 
 ## Troubleshooting
 
-- **"No access token" or 401 errors:** `FIREFLY_IMPORTER_TOKEN` is empty, expired, or was revoked; make a new one in Firefly III and `./homelab up`.
+- **"No access token" or 401 errors:** `FIREFLY_IMPORTER_TOKEN` is empty, expired, or was revoked; make a new one in Firefly III and `./homelab restart firefly-iii-importer`.
 - **Dates or amounts come in wrong:** the column mapping or the date format in its configuration does not match the bank's file; adjust it and save the configuration again.

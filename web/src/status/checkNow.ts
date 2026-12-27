@@ -10,8 +10,9 @@ let checkingNow = false;
 let checkFailed = ''; // why the last Check now couldn't run, until one does
 // When the disks were last read: by Check now, or every 5 minutes while Home shows (watchDisks).
 let disksAt = Date.now();
-export async function checkNow() {
-  if (checkingNow) return;
+/** Why it couldn't run, '' when it did (Test everything says it; Home's icon turns yellow). */
+export async function checkNow(): Promise<string> {
+  if (checkingNow) return '';
   checkingNow = true;
   drawChecking();
   try {
@@ -28,6 +29,7 @@ export async function checkNow() {
     checkingNow = false;
     drawChecking();
   }
+  return checkFailed;
 }
 function drawChecking() {
   const b = $('checkNow') as HTMLButtonElement;

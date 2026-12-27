@@ -6,6 +6,7 @@ Every setting lives in `~/Homelab/.env`, read by every Compose project. `.env.ex
 
 - `./homelab up` (or `install`) creates `.env` from `.env.example` with mode 0600. It sets `PUID`, `PGID`, and `TZ` from this machine, and replaces every `__REPLACE_ME__` with a generated secret.
 - Later runs add keys that are new in `.env.example` and never change values you already have.
+- An app that is running keeps the settings it started with: after a change, **Restart** on its page (or `./homelab restart <app>`) makes it again with the new ones.
 - Copy each generated secret into Vaultwarden as `homelab - <service> <credential>`.
 - `.env` is never committed (`.gitignore`), never printed by the CLI, and never pasted into notes or chats. `./homelab backup` copies it into `recovery-staging/secrets` for the encrypted Homelab Secrets job.
 - Never add `COMPOSE_PROJECT_NAME` or `COMPOSE_PROFILES`: they would override each stack's own project name and the optional profile.
@@ -187,6 +188,7 @@ Each app's port on this machine is a variable named `<APP>_PORT` (for example `V
 | `WALLOS_API_KEY` | Optional: Wallos's API key (Profile › API Key), for Finances › Recurring to read its subscriptions, on a click |
 | `BESZEL_EMAIL`, `BESZEL_PASSWORD` | Beszel's first account, made on its first start (the password is generated) |
 | `BESZEL_AGENT_KEY` | The hub's public key, from Beszel's Add System; the agent starts once it is set |
+| `KARAKEEP_DISABLE_SIGNUPS` | `false`. Turn it on once the household has its accounts, then restart Karakeep |
 | `LINKWARDEN_DB_PASSWORD`, `LINKWARDEN_NEXTAUTH_SECRET`, `LINKWARDEN_MEILI_MASTER_KEY` | Secrets |
 | `LINKWARDEN_DISABLE_REGISTRATION` | `false`. Turn it on once the household has its accounts (the first one is the administrator) |
 | `MONEYMATTER_URL` | Empty: `https://money.<domain>`. MoneyMatter only signs in at exactly this address |

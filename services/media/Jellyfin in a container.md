@@ -36,7 +36,7 @@ Movies and TV for the household, the same [Jellyfin](<Jellyfin.md>) in a contain
 
 ## Graphics for transcoding (by hand)
 
-The Steam Machine's and the Steam Deck's AMD graphics can transcode through VA-API. The container does not get them by default, because a machine without `/dev/dri` would not start it. To add them, add `devices: ["/dev/dri:/dev/dri"]` to `jellyfin-container` in `compose/media.yaml`, then `./homelab install jellyfin-container` again, and in Dashboard › Playback › Transcoding choose **Video Acceleration API (VA-API)** with `/dev/dri/renderD128`. If the device is refused, your account must be able to open `/dev/dri/renderD128` (`ls -l /dev/dri`).
+The Steam Machine's and the Steam Deck's AMD graphics can transcode through VA-API. The container does not get them by default, because a machine without `/dev/dri` would not start it. To add them, add `devices: ["/dev/dri:/dev/dri"]` to `jellyfin-container` in `compose/media.yaml`, then `./homelab restart jellyfin-container`, and in Dashboard › Playback › Transcoding choose **Video Acceleration API (VA-API)** with `/dev/dri/renderD128`. If the device is refused, your account must be able to open `/dev/dri/renderD128` (`ls -l /dev/dri`).
 
 ## Connects to
 

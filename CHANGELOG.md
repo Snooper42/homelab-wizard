@@ -18,6 +18,9 @@ Notes are grouped as **New**, **Improved**, and **Fixed**, one line each, in pla
 - **Library on the iPhone and iPad:** a tab of its own with your music, films, shows, books and games: what came lately, how the drive is filled, a search across all of them, and a page for each with its cover, files and missing episodes. **Open** starts it in Jellyfin, Navidrome or its own app. It only looks; nothing there changes a file.
 - **Storage with logos and fewer words:** on the iPhone and iPad, Settings › Storage shows each app's logo beside its folder's size, and says when it was measured (*5 hours ago*) instead of *Each app's folder, as the nightly backup measured it… Photos and films on their own drive aren't counted.* An app whose logo ships under its part's name (Immich, MoneyMatter) shows it everywhere, as on the computer.
 <!-- Lane A (the system side): add a line just below this one. -->
+- **Karakeep's sign-ups can be closed in Settings,** and stay closed after an update. If you closed them in its compose file, turn the setting on (docs/Upgrading.md).
+- `homelab upgrade` names the running apps it changed, for *Fix* to apply; before, it only promised to restart them.
+- **Test everything**, in Home's More… and ⌘K: every check at once, what passed by name, and *Fix…* for what didn't. *Copy result* gives a result to paste to someone helping, with no name or address in it.
 - **Updating Gluetun no longer cuts off the apps behind it.** Prowlarr, qBittorrent, SABnzbd and slskd come back by themselves after it is updated or restarted; before, they said *Not answering* until each was restarted.
 - An update no longer says it couldn't reach GitHub when it did.
 - **Turn on… for Login Items works.** When macOS wanted Homelab Wizard switched on first, the list opened with nothing in it to switch. It is there now, and the black *homelab* goes once it is on.
@@ -35,6 +38,7 @@ Notes are grouped as **New**, **Improved**, and **Fixed**, one line each, in pla
 - *Worth doing* on Home has even rows, with room between its buttons.
 - Home says when Homelab Wizard is off in the Mac's Login Items (the old helper then runs beside it), with *Turn on…* right there. Only Settings said so.
 - On Windows, an update waits when something holds one of the app's files (an antivirus reading it), and puts every old file back if it can't go in: the app is never left half new.
+- **`homelab mac-check` sees an app cut off from the VPN.** One left behind when Gluetun restarted ran on, so it said all was well.
 - **`homelab mac-check` counts requests that arrived.** It said none had, because Seerr closes a request once it is there. It also names the setting macOS didn't say.
 - Setup sets up the AI for Open WebUI and Paperless-AI: on a Mac with Homebrew one button installs Ollama and gets a model; where Ollama runs without a model, *Get a model* downloads one.
 - An update waiting shows once on Settings › This Mac on a phone or an iPad, not in a bar above it as well.
@@ -188,6 +192,8 @@ Notes are grouped as **New**, **Improved**, and **Fixed**, one line each, in pla
 <!-- Lane B (Library, Finances): add a line just below this one. -->
 - **Broken downloads don't stay:** what TorBox couldn't finish is handed back after 6 hours and another copy is looked for. Before, it sat in Sonarr's list for good.
 - **No alert for a search site that is only resting** after too many questions; one out for over 6 hours, or all of them at once, is still said.
+- **Private Finances away from home:** a change the phone has no room to keep is said at once, not shown as waiting.
+- **Try one before you Fix all.** Open a line of what Library found and press *Try one*: it changes one thing, reads the library again to see it took, and has its own *Undo*. *Fix all* checks what it changed the same way.
 - **What a series is missing:** Audiobooks lists each series with a number missing (*Missing 3, 5*); **Find** opens it in ReadMeABook. Nothing is asked for by itself.
 - **Fix all lists it first:** after an update that adds something to look for, its sheet offers **Check** before **Fix all**, so everything is listed before anything changes.
 - **Audiobooks in their right series:** *Fix all* gives each book its series and number, one name for each series, and takes out names that are only an edition or a genre (ISSUE-0317).

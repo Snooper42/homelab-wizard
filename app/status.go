@@ -185,6 +185,19 @@ func (a *App) CheckNow() (health.Summary, error) {
 	return a.Watchdog(), nil
 }
 
+// MacCheck is what homelab mac-check says: what this computer can prove by
+// itself, in fixed words and numbers, never a name or an address. Test
+// everything's Copy result takes it, in place of a script to paste.
+func (a *App) MacCheck() (string, error) {
+	ctx, cancel := context.WithTimeout(context.Background(), checkNowLimit)
+	defer cancel()
+	out, err := core.CLIContext(ctx, a.root, "mac-check").Output()
+	if err != nil {
+		return "", errors.New(checkSaid(string(out), "the checks did not run"))
+	}
+	return strings.TrimSpace(string(out)), nil
+}
+
 // checkNowLimit is how long Check now waits: a scheduled run before it, and
 // its own checks, which time out drive by drive and app by app.
 var checkNowLimit = 5 * time.Minute

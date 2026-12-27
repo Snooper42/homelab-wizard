@@ -39,6 +39,7 @@ import { wireUsage } from '../status/appUsage';
 import { wireWake } from '../status/wake';
 import { onBusyChange, steady } from '../job/busy';
 import { appActions, appListActions, appsBusy, dnsRelayer, groupAct, pageOpener, pending } from '../status/actions';
+import { testEverything } from '../status/TestSheet';
 // The rows' actions (status/actions.ts): the other screens take these from here, as before.
 export { appActions, appsBusyNow, batteryPausedNow, dnsRelayer, heldNow, offerUndo, pageOpener, pending, pendingOf, rowActions, setPending, undoNow, watchRows } from '../status/actions';
 
@@ -424,6 +425,8 @@ export function leftStatus() {
 
 mountSheets($('sheets'), () => { if (missed) refreshStatus(); });
 $('moveApps').onclick = () => { closeMenu(); moveInFlow(); };
+$('testAll').hidden = !mayChange();
+$('testAll').onclick = () => { closeMenu(); void testEverything(); };
 $('cleanup').onclick = () => { closeMenu(); cleanupFlow(); };
 $('fixIt').onclick = () => fixFlow();
 $('updateAll').onclick = $('updateAllMenu').onclick = () => updateFlow();

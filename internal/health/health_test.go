@@ -7,6 +7,7 @@ import (
 	"net/http/httptest"
 	"path/filepath"
 	"reflect"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -94,6 +95,9 @@ func TestSummaryKeepsTheLastRun(t *testing.T) {
 	}
 	if len(sum.Failing) != 2 || sum.Failing[0].Name != "crowdsec bouncer" || sum.Failing[0].Problem != "no pull for 9 minutes" || sum.Failing[1].Problem != "HTTP 502" {
 		t.Fatalf("failing = %+v", sum.Failing)
+	}
+	if !slices.Equal(sum.Names, []string{"vaultwarden", "crowdsec bouncer", "photos.example.com"}) {
+		t.Fatalf("the last run's checks are %v", sum.Names)
 	}
 	// Recovered checks leave the list and their messages.
 	s.Update([]Result{{Name: "vaultwarden", Status: 200}, {Name: "crowdsec bouncer", Status: 200}, {Name: "photos.example.com", Status: 200}}, t1.Add(30*time.Minute))
