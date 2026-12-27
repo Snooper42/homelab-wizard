@@ -57,6 +57,16 @@ func newAgent(t *testing.T, env ...string) (*agentRun, func() []string) {
 	bin, calls := t.TempDir(), filepath.Join(t.TempDir(), "calls")
 	clitest.InstallFake(t, bin, "homelab")
 	t.Setenv(agentCalls, calls)
+	// What runs inside the agent is noted beside what it starts, with its own mark.
+	h.Here = func(_ context.Context, u *ui.UI, args ...string) error {
+		f, err := os.OpenFile(calls, os.O_CREATE|os.O_APPEND|os.O_WRONLY, 0o600)
+		if err != nil {
+			return err
+		}
+		defer f.Close()
+		_, err = fmt.Fprintln(f, "inside:"+strings.Join(args, " "))
+		return err
+	}
 	a := &agentRun{h: h, ctx: context.Background(), self: filepath.Join(bin, "homelab"+clitest.ExeSuffix())}
 	a.state = filepath.Join(h.LogsDir(), "agent.json")
 	return a, func() []string {
@@ -253,16 +263,16 @@ func TestAgentsLinks(t *testing.T) {
 		t.Errorf("remembered %+v", s)
 	}
 	a.fileLinks(sunday)
-	wantCalls(t, "filing", ran(), "links_file")
+	wantCalls(t, "filing", ran(), "inside:links_file")
 	a.fileLinks(sunday.Add(4 * time.Minute))
 	wantCalls(t, "4 minutes on", ran())
 	a.fileLinks(sunday.Add(5 * time.Minute))
-	wantCalls(t, "5 minutes on", ran(), "links_file")
+	wantCalls(t, "5 minutes on", ran(), "inside:links_file")
 	if err := wiring.SaveBest(wiring.BestPath(a.h.Root), wiring.Best{On: true}); err != nil {
 		t.Fatal(err)
 	}
 	a.fileLinks(sunday.Add(6 * time.Minute))
-	wantCalls(t, "best versions on", ran(), "links_best")
+	wantCalls(t, "best versions on", ran(), "inside:links_best")
 }
 
 // A job still running is not started again beside itself.
@@ -276,12 +286,12 @@ func TestAgentRunsEachJobOnce(t *testing.T) {
 	wantCalls(t, "both running", ran())
 	a.tidying.Store(false)
 	a.tidy()
-	wantCalls(t, "tidying done", ran(), "media_tick")
+	wantCalls(t, "tidying done", ran(), "inside:media_tick_--inside")
 	// What's asked for in Seerr is handed over while Library's own minute is busy with a job.
 	a.tidying.Store(true)
 	a.handing.Store(false)
 	a.tidy()
-	wantCalls(t, "requests beside a long job", ran(), "media_requests")
+	wantCalls(t, "requests beside a long job", ran(), "inside:media_requests")
 }
 
 // Each job's own words go to its own log, and a job that fails says so without stopping the rest of the night.

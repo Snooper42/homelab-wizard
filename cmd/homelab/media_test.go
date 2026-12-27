@@ -397,6 +397,36 @@ func TestMediaTickRunsTheInboxOnlyWhenDownloadsChanged(t *testing.T) {
 	}
 }
 
+// Inside the agent the minute is the agent's own, but a Library job is a program of its own: Stop ends the one that holds
+// Library's lock, and must never end the agent. (Here the stand-in answers in its place, and notes what it was asked.)
+func TestTheAgentsMinuteStartsALibraryJobAsItsOwnProgram(t *testing.T) {
+	clitest.FakeDocker(t, nil)
+	inbox := filepath.Join(t.TempDir(), "Downloads")
+	if err := os.MkdirAll(inbox, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	root, calls := mediaHomelab(t, pythonFixture{}, "TIDY_SCRUB=false", "TIDY_INBOX_FOLDERS="+inbox)
+	if out, code := homelabCmd(t, root, "", "media", "tick", "--inside"); code != 0 {
+		t.Fatalf("tick (exit %d):\n%s", code, out)
+	}
+	c := pythonCalls(t, calls)
+	if len(c) != 1 || fmt.Sprint(c[0]["args"]) != "[--root "+root+" media inbox --apply --no-color]" {
+		t.Fatalf("started %v", c)
+	}
+	if last := media.LoadRecord(root).Last["inbox"]["scan"]; !last.At.IsZero() {
+		t.Error("the job ran in the agent itself")
+	}
+	// One that fails is said, and the minute goes on to the next.
+	bad, calls := mediaHomelab(t, pythonFixture{Exit: 1}, "TIDY_INBOX_FOLDERS="+inbox)
+	at := mediacmd.TickNow
+	mediacmd.TickNow = func() time.Time { return time.Date(2026, 12, 22, 3, 30, 0, 0, time.Local) }
+	t.Cleanup(func() { mediacmd.TickNow = at })
+	out, code := homelabCmd(t, bad, "", "media", "tick", "--inside")
+	if n := len(pythonCalls(t, calls)); code == 0 || n != 2 || !strings.Contains(out, "inbox scan") || !strings.Contains(out, "scrubber scan") {
+		t.Fatalf("exit %d, %d started:\n%s", code, n, out)
+	}
+}
+
 // What I did today's Undo runs inbox.py undo <id>, holding the lock: it
 // moves files, with no --apply to ask for.
 func TestMediaInboxUndo(t *testing.T) {

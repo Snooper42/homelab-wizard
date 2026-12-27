@@ -32,6 +32,7 @@ func Dial(ctx context.Context, root string) (*Client, error) {
 
 func dialPath(ctx context.Context, path, root string) (*Client, error) {
 	c := &Client{http: &http.Client{Transport: &http.Transport{
+		IdleConnTimeout: 30 * time.Second, // a program that dials often (the agent) keeps none of them
 		DialContext: func(ctx context.Context, _, _ string) (net.Conn, error) {
 			var d net.Dialer
 			return d.DialContext(ctx, "unix", path)

@@ -34,7 +34,7 @@ const (
 // changed, Tdarr's finished work every few minutes, the scrubber daily at
 // 03:00, and Duplicati resumed after a job that crashed. Nothing while a
 // job holds the lock.
-func (h *Cmd) mediaTick(ctx context.Context) error {
+func (h *Cmd) mediaTick(ctx context.Context, engine func(ctx context.Context, kind, action string, args []string) error) error {
 	env := h.EnvMap()
 	if off(env["TIDY_UP"]) || !core.SectionOn(env, core.ShowLibraryKey) {
 		return nil
@@ -50,7 +50,7 @@ func (h *Cmd) mediaTick(ctx context.Context) error {
 	if !off(env["TIDY_INBOX"]) {
 		sig := media.InboxSignature(media.InboxFolders(env, home), now, media.AppFolders(env, home)...)
 		if inboxDue(env["TIDY_INBOX_WHEN"], sig != rec.InboxSeen, now, rec.Last["inbox"]["scan"].At) {
-			if err := h.mediaEngine(ctx, "inbox", "scan", []string{"--apply"}); err != nil && !errors.Is(err, media.ErrBusy) {
+			if err := engine(ctx, "inbox", "scan", []string{"--apply"}); err != nil && !errors.Is(err, media.ErrBusy) {
 				errs = append(errs, err)
 			}
 			rec = media.LoadRecord(h.Root)
@@ -62,18 +62,18 @@ func (h *Cmd) mediaTick(ctx context.Context) error {
 	}
 	for _, kind := range []string{"movies", "tv"} {
 		if media.HasTdarrWork(home, kind) && now.Sub(rec.Last[kind]["collect"].At) >= collectEvery {
-			if err := h.mediaEngine(ctx, kind, "collect", nil); err != nil && !errors.Is(err, media.ErrBusy) {
+			if err := engine(ctx, kind, "collect", nil); err != nil && !errors.Is(err, media.ErrBusy) {
 				errs = append(errs, err)
 			}
 		}
 	}
 	if podcastsDue(env, now, rec.Last["podcasts"]["tend"].At) {
-		if err := h.mediaEngine(ctx, "podcasts", "tend", nil); err != nil && !errors.Is(err, media.ErrBusy) {
+		if err := engine(ctx, "podcasts", "tend", nil); err != nil && !errors.Is(err, media.ErrBusy) {
 			errs = append(errs, err)
 		}
 	}
 	if gamesDue(media.Library(env, home, "games"), now, rec.Last["games"]) {
-		if err := h.mediaEngine(ctx, "games", "scan", nil); err != nil && !errors.Is(err, media.ErrBusy) {
+		if err := engine(ctx, "games", "scan", nil); err != nil && !errors.Is(err, media.ErrBusy) {
 			errs = append(errs, err)
 		}
 	}
@@ -84,7 +84,7 @@ func (h *Cmd) mediaTick(ctx context.Context) error {
 	h.mediaDrive(ctx, env, now)
 	h.restArr(ctx, env, now)
 	if !off(env["TIDY_SCRUB"]) && scrubDue(now, rec.LastScrub) {
-		if err := h.mediaEngine(ctx, "scrubber", "scan", []string{"--apply"}); err != nil && !errors.Is(err, media.ErrBusy) {
+		if err := engine(ctx, "scrubber", "scan", []string{"--apply"}); err != nil && !errors.Is(err, media.ErrBusy) {
 			errs = append(errs, err)
 		}
 	}

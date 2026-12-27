@@ -65,8 +65,11 @@ const (
 // the machine awake on power, serves the phone companion, runs the
 // watchdog, the nightly backup, and the nightly updates. One login item and
 // one program that is always there: what runs all the time runs inside it,
-// each part with its own log, and one that fails is started again. A job
-// (the watchdog, a backup) still runs as its own process, and ends.
+// each part with its own log, and one that fails is started again. So does what
+// it looks at every minute (Library's tick, requests, Decypharr's links): a
+// program started and ended each time was a second homelab in the machine's own
+// list. A job (the watchdog, a backup, one of Library's) still runs as its own
+// process, and ends.
 func (h *Cmd) Agent(ctx context.Context, args []string) error {
 	self, err := cli.Program()
 	if err != nil {
@@ -382,7 +385,7 @@ func (a *agentRun) tidy() {
 		go func() {
 			defer a.wg.Done()
 			defer a.handing.Store(false)
-			_ = a.run("requests", "media", "requests")
+			_ = a.here("requests", "media", "requests")
 		}()
 	}
 	if a.tidying.CompareAndSwap(false, true) {
@@ -390,7 +393,7 @@ func (a *agentRun) tidy() {
 		go func() {
 			defer a.wg.Done()
 			defer a.tidying.Store(false)
-			_ = a.run("media", "media", "tick")
+			_ = a.here("media", "media", "tick", "--inside")
 		}()
 	}
 }
@@ -542,7 +545,7 @@ func (a *agentRun) fileLinks(now time.Time) {
 	go func() {
 		defer a.wg.Done()
 		defer a.filingLinks.Store(false)
-		_ = a.run("links-file", job...)
+		_ = a.here("links-file", job...)
 	}()
 }
 
