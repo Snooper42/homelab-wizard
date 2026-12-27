@@ -494,11 +494,33 @@ func loginItem(ctx context.Context, m *Machine) Result {
 	case !s.Loaded:
 		return no("nothing runs in the background")
 	case !l.FromApp(label):
-		return no("it runs as the old homelab, not as Homelab Wizard")
+		return no("it runs as the old homelab, not as Homelab Wizard: %s", whyOld(m))
 	case s.State != "running":
 		return no("Homelab Wizard's helper is there but doesn't run")
 	}
 	return ok("it runs as Homelab Wizard's own")
+}
+
+// whyOld is why the old helper still runs, by the app's note of its last try (app/loginitem.go), in words that show
+// nothing of the note itself.
+func whyOld(m *Machine) string {
+	var note struct {
+		Result string `json:"result"`
+	}
+	if !jsonFile(filepath.Join(m.Home, "Library", "Application Support", "Homelab Wizard", "login-item.json"), &note) {
+		return "the app hasn't tried to move it over"
+	}
+	switch {
+	case note.Result == "registered":
+		return "it was moved over, and came back"
+	case strings.Contains(note.Result, "waiting for approval"), strings.Contains(note.Result, "not permitted"):
+		return "Homelab Wizard is off in Login Items"
+	case strings.Contains(note.Result, "not enabled"):
+		return "macOS didn't turn Homelab Wizard on"
+	case strings.Contains(note.Result, "launchd job stays"):
+		return "the old one couldn't be stopped"
+	}
+	return "moving it over failed"
 }
 
 func secureAddresses(ctx context.Context, m *Machine) Result {

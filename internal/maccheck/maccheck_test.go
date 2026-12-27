@@ -69,6 +69,14 @@ func (f *fake) runs(ids ...string) {
 	}
 }
 
+// old is the old homelab running, and what the app noted of moving it over.
+func (f *fake) old(note string) {
+	f.prints("path = /Users/" + private + "/Library/LaunchAgents/com.homelab.agent.plist\n\tstate = running\n")
+	if note != "" {
+		f.file("home/Library/Application Support/Homelab Wizard/login-item.json", `{"version":"1","result":"`+note+`"}`, 0)
+	}
+}
+
 // file writes one under the root; its time is hours old.
 func (f *fake) file(path, body string, hours int) {
 	f.t.Helper()
@@ -320,6 +328,13 @@ func TestChecks(t *testing.T) {
 		{"0195", No, "old homelab", func(f *fake) {
 			f.prints("path = /Users/" + private + "/Library/LaunchAgents/com.homelab.agent.plist\n\tstate = running\n")
 		}},
+		{"0195", No, "hasn't tried to move it over", func(f *fake) { f.old("") }},
+		{"0195", No, "Homelab Wizard is off in Login Items", func(f *fake) { f.old("waiting for approval: the launchd job again") }},
+		{"0195", No, "Homelab Wizard is off in Login Items", func(f *fake) { f.old("Operation not permitted " + private + ": the launchd job again") }},
+		{"0195", No, "macOS didn't turn", func(f *fake) { f.old("not enabled: the launchd job again") }},
+		{"0195", No, "couldn't be stopped", func(f *fake) { f.old("the launchd job stays: " + private) }},
+		{"0195", No, "came back", func(f *fake) { f.old("registered") }},
+		{"0195", No, "failed", func(f *fake) { f.old(private) }},
 		{"0195", No, "doesn't run", func(f *fake) { f.prints(strings.Replace(fromIt, "running", "not running", 1)) }},
 		{"0195", OK, "", func(f *fake) { f.prints(fromIt) }},
 
