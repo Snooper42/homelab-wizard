@@ -124,6 +124,11 @@ func (a *App) TidyLock() library.TidyRunning {
 	return library.Lock(a.root)
 }
 
+// Lately is Home's second column: what runs now, and what was done in the last day.
+func (a *App) Lately() (library.Lately, error) {
+	return library.ReadLately(a.root, time.Now())
+}
+
 // TidyStop stops the job the window runs; the engine saves where it got to.
 func (a *App) TidyStop() {
 	tidy.Stop()

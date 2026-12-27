@@ -215,6 +215,7 @@ Library and Finances from Dec 21, 2026 (Lane B, ISSUE-0200 to 0299); the table a
 |---|---|---|---|
 | ISSUE-0350 | Install got no ffmpeg on a Mac without Homebrew | Medium | MERGED |
 | ISSUE-0353 | The green button on a wide screen, not yet seen on the owner's | Low | MERGED |
+| ISSUE-0355 | Home's second column on a wide window, not yet seen on a real homelab | Low | MERGED |
 | ISSUE-0314 | A music setup made on Python 3.10 moves to a newer one, not yet seen on a real computer | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0354 | An app that lost its drive for a moment kept running with its library gone | High | MERGED |
 | ISSUE-0313 | Links TorBox dropped went unseen while the download apps rested | High | READY FOR MAC VERIFICATION |
@@ -354,6 +355,16 @@ On an ultrawide screen the green button filled it, and most of it was empty. Fro
 **Expect:** the window stands as tall as the screen and about half as wide; it goes back to its size and place; then it fills the screen.
 
 **Receipt:** `ISSUE-0353: green button fits yes/no, goes back yes/no, Option gives full screen yes/no`
+
+## ISSUE-0355: Home's second column on a wide window, not yet seen on a real homelab
+
+In a window wide enough, Home shows what needs you, what runs now and the last day's news beside the apps. A card with nothing to say isn't there, and with none the apps have the whole width. Tried with a made-up homelab only.
+
+**Verify:** on the wide screen, press the green button and look at Home. Start a scan in Library, and go back to Home.
+
+**Expect:** *Lately* names last night's backup and updates, the scan is under *Happening now*, and a narrow window looks as before.
+
+**Receipt:** `ISSUE-0355: column shows yes/no, Lately is right yes/no, the scan shows yes/no, narrow window as before yes/no`
 
 ## ISSUE-0315: Requests put themselves right, not yet seen on the real homelab
 

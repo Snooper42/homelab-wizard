@@ -17,14 +17,14 @@ interface Named { name: string; why: string; tip?: string; how?: string; // what
 
 let apps: HealthTrouble[] = [];
 let checks: Failing[] = [];
-let told: ((n: number) => void) | null = null;
+const told: ((n: number) => void)[] = [];
 
 /** The apps in trouble, from each Status drawn. */
 export function setHealthApps(list: HealthTrouble[]) { apps = list; stillThere('status', keysNow(), 'app:'); drawHealth(); }
 /** The watchdog's failing checks that are no app's (an app's is in its row); `known` once it has been read. */
 export function setHealthChecks(list: Failing[], known: boolean) { checks = list; if (known) stillThere('status', keysNow(), 'check:'); drawHealth(); }
-/** Called with the count each time it changes (the Dock's badge says the same). */
-export function onHealthCount(fn: (n: number) => void) { told = fn; }
+/** Called with the count each time it changes (the Dock's badge says the same; Home's second column lists them). */
+export function onHealthCount(fn: (n: number) => void) { told.push(fn); }
 
 const listed = (names: string[]) => (names.length <= 3 ? names.slice(0, -1).join(', ') + (names.length > 1 ? ' and ' : '') + names[names.length - 1] : `${names.slice(0, 2).join(', ')} and ${names.length - 2} more`);
 
@@ -137,5 +137,5 @@ export function drawHealth() {
     if (why) why.textContent = '';
     btn?.removeAttribute('aria-describedby');
   }
-  told?.(n);
+  told.forEach((fn) => fn(n));
 }

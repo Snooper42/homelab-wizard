@@ -108,13 +108,19 @@ export async function clearNumbers(which: string[]) {
 interface Doing { row: Needs; busy?: string; done?: string; bad?: string; token?: 'press' | 'field' }
 const doing = new Map<string, Doing>();
 let redraw: () => void = () => {};
-const say = (row: Needs, d: Omit<Doing, 'row'>) => { doing.set(row.key, { row, ...d }); redraw(); chip(); };
+/** Home's second column (HomeColumn.tsx) lists Home's rows too: told as one's fix gets on, and whether it shows them now,
+ * where a chip would only repeat it. */
+export const homeNeeds = { told: () => {}, shows: () => false };
+const say = (row: Needs, d: Omit<Doing, 'row'>) => { doing.set(row.key, { row, ...d }); redraw(); homeNeeds.told(); chip(); };
 /** Minimize: with the list closed, a fix that runs is a chip where a hidden command's is, and how it ended stays there
  * until it is tapped or put away. */
 let minimized = false;
-function chip() {
+/** The rows put right from Home's column. While it shows, it says how they go; one done is over once its row has gone. */
+const inColumn = new Set<string>();
+export function chip() {
+  if (homeNeeds.shows()) for (const k of inColumn) if (doing.get(k)?.done && !homeRows().some((x) => x.key === k)) { doing.delete(k); inColumn.delete(k); }
   const all = [...doing.values()], d = all.find((x) => x.busy) || all.find((x) => x.bad) || all.find((x) => x.done);
-  if (!minimized || !d) return bgAside(null);
+  if (!minimized || !d || (homeNeeds.shows() && inColumn.has(d.row.key))) return bgAside(null);
   const [, at = 1, of = 1] = /(\d+) of (\d+)/.exec(d.busy || '') || [], [, pct = 0] = /(\d+)%/.exec(d.busy || '') || [], jobs = d.row.fix?.jobs?.length || 0;
   bgAside({
     b: { title: jobs > 1 ? 'Backups' : d.row.name, state: d.busy ? 'running' : d.bad ? 'failed' : 'done', pct: (100 * (+at - 1) + +pct) / +of, step: d.busy || (d.bad ? sentence(d.bad) : d.done!) },
@@ -223,19 +229,27 @@ function NewToken({ row, d }: { row: Needs; d: Doing }) {
   );
 }
 
-function Row({ x, from, close }: { x: Needs; from: string; close: () => void }) {
+function Row({ x, from, close, press }: { x: Needs; from: string; close: () => void; press?: () => void }) {
   const d = doing.get(x.key);
   const open = <button type="button" class="linkbtn" aria-label={`Open ${x.name}`} onClick={() => { close(); x.open(); }}>Open</button>;
   return (
     <li>
       <span class="fixname"><strong>{x.name}</strong><span class={d?.bad && !d.token ? 'bad' : 'muted'} title={x.tip || undefined}>{from}{d?.bad && !d.token ? sentence(d.bad) : x.why}</span></span>
       <span class="fixdo" role="status">{d?.busy ? <span class="muted">{d.busy}</span> : d?.done ? <span class="ok">{d.done}</span>
-        : !x.fix ? open : d?.token ? null : <>{d?.bad && open}<button type="button" class="btn small" aria-label={`${d?.bad ? 'Try again' : x.fix.label}: ${x.name}`} onClick={() => putRight(x)}>{d?.bad ? 'Try again' : x.fix.label}</button></>}</span>
+        : !x.fix ? open : d?.token ? null : <>{d?.bad && open}<button type="button" class="btn small" aria-label={`${d?.bad ? 'Try again' : x.fix.label}: ${x.name}`} onClick={() => { press?.(); void putRight(x); }}>{d?.bad ? 'Try again' : x.fix.label}</button></>}</span>
       {(d?.row.how || x.how) && !d?.busy && !d?.done && <span class="needshow">{d?.row.how || x.how}</span>}
       {d?.token && !d.busy && <NewToken row={x} d={d} />}
     </li>
   );
 }
+
+/** What needs you on Home that no app's own row there says: the watchdog's checks, less what was put away. */
+export function homeRows(): Needs[] {
+  const all = numbers.status.now();
+  return isPutAway('status', all.map((x) => x.key)) ? [] : all.filter((x) => !x.key.startsWith('app:'));
+}
+/** Those rows in Home's second column, each put right in place; with Home left meanwhile, a chip says how it goes. */
+export const HomeRows = ({ rows }: { rows: Needs[] }) => <>{rows.map((x) => <Row key={x.key} x={x} from="" close={() => {}} press={() => { minimized = true; inColumn.add(x.key); }} />)}</>;
 
 /** Nginx Proxy Manager's page has the same Renew, for the same certificate. */
 export function renewCertificate() {

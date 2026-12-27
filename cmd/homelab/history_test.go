@@ -86,9 +86,25 @@ func TestHistoryFromAPhone(t *testing.T) {
 	if m := methods["History"]; m.Change || m.Member {
 		t.Fatalf("History is the owner's phones', to look at: %+v", m)
 	}
-	// A wall screen, which anyone walking past can read, doesn't get it.
+	// Home's Lately says what the day brought, as the phone's History: redacted, and never the settings.
+	h.Record("heal", "navidrome", history.Watchdog, "Restarted Navidrome: it said tk_supersecretvalue123")
+	v, _, err = methods["Lately"].Call(ctx, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	read, _ = json.Marshal(v)
+	if s := string(read); strings.Contains(s, "supersecretvalue") || !strings.Contains(s, "Restarted Navidrome") || strings.Contains(s, "QUIET_HOURS") {
+		t.Fatalf("the phone's Lately: %s", read)
+	}
+	if m := methods["Lately"]; m.Change || m.Member {
+		t.Fatalf("Lately is the owner's phones', to look at: %+v", m)
+	}
+	// A wall screen, which anyone walking past can read, doesn't get either.
 	wall := companion.WithCaller(context.Background(), companion.Device{ID: "w1", Name: "Kitchen", Kiosk: true})
 	if v, _, err := methods["History"].Call(wall, nil); err == nil {
 		t.Fatalf("a wall screen read what was done: %v", v)
+	}
+	if v, _, err := methods["Lately"].Call(wall, nil); err == nil {
+		t.Fatalf("a wall screen read Lately: %v", v)
 	}
 }
