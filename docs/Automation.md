@@ -22,7 +22,7 @@ Check the agent with `./homelab schedule status` (installed, last exit code). Ea
 | Property | Value |
 |---|---|
 | Who | The background agent, as `homelab update --all --nightly`; no container holds Docker's socket for it (Watchtower did this until 0.14) |
-| Schedule | Daily at 4:00 AM (`WATCHTOWER_SCHEDULE`, named for Watchtower), after the 03:30 backup; not while `homelab updates pause` holds them (`UPDATES_PAUSED`) |
+| Schedule | Daily at 4:00 AM, after the 03:30 backup. Another time: Settings › Automatic care › *When apps update* (`WATCHTOWER_SCHEDULE`, named for Watchtower); not while `homelab updates pause` holds them (`UPDATES_PAUSED`) |
 | Scope | Every app with a newer image, except those updated by hand (below) and held ones |
 | Cleanup | The watchdog keeps each app's previous image as `homelab-rollback/<app>:previous` for a week (`homelab rollback <app>` goes back to it), then removes it; other old images go at once |
 | Before | Each app with a newer image is stopped, its databases dumped and its folders and named volumes copied (`recovery-staging/before-update`, up to `UPDATE_COPY_LIMIT` a folder), then started on the new image: the same as `homelab update <app>`. The version it now runs goes into `.env` (`<APP>_DIGEST`), so a start, a move, or a rebuild brings that version back rather than a newer one |
