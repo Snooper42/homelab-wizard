@@ -151,6 +151,7 @@ Notes are grouped as **New**, **Improved**, and **Fixed**, one line each, in pla
 - **Gold Tier apps:** `homelab apps` marks the household's core apps (Immich, Vaultwarden, Paperless-ngx, Jellyfin, Navidrome, Seerr, Sonarr, Radarr, Prowlarr, AdGuard Home, Tailscale, Duplicati) as *gold* and every other as *experimental*, and `homelab apps --gold` lists only the core; `--json` gives each app's `tier`. Nothing is removed.
 <!-- Lane B (Library, Finances): add a line just below this one. -->
 - **Free up space:** Library › TV lists the shows on your drive that could be TorBox links. Pick them and press *Swap*: each episode goes only once a link as good plays, and the old files wait in Sonarr's recycle bin until you empty it (ISSUE-0316).
+- **`homelab mac-check`:** one command checks 31 things on a real Mac and prints a line each to paste back. It changes nothing and says no names, titles or addresses.
 - **Library's front page only has what needs you.** Each library keeps its own chores, and what was done is behind the clock, in *History*, with its Undo. With nothing waiting, nothing is there.
 - **Best versions on the iPhone, iPad and any browser,** as on the Mac, with *Look now* for what's still missing, and *Not out yet* with the day a film or show comes. What's still missing says why, in a few words (ISSUE-0315).
 - **Fix for broken links.** Decypharr's page has *Fix* beside *Broken*, and *Check again* when a check was held back.
