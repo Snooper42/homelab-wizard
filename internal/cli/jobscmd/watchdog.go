@@ -273,6 +273,8 @@ func (w *watchRun) engineChecks(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
+	// A drive that dropped out and came back is gone for the apps that ran through it.
+	w.results = append(w.results, h.LostDrives(ctx, client, containers, env, w.scheduled, time.Now())...)
 	apps, sick, gone := h.appChecks(ctx, containers, env, health.LoadState(health.StatePath(h.Root)))
 	// An app Docker keeps restarting is stopped instead, and said once,
 	// with why: no longer a failing check, as one stopped by hand.

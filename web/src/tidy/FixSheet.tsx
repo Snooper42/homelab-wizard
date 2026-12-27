@@ -39,7 +39,9 @@ const running = (p: FixProps) => !!(p.job && !p.job.ended) || !!p.fix.now;
 const at = (p: FixProps) => Object.entries(p.job?.parts || {}).find(([, x]) => x.state === 'running' || x.state === 'waiting' || x.state === 'looking')?.[0] || p.fix.now || '';
 const fixed = (r?: library.FixRun | null) => (r?.parts || []).reduce((n, x) => n + (x.undone ? 0 : x.done), 0);
 const needs = (f: library.FixAll) => f.needs.reduce((n, x) => n + x.n, 0);
-const doing = (p: FixProps) => (p.job?.action === 'undo' ? 'Putting it back' : p.job?.action === 'look' ? 'Checking your libraries' : 'Tidying up');
+/** Whether it's still looking, which changes nothing: a Fix all looks at every library first. */
+const looks = (p: FixProps) => p.job?.action === 'look' || p.job?.parts?.[at(p)]?.state === 'looking';
+const doing = (p: FixProps) => (p.job?.action === 'undo' ? 'Putting it back' : looks(p) ? 'Checking your libraries' : 'Tidying up');
 
 /** What the card says, and its one button. */
 function standing(p: FixProps): { mark: string; tone: string; title: string; sub: string; go: { label: string; run: () => void; main?: boolean } | null } {
@@ -69,7 +71,7 @@ const Row = ({ kind, name, sub, faded, children }: { kind: string; name: string;
   <li class={'fixrow' + (faded ? ' faded' : '')}><LibIcon kind={kind} /><span class="fixname"><strong>{name}</strong>{sub && <span class="muted">{sub}</span>}</span><span class="muted fixend">{children}</span></li>
 );
 
-const Tick = () => <span class="fixtick" role="img" aria-label="Done">✓</span>;
+const Tick = ({ label = 'Done' }: { label?: string }) => <span class="fixtick" role="img" aria-label={label}>✓</span>;
 
 function Needs(p: FixProps) {
   if (!p.fix.needs.length) return null;
@@ -88,6 +90,7 @@ function Going(p: FixProps) {
   return <ul class="fixlist">{[...listed, ...more].map((x) => {
     const s = parts[x.id];
     const end = s?.state === 'done' ? <>{(undoing ? x.n : s.done).toLocaleString()} <Tick /></> : s?.state === 'failed' ? <span class="warn">Not done</span>
+      : s?.state === 'looked' && !x.n ? <Tick label="Checked" />
       : x.id === on ? <>{s?.state === 'waiting' ? 'Waiting' : s?.of ? `${s.done.toLocaleString()} of ${s.of.toLocaleString()}` : ''} <span class="spinner" aria-hidden="true" /></> : x.n ? x.n.toLocaleString() : '';
     return <Row key={x.id} kind={x.kind} name={words[x.id] || x.id} sub={s?.state === 'failed' ? s.why : undefined} faded={!s && x.id !== on}>{end}</Row>;
   })}</ul>;
@@ -130,7 +133,7 @@ function Body(p: FixProps) {
   const ended = (last?.parts || []).filter((x) => x.done), stuck = f.stuck || [];
   // One whose things are listed below, each with its own why, isn't said twice.
   const not = (last?.parts || []).filter((x) => x.why || !x.done && x.failed && !stuck.some((k) => k.part === x.id));
-  const looking = mine && p.job!.action === 'look';
+  const looking = mine && looks(p);
   const summary = going ? (looking ? '' : mine ? `${share(p)}%` : 'Under way') : f.count ? `${f.count.toLocaleString()} to fix` : last ? ago(last.at) : '';
   return (
     <>

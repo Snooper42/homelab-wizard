@@ -44,7 +44,7 @@ func (h *Cmd) mediaTick(ctx context.Context) error {
 	}
 	h.resumeDuplicati(ctx)
 	rec := media.LoadRecord(h.Root)
-	now := time.Now()
+	now := TickNow()
 	home := HomeDir()
 	var errs []error
 	if !off(env["TIDY_INBOX"]) {
@@ -103,6 +103,9 @@ func (h *Cmd) mediaTick(ctx context.Context) error {
 	}
 	return errors.Join(errs...)
 }
+
+// TickNow is the clock the minute reads: a test sets the hour, as some work waits for 03:00.
+var TickNow = time.Now
 
 // FixByItself starts homelab media fix --new as a process of its own, as it can take longer than the agent's minute;
 // tests replace it.

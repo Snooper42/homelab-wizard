@@ -1,10 +1,11 @@
 """navidrome-cleanup: Navidrome's full scan, waited for, then its missing entries removed."""
 import time
 import urllib.parse
+from pathlib import Path
 
 import media_common as mc
-from music_tidy_common import ui
-
+from music_tags import AUDIO_EXT
+from music_tidy_common import music_lib, ui
 
 
 # ============================================================== Navidrome: the guided cleanup, done for you
@@ -33,7 +34,22 @@ class Navidrome:
         return mc.http_json(method, self.url + path, body, {"x-nd-authorization": "Bearer " + self.token}, timeout=120)
 
 
+def still_there(entry, lib):
+    """Whether the file of an entry Navidrome calls missing is in the library: Navidrome can't see it, and it isn't gone.
+    Its path is the library's own in newer versions, and a whole one, as Navidrome's container has it, in older ones."""
+    path, root = entry.get("path") or "", entry.get("libraryPath") or ""
+    if root and path.startswith(root.rstrip("/") + "/"):
+        path = path[len(root.rstrip("/")) + 1:]
+    try:
+        return bool(path) and (Path(path).is_file() if path.startswith("/") else (lib / path).is_file())
+    except OSError:
+        return True  # it can't be told: kept
+
+
 def navidrome_cleanup(args):
+    lib = music_lib(args)
+    if not mc.walk_files(lib, AUDIO_EXT):  # an unplugged drive's empty folder: every entry would read as gone
+        mc.die("No songs in %s, so nothing was removed." % lib, "Is the drive plugged in?")
     url = ((mc.cfg("servers") or {}).get("navidrome") or {}).get("url")
     if not url:
         mc.die("Navidrome isn't running in the homelab.")
@@ -60,8 +76,13 @@ def navidrome_cleanup(args):
         else:
             raise
     removed = 0
-    if missing:
-        ids = [m["id"] for m in missing if m.get("id")]
+    gone = [m for m in missing or [] if not still_there(m, lib)]
+    seen = len(missing or []) - len(gone)
+    if seen * 2 > len(missing or []):
+        # An entry gone takes its plays, stars and places in playlists with it.
+        mc.die("Navidrome can't see %s songs that are on the drive, so nothing was removed." % mc.fmt_n(seen), "Restart Navidrome, then try again.")
+    if gone:
+        ids = [m["id"] for m in gone if m.get("id")]
         for i in range(0, len(ids), 200):
             nd.native("DELETE", "/api/missing?" + urllib.parse.urlencode([("id", x) for x in ids[i:i + 200]]))
             removed += len(ids[i:i + 200])
