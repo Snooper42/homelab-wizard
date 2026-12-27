@@ -84,8 +84,18 @@ func jsonFile(path string, into any) bool {
 
 func afterARestart(ctx context.Context, m *Machine) Result {
 	r := bootcheck.Read(ctx, m.Run)
-	if r.FileVault == "" || r.AutoLogin == "" || (r.AutoRestart == "" && !r.Laptop) {
-		return cantTell("macOS didn't say all three settings")
+	var unread []string
+	if r.FileVault == "" {
+		unread = append(unread, "FileVault")
+	}
+	if r.AutoLogin == "" {
+		unread = append(unread, "automatic login")
+	}
+	if r.AutoRestart == "" && !r.Laptop {
+		unread = append(unread, "after a power cut")
+	}
+	if len(unread) > 0 {
+		return cantTell("macOS didn't say: %s", strings.Join(unread, ", "))
 	}
 	login, power := "on", "on battery"
 	if r.AutoLogin == "-" {
@@ -670,6 +680,9 @@ func requestsArrive(ctx context.Context, m *Machine) Result {
 		Total      int `json:"total"`
 		Processing int `json:"processing"`
 		Available  int `json:"available"`
+		// Seerr closes a request as completed once it is there, and then no longer counts it as available. An older one
+		// doesn't say how many.
+		Completed *int `json:"completed"`
 	}
 	var waiting struct {
 		Results []struct {
@@ -678,6 +691,10 @@ func requestsArrive(ctx context.Context, m *Machine) Result {
 	}
 	if !m.seerr(ctx, c, "/request/count", &count) || !m.seerr(ctx, c, "/request?take=100&sort=added&filter=processing", &waiting) {
 		return cantTell("Seerr didn't say")
+	}
+	arrived := count.Available
+	if count.Completed != nil {
+		arrived += *count.Completed
 	}
 	long := 0
 	for _, r := range waiting.Results {
@@ -688,12 +705,14 @@ func requestsArrive(ctx context.Context, m *Machine) Result {
 	switch {
 	case count.Total == 0:
 		return cantTell("nothing was asked for")
-	case count.Available == 0:
+	case arrived == 0 && count.Completed == nil:
+		return cantTell("this Seerr doesn't say how many of %d arrived", count.Total)
+	case arrived == 0:
 		return no("none of %d arrived", count.Total)
 	case long > 0: // one not out yet waits as well as one that is stuck
-		return cantTell("%d of %d arrived, %d waiting over a day", count.Available, count.Total, long)
+		return cantTell("%d of %d arrived, %d waiting over a day", arrived, count.Total, long)
 	}
-	return ok("%d of %d arrived, %d on the way", count.Available, count.Total, count.Processing)
+	return ok("%d of %d arrived, %d on the way", arrived, count.Total, count.Processing)
 }
 
 func nothingStuck(_ context.Context, m *Machine) Result {
