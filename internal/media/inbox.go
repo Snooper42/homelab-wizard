@@ -72,6 +72,31 @@ func InboxSignature(folders []string, now time.Time, apps ...string) string {
 	return hex.EncodeToString(h.Sum(nil))[:16]
 }
 
+// inboxRests is how long after a sweep that left the same things waiting the next one comes: a torrent still shared
+// waits for days, and a sweep every few minutes finds nothing new.
+var inboxRests = []time.Duration{5 * time.Minute, 10 * time.Minute, 20 * time.Minute, 30 * time.Minute}
+
+// InboxResting reports whether nothing changed in the inbox folders since a sweep that left something waiting, and it
+// isn't time to look again.
+func (r Record) InboxResting(sig string, now time.Time) bool {
+	if r.InboxTries < 1 || sig != r.InboxTried {
+		return false
+	}
+	return now.Sub(r.Last["inbox"]["scan"].At) < inboxRests[min(r.InboxTries, len(inboxRests))-1]
+}
+
+// InboxSwept notes what a sweep of the folders with this signature left: nothing waiting, or something still.
+func (r *Record) InboxSwept(sig string, waiting bool) {
+	switch {
+	case !waiting:
+		r.InboxSeen, r.InboxTried, r.InboxTries = sig, "", 0
+	case sig == r.InboxTried:
+		r.InboxTries++
+	default:
+		r.InboxTried, r.InboxTries = sig, 1
+	}
+}
+
 // HasTdarrWork reports whether an engine has files with Tdarr: queued for
 // shrinking, or downloads waiting in staging (~/.homelab-media/<kind>.json).
 func HasTdarrWork(home, kind string) bool {
