@@ -288,7 +288,7 @@ export function AppPage(p: AppPageProps) {
           {p.links !== undefined && <Links links={p.links} check={p.on.checkLinks} />}
           {p.entry?.kind !== 'native' && p.a.state !== 'missing' && p.a.state !== 'elsewhere' && <Log id={p.a.id} name={p.a.name} explainer={p.explainer} machine={p.machine} dozzle={p.dozzle} on={p.on} />}
           {p.stopped !== undefined && <Stopped stopped={p.stopped} clear={p.on.clearStopped} />}
-          {p.privacy !== undefined && <Private privacy={p.privacy} connect={p.on.connect} busy={p.busy} />}
+          {p.privacy !== undefined && <Private privacy={p.privacy} connect={p.on.connect} givePassword={p.on.givePassword} busy={p.busy} />}
           <Updates p={p} />
           <Done on={p.on} />
         </div>
