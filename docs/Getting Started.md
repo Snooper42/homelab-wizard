@@ -39,7 +39,7 @@ On a Mac:
 
    **Without Terminal** (the browser):
 
-   1. On GitHub › Releases › **Latest**, download `Homelab-Wizard-macOS.dmg` and open it.
+   1. On GitHub › Releases › **Latest**, download `Homelab-Wizard-macOS-Apple-Silicon.dmg` (`Homelab-Wizard-macOS-Intel.dmg` on an Intel Mac; Apple menu › **About This Mac** says which) and open it.
    2. Drag **Homelab Wizard** onto **Applications**, then open it from Applications.
    3. macOS says it *cannot verify* the app: click **Done** (not *Move to Trash*).
    4. Open the Apple menu › **System Settings** › **Privacy & Security**, scroll to *Security*, and click **Open Anyway** beside *“Homelab Wizard” was blocked*.
