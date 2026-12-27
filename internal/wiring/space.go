@@ -28,13 +28,13 @@ import (
 )
 
 const (
-	driveEvery    = time.Hour            // between two looks at what TV on the drive takes
-	spaceAgain    = time.Hour            // before a season whose look failed is looked for again
-	spaceSoon     = 5 * time.Minute      // before a show with some on their way is read again
-	spaceSwaps    = 8 * 24 * time.Hour   // a swap for a file on the drive is kept as long as a grab can still arrive
-	spaceKept     = 30 * 24 * time.Hour  // what found no copy isn't offered again for this long
-	spaceBin      = "/downloads/recycle" // the bin made when Sonarr has none
-	worthAShow    = 50 << 20             // on the drive, below which a show is all links
+	driveEvery    = time.Hour             // between two looks at what TV on the drive takes
+	spaceAgain    = time.Hour             // before a season whose look failed is looked for again
+	spaceSoon     = 5 * time.Minute       // before a show with some on their way is read again
+	spaceSwaps    = 8 * 24 * time.Hour    // a swap for a file on the drive is kept as long as a grab can still arrive
+	spaceKept     = 30 * 24 * time.Hour   // what found no copy isn't offered again for this long
+	spaceBin      = "/downloads/recycled" // the bin made when Sonarr has none: not recycle, which other apps may use, and one the inbox leaves alone
+	worthAShow    = 50 << 20              // on the drive, below which a show is all links
 	noBinReason   = "no-bin"
 	noDriveReason = "no-drive"
 	offReason     = "off"
@@ -74,6 +74,10 @@ type SpaceBin struct {
 	Path string `json:"path"`
 	Size int64  `json:"size"`
 	Days int    `json:"days"` // after which Sonarr empties it by itself; 0 is never
+	// Shared is the app whose own recycle bin it is too, and Unasked one that
+	// couldn't say: either way it isn't emptied from here.
+	Shared  string `json:"shared,omitempty"`
+	Unasked string `json:"unasked,omitempty"`
 }
 
 // SpaceStatus is how it stands, for the app's TV page (a versioned
@@ -298,8 +302,9 @@ func (f libraryFile) swappable(top int, look DiskLook) (int, bool) {
 	return g - 1, g > 0
 }
 
-// recycleBin is Sonarr's own setting; made and set when there's none, as a
-// file swapped without one is gone for good.
+// recycleBin is Sonarr's own setting. With set, one of its own is made when
+// there's none, as a file swapped without one is gone for good, and when
+// another app shares it, as it couldn't be emptied from here.
 func (w *Wirer) recycleBin(ctx context.Context, key string, set bool) (SpaceBin, error) {
 	var cfg resource
 	if err := w.call(ctx, "sonarr", key, http.MethodGet, "config/mediamanagement", nil, &cfg); err != nil {
@@ -307,17 +312,26 @@ func (w *Wirer) recycleBin(ctx context.Context, key string, set bool) (SpaceBin,
 	}
 	at, _ := cfg["recycleBin"].(string)
 	days, _ := cfg["recycleBinCleanupDays"].(float64)
-	if at != "" || !set || w.MakeFolder == nil || cfg["id"] == nil {
-		return SpaceBin{Path: at, Days: int(days)}, nil
+	now := SpaceBin{Path: at, Days: int(days)}
+	if !set || w.MakeFolder == nil || cfg["id"] == nil || at == spaceBin {
+		return now, nil
+	}
+	if at != "" {
+		if w.whoseBin(ctx, &now); now.Shared == "" {
+			return now, nil
+		}
 	}
 	if err := w.MakeFolder(ctx, spaceBin); err != nil {
 		return SpaceBin{}, err
 	}
-	cfg["recycleBin"], cfg["recycleBinCleanupDays"] = spaceBin, 0 // the owner empties it
+	if at == "" {
+		days = 0 // the owner empties it
+	}
+	cfg["recycleBin"], cfg["recycleBinCleanupDays"] = spaceBin, days
 	if err := w.call(ctx, "sonarr", key, http.MethodPut, "config/mediamanagement/"+fmt.Sprint(cfg["id"]), cfg, nil); err != nil {
 		return SpaceBin{}, err
 	}
-	return SpaceBin{Path: spaceBin}, nil
+	return SpaceBin{Path: spaceBin, Days: int(days)}, nil
 }
 
 var binName = regexp.MustCompile(`(?i)recycl|trash`)
@@ -328,13 +342,69 @@ func OwnBin(p string) bool {
 	return path.Clean(p) == p && len(p) > len("/downloads/") && p[:len("/downloads/")] == "/downloads/" && binName.MatchString(path.Base(p))
 }
 
-// RecycleBin is where Sonarr's recycle bin is, as it says now.
+// RecycleBin is Sonarr's recycle bin as it says now, and whose else it is.
 func (w *Wirer) RecycleBin(ctx context.Context) (SpaceBin, error) {
 	key, err := w.ready(ctx, "sonarr")
 	if err != nil {
 		return SpaceBin{}, err
 	}
-	return w.recycleBin(ctx, key, false)
+	bin, err := w.recycleBin(ctx, key, false)
+	if err == nil && bin.Path != "" {
+		w.whoseBin(ctx, &bin)
+	}
+	return bin, err
+}
+
+// binApps are the other apps that keep what they replace in a recycle bin.
+// Their names are said here, as one that isn't running has none in Apps.
+var binApps = []struct{ id, name string }{{"radarr", "Radarr"}, {"lidarr", "Lidarr"}, {"chaptarrng", "ChaptarrNG"}}
+
+// whoseBin asks each of them for its own: films or songs in the same folder,
+// or in one inside the other, aren't Sonarr's to delete. An app that is here
+// and doesn't answer may have its files there.
+func (w *Wirer) whoseBin(ctx context.Context, bin *SpaceBin) {
+	place := w.Place
+	if place == nil {
+		place = func(_ context.Context, id, p string) (string, bool) { return p, w.has(id) }
+	}
+	mine, _ := place(ctx, "sonarr", bin.Path)
+	for _, app := range binApps {
+		id := app.id
+		if _, here := place(ctx, id, ""); !here {
+			continue
+		}
+		var cfg struct {
+			Bin *string `json:"recycleBin"`
+		}
+		if !w.has(id) {
+			bin.Unasked = app.name
+			continue
+		}
+		key, err := w.ready(ctx, id)
+		if err == nil {
+			err = w.call(ctx, id, key, http.MethodGet, "config/mediamanagement", nil, &cfg)
+		}
+		if err != nil || cfg.Bin == nil {
+			bin.Unasked = app.name
+			continue
+		}
+		if *cfg.Bin == "" {
+			continue
+		}
+		if its, _ := place(ctx, id, *cfg.Bin); within(mine, its) || within(its, mine) {
+			bin.Shared = app.name
+			return
+		}
+	}
+}
+
+// within is whether a folder is another or inside it, on a drive that may
+// not tell capitals apart.
+func within(p, dir string) bool {
+	clean := func(s string) string {
+		return strings.TrimRight(path.Clean(strings.ToLower(strings.ReplaceAll(s, `\`, "/"))), "/") + "/"
+	}
+	return strings.HasPrefix(clean(p), clean(dir))
 }
 
 // ReadDrive keeps, once an hour, which shows have episodes on the drive that
@@ -347,7 +417,7 @@ func (w *Wirer) ReadDrive(ctx context.Context, b *Best, top int, now time.Time) 
 	if err != nil {
 		return err
 	}
-	bin, err := w.recycleBin(ctx, key, false)
+	bin, err := w.RecycleBin(ctx)
 	if err != nil {
 		return err
 	}

@@ -106,6 +106,8 @@ func (h *Cmd) wirer(ctx context.Context) (*wiring.Wirer, error) {
 	home, _ := os.UserHomeDir()
 	w := wiring.New(h.Catalog, containers, h.EnvMap(), home)
 	w.Wait = 30 * time.Second
+	w.Place = h.place(containers)
+	w.Place = h.place(containers)
 	return w, nil
 }
 

@@ -37,6 +37,11 @@ export const librarySpaceSmokes = [
     await page.waitForSelector('#tidyTodo li:has-text("recycle bin")', { state: 'detached', timeout: 5000 });
     if (await said(page) !== '[["EmptyRecycleBin"]]') throw new Error(await said(page));
   } },
+  ...[['shared', { shared: 'Radarr' }], ['not known to be Sonarr’s alone', { unasked: 'Lidarr' }]].map(([w, b]) => ({ name: `Library: a recycle bin ${w} has no Empty`, screen: 'tidy', mock: mock({ ...spaceDone, bin: { ...spaceDone.bin, ...b } }), run: async (page) => {
+    await tidyTab(page, 'TV');
+    await page.waitForSelector('#tidyTodo li:has-text("recycle bin")', { timeout: 5000 });
+    await gone(page, '#tidyTodo button:text-is("Empty…")');
+  } })),
   { name: 'Library: Free up space says what holds it, and why it could not begin', screen: 'tidy', mock: mock({ ...spaceRunning, why: 'no-bin' }), run: async (page) => {
     await tidyTab(page, 'TV');
     await page.waitForSelector('#tidySpace .warn:has-text("Sonarr has no recycle bin")', { timeout: 5000 });

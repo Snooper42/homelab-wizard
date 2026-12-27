@@ -305,6 +305,65 @@ func TestSpaceWaitsForTheDrive(t *testing.T) {
 	}
 }
 
+// Empty deletes everything in the bin, so whose it is comes first: Radarr's
+// films in the same folder, in one inside the other, or by another name for
+// it, and an app that can't be asked.
+func TestWhoseBin(t *testing.T) {
+	const own = "/downloads/recycle"
+	for name, c := range map[string]struct {
+		radarr          string // its bin; "-" doesn't answer, "off" isn't running, "none" isn't here
+		shared, unasked string
+	}{
+		"its own":        {"/downloads/recycle-films", "", ""},
+		"none set":       {"", "", ""},
+		"no Radarr":      {"none", "", ""},
+		"same":           {own, "Radarr", ""},
+		"same, a slash":  {"/downloads/Recycle/", "Radarr", ""},
+		"inside it":      {own + "/films", "Radarr", ""},
+		"around it":      {"/downloads", "Radarr", ""},
+		"another name":   {"/data/recycle", "Radarr", ""}, // its container has downloads at /data
+		"no answer":      {"-", "", "Radarr"},
+		"not running":    {"off", "", "Radarr"},
+		"another folder": {"/data/other", "", ""},
+	} {
+		h, bin, _ := spaceHomelab(t)
+		*bin = own
+		inner := h.w.Apps["radarr"]
+		rest := passOn(inner.URL)
+		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			switch {
+			case !strings.HasSuffix(r.URL.Path, "/config/mediamanagement"):
+				rest.ServeHTTP(w, r)
+			case c.radarr == "-":
+				http.Error(w, "{}", http.StatusInternalServerError)
+			default:
+				_ = json.NewEncoder(w).Encode(map[string]any{"id": 1, "recycleBin": c.radarr})
+			}
+		}))
+		inner.URL = srv.URL
+		h.w.Apps["radarr"] = inner
+		if c.radarr == "off" || c.radarr == "none" {
+			delete(h.w.Apps, "radarr")
+		}
+		h.w.Place = func(_ context.Context, id, p string) (string, bool) {
+			if id == "radarr" {
+				p = strings.Replace(p, "/data", "/downloads", 1)
+			}
+			return strings.Replace(p, "/downloads", "/Volumes/Media/downloads", 1), id == "sonarr" || id == "radarr" && c.radarr != "none"
+		}
+		got, err := h.w.RecycleBin(context.Background())
+		if err != nil || got.Shared != c.shared || got.Unasked != c.unasked {
+			t.Errorf("%s: %+v, %v", name, got, err)
+		}
+		// Swapping gives Sonarr one of its own, only when it's known to be shared.
+		h.w.MakeFolder = func(context.Context, string) error { return nil }
+		if _, err := h.round(t, freeing(t, h, time.Now()), time.Now(), "3"); err != nil || (*bin == spaceBin) != (c.shared != "") {
+			t.Errorf("%s: Sonarr's bin is %s, %v", name, *bin, err)
+		}
+		srv.Close()
+	}
+}
+
 func TestOwnBin(t *testing.T) {
 	for p, want := range map[string]bool{"/downloads/recycle": true, "/downloads/tv/.Recycle Bin": true, "/downloads/.trash": true,
 		"": false, "/": false, "/tv": false, "/downloads": false, "/downloads/": false, "/downloads/complete": false, "/downloads/recycle/../complete": false, "/tv/recycle": false, "/downloads/recycle/": false} {

@@ -107,6 +107,26 @@ func (h *Cmd) space(ctx context.Context, args []string) error {
 	return nil
 }
 
+// place is where an app's own path is on this computer, by its container's
+// mounts, and whether the app is here at all, running or not.
+func (h *Cmd) place(containers []docker.Container) func(context.Context, string, string) (string, bool) {
+	report := detect.Analyze(h.Catalog, containers)
+	return func(_ context.Context, id, p string) (string, bool) {
+		st, m := report.State(id)
+		if st == detect.NotInstalled || m == nil {
+			return p, st != detect.NotInstalled
+		}
+		at, longest := p, 0
+		for _, mt := range m.Container.Mounts {
+			rest, ok := strings.CutPrefix(p, mt.Target)
+			if ok && (rest == "" || rest[0] == '/') && len(mt.Target) > longest {
+				at, longest = mt.Source+rest, len(mt.Target)
+			}
+		}
+		return at, true
+	}
+}
+
 func size(n int64) string { return cli.Size(n) }
 
 // sonarrBox is Sonarr's container, and how it sees the drive.
@@ -167,6 +187,12 @@ func (h *Cmd) emptyBin(ctx context.Context, apply bool) error {
 	}
 	if !wiring.OwnBin(bin.Path) {
 		return errors.New("Sonarr has no recycle bin of its own in downloads: nothing was emptied")
+	}
+	if bin.Shared != "" {
+		return fmt.Errorf("%s uses the same recycle bin, so its files would go too: nothing was emptied", bin.Shared)
+	}
+	if bin.Unasked != "" {
+		return fmt.Errorf("%s didn't say whether it uses the same recycle bin: nothing was emptied", bin.Unasked)
 	}
 	look, err := h.disk(ctx, bin.Path)
 	if err != nil {

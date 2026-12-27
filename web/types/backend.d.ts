@@ -2321,6 +2321,8 @@ declare namespace wiring {
     path: string;
     size: number;
     days: number;
+    shared?: string;
+    unasked?: string;
   }
   interface SpaceShow {
     id: number;

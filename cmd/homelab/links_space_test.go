@@ -18,7 +18,7 @@ import (
 // nothing is swapped unasked, and only Sonarr's own recycle bin is emptied,
 // with --apply.
 func TestLinksSpace(t *testing.T) {
-	bin := "/downloads/recycle"
+	bin, radarrBin := "/downloads/recycle", ""
 	port := func(h http.HandlerFunc) string {
 		srv := httptest.NewServer(h)
 		t.Cleanup(srv.Close)
@@ -41,16 +41,33 @@ func TestLinksSpace(t *testing.T) {
 			w.Write([]byte(`[]`))
 		}
 	})
+	radarr := port(func(w http.ResponseWriter, r *http.Request) {
+		switch p := strings.TrimPrefix(r.URL.Path, "/api/v3/"); {
+		case p == "config/mediamanagement" && radarrBin == "?":
+			http.Error(w, "{}", http.StatusInternalServerError)
+		case p == "config/mediamanagement":
+			w.Write([]byte(`{"id":1,"recycleBin":"` + radarrBin + `"}`))
+		case p == "wanted/missing", p == "history", p == "queue":
+			w.Write([]byte(`{"records":[]}`))
+		default:
+			w.Write([]byte(`[]`))
+		}
+	})
 	dx := port(func(w http.ResponseWriter, _ *http.Request) { w.Write([]byte(`{"total":0,"torrents":[]}`)) })
-	calls := clitest.FakeDocker(t, []docker.FakeContainer{
+	ctrs := []docker.FakeContainer{
 		{Name: "homelab_media_automation-decypharr-1", Image: "cy01/blackhole:latest", Running: true, Project: "homelab_media_automation", Service: "decypharr"},
 		{Name: "homelab_media_automation-sonarr-1", Image: "lscr.io/linuxserver/sonarr:latest", Running: true, Project: "homelab_media_automation", Service: "sonarr"},
-	})
+		{Name: "homelab_media_automation-radarr-1", Image: "lscr.io/linuxserver/radarr:latest", Running: true, Project: "homelab_media_automation", Service: "radarr"},
+	}
+	calls := clitest.FakeDocker(t, ctrs)
 	t.Setenv("FAKE_DISK", `f 1 /tv/Show/a.mkv\nb 2000000`)
-	root, _ := clitest.RepoCopy(t, "DECYPHARR_PORT="+dx, "SONARR_PORT="+sonarr, "DECYPHARR_API_TOKEN=dtok", "TORBOX_API_KEY=tkey")
+	root, _ := clitest.RepoCopy(t, "DECYPHARR_PORT="+dx, "SONARR_PORT="+sonarr, "RADARR_PORT="+radarr, "DECYPHARR_API_TOKEN=dtok", "TORBOX_API_KEY=tkey")
 	conf := filepath.Join(root, "data", "appdata", "sonarr")
 	os.MkdirAll(conf, 0o755)
 	os.WriteFile(filepath.Join(conf, "config.xml"), []byte("<Config><ApiKey>sokey</ApiKey></Config>"), 0o600)
+	conf = filepath.Join(root, "data", "appdata", "radarr")
+	os.MkdirAll(conf, 0o755)
+	os.WriteFile(filepath.Join(conf, "config.xml"), []byte("<Config><ApiKey>rakey</ApiKey></Config>"), 0o600)
 	at := wiring.BestPath(root)
 	run := func(ok bool, want string, args ...string) {
 		t.Helper()
@@ -95,6 +112,24 @@ func TestLinksSpace(t *testing.T) {
 		t.Fatal("emptied a folder that isn't Sonarr's recycle bin")
 	}
 	bin = "/downloads/recycle"
+	ctrs[2].Running = false
+	calls2 := clitest.FakeDocker(t, ctrs)
+	run(false, "Radarr didn't say", "space", "empty", "--apply")
+	if b, _ := os.ReadFile(calls2); strings.Contains(string(b), "rm -rf") {
+		t.Fatal("emptied with Radarr stopped")
+	}
+	ctrs[2].Running = true
+	calls = clitest.FakeDocker(t, ctrs)
+	for _, films := range []string{"/downloads/recycle", "/downloads/recycle/films", "/downloads"} {
+		radarrBin = films
+		run(false, "same recycle bin", "space", "empty", "--apply")
+	}
+	radarrBin = "?"
+	run(false, "didn't say", "space", "empty", "--apply")
+	if emptied() {
+		t.Fatal("emptied a folder with Radarr's films in it")
+	}
+	radarrBin = "/downloads/recycle-films"
 	run(true, "Emptied", "space", "empty", "--apply")
 	if b, _ := os.ReadFile(calls); !strings.Contains(string(b), "find /downloads/recycle -mindepth 1 -maxdepth 1 -exec rm -rf {} +") {
 		t.Errorf("not emptied: %s", b)

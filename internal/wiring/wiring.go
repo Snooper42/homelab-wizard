@@ -90,6 +90,9 @@ type Wirer struct {
 	// where Sonarr sees it, and a folder made there. None: it isn't offered.
 	Disk       func(ctx context.Context, bin string) (DiskLook, error)
 	MakeFolder func(ctx context.Context, dir string) error
+	// Place is where an app's own path is on this computer, and whether the
+	// app is here at all, running or not.
+	Place func(ctx context.Context, id, p string) (string, bool)
 	// Swaps, when given, is what the releases homelab links best sent are
 	// for, by infohash (best.go).
 	Swaps map[string]Swap

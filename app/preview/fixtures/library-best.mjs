@@ -25,9 +25,9 @@ const space = { shows: [
   { id: 3, name: 'It’s Always Sunny in Philadelphia: The Complete Anniversary Collection', episodes: 24, size: 41_200_000_000 },
   { id: 8, name: 'Robot Chicken', episodes: 18, size: 9_800_000_000 },
   { id: 9, name: 'Even Stevens', episodes: 6, size: 3_100_000_000 },
-], size: 54_100_000_000, running: false, episodes: 0, swapped: 0, freed: 0, stay: 0, bin: { path: '/downloads/recycle', size: 0, days: 0 } };
+], size: 54_100_000_000, running: false, episodes: 0, swapped: 0, freed: 0, stay: 0, bin: { path: '/downloads/recycled', size: 0, days: 0 } };
 const spaceRunning = { ...space, running: true, episodes: 48, swapped: 12, stay: 2 };
-const spaceDone = { ...space, shows: [], size: 0, episodes: 48, swapped: 46, stay: 2, ended: at(-5), bin: { path: '/downloads/recycle', size: 51_000_000_000, days: 7 } };
+const spaceDone = { ...space, shows: [], size: 0, episodes: 48, swapped: 46, stay: 2, ended: at(-5), bin: { path: '/downloads/recycled', size: 51_000_000_000, days: 7 } };
 const withSpace = (s) => bestMock({ ...best, status: { ...best.status, space: s } });
 const bestMock = (b) => ({ status: runningToo('decypharr', 'sonarr', 'radarr'), best: b });
 

@@ -25,10 +25,11 @@ export function spaceRows(act: TidyActions): Todo[] {
       go: (_, picked) => s.start(picked.map(Number)),
     }) } });
   if (bin && bin.size >= 100_000_000) out.push({ kind: 'tv', title: 'Sonarr’s recycle bin', sub: swapped ? `${count(swapped, 'episode')} swapped${stay ? `, ${stay} stayed` : ''}` : '', gain: bin.size,
-    hint: bin.days ? `Sonarr empties it after ${count(bin.days, 'day')}.` : 'The files the links replaced.',
-    go: { label: 'Empty…', risky: true, onHost, run: () => act.ask({
+    hint: bin.shared ? `${bin.shared} keeps its files there too, so it isn’t emptied from here.` : bin.unasked ? `${bin.unasked} may keep files there too, and isn’t answering.`
+      : 'What Sonarr replaced or deleted.' + (bin.days ? ` It empties it after ${count(bin.days, 'day')}.` : ''),
+    go: bin.shared || bin.unasked ? undefined : { label: 'Empty…', risky: true, onHost, run: () => act.ask({
       title: 'Empty Sonarr’s recycle bin?', action: 'Empty it', twice: true,
-      lead: `${diskBytes(bin.size)}, deleted for good. Play a few of the new links first.`, go: () => s.empty(),
+      lead: `All ${diskBytes(bin.size)} in it, deleted for good. Play a few of the new links first.`, go: () => s.empty(),
     }) } });
   return out;
 }
