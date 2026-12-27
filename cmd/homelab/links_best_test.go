@@ -140,6 +140,9 @@ func TestLinksBest(t *testing.T) {
 	if out, code := homelabCmd(t, root, "", "links", "best"); code != 0 || !strings.Contains(out, "off") || len(sent) != 0 {
 		t.Fatalf("it doesn't start off (exit %d): %s", code, out)
 	}
+	if out, code := homelabCmd(t, root, "", "links", "best", "--again"); code == 0 || wiring.Asked(wiring.BestPath(root)) {
+		t.Fatalf("looked again while off: %s", out)
+	}
 	if out, code := homelabCmd(t, root, "", "links", "best", "--on", "--off"); code == 0 {
 		t.Fatalf("took both: %s", out)
 	}
@@ -170,6 +173,12 @@ func TestLinksBest(t *testing.T) {
 	}
 	if strings.Contains(out, "tkey") || strings.Contains(out, "jkey") {
 		t.Errorf("a key was shown: %s", out)
+	}
+	if out, code := homelabCmd(t, root, "", "links", "best", "--again"); code != 0 || !wiring.Asked(wiring.BestPath(root)) {
+		t.Errorf("look again (exit %d): %s", code, out)
+	}
+	if out, code := homelabCmd(t, root, "", "links", "best"); code != 0 || wiring.Asked(wiring.BestPath(root)) {
+		t.Errorf("the round didn't take the ask (exit %d): %s", code, out)
 	}
 	if out, code := homelabCmd(t, root, "", "links", "best", "--off"); code != 0 || wiring.LoadBest(wiring.BestPath(root)).On {
 		t.Fatalf("off (exit %d): %s", code, out)

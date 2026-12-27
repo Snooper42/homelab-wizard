@@ -45,23 +45,23 @@ const appsFor = (kind: string) => (opensWith[kind] || []).flatMap((id) => {
   const url = a && (a.address ? 'https://' + a.address : a.url);
   return a && url ? [{ id, name: a.name, url }] : [];
 });
-// Best versions (homelab links best): read on this Mac, with Decypharr running.
+// Best versions (homelab links best): read with Decypharr running, on any device.
 let best: wiring.BestData | null = null;
 let bestBusy = false, bestError = '', bestOpened = 0;
 function loadBest() {
-  if (remote()) return;
   Promise.resolve(statusData.fresh(60_000)).then(() => {
     if (!statusData.value?.apps?.some((a) => a.id === 'decypharr' && a.state === 'running')) { best = null; return draw(); }
     return Promise.resolve(go().BestVersions()).then((d) => { if (!bestBusy) best = d; draw(); drawBest(); });
   }).catch(() => { /* not read: its line stays away */ });
 }
+async function bestDo(call: () => Promise<wiring.BestData>) {
+  bestBusy = true; bestError = ''; drawBest();
+  try { best = await call(); } catch (e) { bestError = errorText(e); }
+  bestBusy = false; drawBest(); draw();
+}
 function drawBest() {
   mountBestSheet($('bestSheetBox'), { data: best, busy: bestBusy, error: bestError, opened: bestOpened,
-    set: async (on) => {
-      bestBusy = true; bestError = ''; drawBest();
-      try { best = await go().SetBestVersions(on); } catch (e) { bestError = errorText(e); }
-      bestBusy = false; drawBest(); draw();
-    },
+    set: (on) => bestDo(() => go().SetBestVersions(on)), again: () => bestDo(() => go().LookAgain()),
     settings: () => { $('bestSheet').hidden = true; showSettings(['TORBOX_API_KEY']); },
     close: () => { const s = $('bestSheet'); if (!s.hidden) s.hidden = true; } });
 }

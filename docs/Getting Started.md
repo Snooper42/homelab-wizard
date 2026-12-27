@@ -161,13 +161,13 @@ In Home mode, first install the **Tailscale** app on the phone and sign in with 
 
 To open an app on a phone without typing its address, click it on **Home** and then **Open on a phone** on its page: it shows the address as a QR code for the phone's camera, with what the phone needs (home Wi-Fi or Tailscale) and the app's phone app. Everything else opens in a web browser. Install **Homepage** for one start page with every app on it, kept up to date by the homelab; the [Inventory](<Inventory.md>) lists every address too.
 
-Each person can have their own sign-in, through **Pocket ID**, the household's sign-in app (without it, the card offers **Set up the household's sign-in** first):
+Each person can have their own sign-in, through **Pocket ID**, the household's sign-in app (without it, the page offers **One sign-in for everyone** › **Set up** first):
 
-1. In **Settings** › **People**, click **Add a person**.
-2. Give their name, email, and the apps they use (**All the apps**, or **Only these**), and click **Add them**.
-3. The homelab makes their account and says so, with two ways to hand it over: **Show their sign-in to scan** opens their welcome page on the computer (a one-time link to sign in with their phone's face or fingerprint, as a code for its camera too, the apps they use, and their own tab on the start page); **Open the fridge sheet** opens a page with just their apps. The welcome page holds their sign-in link and their films and music password, so keep it for them: the fridge sheet is the one to email or hang up.
+1. Open **Settings** › **People**.
+2. Under **Add a person**, give their name, email, and the apps they use (**Every app**, or **Only these**), and click **Add them**.
+3. The homelab makes their account and opens their page. **Sign-in** › **Show it** opens their welcome page on the computer (a one-time link to sign in with their phone's face or fingerprint, as a code for its camera too, the apps they use, and their own tab on the start page). **Homelab on their phone** › **Show the code** pairs their phone. **Sheet for the fridge** › **Open** is a page with just their apps. The welcome page holds their sign-in link and their films and music password, so keep it for them: the fridge sheet is the one to email or hang up.
 
-Later, **Make a new sign-in link** makes a fresh link (the old one stops working), and **Remove** turns their sign-in off and keeps their data.
+Later, click their name: **New sign-in link** › **Make one** makes a fresh link (the old one stops working), and **Remove** turns their sign-in off and keeps their data.
 
 Jellyfin and Navidrome have a password of their own, so that Infuse, the TV apps, and music apps such as Arpeggi can sign in. With `JELLYFIN_API_KEY` and a Navidrome administrator's login in **Settings**, adding someone makes those accounts too (one password for both, on their welcome page and nowhere else); **New music and films password** gives them a new one, and **Remove** turns them off. With a domain, *One sign-in* on the same page then lets Karakeep, Paperless-ngx, Mealie, Vikunja, and Open WebUI sign in with Pocket ID.
 

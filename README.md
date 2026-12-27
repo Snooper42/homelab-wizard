@@ -20,6 +20,7 @@
 
 <p align="center">
   <a href="#what-it-is">What it is</a> ·
+  <a href="#your-data">Your data</a> ·
   <a href="#what-it-looks-like">What it looks like</a> ·
   <a href="#install">Install</a> ·
   <a href="#how-it-works">How it works</a> ·
@@ -50,6 +51,15 @@ Homelab Wizard turns a computer you already own (a Mac mini, a desktop PC, a Ste
 - **Nothing published to the internet.** Your phones and computers reach the apps over Tailscale's private network, at home and away.
 
 Two parts are its own: **Finances**, the household's money paycheck by paycheck, and **Library**, which keeps the music, films, shows, books, comics, and games you download sorted. Leave either off if you don't want it. No command line is needed: install the app, click **Set it up for me**, pick what you want, and it does the rest.
+
+## Your data
+
+- **It stays on your computer.** Your files, photos, passwords and money are never sent to the maker: there is no server, no account, no analytics and no crash report.
+- **Backups leave the house only encrypted,** to the cloud drive or external drive you pick.
+- **By itself it asks GitHub** whether there is an update, and each app's own registry for its newest version. Anything else, such as a bank connection or an outside alert if the computer goes down, starts only once you set it up.
+- **You can take it all with you:** `./homelab export` writes every app's data in open formats, and uninstalling leaves your data in place unless you ask otherwise.
+
+Every address it contacts, when, and what that address learns: [Privacy](docs/Privacy.md#the-computer).
 
 ## What it looks like
 
@@ -205,7 +215,7 @@ A small private cloud on a computer at home. It does the jobs you would otherwis
 <details>
 <summary><strong>Is it safe?</strong></summary>
 
-Nothing on the computer is opened to the internet. By default the apps answer only your own devices over Tailscale's private network. With an optional domain, the apps that work away from home go through a Cloudflare tunnel and past CrowdSec, which blocks known attackers. Passwords are stored encrypted, and backups are encrypted before they leave the house. The full review: [Security](docs/Security.md). Found a hole? Please report it privately: [SECURITY.md](SECURITY.md).
+Nothing on the computer is opened to the internet. By default the apps answer only your own devices over Tailscale's private network. With an optional domain, the apps that work away from home go through a Cloudflare tunnel and past CrowdSec, which blocks known attackers. The passwords your household keeps are encrypted in Vaultwarden; the apps' own, which Homelab Wizard makes, sit in one file only your account can read. Backups are encrypted before they leave the house. The full review: [Security](docs/Security.md). Found a hole? Please report it privately: [SECURITY.md](SECURITY.md).
 
 </details>
 
@@ -234,13 +244,6 @@ The install plan adds up the memory the apps you picked need and warns before th
 <summary><strong>How does it stay up to date?</strong></summary>
 
 The app looks for updates every 15 minutes and when its window comes forward. A line at the top of the window then says *Homelab Wizard … is ready*: **What's new** shows the patch notes, **Update now** puts the homelab files and the new app in place and opens it again, keeping your settings, data, and own apps (`./homelab upgrade` in a terminal). The apps themselves update overnight, each with a fresh database dump first; an update that leaves an app unwell is rolled back by itself. [Upgrading](docs/Upgrading.md) says what each version asks of you, if anything.
-
-</details>
-
-<details>
-<summary><strong>Does anything leave the house?</strong></summary>
-
-From Homelab Wizard itself: the backups (encrypted, to the place you pick), the outside heartbeat if you set one up, and what it asks GitHub (homelab and app updates, and the release notes of the apps you run). **Explain this** uses the Ollama on this computer. What you turn on yourself asks its own service: a bank connection, **Ask about your money** with a key of yours, logos. [Security](docs/Security.md#what-leaves-this-computer-and-on-whose-click-november-2026) lists each request. The apps do what they always do online (image downloads, film and book details, CrowdSec's community blocklist), and Tailscale's coordination server knows your devices; your files, photos, and passwords stay home.
 
 </details>
 
@@ -407,7 +410,8 @@ Over 80 apps in nine categories: the baseline ones start with the homelab, the r
 | Run it day to day | [Everyday tasks](docs/Everyday%20Tasks.md), [Runbooks](docs/Runbooks.md), [Backups](docs/Backups.md), [Monitoring](docs/Monitoring.md), [Automation](docs/Automation.md), [Library](docs/Tidy%20Up.md) |
 | Recover from a lost machine, or move to a new one | [Disaster Recovery](docs/Disaster%20Recovery.md) |
 | Look up an app, an address, or a setting | [Services](docs/Services.md), [Inventory](docs/Inventory.md), [Environment](docs/Environment.md), [Commands](docs/Commands.md) |
-| Understand how it works | [Architecture](docs/Architecture.md), [Networking](docs/Networking.md), [Security](docs/Security.md), [Storage](docs/Storage.md), [Host](docs/Host.md) |
+| See what leaves your computer, and how it is kept safe | [Privacy](docs/Privacy.md), [Security](docs/Security.md) |
+| Understand how it works | [Architecture](docs/Architecture.md), [Networking](docs/Networking.md), [Storage](docs/Storage.md), [Host](docs/Host.md) |
 | See what works on a phone | [What each device can do](docs/Parity.md) |
 | Try a new build on a real machine | [Testing](docs/Testing.md), [Upgrading](docs/Upgrading.md) |
 | Change the code or add an app | [CONTRIBUTING](CONTRIBUTING.md), [Contributing (services)](docs/Contributing.md), [Maintainer Guide](docs/Maintainer%20Guide.md), [Decisions](docs/Decisions.md) |

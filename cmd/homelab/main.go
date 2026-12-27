@@ -158,7 +158,7 @@ Links (Decypharr, films and shows from TorBox):
   homelab links check [--apply] [--max N]
                                        ask TorBox which it still has; fetch up to N (5) dropped ones again
   homelab links file                   have Sonarr and Radarr file Decypharr's finished grabs (every 5 minutes)
-  homelab links best [--on | --off | --status]
+  homelab links best [--on | --off | --again | --status]
                                        the best version TorBox has ready for what's requested (every minute, once on)
   homelab links unstick [--apply]      when nothing requested arrives: check TorBox's key and restart Decypharr
 
