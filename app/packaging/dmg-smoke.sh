@@ -52,8 +52,12 @@ plutil -extract NSLocalNetworkUsageDescription raw "$bundle/Contents/Info.plist"
 case "$dmg" in
 *-Apple-Silicon.dmg | *-Intel.dmg)
 	python="$(ls "$bundle"/Contents/Resources/python/*/bin/"Homelab Wizard Library")"
-	"$python" -c 'import sys, ssl, urllib.request, beets.ui, mediafile, numpy, PIL.Image
-urllib.request.urlopen("https://api.github.com/zen", timeout=30).read()
+	# Any answer proves its certificates, a refusal too: GitHub limits how often a shared build machine may ask.
+	"$python" -c 'import sys, ssl, urllib.error, urllib.request, beets.ui, mediafile, numpy, PIL.Image
+try:
+    urllib.request.urlopen("https://api.github.com/zen", timeout=30).read()
+except urllib.error.HTTPError as e:
+    print("GitHub answered", e.code)
 print("Python", sys.version.split()[0], "starts, has beets, and reaches a secure address")'
 	codesign --verify --deep --strict "$bundle"
 	;;
