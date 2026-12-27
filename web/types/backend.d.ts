@@ -2284,6 +2284,12 @@ declare namespace wiring {
     key: boolean;
     waiting: wiring.BestWaiting[];
     done: wiring.BestDone[];
+    unreleased?: wiring.BestUnreleased[];
+  }
+  interface BestUnreleased {
+    app: string;
+    name: string;
+    out?: string;
   }
   interface BestWaiting {
     app: string;
@@ -2291,6 +2297,7 @@ declare namespace wiring {
     season?: number | null;
     coming?: boolean;
     next: string;
+    why?: string;
   }
   interface Link {
     text: string;
@@ -2403,6 +2410,7 @@ interface Backend {
     LogProblems(arg1: string): Promise<api.LogReport>;
     LoginItemOff(): Promise<boolean>;
     Logs(arg1: string, arg2: number): Promise<string>;
+    LookAgain(): Promise<wiring.BestData>;
     LookForUpdates(arg1: boolean): Promise<app.UpdateState>;
     MarkKept(arg1: string, arg2: boolean): Promise<void>;
     MarkSetupDone(arg1: string, arg2: boolean): Promise<setup.Step[]>;

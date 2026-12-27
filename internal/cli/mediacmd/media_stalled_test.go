@@ -93,13 +93,25 @@ func TestRescueStalled(t *testing.T) {
 	if strings.Join(deleted, ",") != "sonarr:1,radarr:7" {
 		t.Fatalf("removed %v", deleted)
 	}
-	if len(said) != 2 || !strings.Contains(said[0], "Nobody was sharing") || !strings.Contains(said[0], "Show S01E01") || !strings.Contains(said[0], "Sonarr is looking for another") || !strings.Contains(said[1], "A Film") {
+	if len(said) != 2 || strings.Contains(said[0], "broke") || !strings.Contains(said[0], "Nobody was sharing") || !strings.Contains(said[0], "Show S01E01") || !strings.Contains(said[0], "Sonarr is looking for another") || !strings.Contains(said[1], "A Film") {
 		t.Fatalf("said %q", said)
 	}
 	// Again: nothing more (the app has dropped them from its queue).
 	if again := rescueStalledIn(context.Background(), apps, env, now); len(again) != 0 || len(deleted) != 2 {
 		t.Fatalf("second run: %q, removed %v", again, deleted)
 	}
+	// One that broke partway goes too, unless a finished one is in trouble as well: then it's the drive.
+	queues["sonarr"] = append(queues["sonarr"], map[string]any{"id": 9, "downloadId": "FFF", "title": "Show S01E09"})
+	torrents = append(torrents, map[string]any{"hash": "fff", "name": "Show S01E09", "state": "error", "progress": 0.4, "last_activity": ago(100), "added_on": ago(200)},
+		map[string]any{"hash": "111", "name": "Finished", "state": "missingFiles", "progress": 1, "last_activity": ago(100), "added_on": ago(200)})
+	if said := rescueStalledIn(context.Background(), apps, env, now); len(said) != 0 || len(deleted) != 2 {
+		t.Fatalf("with the drive away: %q, removed %v", said, deleted)
+	}
+	torrents = torrents[:len(torrents)-1]
+	if said := rescueStalledIn(context.Background(), apps, env, now); len(said) != 1 || !strings.Contains(said[0], "“Show S01E09” broke, so Sonarr is looking for another") || deleted[len(deleted)-1] != "sonarr:9" {
+		t.Fatalf("broken: %q, removed %v", said, deleted)
+	}
+	deleted = deleted[:2]
 	// Turned off: nothing is touched.
 	queues["sonarr"] = append(queues["sonarr"], map[string]any{"id": 1, "downloadId": "AAA", "title": "Show S01E01"})
 	if said := rescueStalledIn(context.Background(), apps, map[string]string{"QBITTORRENT_PASSWORD": "pw", "STALL_RESCUE_HOURS": "0"}, now); len(said) != 0 || len(deleted) != 2 {

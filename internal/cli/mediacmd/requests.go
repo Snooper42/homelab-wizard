@@ -47,6 +47,8 @@ type requestRecord struct {
 	Searched time.Time             `json:"searched"`        // zero with nothing on the way
 
 	Audiobooks audiobookRecord `json:"audiobooks"` // ReadMeABook's (requests_audiobooks.go)
+	// MusicNext is when DroppedNeedle is next told to try again (requests_music.go).
+	MusicNext time.Time `json:"music_next,omitzero"`
 }
 
 type requestTry struct {

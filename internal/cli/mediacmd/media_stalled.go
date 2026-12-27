@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"net/http"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -15,7 +16,7 @@ import (
 // Stall rescue (arr item 2c; the owner, Nov 20: requests used to stall,
 // most often on a release nobody shares). A torrent qBittorrent can't get
 // anywhere with (stalledDL: no one to download from; metaDL: never got
-// started) and that hasn't moved for STALL_RESCUE_HOURS (6 unless set; 0 or
+// started) or that broke partway (error), and that hasn't moved for STALL_RESCUE_HOURS (6 unless set; 0 or
 // off turns this off) is handed back to the app that asked for it: removed
 // from qBittorrent with its files, its release blocklisted so it isn't
 // picked again, and the app searches for another (the queue's own Remove,
@@ -54,8 +55,12 @@ func rescueStalledIn(ctx context.Context, apps map[string]wiring.App, env map[st
 		return nil
 	}
 	stuck := map[string]qbitTorrent{}
+	// A finished one in trouble too means the drive is, not the downloads: those would only break again.
+	drive := slices.ContainsFunc(torrents, func(t qbitTorrent) bool {
+		return t.State == "missingFiles" || t.State == "error" && t.Progress >= 1
+	})
 	for _, t := range torrents {
-		if t.Hash != "" && t.Stuck(now, after) {
+		if t.Hash != "" && t.Stuck(now, after) && !(drive && t.Broken()) {
 			stuck[strings.ToLower(t.Hash)] = t
 		}
 	}
@@ -95,6 +100,10 @@ func rescueStalledIn(ctx context.Context, apps map[string]wiring.App, env map[st
 			name := r.Title
 			if name == "" {
 				name = t.Name
+			}
+			if t.Broken() {
+				said = append(said, fmt.Sprintf("The download of “%s” broke, so %s is looking for another.", name, a.Name))
+				continue
 			}
 			said = append(said, fmt.Sprintf("Nobody was sharing “%s” for %s, so %s is looking for another.", name, plainHours(after), a.Name))
 		}

@@ -41,6 +41,7 @@ It never writes to Music: Music is mounted read only, so it knows what you own a
 ## How it works
 
 - A request goes to slskd first, then Usenet. The finished song lands in slskd's folder (`${DOWNLOADS_ROOT}/soulseek`) or SABnzbd's (`droppedneedle-usenet`); Library's inbox leaves both alone while DroppedNeedle is installed, stopped or running, and DroppedNeedle moves each song into `${DOWNLOADS_ROOT}/droppedneedle`, named by its naming script. Library's inbox files that folder into Music, after 5 minutes without changes.
+- It goes on looking for an album nobody shares, but gives up on a single song after a few tries. Homelab Wizard has it try those again once a day; one you cancel or clear stays that way.
 - Downloads and its folder are one mount (`/data`), so its move is a rename, not a copy.
 - Your ripped music is never renamed, retagged, replaced or deleted by it: it has no way to write there.
 - Downloads you start yourself on slskd's page also wait for DroppedNeedle while it's installed.
