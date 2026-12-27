@@ -6,6 +6,22 @@ import { finTab, keptInPage, makePrivate } from '../fixtures/steps-finances.mjs'
 export const financesPrivacySmokes = [
   // A change saved while private is sealed again on the phone: the computer gets a new envelope, never the plan; when
   // another of her devices saved first, the save is refused in plain words and hers is shown again.
+  { name: 'A phone whose Finances were taken away opens Home, never an empty page, Back included', screen: 'finances', phone: ['companion', 'can-change'], run: async (page) => {
+    const on = () => page.evaluate(() => { const e = document.querySelector('.screen.active'); return { id: e?.id, tall: e?.offsetHeight || 0 }; });
+    await page.waitForFunction(() => document.querySelector('.screen.active'), null, { timeout: 5000 });
+    let at = await on();
+    if (at.id !== 'status' || at.tall < 100) throw new Error(`it opened on ${JSON.stringify(at)}`);
+    // The page read again on an entry of the browser's that was Finances, then Back to it from Library.
+    await page.evaluate(() => history.replaceState({ homelab: history.state.homelab, at: { screen: 'finances', tab: 'accounts' } }, ''));
+    await page.reload();
+    await page.waitForFunction(() => document.querySelector('.screen.active')?.offsetHeight > 100, null, { timeout: 5000 });
+    if ((at = await on()).id !== 'status') throw new Error(`read again: ${JSON.stringify(at)}`);
+    await page.click('nav button[data-screen="tidy"]');
+    await page.waitForSelector('#tidy.active', { timeout: 5000 });
+    await page.goBack();
+    await page.waitForFunction(() => document.querySelector('.screen.active')?.id !== 'tidy', null, { timeout: 5000 });
+    if ((at = await on()).id !== 'status' || at.tall < 100) throw new Error(`Back led to ${JSON.stringify(at)}`);
+  } },
   { name: 'Private Finances: a change is kept sealed, and one made elsewhere first is said plainly', screen: 'finances', phone: ['companion', 'finances'], mock: { person: 'anna', passkey: true }, run: async (page) => {
     await makePrivate(page, '');
     const save = (cushion) => page.evaluate(async (c) => {
