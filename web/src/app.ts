@@ -19,7 +19,7 @@ import { arrivePlace, arriveSection, leavePlace } from './place';
 import { wireNavMenus } from './palette/navMenu';
 import { wireHomeColumn } from './status/HomeColumn';
 import { wireReport } from './status/sendReport';
-import { $, $$, $1, go, hasScreen, isMac, minute, mod, onPhone, remote, showError, compact, sectionOn } from './core';
+import { $, $$, $1, go, hasScreen, isMac, minute, mod, onPhone, remote, showError, compact, financesHere, sectionOn } from './core';
 import { h as vnode } from 'preact';
 import { render } from './parts/guard';
 import { onTabChange, tabbed } from './tabs';
@@ -39,7 +39,8 @@ import { browserBack, browserForward, landed, numberSteps, stepIsAt, stepTaken, 
 
 let placed = false; // a screen was shown: the one the page starts on has no place of its own to keep yet
 export function show(name) {
-  if (!sectionOn(name)) name = 'status'; // Library or Finances, turned off
+  // Library or Finances, turned off, or a device's Finances taken away since (its Back still knows them).
+  if (!sectionOn(name) || (name === 'finances' && !financesHere())) name = 'status';
   if (name === 'choose') { show('status'); pickStatusPart('find'); return; }
   // An app's page and Backups are part of Home (status); Setup is a page of Settings.
   const picked = name === 'app' || name === 'backups' ? 'status' : name === 'setup' ? 'settings' : name;
