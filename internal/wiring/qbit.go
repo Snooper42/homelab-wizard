@@ -69,6 +69,17 @@ func (w *Wirer) qbitWhyRefused(status int) error {
 	return errQbitSignIn
 }
 
+// QbitRefuses is whether qBittorrent answered and refused the sign-in from
+// Settings: tried after giving it that password, so it is never said to
+// work when it doesn't. No answer within w.Wait is an error of its own.
+func (w *Wirer) QbitRefuses(ctx context.Context) (bool, error) {
+	_, err := w.qbitSignIn(ctx)
+	if errors.Is(err, errQbitSignIn) {
+		return true, nil
+	}
+	return false, err
+}
+
 // qbitSharing sets qbitPrefs in qBittorrent, changing only those that differ.
 func (w *Wirer) qbitSharing(ctx context.Context) (string, string, error) {
 	if w.Env["QBITTORRENT_PASSWORD"] == "" {

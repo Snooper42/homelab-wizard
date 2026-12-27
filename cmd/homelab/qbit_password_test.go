@@ -1,11 +1,15 @@
 package main
 
 import (
+	"net/http"
+	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
+	"github.com/Snooper42/homelab-wizard/internal/cli/appscmd"
 	"github.com/Snooper42/homelab-wizard/internal/cli/clitest"
 	"github.com/Snooper42/homelab-wizard/internal/docker"
 	"github.com/Snooper42/homelab-wizard/internal/qbitconf"
@@ -17,7 +21,20 @@ import (
 // itself is said and written nowhere. Noted as it stops, it is started again
 // even if this machine goes down there.
 func TestQbitPasswordIsGivenWhileStopped(t *testing.T) {
-	root, _ := clitest.RepoCopy(t, "QBITTORRENT_USER=owner", "QBITTORRENT_PASSWORD=a-made-up-password")
+	refuse := false
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if refuse || r.FormValue("username") != "owner" || r.FormValue("password") != "a-made-up-password" {
+			w.WriteHeader(http.StatusUnauthorized)
+			return
+		}
+		http.SetCookie(w, &http.Cookie{Name: "QBT_SID_8082", Value: "x"})
+		w.WriteHeader(http.StatusNoContent)
+	}))
+	defer srv.Close()
+	_, port, _ := strings.Cut(strings.TrimPrefix(srv.URL, "http://"), ":")
+	defer func(d time.Duration) { appscmd.WireWait = d }(appscmd.WireWait)
+	appscmd.WireWait = time.Millisecond
+	root, _ := clitest.RepoCopy(t, "QBITTORRENT_USER=owner", "QBITTORRENT_PASSWORD=a-made-up-password", "QBITTORRENT_PORT="+port)
 	conf := filepath.Join(root, "data", "appdata", "qbittorrent", qbitconf.Path)
 	calls := clitest.FakeDocker(t, []docker.FakeContainer{{Name: "qbittorrent", Image: "x", Running: true, Health: "healthy", Project: "homelab_media_automation", Service: "qbittorrent"}})
 
@@ -55,6 +72,21 @@ func TestQbitPasswordIsGivenWhileStopped(t *testing.T) {
 	}
 	if r := stopped.Load(stopped.Path(root)); len(r) != 0 {
 		t.Errorf("still noted as stopped: %+v", r)
+	}
+
+	if !strings.Contains(out, "signs in with the password") {
+		t.Errorf("tried, and not said:\n%s", out)
+	}
+
+	// It still refuses it: never said to work (it was, with 5.3).
+	refuse = true
+	if out, code := homelabCmd(t, root, "", "wire", "--qbit-password"); code == 0 || !strings.Contains(out, "still refuses") || strings.Contains(out, "signs in with") {
+		t.Errorf("refused (exit %d):\n%s", code, out)
+	}
+	// No answer in time: given, and said not to be tried yet.
+	srv.Close()
+	if out, code := homelabCmd(t, root, "", "wire", "--qbit-password"); code != 0 || !strings.Contains(out, "hasn't answered yet") || strings.Contains(out, "signs in with") {
+		t.Errorf("no answer (exit %d):\n%s", code, out)
 	}
 
 	// It doesn't start (this machine went down there, say): noted as the job's,

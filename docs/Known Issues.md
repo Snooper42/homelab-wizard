@@ -397,7 +397,7 @@ On an ultrawide screen the green button filled it, and most of it was empty. Fro
 
 ## ISSUE-0365: Giving qBittorrent 5.3 its password changed nothing
 
-From 5.3 qBittorrent reads its sign-in under `[WebUI]` in its settings file, not `[Preferences]`. *Give qBittorrent its password* wrote the old place, then read it back there and called it right. Both now follow the file's own version. The real 5.3.2 loaded and kept the password written so; a sign-in with it is not yet seen on a real homelab.
+From 5.3 qBittorrent reads its sign-in under `[WebUI]` in its settings file, not `[Preferences]`. *Give qBittorrent its password* wrote the old place, then read it back there and called it right. Both now follow the file's own version, and the button tries the password before saying it works. On the owner's homelab the sign-in worked once the password was moved there by hand (Dec 27); the button itself is not yet seen there.
 
 **Verify:** if *Connect apps* says qBittorrent keeps its own password, press **Give qBittorrent its password**, then **Connect again**.
 
