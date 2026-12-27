@@ -40,7 +40,7 @@ Until its first account exists, its setup page answers anyone who can reach it (
 
 - One Node.js app (version 4; 3.x had a Python search service beside it). It lists Paperless's documents through its API, sends each one's text to the model with a prompt, and writes the answer back: title, tags, correspondent, document type, date, and custom fields, each switched on or off in its settings.
 - It indexes the documents' text for the chat (**Chat** and **RAG Chat**), on this machine.
-- Its settings live in its own `data/config.json` (3.x's `data/.env` is read once on the first start of version 4), written by its setup page and Settings; settings the homelab sets show there as locked. The homelab gives it Paperless's address and token (`PAPERLESS_AI_PAPERLESS_TOKEN`), which win over the ones on its own pages, so a new token goes in the homelab's Settings, followed by `./homelab up`. It also gives it `API_KEY` (`PAPERLESS_AI_API_KEY`, for its API) and `JWT_SECRET` (`PAPERLESS_AI_JWT_SECRET`, for its sign-in).
+- Its settings live in its own `data/config.json` (3.x's `data/.env` is read once on the first start of version 4), written by its setup page and Settings; settings the homelab sets show there as locked. The homelab gives it Paperless's address and token (`PAPERLESS_AI_PAPERLESS_TOKEN`), which win over the ones on its own pages, so a new token goes in the homelab's Settings, followed by `./homelab restart paperless-ai`. It also gives it `API_KEY` (`PAPERLESS_AI_API_KEY`, for its API) and `JWT_SECRET` (`PAPERLESS_AI_JWT_SECRET`, for its sign-in).
 - Which documents it has done, its history, its accounts, and the token counts are kept in a SQLite database, `paperless-ai.db` (3.x's `documents.db` is imported once, then left as it was).
 
 ## Where things live
@@ -99,7 +99,7 @@ curl -s -H "x-api-key: $PAPERLESS_AI_API_KEY" "http://localhost:8011/api/history
 
 ## Troubleshooting
 
-- **The setup page says the Paperless connection failed:** the token in Settings › `PAPERLESS_AI_PAPERLESS_TOKEN` is wrong or from an account that cannot see tags, correspondents, document types, custom fields, and users; make a new one in Paperless, put it there, and `./homelab up`. The address is `http://paperless:8000`, not `localhost` (inside its container, localhost is Paperless-AI itself).
+- **The setup page says the Paperless connection failed:** the token in Settings › `PAPERLESS_AI_PAPERLESS_TOKEN` is wrong or from an account that cannot see tags, correspondents, document types, custom fields, and users; make a new one in Paperless, put it there, and `./homelab restart paperless-ai`. The address is `http://paperless:8000`, not `localhost` (inside its container, localhost is Paperless-AI itself).
 - **Ollama connection failed:** Ollama is not answering on this machine, or (Linux) listens only on 127.0.0.1; [Open WebUI](<Open WebUI.md>)'s Setup shows how to let containers reach it. The model name must be one `ollama list` shows.
 - **Documents are not changed:** in Settings, check that titles and tags are switched on and that no tag filter leaves them out; `./homelab logs paperless-ai` shows each document's answer from the model.
 - **Slow or out of memory:** a smaller model, or fewer documents at once. The first start indexes every document for the chat, which takes a while on a large archive.

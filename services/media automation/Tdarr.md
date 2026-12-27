@@ -71,7 +71,7 @@ Try it on a copy of a few files first, in a folder of their own: a converted fil
 
 ## Tinkering ideas
 
-- **Graphics chip on Linux and SteamOS:** add `devices: ["/dev/dri:/dev/dri"]` to `tdarr` in `compose/media-automation.yaml`, `./homelab up`, and pick a plugin or Flow that encodes with VAAPI or QSV. On an NVIDIA card instead, install NVIDIA's container toolkit and add `gpus: all`.
+- **Graphics chip on Linux and SteamOS:** add `devices: ["/dev/dri:/dev/dri"]` to `tdarr` in `compose/media-automation.yaml`, `./homelab restart tdarr`, and pick a plugin or Flow that encodes with VAAPI or QSV. On an NVIDIA card instead, install NVIDIA's container toolkit and add `gpus: all`.
 - **Another computer as a node:** publish the server port (`${BIND_IP:-127.0.0.1}:8266:8266`, with `BIND_IP` this machine's address) and run Tdarr's node there with `serverIP` set to this machine.
 - **Flows:** Tdarr's visual pipelines (**Flows**) do more than the classic plugins, such as keeping only the languages you speak.
 

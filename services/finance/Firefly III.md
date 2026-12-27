@@ -27,7 +27,7 @@ A full ledger for the household's money: every account, what came in and went ou
 1. `./homelab install firefly-iii` (it brings its PostgreSQL and its daily jobs); `./homelab install firefly-iii-importer` too for bank files.
 2. Open it and register the first account: it is the administrator. Registration closes itself after that unless you allow more under Administration.
 3. A fresh install has no client for personal access tokens, so Profile › OAuth cannot make one yet. Make it once: `./homelab compose firefly-iii exec firefly-iii php artisan passport:client --personal --name="Firefly III Personal Access Client" --provider=users --no-interaction`
-4. For the importer: Profile › OAuth › Personal access tokens › Create new token, then put it in Settings as `FIREFLY_IMPORTER_TOKEN` and `./homelab up`. Open the importer (`http://localhost:8097`) and bring in a bank's CSV or CAMT file.
+4. For the importer: Profile › OAuth › Personal access tokens › Create new token, then put it in Settings as `FIREFLY_IMPORTER_TOKEN` and `./homelab restart firefly-iii-importer`. Open the importer (`http://localhost:8097`) and bring in a bank's CSV or CAMT file.
 
 ## How it works
 
@@ -95,6 +95,6 @@ curl -s -H "Authorization: Bearer YOUR_TOKEN" -H "Accept: application/vnd.api+js
 ## Troubleshooting
 
 - **"Personal access client not found" when making a token:** the one-time step in Setup has not run yet.
-- **The importer says it cannot reach Firefly III:** `FIREFLY_IMPORTER_TOKEN` is empty or was revoked; make a new one and `./homelab up`.
-- **Signed out right after signing in, or links point elsewhere:** the address you opened is not `FIREFLY_URL`; set it in Settings and `./homelab up`.
+- **The importer says it cannot reach Firefly III:** `FIREFLY_IMPORTER_TOKEN` is empty or was revoked; make a new one and `./homelab restart firefly-iii-importer`.
+- **Signed out right after signing in, or links point elsewhere:** the address you opened is not `FIREFLY_URL`; set it in Settings and `./homelab restart firefly-iii`.
 - **It does not start where IPv6 is turned off in the kernel:** its web server also listens on `[::]:8080` and stops when that fails (as Tandoor's does). Turn IPv6 back on, which every desktop system has by default.

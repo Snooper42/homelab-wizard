@@ -44,11 +44,11 @@ MoneyMatter only publishes Intel images, but its Dockerfiles build for any CPU (
    ```
 
 3. In Settings (or `.env`): `MONEYMATTER_FRONTEND_IMAGE=homelab/moneymatter-frontend:v0.30.2`, `MONEYMATTER_BACKEND_IMAGE=homelab/moneymatter-backend:v0.30.2`, `MONEYMATTER_PLATFORM=linux/arm64`.
-4. `./homelab up`: the frontend and backend are recreated from the new images. The database, attachments, and accounts are untouched, since it is the same version.
+4. `./homelab restart moneymatter-frontend moneymatter-backend`: the frontend and backend are recreated from the new images. The database, attachments, and accounts are untouched, since it is the same version.
 
 **Check:** `docker image inspect homelab/moneymatter-backend:v0.30.2 --format '{{.Architecture}}'` says `arm64`, and the app opens and signs in at `MONEYMATTER_URL`.
 
-**Updating a native build:** build the new commit with a new tag (for example `v0.31.0`), change the two settings, and run `./homelab up`. `homelab update moneymatter` cannot pull images built here. **Going back:** empty the three settings and run `./homelab up`; the pinned Intel images return.
+**Updating a native build:** build the new commit with a new tag (for example `v0.31.0`), change the two settings, and run `./homelab restart moneymatter-frontend moneymatter-backend`. `homelab update moneymatter` cannot pull images built here. **Going back:** empty the three settings and run `./homelab restart moneymatter-frontend moneymatter-backend`; the pinned Intel images return.
 
 ## How it works
 
