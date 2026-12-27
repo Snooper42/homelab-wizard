@@ -181,6 +181,19 @@ class SeriesTest(base.ShelfBase):
         self.assertEqual(self.look()["counts"]["series"], 0)
         self.assertEqual(self.now(a), [("Unabridged", "1")])
 
+    def test_a_book_the_finder_fails_on_is_left_as_it_is(self):
+        self.book("Low Water", [("River Saga", "1")], [("River Saga", "1")])   # one it does answer for
+        b = self.book("Night Train", [("Thriller Series", "")], [])
+        real = am.Shelf.find
+
+        def find(api, title, *rest):
+            if title == self.abs.books[b]["asin"]:
+                raise RuntimeError("it didn't answer")
+            return real(api, title, *rest)
+        with mock.patch.object(am.Shelf, "find", find):
+            self.assertEqual(self.look()["rows"]["series"], [])
+        self.assertEqual([r["id"] for r in self.look()["rows"]["series"]], [b], "asked for again at the next look")
+
     def test_another_books_answer_is_no_answer(self):
         a = self.book("Low Water", [], [("River Saga", "1")])
         self.abs.audible[self.abs.books[a]["asin"]][0]["asin"] = "B0OTHER000"
