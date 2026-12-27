@@ -78,3 +78,32 @@ html nav[aria-label="Screens"] #statusCount.bad { background:var(--count-bad); b
 }
 nav[aria-label="Screens"] > button .count.working::after { border-color:color-mix(in srgb, var(--amber-ink) 30%, transparent); border-top-color:var(--amber-ink); }
 @media (forced-colors: active) { html nav[aria-label="Screens"] > button:is([data-screen="status"], [data-screen="tidy"], [data-screen="finances"]) .count { border:1px solid CanvasText; line-height:14px; } }
+/* Home's second column (HomeColumn.tsx), as wide as the third card over it: in a wide window alone, never on a wall screen
+   or a member's page. With nothing to say the apps keep the whole width. */
+#homeColumn { display:none; }
+@container (min-width: 1100px) {
+  html:not(.kiosk, .member) #homeColumn { display:grid; gap:12px; }
+  html:not(.kiosk, .member) .homebody.two { display:grid; grid-template-columns:minmax(0, 1fr) calc((100% - 24px) / 3); gap:12px; align-items:start; }
+  html:not(.kiosk, .member) .homebody.two #statusPanelCard .ovrows { grid-template-columns:minmax(0, 1fr); }
+  html:not(.kiosk, .member) .homebody.two #statusPanelCard .ovrows > li:nth-last-child(2) { border-bottom:1px solid var(--line); }
+}
+#homeColumn .card { margin:0; padding:16px 20px 8px; }
+#homeColumn h2 { margin:0 0 4px; font-size:15px; font-weight:600; }
+#homeColumn ul { list-style:none; margin:0; padding:0; }
+#homeColumn li { display:flex; flex-wrap:wrap; align-items:center; gap:4px 12px; min-height:46px; box-sizing:border-box; padding:6px 0; font-size:14px; line-height:1.3; }
+#homeColumn li + li { border-top:1px solid var(--line); }
+#homeColumn li > :is(strong, .linkbtn, .fixname) { flex:1; min-width:0; overflow-wrap:anywhere; }
+#homeColumn li :is(strong, .linkbtn) { padding:0; color:var(--text); font-weight:500; text-align:left; text-decoration:none; }
+#homeColumn .muted { font-size:13px; font-variant-numeric:tabular-nums; }
+#homeColumn .fixname { display:flex; flex-direction:column; }
+#homeColumn #homeNeeds li::before { content:''; flex:none; width:8px; height:8px; border-radius:50%; background:var(--warn); }
+#homeColumn #homeNeeds li.quiet::before { background:var(--accent); }
+#homeColumn .fixdo { flex:none; font-size:13px; }
+#homeColumn :is(.needshow, .needstoken) { flex:1 0 100%; box-sizing:border-box; padding-left:20px; font-size:13px; }
+.homebar { flex:none; width:90px; height:4px; border-radius:2px; background:var(--line); overflow:hidden; }
+.homebar i { display:block; height:100%; border-radius:2px; background:var(--accent); }
+.homebar.working i { width:30%; animation:bg-working 1.4s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { .homebar.working i { animation:none; width:100%; opacity:.5; } }
+#homeColumn .needstoken { display:flex; flex-wrap:wrap; align-items:center; gap:8px 12px; }
+#homeColumn .needstoken > :first-child { flex:1 1 160px; }
+#homeColumn .needstoken input { flex:1 1 100%; order:1; box-sizing:border-box; min-width:0; height:34px; margin:0; padding:0 10px; border:1px solid var(--line); border-radius:8px; }

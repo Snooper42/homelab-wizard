@@ -18,6 +18,7 @@ import { undoShown } from './status/UndoNote';
 import { arrivePlace, arriveSection, leavePlace } from './place';
 import { wireNavMenus } from './palette/navMenu';
 import { wireNumbers } from './status/clearNumbers';
+import { wireHomeColumn } from './status/HomeColumn';
 import { wireReport } from './status/sendReport';
 import { $, $$, $1, go, hasScreen, isMac, minute, mod, onPhone, remote, showError, compact, sectionOn } from './core';
 import { h as vnode } from 'preact';
@@ -252,6 +253,7 @@ $$('nav button[data-screen]').forEach((b) => {
 // A right-click on a screen in the sidebar: its own menu (palette/navMenu.tsx).
 wireNavMenus();
 wireNumbers();
+wireHomeColumn();
 wireReport(); $('addFiles').onclick = toggleDrop;
 mountTips();
 mountTitleBar();

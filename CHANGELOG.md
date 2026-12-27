@@ -18,6 +18,7 @@ Notes are grouped as **New**, **Improved**, and **Fixed**, one line each, in pla
 - **Library on the iPhone and iPad:** a tab of its own with your music, films, shows, books and games: what came lately, how the drive is filled, a search across all of them, and a page for each with its cover, files and missing episodes. **Open** starts it in Jellyfin, Navidrome or its own app. It only looks; nothing there changes a file.
 - **Storage with logos and fewer words:** on the iPhone and iPad, Settings › Storage shows each app's logo beside its folder's size, and says when it was measured (*5 hours ago*) instead of *Each app's folder, as the nightly backup measured it… Photos and films on their own drive aren't counted.* An app whose logo ships under its part's name (Immich, MoneyMatter) shows it everywhere, as on the computer.
 <!-- Lane A (the system side): add a line just below this one. -->
+- **Home fills a wide window.** Beside your apps: what needs you with its button, what's running, and the last day's news. Each card goes when it has nothing to say.
 - **The green button fits a wide screen.** On an ultrawide, it makes the window as wide as its pages need instead of the whole screen. Option-click it for full screen (ISSUE-0353).
 - **Transactions line up at every size:** each account starts under its payee and each category ends under its amount, on a small window and a phone too, pending ones included.
 - Home says *Asleep* for a group whose apps all sleep, and *0 running* has no green dot.
