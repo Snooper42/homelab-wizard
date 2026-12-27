@@ -43,6 +43,8 @@ type fixer struct {
 	out    io.Writer
 	events bool
 	libs   []library.TidyLibrary
+	going  library.FixGoing // how far it is, as other windows and devices see it
+	kept   time.Time        // when that was last written
 }
 
 // mediaFix is homelab media fix: a look at every library, changing nothing; with --apply, everything found set right;
@@ -57,12 +59,16 @@ func (h *Cmd) mediaFix(ctx context.Context, args []string) error {
 	defer x.now("")
 	switch {
 	case len(f.rest) > 0 && f.rest[0] == "undo":
+		x.going.Action = "undo"
 		return x.undo(ctx, f.rest[1:])
 	case slices.Equal(f.rest, []string{"--new"}):
+		x.going.Action = "all"
 		return x.arrived(ctx)
 	case slices.Equal(f.rest, []string{"--apply"}):
+		x.going.Action = "all"
 		return x.apply(ctx)
 	case len(f.rest) == 0:
+		x.going.Action = "look"
 		return x.look(ctx, false)
 	}
 	return errors.New("homelab media fix [--apply | undo [<part>]]")
@@ -76,8 +82,30 @@ var awake = func(ctx context.Context) {
 	}
 }
 
+// fixKeep is how often a part's count is written down for other windows.
+const fixKeep = 2 * time.Second
+
+// step keeps where a part has got to, for other windows and devices: each change of state, and its count now and then.
+func (x *fixer) step(e fixEvent) {
+	was, had := x.going.Parts[e.ID]
+	parts := map[string]library.FixStep{}
+	for id, s := range x.going.Parts {
+		if id != e.ID && s.State == "looking" {
+			s.State = "looked" // one part at a time: the one before has been looked at
+		}
+		parts[id] = s
+	}
+	parts[e.ID] = library.FixStep{State: e.State, Done: e.Done, Of: e.Of, Why: e.Why}
+	x.going.Parts = parts
+	if had && was.State == e.State && time.Since(x.kept) < fixKeep {
+		return
+	}
+	x.now(e.ID)
+}
+
 func (x *fixer) say(e fixEvent) {
 	e.Type = "fix"
+	x.step(e)
 	if x.events {
 		line, _ := json.Marshal(e)
 		fmt.Fprintln(x.out, string(line))
@@ -111,7 +139,8 @@ func (x *fixer) now(id string) {
 	}
 	st.Now = nil
 	if id != "" {
-		st.Now = &library.FixNow{PID: os.Getpid(), Start: time.Now().UTC(), ID: id}
+		st.Now = &library.FixNow{PID: os.Getpid(), Start: time.Now().UTC(), ID: id, FixGoing: x.going}
+		x.kept = time.Now()
 	}
 	_ = st.Save(x.h.Root) // only what others see of it
 }
@@ -148,7 +177,6 @@ func (x *fixer) engine(ctx context.Context, p library.FixPart, state, kind strin
 	}}
 	x.h.UI = &quiet
 	defer func() { x.h.UI = said }()
-	x.now(p.ID)
 	x.say(fixEvent{ID: p.ID, Kind: p.Kind, State: state})
 	began := time.Now()
 	for {
@@ -253,6 +281,13 @@ func (x *fixer) apply(ctx context.Context) error {
 	signal.Notify(killed, syscall.SIGTERM)
 	defer signal.Stop(killed)
 
+	// What there is to do, as it began: the counts go down while it works.
+	x.going.Found = nil
+	for _, p := range library.FixHere(x.libs) {
+		if n, _ := library.FixCount(x.h.Root, p, x.last(p.Kind)); n > 0 {
+			x.going.Found = append(x.going.Found, library.FixFound{ID: p.ID, Kind: p.Kind, N: n})
+		}
+	}
 	fixed, tried, stuck := 0, map[string][]string{}, map[string]library.FixStuck{}
 	booked := false
 	for pass := 1; pass <= fixPasses; pass++ {

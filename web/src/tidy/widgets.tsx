@@ -2,7 +2,7 @@
 import { remote } from '../core';
 import { clockText } from '../format';
 import type { TidyActions, TidyJob } from './types';
-import { dayName, doneRows, last, lib, size, worrying } from './words';
+import { dayName, doneRows, inTwo, last, lib, size, worrying, wrong } from './words';
 import { Go, LibIcon, OnHost } from './shared';
 import { Fold, FoldGroup, FoldRow } from './Fold';
 import { ours } from './todos';
@@ -74,7 +74,7 @@ export function DoneWidget({ d, job, act, kind, alone, max }: { d: library.TidyU
   };
   // Every Undo is the host's (rule 6): on the mirror and the web page, Only on the Mac in its place.
   const onHost = remote();
-  const all = d.activity.map((a, i) => ({ a, i })).filter(({ a }) => !kind || ours(kind, a.kind)).reverse();
+  const all = d.activity.map((a, i) => ({ a, i })).filter(({ a }) => (kind ? ours(kind, a.kind) : !wrong(a))).reverse();
   if (!all.length) return null;
   const mark = (a: media.Activity) => <LibIcon kind={a.kind === 'inbox' || a.kind === 'scrubber' || a.kind === 'downloads' ? 'inbox' : a.kind} />;
   // By day, each thing once: the same one again that day is counted on its line. A line with an Undo of its own stays its own.
@@ -86,10 +86,32 @@ export function DoneWidget({ d, job, act, kind, alone, max }: { d: library.TidyU
       {rows.flatMap(({ a, i, times, subs, freed }) => {
         const u = onHost ? null : undo(i), name = dayName(a.at), said = times > 1 ? `${times} times` : a.sub;
         const row = <FoldRow key={i} lead={mark(a)} name={a.text} sub={said ? <span class={worrying(a.text) ? 'warn' : undefined} title={times > 1 ? subs.join('\n') || undefined : undefined}>{said}</span> : undefined}
-          end={<>{!!freed && <><span class="fx-amount fx-in tidygain">{size(freed)}</span><span class="tidyfreed"> freed</span></>}<span class="muted tidywhen">{clockText(new Date(a.at))}</span>{u ? <Go label="Undo" job={job} onClick={u} /> : onHost && !kind && undo(i) && <OnHost />}</>} />;
+          end={<>{!!freed && <><span class="fx-amount fx-in tidygain">{size(freed)}</span><span class="tidyfreed"> freed</span></>}<span class="muted tidywhen">{clockText(new Date(a.at))}</span>{u ? <Go label="Undo" job={job} onClick={u} /> : null}</>} />;
         if (name === day) return [row];
         day = name;
         return [<FoldGroup key={name} name={name} />, row];
+      })}
+      {/* Said once under the rows, not on each. */}
+      {onHost && !kind && rows.some(({ i }) => undo(i)) && <li class="tidyundohost muted">Undo: <OnHost /></li>}
+    </Fold>
+  );
+}
+
+/** What went wrong lately, apart from what was done: each once, what it was in bold and what to do under it. */
+export function ProblemsWidget({ d }: { d: library.TidyUp }) {
+  const seen = new Map<string, { a: media.Activity; times: number }>();
+  for (const a of [...d.activity].reverse()) {
+    if (!wrong(a)) continue;
+    const had = seen.get(a.text);
+    if (had) had.times++; else seen.set(a.text, { a, times: 1 });
+  }
+  if (!seen.size) return null;
+  return (
+    <Fold id="tidyWrong" kind="tidydone tidywrong" head="Problems" still>
+      {[...seen.values()].slice(0, 12).map(({ a, times }) => {
+        const [what, then] = a.sub ? [a.text, a.sub] : inTwo(a.text);
+        return <FoldRow key={a.text} lead={<LibIcon kind={a.kind === 'downloads' || a.kind === 'scrubber' ? 'inbox' : a.kind} />} name={what} sub={[then, times > 1 ? `${times} times` : ''].filter(Boolean).join(' · ') || undefined}
+          end={<span class="muted tidywhen" title={clockText(new Date(a.at))}>{dayName(a.at)}</span>} />;
       })}
     </Fold>
   );

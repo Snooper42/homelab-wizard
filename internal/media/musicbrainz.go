@@ -1,6 +1,6 @@
 package media
 
-// Name these songs (the Inbox's Needs a look): music with no names on it,
+// Choose album (the Inbox's Needs a look): music with no names on it,
 // and the artist and album a person types. MusicBrainz, which beets
 // matches against too, is asked which albums those are, and the person
 // picks one (Rumours · Fleetwood Mac · 1977 · 11 songs). The engine then

@@ -1,6 +1,6 @@
 // Fix all (homelab media fix): one card at the top of Library, and its sheet in Connect apps' shape: what was found, how far
 // it is, then what it did with an Undo for each. What only a person can say comes first.
-import { useState } from 'preact/hooks';
+import { useEffect, useState } from 'preact/hooks';
 import { render } from '../parts/guard';
 import type { ComponentChildren } from 'preact';
 import { ago } from '../format';
@@ -8,6 +8,7 @@ import { mayChange } from '../core';
 import { hostOnlyJob, hostOnlyWords } from '../mirror';
 import { Card } from '../parts/Card';
 import { Sheet } from '../parts/Sheet';
+import { Icon } from '../Icon';
 import { LibIcon } from './shared';
 import type { TidyJob } from './types';
 import { count } from './words';
@@ -18,6 +19,7 @@ const words: Record<string, string> = {
   'film-series': 'Film series', narrators: 'Narrator names', pictures: 'Author pictures', collections: 'Audiobook collections',
   artists: 'Artists with two names', 'books-held': 'Books that look misfiled',
 };
+const fieldNames: Record<string, string> = { title: 'Title', author: 'Author', authors: 'Author', series: 'Series', series_index: 'Number', publisher: 'Publisher', tags: 'Genre', cover: 'Cover' };
 
 export interface FixProps {
   fix: library.FixAll;
@@ -29,7 +31,9 @@ export interface FixProps {
   error: string;
   run: (action: 'look' | 'all' | 'undo', part?: string) => void;
   stop: () => void;
-  /** The artist names to pick from, or the misfiled books. */
+  /** What one part would change, thing by thing. */
+  rows: (part: string) => Promise<library.FixRow[]>;
+  /** The artist names to pick from. */
   answer: (id: string) => void;
   open: () => void;
   close: () => void;
@@ -87,12 +91,46 @@ const Row = ({ kind, name, sub, faded, children }: { kind: string; name: string;
 
 const Tick = ({ label = 'Done' }: { label?: string }) => <span class="fixtick" role="img" aria-label={label}>✓</span>;
 
+const rowsShown = 40;
+/** One thing it would set right: its name, whose or where it is, and each change, old to new. */
+const Change = ({ r }: { r: library.FixRow }) => (
+  <li><strong>{r.name}</strong>{r.sub && <span class="muted">{r.sub}</span>}
+    {(r.changes || []).map((c, i) => <span key={i} class="fixchange">
+      {c.field === 'kept' ? <><span class="muted">Kept</span> {c.new}</> : <>{fieldNames[c.field] && <span class="muted">{fieldNames[c.field]}</span>} {c.old && <><s>{c.old}</s><span class="muted" aria-label="becomes"> → </span></>}{c.new || <span class="muted">None</span>}</>}
+    </span>)}</li>
+);
+
+/** A part and how many: pressed, it opens what would change (nothing is changed by looking). */
+function Part({ x, sub, rows }: { x: library.FixFound; sub?: string; rows: FixProps['rows'] }) {
+  const [open, setOpen] = useState(false), [list, setList] = useState<library.FixRow[] | null>(null), [bad, setBad] = useState(false), [all, setAll] = useState(false);
+  useEffect(() => {
+    if (!open) return;
+    let here = true;
+    setBad(false);
+    rows(x.id).then((l) => { if (here) setList(l || []); }).catch(() => { if (here) setBad(true); });
+    return () => { here = false; };
+  }, [open, x.n]);
+  const shown = all ? list || [] : (list || []).slice(0, rowsShown), more = x.n - shown.length;
+  return (
+    <li class={'fixpart' + (open ? ' open' : '')}>
+      <button type="button" class="fixrow fixopen" aria-expanded={open} data-part={x.id} onClick={() => setOpen(!open)}>
+        <LibIcon kind={x.kind} /><span class="fixname"><strong>{words[x.id] || x.id}</strong>{sub && <span class="muted">{sub}</span>}</span>
+        <span class="muted fixend">{x.n.toLocaleString()}<Icon name="chevron" /></span>
+      </button>
+      {open && (bad ? <p class="muted fixsay">Couldn’t read the list.</p> : !list ? <p class="muted fixsay">Reading…</p> : <ul class="fixchanges">
+        {shown.map((r, i) => <Change key={i} r={r} />)}
+        {more > 0 && <li>{!all && list.length > rowsShown ? <button type="button" class="linkbtn" onClick={() => setAll(true)}>Show more</button> : <span class="muted">{`and ${more.toLocaleString()} more`}</span>}</li>}
+      </ul>)}
+    </li>
+  );
+}
+
 function Needs(p: FixProps) {
   if (!p.fix.needs.length) return null;
-  const host = (id: string) => (id === 'artists' ? hostOnlyJob('music', 'cleanup') : hostOnlyJob('books', 'apply'));
-  return <section aria-labelledby="fixNeeds"><h3 id="fixNeeds">Needs you</h3><ul class="fixlist">{p.fix.needs.map((x) => (
-    <Row key={x.id} kind={x.kind} name={words[x.id]} sub={x.id === 'artists' ? 'Pick the name to keep' : 'Left as they are'}>
-      {x.n.toLocaleString()}{host(x.id) ? <span class="hostonly">{hostOnlyWords}</span> : <button type="button" class="small" onClick={() => p.answer(x.id)}>{x.id === 'artists' ? 'Choose…' : 'Look…'}</button>}
+  return <section aria-labelledby="fixNeeds"><h3 id="fixNeeds">Needs you</h3><ul class="fixlist">{p.fix.needs.map((x) => (x.id === 'books-held'
+    ? <Part key={x.id} x={x} sub="Left as they are" rows={p.rows} />
+    : <Row key={x.id} kind={x.kind} name={words[x.id]} sub="Pick the name to keep">
+      {x.n.toLocaleString()}{hostOnlyJob('music', 'cleanup') ? <span class="hostonly">{hostOnlyWords}</span> : <button type="button" class="small" onClick={() => p.answer(x.id)}>Choose…</button>}
     </Row>))}</ul></section>;
 }
 
@@ -157,7 +195,7 @@ function Body(p: FixProps) {
         {p.error && !going && <p class="bad" role="alert">{p.error}</p>}
         {going ? <Going {...p} /> : <>
           <Needs {...p} />
-          {!!f.count && <section aria-labelledby="fixFound"><h3 id="fixFound">Found</h3><ul class="fixlist">{f.found.map((x) => <Row key={x.id} kind={x.kind} name={words[x.id] || x.id}>{x.n.toLocaleString()}</Row>)}</ul></section>}
+          {!!f.count && <section aria-labelledby="fixFound"><h3 id="fixFound">Found</h3><ul class="fixlist">{f.found.map((x) => <Part key={x.id} x={x} rows={p.rows} />)}</ul></section>}
           <Stuck rows={stuck} more={not} />
           {!!ended.length && <section aria-labelledby="fixDone"><h3 id="fixDone">{last!.stopped ? 'Fixed before it stopped' : 'Fixed'}</h3><ul class="fixlist">{ended.map((x) => (
             <Row key={x.id} kind={x.kind} name={words[x.id] || x.id} sub={`${x.done.toLocaleString()} fixed`}>

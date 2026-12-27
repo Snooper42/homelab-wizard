@@ -81,7 +81,7 @@ An app's page has **Problems**: what went wrong in its log over the last day, in
 
 | Symptom | Fix |
 |---|---|
-| A download stays in Downloads and shows under **Needs a look** | Library couldn't tell what it is (a video whose name says nothing, songs with no artist or album). **It's a film…**, **It's an episode…**, or **Name these songs…** says what it is, and Library files it; **Leave it** keeps it where it is for good ([Library › Needs a look](<Tidy Up.md#needs-a-look>)) |
+| A download stays in Downloads and shows under **Needs a look** | Library couldn't tell what it is (a video whose name says nothing, songs with no artist or album). **It's a film…**, **It's an episode…**, or **Choose album…** says what it is, and Library files it; **Leave it** keeps it where it is for good ([Library › Needs a look](<Tidy Up.md#needs-a-look>)) |
 | *It's packed in a .rar file…* | Library doesn't open `.rar` or `.7z` files. Double-click it to unpack it, and what's inside is filed on the next sweep. A `.zip` is unpacked for you |
 | A library or watched folder says *Not there now* | Its drive isn't plugged in. Plug it in, or **Choose another…** beside it |
 | A step waits for a tool (ffmpeg, Python, Calibre) | **Library** › **Needs you** (or `homelab media preflight`) lists what is missing with its fix. Without ffmpeg, **Install** gets it with no Terminal (`homelab media install ffmpeg --yes`) |

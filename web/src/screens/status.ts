@@ -211,10 +211,12 @@ function renderAppList(st: api.Status) {
   if (!unkept) refreshUnkept();
   const cats = [...(catalog?.categories || [])].sort((x, y) => Number(x.id === automation) - Number(y.id === automation));
   const own = st.apps.filter((a) => !cats.some((c) => c.id === catOf[a.id]));
-  const installed = new Set(st.apps.map((a) => a.id));
+  // One with no container isn't here: it's on the shelf to add, and Home's Needs you has it if it went by itself.
+  const here = st.apps.filter((a) => a.state !== 'missing'), installed = new Set(here.map((a) => a.id));
+  const pinnedHere = pinned.filter((a) => installed.has(a.id));
   state.statusParts = [
-    ...(pinned.length ? [{ id: 'pinned', label: 'Pinned', apps: pinned, add: [] as api.App[] }] : []),
-    ...cats.map((c) => ({ id: c.id, label: c.id === automation ? 'Media automation' : c.label, apps: st.apps.filter((a) => catOf[a.id] === c.id),
+    ...(pinnedHere.length ? [{ id: 'pinned', label: 'Pinned', apps: pinnedHere, add: [] as api.App[] }] : []),
+    ...cats.map((c) => ({ id: c.id, label: c.id === automation ? 'Media automation' : c.label, apps: here.filter((a) => catOf[a.id] === c.id),
       add: (catalog?.apps || []).filter((x) => x.category === c.id && x.kind !== 'helper' && !installed.has(x.id) && !(c.id === automation && x.id === 'seerr')) })),
     { id: 'own', label: 'Your own apps', apps: own, add: [], others: (st.others || []).filter((o) => o.watched) },
   ];

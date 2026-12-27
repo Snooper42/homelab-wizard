@@ -127,10 +127,10 @@ export function drawStatusPart() {
   if (state.statusHere === 'find' && state.appList && state.lastStatus) {
     section.dataset.part = 'find';
     usePart('category');
-    const installed = new Set(state.lastStatus.apps.map((a) => a.id));
+    const here = state.lastStatus.apps.filter((a) => a.state !== 'missing'), installed = new Set(here.map((a) => a.id));
     const sets = (catalog?.presets || []).filter((p) => !p.id.startsWith('stack:')).sort((x, y) => Number(!!y.starter) - Number(!!x.starter));
     mountCategoryPage($('statusPart'), {
-      label: 'All apps', apps: state.lastStatus.apps, add: (catalog?.apps || []).filter((x) => x.kind !== 'helper' && !installed.has(x.id)), list: state.appList,
+      label: 'All apps', apps: here, add: (catalog?.apps || []).filter((x) => x.kind !== 'helper' && !installed.has(x.id)), list: state.appList,
       goes: catalog ? catalog.apps.filter((x) => x.kind !== 'helper' && suggested(x, { catalog, status: statusById }).length) : [],
       here: state.appList.companion ? 'On the server' : 'On ' + thisMachine.replace(/^This/, 'this'), addLabel: 'Add apps', sets, find: findText,
       install: (id) => openInstall([id]), installSet: (id) => { const p = catalog?.presets.find((x) => x.id === id); if (p) openInstall(p.apps, { set: id }); },

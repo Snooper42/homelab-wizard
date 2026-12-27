@@ -182,21 +182,55 @@ def is_book(p):
     return p.stat().st_size >= 512 * 1024 and pdf_pages(p) >= int(mc.cfg("inbox", "pdf_min_pages") or 50)
 
 
+BOOK_WORDS_RE = re.compile(r"(?i)audio[\s_.-]?books?|unabridged|narrated|h[öo]rbuch")
+
+
+# How a CD, vinyl or studio rip names itself, as a book never does. Not "box set": books come in those too.
+RIP_RE = re.compile(r"(?i)(?<![^\W_])(?:flac|alac|eac|xld|wavpack|24[\s_-]?bits?|discography|vinyl[\s_-]?rip)(?![^\W_])")
+
+
+LOSSLESS_EXT = {".flac", ".wav", ".aiff", ".aif", ".alac", ".ape", ".wv"}
+
+
+def reads_like_music(name):
+    """Whether a download's or a book's name is a music rip's: "Some Album (1991) [3CD] [EAC-FLAC]"."""
+    return bool(RIP_RE.search(name)) and not BOOK_WORDS_RE.search(name)
+
+
 def spoken_word(files, item):
-    if any(f.suffix.lower() == ".m4b" for f in files):
-        return True
-    if re.search(r"(?i)audio[\s_.-]?books?|unabridged|narrated|h[öo]rbuch", str(item)):
+    """Whether songs are a book. A box set kept as one long file for each disc is as long as a book in parts, and one
+    was filed, and merged, as an audiobook (the owner, Dec 27): length alone says so only when nothing says music."""
+    if any(f.suffix.lower() == ".m4b" for f in files) or BOOK_WORDS_RE.search(item.name):
         return True
     try:
         facts = [mc.media_facts(mc.ffprobe(f)) for f in files[:12]]
     except RuntimeError:
-        return False
+        return bool(BOOK_WORDS_RE.search(str(item)))
     genres = {(f["tags"].get("genre") or "").strip().lower() for f in facts}
     if genres & SPOKEN_GENRES:
         return True
+    if RIP_RE.search(item.name) or all(f.suffix.lower() in LOSSLESS_EXT for f in files):
+        return False
+    if BOOK_WORDS_RE.search(str(item)):  # the folder it came in: an audiobooks category
+        return True
+    if mo.map_genre(sorted(genres - {""})):
+        return False
+    return long_parts(files, facts)
+
+
+def long_parts(files, facts):
     durs = [f["duration"] for f in facts if f["duration"]]
     # A book in many long parts: tracks of 15 minutes and more, hours in all.
-    return len(files) >= 3 and durs and sum(durs) / len(durs) >= 900 and sum(durs) * len(files) / len(durs) >= 3 * 3600
+    return len(files) >= 3 and bool(durs) and sum(durs) / len(durs) >= 900 and sum(durs) * len(files) / len(durs) >= 3 * 3600
+
+
+def said_book(files):
+    """Songs dropped on Audiobooks: a book when their length allows it, whatever they are kept as (FLAC). Short
+    ones with no other sign stay a question."""
+    try:
+        return long_parts(files, [mc.media_facts(mc.ffprobe(f)) for f in files[:12]])
+    except RuntimeError:
+        return False
 
 
 def classify(item):

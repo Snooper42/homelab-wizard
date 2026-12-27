@@ -25,3 +25,21 @@
 @media (min-width: 701px) and (max-width: 960px) { #tidy .tidytonight li button { gap:10px; } #tidy .tidytonight :is(img, .tidytonightnone) { width:60px; } #tidy .tidytonight .tidytonightyear { display:none; } }
 /* A film's or an album's facts break between them, never inside one (8.4 GB). */
 .tidyitemfacts span { display:inline-block; }
+/* A question's buttons sit at its end, the main one last, as every sheet's do. */
+#tidySheet > .actions { justify-content:flex-end; }
+#tidySheet > .lead { overflow-wrap:anywhere; }
+
+/* Fix all: a part pressed opens what would change, old to new, before anything is. */
+#fixSheet .fixpart + .fixpart { border-top:1px solid var(--line); }
+#fixSheet .fixopen { width:100%; margin:0; border:0; border-radius:10px; background:none; box-shadow:none; color:inherit; font:inherit; text-align:left; cursor:pointer; }
+#fixSheet .fixopen:hover { background:var(--hover, color-mix(in srgb, currentColor 5%, transparent)); }
+#fixSheet .fixopen .fixend svg { width:14px; height:14px; transition:transform .15s; }
+#fixSheet .fixpart.open .fixend svg { transform:rotate(90deg); }
+#fixSheet .fixsay { margin:0; padding:2px 10px 12px 42px; font-size:12px; }
+#fixSheet .fixchanges { list-style:none; margin:0; padding:0 10px 10px 42px; font-size:12px; }
+#fixSheet .fixchanges li { display:flex; flex-direction:column; gap:2px; padding:7px 0; border-top:1px solid var(--line); overflow-wrap:anywhere; }
+#fixSheet .fixchanges s { color:var(--muted); }
+@media (prefers-reduced-motion: reduce) { #fixSheet .fixopen .fixend svg { transition:none; } }
+/* History: a day's rows close together, and one line under them for what they share. */
+#tidyHistory .tidyfoldrows .boxrow { padding-block:8px; min-height:44px; }
+#tidyHistory .tidyundohost { padding:8px 14px; font-size:12px; border-top:1px solid var(--line); }

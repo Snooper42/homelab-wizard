@@ -5,12 +5,12 @@
 import { ArrangedBoard, Place } from '../finances/Arrange';
 import { useState } from 'preact/hooks';
 import type { TidyActions, TidyJob, TidyTab } from './types';
-import { about, hiddenOf, lib, names, shown, standing } from './words';
+import { about, hiddenOf, lib, names, shown, standing, wrong } from './words';
 import { LibIcon } from './shared';
 import { FixCard } from './FixSheet';
 import { frontNeeds, needsFor } from './todos';
 import { Empty } from '../parts/Empty';
-import { DoneWidget } from './widgets';
+import { DoneWidget, ProblemsWidget } from './widgets';
 import { FindBox, Found } from './Find';
 import { InboxWidget, NeedsLookWidget, TodayWidget } from './Inbox';
 import { PlacesWidget } from './Places';
@@ -55,7 +55,8 @@ export function History({ d, job, act }: { d: library.TidyUp; job: TidyJob | nul
       {fixed && <FixCard {...fixed} past />}
       <NeedsLookWidget d={d} job={job} act={act} todos={[]} waiting />
       <TodayWidget d={d} job={job} act={act} />
-      <DoneWidget d={d} job={job} act={act} alone={!others} max={60} />
+      <DoneWidget d={d} job={job} act={act} alone={!others && !d.activity.some(wrong)} max={60} />
+      <ProblemsWidget d={d} />
     </div>
   );
 }

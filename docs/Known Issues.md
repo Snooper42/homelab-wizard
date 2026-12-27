@@ -214,6 +214,10 @@ Library and Finances from Dec 21, 2026 (Lane B, ISSUE-0200 to 0299); the table a
 | ISSUE-0350 | Install got no ffmpeg on a Mac without Homebrew | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0353 | The green button on a wide screen, not yet seen on the owner's | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0355 | Home's second column on a wide window, not yet seen on a real homelab | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0362 | Library's History listed faults as done, not yet seen on the owner's | Low | MERGED |
+| ISSUE-0361 | Fix all gave only numbers, and no bar or *Stop* on another device | Medium | MERGED |
+| ISSUE-0360 | A removed standard app was called broken, and *Fix it* installed it again | Medium | MERGED |
+| ISSUE-0359 | Music filed as an audiobook, and albums nobody could name | Medium | MERGED |
 | ISSUE-0358 | Setup's button for Ollama and its model, not yet pressed on a real Mac | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0357 | Podcasts looked after in the app's own code, not yet seen with the real Audiobookshelf | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0356 | A second *homelab* came and went every minute | Low | READY FOR MAC VERIFICATION |
@@ -372,6 +376,46 @@ On an ultrawide screen the green button filled it, and most of it was empty. Fro
 **Expect:** the window stands as tall as the screen and about half as wide; it goes back to its size and place; then it fills the screen.
 
 **Receipt:** `ISSUE-0353: green button fits yes/no, goes back yes/no, Option gives full screen yes/no`
+
+## ISSUE-0362: Library's History listed faults as done, not yet seen on the owner's
+
+What an app couldn't do stood under *Done*, in whole sentences. *Problems* now has each once: what was wrong, and under it what to do. *Only on the Mac* is said once under the list.
+
+**Verify:** Library › the clock, on the Mac and on the iPad.
+
+**Expect:** nothing under *Done* that went wrong, and no *0 empty folders*.
+
+**Receipt:** `ISSUE-0362: problems apart yes/no, rows tidy on the iPad yes/no`
+
+## ISSUE-0361: Fix all gave only numbers, and no bar or *Stop* on another device
+
+"Book details 115" didn't say which books, or what would change. Each number now opens its list from the last look, on any device; looking changes nothing. How far a run is, is kept in `data/media-fix.json`, so a device that didn't start it, or a page opened again, shows the same bar, and one allowed to make changes can stop it.
+
+**Verify:** on the iPad, Library › *Fix all…* › *Book details*. Read down the list, then press *Fix all*, reload the page and open it again. Then *Undo* for *Book details*.
+
+**Expect:** the list says what each book becomes; the bar is still there after the reload; Undo puts the books back.
+
+**Receipt:** `ISSUE-0361: list right yes/no (wrong ones: ___), bar after reload yes/no, Undo yes/no`
+
+## ISSUE-0360: A removed standard app was called broken, and *Fix it* installed it again
+
+An app the homelab starts by default (MoneyMatter, for one) counted as missing once removed: *Not installed* in red under *On the server*, a number on Home, and *Fix it* or the watchdog put it back. A removal is now kept in `data/removed.json`, and the app is one to add, as any other. Installing or starting it takes it off the list. An app that goes by itself is still said and made again.
+
+**Verify:** remove MoneyMatter from its page, wait 20 minutes, then open Home and Finance.
+
+**Expect:** MoneyMatter only under *Add to Finance*, and nothing on Home about it.
+
+**Receipt:** `ISSUE-0360: MoneyMatter only under Add to Finance yes/no, stayed there yes/no`
+
+## ISSUE-0359: Music filed as an audiobook, and albums nobody could name
+
+Three or more long tracks counted as a book, so a box set ripped a disc at a time could go to Audiobooks. A rip's name (FLAC, EAC) or lossless files now say music. One filed before shows in *Needs you* with *Move to Music*, which uses its songs in the Trash. A folder that names its artist and album is filed by itself when a release has the same number of songs, each within 4 seconds.
+
+**Verify:** Library › Overview › *Needs you*, half an hour after updating: *Move to Music* on the box set, *Choose album…* on what is left.
+
+**Expect:** the box set in Navidrome and gone from Audiobookshelf; fewer albums waiting than before.
+
+**Receipt:** `ISSUE-0359: box set in Music yes/no, gone from Audiobooks yes/no, albums still waiting: ___`
 
 ## ISSUE-0358: Setup's button for Ollama and its model, not yet pressed on a real Mac
 

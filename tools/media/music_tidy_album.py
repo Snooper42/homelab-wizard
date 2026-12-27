@@ -1,10 +1,12 @@
-"""Name these songs: the album picked on MusicBrainz, its songs paired with the files and its names
+"""Choose album: the album picked on MusicBrainz, its songs paired with the files and its names
 written onto them, before they are filed."""
 import re
 import time
+import urllib.parse
 from pathlib import Path
 
 import media_common as mc
+import music_tags
 from music_tidy_common import USER_AGENT, ui
 
 MUSICBRAINZ = "https://musicbrainz.org/ws/2"
@@ -136,15 +138,48 @@ def tag_as_album(pairs, rel):
         song.save()
 
 
+# How far a song may be from its length on the album when no person picked it.
+SURE_SECONDS = 4
+
+
+def album_by_name(item, files):
+    """The MusicBrainz id of the album a download's own name says it is, or "": the same artist and title, as many
+    songs, and every song its length. Anything less sure is the person's to pick. Only the two names are sent."""
+    artist, album = music_tags.parse_folder_name(item.name) if item.is_dir() else ("", "")
+    lengths = {f: song_length(f) for f in files} if artist and album and len(files) > 1 else {}
+    if not lengths or not all(lengths.values()):
+        return ""
+    quote = lambda s: s.replace("\\", "\\\\").replace('"', '\\"')
+    q = urllib.parse.urlencode({"query": 'release:"%s" AND artist:"%s"' % (quote(album), quote(artist)), "fmt": "json", "limit": "25"})
+    try:
+        found = mc.http_json("GET", MUSICBRAINZ + "/release/?" + q, headers={"User-Agent": USER_AGENT}, timeout=30)
+    except RuntimeError as e:
+        ui.to_log("NOTE   album by name: %s" % e)
+        return ""
+    alike = [r for r in (found or {}).get("releases") or [] if MBID_RE.match(r.get("id") or "") and r.get("track-count") == len(files)
+             and music_tags.album_key(r.get("title")) == music_tags.album_key(album) and music_tags.akey(credit(r.get("artist-credit"))) == music_tags.akey(artist)]
+    for r in alike[:3]:
+        time.sleep(1.1)  # MusicBrainz allows one question a second
+        try:
+            pairs = match_tracks(in_order(files, item), album_tracks(mb_release(r["id"])), item, lengths.get)
+        except (RuntimeError, SystemExit):
+            continue
+        if all(t["length"] and abs(lengths[f] - t["length"]) <= SURE_SECONDS for f, t in pairs):
+            return r["id"]
+    return ""
+
+
+def in_order(files, root):
+    return sorted(files, key=lambda p: [int(s) if s.isdigit() else s.casefold() for s in re.split(r"(\d+)", str(p.relative_to(root)))])
+
+
 def name_album(item, files, mbid, apply):
-    """Name these songs: the album the person picked, its songs paired with the files and written onto them."""
+    """Choose album: the album the person picked, its songs paired with the files and written onto them."""
     rel = mb_release(mbid)
     tracks = album_tracks(rel)
     root = item if item.is_dir() else item.parent
     try:
-        pairs = match_tracks(sorted(files, key=lambda p: [int(s) if s.isdigit() else s.casefold()
-                                                          for s in re.split(r"(\d+)", str(p.relative_to(root)))]),
-                             tracks, root, song_length)
+        pairs = match_tracks(in_order(files, root), tracks, root, song_length)
     except RuntimeError as e:
         mc.die(str(e))
     what = "%s · %s" % (rel.get("title") or "", credit(rel.get("artist-credit")))

@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"github.com/Snooper42/homelab-wizard/internal/api"
+	"github.com/Snooper42/homelab-wizard/internal/applist"
 	"github.com/Snooper42/homelab-wizard/internal/backup"
 	"github.com/Snooper42/homelab-wizard/internal/battery"
 	"github.com/Snooper42/homelab-wizard/internal/cli"
@@ -604,6 +605,20 @@ func (w *watchRun) alertChanges(ctx context.Context) {
 	}
 }
 
+// removedBefore: a standard app gone since before removals were kept
+// (applist.Removed), whose last line in the history is that someone removed
+// it. It goes on the list, so nothing takes it for broken from now on.
+func (h *Cmd) removedBefore(id string) bool {
+	last, err := history.List(h.Root, history.Filter{App: id, Limit: 1})
+	if err != nil || len(last) == 0 || last[0].Kind != "remove" || !strings.HasPrefix(last[0].Text, "Removed ") {
+		return false
+	}
+	if err := applist.Removed.Set(h.Root, id, true); err != nil {
+		h.UI.Warn("could not keep that %s was removed: %v", id, err)
+	}
+	return true
+}
+
 // appChecks covers every app the homelab runs, so alerts do not depend on
 // Uptime Kuma: an unhealthy container, a baseline app that is not running,
 // and, for apps without a health check, whether the web page answers on
@@ -653,6 +668,8 @@ func (h *Cmd) appChecks(ctx context.Context, containers []docker.Container, env 
 			continue // stopped or not installed: the user's choice
 		case api.NotSetUp(a, env):
 			continue // a setting it needs is empty (the tunnel's token): `up` holds it back, so not broken
+		case s.State == "missing" && h.removedBefore(a.ID):
+			continue // removed on purpose, before that was kept (applist.Removed)
 		default:
 			r.Err = fmt.Errorf("not running")
 			if s.State == "missing" {

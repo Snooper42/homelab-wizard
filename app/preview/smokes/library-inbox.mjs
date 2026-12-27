@@ -111,14 +111,14 @@ export const libraryInboxSmokes = [
   // Needs a look (beside What I did today): what Tidy Up couldn't place,
   // with why. A video can be named a film or an episode in a sheet (File it waits for what it needs; a number box takes
   // digits only), anything can be shown in the file manager or left be; with nothing waiting, the card isn't there.
-  // Songs already in the library wait in Needs a look with Keep both and Trash it, not Name these songs.
+  // Songs already in the library wait in Needs a look with Keep both and Trash it, not Choose album.
   { name: 'Tidy Up: a song already in the library offers Keep both and Trash it', screen: 'tidy', mock: { tidy: { ...tidy, needs: [
-    { path: '/Users/you/Downloads/01. Mustard - Intro.mp3', name: '01. Mustard - Intro.mp3', kind: 'music', why: 'Already in your library: Intro (Perfect Ten). Keep both, or Trash it.' },
+    { path: '/Users/you/Downloads/01. Mustard - Intro.mp3', name: '01. Mustard - Intro.mp3', kind: 'music', why: 'Already in your library: Intro (Perfect Ten).' },
   ] } }, run: async (page) => {
     await tidyTab(page, 'Inbox');
     const row = '#tidy .tidyneedslook li:has(strong:text-is("01. Mustard - Intro.mp3"))';
     await page.waitForSelector(`${row} .warn:has-text("Already in your library: Intro (Perfect Ten)")`, { timeout: 5000 });
-    if (await page.isVisible(`${row} button:has-text("Name these songs")`)) throw new Error('asks to name songs it knows');
+    if (await page.isVisible(`${row} button:has-text("Choose album")`)) throw new Error('asks to name songs it knows');
     await page.click(`${row} button:text-is("Trash it")`);
     await page.waitForFunction(() => (window.__MOCK.tidyRuns || []).length === 1, null, { timeout: 5000 });
     const run = await page.evaluate(() => window.__MOCK.tidyRuns[0].slice(0, 3));
@@ -230,14 +230,14 @@ export const libraryInboxSmokes = [
   // Alike downloads are one line (the owner, Dec 23, of two dozen rows that said the same thing): the reason once, Leave
   // all for them all after a word, Show for each by name; one that waits for a reason of its own keeps its row.
   { name: 'Library: downloads waiting for one reason are one line, left all at once', screen: 'tidy', phone: ['companion', 'can-change'], mock: { tidy: { ...tidy, checks: [],
-    needs: [...Array.from({ length: 24 }, (_, i) => ({ path: `/Users/you/Downloads/clip${i}.mov`, name: `clip${i}.mov`, kind: '', why: "Couldn't tell what it is" })), { path: '/Users/you/Downloads/new stuff', name: 'new stuff', kind: 'music', why: "These songs don't say which artist or album they are." }] },
+    needs: [...Array.from({ length: 24 }, (_, i) => ({ path: `/Users/you/Downloads/clip${i}.mov`, name: `clip${i}.mov`, kind: '', why: "Couldn't tell what it is" })), { path: '/Users/you/Downloads/new stuff', name: 'new stuff', kind: 'music', why: "Which album is it?" }] },
     tidyAfter: { 'inbox leave': { tidy: { ...tidy, checks: [], needs: [] } } } }, run: async (page) => {
     const group = page.locator('#tidyNeeds li:has(strong:text-is("24 downloads"))');
     await group.waitFor({ timeout: 5000 });
     const said = (await page.textContent('#tidyNeeds')).split("Couldn't tell what").length - 1;
     if (said !== 1 || !(await group.textContent()).includes("Couldn't tell what they are")) throw new Error(`the reason is said ${said} times: ${await group.textContent()}`);
     if (await page.locator('#tidyNeeds strong:text-is("clip3.mov")').count()) throw new Error('each is listed before it is asked for');
-    if (!await page.locator('#tidyNeeds li:has(strong:text-is("new stuff")) button:text-is("Name these songs…")').count()) throw new Error('one of its own is lost in the group');
+    if (!await page.locator('#tidyNeeds li:has(strong:text-is("new stuff")) button:text-is("Choose album…")').count()) throw new Error('one of its own is lost in the group');
     // What only the Mac does is under one heading that says so, not on every row.
     await tidyTab(page, 'Music');
     await page.waitForSelector('#tidyTodo li', { timeout: 5000 });
@@ -351,11 +351,11 @@ export const libraryInboxSmokes = [
     await page.evaluate(() => window.__late.forEach(([n, r]) => { if (n === 'TidyNewest') r([]); }));
     await page.waitForSelector('#tidyNew', { state: 'detached', timeout: 5000 });
   } },
-  // Songs with no names. Name these songs asks the album (and the artist, if
+  // Songs with no names. Choose album asks the album (and the artist, if
   // known), looks it up on MusicBrainz, and files the songs as the one picked: File them waits for a pick, typing again
   // asks to look again, and finding nothing, or not reaching MusicBrainz, says so in the sheet.
-  { name: 'Tidy Up: Name these songs looks the album up, and files the songs as the one picked', screen: 'tidy', mock: { tidy: { ...tidy, needs: [
-    { path: '/Users/you/Downloads/new stuff', name: 'new stuff', kind: 'music', why: "These songs don't say which artist or album they are." },
+  { name: 'Tidy Up: Choose album looks the album up, and files the songs as the one picked', screen: 'tidy', mock: { tidy: { ...tidy, needs: [
+    { path: '/Users/you/Downloads/new stuff', name: 'new stuff', kind: 'music', why: "Which album is it?" },
     { path: '/Users/you/Downloads/IMG_2041.mov', name: 'IMG_2041.mov', kind: 'movies', why: "Couldn't tell which film it is from its name." },
   ] }, tidyAlbums: [
     { id: '0e7f9bd8-ae28-3d16-8c3e-5b0c0c8e5a3d', title: 'Rumours', artist: 'Fleetwood Mac', year: '1977', songs: 11, format: 'Vinyl', country: 'US' },
@@ -365,12 +365,12 @@ export const libraryInboxSmokes = [
     await tidyTab(page, 'Inbox');
     const card = '#tidy .tidyneedslook';
     const songs = `${card} li:has(strong:text-is("new stuff"))`;
-    await page.waitForSelector(`${songs} .warn:has-text("These songs don't say which artist or album they are.")`, { timeout: 5000 });
-    if (await page.$(`${card} li:has(strong:text-is("IMG_2041.mov")) button:text-is("Name these songs…")`)) throw new Error('a film offered as songs');
+    await page.waitForSelector(`${songs} .warn:has-text("Which album is it?")`, { timeout: 5000 });
+    if (await page.$(`${card} li:has(strong:text-is("IMG_2041.mov")) button:text-is("Choose album…")`)) throw new Error('a film offered as songs');
     if (await page.$(`${songs} button:text-is("It's a film…")`)) throw new Error('songs offered as a film');
-    await page.click(`${songs} button:text-is("Name these songs…")`);
+    await page.click(`${songs} button:text-is("Choose album…")`);
     const sheet = '#tidySheet:not([hidden])';
-    await page.waitForSelector(`${sheet} h2:text-is("Which album is new stuff?")`, { timeout: 3000 });
+    await page.waitForSelector(`${sheet} h2:text-is("Which album is this?")`, { timeout: 3000 });
     // The sheet puts the cursor in its first box a frame after it shows (parts/Sheet.tsx). Typed into Album before that,
     // a slow runner's late frame sent the word to Artist (Nov 9, CI dark: "Rumors" in Artist, Album empty): wait for it.
     const settled = () => page.waitForFunction(() => document.activeElement === document.querySelector('#tidySheet .tidyfields input'), null, { timeout: 3000 });
@@ -399,18 +399,73 @@ export const libraryInboxSmokes = [
     await page.waitForSelector('#tidySheet', { state: 'hidden', timeout: 3000 });
     // Nothing by that name, then MusicBrainz out of reach: each said in the sheet, and nothing filed.
     await page.evaluate(() => { window.__MOCK.tidyAlbums = []; });
-    await page.waitForSelector(`${songs} button:text-is("Name these songs…"):not([disabled])`, { timeout: 8000 });
-    await page.click(`${songs} button:text-is("Name these songs…")`);
+    await page.waitForSelector(`${songs} button:text-is("Choose album…"):not([disabled])`, { timeout: 8000 });
+    await page.click(`${songs} button:text-is("Choose album…")`);
     await settled();
     await page.fill(`${sheet} label:has-text("Album") input`, 'Rumors');
     await page.press(`${sheet} label:has-text("Album") input`, 'Enter');
-    await page.waitForSelector(`${sheet} p:text-is("MusicBrainz has no album by that name. Check the spelling, or leave the artist out.")`, { timeout: 3000 });
+    await page.waitForSelector(`${sheet} p:text-is("No album by that name. Check the spelling, or leave the artist out.")`, { timeout: 3000 });
     await page.evaluate(() => { window.__MOCK.tidyAlbumsFail = "couldn't reach MusicBrainz: is this computer online?"; });
     await page.click(`${sheet} button:text-is("Look again")`);
     await page.waitForSelector(`${sheet} .warn:text-is("couldn't reach MusicBrainz: is this computer online?")`, { timeout: 3000 });
     if (!await page.$(`${sheet} button:text-is("File them")[disabled]`)) throw new Error('File them with nothing picked');
     await page.click(`${sheet} button:text-is("Cancel")`);
     if ((await page.evaluate(() => window.__MOCK.tidyRuns)).length !== 1) throw new Error('filed with nothing picked');
+  } },
+  // The folder says the artist and album: they're looked up as the sheet opens, the album with as many songs is picked,
+  // and filing is one press. A part of an album, or another edition of it, has its own two answers.
+  { name: 'Tidy Up: an album its folder names is found and picked as the sheet opens', screen: 'tidy', mock: { tidy: { ...tidy, needs: [
+    { path: '/Users/you/Downloads/Paper Lanterns - Harbour Lights (1991)', name: 'Paper Lanterns - Harbour Lights (1991)', kind: 'music', why: 'Which album is it?', artist: 'Paper Lanterns', album: 'Harbour Lights', songs: 11 },
+    { path: '/Users/you/Downloads/Paper Lanterns - Low Tide', name: 'Paper Lanterns - Low Tide', kind: 'music', why: 'Part of an album you have: 12 of its 24 songs.' },
+    { path: '/Users/you/Downloads/Paper Lanterns - High Tide', name: 'Paper Lanterns - High Tide', kind: 'music', why: 'You have another edition of it: “Buoys” isn’t in this download.' },
+  ] }, tidyAlbums: [
+    { id: '2e7f9bd8-ae28-3d16-8c3e-5b0c0c8e5a3d', title: 'Harbour Lights', artist: 'Paper Lanterns', year: '2013', songs: 38, format: '3×CD' },
+    { id: '0e7f9bd8-ae28-3d16-8c3e-5b0c0c8e5a3d', title: 'Harbour Lights', artist: 'Paper Lanterns', year: '1991', songs: 11, format: 'CD' },
+  ] }, run: async (page) => {
+    await tidyTab(page, 'Inbox');
+    const row = (n) => `#tidy .tidyneedslook li:has(strong:text-is("${n}"))`, named = row('Paper Lanterns - Harbour Lights (1991)'), sheet = '#tidySheet:not([hidden])';
+    for (const n of ['Paper Lanterns - Low Tide', 'Paper Lanterns - High Tide']) {
+      await page.waitForSelector(`${row(n)} button:text-is("Keep both")`, { timeout: 5000 });
+      if (!await page.isVisible(`${row(n)} button:text-is("Trash it")`)) throw new Error(n + ': no Trash it');
+      if (await page.locator(`${row(n)} button:text-is("Choose album…")`).count()) throw new Error(n + ': asks which album it is');
+    }
+    await page.click(`${named} button:text-is("Choose album…")`);
+    await page.waitForSelector(`${sheet} [role="radiogroup"] label.on:has-text("1991 · 11 songs")`, { timeout: 5000 });
+    const first = await page.textContent(`${sheet} [role="radiogroup"] label`);
+    if (!first.includes('11 songs')) throw new Error('the album with as many songs isn’t first: ' + first);
+    if (await page.inputValue(`${sheet} label:has-text("Artist") input`) !== 'Paper Lanterns') throw new Error('the artist wasn’t filled in');
+    const right = await page.$eval(sheet, (s) => Math.round(s.getBoundingClientRect().right - s.querySelector('.actions .primary').getBoundingClientRect().right));
+    if (right > 40) throw new Error(`File them is ${right}px from the sheet's end`);
+    if (process.env.SMOKE_SHOTS) {
+      mkdirSync(process.env.SMOKE_SHOTS, { recursive: true });
+      await page.locator('#tidySheet').screenshot({ path: join(process.env.SMOKE_SHOTS, `choose-album-${process.env.THEME || ''}.png`) });
+    }
+    await page.click(`${sheet} button:text-is("File them"):not([disabled])`);
+    await page.waitForFunction(() => (window.__MOCK.tidyRuns || []).length === 1, null, { timeout: 5000 });
+    const run = await page.evaluate(() => window.__MOCK.tidyRuns[0].slice(0, 3));
+    if (JSON.stringify(run) !== JSON.stringify(['inbox', 'name', ['/Users/you/Downloads/Paper Lanterns - Harbour Lights (1991)', 'album', '0e7f9bd8-ae28-3d16-8c3e-5b0c0c8e5a3d']])) throw new Error('ran ' + JSON.stringify(run));
+  } },
+  // A box set filed as an audiobook: one press puts its songs in Music, from an iPad too, where Trash it isn't named.
+  { name: 'Tidy Up: an album filed as an audiobook moves to Music with one press, on a phone too', screen: 'status', phone: ['companion', 'can-change'], mock: { tidy: { ...tidy, needs: [
+    { path: '/Users/you/Media/Audiobooks/Paper Lanterns/Harbour Lights [3CD] [FLAC]', name: 'Harbour Lights [3CD] [FLAC]', kind: 'audiobooks', why: "It's music, not a book.", tomusic: true },
+    { path: '/Users/you/Media/Audiobooks/Paper Lanterns/Low Tide [FLAC]', name: 'Low Tide [FLAC]', kind: 'audiobooks', why: "It's music, not a book, and its songs aren't in the Trash any more. Get the album again, then remove this one." },
+    { path: '/Users/you/Downloads/Paper Lanterns - High Tide', name: 'Paper Lanterns - High Tide', kind: 'music', why: 'Part of an album you have: 12 of its 24 songs.' },
+  ] } }, run: async (page) => {
+    await page.click('nav button[data-screen="tidy"]');
+    const row = (n) => `#tidy .tidyneedslook li:has(strong:text-is("${n}"))`;
+    await page.waitForSelector(`${row('Harbour Lights [3CD] [FLAC]')} button:text-is("Move to Music")`, { timeout: 5000 });
+    if (await page.locator(`${row('Low Tide [FLAC]')} button:text-is("Move to Music")`).count()) throw new Error('offered with its songs gone');
+    const words = await page.textContent('#tidy .tidyneedslook');
+    if (/Trash it/.test(words)) throw new Error('names a button that isn’t there');
+    await assertCleanLayout(page);
+    if (process.env.SMOKE_SHOTS) {
+      mkdirSync(process.env.SMOKE_SHOTS, { recursive: true });
+      await page.locator('#tidy .tidyneedslook').screenshot({ path: join(process.env.SMOKE_SHOTS, `to-music-${process.env.THEME || ''}.png`) });
+    }
+    await page.click(`${row('Harbour Lights [3CD] [FLAC]')} button:text-is("Move to Music")`);
+    await page.waitForFunction(() => (window.__MOCK.tidyRuns || []).length === 1, null, { timeout: 5000 });
+    const run = await page.evaluate(() => window.__MOCK.tidyRuns[0].slice(0, 3));
+    if (JSON.stringify(run) !== JSON.stringify(['inbox', 'music', ['/Users/you/Media/Audiobooks/Paper Lanterns/Harbour Lights [3CD] [FLAC]']])) throw new Error('ran ' + JSON.stringify(run));
   } },
   // It's a film… and It's an episode… look what's typed up (Radarr, Sonarr, or
   // Jellyfin), so a person picks The Big Lebowski (1998) rather than typing the year. Picking is a help, not a must:

@@ -2,6 +2,7 @@ package media
 
 import (
 	"context"
+	"fmt"
 	"os"
 	"path/filepath"
 	"slices"
@@ -357,5 +358,22 @@ func TestDescribeComicsFileAndUndo(t *testing.T) {
 	}
 	if text, sub := Describe("comics", Run{Action: "undo", OK: true, Result: map[string]any{"restored": 1.0}}); text != "Comics put back" || sub != "1 comic where they were" {
 		t.Errorf("undo: %q, %q", text, sub)
+	}
+}
+
+// A swept Trash says only what there was, and what went wrong is told from what was done.
+func TestHistorySaysWhatWasAndWhatWentWrongApart(t *testing.T) {
+	var r Record
+	r.Note("scrubber", Run{Action: "scan", OK: true, Result: map[string]any{"applied": true, "files": 19.0, "folders": 0.0}})
+	r.Note("inbox", Run{Action: "scan", Why: "the drive went away"})
+	r.Did("downloads", "A stuck download was replaced", "", time.Now())
+	r.Wrong("downloads", "Sonarr can't reach Prowlarr", time.Now())
+	var got []string
+	for _, a := range r.Activity {
+		got = append(got, fmt.Sprint(a.Text, "|", a.Sub, "|", a.Warn))
+	}
+	want := []string{"Leftovers swept|19 leftovers in the Trash|false", "Inbox: scan stopped|the drive went away|true", "A stuck download was replaced||false", "Sonarr can't reach Prowlarr||true"}
+	if strings.Join(got, "\n") != strings.Join(want, "\n") {
+		t.Errorf("%q", got)
 	}
 }

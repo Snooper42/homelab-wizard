@@ -12,9 +12,11 @@ import comics_inbox
 import games_file
 import inbox_file
 import media_common as mc
+import music_tags
+import trash_restore
 from tv_organizer import parse_episode
 from video_engine import SAMPLE_RE
-from inbox_classify import classify, is_app_folder, leftovers_only, unzip
+from inbox_classify import classify, is_app_folder, leftovers_only, reads_like_music, unzip
 from inbox_file import describe
 
 mo = mc.mo
@@ -50,7 +52,11 @@ def undo(entry_id):
     if not all(mc.inside(f, mc.library_roots()) for f in files) or not mc.inside(src, mc.inbox_roots()):
         mc.die("%s can't be put back from here: it isn't from an inbox folder into a library" % entry["title"])
     ui.title("Inbox", "putting %s back" % entry["title"])
-    if len(files) == 1 and not src.is_dir() and src.suffix.lower() == files[0].suffix.lower():
+    parts = parts_of_entry(entry)
+    if parts:
+        dest = parts_back(entry, parts)
+        mc.trash(files[0])
+    elif len(files) == 1 and not src.is_dir() and src.suffix.lower() == files[0].suffix.lower():
         dest = mc.unique_path(src)
         dest.parent.mkdir(parents=True, exist_ok=True)
         mc.move_file(files[0], dest)
@@ -72,6 +78,110 @@ def undo(entry_id):
     if back:
         ui.ok("The library's earlier copy is back in its place")
     ui.result(action="undo", ok=True, id=entry_id, to=str(dest), restored=back)
+
+
+def thrown_by(run):
+    """What one run put in the Trash: [{from, to}] (HOMELAB_MEDIA_TRASH_LOG)."""
+    log = os.environ.get("HOMELAB_MEDIA_TRASH_LOG")
+    return trash_restore.thrown(log, run) if log and run else []
+
+
+def parts_of_entry(entry):
+    """The parts a merged book was made from, as (where it was, where it is in the Trash): only when every one is
+    still there, and may go back. [] otherwise. A record from before the parts were kept has them in the Trash's log."""
+    src = Path(entry.get("from") or "")
+    lines = entry.get("merged") or []
+    if not lines and entry.get("kind") == "audiobooks":
+        lines = [e for e in thrown_by(entry.get("run")) if Path(e["from"]).suffix.lower() in mc.MUSIC_EXT | mc.AUDIOBOOK_EXT]
+    if not lines or not mc.inside(src, mc.inbox_roots()):
+        return []
+    out = []
+    for e in lines:
+        was, at = Path(e.get("from") or ""), Path(e.get("to") or ".")
+        # From a zip, the parts were in the folder it was unpacked to; they go into one of the download's name.
+        for top in (src, src.parent / ".tidy-unzip" / src.name):
+            if top in was.parents or was == top:
+                rel = was.relative_to(top)
+                break
+        else:
+            if entry.get("merged"):
+                return []
+            continue  # another download's, filed in the same sweep
+        if ".." in rel.parts or not e.get("to") or not mc.trashed_from(was, at) or not at.is_file():
+            return []
+        out.append((src / rel if rel.parts else src, at))
+    return out
+
+
+def parts_back(entry, parts):
+    """The parts back in the inbox folder, each under its own name. Where the download is again."""
+    for to, at in parts:
+        to = mc.unique_path(to)
+        to.parent.mkdir(parents=True, exist_ok=True)
+        mc.move_file(at, to)
+        info = at.parent.parent / "info" / (at.name + ".trashinfo")
+        if at.parent.name == "files" and info.is_file():
+            info.unlink()
+    return Path(entry["from"])
+
+
+# ============================================================== music filed as an audiobook
+MUSIC_BOOK = "It's music, not a book."
+MUSIC_BOOK_GONE = "It's music, not a book, and its songs aren't in the Trash any more. Get the album again, then remove this one."
+
+
+def music_books():
+    """The audiobooks whose name is a music rip's (a box set, one long file a disc, taken for a book before Dec 27, 2026):
+    [(folder, its record, its songs in the Trash)]."""
+    lib = mc.expand(mc.cfg("audiobooks", "library") or "")
+    if not lib or not lib.is_dir():
+        return []
+    try:
+        found = [t for a in sorted(lib.iterdir()) if a.is_dir() and not mc.is_hidden(a)
+                 for t in sorted(a.iterdir()) if t.is_dir() and reads_like_music(t.name)]
+    except OSError:
+        return []
+    if not found:
+        return []
+    entries, out = mc.filed_entries(), []
+    for t in found:
+        entry = next((e for e in reversed(entries) if e.get("kind") == "audiobooks"
+                      and any(t in Path(f).parents for f in e.get("files") or [])), None)
+        out.append((t, entry, parts_of_entry(entry) if entry else []))
+    return out
+
+
+def to_music(path):
+    """Move to Music: the songs as they came are taken from the Trash and filed as the album they are; the one long
+    file made of them goes to the Trash. Nothing happens unless every song is still there."""
+    folder, entry, parts = next((x for x in music_books() if str(x[0]) == str(Path(path))), (None, None, []))
+    if not folder:
+        mc.die("%s isn't there any more" % Path(path).name)
+    if not parts:
+        mc.die(MUSIC_BOOK_GONE)
+    ui.title("Inbox", "moving %s to Music" % folder.name)
+    tried = mc.load_state("inbox", {"failed": {}})
+    item = parts_back(entry, parts)
+    mc.trash(folder)
+    mc.remove_empty_dirs(folder.parent, keep_root=False)
+    mc.note_filed({"undone": entry["id"], "title": entry["title"]})
+    mc.Servers().ping(folder, "audiobooks")
+    ok, res = inbox_file.engine("music", [item], True)
+    files = res.get("songs_filed") or res.get("filed") or []
+    if ok and files:
+        mc.note_filed(describe("music", item, files, res))
+        if item.is_dir() and leftovers_only(item):
+            mc.trash(item)
+        elif item.is_dir():
+            mc.remove_empty_dirs(item, keep_root=False)
+        ui.ok("Moved %s to Music" % folder.name)
+    elif item.exists():
+        # Its songs are a download again, and Needs a look asks which album they are.
+        tried.setdefault("failed", {})[str(item)] = item.stat().st_mtime
+        note_why(tried, item, "music", friendly_why("music", res.get("why")))
+        ui.ok("%s is out of your audiobooks. Which album it is comes next." % folder.name)
+    save(tried)
+    ui.result(action="music", ok=True, filed=files, path=str(item))
 
 
 def undo_moved(entry):
@@ -144,6 +254,13 @@ def friendly_why(kind, text):
     return text
 
 
+def album_guess(path):
+    """The artist and album a folder's name says, and how many songs it holds: what Choose album starts from."""
+    artist, album = music_tags.parse_folder_name(path.name if path.is_dir() else path.stem)
+    songs = len(mc.walk_files(path, mc.MUSIC_EXT)) if path.is_dir() else 1
+    return {k: v for k, v in (("artist", artist), ("album", album), ("songs", songs)) if v}
+
+
 def needs_list(tried):
     """What's waiting for a person: downloads an engine couldn't place, and what Undo put back; not what
     Leave it left, nor what's gone."""
@@ -153,8 +270,15 @@ def needs_list(tried):
         if p in left or not path.exists():
             continue
         w = why.get(p) or {}
-        out.append({"path": p, "name": path.name, "kind": w.get("kind") or "", "why": w.get("why") or "Couldn't file it.",
-                    "since": w.get("at") or ""})
+        n = {"path": p, "name": path.name, "kind": w.get("kind") or "", "why": w.get("why") or "Couldn't file it.",
+             "since": w.get("at") or ""}
+        if n["kind"] == "music":
+            n.update(album_guess(path))
+        out.append(n)
+    for folder, _, parts in music_books():
+        if str(folder) not in left:
+            out.append({"path": str(folder), "name": folder.name, "kind": "audiobooks", "since": "",
+                        "why": MUSIC_BOOK if parts else MUSIC_BOOK_GONE, **({"tomusic": True} if parts else {})})
     # What the sweep is waiting on, and has been for a while (a download that never finished, a torrent still
     # shared, qBittorrent unread): said here with its reason, rather than only as "2 waiting".
     seen = {n["path"] for n in out}
@@ -313,7 +437,7 @@ def episode_name(show, season, ep):
 
 
 def name_album(item, words):
-    """Name these songs: the album the person picked (a MusicBrainz release) is written onto the songs, and
+    """Choose album: the album the person picked (a MusicBrainz release) is written onto the songs, and
     they're filed as it. The files keep their place; only their tags change before beets files them."""
     mbid = (words[0] if words else "").strip().lower()
     if len(words) != 1 or not MBID_RE.match(mbid):

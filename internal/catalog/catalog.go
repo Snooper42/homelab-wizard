@@ -12,6 +12,7 @@ import (
 	"sort"
 	"strings"
 
+	"github.com/Snooper42/homelab-wizard/internal/applist"
 	"github.com/Snooper42/homelab-wizard/internal/compose"
 	"github.com/Snooper42/homelab-wizard/internal/envfile"
 	"github.com/Snooper42/homelab-wizard/internal/host"
@@ -92,6 +93,7 @@ func Load(root string) (*Catalog, error) {
 	if SmallBaseline(root) {
 		c.Shrink()
 	}
+	c.TakeOut(applist.Removed.Load(root, nil))
 	if onSteamOS() {
 		c.ForSteamOS()
 	}
@@ -136,6 +138,16 @@ func (c *Catalog) Shrink() {
 	}
 	for _, a := range c.Apps {
 		if a.native == nil && !a.Optional() && !keep[a.ID] {
+			a.Profiles = []string{"optional"}
+		}
+	}
+}
+
+// TakeOut makes the standard apps ids optional: the household removed them
+// (applist.Removed), so `up` leaves them out and none counts as missing.
+func (c *Catalog) TakeOut(ids []string) {
+	for _, id := range ids {
+		if a, ok := c.byID[id]; ok && a.native == nil && !a.Optional() {
 			a.Profiles = []string{"optional"}
 		}
 	}
