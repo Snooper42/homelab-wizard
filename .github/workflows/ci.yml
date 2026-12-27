@@ -50,20 +50,26 @@ jobs:
         id: diff
         run: |
           desktop=true
+          files=""
+          # A push to main is one squashed pull request: the same two commits.
+          case "$GITHUB_EVENT_NAME" in
+            pull_request|push) files=$(git diff --name-only HEAD^1 HEAD 2>/dev/null) || files="" ;;
+          esac
           if [ "$GITHUB_EVENT_NAME" = pull_request ]; then
-            files=$(git diff --name-only HEAD^1 HEAD 2>/dev/null) || files=""
             others=$(printf '%s\n' "$files" | grep -vE '^(apple-client/|\.github/workflows/apple-client\.yml$|CHANGELOG\.md$)' | grep . || true)
             # An empty list (the diff unreadable) runs everything, to be safe.
             if [ -n "$files" ] && [ -z "$others" ]; then desktop=false; fi
           fi
           echo "desktop=$desktop" >> "$GITHUB_OUTPUT"
           echo "The desktop's long checks run: $desktop"
-          # Finances' projection built for the phone (mobile/finance): on
-          # main, and on a pull request that changes it, the model under it,
-          # or how it's built.
+          # Finances' projection built for the phone (mobile/finance): when
+          # it, the model under it, or how it's built changes, on a pull
+          # request and again on main; and always when run by hand. On every
+          # push to main it held one of the few Macs, which releases wait for,
+          # and turned main red when none was free (Dec 27, 2026).
           phonefinance=true
-          if [ "$GITHUB_EVENT_NAME" = pull_request ] && [ -n "$files" ]; then
-            printf '%s\n' "$files" | grep -qE '^(mobile/|internal/finance/|cmd/financewasm/|Makefile$|go\.(mod|sum)$|\.github/workflows/ci\.yml$)' || phonefinance=false
+          if [ -n "$files" ]; then
+            printf '%s\n' "$files" | grep -qE '^(mobile/|internal/(finance|lockedfile|sitelogo)/|cmd/financewasm/|Makefile$|go\.(mod|sum)$|\.github/workflows/ci\.yml$)' || phonefinance=false
           fi
           echo "phonefinance=$phonefinance" >> "$GITHUB_OUTPUT"
           echo "Finances on the phone is built: $phonefinance"
