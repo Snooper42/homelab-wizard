@@ -21,6 +21,8 @@ const words: Record<string, string> = {
 };
 const fieldNames: Record<string, string> = { title: 'Title', author: 'Author', authors: 'Author', series: 'Series', series_index: 'Number', publisher: 'Publisher', tags: 'Genre', cover: 'Cover' };
 
+/** try: one thing of a part, chosen by homelab from its list; untry puts it back. */
+export type FixAction = 'look' | 'all' | 'undo' | 'try' | 'untry';
 export interface FixProps {
   fix: library.FixAll;
   /** This window's own Fix all, look or Undo; null when it runs none. */
@@ -29,7 +31,7 @@ export interface FixProps {
   busy: boolean;
   /** Why the last one didn't finish; '' otherwise. */
   error: string;
-  run: (action: 'look' | 'all' | 'undo', part?: string) => void;
+  run: (action: FixAction, part?: string) => void;
   stop: () => void;
   /** What one part would change, thing by thing. */
   rows: (part: string) => Promise<library.FixRow[]>;
@@ -40,12 +42,16 @@ export interface FixProps {
 }
 
 const running = (p: FixProps) => !!(p.job && !p.job.ended) || !!p.fix.now;
-const at = (p: FixProps) => Object.entries(p.job?.parts || {}).find(([, x]) => x.state === 'running' || x.state === 'waiting' || x.state === 'looking')?.[0] || p.fix.now || '';
+const at = (p: FixProps) => Object.entries(p.job?.parts || {}).find(([, x]) => x.state === 'running' || x.state === 'waiting' || x.state === 'looking' || x.state === 'checking')?.[0] || p.fix.now || '';
 const fixed = (r?: library.FixRun | null) => (r?.parts || []).reduce((n, x) => n + (x.undone ? 0 : x.done), 0);
 const needs = (f: library.FixAll) => f.needs.reduce((n, x) => n + x.n, 0);
 /** Whether it's still looking, which changes nothing: a Fix all looks at every library first. */
 const looks = (p: FixProps) => p.job?.action === 'look' || p.job?.parts?.[at(p)]?.state === 'looking';
-const doing = (p: FixProps) => (p.job?.action === 'undo' ? 'Putting it back' : looks(p) ? 'Checking your libraries' : 'Tidying up');
+/** Whether it's at one part only, asked for by its own button. */
+const single = (p: FixProps) => p.job?.action === 'try' || p.job?.action === 'untry';
+const back = (p: FixProps) => p.job?.action === 'undo' || p.job?.action === 'untry';
+const checking = (p: FixProps) => p.job?.parts?.[at(p)]?.state === 'checking';
+const doing = (p: FixProps) => (back(p) ? 'Putting it back' : checking(p) ? 'Checking it worked' : p.job?.action === 'try' ? 'Trying one' : looks(p) ? 'Checking your libraries' : 'Tidying up');
 
 /** What the card says, and its one button. */
 function standing(p: FixProps): { mark: string; tone: string; title: string; sub: string; go: { label: string; run: () => void; main?: boolean } | null } {
@@ -101,7 +107,7 @@ const Change = ({ r }: { r: library.FixRow }) => (
 );
 
 /** A part and how many: pressed, it opens what would change (nothing is changed by looking). */
-function Part({ x, sub, rows }: { x: library.FixFound; sub?: string; rows: FixProps['rows'] }) {
+function Part({ x, sub, rows, tryOne }: { x: library.FixFound; sub?: string; rows: FixProps['rows']; tryOne?: { run: () => void; busy: boolean } }) {
   const [open, setOpen] = useState(false), [list, setList] = useState<library.FixRow[] | null>(null), [bad, setBad] = useState(false), [all, setAll] = useState(false);
   useEffect(() => {
     if (!open) return;
@@ -117,12 +123,26 @@ function Part({ x, sub, rows }: { x: library.FixFound; sub?: string; rows: FixPr
         <LibIcon kind={x.kind} /><span class="fixname"><strong>{words[x.id] || x.id}</strong>{sub && <span class="muted">{sub}</span>}</span>
         <span class="muted fixend">{x.n.toLocaleString()}<Icon name="chevron" /></span>
       </button>
-      {open && (bad ? <p class="muted fixsay">Couldn’t read the list.</p> : !list ? <p class="muted fixsay">Reading…</p> : <ul class="fixchanges">
+      {open && (bad ? <p class="muted fixsay">Couldn’t read the list.</p> : !list ? <p class="muted fixsay">Reading…</p> : <>
+        {tryOne && !!list.length && <button type="button" class="small fixtry" disabled={tryOne.busy} title="Changes the first one, then checks it" onClick={tryOne.run}>Try one</button>}
+        <ul class="fixchanges">
         {shown.map((r, i) => <Change key={i} r={r} />)}
         {more > 0 && <li>{!all && list.length > rowsShown ? <button type="button" class="linkbtn" onClick={() => setAll(true)}>Show more</button> : <span class="muted">{`and ${more.toLocaleString()} more`}</span>}</li>}
-      </ul>)}
+      </ul></>)}
     </li>
   );
+}
+
+/** What Try one did, each with what changed, whether the library has it so, and its Undo. */
+function Tried(p: FixProps) {
+  const tried = p.fix.tried || [];
+  if (!tried.length) return null;
+  return <section aria-labelledby="fixTried"><h3 id="fixTried">Tried</h3><ul class="fixlist">{tried.map((x) => (
+    <li key={x.id} class="fixrow fixtried" data-tried={x.id}><LibIcon kind={x.kind} />
+      <span class="fixname">{x.row && <ul class="fixchanges"><Change r={x.row} /></ul>}
+        {x.checked ? <span class="muted"><span class="fixtick" aria-hidden="true">✓</span> Checked</span> : <span class="warn">{x.why || 'Couldn’t be checked'}</span>}</span>
+      <span class="muted fixend">{x.undo && mayChange() && <button type="button" class="linkbtn" aria-label={`Undo ${words[x.id]}, the one tried`} disabled={p.busy} onClick={() => p.run('untry', x.id)}>Undo</button>}</span>
+    </li>))}</ul></section>;
 }
 
 function Needs(p: FixProps) {
@@ -136,9 +156,9 @@ function Needs(p: FixProps) {
 
 /** The rows while it runs: what was there to set right (or put back), each with how far it is. */
 function Going(p: FixProps) {
-  const parts = p.job?.parts || {}, on = at(p), undoing = p.job?.action === 'undo';
-  const listed = (undoing ? (p.fix.last?.parts || []).filter((x) => x.undo || parts[x.id]).map((x) => ({ id: x.id, kind: x.kind, n: x.done })) : p.fix.found);
-  const more = Object.keys(parts).filter((id) => !listed.some((x) => x.id === id)).map((id) => ({ id, kind: kindOf(id), n: 0 }));
+  const parts = p.job?.parts || {}, on = at(p), undoing = back(p);
+  const listed = (single(p) ? [] : undoing ? (p.fix.last?.parts || []).filter((x) => x.undo || parts[x.id]).map((x) => ({ id: x.id, kind: x.kind, n: x.done })) : p.fix.found);
+  const more = Object.keys(parts).filter((id) => !listed.some((x) => x.id === id)).map((id) => ({ id, kind: kindOf(id), n: single(p) ? 1 : 0 }));
   return <ul class="fixlist">{[...listed, ...more].map((x) => {
     const s = parts[x.id];
     const end = s?.state === 'done' ? <>{(undoing ? x.n : s.done).toLocaleString()} <Tick /></> : s?.state === 'failed' ? <span class="warn">Not done</span>
@@ -185,7 +205,7 @@ function Body(p: FixProps) {
   const ended = (last?.parts || []).filter((x) => x.done), stuck = f.stuck || [];
   // One whose things are listed below, each with its own why, isn't said twice.
   const not = (last?.parts || []).filter((x) => x.why || !x.done && x.failed && !stuck.some((k) => k.part === x.id));
-  const looking = mine && looks(p);
+  const looking = mine && (looks(p) || single(p));
   const summary = going ? (looking ? '' : mine ? `${share(p)}%` : 'Under way') : f.count ? `${f.count.toLocaleString()} to fix` : last ? ago(last.at) : '';
   return (
     <>
@@ -194,14 +214,15 @@ function Body(p: FixProps) {
       <div class="fixbody">
         {p.error && !going && <p class="bad" role="alert">{p.error}</p>}
         {going ? <Going {...p} /> : <>
+          <Tried {...p} />
           <Needs {...p} />
-          {!!f.count && <section aria-labelledby="fixFound"><h3 id="fixFound">Found</h3><ul class="fixlist">{f.found.map((x) => <Part key={x.id} x={x} rows={p.rows} />)}</ul></section>}
+          {!!f.count && <section aria-labelledby="fixFound"><h3 id="fixFound">Found</h3><ul class="fixlist">{f.found.map((x) => <Part key={x.id} x={x} rows={p.rows} tryOne={change ? { run: () => p.run('try', x.id), busy: p.busy } : undefined} />)}</ul></section>}
           <Stuck rows={stuck} more={not} />
           {!!ended.length && <section aria-labelledby="fixDone"><h3 id="fixDone">{last!.stopped ? 'Fixed before it stopped' : 'Fixed'}</h3><ul class="fixlist">{ended.map((x) => (
-            <Row key={x.id} kind={x.kind} name={words[x.id] || x.id} sub={`${x.done.toLocaleString()} fixed`}>
+            <Row key={x.id} kind={x.kind} name={words[x.id] || x.id} sub={`${x.done.toLocaleString()} fixed${x.checked ? ', checked' : ''}`}>
               {x.undone ? 'Put back' : x.undo && change ? <button type="button" class="linkbtn" aria-label={`Undo ${words[x.id]}`} disabled={p.busy} onClick={() => p.run('undo', x.id)}>Undo</button> : null}
             </Row>))}</ul></section>}
-          {!f.count && !ended.length && !not.length && !f.needs.length && !stuck.length && <p class="muted">Nothing to fix.</p>}
+          {!f.count && !ended.length && !f.tried?.length && !not.length && !f.needs.length && !stuck.length && <p class="muted">Nothing to fix.</p>}
         </>}
       </div>
       <div class="row fixfoot">

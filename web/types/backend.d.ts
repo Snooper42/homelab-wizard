@@ -1459,6 +1459,7 @@ declare namespace library {
     needs: library.FixFound[];
     unlooked?: boolean;
     last?: library.FixRun | null;
+    tried?: library.FixDone[];
     now?: string;
     going?: library.FixGoing | null;
   }
@@ -1472,6 +1473,8 @@ declare namespace library {
     undone?: boolean;
     runs?: string[];
     stamp?: number;
+    checked?: boolean;
+    row?: library.FixRow | null;
   }
   interface FixFound {
     id: string;
@@ -1484,6 +1487,7 @@ declare namespace library {
     parts?: Record<string, library.FixStep>;
   }
   interface FixRow {
+    id?: string;
     name: string;
     sub?: string;
     changes: library.TidyChange[];
