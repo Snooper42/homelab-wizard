@@ -158,6 +158,7 @@ Links (Decypharr, films and shows from TorBox):
                                        episodes as each has a link as good that plays (old files to Sonarr's recycle bin)
   homelab links space empty [--apply]  what Sonarr's recycle bin holds; --apply deletes it for good
   homelab links unstick [--apply]      when nothing requested arrives: check TorBox's key and restart Decypharr
+  homelab drives reconnect [--apply]   when apps can't read a drive the Mac can: restart OrbStack, every app with it
 
 Finances:
   homelab finances bank [--apply]      what your bank has that Finances doesn't; --apply brings it in
@@ -402,6 +403,7 @@ func Run(ctx context.Context, u *ui.UI, args []string) int {
 		"homepage":     h.MediaCmd().HomepageCmd,
 		"digest":       h.JobsCmd().DigestCmd,
 		"watchdog":     h.JobsCmd().Watchdog,
+		"drives":       h.JobsCmd().DrivesCmd,
 		"outside":      h.JobsCmd().OutsideCmd,
 		"notify":       h.JobsCmd().Notify,
 		"away":         h.DomainCmd().Away,

@@ -218,9 +218,10 @@ Library and Finances from Dec 21, 2026 (Lane B, ISSUE-0200 to 0299); the table a
 | ISSUE-0350 | Install got no ffmpeg on a Mac without Homebrew | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0353 | The green button on a wide screen, not yet seen on the owner's | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0355 | Home's second column on a wide window, not yet seen on a real homelab | Low | READY FOR MAC VERIFICATION |
-| ISSUE-0352 | One Homelab Wizard with its window open too, not yet seen on the owner's Mac | High | MERGED |
+| ISSUE-0352 | One Homelab Wizard with its window open too, not yet seen on the owner's Mac | High | READY FOR MAC VERIFICATION |
+| ISSUE-0351 | Python built into the Mac app, not yet seen on a real Mac | Medium | MERGED |
 | ISSUE-0314 | A music setup made on Python 3.10 moves to a newer one, not yet seen on a real computer | Low | READY FOR MAC VERIFICATION |
-| ISSUE-0354 | An app that lost its drive for a moment kept running with its library gone | High | READY FOR MAC VERIFICATION |
+| ISSUE-0354 | An app that lost its drive for a moment kept running with its library gone | High | MERGED |
 | ISSUE-0313 | Links TorBox dropped went unseen while the download apps rested | High | READY FOR MAC VERIFICATION |
 | ISSUE-0312 | Nothing said so when no request arrived | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0311 | Requested movies and shows never arrived | High | READY FOR MAC VERIFICATION |
@@ -405,6 +406,16 @@ Best versions sends another copy when TorBox refuses one, tells Sonarr which sho
 **On the Mac:** update, open the app, and search *homelab* in Activity Monitor: one row. Close the window: the same row, any row of web content for it gone within a few seconds, and the icon stays in the menu bar. Log out and in: one row, no window. Then open the app from the Dock. Restart the Mac once: nothing holds the restart back.
 
 **Receipt:** `ISSUE-0352: rows with the window open ___, closed ___, memory open ___ closed ___, after logging in ___, opened from the Dock yes/no, restart held back yes/no`
+
+## ISSUE-0351: Python built into the Mac app, not yet seen on a real Mac
+
+**What was wrong:** Library's tools and music needed a Python found or installed on the Mac.
+
+**What changed:** the Mac app carries its own Python, with music's packages, inside the app. Nothing is installed, and nothing already on the Mac is touched. There is a smaller download for each processor; an update picks the right one.
+
+**On the Mac:** after updating, Library › Movies › **Scan again**, with `ps -axo command | grep -i python | grep -v grep` in Terminal while it runs. Expected: the path starts with `/Applications/Homelab Wizard.app/`.
+
+**Receipt:** `ISSUE-0351: Python runs from the app yes/no, a scan finished yes/no`
 
 ## ISSUE-0314: A music setup made on Python 3.10 moves to a newer one, not yet seen on a real computer
 
@@ -1756,11 +1767,13 @@ The inbox took each folder directly in downloads for one download, the apps' own
 
 **What was wrong:** an external drive dropped out and came back. The Mac read it again, but Navidrome, running through it, got "Bad file descriptor" and greyed out every album. *Tidy Navidrome* would then have removed those songs' entries, with their plays. And *Fix all* stood at 0% with its ring on the wrong row while it was still checking.
 
-**What changed:** the watchdog, every 15 minutes, restarts an app that can't read a drive the computer can (once in 6 hours at most; *Restart an app that stops answering* turns it off), and says so. Jellyfin and Decypharr wait until nothing plays. When the restart didn't bring the drive back, it restarts no other app, and Home says to quit OrbStack and open it again. *Tidy Navidrome* keeps every entry whose song is on the drive, and stops when that is most of them. *Fix all* says *Checking your libraries*, on the row it is on.
+**What changed:** the watchdog, every 15 minutes, restarts an app that can't read a drive the computer can (once in 6 hours at most; *Restart an app that stops answering* turns it off), and says so. Jellyfin and Decypharr wait until nothing plays. When the restart didn't bring the drive back, OrbStack itself lost it (the owner's Mac, Dec 27): it restarts no other app, and Home's *Drive* row has **Restart OrbStack** (`homelab drives reconnect`), from the phone too. That stops every app for a minute or two, not while something plays or runs, and says *Drive is back* only once every app reads it. *Tidy Navidrome* keeps every entry whose song is on the drive, and stops when that is most of them. *Fix all* says *Checking your libraries*, on the row it is on.
 
 **Verify on the Mac:** with Navidrome open, eject the drive, plug it in again, and wait 20 minutes. Then, in the homelab folder: `docker exec $(docker ps -q --filter label=com.docker.compose.service=navidrome) ls /Volumes/<drive>/music | wc -l`. Expected: as many folders as the Mac shows, and a notice that names Navidrome.
 
-**Receipt:** `ISSUE-0354: folders ___, the notice came yes/no`
+If Home shows *Drive, Apps lost it* instead, press **Restart OrbStack** and run the command again.
+
+**Receipt:** `ISSUE-0354: folders ___, the notice came yes/no, Restart OrbStack brought it back yes/no/not needed`
 
 ## ISSUE-0138: Renewing the certificate and rerunning a backup from Home's number, not yet tried against the real Mac
 

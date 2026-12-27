@@ -114,6 +114,9 @@ func (in Installed) assetFor(r Release, goarch string) (Asset, bool) {
 	}
 	switch in.Kind {
 	case KindMac:
+		if a, ok := match(macAssets[goarch], ".dmg"); ok {
+			return a, true
+		}
 		return match(MacAsset, MacAsset)
 	case KindWindows, KindWindowsPortable:
 		// The installer's folder takes the portable build's files too:

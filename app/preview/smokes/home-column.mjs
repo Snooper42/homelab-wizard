@@ -42,6 +42,16 @@ export const homeColumnSmokes = [
     if (await page.locator('#bgJob .bgjob').count()) throw new Error('a chip repeats the column');
     if (await page.isVisible('#numbersSheet')) throw new Error('a list opened by itself');
   } },
+  { name: 'Home, wide: a drive OrbStack lost comes back from the column', screen: 'status', mock: { ...noUpdates, lately: quiet, homelabDelay: 600, watchdog: { ...watchdog, failing: [{ name: "apps' drive", problem: "Navidrome can't read it: quit OrbStack and open it again", since: hoursAgo(1) }] } }, run: async (page) => {
+    await wide(page);
+    await page.waitForSelector('#homeNeeds li:has-text("Drive"):has-text("Apps lost it") button:text-is("Restart OrbStack")', { timeout: 8000 });
+    await assertCleanLayout(page);
+    await page.evaluate(() => { window.__MOCK.watchdog = { ...window.__MOCK.watchdog, failing: [] }; });
+    await page.click('#homeNeeds button:text-is("Restart OrbStack")');
+    await page.waitForSelector('#homeNeeds .fixdo:has-text("Restarting OrbStack…")', { timeout: 5000 });
+    await assertCleanLayout(page);
+    await page.waitForSelector('#homeNeeds', { state: 'detached', timeout: 8000 });
+  } },
   { name: 'Home, wide: app updates wait in the column, and Show opens them', screen: 'status', mock: { lately: quiet,
     updatePlan: { apps: [{ id: 'immich-server', name: 'Immich', image: 'ready', news: 'new', running: 'v1.0.0', newest: 'v1.1.0' }], held: [] } }, run: async (page) => {
     await wide(page);

@@ -29,8 +29,12 @@ import (
 // version (v0.10.0, v1.0.0), not every build in between.
 var stableTag = regexp.MustCompile(`^v\d+\.\d+\.0(-[0-9A-Za-z.]+)?$`)
 
-// MacAsset is the macOS build in a release.
+// MacAsset is the macOS build for either processor in a release. The apps before each processor had a download of its
+// own look for it by this name, so every release has it.
 const MacAsset = "Homelab-Wizard-macOS.dmg"
+
+// macAssets are each processor's own macOS build, which has Library's Python in it (scripts/pack-python.sh).
+var macAssets = map[string]string{"arm64": "Homelab-Wizard-macOS-Apple-Silicon.dmg", "amd64": "Homelab-Wizard-macOS-Intel.dmg"}
 
 // API is GitHub's API (tests point it at a fake).
 var API = "https://api.github.com"
