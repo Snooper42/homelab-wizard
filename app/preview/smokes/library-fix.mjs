@@ -22,7 +22,8 @@ export const libraryFixSmokes = [
     // What it covers isn't asked for again under Needs you.
     await gone(page, '#tidyNeeds li:has-text("album names to tidy")', 'album names are asked for twice');
     await openFix(page);
-    if (await page.locator('#fixSheet .fixrow').count() !== 10) throw new Error('not every part is listed');
+    if (await page.locator('#fixSheet .fixrow').count() !== 11) throw new Error('not every part is listed');
+    await page.waitForSelector('#fixSheet .fixrow:has-text("Audiobook series"):has-text("11")', { timeout: 5000 });
     if (await runs(page)) throw new Error('it ran before the press');
     await page.click('#fixAll');
     await page.waitForSelector('#fixSheet #fixNeeds', { timeout: 5000 });

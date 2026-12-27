@@ -2,7 +2,7 @@
 import { cleanupTidy, found as cleanup } from './library-cleanup.mjs';
 import { tidyAt } from './library.mjs';
 
-const parts = [['films-twice', 'movies', 3], ['films-names', 'movies', 12], ['episodes-names', 'tv', 41], ['music-names', 'music', 4], ['music-twice', 'music', 6], ['albums', 'music', 26], ['pictures', 'audiobooks', 47], ['collections', 'audiobooks', 14], ['books', 'books', 18], ['film-series', 'movies', 9]];
+const parts = [['films-twice', 'movies', 3], ['films-names', 'movies', 12], ['episodes-names', 'tv', 41], ['music-names', 'music', 4], ['music-twice', 'music', 6], ['albums', 'music', 26], ['pictures', 'audiobooks', 36], ['series', 'audiobooks', 11], ['collections', 'audiobooks', 14], ['books', 'books', 18], ['film-series', 'movies', 9]];
 const fixFound = { found: parts.map(([id, kind, n]) => ({ id, kind, n })), count: 180, needs: [] };
 const fixUnlooked = { found: [], count: 0, needs: [], unlooked: true };
 const fixTidyNow = { found: [], count: 0, needs: [] };

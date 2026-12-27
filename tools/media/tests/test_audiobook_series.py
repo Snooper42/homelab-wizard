@@ -52,7 +52,7 @@ class SeriesTest(base.ShelfBase):
         a = self.book("Low Water", [("River Saga", "1")], [("River Saga", "1")])
         b = self.book("High Water", [], [("River Saga", "2")])
         alone = self.book("A Book Alone", [], [])
-        self.assertEqual(self.look()["rows"]["series"], [{"id": b, "name": "High Water"}])
+        self.assertEqual(self.look()["rows"]["series"], [{"id": b, "name": "High Water", "was": "", "to": "River Saga #2"}])
         self.assertEqual([m for m, _ in self.abs.seen if m != "GET"], [], "a look writes nothing")
         self.assertEqual(self.fix(), 1)
         self.assertEqual((self.now(a), self.now(b), self.now(alone)), ([("River Saga", "1")], [("River Saga", "2")], []))
@@ -174,7 +174,7 @@ class SeriesTest(base.ShelfBase):
         self.abs.books[b]["series"] = [["My Rivers", "1"]]
         sh.shelf_undo(["r1"])
         self.assertEqual((self.now(a), self.now(b)), ([("Unabridged", "")], [("My Rivers", "1")]))
-        self.assertEqual(self.look()["rows"]["series"], [{"id": a, "name": "Low Water"}], "put back isn't by hand: it can be set right again")
+        self.assertEqual(self.look()["rows"]["series"], [{"id": a, "name": "Low Water", "was": "Unabridged", "to": "River Saga #1"}], "put back isn't by hand: it can be set right again")
 
     def test_with_nothing_answering_no_book_leaves_its_series(self):
         a = self.book("Low Water", [("Unabridged", "1")], None)

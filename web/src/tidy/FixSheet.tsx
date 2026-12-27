@@ -15,7 +15,7 @@ import { count } from './words';
 const words: Record<string, string> = {
   'films-twice': 'Extra film copies', 'films-names': 'Film names', 'episodes-twice': 'Extra episode copies', 'episodes-names': 'Episode names',
   'music-names': 'Song names', 'music-twice': 'Music copies', 'music-loose': 'Songs out of place', albums: 'Album names', books: 'Book details',
-  'film-series': 'Film series', narrators: 'Narrator names', pictures: 'Author pictures', collections: 'Audiobook collections',
+  'film-series': 'Film series', narrators: 'Narrator names', pictures: 'Author pictures', series: 'Audiobook series', collections: 'Audiobook collections',
   artists: 'Artists with two names', 'books-held': 'Books that look misfiled',
 };
 
@@ -110,7 +110,7 @@ function Going(p: FixProps) {
   })}</ul>;
 }
 
-const kindOf = (id: string) => (id.startsWith('films') ? 'movies' : id.startsWith('episodes') ? 'tv' : id === 'books' ? 'books' : id === 'film-series' ? 'movies' : ['narrators', 'pictures', 'collections'].includes(id) ? 'audiobooks' : 'music');
+const kindOf = (id: string) => (id.startsWith('films') ? 'movies' : id.startsWith('episodes') ? 'tv' : id === 'books' ? 'books' : id === 'film-series' ? 'movies' : ['narrators', 'pictures', 'series', 'collections'].includes(id) ? 'audiobooks' : 'music');
 
 /** How much of it is done, 0 to 100: each part by how many it has, the one at hand by how far it is. */
 export function share(p: FixProps): number {

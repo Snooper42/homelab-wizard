@@ -232,6 +232,7 @@ Library and Finances from Dec 21, 2026 (Lane B, ISSUE-0200 to 0299); the table a
 | ISSUE-0309 | Film series collections in Jellyfin, not yet run on the real one or seen in Infuse | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0300 | Best versions: requests, the library's links and dropped links, not yet run on the real homelab | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0304 | Album names lose notes about the copy, not yet run on the real library | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0317 | Audiobook series set right in Audiobookshelf, not yet run on the real library | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0316 | Free up space: TV on the drive becomes TorBox links, not yet run on the real library | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0303 | Links TorBox dropped, found every day and renewed first, not yet seen on the real library | Medium | READY FOR MAC VERIFICATION; not needed for 1.0: can't be seen before Jan 21, 2027 |
 | ISSUE-0315 | Requests put themselves right: refused copies, new shows, resting search sites, broken downloads; not yet seen on the real homelab | Medium | READY FOR MAC VERIFICATION |
@@ -339,6 +340,20 @@ Library and Finances from Dec 21, 2026 (Lane B, ISSUE-0200 to 0299); the table a
 | ISSUE-0203 | A bank read through Plaid not yet seen on the real Mac with real Plaid keys | Medium | READY FOR MAC VERIFICATION; seen with ISSUE-0275 |
 
 ---
+
+## ISSUE-0317: Audiobook series, not yet run on the real library
+
+**What was wrong:** in Audiobookshelf some books were in no series or the wrong one, one series went by two names, and an edition's word or a genre stood as a series.
+
+**What changed:** *Fix all* has *Audiobook series*. Each book gets the series and number Audible has for that very recording, asked through Audiobookshelf's own finder. Where Audible and what's there differ, Hardcover decides, with its key; without it, the book is left. Tried with a stand-in Audiobookshelf that answers as its code does, not with a live one.
+
+**On the Mac**, an iPad or an iPhone:
+
+1. Library › **Fix all…** lists *Audiobook series* with how many. The first look takes a second or two a book. Press **Fix all**.
+2. Audiobookshelf › Series: no series named after an edition or a genre, and books that had none are in theirs.
+3. Library › History: **Undo** beside *Audiobook series* puts them back.
+
+**Receipt:** `ISSUE-0317: ___ books set right; wrong names gone yes/no; still wrong: ___`
 
 ## ISSUE-0316: Free up space, not yet run on the real library
 

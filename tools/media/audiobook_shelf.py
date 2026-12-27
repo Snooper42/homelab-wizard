@@ -332,7 +332,7 @@ def shelf(args, apply=False):
     for p in PARTS:
         ui.kv(p.capitalize(), mc.fmt_n(len(left[p])))
     ui.result(action="shelf", ok=True, media="audiobooks", applied=bool(part and apply), part=part or "", done=done, failed=len(stuck), stuck=stuck, stopped=stopped,
-              counts={p: len(left[p]) for p in PARTS}, rows={p: [{"id": r["id"], "name": r["name"]} for r in left[p]] for p in PARTS})
+              counts={p: len(left[p]) for p in PARTS}, rows={p: [dict({"id": r["id"], "name": r["name"]}, **r.get("words", {})) for r in left[p]] for p in PARTS})
 
 
 def shelf_undo(args):
