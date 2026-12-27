@@ -30,7 +30,7 @@ permissions:
 jobs:
   real-docker:
     runs-on: ubuntu-24.04
-    timeout-minutes: 60
+    timeout-minutes: 80 # it takes up to 55
     permissions:
       contents: read
       issues: write
@@ -70,7 +70,7 @@ jobs:
         env:
           REALDOCKER_ARTIFACTS: ${{ runner.temp }}/realdocker
           REALDOCKER_TIMING: ${{ runner.temp }}/status-timing/status-timing.json
-        run: go test -tags realdocker -v -timeout 55m ./test/realdocker
+        run: go test -tags realdocker -v -timeout 75m ./test/realdocker
       - name: This run's Status and restore times, for the next run
         if: success()
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
@@ -385,3 +385,27 @@ jobs:
           name: home-report
           path: ${{ runner.temp }}/realdocker/
           retention-days: 14
+
+  # A failed night is told, whichever job it was: one issue naming each that
+  # failed or ran out of time. real-docker and catalog open their own when a
+  # test fails, with its report, so here only when they were cut off.
+  told:
+    if: always() && github.event_name == 'schedule'
+    needs: [real-docker, catalog-plan, catalog, python, domain, wire, rebuild, live, proxy, home]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      issues: write
+    steps:
+      - name: One issue for the jobs that failed
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NEEDS: ${{ toJSON(needs) }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          jobs="$(jq -r 'to_entries[] | select(.value.result == "cancelled" or (.value.result == "failure" and .key != "real-docker" and .key != "catalog"))
+            | "- `\(.key)`: " + (if .value.result == "cancelled" then "stopped, most likely out of time" else "failed" end)' <<< "$NEEDS")"
+          if [ -z "$jobs" ]; then echo "Nothing to tell."; exit 0; fi
+          printf 'These nightly jobs did not pass: %s\n\n%s\n' "$RUN_URL" "$jobs" > issue.md
+          cat issue.md
+          gh issue create --repo "$GITHUB_REPOSITORY" --title "Nightly jobs failed on $(date -u +%Y-%m-%d)" --body-file issue.md
