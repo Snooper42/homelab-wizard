@@ -214,7 +214,7 @@ Library and Finances from Dec 21, 2026 (Lane B, ISSUE-0200 to 0299); the table a
 | ISSUE-0350 | Install got no ffmpeg on a Mac without Homebrew | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0353 | The green button on a wide screen, not yet seen on the owner's | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0355 | Home's second column on a wide window, not yet seen on a real homelab | Low | READY FOR MAC VERIFICATION |
-| ISSUE-0356 | A second *homelab* came and went every minute | Low | MERGED |
+| ISSUE-0356 | A second *homelab* came and went every minute | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0352 | One Homelab Wizard with its window open too, not yet seen on the owner's Mac | High | READY FOR MAC VERIFICATION |
 | ISSUE-0351 | Python built into the Mac app, not yet seen on a real Mac | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0314 | A music setup made on Python 3.10 moves to a newer one, not yet seen on a real computer | Low | READY FOR MAC VERIFICATION |
@@ -418,7 +418,7 @@ Best versions sends another copy when TorBox refuses one, tells Sonarr which sho
 
 **What was wrong:** Library's tools and music needed a Python found or installed on the Mac.
 
-**What changed:** the Mac app carries its own Python, with music's packages, inside the app. Nothing is installed, and nothing already on the Mac is touched. There is a smaller download for each processor; an update picks the right one.
+**What changed:** the Mac app carries its own Python, with music's packages, inside the app. Nothing is installed, and nothing already on the Mac is touched. There is one download for each processor, larger because it carries Python (131 MB for Apple Silicon and 138 MB for Intel in v0.75.10, against 110 MB for the one without it); an update picks the right one.
 
 **On the Mac:** after updating, Library › Movies › **Scan again**, with `ps -axo command | grep -i python | grep -v grep` in Terminal while it runs. Expected: the path starts with `/Applications/Homelab Wizard.app/`.
 
