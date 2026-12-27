@@ -2,7 +2,7 @@
 import { host } from './home.mjs';
 import { mirrorTidyBusy } from './library.mjs';
 import { settingsPage, toStatusPart } from './steps.mjs';
-import { tidyTab } from './steps-library.mjs';
+import { tidyHistory, tidyTab } from './steps-library.mjs';
 const mirrorFound = [{ name: 'Mac mini', url: 'https://homelab.example.com', via: 'wifi', version: '0.52.0' }, { name: 'Mac mini', url: 'https://homelab.tail0000.ts.net:8099', via: 'tailscale', version: '0.52.0' }];
 const noHomelab = { host: { ...host, rootOK: false, kit: true, root: '', newRoot: '/Users/you/Homelab' }, mirrorFound };
 const mirrorMock = { mirror: { host: 'Mac mini', os: 'darwin' } };
@@ -89,24 +89,30 @@ const mirrorSmokes = [
   { name: 'The mirror: Library is the Mac\'s, its jobs run there, its removals, big jobs and Undo stay there; General has Disconnect', screen: 'tidy', mock: mirrorMock, run: async (page) => {
     await page.waitForSelector('#tidyRoot h1:text-is("Library")', { timeout: 5000 });
     if (await page.locator('#mirrorTidy').count()) throw new Error('the Only on the Mac stand-in is still there');
-    await page.waitForSelector('#tidyRoot .tidyneeds li', { timeout: 5000 });
+    await tidyTab(page, 'Music');
+    await page.waitForSelector('#tidyTodo li', { timeout: 5000 });
     // Free the old music library removes the old one: Only on the Mac where Free it… was.
-    const free = page.locator('#tidyRoot .tidyneeds li', { hasText: 'Free the old music library' });
-    // Under the heading that says it for them all.
-    const over = await free.evaluate((e) => { while (e && !e.matches('.tidygroup')) e = e.previousElementSibling; return e?.textContent.trim(); });
-    if (over !== 'Only on the Mac') throw new Error('Free the old music library on the mirror is under ' + over);
+    if (await page.locator('#tidyRoot .tidyswapbar .hostonly').textContent() !== 'Only on the Mac') throw new Error('Free the old music library on the mirror says otherwise');
     if (await page.locator('#tidyRoot button:text-is("Free it…")').count()) throw new Error('Free it… is on the mirror');
     // Recently done keeps its lines, without Undo.
     await page.waitForSelector('#tidyRoot .tidydone li', { timeout: 3000 });
     if (await page.locator('#tidyRoot .tidydone button:text-is("Undo")').count()) throw new Error('Undo on the mirror');
     if (await page.locator('#tidy button:text-is("Choose files…")').count()) throw new Error('Choose files… on the mirror');
+    await tidyTab(page, 'Overview');
+    await tidyHistory(page);
+    await page.waitForSelector('#tidyDone li .hostonly', { timeout: 3000 });
+    if (await page.locator('#tidyRoot button:text-is("Undo")').count()) throw new Error('Undo in History on the mirror');
+    await page.click('#tidy .tidypastdone');
     await page.click('#tidy .tidyfoldersbtn');
     const add = page.locator('#tidy .tidyinbox li', { hasText: 'Add a folder…' });
     await add.waitFor({ timeout: 3000 });
     if ((await add.locator('.hostonly').textContent()) !== 'Only on the Mac' || await add.locator('button').count()) throw new Error('Add a folder… on the mirror: ' + await add.textContent());
     // What changes many files at once is the Mac's: no Tidy up now, and no button on a row that would.
     await page.click('#tidy .tidyfoldersbtn');
-    for (const gone of ['Tidy up now', 'Shrink', 'Merge']) if (await page.locator(`#tidy button:text-is("${gone}")`).count()) throw new Error(`${gone} is on the mirror`);
+    for (const tab of ['Overview', 'Movies', 'TV', 'Audiobooks']) {
+      await tidyTab(page, tab);
+      for (const gone of ['Tidy up now', 'Shrink', 'Merge']) if (await page.locator(`#tidy button:text-is("${gone}")`).count()) throw new Error(`${gone} is on the mirror`);
+    }
     // A job the mirror may run, which only looks: asked of the Mac, its card shown here.
     await tidyTab(page, 'Music');
     await page.locator('#tidy button').filter({ hasText: /^Check (genres|again|lyrics)$/ }).first().click();
@@ -147,6 +153,7 @@ const mirrorSmokes = [
     const row = '#tidy .tidyneedslook li:has(strong:text-is("01. Mustard - Intro.mp3"))';
     await page.waitForSelector(`${row} button:text-is("Keep both")`, { timeout: 5000 });
     if (await page.locator(`${row} button:text-is("Trash it"), ${row} button:has-text("Show in")`).count()) throw new Error('Trash it or Show in Finder on the mirror: ' + await page.textContent(row));
+    await tidyHistory(page);
     await page.waitForSelector('#tidy .tidytoday li:has(strong:text-is("Heat (1995)"))', { timeout: 3000 });
     if (await page.locator('#tidy .tidytoday button:text-is("Undo")').count()) throw new Error('What I did today has Undo on the mirror');
     await tidyTab(page, 'Books');
@@ -155,10 +162,14 @@ const mirrorSmokes = [
   } },
   { name: 'Library on the Mac itself keeps Free it…, Undo, Add… and Choose files…', screen: 'tidy', run: async (page) => {
     await page.waitForSelector('#tidyRoot .tidyneeds li', { timeout: 5000 });
+    if (!(await page.locator('#tidy button:text-is("Choose files…")').count())) throw new Error('Choose files… is gone on the Mac');
+    await tidyTab(page, 'Music');
+    await page.waitForSelector('#tidyTodo li', { timeout: 5000 });
     if (!(await page.locator('#tidyRoot button:text-is("Free it…")').count())) throw new Error('Free it… is gone on the Mac');
     if (!(await page.locator('#tidyRoot .tidydone button:text-is("Undo")').count())) throw new Error('Undo is gone on the Mac');
     if (!(await page.locator('#tidy button:text-is("Choose files…")').count())) throw new Error('Choose files… is gone on the Mac');
     if (await page.locator('#tidy .hostonly').count()) throw new Error('Only on the Mac on the Mac itself');
+    await tidyTab(page, 'Overview');
     await page.click('#tidy .tidyfoldersbtn');
     await page.waitForSelector('#tidy .tidyinbox button:text-is("Add…")', { timeout: 3000 });
   } },

@@ -31,6 +31,8 @@ export interface Todo {
   look?: boolean;
   /** Fix all does it (homelab media fix): on Library's front page its card says so, not a row of its own. */
   fixAll?: boolean;
+  /** Only you can say, and it can't wait: on Library's front page too, not only its library's. */
+  front?: boolean;
   /** Music's next swap step: Music's page shows it in the steps' bar, not its To do. */
   step?: boolean;
 }
@@ -45,7 +47,7 @@ export function todosFor(l: library.TidyLibrary, d: library.TidyUp, act: TidyAct
     const hurt = l.damaged || [];
     if (hurt.length) {
       const song = (p: string) => (p.split(/[\\/]/).pop() || p).replace(/\.[^.]+$/, '');
-      out.push({ kind: k, look: true, title: `${count(hurt.length, 'song')} may be damaged`, sub: hurt.slice(0, 3).map(song).join(', ') + (hurt.length > 3 ? `, and ${hurt.length - 3} more` : ''),
+      out.push({ kind: k, look: true, front: true, title: `${count(hurt.length, 'song')} may be damaged`, sub: hurt.slice(0, 3).map(song).join(', ') + (hurt.length > 3 ? `, and ${hurt.length - 3} more` : ''),
         hint: 'Changed on the drive by itself. A backup may still have the good one.',
         go: { label: 'Look…', quiet: true, run: () => act.ask({ title: `${count(hurt.length, 'song')} may be damaged`, action: hurt.length > 1 ? 'They play fine' : 'It plays fine',
           lead: 'Play each to the end. If one skips, bring it back from a backup: this goes away by itself.',
@@ -68,7 +70,7 @@ export function todosFor(l: library.TidyLibrary, d: library.TidyUp, act: TidyAct
       new: { step: true, kind: k, title: 'Look at your music first', sub: '', hint: 'A scan reads every song and changes nothing', go: { label: 'Scan', run: () => act.run('music', 'scan') } },
       scanned: { step: true, kind: k, title: `Build a tidy copy of ${files ? count(files, 'song') : 'your music'}`, sub: '', hint: 'Your originals stay as they are, and Navidrome keeps playing', go: { label: 'Build', onHost: hostOnlyJob('music', 'run'), run: () => act.run('music', 'run') } },
       built: { step: true, kind: k, title: 'Swap in your tidy library', sub: songs ? count(songs, 'song') + ' ready' : '', hint: 'Navidrome is paused and backed up first', go: { label: 'Swap in…', onHost: hostOnlyJob('music', 'finalize'), run: swap } },
-      swapped: { step: true, look: true, kind: k, title: 'Check nothing went missing', sub: '', hint: 'Every song in the old library is looked for in the new one', go: { label: 'Check', run: () => act.run('music', 'verify') } },
+      swapped: { step: true, look: true, front: true, kind: k, title: 'Check nothing went missing', sub: '', hint: 'Every song in the old library is looked for in the new one', go: { label: 'Check', run: () => act.run('music', 'verify') } },
       verified: { step: true, kind: k, title: 'Free the old music library', sub: 'Every song made it', hint: n(run?.set_aside) ? `${lead(count(n(run?.set_aside), 'copy', 'copies'))} set aside go with it, to ${d.trash}` : undefined, go: { label: 'Free it…', run: free, risky: true, onHost: hostOnlyJob('music', 'free-space') } },
     };
     // A check that found songs missing: said, with what's short, and both ways on (the old library is still kept).
@@ -249,6 +251,9 @@ export function toolsRow(d: library.TidyUp, act: TidyActions, only: (needs: stri
       : alone === 'calibredb' ? { label: 'Get Calibre', run: () => act.open('https://calibre-ebook.com/download'), quiet: true }
         : alone === 'music-python' ? { label: 'Get Python', run: () => act.open('https://www.python.org/downloads/'), quiet: true } : undefined }];
 }
+
+/** Of those, what holds things up or only you can say: Library's front page has these. The rest are on their library's page. */
+export const frontNeeds = (list: Todo[]) => list.filter((t) => t.warn || t.away || t.front);
 
 export function needsFor(d: library.TidyUp, act: TidyActions, review: library.TidyBook[] | null, pick: (t: TidyTab) => void): Todo[] {
   const drive = d.checks.find((c) => c.id === 'drive' && !c.ok);

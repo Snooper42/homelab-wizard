@@ -155,6 +155,7 @@ func resume(root string) error {
 // domReady puts the window back where it was and, opened from the tray's
 // Quit Homelab Wizard…, asks whether to quit.
 func (a *App) domReady(ctx context.Context) {
+	zoomButton()
 	a.restoreWindow(ctx)
 	if screenArg(os.Args[1:]) == "quit" {
 		go a.quitIfAsked()

@@ -65,7 +65,7 @@ export function VideoPage({ l, d, job, act, rows: todo, pace }: { l: library.Tid
           </Fold>
         )}
         {!tv && act.sets && <Sets sets={act.sets} />}
-        <DoneWidget d={d} job={job} act={act} kind={l.kind} boxed max={6} />
+        <DoneWidget d={d} job={job} act={act} kind={l.kind} max={6} />
       </div>
       <ItemTable key={l.kind} act={act} kind={l.kind} one={tv ? 'show' : 'film'} label={tv ? 'Shows' : 'Films'} cls={tv ? 'tidytvtable' : 'tidyfilmtable'}
         find={tv ? 'Find a show' : 'Find a film'} empty={tv ? 'No shows here yet.' : 'No films here yet.'}

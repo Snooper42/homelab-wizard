@@ -17,7 +17,7 @@ export function ShelfPage({ l, d, job, act, rows }: { l: library.TidyLibrary; d:
     <div class="tidymusic tidyshelf">
       <div class="tidyfolds">
         <TodoFold rows={rows} job={job} main={main} />
-        <DoneWidget d={d} job={job} act={act} kind={l.kind} boxed max={6} />
+        <DoneWidget d={d} job={job} act={act} kind={l.kind} max={6} />
       </div>
       {ab ? (
         <ItemTable act={act} kind="audiobooks" one="audiobook" label="Audiobooks" cls="tidyaudiobooktable" find="Find a book or author" empty="No audiobooks here yet."

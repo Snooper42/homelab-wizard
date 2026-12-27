@@ -4,7 +4,7 @@ import { openFold } from '../tidy/Fold';
 import { needsYou } from '../tidy/needsYou';
 import { hiddenOf, jobTitle, last, lib, tabNow } from '../tidy/words';
 import { askComicKey } from '../tidy/ComicKey';
-import { mountTidy, mountTidyMenu, mountTidySheet } from '../tidy/Tidy';
+import { mountTidy, mountTidyMenu, mountTidySheet, shutHistory } from '../tidy/Tidy';
 import { mountBestSheet } from '../tidy/BestSheet';
 import { mountFixSheet, share, type FixProps } from '../tidy/FixSheet';
 import { artistsAsk } from '../tidy/cleanup';
@@ -144,7 +144,7 @@ const FOLLOW_MS = 3000;
 
 function pickTab(t: TidyTab) { if (t !== 'books') reviewing = false; tab = t; try { localStorage.setItem('homelab.tidyTab', t); } catch { /* none */ } if (t === 'books' && !review) loadReview(); draw(); tabChanged(); }
 /** Library's front page with its Needs you open: where a tapped number leads. */
-export function showNeeds() { pickTab('overview'); openFold('tidyNeeds'); }
+export function showNeeds() { shutHistory(); pickTab('overview'); openFold('tidyNeeds'); }
 /** Library with Where should your libraries live? open. */
 export function showPlaces() { placing = true; navigate('tidy'); pickTab('overview'); }
 export const redrawTidy = () => draw();

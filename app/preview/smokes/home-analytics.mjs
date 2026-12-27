@@ -53,6 +53,18 @@ export const homeAnalyticsSmokes = [
     await page.waitForSelector('.antpart.mem', { timeout: 5000 });
     if (await page.locator('#antSleep').count()) throw new Error('switches it may not press');
   } },
+  // "0 running" beside a green dot (the owner's Documents and Finance, Dec 26).
+  { name: "Home: a category whose apps all sleep says Asleep, and one with none running has no green dot", screen: 'status', mock: { status: { ...napping.status, apps: [kavita,
+    { ...komga, id: 'paperless', name: 'Paperless-ngx', category: 'documents' }, { ...komga, id: 'moneymatter-frontend', name: 'MoneyMatter', category: 'finance', asleep: false, sleeps: false }], stopped: { paperless: napping.status.stopped.komga, 'moneymatter-frontend': { since: new Date(Date.now() - 36e5).toISOString() } } } }, run: async (page) => {
+    const row = (name) => page.locator(`#statusPanelCard .ovrow:has(strong:text-is("${name}"))`);
+    const papers = await row('Documents').innerText({ timeout: 8000 });
+    if (!/Asleep/.test(papers) || /running/.test(papers)) throw new Error('Documents says ' + JSON.stringify(papers));
+    if (await row('Documents').locator('.dot').count()) throw new Error('a dot beside Asleep');
+    if (!/0 running/.test(await row('Finance').innerText())) throw new Error('Finance says ' + JSON.stringify(await row('Finance').innerText()));
+    if (await row('Finance').locator('.dot.ok').count()) throw new Error('a green dot beside 0 running');
+    if (!await row('Media').locator('.dot.ok').count()) throw new Error('no green dot where apps run');
+    await assertCleanLayout(page);
+  } },
   { name: 'An app asleep says so, and Open wakes it, then opens it', screen: 'app:komga', mock: { ...napping, actionDelay: 700 }, run: async (page) => {
     await page.waitForSelector('.pagehead .pill:has-text("Asleep")', { timeout: 5000 });
     if (/Stopped by you/.test(await page.textContent('#app'))) throw new Error('says someone stopped it');

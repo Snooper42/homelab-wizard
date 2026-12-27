@@ -21,9 +21,13 @@ export function openFold(id: string) {
   here.get(id)?.();
 }
 
-export function Fold({ id, kind, head, sub, peek, tools, foot, children }: { id: string; kind?: string; head: string; sub?: ComponentChildren;
+export function Fold({ id, kind, head, sub, peek, still, alone, tools, foot, children }: { id: string; kind?: string; head: string; sub?: ComponentChildren;
   /** The grey words are only a look at what's inside: gone once open, where the rows say them. */
   peek?: boolean;
+  /** Always open, its name a heading: on a page of its own (History) there is nothing to fold it out of the way of. */
+  still?: boolean;
+  /** The page's only list: its name isn't said again under the page's. */
+  alone?: boolean;
   /** Over the rows once open: what picks which are listed. */
   tools?: ComponentChildren; foot?: ComponentChildren; children: ComponentChildren }) {
   const [open, setOpen] = useState(() => read(id));
@@ -39,6 +43,12 @@ export function Fold({ id, kind, head, sub, peek, tools, foot, children }: { id:
     show();
     return () => { if (here.get(id) === show) here.delete(id); };
   }, [id]);
+  if (still) return (
+    <section class={'setgroup tidyfold open still' + (kind ? ' ' + kind : '')} id={id} ref={box} aria-label={head}>
+      {!alone && <h2 class="tidystillhead">{head}</h2>}
+      <div class="setbox"><ul id={id + 'Rows'} class="tidyfoldrows">{children}</ul></div>
+    </section>
+  );
   const flip = () => { keep(id, !open); setOpen(!open); };
   return (
     <section class={'setgroup tidyfold' + (kind ? ' ' + kind : '') + (open ? ' open' : '')} id={id} ref={box}>

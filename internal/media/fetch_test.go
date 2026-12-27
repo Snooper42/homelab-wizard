@@ -160,3 +160,19 @@ func TestShippedPins(t *testing.T) {
 		}
 	}
 }
+
+// Install has something to fetch: each Mac and Linux PC has a build pinned, whole, by one version of ffmpeg.
+// (Windows gets it with winget, which it comes with.)
+func TestEveryMacAndLinuxPCHasAPinnedFFmpeg(t *testing.T) {
+	for _, on := range [][2]string{{"darwin", "arm64"}, {"darwin", "amd64"}, {"linux", "amd64"}, {"linux", "arm64"}} {
+		p, ok := FFmpegPin(on[0], on[1])
+		if !ok || p.Version == "" || p.Source == "" || p.Licence == "" {
+			t.Errorf("%s/%s: %+v", on[0], on[1], p)
+		}
+		for _, a := range p.Assets {
+			if a.Size < 1<<20 || !strings.Contains(a.URL, p.Version) {
+				t.Errorf("%s/%s: %+v isn't a versioned build", on[0], on[1], a)
+			}
+		}
+	}
+}

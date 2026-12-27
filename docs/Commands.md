@@ -172,7 +172,7 @@ The household (Pocket ID accounts):
 ./homelab person welcome anna      # a new sign-in link and welcome page
 ./homelab person password anna     # a new password in Jellyfin and Navidrome, on a fresh welcome page
 ./homelab person apps anna immich-server paperless mealie   # only these on their page and Homepage tab (--all: every app)
-./homelab person share anna bills,budgets                    # what of the household's money her phone shows her, to look at (bills, subscriptions, budgets; none)
+./homelab person share anna bills,budgets                    # what of the household's money Anna's phone shows, to look at (bills, subscriptions, budgets; none)
 ./homelab person remove anna       # sign-in off; their data stays in every app
 ```
 
@@ -189,12 +189,12 @@ Single sign-on with Pocket ID (needs a domain):
 ```bash
 ./homelab phone pair --name "My iPhone"   # a one-time code and the links to open on the phone (--can-change: it may make changes;
                                           #   --finances view|edit: it sees Finances, or changes them too)
-./homelab phone pair --person anna        # Anna's own phone: her apps, the Library to browse, and Finances only she can open
+./homelab phone pair --person anna        # Anna's own phone: Anna's apps, the Library to browse, and Finances only Anna can open
 ./homelab phone list                      # paired phones, what they may do, when last seen
 ./homelab phone allow <id>                # may start, stop, restart, and back up
 ./homelab phone read-only <id>
 ./homelab phone finances <id> view        # it sees Finances (edit: it may change them too; card: a wall screen's money card only; off: hidden again)
-./homelab phone person <id> anna          # Anna's phone: only her apps (homelab person apps) and her own Finances, apart from the household's; none: yours again
+./homelab phone person <id> anna          # Anna's phone: only Anna's apps (homelab person apps) and Finances, apart from the household's; none: yours again
 ./homelab phone until <id> 7d             # its changes and Finances end in a week (12h, 2w); then it only looks. never: no end
 ./homelab phone remove <id>               # its token stops working
 ./homelab serve                           # the companion itself (the serve job runs it)
@@ -231,7 +231,7 @@ The companion also serves Finances' calendar feed, `/finances.ics?key=…`: the 
 ./homelab awake                    # hold off sleep while plugged in (the awake job runs it)
 ./homelab awake allow              # Linux: let the awake job hold off sleep (once, with the administrator's password); --undo takes it back
 ./homelab notify setup             # write grants for the alert topics
-./homelab notify person Anna       # her own Finances reminders, on a topic only her phone reads (--apply)
+./homelab notify person Anna       # Anna's own Finances reminders, on a topic only Anna's phone reads (--apply)
 ./homelab notify test duplicati-alerts
 ./homelab notify off vikunja        # checked, but no alerts about it (on: alerts again)
 ./homelab notify snooze "crowdsec bouncer" 1h  # one check not alerted about for an hour (1d: a day; off: now); alerted then if it still fails

@@ -87,10 +87,10 @@ An app's page has **Problems**: what went wrong in its log over the last day, in
 | A download stays in Downloads and shows under **Needs a look** | Library couldn't tell what it is (a video whose name says nothing, songs with no artist or album). **It's a film…**, **It's an episode…**, or **Name these songs…** says what it is, and Library files it; **Leave it** keeps it where it is for good ([Library › Needs a look](<Tidy Up.md#needs-a-look>)) |
 | *It's packed in a .rar file…* | Library doesn't open `.rar` or `.7z` files. Double-click it to unpack it, and what's inside is filed on the next sweep. A `.zip` is unpacked for you |
 | A library or watched folder says *Not there now* | Its drive isn't plugged in. Plug it in, or **Choose another…** beside it |
-| A step waits for a tool (ffmpeg, Python, Calibre) | **Library** › **Needs your OK** (or `homelab media preflight`) lists what is missing with its fix. Without ffmpeg, **Install** gets it with no Terminal (`homelab media install ffmpeg --yes`) |
+| A step waits for a tool (ffmpeg, Python, Calibre) | **Library** › **Needs you** (or `homelab media preflight`) lists what is missing with its fix. Without ffmpeg, **Install** gets it with no Terminal (`homelab media install ffmpeg --yes`) |
 | The music check finds songs missing, and the space can't be freed | It says how many and whose. **Put the old library back…** returns the library as it was; **Check again** once they are found. Nothing is freed until every song is there |
 | Films or shows wait in Tdarr and never shrink | **Set up Tdarr** (or a library's **Shrink**) gives Tdarr's node the worker it needs, and its sign-in if it asks for one ([Library › Settings](<Tidy Up.md#settings>)) |
-| Something went that shouldn't have | **Undo** beside it in **What I did today** or **Recently done** puts it back from the Trash (the Recycle Bin on Windows: restore it from there) |
+| Something went that shouldn't have | **Undo** beside it in Library's **History** (the clock beside the title) puts it back from the Trash (the Recycle Bin on Windows: restore it from there) |
 
 ## Backups and jobs
 

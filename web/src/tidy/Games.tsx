@@ -98,7 +98,7 @@ export function GamesTab({ d, job, act }: { d: library.TidyUp; job: TidyJob | nu
               {look.length > 0 && <Fold id="tidyGamesLook" kind="tidyneeds" head="Needs a look" sub={count(look.reduce((t, l) => t + l.n, 0), 'file')}>
                 {look.map((l) => <FoldRow key={l.why} lead={<LibIcon kind="games" />} name={l.why} sub={<span title={l.paths.join('\n')}>{l.paths[0]}{l.n > 1 ? ` and ${count(l.n - 1, 'more', 'more')}` : ''}</span>} />)}
               </Fold>}
-              {!filed && <DoneWidget d={d} job={job} act={act} kind="games" boxed max={3} />}
+              {!filed && <DoneWidget d={d} job={job} act={act} kind="games" max={3} />}
               {platforms.length > 0 && <Fold id="tidyPlatforms" kind="tidyplatforms" head="Platforms" sub={<>{count(platforms.length, 'platform')} · {count(g.games, 'game')}{without > 0 && <> · <span class="warn">{without} without BIOS</span></>}</>}
                 foot={act.addBios && Object.values(bios).some((b) => b.state !== 'complete') ? <span class="tidybiosadd"><span class="muted">Add BIOS files</span>
                   <Go label="From a zip…" job={job} onClick={() => act.addBios!(true)} /><Go label="From a folder…" job={job} onClick={() => act.addBios!(false)} /></span> : undefined}>

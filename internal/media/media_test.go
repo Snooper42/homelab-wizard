@@ -528,7 +528,7 @@ func TestPreflight(t *testing.T) {
 		t.Errorf("Homebrew's command: %+v", m)
 	}
 	delete(files, "/opt/homebrew/bin/brew")
-	FFmpegPins = saved
+	FFmpegPins = map[string]Pin{}
 	if c := ffOf(mac); c.Install != "" {
 		t.Errorf("no Homebrew and no pin: no Install: %+v", c)
 	}

@@ -1,7 +1,7 @@
 // Library's smokes for Fix all (homelab media fix): one card, one press, how far it is, and Undo, on every device.
 import { assertCleanLayout } from '../fixtures/layout.mjs';
 import { fixDone, fixFound, fixMock, fixTidy, fixTidyNow, fixUnlooked, keepCopy, openFix, startFix } from '../fixtures/library-fix.mjs';
-import { tidyTab } from '../fixtures/steps-library.mjs';
+import { tidyHistory, tidyTab } from '../fixtures/steps-library.mjs';
 
 const runs = (page) => page.evaluate(() => (window.__MOCK.tidyRuns || []).map((r) => [r[0], r[1], ...r[2]].join(' ')).join('; '));
 const ran = async (page, want) => {
@@ -76,7 +76,7 @@ export const libraryFixSmokes = [
     await page.click('#fixUndoAll');
     await ran(page, 'fix undo albums; fix undo');
   } },
-  { name: 'Library: what Fix all could not fix is apart, with why, and is copied or tried again', screen: 'tidy', mock: fixMock(fixDone, fixTidyNow), run: async (page) => {
+  { name: 'Library: what Fix all could not fix is apart, with why, and is copied or tried again', screen: 'tidy', mock: fixMock(fixDone, { ...fixTidyNow, last: fixDone.last }), run: async (page) => {
     await openFix(page);
     await gone(page, '#fixFound', 'what is stuck is listed as found again');
     await page.waitForSelector('#fixSheet li:has-text("the.bear.s01e03.720p.mkv") :text-is("Another file has that name")', { timeout: 5000 });
@@ -89,7 +89,13 @@ export const libraryFixSmokes = [
     await ran(page, 'fix all');
     await gone(page, '#fixNot', 'what was fixed since is still listed');
     await page.click('#fixSheet button:text-is("Done")');
-    await card(page, 'Library is tidy');
+    // Seen to: the card goes, and History keeps what was fixed.
+    await page.waitForSelector('#tidyFix', { state: 'detached', timeout: 5000 });
+    await tidyHistory(page);
+    await page.waitForSelector('#tidyFixed:has-text("fixed")', { timeout: 3000 });
+    const [mark, go] = await page.$$eval('#tidyFixed :is(.fixmark, button)', (es) => es.map((e) => { const r = e.getBoundingClientRect(); return r.top + r.height / 2; }));
+    if (Math.abs(mark - go) > 2) throw new Error('what was fixed isn’t one line');
+    await assertCleanLayout(page);
   } },
   { name: 'Library: Fix all hands over what only you can say', screen: 'tidy', mock: fixMock(fixDone), run: async (page) => {
     await openFix(page);

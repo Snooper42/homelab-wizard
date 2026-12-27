@@ -213,6 +213,8 @@ Library and Finances from Dec 21, 2026 (Lane B, ISSUE-0200 to 0299); the table a
 
 | ID | Title | Severity | Status |
 |---|---|---|---|
+| ISSUE-0350 | Install got no ffmpeg on a Mac without Homebrew | Medium | MERGED |
+| ISSUE-0353 | The green button on a wide screen, not yet seen on the owner's | Low | MERGED |
 | ISSUE-0314 | A music setup made on Python 3.10 moves to a newer one, not yet seen on a real computer | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0354 | An app that lost its drive for a moment kept running with its library gone | High | MERGED |
 | ISSUE-0313 | Links TorBox dropped went unseen while the download apps rested | High | READY FOR MAC VERIFICATION |
@@ -346,6 +348,26 @@ Library › TV › *Free up…* swaps episodes on the drive for TorBox links, ea
 4. On the iPhone, or in a browser: the same rows, with no button.
 
 **Receipt:** `ISSUE-0316: ___ of ___ episodes swapped; they play yes/no; ___ GB back; no button on the iPhone yes/no`
+
+## ISSUE-0350: Install got no ffmpeg on a Mac without Homebrew
+
+**What was wrong:** Library's **Install** for ffmpeg had no build to fetch, so without Homebrew it could only fail.
+
+**What changed:** it fetches one pinned build for the Mac's or Linux PC's processor, checked before it is unpacked or run. Tried on Linux with the real download; not on a Mac.
+
+**On the Mac:** only on one without Homebrew's ffmpeg: Library › Overview › **Install** beside ffmpeg. It ends with a tick, and `~/.homelab-media/bin/ffmpeg -version` names a version.
+
+**Receipt:** `ISSUE-0350: Install finished yes/no, ffmpeg version ___`
+
+## ISSUE-0353: The green button on a wide screen, not yet seen on the owner's
+
+On an ultrawide screen the green button filled it, and most of it was empty. From 2,000 points wide, it now makes the window 1,600 wide and as tall as the screen; pressed again, it goes back. Option-click still gives full screen. A narrower screen keeps macOS's own button. A window of the test's own does this on GitHub's Mac, whose screen is small, so a wide one is the test's word for it.
+
+**Verify:** on the wide screen, press the green button, press it again, then Option-click it.
+
+**Expect:** the window stands as tall as the screen and about half as wide; it goes back to its size and place; then it fills the screen.
+
+**Receipt:** `ISSUE-0353: green button fits yes/no, goes back yes/no, Option gives full screen yes/no`
 
 ## ISSUE-0315: Requests put themselves right, not yet seen on the real homelab
 
@@ -587,7 +609,7 @@ Tested with a stand-in library and folder. To check, with Calibre-Web running an
 
 1. Put it in Downloads, wait six minutes, then run `./homelab media inbox --apply`. It says *Gave … to Calibre-Web*, and the file is still in Downloads.
 2. Two minutes later run it again. It says *Added … to the library*; the book is in Calibre-Web, the file is in the Trash, and nobody was mailed.
-3. Library › Overview, *What I did today*: press **Undo** on the book. The file is back in Downloads, and the book is gone from Calibre-Web.
+3. Library › Overview › **History** (the clock), *Filed today*: press **Undo** on the book. The file is back in Downloads, and the book is gone from Calibre-Web.
 
 Receipt: `ISSUE-0216: stayed until added yes/no, in Calibre-Web yes/no, nobody mailed yes/no, Undo brought it back yes/no`
 
@@ -1678,7 +1700,7 @@ A game in Downloads was left there. Now the inbox files it in `games/roms/{platf
 **Verify on the Mac** (from the first release after 0.61.0): put one game you own, and one `.cue` game in its folder, in Downloads and wait 5 minutes, then in the homelab folder:
 
 1. `./homelab media inbox --apply`: *Filed (its name) in (its platform)* for each, unless the minute's own run filed them first.
-2. Library's *What I did today* has a line for each, *Games › (platform)*. **Undo** on one puts it back in Downloads, whole.
+2. Library's **History** (the clock) has a line for each, *Games › (platform)*. **Undo** on one puts it back in Downloads, whole.
 3. After RomM's next scan, the other is there.
 4. Put an update for a Switch game you have in Downloads: it lands in `games/roms/switch/(the game)/update`, and after RomM's next scan the game is one entry with the update under **Files**.
 

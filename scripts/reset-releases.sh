@@ -3,7 +3,7 @@
 #
 # Since 0.17.0 every merge to main published a release (v0.17.1 … v0.47.x),
 # about 300 of them. This keeps the ones worth keeping and lists or deletes
-# the rest (docs/Release Process.md):
+# the rest (docs/Releasing.md):
 #
 #   kept:   the repository's Latest, every minor or major (vX.Y.0, which the
 #           stable channel takes), `nightly` and `beta-nightly`, drafts, and

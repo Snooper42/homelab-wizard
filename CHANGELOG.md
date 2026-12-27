@@ -18,6 +18,10 @@ Notes are grouped as **New**, **Improved**, and **Fixed**, one line each, in pla
 - **Library on the iPhone and iPad:** a tab of its own with your music, films, shows, books and games: what came lately, how the drive is filled, a search across all of them, and a page for each with its cover, files and missing episodes. **Open** starts it in Jellyfin, Navidrome or its own app. It only looks; nothing there changes a file.
 - **Storage with logos and fewer words:** on the iPhone and iPad, Settings › Storage shows each app's logo beside its folder's size, and says when it was measured (*5 hours ago*) instead of *Each app's folder, as the nightly backup measured it… Photos and films on their own drive aren't counted.* An app whose logo ships under its part's name (Immich, MoneyMatter) shows it everywhere, as on the computer.
 <!-- Lane A (the system side): add a line just below this one. -->
+- **The green button fits a wide screen.** On an ultrawide, it makes the window as wide as its pages need instead of the whole screen. Option-click it for full screen (ISSUE-0353).
+- **Transactions line up at every size:** each account starts under its payee and each category ends under its amount, on a small window and a phone too, pending ones included.
+- Home says *Asleep* for a group whose apps all sleep, and *0 running* has no green dot.
+- **ffmpeg installs itself on a Mac or Linux PC without Homebrew.** Library's **Install** had nothing to fetch there (ISSUE-0350).
 - **What a phone may do holds everywhere:** a device never gives itself, or another, more than Settings › Devices gave it. A phone taken back from someone starts with no Finances, and a wall screen shows no app's log. Where the libraries live, and a new folder to watch, are chosen on the computer.
 - **A drive that drops out and comes back:** an app that lost it is restarted by itself, so Navidrome doesn't sit there with every album grey. *Tidy Navidrome* never removes a song that is on the drive (ISSUE-0354).
 - **Fix all** says *Checking your libraries* while it only looks, and shows how far it is on the right row.
@@ -146,6 +150,7 @@ Notes are grouped as **New**, **Improved**, and **Fixed**, one line each, in pla
 - **Gold Tier apps:** `homelab apps` marks the household's core apps (Immich, Vaultwarden, Paperless-ngx, Jellyfin, Navidrome, Seerr, Sonarr, Radarr, Prowlarr, AdGuard Home, Tailscale, Duplicati) as *gold* and every other as *experimental*, and `homelab apps --gold` lists only the core; `--json` gives each app's `tier`. Nothing is removed.
 <!-- Lane B (Library, Finances): add a line just below this one. -->
 - **Free up space:** Library › TV lists the shows on your drive that could be TorBox links. Pick them and press *Swap*: each episode goes only once a link as good plays, and the old files wait in Sonarr's recycle bin until you empty it (ISSUE-0316).
+- **Library's front page only has what needs you.** Each library keeps its own chores, and what was done is behind the clock, in *History*, with its Undo. With nothing waiting, nothing is there.
 - **Best versions on the iPhone, iPad and any browser,** as on the Mac, with *Look now* for what's still missing, and *Not out yet* with the day a film or show comes. What's still missing says why, in a few words (ISSUE-0315).
 - **Fix for broken links.** Decypharr's page has *Fix* beside *Broken*, and *Check again* when a check was held back.
 - **When no request arrives,** Homelab Wizard restarts Decypharr by itself. If that doesn't help, *Needs you* says so, with *Fix* (ISSUE-0312).

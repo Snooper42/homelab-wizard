@@ -48,7 +48,7 @@ Known and accepted: nothing starts after a restart until someone logs in (ISSUE-
 
 ## What's happening now
 
-Two parts are worked on side by side: the system side (Home, Settings, backups, updates, the watchdog), and Library and Finances. The iPhone and iPad app is part of 1.0 again since Dec 21, 2026. The Ollama log explanations and new catalog apps are frozen, but for the ones `CLAUDE.md` names; it has the rules.
+Work goes on in parts side by side: the app itself, asking for something and playing it, checks on the real Mac, and these docs. The iPhone and iPad app is part of 1.0 again since Dec 21, 2026. The Ollama log explanations and new catalog apps are frozen, but for the ones `CLAUDE.md` names; it has the rules.
 
 ## How to bring this page up to date
 

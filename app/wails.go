@@ -26,5 +26,6 @@ var (
 	screenGetAll       = runtime.ScreenGetAll
 	// The title bar's double-click (titlebar.go).
 	windowToggleMaximise = runtime.WindowToggleMaximise
+	windowFill           = runtime.WindowToggleMaximise
 	windowMinimise       = runtime.WindowMinimise
 )
