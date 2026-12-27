@@ -9,6 +9,8 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
+	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -22,20 +24,42 @@ func stayingApp(t *testing.T) (*App, *[]string) {
 	t.Cleanup(stop)
 	a.row = newRow(ctx, stop)
 	did := &[]string{}
-	note := func(what string) func(context.Context) { return func(context.Context) { *did = append(*did, what) } }
+	var one sync.Mutex // an open that was asked for runs beside the page's own end
+	add := func(what string) {
+		one.Lock()
+		defer one.Unlock()
+		*did = append(*did, what)
+	}
+	note := func(what string) func(context.Context) { return func(context.Context) { add(what) } }
 	file, at := askedFile, filepath.Join(t.TempDir(), "word", "open-asked")
 	askedFile = func() string { return at }
 	t.Cleanup(func() { askedFile = file })
+	end, back := endPage, pageBack
+	t.Cleanup(func() { endPage, pageBack = end, back })
+	var ended atomic.Bool
+	endPage = func(away func() bool) {
+		if away() {
+			ended.Store(true)
+			add("end")
+		}
+	}
+	pageBack = func(reload func()) {
+		if !ended.Swap(false) {
+			reload()
+			return
+		}
+		add("back")
+	}
 	keep := []any{dockIcon, windowReload, windowUnminimise, windowShow, appShow, emitEvent}
 	t.Cleanup(func() {
 		dockIcon, windowReload = keep[0].(func(bool)), keep[1].(func(context.Context))
 		windowUnminimise, windowShow, appShow = keep[2].(func(context.Context)), keep[3].(func(context.Context)), keep[4].(func(context.Context))
 		emitEvent = keep[5].(func(context.Context, string, ...interface{}))
 	})
-	dockIcon = func(on bool) { *did = append(*did, map[bool]string{true: "dock", false: "no dock"}[on]) }
+	dockIcon = func(on bool) { add(map[bool]string{true: "dock", false: "no dock"}[on]) }
 	windowReload, windowUnminimise, windowShow, appShow = note("reload"), note("unminimise"), note("show"), note("front")
 	emitEvent = func(_ context.Context, name string, data ...interface{}) {
-		*did = append(*did, name+" "+data[0].(string))
+		add(name + " " + data[0].(string))
 	}
 	return a, did
 }
@@ -75,6 +99,32 @@ func TestOneRowsWindowOpensAndCloses(t *testing.T) {
 	if a.Screen() != "" {
 		t.Errorf("opened plainly after a screen: on %q", a.Screen())
 	}
+}
+
+// Once the emptied page has loaded its process ends, at login too; opened, it is loaded anew. One opened again before
+// that keeps its page.
+func TestOneRowEndsThePageOfAClosedWindow(t *testing.T) {
+	a, did := stayingApp(t)
+	is := func(when string, want ...string) {
+		t.Helper()
+		if !slices.Equal(*did, want) {
+			t.Errorf("%s: %v, want %v", when, *did, want)
+		}
+		*did = nil
+	}
+	a.row.ready(a)
+	is("at login", "end")
+	a.openOn("")
+	is("opened", "dock", "back", "unminimise", "show", "front")
+	a.row.away(a)
+	is("closed", "no dock", "reload")
+	a.row.ready(a)
+	is("its empty page loaded", "end")
+	a.openOn("")
+	*did = nil
+	a.row.away(a)
+	a.openOn("") // before the empty page loaded
+	is("closed and opened at once", "no dock", "reload", "dock", "reload", "unminimise", "show", "front")
 }
 
 // Opened by hand while the process that stays is only starting (after an update, or a quit), its window still opens.

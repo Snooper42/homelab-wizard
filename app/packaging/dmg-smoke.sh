@@ -106,15 +106,21 @@ cp "$plist" "$job"
 plutil -replace Program -string "$bundle/$program" "$job"
 plutil -remove BundleProgram "$job"
 kind() { lsappinfo info -only ApplicationType "$1" | tr -d '"' | sed 's/.*=//'; }
+# Its pages' processes. Put away, the app has none: they are what a window costs.
+pages() { pgrep -f com.apple.WebKit.WebContent | wc -l | tr -d ' '; }
+sleep 5
+before="$(pages)"
 launchctl bootstrap "gui/$(id -u)" "$job"
 trap 'launchctl bootout "gui/$(id -u)/$label" 2>/dev/null || true; hdiutil detach "$mnt" -quiet || true' EXIT
 sleep 10
 pid="$(pgrep -x "$name")" || { echo "The login item did not start." >&2; exit 1; }
 [ "$(kind "$pid")" = UIElement ] || { echo "Started at login it is $(kind "$pid"): it shows in the Dock." >&2; exit 1; }
+[ "$(pages)" -le "$before" ] || { echo "Started at login, with no window, it keeps a page: $(pages) run, $before before." >&2; exit 1; }
 for turn in first second; do
 	open "$bundle"
 	sleep 6
 	[ "$(pgrep -x "$name")" = "$pid" ] || { echo "The $turn open left $(pgrep -x "$name" | tr '\n' ' ')running, not $pid alone." >&2; exit 1; }
+	[ "$(pages)" -gt "$before" ] || { echo "The $turn open has no page." >&2; exit 1; }
 	[ "$(kind "$pid")" = Foreground ] || { echo "The $turn open showed no window: it is $(kind "$pid")." >&2; exit 1; }
 done
 screencapture -x "${shot%.png}-one.png"

@@ -12,3 +12,9 @@ func rowTray(open func(string), ended func()) {}
 
 // dockIcon is a variable so tests see it.
 var dockIcon = func(bool) {}
+
+// A page is ended and loaded again only on a Mac; variables so tests see them.
+var (
+	endPage  = func(func() bool) {}
+	pageBack = func(reload func()) { reload() }
+)

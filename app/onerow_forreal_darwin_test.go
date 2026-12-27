@@ -15,15 +15,18 @@ import (
 )
 
 // oneRowProgram stands in for Homelab Wizard as one program: launchd's job runs the app's own main program, which stays,
-// with a menu bar item and no Dock icon. Opening the app shows its window (and Dock icon); closing it puts both away and
-// empties the page. SIGUSR1 stands for the click that closes it. What happens is a line in the log.
+// with a menu bar item and no Dock icon. Opening the app shows its window (and Dock icon); closing it puts both away,
+// empties the page and ends it, with the app's own code (rowpage_darwin.h). SIGUSR1 stands for the click that closes it. What happens is a line in the log.
 const oneRowProgram = `#import <Cocoa/Cocoa.h>
 #import <WebKit/WebKit.h>
+#include ROWPAGE
 static void note(NSString *what) {
 	FILE *f = fopen(LOGFILE, "a");
 	if (f) { fprintf(f, "%s:%d\n", what.UTF8String, getpid()); fclose(f); }
 }
-@interface Row : NSObject <NSApplicationDelegate, WKNavigationDelegate>
+// A page about as heavy as the app's.
+#define HEAVY @"<script>window.kept=[];for(let i=0;i<60;i++){const a=new Uint8Array(1<<20);for(let j=0;j<a.length;j+=512)a[j]=i+j;kept.push(a)}</script>one row"
+@interface Row : NSObject <NSApplicationDelegate, WKNavigationDelegate, WKURLSchemeHandler>
 @property (strong) NSStatusItem *item;
 @property (strong) NSWindow *window;
 @property (strong) WKWebView *web;
@@ -31,12 +34,22 @@ static void note(NSString *what) {
 @property BOOL shown;
 @end
 @implementation Row
-- (void)load:(NSString *)html { [self.web loadHTMLString:html baseURL:nil]; }
+- (void)load:(NSString *)html { [self.web loadRequest:[NSURLRequest requestWithURL:[NSURL URLWithString:html]]]; }
+- (void)webView:(WKWebView *)w startURLSchemeTask:(id<WKURLSchemeTask>)task {
+	// The app's address is one, whose page is empty while the window is closed.
+	NSData *page = [(self.shown ? HEAVY : @"") dataUsingEncoding:NSUTF8StringEncoding];
+	[task didReceiveResponse:[[NSURLResponse alloc] initWithURL:task.request.URL MIMEType:@"text/html" expectedContentLength:page.length textEncodingName:@"utf-8"]];
+	[task didReceiveData:page];
+	[task didFinish];
+}
+- (void)webView:(WKWebView *)w stopURLSchemeTask:(id<WKURLSchemeTask>)task {}
 - (void)applicationDidFinishLaunching:(NSNotification *)n {
 	self.window = [[NSWindow alloc] initWithContentRect:NSMakeRect(100, 100, 800, 600)
 		styleMask:NSWindowStyleMaskTitled | NSWindowStyleMaskClosable backing:NSBackingStoreBuffered defer:YES];
 	self.window.releasedWhenClosed = NO;
-	self.web = [[WKWebView alloc] initWithFrame:NSMakeRect(0, 0, 800, 600)];
+	WKWebViewConfiguration *own = [WKWebViewConfiguration new];
+	[own setURLSchemeHandler:self forURLScheme:@"row"];
+	self.web = [[WKWebView alloc] initWithFrame:NSMakeRect(0, 0, 800, 600) configuration:own];
 	self.web.navigationDelegate = self;
 	self.window.contentView = self.web;
 	self.item = [NSStatusBar.systemStatusBar statusItemWithLength:NSVariableStatusItemLength];
@@ -47,7 +60,7 @@ static void note(NSString *what) {
 		self.shown = NO;
 		[self.window orderOut:nil];
 		[NSApp setActivationPolicy:NSApplicationActivationPolicyAccessory];
-		[self load:@""];
+		[self load:@"row://app/"];
 	});
 	dispatch_resume(self.click);
 	note(@"quiet");
@@ -55,13 +68,16 @@ static void note(NSString *what) {
 - (void)webView:(WKWebView *)w didFinishNavigation:(WKNavigation *)n {
 	BOOL dock = NSApp.activationPolicy == NSApplicationActivationPolicyRegular;
 	note(self.shown && self.window.visible && dock ? @"window" : !self.shown && !self.window.visible && !dock ? @"closed" : @"neither");
+	if (self.shown) return;
+	if (!rowPageEnd(w)) note(@"kept");
+	// What the app says to its page as it runs doesn't bring one back.
+	[w evaluateJavaScript:@"1" completionHandler:nil];
 }
 - (BOOL)applicationShouldHandleReopen:(NSApplication *)a hasVisibleWindows:(BOOL)v {
 	self.shown = YES;
 	[NSApp setActivationPolicy:NSApplicationActivationPolicyRegular];
 	[self.window makeKeyAndOrderFront:nil];
-	// A page about as heavy as the app's.
-	[self load:@"<script>window.kept=[];for(let i=0;i<60;i++){const a=new Uint8Array(1<<20);for(let j=0;j<a.length;j+=512)a[j]=i+j;kept.push(a)}</script>one row"];
+	if (!rowPageBack(self.web)) [self load:@"row://app/"];
 	return NO;
 }
 @end
@@ -108,8 +124,12 @@ func TestOneRowForReal(t *testing.T) {
 		return string(out)
 	}
 	src := filepath.Join(dir, "row.m")
+	header, err := filepath.Abs("rowpage_darwin.h")
+	if err != nil {
+		t.Fatal(err)
+	}
 	write(src, oneRowProgram)
-	run("clang", "-fobjc-arc", "-framework", "Cocoa", "-framework", "WebKit", fmt.Sprintf("-DLOGFILE=%q", log), "-o", exe, src)
+	run("clang", "-fobjc-arc", "-framework", "Cocoa", "-framework", "WebKit", fmt.Sprintf("-DLOGFILE=%q", log), fmt.Sprintf("-DROWPAGE=%q", header), "-o", exe, src)
 	write(filepath.Join(bundle, "Contents", "Info.plist"), `<?xml version="1.0" encoding="UTF-8"?>
 <plist version="1.0"><dict><key>CFBundleExecutable</key><string>`+name+`</string><key>CFBundleIdentifier</key><string>`+label+`</string>
 <key>CFBundleName</key><string>One Row</string><key>CFBundlePackageType</key><string>APPL</string></dict></plist>`)
@@ -144,7 +164,7 @@ func TestOneRowForReal(t *testing.T) {
 		t.Fatalf("at login: %s", what)
 	}
 	// is checks that what comes next is want, from the one program there is.
-	is := func(when, want string) {
+	is := func(when, want string) int {
 		t.Helper()
 		began := time.Now()
 		what, id := next(20 * time.Second)
@@ -155,7 +175,7 @@ func TestOneRowForReal(t *testing.T) {
 			t.Errorf("%s: %v run, want only %d", when, got, pid)
 		}
 		time.Sleep(2 * time.Second)
-		rss := func(ps string) string {
+		mb := func(ps string) int {
 			total := 0
 			for _, l := range strings.Split(ps, "\n") {
 				if f := strings.Fields(l); len(f) > 1 && (f[0] == strconv.Itoa(pid) || strings.Contains(l, "com.apple.WebKit.WebContent")) {
@@ -163,17 +183,21 @@ func TestOneRowForReal(t *testing.T) {
 					total += kb
 				}
 			}
-			return strconv.Itoa(total/1024) + " MB"
+			return total / 1024
 		}(run("ps", "-axo", "pid=,rss=,comm="))
-		t.Logf("%s: after %s; it and its page use %s", when, time.Since(began).Round(10*time.Millisecond), rss)
+		t.Logf("%s: after %s; it and its page use %d MB", when, time.Since(began).Round(10*time.Millisecond), mb)
+		return mb
 	}
 	for _, turn := range []string{"first", "second"} {
 		run("open", bundle)
-		is("the "+turn+" open", "window")
+		open := is("the "+turn+" open", "window")
 		if err := syscall.Kill(pid, syscall.SIGUSR1); err != nil {
 			t.Fatal(err)
 		}
-		is("the "+turn+" close", "closed")
+		// The page alone keeps 60 MB.
+		if closed := is("the "+turn+" close", "closed"); closed > open-60 {
+			t.Errorf("the %s close gave back %d MB of %d, less than its page kept", turn, open-closed, open)
+		}
 	}
 
 	// A crash: launchd starts it again, by itself.

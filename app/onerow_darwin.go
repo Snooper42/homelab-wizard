@@ -2,10 +2,11 @@ package main
 
 /*
 #cgo CFLAGS: -x objective-c
-#cgo LDFLAGS: -framework Cocoa
+#cgo LDFLAGS: -framework Cocoa -framework WebKit
 #import <Cocoa/Cocoa.h>
 #import <objc/runtime.h>
 #include <stdlib.h>
+#include "rowpage_darwin.h"
 
 extern void rowClosed(void);
 extern void rowReopened(void);
@@ -73,6 +74,17 @@ static int rowHooks(void) {
 	}
 	return 0;
 }
+
+// The app's own web view: Wails has one window, and a menu bar item's window has none.
+static WKWebView *rowPage(void) {
+	for (NSWindow *w in NSApp.windows) {
+		WKWebView *web = rowPageIn(w.contentView);
+		if (web) return web;
+	}
+	return nil;
+}
+static int rowEndPage(void) { return rowPageEnd(rowPage()); }
+static int rowBackPage(void) { return rowPageBack(rowPage()); }
 
 static char *rowTemp(void) { return strdup(NSTemporaryDirectory().UTF8String); }
 */
@@ -146,6 +158,25 @@ var dockIcon = func(show bool) {
 	}
 	C.rowDock(n)
 }
+
+// endPage ends the process of a page put away, and pageBack loads it again; each unless the window's state changed by the
+// time the main thread gets to it. Variables so tests see them.
+var (
+	endPage = func(away func() bool) {
+		onMain(func() {
+			if away() {
+				C.rowEndPage()
+			}
+		})
+	}
+	pageBack = func(reload func()) {
+		onMain(func() {
+			if C.rowBackPage() == 0 {
+				go reload() // still there: Wails' own way, which waits for the main thread
+			}
+		})
+	}
+)
 
 // rowWindow readies Wails' window for a process that stays.
 func rowWindow(a *App) {

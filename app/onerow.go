@@ -21,8 +21,8 @@ import (
 
 // One Homelab Wizard on a Mac, its window open or closed. macOS starts the app's own program at login (the login item,
 // agent/com.homelab.agent.plist), and it stays: the background part (backups, the phone's link, keep awake), the menu
-// bar item, and the window, which starts put away. Closing the window puts it away again and empties its page, which
-// gives the page's memory back; opening the app brings it forward. Where there is no login item (macOS 12, or one
+// bar item, and the window, which starts put away. Closing the window puts it away again and ends its page, which gives
+// the page's memory back; opening the app loads it again. Where there is no login item (macOS 12, or one
 // switched off), and on Windows and Linux, the window and the background part stay two programs, as before.
 
 // loginItemArg is what the login item's plist starts the program with.
@@ -158,12 +158,12 @@ func (r *row) show(a *App) bool {
 		return false
 	}
 	dockIcon(true)
-	windowReload(a.ctx)
+	pageBack(func() { windowReload(a.ctx) })
 	return true
 }
 
 // ready is the page having loaded: an open window goes where it was, and one put away opens if that was asked as it
-// started.
+// started, or its page ends.
 func (r *row) ready(a *App) {
 	if r.shown.Load() {
 		a.restoreWindow(a.ctx)
@@ -174,9 +174,11 @@ func (r *row) ready(a *App) {
 			go a.openOn(screen)
 		}
 	})
+	endPage(func() bool { return !r.shown.Load() })
 }
 
-// away puts the window away, as its red button asks: the page goes, and what runs goes on.
+// away puts the window away, as its red button asks: the page is emptied, so it can finish, then ends (ready), and what
+// runs goes on.
 func (r *row) away(a *App) {
 	if !r.shown.Load() {
 		return

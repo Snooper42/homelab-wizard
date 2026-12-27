@@ -384,9 +384,9 @@ Best versions sends another copy when TorBox refuses one, tells Sonarr which sho
 
 **What was wrong:** with its window open, Activity Monitor listed two Homelab Wizards: the window and the background helper.
 
-**What changed:** macOS starts the app itself at login, and its window opens and closes in that one program. Closing the window empties its page, which gives its memory back; backups, the phone's link, keep awake and the menu bar icon carry on. An older install moves over at its first opening. The window's page is still drawn by macOS's own web processes, listed under their own names while it is open.
+**What changed:** macOS starts the app itself at login, and its window opens and closes in that one program. Closing the window ends its page, which gives its memory back; backups, the phone's link, keep awake and the menu bar icon carry on. An older install moves over at its first opening. The window's page is still drawn by macOS's own web processes, listed under their own names while it is open.
 
-**On the Mac:** update, open the app, and search *homelab* in Activity Monitor: one row. Close the window: the same row, using less memory a minute later, and the icon stays in the menu bar. Log out and in: one row, no window. Then open the app from the Dock. Restart the Mac once: nothing holds the restart back.
+**On the Mac:** update, open the app, and search *homelab* in Activity Monitor: one row. Close the window: the same row, any row of web content for it gone within a few seconds, and the icon stays in the menu bar. Log out and in: one row, no window. Then open the app from the Dock. Restart the Mac once: nothing holds the restart back.
 
 **Receipt:** `ISSUE-0352: rows with the window open ___, closed ___, memory open ___ closed ___, after logging in ___, opened from the Dock yes/no, restart held back yes/no`
 
