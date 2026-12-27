@@ -29,11 +29,11 @@ class Abs:
         self.books, self.authors, self.cols, self.seen, self.refuse = {}, {}, {}, [], False
         self.finder = {"Stephen King": ("Stephen King", "B000AQ0842"), "Andy Weir": ("Andy Weer", "B00000WEER"),
                        "Lee Child": ("Lee Child", "B001H6NGFO")}
-        self.audible = {}
+        self.audible, self.asked = {}, []
         self.n = 0
 
-    def add(self, iid, title, authors, genres=(), narrators=(), year="2000"):
-        self.books[iid] = {"title": title, "authors": list(authors), "genres": list(genres), "narrators": list(narrators), "year": year}
+    def add(self, iid, title, authors, genres=(), narrators=(), year="2000", asin=None, publisher=None, series=()):
+        self.books[iid] = {"asin": asin, "publisher": publisher, "series": [list(s) for s in series], "title": title, "authors": list(authors), "genres": list(genres), "narrators": list(narrators), "year": year}
         for a in authors:
             self.authors.setdefault(a, {"id": "a-" + a.replace(" ", "").lower(), "name": a, "asin": None, "description": None, "imagePath": None})
 
@@ -51,6 +51,7 @@ class Abs:
         if p == ["libraries", "L1", "items"]:
             return {"results": [{"id": i, "media": {"metadata": {
                 "title": b["title"], "authorName": ", ".join(b["authors"]), "narratorName": ", ".join(b["narrators"]),
+                "seriesName": ", ".join(n + (" #" + s if s else "") for n, s in b["series"]), "asin": b["asin"], "publisher": b["publisher"],
                 "genres": b["genres"], "publishedYear": b["year"]}}} for i, b in self.books.items()]}
         if p == ["libraries", "L1", "authors"]:
             return {"authors": list(self.authors.values())}
@@ -58,6 +59,7 @@ class Abs:
             got = self.finder.get(q["q"])
             return {"name": got[0], "asin": got[1], "image": "https://img/x.jpg"} if got else None
         if p == ["search", "books"]:
+            self.asked.append((q["provider"], q["title"]))
             return self.audible.get(q["title"], [])
         if p[0] == "authors":
             a = next((a for a in self.authors.values() if a["id"] == p[1]), None)
@@ -76,11 +78,17 @@ class Abs:
             if not b:
                 return 404
             if method == "PATCH":
-                assert list(body) == ["metadata"] and list(body["metadata"]) == ["narrators"]
+                assert list(body) == ["metadata"] and list(body["metadata"]) in (["narrators"], ["series"])
+                if "series" in body["metadata"]:
+                    # A name it has already, whatever its capitals, stays as it's written.
+                    has = {n.casefold(): n for x in self.books.values() for n, _ in x["series"]}
+                    b["series"] = [[has.get(s["name"].casefold(), s["name"]), s["sequence"]] for s in body["metadata"]["series"]]
+                    return {"updated": True}
                 b["narrators"] = body["metadata"]["narrators"]
                 return {"updated": True}
             return {"id": p[1], "media": {"metadata": {"title": b["title"], "genres": b["genres"], "publishedYear": b["year"],
-                                                       "authors": [{"name": a} for a in b["authors"]], "narrators": b["narrators"]}}}
+                                                       "authors": [{"name": a} for a in b["authors"]], "narrators": b["narrators"],
+                                                       "series": [{"id": "s", "name": n, "sequence": s} for n, s in b["series"]]}}}
         if p == ["collections"]:
             if method == "GET":
                 return {"collections": [self.col(c) for c in self.cols.values()]}
@@ -101,14 +109,11 @@ class Abs:
         return self.col(c)
 
 
-class Fill(Base):
+class ShelfBase(Base):
     def setUp(self):
         super().setUp()
         self.abs = a = Abs()
-        for i, y in enumerate(("1986", "1977", "1974")):
-            a.add("k%d" % i, "King %d" % i, ["Stephen King"], ["Horror", "Audiobook"], ["Will Patton"], y)
-        a.add("w1", "The Martian", ["Andy Weir"], ["Science Fiction"], ["R.C. Bray"])
-        a.add("c1", "Better Off Dead", ["Lee Child", "Andrew Child"], ["Thriller"], ["Scott Brick"])
+        self.fill(a)
 
         class Handler(BaseHTTPRequestHandler):
             def go(self):
@@ -133,6 +138,9 @@ class Fill(Base):
         mc.mo.config.CFG.setdefault("servers", {})["audiobookshelf"] = {"url": "http://127.0.0.1:%d" % srv.server_port}
         mock.patch.dict(os.environ, {"AUDIOBOOKSHELF_API_KEY": KEY}).start()
 
+    def fill(self, a):
+        pass
+
     def look(self):
         sh.shelf([])
         return self.results()[-1]
@@ -145,12 +153,20 @@ class Fill(Base):
     def writes(self):
         return [(m, p) for m, p in self.abs.seen if m != "GET"]
 
+
+class Fill(ShelfBase):
+    def fill(self, a):
+        for i, y in enumerate(("1986", "1977", "1974")):
+            a.add("k%d" % i, "King %d" % i, ["Stephen King"], ["Horror", "Audiobook"], ["Will Patton"], y)
+        a.add("w1", "The Martian", ["Andy Weir"], ["Science Fiction"], ["R.C. Bray"])
+        a.add("c1", "Better Off Dead", ["Lee Child", "Andrew Child"], ["Thriller"], ["Scott Brick"])
+
     def names(self):
         return sorted(c["name"] for c in self.abs.cols.values())
 
     def test_a_look_writes_nothing(self):
         res = self.look()
-        self.assertEqual(res["counts"], {"pictures": 2, "narrators": 0, "collections": 2})
+        self.assertEqual(res["counts"], {"pictures": 2, "narrators": 0, "series": 0, "collections": 2})
         self.assertEqual(self.writes(), [])
         self.assertFalse(res["applied"])
 

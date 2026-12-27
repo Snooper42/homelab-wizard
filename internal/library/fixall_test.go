@@ -51,3 +51,18 @@ func TestSongsToNameAreLookedForFirst(t *testing.T) {
 		t.Errorf("%v, %v", got, err)
 	}
 }
+
+// Audiobookshelf's look from before series were looked for doesn't say there are none.
+func TestSeriesAreLookedForFirst(t *testing.T) {
+	p := FixParts[slices.IndexFunc(FixParts, func(p FixPart) bool { return p.ID == "series" })]
+	look := func(rows map[string]any) map[string]media.Run {
+		return map[string]media.Run{"shelf": {Action: "shelf", OK: true, Result: map[string]any{"rows": rows}}}
+	}
+	if _, looked := FixCount("", p, look(map[string]any{"collections": []any{}})); looked {
+		t.Error("an older look counts as having looked for series")
+	}
+	now := look(map[string]any{"series": []any{map[string]any{"id": "b1", "name": "Low Water"}}})
+	if n, looked := FixCount("", p, now); n != 1 || !looked || FixNames("", p, now)["b1"] != "Low Water" {
+		t.Errorf("%d, %v", n, looked)
+	}
+}

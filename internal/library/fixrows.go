@@ -51,7 +51,7 @@ func FixRows(root, id string) []FixRow {
 		rows = res[id[len("music-"):]]
 	case "albums":
 		rows = res["albums"]
-	case "narrators", "pictures", "collections":
+	case "narrators", "pictures", "series", "collections":
 		parts, _ := res["rows"].(map[string]any)
 		rows = parts[id]
 	}
@@ -98,6 +98,8 @@ func fixRow(id string, m map[string]any) []FixRow {
 		return one(word("name"), word("sub"), "", toTrash)
 	case "albums":
 		return one(word("to"), word("artist"), word("name"), word("to"))
+	case "series":
+		return []FixRow{{Name: word("name"), Sub: word("author"), Changes: []TidyChange{{Field: "series", Old: word("was"), New: word("to")}}}}
 	case "narrators":
 		return one(word("name"), "", word("id"), word("name"))
 	}
