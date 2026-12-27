@@ -252,6 +252,7 @@ function drawAll() {
         list: () => Promise.resolve(go().TidySets()).catch(() => null),
         request: (id) => Promise.resolve(go().TidyRequest(id)).then(() => true, (e) => { showError(e); return false; }),
       },
+      gaps: () => Promise.resolve(go().TidyGaps()).catch(() => null),
       tonight: (minutes, mood, shown) => Promise.resolve(go().TidyTonight(minutes, mood, shown)).catch(() => null),
       artwork: (kind) => Promise.resolve(go().TidyArtwork(kind)).then((a) => a || [], () => []),
       // Fetches ffmpeg, or music's Python; once it's in, the job that wanted it runs again.

@@ -177,6 +177,7 @@ Notes are grouped as **New**, **Improved**, and **Fixed**, one line each, in pla
 - **Warned weeks before a disk fills:** the watchdog keeps each disk's free space once a day, and when one is filling fast enough to be full within two weeks, an alert says which, how fast, and about when, before a full disk can stop the apps or damage their databases.
 - **Gold Tier apps:** `homelab apps` marks the household's core apps (Immich, Vaultwarden, Paperless-ngx, Jellyfin, Navidrome, Seerr, Sonarr, Radarr, Prowlarr, AdGuard Home, Tailscale, Duplicati) as *gold* and every other as *experimental*, and `homelab apps --gold` lists only the core; `--json` gives each app's `tier`. Nothing is removed.
 <!-- Lane B (Library, Finances): add a line just below this one. -->
+- **What a series is missing:** Audiobooks lists each series with a number missing (*Missing 3, 5*); **Find** opens it in ReadMeABook. Nothing is asked for by itself.
 - **Audiobooks in their right series:** *Fix all* gives each book its series and number, one name for each series, and takes out names that are only an edition or a genre (ISSUE-0317).
 - What you undo in *Fix all* stays undone; the nightly run could set it right again.
 - A phone or browser whose Finances were taken away opens Home, not an empty page, also with Back.

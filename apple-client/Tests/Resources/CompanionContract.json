@@ -174,6 +174,7 @@
         "TidyFindAlbums",
         "TidyFindTitles",
         "TidyFixRows",
+        "TidyGaps",
         "TidyItem",
         "TidyItemCovers",
         "TidyItems",

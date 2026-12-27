@@ -1,6 +1,7 @@
 // Library's smokes for each library's tab: Music (lyrics, genres, its steps), Movies and TV (duplicates, Shrinking,
 // missing episodes), Books (the review), Audiobooks (Merge, the match through Audiobookshelf), Podcasts, and Comics.
 // Each is { name, screen, mock?, phone?, run }: shoot.mjs opens the screen with the mock and runs it, in light and dark.
+import { status } from '../fixtures/home.mjs';
 import { assertCleanLayout } from '../fixtures/layout.mjs';
 import { absMatched, absTidy, comicsBooks, comicsChecked, comicsNoTagger, comicsFiled, comicsLeft, comicsNoKey, comicsUnchecked, gamesBiosTidy, gamesCut, gamesFiled, gamesNeat, gamesOld, gamesToFile, gamesUnseen, podsBehind, podsDown, podsUp, shrinking, tidy, tidyAway, tidyRun } from '../fixtures/library.mjs';
 import { mirrorMock } from '../fixtures/mirror.mjs';
@@ -557,6 +558,41 @@ export const libraryTabsSmokes = [
     await page.click('#tidySets button:text-is("Show all 10")');
     await page.waitForSelector('#tidySets :text-is("Part 7")', { timeout: 5000 });
   } })),
+  // The numbers missing from audiobook series, folded; Find opens the series in ReadMeABook and asks for nothing itself.
+  ...[[1280, 800], [1024, 720], null].map((size) => ({ name: `Library: Complete a series of audiobooks${size ? ` at ${size[0]}` : ', on a phone'}`, screen: size ? 'tidy' : 'status', ...(size ? {} : { phone: ['companion', 'can-change'] }),
+    mock: { folded: true, tidy: absMatched, status: { ...status, apps: [...status.apps, { id: 'readmeabook', name: 'ReadMeABook', state: 'running', url: 'http://localhost:3030' }] }, tidyGaps: { find: true, books: 16, series: [
+      { id: 'a', name: 'River Saga', missing: '3' }, { id: 'b', name: 'The Long and Winding Chronicles of the Harbor at the End of the World', missing: '2, 5–8, 11' },
+      ...Array.from({ length: 9 }, (_, i) => ({ id: 's' + i, name: `Series ${i + 1}`, missing: '1' }))] } }, async run(page) {
+    await page.setViewportSize(size ? { width: size[0], height: size[1] } : { width: 390, height: 844 });
+    if (!size) { await page.click('nav button[data-screen="tidy"]'); await page.waitForSelector('#tidy .tidytabs .sidedropbtn', { state: 'visible', timeout: 5000 }); }
+    await tidyTab(page, 'Audiobooks');
+    await page.waitForSelector('#tidyGaps .tidyfoldhead', { timeout: 5000 });
+    if ((await page.textContent('#tidyGaps .tidyfoldsub')).trim() !== '16 books, in 11 series') throw new Error('the folded line: ' + await page.textContent('#tidyGaps .tidyfoldsub'));
+    if (await page.locator('#tidyGaps li').count()) throw new Error('its rows show while folded');
+    await page.click('#tidyGaps .tidyfoldhead');
+    const rows = await page.$$eval('#tidyGaps li', (ls) => ls.map((l) => l.innerText.replace(/\s+/g, ' ').trim()));
+    if (rows.length !== 8 || rows[0] !== 'River Saga Missing 3 Find' || !rows[1].endsWith('Missing 2, 5–8, 11 Find')) throw new Error('rows: ' + JSON.stringify(rows));
+    await page.locator('#tidyGaps').scrollIntoViewIfNeeded();
+    await assertCleanLayout(page);
+    if (process.env.SMOKE_SHOTS) await page.screenshot({ path: `${process.env.SMOKE_SHOTS}/gaps-${size ? size[0] : 'phone'}-${await page.evaluate(() => (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'))}.png` });
+    await page.click('#tidyGaps button[aria-label="Find River Saga"]');
+    await page.waitForFunction(() => [window.__MOCK.opened].flat().some((u) => String(u).endsWith('/series?q=River%20Saga')), null, { timeout: 5000 });
+    if (await page.evaluate(() => (window.__MOCK.tidyRequested || []).length)) throw new Error('something was asked for');
+    await page.click('#tidyGaps button:text-is("Show all 11")');
+    await page.waitForSelector('#tidyGaps :text-is("Series 9")', { timeout: 5000 });
+  } })),
+  { name: 'Library: Complete a series without ReadMeABook has no button, and is on Audiobooks only', screen: 'tidy', mock: { folded: true, tidy: absMatched, tidyGaps: { books: 1, series: [{ id: 'a', name: 'River Saga', missing: '3' }] } }, async run(page) {
+    await tidyTab(page, 'Audiobooks');
+    await page.click('#tidyGaps .tidyfoldhead');
+    if (await page.locator('#tidyGaps li button').count()) throw new Error('Find, with nowhere to look');
+    await tidyTab(page, 'Comics');
+    if (await page.locator('#tidyGaps').count()) throw new Error('it is on Comics too');
+  } },
+  { name: 'Library: Audiobookshelf not answering leaves no Complete a series', screen: 'tidy', mock: { folded: true, tidy: absMatched, gapsFail: true }, async run(page) {
+    await tidyTab(page, 'Audiobooks');
+    await page.waitForSelector('#tidy .tidyaudiobooktable .tidytr[title]', { timeout: 5000 });
+    if (await page.locator('#tidyGaps').count()) throw new Error('a fold with nothing in it');
+  } },
   { name: 'Library: Complete a set without Seerr has no button, and with nothing missing no line', screen: 'tidy', mock: { folded: true, tidySets: { sets: [{ name: 'Alien', have: 1, of: 2, missing: [{ id: 679, title: 'Aliens', year: 1986 }] }] } }, async run(page) {
     await tidyTab(page, 'Movies');
     await page.click('#tidySets .tidyfoldhead');

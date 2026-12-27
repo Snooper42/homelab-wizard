@@ -177,6 +177,11 @@ func (a *App) TidySets() (library.TidySets, error) {
 	return library.Sets(context.Background(), a.root)
 }
 
+// TidyGaps are the audiobook series with a number missing.
+func (a *App) TidyGaps() (library.TidyGaps, error) {
+	return library.Gaps(context.Background(), a.root)
+}
+
 // TidyRequest asks Seerr for one of those missing films, by its number at TMDB.
 func (a *App) TidyRequest(id int) error { return library.Request(context.Background(), a.root, id) }
 
