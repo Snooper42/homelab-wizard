@@ -10,7 +10,7 @@ import { tidy, absMatched, absTidy, gamesBiosTidy, gamesFiled, gamesToFile, game
 import { findApp, installSheet, newStack, openSet, pick, settingsPage, stackPage, toStacks, toStatusPart, webSettingsPage } from './steps.mjs';
 import { finAdd, finTab } from './steps-finances.mjs';
 import { tidyHistory, tidyTab } from './steps-library.mjs';
-import { best, bestMock, bestNoKey, bestQuiet } from './library-best.mjs';
+import { best, bestMock, bestNoKey, bestQuiet, space, spaceDone, spaceRunning, withSpace } from './library-best.mjs';
 import { clean, explicitTidy } from './library-explicit.mjs';
 import { fixDone, fixFound, fixMock, fixUnlooked, openFix, startFix } from './library-fix.mjs';
 import { cleanupTidy, found as cleanupFound } from './library-cleanup.mjs';
@@ -390,6 +390,9 @@ const layoutScreens = [
   ...[['on its way', best], ['nothing missing', bestQuiet], ['off', { ...best, on: false }], ['no TorBox key', bestNoKey]].map(([w, b]) => [`Library › Movies, Best versions, ${w}`, 'tidy',
     async (page) => { await tidyTab(page, 'Movies'); await page.click('#tidyBest button', { timeout: 5000 }); await page.waitForSelector('#bestSheet:not([hidden])', { timeout: 5000 });
       for (const id of ['#bestLooking', '#bestUnreleased', '#bestDone']) if (await page.locator(id + ' [aria-expanded="false"]').count()) await page.click(id + ' button'); }, { mock: bestMock(b) }]),
+  ...[['to free', space], ['running', spaceRunning], ['no recycle bin', { ...spaceRunning, why: 'no-bin' }], ['done', spaceDone], ['shared recycle bin', { ...spaceDone, bin: { ...spaceDone.bin, shared: 'Radarr' } }]].map(([w, s]) => [`Library › TV, Free up space, ${w}`, 'tidy',
+    async (page) => { await tidyTab(page, 'TV'); await page.waitForSelector(s.running ? '#tidySpace' : '#tidyTodo li:has-text("' + (s.shows.length ? 'TV on your drive' : 'recycle bin') + '")', { timeout: 5000 }); }, { mock: { folded: false, ...withSpace(s) } }]),
+  ['Library › TV, Free up space, its shows', 'tidy', async (page) => { await tidyTab(page, 'TV'); await page.click('#tidyTodo button:text-is("Free up…")', { timeout: 5000 }); await page.waitForSelector('#tidySheet:not([hidden]) .tidyplangroups', { timeout: 5000 }); }, { mock: { folded: false, ...withSpace(space) } }],
   ['Library › TV, Best versions’ line', 'tidy', async (page) => { await tidyTab(page, 'TV'); await page.waitForSelector('#tidyBest', { timeout: 5000 }); }, { mock: bestMock(best) }],
   ['The web page › Library › Movies, Best versions', 'tidy', async (page) => {
     await tidyTab(page, 'Movies'); await page.click('#tidyBest button', { timeout: 5000 }); await page.waitForSelector('#bestSheet:not([hidden]) #bestComing', { timeout: 5000 });
@@ -668,6 +671,8 @@ const webLayoutScreens = [
   ["A member's Home, an app not working", 'status', async (page) => { await page.waitForSelector('#mineHome .mineapp.stuck', { timeout: 5000 }); }, { phone: ['companion', 'finances'], mock: { person: 'anna', mineApps: ['immich-server', 'jellyfin', 'mealie', 'vaultwarden', 'seerr'], stuck: ['mealie'] } }],
   ["A member's Edit", 'status', async (page) => { await page.click('#mineHome button:has-text("Edit")', { timeout: 5000 }); await page.waitForSelector('#mineEditSheet .minerow'); }, { phone: ['companion', 'finances'], mock: { person: 'anna', mineApps: ['immich-server', 'jellyfin', 'mealie'] } }],
   ["A member's Library", 'tidy', async (page) => { await page.waitForSelector('#mineLibrary .minecovers li', { timeout: 5000 }); }, { phone: ['companion', 'finances'], mock: { person: 'anna', mineApps: ['jellyfin'] } }],
+  ...[['to free', space], ['running', spaceRunning], ['done', spaceDone]].map(([w, x]) => [`Library › TV, Free up space, ${w}`, 'tidy', async (page) => {
+    await tidyTab(page, 'TV'); await page.waitForSelector(x.running ? '#tidySpace' : '#tidyTodo', { timeout: 5000 }); }, { mock: { folded: false, ...withSpace(x) } }]),
 ];
 // Safari's page on an iPhone Duo with its controls showing (WebKit, Safari 27.1): closed, closed and turned, open,
 // open and turned. A half of the open screen (385×571) is the closed one within 9 px.

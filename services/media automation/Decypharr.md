@@ -63,6 +63,8 @@ Each Sunday at 05:00 the homelab reads every link file in Sonarr's and Radarr's 
 
 With **Best versions** on (Library › Movies or TV), the check runs every day at 05:00 instead, and nothing is deleted: each title TorBox dropped is fetched again within the day, before anything is made better, a few an hour, and its old link goes only once the new one plays. So a library of links lasts, though TorBox keeps a file nobody plays for only 30 days.
 
+**Free up space** (Library › TV, *Free up…*, only on the computer itself) turns shows on the drive into links, for the shows you leave ticked. Each episode goes only once a link at least as good has opened as whole video; one with no such copy, or whose quality can't be told, stays. Sonarr moves the old file to its recycle bin (`downloads/recycled`, made if it has none, or if another app keeps files in the same one), so the space comes back once you press *Empty…*, which never empties a folder Radarr, Lidarr or ChaptarrNG uses too. Films on the drive aren't touched. Links need the internet and TorBox.
+
 Decypharr's own repair isn't used: v2.7 reads TorBox's list once per start, so it would count every release added since as gone.
 
 Decypharr's page in the app has a **Links** card: how many play, how many TorBox dropped, what's on its way, and when they were last checked. `./homelab links` says the same in Terminal (`--json` for scripts); `./homelab links check` previews a check, and `--apply` runs one; `--max 30` fetches up to 30 again in that run, the guard still holding.

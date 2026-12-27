@@ -59,6 +59,12 @@ async function bestDo(call: () => Promise<wiring.BestData>) {
   try { best = await call(); } catch (e) { bestError = errorText(e); }
   bestBusy = false; drawBest(); draw();
 }
+// Free up space (homelab links space), beside it: what fails is said at once, as its row has no sheet of its own.
+async function spaceDo(call: () => Promise<wiring.BestData>) {
+  bestBusy = true; draw();
+  try { best = await call(); } catch (e) { showError(e); }
+  bestBusy = false; draw(); drawBest();
+}
 function drawBest() {
   mountBestSheet($('bestSheetBox'), { data: best, busy: bestBusy, error: bestError, opened: bestOpened,
     set: (on) => bestDo(() => go().SetBestVersions(on)), again: () => bestDo(() => go().LookAgain()),
@@ -193,6 +199,8 @@ function drawAll() {
         Promise.resolve(go().TidyStopElsewhere(lock.pid, lock.start)).catch((e) => { stoppingElsewhere = ''; showError(e); draw(); });
       },
       best: best ? { data: best, open: () => { bestError = ''; bestOpened++; drawBest(); $('bestSheet').hidden = false; loadBest(); } } : undefined,
+      space: best?.on && best.status?.space || best?.status?.space?.running ? { data: best!.status!.space!, busy: bestBusy,
+        start: (shows) => spaceDo(() => go().FreeUpSpace(shows)), stop: () => spaceDo(() => go().StopFreeUpSpace()), empty: () => spaceDo(() => go().EmptyRecycleBin()) } : undefined,
       ask: (c) => { confirm = c; drawSheet(); $('tidySheet').hidden = false; },
       openItem: (kind, it) => {
         opened = { kind, it, apps: appsFor(kind) };

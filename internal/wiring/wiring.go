@@ -86,6 +86,13 @@ type Wirer struct {
 	// CopyLink copies a link beside itself under another name, for Sonarr
 	// to file; without it a link whose name has the wrong number stays.
 	CopyLink func(ctx context.Context, from, to string) error
+	// Disk and MakeFolder are Free up space's (space.go): a look at the drive
+	// where Sonarr sees it, and a folder made there. None: it isn't offered.
+	Disk       func(ctx context.Context, bin string) (DiskLook, error)
+	MakeFolder func(ctx context.Context, dir string) error
+	// Place is where an app's own path is on this computer, and whether the
+	// app is here at all, running or not.
+	Place func(ctx context.Context, id, p string) (string, bool)
 	// Swaps, when given, is what the releases homelab links best sent are
 	// for, by infohash (best.go).
 	Swaps map[string]Swap

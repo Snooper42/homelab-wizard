@@ -307,6 +307,14 @@ try { if ((window.__MOCK || {}).tidyTab) localStorage.setItem('homelab.tidyTab',
       M.best = { ...M.best, on };
       return later(M.best, 100);
     },
+    // Free up space (best.status.space), kept in spaceSet as it was asked.
+    ...Object.fromEntries([['FreeUpSpace', (s) => ({ running: true, episodes: 48, swapped: 0, stay: 0, freed: 0 })], ['StopFreeUpSpace', () => ({ running: false, stopped: true })], ['EmptyRecycleBin', (s) => ({ bin: { ...s.bin, size: 0 } })]].map(([m, to]) => [m, (...a) => {
+      if (M.spaceFails) return Promise.reject(new Error(M.spaceFails));
+      (M.spaceSet ||= []).push([m, ...a]);
+      const st = M.best.status;
+      M.best = { ...M.best, status: { ...st, space: { ...st.space, ...to(st.space) } } };
+      return later(M.best, 100);
+    }])),
     // Syncthing's and CouchDB's Notes card: none (it can't be read) unless a case gives it; notesMs holds it back.
     Notes: () => (M.notes ? later(M.notes, M.notesMs) : Promise.reject(new Error('Syncthing is not running'))),
     AddNotesVault: (name, via) => {

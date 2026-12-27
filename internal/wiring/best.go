@@ -77,6 +77,12 @@ type Best struct {
 	Rest    time.Time            `json:"rest,omitzero"`
 	// Unreleased is what is asked for and can't be had by anybody yet.
 	Unreleased []BestUnreleased `json:"unreleased,omitempty"`
+	// Drive is the shows with episodes on the drive that could be links, Bin
+	// Sonarr's recycle bin, both as of DriveAt; Space is the last Free up space.
+	Drive   []SpaceShow `json:"drive,omitempty"`
+	DriveAt time.Time   `json:"driveAt,omitzero"`
+	Bin     *SpaceBin   `json:"bin,omitempty"`
+	Space   *Space      `json:"space,omitempty"`
 }
 
 // BestDone is a title that got its best version.
@@ -218,6 +224,7 @@ type wanted struct {
 	name     string // the film's or the show's
 	better   bool   // the library has it, as a link
 	lost     bool   // and TorBox dropped that link
+	drive    bool   // the library has it, as a file on the drive to free (dueSpace)
 	missed   bool   // what was sent for it last time never arrived
 	id       int    // the film or the show
 	season   int
@@ -384,7 +391,7 @@ func (b *Best) tidy(want []wanted, now time.Time) {
 		}
 	}
 	for h, s := range b.Swaps {
-		if now.Sub(s.At) > 24*time.Hour {
+		if now.Sub(s.At) > 24*time.Hour && (!s.Drive || now.Sub(s.At) > spaceSwaps) {
 			delete(b.Swaps, h)
 		}
 	}
@@ -566,7 +573,7 @@ func (w *Wirer) sendBest(ctx context.Context, t wanted, b *Best, client int, rea
 					delete(left, id)
 				}
 				sent = append(sent, p.Hash)
-				b.Swaps[p.Hash] = Swap{App: t.app, Name: t.name, Better: t.better, ID: t.id, Season: t.season, IDs: p.Covers, Quality: p.Release.Quality.Raw, At: now}
+				b.Swaps[p.Hash] = Swap{App: t.app, Name: t.name, Better: t.better, Drive: t.drive, ID: t.id, Season: t.season, IDs: p.Covers, Quality: p.Release.Quality.Raw, At: now}
 				continue
 			}
 			var se *statusError
