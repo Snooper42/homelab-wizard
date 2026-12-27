@@ -115,3 +115,27 @@ nav[aria-label="Screens"] > button .count.working::after { border-color:color-mi
 #worthDoing .worthlist li { gap:16px; min-height:56px; padding:8px 0; box-sizing:border-box; }
 #worthDoing .worthlist button { min-width:112px; justify-content:center; text-align:center; }
 @media (max-width: 480px) { #worthDoing .worthlist button { min-width:92px; } }
+
+/* Test everything: what needs you, then what passed, a line for each kind with its checks behind it. */
+#testSheet { width:min(520px, 92vw); display:flex; flex-direction:column; max-height:min(640px, 86vh); max-height:min(640px, 86dvh); overflow:hidden; }
+#testSheet[hidden] { display:none; }
+.testbody { overflow:auto; min-height:0; }
+.testlist { list-style:none; margin:0 0 12px; padding:0; border:1px solid var(--line); border-radius:10px; overflow:hidden; }
+.testlist > li + li { border-top:1px solid var(--line); }
+.testneeds > li { display:flex; justify-content:space-between; gap:16px; padding:10px 12px; font-size:13px; }
+.testneeds > li > span { text-align:right; }
+.testkind { all:unset; box-sizing:border-box; display:flex; align-items:center; gap:10px; width:100%; min-height:40px; padding:8px 12px; font-size:13px; cursor:default; }
+.testkind:hover { background:var(--sunken); }
+.testkind:focus-visible { outline:2px solid var(--accent); outline-offset:-2px; }
+.testkind .testn { margin-left:auto; font-variant-numeric:tabular-nums; }
+.testtick { color:var(--ok); font-weight:700; }
+.testkind .connectchev { width:16px; height:16px; flex:none; fill:none; stroke:var(--muted); stroke-width:2.2; stroke-linecap:round; stroke-linejoin:round; }
+.testkind[aria-expanded="true"] .connectchev { transform:rotate(90deg); }
+.testnames { margin:0; padding:0 12px 10px 33px; font-size:12px; line-height:1.5; overflow-wrap:anywhere; }
+.testbar { height:4px; border-radius:2px; background:var(--sunken); overflow:hidden; margin:6px 0 16px; }
+.testbar > span { display:block; width:35%; height:100%; border-radius:2px; background:var(--accent); animation:testbar 1.4s ease-in-out infinite; }
+@keyframes testbar { from { transform:translateX(-100%); } to { transform:translateX(290%); } }
+@media (prefers-reduced-motion: reduce) { .testbar > span { animation:none; width:100%; opacity:.5; } }
+.testfoot { display:flex; justify-content:flex-start; gap:8px; padding-top:10px; }
+.testfoot > .grow { flex:1; margin:0; }
+#testSheet .sheethead h2 { font-size:17px; }

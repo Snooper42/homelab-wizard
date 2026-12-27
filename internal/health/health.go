@@ -88,6 +88,9 @@ type State struct {
 	LastRun  time.Time         `json:"lastRun"`
 	Checks   int               `json:"checks,omitempty"`
 	Problems map[string]string `json:"problems,omitempty"`
+	// Names are the checks the last run made, Check now's too: what passed is
+	// said by name (Home's Test everything).
+	Names []string `json:"names,omitempty"`
 	// Checked is the last Check now (Recheck): when the checks last ran
 	// outside the schedule. LastRun stays the schedule's.
 	Checked time.Time `json:"checked,omitzero"`
@@ -209,7 +212,7 @@ func UpdateState(path string, change func(*State)) error {
 // blip (waking from sleep, an update recreating a container) never alerts.
 func (s *State) Update(results []Result, now time.Time) (failed []Result, recovered []string) {
 	prev := s.LastRun
-	s.LastRun, s.Checks, s.Problems = now, len(results), map[string]string{}
+	s.LastRun, s.Checks, s.Problems, s.Names = now, len(results), map[string]string{}, namesOf(results)
 	if s.Days == nil {
 		s.Days = map[string]map[string][2]int{}
 	}
@@ -329,7 +332,7 @@ func (s *State) Update(results []Result, now time.Time) (failed []Result, recove
 // runs, so the week's share is not weighted by how often someone looked.
 // recovered is as Update's.
 func (s *State) Recheck(results []Result, now time.Time) (recovered []string) {
-	s.Checked = now
+	s.Checked, s.Names = now, namesOf(results)
 	if s.Problems == nil {
 		s.Problems = map[string]string{}
 	}
@@ -364,6 +367,14 @@ func (s *State) Recheck(results []Result, now time.Time) (recovered []string) {
 	return recovered
 }
 
+func namesOf(results []Result) []string {
+	names := make([]string, 0, len(results))
+	for _, r := range results {
+		names = append(names, r.Name)
+	}
+	return names
+}
+
 // endOutage closes name's open outage at t, if it has one.
 func (s *State) endOutage(name string, t time.Time) {
 	if o := s.Outages[name]; len(o) > 0 && o[len(o)-1].To.IsZero() {
@@ -387,6 +398,8 @@ type Summary struct {
 	// Checked is the last Check now, when it is later than LastRun.
 	Checked time.Time `json:"checked,omitzero"`
 	Checks  int       `json:"checks"`
+	// Names are the checks that run made, in its order.
+	Names   []string  `json:"names,omitempty"`
 	Failing []Failure `json:"failing"` // oldest first
 	Pending int       `json:"pending"` // failed once; checked again on the next run
 	// Week is each check's share of passing runs this week, 0 to 1.
@@ -424,7 +437,7 @@ func (s State) Summary() Summary { return s.SummaryAt(time.Now()) }
 
 // SummaryAt is Summary, with its days to now's.
 func (s State) SummaryAt(now time.Time) Summary {
-	sum := Summary{LastRun: s.LastRun, Checks: s.Checks, Failing: []Failure{}, Pending: len(s.Pending), Week: s.Week(), Days: s.Days, Outages: s.Outages, Daily: s.daily(now)}
+	sum := Summary{LastRun: s.LastRun, Checks: s.Checks, Names: s.Names, Failing: []Failure{}, Pending: len(s.Pending), Week: s.Week(), Days: s.Days, Outages: s.Outages, Daily: s.daily(now)}
 	if s.Checked.After(s.LastRun) {
 		sum.Checked = s.Checked
 	}

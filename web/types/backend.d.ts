@@ -1395,6 +1395,7 @@ declare namespace health {
     lastRun: string;
     checked?: string;
     checks: number;
+    names?: string[];
     failing: health.Failure[];
     pending: number;
     week: Record<string, number>;
@@ -2484,6 +2485,7 @@ interface Backend {
     Logs(arg1: string, arg2: number): Promise<string>;
     LookAgain(): Promise<wiring.BestData>;
     LookForUpdates(arg1: boolean): Promise<app.UpdateState>;
+    MacCheck(): Promise<string>;
     MarkKept(arg1: string, arg2: boolean): Promise<void>;
     MarkSetupDone(arg1: string, arg2: boolean): Promise<setup.Step[]>;
     MeasureStorage(): Promise<app.Disk[]>;

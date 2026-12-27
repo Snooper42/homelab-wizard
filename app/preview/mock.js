@@ -365,6 +365,7 @@ try { if ((window.__MOCK || {}).tidyTab) localStorage.setItem('homelab.tidyTab',
       M.watchdog = { ...(M.checkNow || M.watchdog || { lastRun: '0001-01-01T00:00:00Z', checks: 0, failing: [], pending: 0 }), checked: new Date().toISOString() };
       return later(M.watchdog, M.checkNowMs ?? 600);
     },
+    MacCheck: () => (M.macCheckError ? Promise.reject(new Error(M.macCheckError)) : later('Homelab Wizard 1.2.3 mac-check, darwin\nISSUE-0193  ok  3 jobs ran')),
     RevealReport: () => later(null),
     RecoveryKit: () => later(null),
     // homelab uninstall: its plan for the options picked, then its run.

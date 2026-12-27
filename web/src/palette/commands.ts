@@ -12,6 +12,7 @@ import { toggleDrop } from '../drop/Drop';
 import { mayAdd } from '../phone/addFiles';
 import { toggleAsk } from '../ask/Ask';
 import { openAt } from '../status/openAt';
+import { testEverything } from '../status/TestSheet';
 
 export interface Command {
   id: string;
@@ -85,6 +86,7 @@ export function commands(): Command[] {
   if (phone ? mayAdd() : !remote()) add({ id: 'drop', label: 'Add files', also: 'drop upload photo document scan paperless immich import', run: () => { setTimeout(toggleDrop); } });
   if (change) {
     add({ id: 'checknow', label: 'Check now', also: 'run every check refresh sync watchdog', run: onStatus(() => $('checkNow').click()) });
+    add({ id: 'testall', label: 'Test everything', also: 'check diagnose doctor is it working health', run: onStatus(() => { void testEverything(); }) });
     add({ id: 'updateall', label: 'Update all apps', also: 'upgrade everything', run: onStatus(() => $('updateAll').click()) });
     add({ id: 'backupnow', label: 'Back up now', also: 'backup', run: () => { navigate('backups'); $('backupNow').click(); } });
   }
