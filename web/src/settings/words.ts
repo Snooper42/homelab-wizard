@@ -28,7 +28,7 @@ const settingLabels = {
   DUPLICATI_SECRETS_PASSPHRASE: 'Duplicati Secrets backup passphrase', DUPLICATI_PASSPHRASE: 'Duplicati app data backup passphrase',
   // Storage protections (the owner, Dec 2): each with its own switch.
   DISK_WARN_PERCENT: 'Low space warning', DISK_CLEANUP: 'Weekly cleanup',
-  IMPORT_MIN_FREE_GB: 'Keep free for downloads', DIGEST_GROWTH: 'Growth in the weekly summary', HOMELAB_DOMAIN: 'Domain', HOMELAB_BASELINE: 'Apps that always start', AUTO_DOMAIN: 'Add subdomain automatically',
+  IMPORT_MIN_FREE_GB: 'Keep free for downloads', DIGEST_GROWTH: 'Growth in the weekly summary', HOMELAB_DOMAIN: 'Domain', HOMELAB_BASELINE: 'Apps started with the homelab', AUTO_DOMAIN: 'Add subdomain automatically',
   CLOUDFLARE_API_TOKEN: 'Cloudflare API token', TUNNEL_TOKEN: 'Cloudflare Tunnel token', DESKTOP_ALERTS: 'Desktop notifications', QUIET_HOURS: 'Quiet hours',
   HELPER_EMAIL: 'Backup contact email', HEARTBEAT_URL: 'Heartbeat ping URL', UPDATES_PAUSED: 'Pause nightly updates',
   VAULTWARDEN_SIGNUPS_ALLOWED: 'Vaultwarden sign-ups open', TAILSCALE_AUTHKEY: 'Tailscale auth key', TAILSCALE_HOST: 'This machine on the tailnet', TAILNET_ADMIN_APPS: 'Admin apps on the tailnet',
@@ -50,7 +50,7 @@ const settingLabels = {
   AUDIOBOOKSHELF_API_KEY: 'Audiobookshelf API key', TDARR_API_KEY: 'Tdarr API key', TDARR_USER: 'Tdarr user name', TDARR_PASSWORD: 'Tdarr password',
   // Sonarr's, Radarr's and the rest's one login, and the logos Finances shows: no app of theirs names them.
   ARR_USER: 'Download apps’ user name', ARR_PASSWORD: 'Download apps’ password', LOGO_DEV_TOKEN: 'Logo.dev key',
-  NTFY_PUBLISH_AUTH: 'ntfy publish token', WEB_PUSH_KEY: 'Web page alerts key', NTFY_READ_TOKEN: 'ntfy read-only token', MONEYMATTER_FRONTEND_IMAGE: 'MoneyMatter frontend image',
+  NTFY_PUBLISH_AUTH: 'ntfy publish token for links', WEB_PUSH_KEY: 'Web page alerts key', NTFY_READ_TOKEN: 'ntfy read-only token', MONEYMATTER_FRONTEND_IMAGE: 'MoneyMatter frontend image',
 };
 // The boxes a page's settings sit in, each with its small heading, as System Settings groups its rows (the owner's
 // pick, Dec 3); a setting not named here sits in a box with no heading, where its first such setting is on its page.
@@ -69,6 +69,7 @@ const settingBoxes: Record<string, string[]> = {
   'Push notifications': ['NTFY_PHONE_PASSWORD', 'NTFY_PORT', 'NTFY_PUBLISH_TOKEN', 'NTFY_PUBLISH_AUTH', 'NTFY_READ_TOKEN', 'WEB_PUSH_KEY'],
   'When something breaks': ['HELPER_EMAIL', 'HEARTBEAT_URL', 'OLLAMA_MODEL'],
   Updates: ['UPDATES_PAUSED', 'WATCHTOWER_SCHEDULE', 'UPDATE_CHANNEL', 'UPDATE_COPY_LIMIT', 'UPDATES_HELD'],
+  'Kept at a version': ['SOCKET_PROXY_VERSION', 'DUPLICATI_VERSION', 'BESZEL_AGENT_VERSION', 'FRIGATE_VERSION', 'KOPIA_VERSION'],
   'When an app breaks': ['AUTO_HEAL', 'AUTO_ROLLBACK'],
   Filing: ['TIDY_UP', 'TIDY_INBOX', 'TIDY_INBOX_WHEN', 'TIDY_INBOX_FOLDERS', 'TIDY_SCRUB'],
   Video: ['TIDY_KEEP_LANGUAGES', 'TIDY_VIDEO_CODEC', 'TIDY_TDARR_PACE', 'TIDY_TDARR_REST', 'TDARR_API_KEY', 'TDARR_USER', 'TDARR_PASSWORD'],
@@ -92,6 +93,7 @@ const settingChoices: Record<string, [string, string][]> = {
   TIDY_LYRICS: [['embed', 'In the song file'], ['lrc', 'Beside it (.lrc)']],
   TIDY_VIDEO_CODEC: [['hevc', 'HEVC'], ['av1', 'AV1']],
   TIDY_TDARR_PACE: [['gentle', 'Gentle'], ['fast', 'Fast']],
+  HOMELAB_BASELINE: [['', 'All but the optional ones'], ['small', 'Only the ones I add']],
   TIDY_MUSIC_ENGINE: [['', 'Automatic'], ['local', 'Local'], ['container', 'Container']],
 };
 // The time zone: every one the system knows, as General's pop-up has them.

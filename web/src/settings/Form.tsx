@@ -153,6 +153,26 @@ function QuietHours({ value, label, disabled, edit }: { value: string; label: st
   );
 }
 
+/** When the nightly updates run, from .env's six fields ("0 30 4 * * *"), as the agent reads them (updates.At): its hour and
+ * minute, 4:00 when they aren't plain numbers; they run every day whatever its day fields say. */
+export function nightlyAt(v: string): string {
+  const f = v.trim().split(/\s+/), h = Number(f[2]), m = Number(f[1]);
+  const plain = f.length === 6 && /^\d+$/.test(f[2]!) && /^\d+$/.test(f[1]!) && h <= 23 && m <= 59;
+  return plain ? `${h}:${m}` : '4:0';
+}
+const halfHours = Array.from({ length: 48 }, (_, i) => `${i >> 1}:${(i % 2) * 30}`);
+
+/** A time of day, not a line of cron: every half hour, and the one it has when that is another. */
+function DailyTime({ value, label, disabled, edit }: { value: string; label: string; disabled?: boolean; edit: (v: string) => void }) {
+  const at = nightlyAt(value), said = (t: string) => { const [h, m] = t.split(':').map(Number); return clockText(new Date(2000, 0, 1, h, m)); };
+  const order = (t: string) => { const [h, m] = t.split(':').map(Number); return h! * 60 + m!; };
+  return (
+    <select aria-label={label} disabled={disabled} value={at} onChange={(e) => { const [h, m] = e.currentTarget.value.split(':'); edit(`0 ${m} ${h} * * *`); }}>
+      {(halfHours.includes(at) ? halfHours : [...halfHours, at].sort((x, y) => order(x) - order(y))).map((t) => <option key={t} value={t}>{said(t)}</option>)}
+    </select>
+  );
+}
+
 // Setup's backup steps: optional (DEV-12, Stage 3), yet their settings still say To do until a backup leaves the machine.
 const keepsData = new Set(['backups', 'duplicati', 'kopia']);
 
@@ -178,6 +198,8 @@ function Row({ s, page, p, value, hidden, edit }: RowProps) {
   const unit = !s.secret && !toggle && !choices ? p.unit?.(s.key) || '' : '';
   const field = s.key === 'QUIET_HOURS'
     ? <QuietHours value={current} label={label} disabled={p.readOnly} edit={(v) => edit(s.key, v)} />
+    : s.key === 'WATCHTOWER_SCHEDULE'
+    ? <DailyTime value={current} label={label} disabled={p.readOnly} edit={(v) => edit(s.key, v)} />
     : isPicked(s.key)
     ? <Picked id={s.key} value={current} label={label} disabled={p.readOnly || p.fixed?.has(s.key)} edit={(v) => edit(s.key, v)} />
     : toggle

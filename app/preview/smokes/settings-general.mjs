@@ -569,6 +569,39 @@ export const settingsGeneralSmokes = [
     await page.waitForSelector('#setting-QUIET_HOURS', { timeout: 5000 });
     if (await page.isVisible('#setting-AUTO_HEAL')) throw new Error('Automatic care shows on Alerts');
   } },
+  // When the updates run is a time to pick, not a line of cron; versions kept back are with the updates, not the alerts,
+  // and no two rows of a page have one name.
+  { name: 'Settings: the time updates run is picked as a time, versions kept back are with them, no name twice', screen: 'settings', run: async (page) => {
+    await page.click('#settingsNav .pagebtn[data-page="Automatic care"]', { timeout: 5000 });
+    await page.click('#settingsAll');
+    const at = '#setting-WATCHTOWER_SCHEDULE select';
+    await page.waitForSelector(at, { timeout: 5000 });
+    if (await page.locator('#setting-WATCHTOWER_SCHEDULE input').count()) throw new Error('the time is still typed');
+    if ((await page.$eval(at, (s) => s.selectedOptions[0].textContent)) !== '4:00 AM') throw new Error('it says ' + await page.$eval(at, (s) => s.selectedOptions[0].textContent));
+    await page.selectOption(at, { label: '2:30 AM' });
+    if ((await page.$eval(at, (s) => s.value)) !== '2:30') throw new Error('2:30 was not kept');
+    await page.waitForSelector('[data-box="Kept at a version"] #setting-SOCKET_PROXY_VERSION', { timeout: 5000 });
+    await assertCleanLayout(page);
+    for (const name of ['Alerts', 'This Mac', 'Storage']) {
+      await page.click(`#settingsNav .pagebtn[data-page="${name}"]`);
+      if (await page.locator('#settingsAll[aria-expanded="false"], #settingsAll:text("Show")').count()) await page.click('#settingsAll');
+      const rows = await page.$$eval('.setting .key .label', (l) => l.filter((e) => e.checkVisibility()).map((e) => e.textContent));
+      const twice = rows.filter((r, i) => rows.indexOf(r) !== i);
+      if (twice.length) throw new Error(`${name} has two rows named ${twice.join(', ')}`);
+      if (await page.isVisible('#setting-SOCKET_PROXY_VERSION')) throw new Error(`a version kept back is on ${name}`);
+      if ((await page.isVisible('#setting-HOMELAB_BASELINE')) !== (name === 'This Mac')) throw new Error(`which apps start with the homelab: ${name}`);
+    }
+  } },
+  { name: 'Settings on an iPad upright: a device has Remove beside its name and no list with nothing to end', screen: 'settings', phone: ['companion', 'can-change'], run: async (page) => {
+    await page.setViewportSize({ width: 834, height: 1194 });
+    await page.click('#settingsNav .pagebtn[data-page="Devices"]', { timeout: 5000 });
+    const bad = await page.$$eval('#phonesCard .alertlist > li', (l) => l.flatMap((li) => {
+      const at = (e) => e.getBoundingClientRect(), name = at(li.querySelector('.grow')), remove = at(li.querySelector(':scope > button')), until = li.querySelector('.untilpick');
+      return [remove.top >= name.bottom && 'Remove is under the name', remove.width > 120 && 'Remove is as wide as a list', until?.disabled && until.checkVisibility() && 'an until with nothing to end'].filter(Boolean);
+    }));
+    if (bad.length) throw new Error(bad.join('; '));
+    await assertCleanLayout(page);
+  } },
   // Every app's own settings from one Apps row (the Settings handoff, PR 1): no categories or apps not installed in the
   // list; its page a filter over the installed apps, the rest a switch away; Search settings still finds an app's.
   { name: 'Settings: Apps, one row for every app, a filter and Show uninstalled', screen: 'settings', run: async (page) => {

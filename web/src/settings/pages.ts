@@ -2,8 +2,10 @@
 import { catalog } from '../screens/choose';
 import { sectionOn, thisMachine } from '../core';
 
-const keyPage: Record<string, string> = { ...Object.fromEntries(['UPDATES_PAUSED', 'WATCHTOWER_SCHEDULE', 'AUTO_ROLLBACK', 'AUTO_HEAL', 'UPDATE_CHANNEL', 'UPDATE_COPY_LIMIT', 'UPDATES_HELD']
-  .map((k) => [k, 'Automatic care'])), TZ: 'General', SHOW_LIBRARY: 'General', SHOW_FINANCES: 'General' }; // the time zone is General's (the owner, Dec 19)
+const keyPage: Record<string, string> = { ...Object.fromEntries(['UPDATES_PAUSED', 'WATCHTOWER_SCHEDULE', 'AUTO_ROLLBACK', 'AUTO_HEAL', 'UPDATE_CHANNEL', 'UPDATE_COPY_LIMIT', 'UPDATES_HELD',
+  // Kept at a version until someone picks a newer one: updates, though .env lists them after the alerts.
+  'SOCKET_PROXY_VERSION', 'DUPLICATI_VERSION', 'BESZEL_AGENT_VERSION', 'FRIGATE_VERSION', 'KOPIA_VERSION']
+  .map((k) => [k, 'Automatic care'])), TZ: 'General', SHOW_LIBRARY: 'General', SHOW_FINANCES: 'General', HOMELAB_BASELINE: 'This Mac' }; // the time zone is General's (the owner, Dec 19)
 // Tidy Up's section is Library's page: the sidebar's name for it (the owner, Nov 28).
 const renamedSections: Record<string, string> = { Notifications: 'Alerts', Domain: 'Access', 'Tidy Up': 'Library' };
 
@@ -41,7 +43,8 @@ export function settingsPages(list) {
   for (const s of list) {
     if (!perApp(s.section)) {
       const isApp = apps.some((a) => s.section === a.name || s.section.startsWith(a.name + ' '));
-      page(keyPage[s.key] || renamedSections[s.section] || (s.section === 'This Mac' ? thisMachine : s.section), isApp ? 'app' : 'general').items.push(s);
+      const on = keyPage[s.key] || renamedSections[s.section] || s.section;
+      page(on === 'This Mac' ? thisMachine : on, isApp && !keyPage[s.key] ? 'app' : 'general').items.push(s);
       continue;
     }
     const a = appOf(s.key);

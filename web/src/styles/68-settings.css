@@ -22,3 +22,10 @@
   html.companion #whatsNewSheet .newsfoot button { flex:1; min-height:44px; }
 }
 @media (pointer: coarse) { .newshead { padding-left:37px; } }
+/* An iPad upright: a device's Remove beside its name, as on a phone, its lists two by two, and no list with nothing to end. */
+@media (min-width: 701px) and (max-width: 960px) {
+  html.companion #settings #phonesCard .alertlist > li > select { order:2; flex:1 1 calc(50% - 5px); }
+  html.companion #settings #phonesCard .alertlist > li > select.untilpick:disabled { display:none; }
+  html.companion #settings #phonesCard .alertlist > li > button { order:1; flex:none; }
+  html.companion #settings #phonesCard .alertlist > li:has(> .deviceicon) > .grow { flex:1 1 calc(100% - 160px); min-width:0; }
+}
