@@ -4,7 +4,7 @@ import { noAccentNote, systemOf } from '../differs';
 import { applyAppearance, applyMotion } from '../appearance';
 import { type HostActions, type HostProps, type VersionProps, mountHost, mountNewHomelab, mountRuntime, mountVersion } from '../setup/Host';
 import { mountDisks } from '../settings/Disks';
-import { type ChecklistActions, doable, mountChecklist, progress, type Step, waits } from '../setup/Checklist';
+import { type ChecklistActions, doable, mountChecklist, nameOf, progress, runWords, type Step, waits } from '../setup/Checklist';
 import { mountSetupOnStatus, mountWorthDoing } from '../setup/OnStatus';
 import { machineLine, mountHealthTiles } from '../setup/Health';
 import { setMachine } from '../status/machine';
@@ -275,7 +275,7 @@ let runningStep: string | null = null;
 // Steps whose last run failed, said on their row until they run again.
 const failedSteps: Record<string, { why: string; again: string }> = {};
 const failStep = (s: setup.Step, e, choice?: number) => {
-  failedSteps[s.id] = { why: errorText(e), again: (choice === undefined ? s.runLabel : s.choices?.[choice]?.label) || 'Run' };
+  failedSteps[s.id] = { why: errorText(e), again: (choice === undefined ? runWords(s) : s.choices?.[choice]?.label) || 'Run' };
 };
 
 $('firstAppsGo').onclick = () => { navigate('status'); pickStatusPart('find'); };
@@ -418,8 +418,8 @@ $('runAll').onclick = async () => {
         tried.add(next.id);
         failing = next;
         delete failedSteps[next.id];
-        btn.textContent = `Doing: ${next.title}…`;
-        log.textContent += `\n— ${next.title}\n`;
+        btn.textContent = `Doing: ${nameOf(next)}…`;
+        log.textContent += `\n— ${nameOf(next)}\n`;
         stepsData.set(await doStep(next));
       }
       log.textContent += '\nDone. What is left needs you: a setting to fill in, a choice, or a step only a person can do.\n';
@@ -449,7 +449,7 @@ async function runStep(step: setup.Step, choice?: number) {
   delete failedSteps[step.id];
   renderSetup(lastSteps);
   // In its turn (job/queue.ts): the log says what it waits for meanwhile.
-  await inTurn(step.title, async () => {
+  await inTurn(nameOf(step), async () => {
     setupJob();
     log.textContent = '';
     const off = window.runtime.EventsOn('setup:log', (line) => { log.textContent += line + '\n'; log.scrollTop = log.scrollHeight; });
@@ -469,7 +469,7 @@ async function runStep(step: setup.Step, choice?: number) {
       if (typeof off === 'function') off();
       setupJobEnded(ok);
     }
-  }, (behind) => { log.textContent = `${waitWords(behind)}, then: ${step.title}…\n`; });
+  }, (behind) => { log.textContent = `${waitWords(behind)}, then: ${nameOf(step)}…\n`; });
 }
 
 let measuring: Promise<app.Disk[]> | null = null;

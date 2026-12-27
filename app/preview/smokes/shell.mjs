@@ -666,10 +666,25 @@ export const shellSmokes = [
   { name: 'Install OrbStack with Homebrew: one click', screen: 'setup', mock: { host: { ...host, runtimeOK: false, runtimeInstalled: false, brew: true, runtimeDownload: 'https://orbstack.dev/download' }, setup: noEngineSteps }, run: async (page) => {
     await page.waitForSelector('#runtimeCard #installRuntime:text-is("Install OrbStack")', { timeout: 5000 });
     if (await page.locator('#runtimeCard ol').count()) throw new Error('the download steps show beside the one-click install');
-    await page.waitForSelector('#checklist li:has-text("OrbStack is running")');
+    // A step still to do is named for what to do, not for how things are once it's done.
+    await page.waitForSelector('#checklist li:has(.title:text-is("Install OrbStack"))');
+    await page.waitForSelector('#checklist li:has(.title:text-is("Start the homelab"))');
+    if (await page.locator('#checklist .title:has-text("OrbStack is running")').count()) throw new Error('OrbStack is running, said while it is not');
+    if (await page.locator('#checklist .title:has-text("homelab is started")').count()) throw new Error('The homelab is started, said while it is not');
     if (await page.locator('#checklist button:has-text("Install OrbStack")').count()) throw new Error("Install OrbStack shows twice: the card's and the step's");
     await page.click('#installRuntime');
     await page.waitForFunction(() => window.__MOCK.installedRuntime, null, { timeout: 5000 });
+  } },
+  { name: 'Setup: a step is what to do, then how things are', screen: 'setup', mock: { setup: [
+    { id: 'runtime', title: 'OrbStack is running', do: 'Start OrbStack', why: 'x', state: 'done', stage: 1 },
+    { id: 'started', title: 'The homelab is started', do: 'Start the homelab', why: 'x', state: 'todo', stage: 1, run: [['up', '--apply']], runLabel: 'Start the homelab' }] }, run: async (page) => {
+    const row = page.locator('#checklist li.todo', { has: page.locator('.title:text-is("Start the homelab")') });
+    await row.locator('button.small:text-is("Start")').waitFor({ timeout: 5000 });
+    if (await row.locator('button:has-text("Start the homelab")').count()) throw new Error('the button says the name again');
+    await page.click('#checklist li.fold.done button', { timeout: 3000 });
+    await page.waitForSelector('#checklist li.done .title:text-is("OrbStack is running")', { timeout: 3000 });
+    if (await page.locator('#checklist .title:text-is("Start OrbStack")').count()) throw new Error('a step done still says to do it');
+    await page.click('button[aria-label="More about: Start the homelab"]', { timeout: 3000 });
   } },
   // The Welcome's engine card has the same one click (DEV-11 on DEV-10's first run).
   { name: 'The Welcome: Install OrbStack with Homebrew, one click', screen: '', mock: { status: { ...status, apps: [] }, setup: firstSteps, host: { ...host, runtimeOK: false, runtimeInstalled: false, brew: true, runtimeDownload: 'https://orbstack.dev/download' } }, run: async (page) => {

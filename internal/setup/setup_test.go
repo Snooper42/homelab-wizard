@@ -341,6 +341,35 @@ func TestKeptAwakeStep(t *testing.T) {
 	}
 }
 
+// A step whose name says how things are once it's done has another for while it is to do: Setup said "OrbStack is
+// running" of an OrbStack that wasn't. The engine's own says what is wrong with it.
+func TestAStepToDoSaysWhatToDo(t *testing.T) {
+	for _, c := range []struct {
+		goos string
+		err  error
+		want string
+	}{
+		{"darwin", errors.New("cannot connect to the Docker daemon"), "Start OrbStack"},
+		{"darwin", docker.ErrNoDocker, "Install OrbStack"},
+		{"linux", errors.New("permission denied while trying to connect to the Docker daemon socket"), "Get access to Docker Engine"},
+	} {
+		in := Inputs{Env: map[string]string{"KEEP_AWAKE": "false"}, Host: host.For(c.goos), RuntimeErr: c.err, Probe: fakeProbe{},
+			Power: func() (bool, bool) { return false, false }}
+		do := map[string]string{}
+		for _, s := range Steps(context.Background(), in) {
+			do[s.ID] = s.Do
+			for _, is := range []string{" is running", " is started", " stays ", " answers", " are private", " opens the "} {
+				if s.State != "done" && s.Do == "" && strings.Contains(s.Title, is) {
+					t.Errorf("%s: %q is said of a step still to do", c.goos, s.Title)
+				}
+			}
+		}
+		if do["runtime"] != c.want || do["started"] != "Start the homelab" || !strings.HasPrefix(do["kept-awake"], "Keep this ") {
+			t.Errorf("%s, %v: %v", c.goos, c.err, do)
+		}
+	}
+}
+
 // Ollama's step shows once an app that uses it is installed, in each
 // system's own words.
 func TestOllamaStep(t *testing.T) {

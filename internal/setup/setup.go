@@ -30,6 +30,7 @@ import (
 type Step struct {
 	ID       string     `json:"id"`
 	Title    string     `json:"title"`
+	Do       string     `json:"do,omitempty"` // its name while it is still to do, where Title says how things are once it's done
 	Why      string     `json:"why"`
 	State    string     `json:"state"` // done, todo, or waiting
 	Detail   string     `json:"detail,omitempty"`
@@ -328,8 +329,14 @@ func (b *stepList) runtime() {
 	if docker.NoAccess(in.RuntimeErr) {
 		runtimeDetail = upperFirst(in.Host.Unreachable(in.RuntimeErr)) + "."
 	}
-	rt := Step{ID: "runtime", Title: in.Host.Runtime + " is running", Why: "Every app runs inside it, so nothing else works until it does.",
+	rt := Step{ID: "runtime", Title: in.Host.Runtime + " is running", Do: "Start " + in.Host.Runtime, Why: "Every app runs inside it, so nothing else works until it does.",
 		Detail: runtimeDetail}
+	switch {
+	case errors.Is(in.RuntimeErr, docker.ErrNoDocker):
+		rt.Do = "Install " + in.Host.Runtime
+	case docker.NoAccess(in.RuntimeErr):
+		rt.Do = "Get access to " + in.Host.Runtime
+	}
 	// Where the homelab can set Docker up itself: always on SteamOS (its
 	// system folders are read-only), elsewhere on Linux when there is none.
 	if in.Host.SelfInstall && (in.Host.SteamOS || errors.Is(in.RuntimeErr, docker.ErrNoDocker)) {
@@ -350,7 +357,7 @@ func (b *stepList) runtime() {
 			}
 		}
 	}
-	started := Step{ID: "started", Title: "The homelab is started", Why: "Your homelab's own apps start (updates, backups, alerts), each with a strong password made for it.",
+	started := Step{ID: "started", Title: "The homelab is started", Do: "Start the homelab", Why: "Your homelab's own apps start (updates, backups, alerts), each with a strong password made for it.",
 		Detail: plural(missing, "of the homelab's own apps is", "of the homelab's own apps are") + " not running", Run: [][]string{{"up", "--apply"}}, RunLabel: "Start the homelab"}
 	if in.NoFolder && b.done["runtime"] {
 		started.State, started.Detail = "waiting", "after the homelab folder is set up (Homelab folder, above)"
@@ -374,7 +381,7 @@ func (b *stepList) awake() (awakeRefused bool) {
 	// how a laptop is used (the owner, 29 Oct: unplugging must not bring
 	// Setup back), and Status says it is on battery.
 	if _, laptop := in.Power(); laptop {
-		lap := Step{ID: "laptop", Title: "This laptop stays plugged in and open", Why: "The apps are there only while it is awake. Plugged in, the homelab keeps it awake; on battery, or with the lid closed, it sleeps and the apps go away.",
+		lap := Step{ID: "laptop", Title: "This laptop stays plugged in and open", Do: "Keep this laptop plugged in and open", Why: "The apps are there only while it is awake. Plugged in, the homelab keeps it awake; on battery, or with the lid closed, it sleeps and the apps go away.",
 			Detail: "Keep it plugged in, with the lid open (closed, a MacBook sleeps unless a display is connected). " + where + "off."}
 		if !awake {
 			lap.Detail = "Keeping it awake is off, so it sleeps when the system says, even plugged in. " + where + "on. Keep it plugged in, with the lid open."
@@ -383,7 +390,7 @@ func (b *stepList) awake() (awakeRefused bool) {
 		b.add(lap, awake)
 	} else if !awakeRefused {
 		machine := in.machine()
-		ka := Step{ID: "kept-awake", Title: upperFirst(machine) + " stays awake", Why: "The apps are there only while it is awake, so the homelab keeps it from sleeping while it is plugged in; the screen still turns off.",
+		ka := Step{ID: "kept-awake", Title: upperFirst(machine) + " stays awake", Do: "Keep " + machine + " awake", Why: "The apps are there only while it is awake, so the homelab keeps it from sleeping while it is plugged in; the screen still turns off.",
 			Detail: "On: " + machine + " does not go to sleep by itself. " + where + "off."}
 		if !awake {
 			ka.Detail = "Off: " + machine + " sleeps when the system says, and the apps go away until it wakes. " + where + "on."
@@ -413,7 +420,7 @@ func (b *stepList) ollama() {
 		if len(users) == 1 {
 			verb = " uses"
 		}
-		b.add(Step{ID: "ollama", Title: "Ollama answers on this machine", Why: strings.Join(users, " and ") + verb + " the AI models it runs here, outside a container, where it can use the GPU.",
+		b.add(Step{ID: "ollama", Title: "Ollama answers on this machine", Do: "Install Ollama on this machine", Why: strings.Join(users, " and ") + verb + " the AI models it runs here, outside a container, where it can use the GPU.",
 			Detail: "Install it: " + in.Host.InstallOllama + ". Then get a model: ollama pull llama3.2.", Open: "https://ollama.com/download"}, in.Ollama(), "started")
 	}
 }
@@ -422,7 +429,7 @@ func (b *stepList) ollama() {
 // home address (AdGuard Home on the home network). In Home mode phones use
 // the tailnet's address, which never changes, so the router needs nothing.
 func (b *stepList) address(ip string, ipErr error, dom string) {
-	addr := Step{ID: "address", Title: "This machine keeps its address", Why: "Your phones find the apps at this address; if the router hands out a new one, the apps seem to vanish.",
+	addr := Step{ID: "address", Title: "This machine keeps its address", Do: "Keep this machine's address", Why: "Your phones find the apps at this address; if the router hands out a new one, the apps seem to vanish.",
 		Detail: "Reserve " + ip + " for " + b.in.Host.Machine + " in the router (a DHCP reservation)."}
 	if ipErr != nil {
 		addr.Detail = "Could not detect this machine's address: " + ipErr.Error()
@@ -464,7 +471,7 @@ func (b *stepList) tailnet() (vwOpen string) {
 	// its addresses open only where the Tailscale app runs, this machine too.
 	if h := env["TAILSCALE_HOST"]; h != "" && in.OnTailnet != nil {
 		machine := in.machine()
-		b.add(Step{ID: "tailnet-here", Title: upperFirst(machine) + " opens the tailnet addresses", Why: "So the addresses on Home open on " + machine + " too, not only on your phones.",
+		b.add(Step{ID: "tailnet-here", Title: upperFirst(machine) + " opens the tailnet addresses", Do: "Install Tailscale on " + machine, Why: "So the addresses on Home open on " + machine + " too, not only on your phones.",
 			Detail: "Install the Tailscale app on " + machine + " and sign in with the same account; until then the apps open here at their localhost addresses.", Open: "https://tailscale.com/download"},
 			in.OnTailnet(h), "tailnet")
 	}
@@ -483,7 +490,7 @@ func (b *stepList) domain(ctx context.Context, ip, dom string) {
 	if dnsErr == "" {
 		adgErr = errString(env["ADGUARD_PASSWORD"] != "", func() error { return in.Probe.AdGuard(ctx, env) })
 	}
-	adg := Step{ID: "adguard", Title: "Home DNS answers (AdGuard Home)", Why: "Makes the example.com names point at this machine at home, and blocks ads.",
+	adg := Step{ID: "adguard", Title: "Home DNS answers (AdGuard Home)", Do: "Set up home DNS (AdGuard Home)", Why: "Makes the example.com names point at this machine at home, and blocks ads.",
 		Settings: []string{"ADGUARD_USER", "ADGUARD_PASSWORD"}, Open: "http://localhost:" + or(env["ADGUARD_SETUP_PORT"], "3002"),
 		Run: [][]string{{"adguard", "setup"}}, RunLabel: "Set up AdGuard"}
 	switch {
@@ -704,7 +711,7 @@ func (b *stepList) media() {
 	in, st := b.in, b.in.Status
 	if in.Private != nil && st != nil && has(st, "qbittorrent") {
 		private, said, wire := in.Private()
-		dp := Step{ID: "downloads-private", Title: "Downloads are private", Why: "qBittorrent's downloads go out only through ProtonVPN, so your home connection never carries them.",
+		dp := Step{ID: "downloads-private", Title: "Downloads are private", Do: "Keep downloads private", Why: "qBittorrent's downloads go out only through ProtonVPN, so your home connection never carries them.",
 			Detail: said}
 		if private {
 			dp.Detail = ""
@@ -742,7 +749,7 @@ func (b *stepList) upkeep(awakeRefused, later bool) {
 		Detail: plural(total-installed, "job is", "jobs are") + " not installed", Run: [][]string{{"schedule", "install", "--apply"}}, RunLabel: "Install the jobs"},
 		total > 0 && installed == total, "started")
 	if awakeRefused {
-		b.add(Step{ID: "awake", Title: "This machine stays awake while plugged in", Why: "Linux lets the homelab's background job hold sleep off only with your permission, given once with your password. Without it, this machine sleeps as its settings say, and the apps go away while it sleeps.",
+		b.add(Step{ID: "awake", Title: "This machine stays awake while plugged in", Do: "Keep this machine awake while plugged in", Why: "Linux lets the homelab's background job hold sleep off only with your permission, given once with your password. Without it, this machine sleeps as its settings say, and the apps go away while it sleeps.",
 			Detail: "Writes a rule that lets your account block sleep, and nothing else (homelab awake allow --undo takes it back).", Run: [][]string{{"awake", "allow", "--apply"}}, RunLabel: "Allow it"}, false, "jobs")
 	}
 	b.add(Step{ID: "heartbeat", Title: "Alerts when this machine is down", Why: "If this machine loses power or crashes, an outside service notices the silence and tells you (the alerts above run here, so they cannot).",
@@ -755,7 +762,7 @@ func (b *stepList) upkeep(awakeRefused, later bool) {
 func (b *stepList) devices(ip, dom string) {
 	st := b.in.Status
 	if dom != "" {
-		b.manual(Step{ID: "devices", Title: "Phones and computers use the home DNS", Why: "So the " + dom + " names work at home.",
+		b.manual(Step{ID: "devices", Title: "Phones and computers use the home DNS", Do: "Point phones and computers at the home DNS", Why: "So the " + dom + " names work at home.",
 			Detail: "On each device, set the Wi-Fi DNS server to " + ip + " (the router cannot hand it out)."}, "adguard")
 		return
 	}

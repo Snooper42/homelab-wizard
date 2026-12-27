@@ -19,6 +19,9 @@ const mirrorSmokes = [
     await page.waitForSelector('#mirrorSheet [data-step="code"]', { timeout: 3000 });
     if ((await page.textContent('#mirrorTitle')) !== 'Connect to Mac mini') throw new Error('the code step says ' + await page.textContent('#mirrorTitle'));
     if (!(await page.isDisabled('#mirrorConnect'))) throw new Error('Connect works before the code is typed');
+    // It goes back to the list: Back, not a Cancel beside Close.
+    if (await page.locator('#mirrorSheet button:text-is("Cancel")').count()) throw new Error('Cancel, beside Close');
+    await page.locator('#mirrorSheet .mirroractions button:text-is("Back")').waitFor({ timeout: 3000 });
     await page.fill('#mirrorCode', 'abcd2345');
     await page.click('#mirrorConnect');
     await page.waitForFunction(() => window.__MOCK.paired, null, { timeout: 3000 });

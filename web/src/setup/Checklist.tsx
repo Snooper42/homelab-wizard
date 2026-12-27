@@ -5,11 +5,17 @@ import { Icon } from '../Icon';
 
 /** A step as a phone or another computer hears it: `forYou` for one it may have the homelab do. */
 export type Step = setup.Step & { forYou?: boolean };
-/** Whether its button can do it from here. */
 /** The steps that wait for one switch: turned on right here, not looked for in Settings. */
 const switchOf = (s: Step) => (s.settings?.length === 1 && s.settings[0] === 'KEEP_AWAKE' ? s.settings[0] : '');
 
+/** Whether its button can do it from here. */
 export const doable = (s: Step) => !!s.run?.length || !!s.forYou;
+
+/** A step's name: what to do while it is still to do, how things are once it's done. */
+export const nameOf = (s: setup.Step) => (s.state !== 'done' && s.do) || s.title;
+
+/** Its button's words: Start beside Start the homelab, not the name again. */
+export const runWords = (s: setup.Step) => (s.runLabel && s.runLabel === nameOf(s) ? s.runLabel.split(' ')[0] : s.runLabel || 'Run');
 
 /** What the steps' buttons do; app.ts runs each. */
 export interface ChecklistActions {
@@ -60,7 +66,7 @@ function Actions({ s, running, on, away, machine }: { s: Step; running: boolean;
     open && switchOf(s) ? <button class="small" disabled={running} onClick={() => on.turnOn(switchOf(s))}>Turn on</button> : open && !!s.settings?.length && (runs
       ? <ActionLink onClick={() => on.fill(s.settings!)}>Settings</ActionLink>
       : <button class="small" onClick={() => on.fill(s.settings!)}>Fill in settings</button>),
-    runs && <button class="small" disabled={running} onClick={() => on.run(s)}>{s.runLabel || 'Run'}</button>,
+    runs && <button class="small" disabled={running} onClick={() => on.run(s)}>{runWords(s)}</button>,
     ...(open ? (s.choices || []).map((c, ci) => <button class="small choice" disabled={running} onClick={() => on.run(s, ci)}>{c.label}</button>) : []),
     open && !!s.keep?.length && <button class="small" onClick={() => on.save(s)}>{s.keep.length === 1 ? 'Save it' : 'Save them'}</button>,
     open && s.open && <ActionLink title={s.open} onClick={() => on.open(s.open!)}>{'Open ' + placeName(s.open)}</ActionLink>,
@@ -138,14 +144,14 @@ export function Checklist({ steps, showDone, showLater, running, failed = {}, on
       <li key={s.id} class={(s.skipped ? 'skipped' : s.state) + (open ? ' open' : '')}>
         <span class="mark">{s.state === 'done' ? <Icon name="check" /> : s.skipped ? '–' : String(n)}</span>
         <div class="body">
-          <strong class="title">{s.title}</strong>
+          <strong class="title">{nameOf(s)}</strong>
           {failed[s.id] && s.state !== 'done' && <div class="sub failed bad">{failedLine(failed[s.id])}</div>}
           {open && more && s.why && <div class="sub muted">{s.why}</div>}
           {open && s.state !== 'done' && s.detail && <div class="sub detail">{s.detail}</div>}
         </div>
         <Actions s={s} running={running === s.id} on={on} away={away} machine={machine} />
         {more && (
-          <button class="iconbtn more" aria-expanded={open} aria-label={(open ? 'Less about: ' : 'More about: ') + s.title} onClick={() => toggle(s.id)}>
+          <button class="iconbtn more" aria-expanded={open} aria-label={(open ? 'Less about: ' : 'More about: ') + nameOf(s)} onClick={() => toggle(s.id)}>
             <Icon name="chevron" />
           </button>
         )}
@@ -179,13 +185,13 @@ export function Checklist({ steps, showDone, showLater, running, failed = {}, on
       </li>}
       {first && <li class="grouphead" data-stage={first.n}>{`${names[first.n]} · ${first.left.length}`}</li>}
       {first && first.left.slice(0, FOCUS).map((s, i) => row(s, i + 1))}
-      {first && first.left.length > FOCUS && <Fold id="toggleStageRest" cls="later stagefold" title={`${first.left.length - FOCUS} more`} names={first.left.slice(FOCUS).map((s) => s.title).join(', ')} shown={shownRest} toggle={() => setShownRest(!shownRest)} />}
+      {first && first.left.length > FOCUS && <Fold id="toggleStageRest" cls="later stagefold" title={`${first.left.length - FOCUS} more`} names={first.left.slice(FOCUS).map(nameOf).join(', ')} shown={shownRest} toggle={() => setShownRest(!shownRest)} />}
       {first && shownRest && first.left.slice(FOCUS).map((s, i) => row(s, FOCUS + i + 1))}
-      {next && <Fold id="toggleNextStage" cls="later stagefold" title={`${names[next.n]} · ${next.left.length}`} names={next.left.map((s) => s.title).join(', ')} shown={shownNext} toggle={() => setShownNext(!shownNext)} />}
+      {next && <Fold id="toggleNextStage" cls="later stagefold" title={`${names[next.n]} · ${next.left.length}`} names={next.left.map(nameOf).join(', ')} shown={shownNext} toggle={() => setShownNext(!shownNext)} />}
       {next && shownNext && next.left.map((s, i) => row(s, i + 1))}
-      {!!later.length && <Fold id="toggleLater" cls="later" title={`Optional · ${later.length}`} names={later.map((s) => s.title).join(', ')} shown={showLater} toggle={on.toggleLater} />}
+      {!!later.length && <Fold id="toggleLater" cls="later" title={`Optional · ${later.length}`} names={later.map(nameOf).join(', ')} shown={showLater} toggle={on.toggleLater} />}
       {showLater && later.map((s, i) => row(s, i + 1))}
-      {!!skipped.length && <Fold id="toggleSkipped" cls="later skippedfold" title={`Not needed · ${skipped.length}`} names={skipped.map((s) => s.title).join(', ')} shown={shownSkipped} toggle={() => setShownSkipped(!shownSkipped)} />}
+      {!!skipped.length && <Fold id="toggleSkipped" cls="later skippedfold" title={`Not needed · ${skipped.length}`} names={skipped.map(nameOf).join(', ')} shown={shownSkipped} toggle={() => setShownSkipped(!shownSkipped)} />}
       {shownSkipped && skipped.map((s, i) => row(s, i + 1))}
       {!!done.length && <Fold id="toggleDone" cls="done" title={`Done · ${done.length}`} shown={showDone} toggle={on.toggleDone} />}
       {showDone && done.map((s, i) => row(s, i + 1))}
