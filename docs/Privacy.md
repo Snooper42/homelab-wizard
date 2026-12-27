@@ -4,7 +4,7 @@ version: 0.68.0
 
 # Privacy
 
-The Homelab app for iPhone and iPad shows and controls a homelab that runs on your own computer. Its maker runs no server, has no account for you, and receives nothing.
+Homelab Wizard runs on your own computer, and its iPhone and iPad app shows and controls it. The maker runs no server, has no account for you, and receives nothing: no analytics, no crash reports.
 
 ## The iPhone and iPad app
 
@@ -17,9 +17,48 @@ The Homelab app for iPhone and iPad shows and controls a homelab that runs on yo
 
 ## The computer
 
-What the homelab on your computer asks the internet for, what each request carries and what starts it is listed in [Security](<Security.md#what-leaves-this-computer-and-on-whose-click-november-2026>). No amount, account or password is in any of it, apart from a key you gave for a service, sent to that service.
+Every outside address Homelab Wizard itself contacts. What each request carries, and how its key is kept: [Security](<Security.md#what-leaves-this-computer-and-on-whose-click-november-2026>).
 
-**Ask**, the small box beside the calculator, sends your question and your categories' names to the company whose key you pasted (Claude, OpenAI or Google), never an amount, a payee or an account. What the company keeps of them is in its own terms; Google may use what is asked with a free key to improve its products. With Ollama, nothing leaves the computer.
+**By itself, on every homelab:**
+
+| Asks | For | It learns |
+|---|---|---|
+| GitHub (`api.github.com`, `github.com`) | Updates to Homelab Wizard, every 15 minutes | Which build is asked for |
+| Each app's image registry (Docker Hub, GitHub's, Quay) | The apps, when installed and each night | Which app and version |
+
+**By itself, once you set up what needs it:**
+
+| You set up | Asks | It learns |
+|---|---|---|
+| Ad blocking (AdGuard Home) | Cloudflare and Quad9, for every name your devices look up that isn't blocked or yours | The names looked up, encrypted on the way. AdGuard Home's own page lets you pick another |
+| Alerts on the phone (ntfy) | `ntfy.sh`, to wake an iPhone | That an alert is waiting. Its words stay on your computer |
+| A domain | Cloudflare (`api.cloudflare.com`, and its resolver `1.1.1.1` every 15 minutes) | Your apps' names and home address, with your token |
+| An outside heartbeat | The ping address you pasted, every 15 minutes | That the computer is up, and which checks fail, by name. A failing app's name can include your domain |
+| Backups | The cloud drive or folder you picked | Encrypted copies |
+| Alerts on the web page | Your browser's push service (Apple, Google, Mozilla or Microsoft) | That an alert was sent. Its words are encrypted |
+| A bank connection | SimpleFIN Bridge or Plaid (`production.plaid.com`), once a day | Which account to read. Nothing of yours is sent but its key |
+| A Logo.dev key | Logo.dev (`img.logo.dev`), once per name | The name of a shop, service or payee. Never an amount or a person |
+| TorBox | TorBox (`api.torbox.app`), up to every minute | Which releases you want or play, with your key |
+| Saved Cloudflare, Hardcover and Comic Vine keys | Their own service, every 6 hours, to see that the key still works | The key |
+| Game requests | GitHub (`raw.githubusercontent.com`), every 90 days, on **Connect apps** | Nothing of yours: lists of which games exist |
+| Library, for music and books | LRCLIB, MusicBrainz (`musicbrainz.org`), Hardcover and others, by a song's or book's title and author | Titles and artists, from new music or a review. Never a file |
+
+**Only when you click:**
+
+| You click | Asks | It learns |
+|---|---|---|
+| **Ask**, beside the calculator | The company whose key you pasted (Claude, OpenAI or Google) | Your question, today's date and your categories' names. Never an amount, a payee or an account. With Ollama, nothing leaves the computer |
+| **Update prices**, for cards | TCGdex (`api.tcgdex.net`) | A card's name |
+| **Get the real logo** | That company's own website | Nothing but the visit |
+| What an update brings | GitHub (`api.github.com`) | Which app |
+| Install ffmpeg for Library, on a Mac or Linux PC without Homebrew | Its builder (`ffmpeg.martin-riedl.de`) | Nothing but the download |
+| Install Python or ffmpeg, with Homebrew or winget on the computer | Homebrew or winget, from its own servers | What is being installed |
+| Library's first music job, once | Python's package index (`pypi.org`), for the music tools | Which tools. Each download is checked before it is used |
+| Set up Docker, on Linux | Docker (`download.docker.com`) and GitHub | Nothing but the download |
+
+What a company keeps of a question is in its own terms; Google may use what is asked with a free key to improve its products.
+
+The apps you install (Immich, Jellyfin and the rest) make requests of their own, such as film details and map tiles. Tailscale's service knows your devices, not what passes between them.
 
 ## Questions
 
