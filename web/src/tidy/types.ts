@@ -1,4 +1,5 @@
 // What the Library screen's parts share: the tabs, a job as its events said, what a click asks for, and the question sheet's shape.
+import type { SpaceActs } from './Space';
 import type { FixProps } from './FixSheet';
 import { type Tone } from '../parts/Row';
 
@@ -55,6 +56,8 @@ export interface TidyActions {
   ask: (c: TidyConfirm) => void;
   /** Best versions, on this Mac with Decypharr running: how it stands, and its sheet (BestSheet). */
   best?: { data: wiring.BestData; open: () => void };
+  /** TV on the drive that could be links, with Best versions on (Space). */
+  space?: SpaceActs;
   /** Fix all, where the computer has it: its card (FixSheet's FixCard), and this window's own while it runs (every other job waits). */
   fix?: { card: FixProps; job: TidyJob | null };
   /** Shows a folder or report in the file manager; none on the mirror (the host's own window). */

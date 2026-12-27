@@ -2285,6 +2285,7 @@ declare namespace wiring {
     waiting: wiring.BestWaiting[];
     done: wiring.BestDone[];
     unreleased?: wiring.BestUnreleased[];
+    space?: wiring.SpaceStatus | null;
   }
   interface BestUnreleased {
     app: string;
@@ -2315,6 +2316,30 @@ declare namespace wiring {
     said: string;
     fix?: string;
     search?: string;
+  }
+  interface SpaceBin {
+    path: string;
+    size: number;
+    days: number;
+  }
+  interface SpaceShow {
+    id: number;
+    name: string;
+    episodes: number;
+    size: number;
+  }
+  interface SpaceStatus {
+    shows: wiring.SpaceShow[];
+    size: number;
+    running: boolean;
+    episodes: number;
+    swapped: number;
+    freed: number;
+    stay: number;
+    ended?: string;
+    stopped?: boolean;
+    why?: string;
+    bin?: wiring.SpaceBin | null;
   }
 }
 
@@ -2358,6 +2383,7 @@ interface Backend {
     DropStop(): Promise<void>;
     DuplicatiJobs(): Promise<duplicati.Job[]>;
     EmailReport(): Promise<void>;
+    EmptyRecycleBin(): Promise<wiring.BestData>;
     ExplainLogs(arg1: string): Promise<string>;
     Explainer(): Promise<string>;
     ExportFinances(arg1: string, arg2: string): Promise<string>;
@@ -2395,6 +2421,7 @@ interface Backend {
     FixPlan(): Promise<api.FixPlan>;
     FixQbitPassword(): Promise<void>;
     FreeSoftware(): Promise<savings.Free[]>;
+    FreeUpSpace(arg1: number[]): Promise<wiring.BestData>;
     Health(): Promise<app.HealthInfo>;
     History(arg1: string, arg2: string, arg3: number): Promise<history.Entry[]>;
     HomeDNS(): Promise<dnsguard.Devices>;
@@ -2489,6 +2516,7 @@ interface Backend {
     Status(): Promise<api.Status>;
     StatusBoard(arg1: number, arg2: string[]): Promise<api.Status>;
     StatusFolds(): Promise<Record<string, boolean>>;
+    StopFreeUpSpace(): Promise<wiring.BestData>;
     StopUntil(arg1: string, arg2: string): Promise<void>;
     Storage(): Promise<storage.Record>;
     SubscriptionLogos(): Promise<servicelogo.Logos>;

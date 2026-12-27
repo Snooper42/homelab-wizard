@@ -5,3 +5,7 @@
   #tidy :is(.tidyshrinkline, .tidyshrinkstrip .grow) > strong:has(~ .tidyjobfact, ~ .muted .tidyjobfact)::after { content:'\A'; white-space:pre; }
   #tidy .tidyjobfact:first-of-type > .tidyjobdot { display:none; }
 }
+
+/* Free up space's line: how far it is, beside its words. */
+#tidy .tidyspacetrack { flex:0 1 140px; min-width:48px; margin:0; }
+@media (max-width: 599.98px) { #tidy .tidyspacetrack { display:none; } }

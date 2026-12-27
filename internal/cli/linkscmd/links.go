@@ -46,6 +46,9 @@ func (h *Cmd) Links(ctx context.Context, args []string) error {
 	if len(args) > 0 && args[0] == "best" {
 		return h.best(ctx, args[1:])
 	}
+	if len(args) > 0 && args[0] == "space" {
+		return h.space(ctx, args[1:])
+	}
 	if len(args) > 0 && args[0] == "unstick" {
 		return h.unstick(ctx, args[1:])
 	}
@@ -336,7 +339,7 @@ func (h *Cmd) file(ctx context.Context, args []string) error {
 	home, _ := os.UserHomeDir()
 	w := wiring.New(h.Catalog, containers, h.EnvMap(), home)
 	w.Wait = 20 * time.Second
-	w.Links, w.CopyLink = h.folder, h.copyLink
+	w.Links, w.CopyLink, w.Disk = h.folder, h.copyLink, h.disk
 	b := wiring.LoadBest(wiring.BestPath(h.Root))
 	w.Swaps = b.Swaps
 	if !b.On { // turned off while Seerr couldn't be told

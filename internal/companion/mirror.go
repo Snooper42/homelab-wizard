@@ -56,6 +56,8 @@ var OnlyOnHost = []string{
 	// Pocket ID's No passkey?: a link that signs its admin in, so only at the host.
 	"WayIntoPocketID",
 	// Drop anything (app/drop.go): files on the host, dropped on its own window, and the key it adds photos with.
+	// Free up space (homelab links space): it takes files off the drive.
+	"FreeUpSpace", "StopFreeUpSpace", "EmptyRecycleBin",
 	"DropBox", "DropChoose", "DropOff", "DropSend", "DropStop", "DropKey",
 }
 

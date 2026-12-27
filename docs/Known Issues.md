@@ -227,6 +227,7 @@ Library and Finances from Dec 21, 2026 (Lane B, ISSUE-0200 to 0299); the table a
 | ISSUE-0300 | Best versions: requests, the library's links and dropped links, not yet run on the real homelab | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0304 | Album names lose notes about the copy, not yet run on the real library | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0303 | Links TorBox dropped, found every day and renewed first, not yet seen on the real library | Medium | READY FOR MAC VERIFICATION |
+| ISSUE-0316 | Free up space: TV on the drive becomes TorBox links, not yet run on the real library | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0315 | Requests put themselves right: refused copies, new shows, resting search sites, broken downloads; not yet seen on the real homelab | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0302 | Clean albums swapped for explicit ones, not yet run from the app on the real library | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0301 | A requested film came back as its trailer | Medium | READY FOR MAC VERIFICATION |
@@ -332,6 +333,19 @@ Library and Finances from Dec 21, 2026 (Lane B, ISSUE-0200 to 0299); the table a
 | ISSUE-0203 | A bank read through Plaid not yet seen on the real Mac with real Plaid keys | Medium | READY FOR MAC VERIFICATION |
 
 ---
+
+## ISSUE-0316: Free up space, not yet run on the real library
+
+Library › TV › *Free up…* swaps episodes on the drive for TorBox links, each once a link at least as good has opened as whole video. Sonarr moves the old files to its recycle bin. Tried with stand-ins for Sonarr, TorBox and the drive only.
+
+**On the Mac**, with *Best versions* on:
+
+1. Library › TV: within the hour *TV on your drive* says how much could go. Press **Free up…**, untick all but one small show, press **Swap 1**.
+2. *Freeing up space* counts up, a season at a time. Play a few of the episodes in Infuse.
+3. Once it's done, *Sonarr's recycle bin* says how much it holds. Press **Empty…** twice: the drive has that much more free.
+4. On the iPhone, or in a browser: the same rows, with no button.
+
+**Receipt:** `ISSUE-0316: ___ of ___ episodes swapped; they play yes/no; ___ GB back; no button on the iPhone yes/no`
 
 ## ISSUE-0315: Requests put themselves right, not yet seen on the real homelab
 

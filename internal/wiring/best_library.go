@@ -3,7 +3,8 @@ package wiring
 // The library itself, brought up to the best version a title at a time:
 // when nothing requested is waiting, a round looks at one film or season of
 // links for something better than it has, or at one whose link TorBox has
-// dropped. A file on the drive is never touched, and a link goes only when
+// dropped. A file on the drive is touched only when the owner had its show
+// freed (space.go), and a link goes only when
 // Sonarr or Radarr files another in its place, once that one plays.
 
 import (
@@ -42,6 +43,7 @@ type Swap struct {
 	App     string          `json:"app,omitempty"`
 	Name    string          `json:"name,omitempty"`
 	Better  bool            `json:"better,omitempty"` // for a link the library had
+	Drive   bool            `json:"drive,omitempty"`  // for a file on the drive (space.go)
 	Said    bool            `json:"said,omitempty"`   // filed, and in Best.Done
 	ID      int             `json:"id"`               // the film's or the show's
 	Season  int             `json:"season,omitempty"`
@@ -104,6 +106,7 @@ type libraryFile struct {
 	ID      int               `json:"id"`
 	Path    string            `json:"path"`
 	Season  int               `json:"seasonNumber"`
+	Size    int64             `json:"size"`
 	Quality bestlinks.Quality `json:"quality"`
 }
 
@@ -142,12 +145,16 @@ func (w *Wirer) betterOne(ctx context.Context, b *Best, r *BestReport, ready fun
 }
 
 // due is the first film or season to look at; nil with none. One whose
-// link is gone, which nobody can play, comes first, then what is just out.
+// link is gone, which nobody can play, comes first, then what the owner
+// asked to free, then what is just out.
 func (w *Wirer) due(ctx context.Context, b *Best, top int, now time.Time) (*wanted, error) {
 	if len(w.Gone) > 0 {
 		if t, err := w.dueOf(ctx, b, top, now, lost); err != nil || t != nil {
 			return t, err
 		}
+	}
+	if t, err := w.dueSpace(ctx, b, top, now); err != nil || t != nil {
+		return t, err
 	}
 	if t, err := w.dueOf(ctx, b, top, now, fresh); err != nil || t != nil {
 		return t, err
@@ -330,7 +337,7 @@ var numbered = regexp.MustCompile(`(?i)\bS(\d{1,2})[ ._]?E(\d{1,3})(?:[^\dE-]|$)
 
 // fileSeason has Sonarr file the episodes a release was sent for, each only
 // if its link plays and is as long as the episode, and none over a file on
-// the drive.
+// the drive but one the owner had freed, which the recycle bin then keeps.
 func (w *Wirer) fileSeason(ctx context.Context, key, download, folder string, s Swap) (filing, error) {
 	if done, err := w.filedFrom(ctx, "sonarr", key, s.ID, folder, s.At.Add(-time.Minute)); err != nil || done {
 		return filed, err
@@ -349,12 +356,21 @@ func (w *Wirer) fileSeason(ctx context.Context, key, download, folder string, s 
 	if err := w.call(ctx, "sonarr", key, http.MethodGet, "series/"+strconv.Itoa(s.ID), nil, &show); err != nil {
 		return nothing, err
 	}
+	var drive DiskLook
+	if s.Drive {
+		if bin, err := w.recycleBin(ctx, key, false); err != nil || bin.Path == "" || w.Disk == nil {
+			return nothing, err
+		}
+		if drive, err = w.Disk(ctx, ""); err != nil {
+			return nothing, err
+		}
+	}
 	want, byNumber := map[int]episode{}, map[int]int{}
 	for _, e := range episodes {
 		if e.Season == s.Season {
 			byNumber[e.Number] = e.ID
 		}
-		if f, ok := files[e.FileID]; slices.Contains(s.IDs, e.ID) && (!ok || isLink(f.Path)) {
+		if f, ok := files[e.FileID]; slices.Contains(s.IDs, e.ID) && (!ok || isLink(f.Path) || s.mayReplace(f, 2160, drive)) {
 			want[e.ID] = e
 		}
 	}
@@ -401,7 +417,7 @@ func (w *Wirer) fileSeason(ctx context.Context, key, download, folder string, s 
 		if ctx.Err() != nil {
 			return nothing, ctx.Err()
 		}
-		if err != nil || judge(v, minutes) == notFilm {
+		if err != nil || judge(v, minutes) == notFilm || s.Drive && v.Minutes < 1 { // for a file on the drive its length must be read
 			continue
 		}
 		for _, id := range ids {

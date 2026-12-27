@@ -84,6 +84,9 @@ Every command that takes apps (`install`, `plan`, `start`, `stop`, `restart`, `u
 ./homelab updates notes <app>    # what updating it brings: its newer releases' notes
 ./homelab wire                   # connect running apps: Prowlarr, FlareSolverr, qBittorrent, root folders, Library, Bazarr, Seerr
 ./homelab links unstick --apply    # nothing requested arrives: checks TorBox's key, then restarts Decypharr (not while something plays)
+./homelab links space                      # TV on the drive that could be TorBox links, by show
+./homelab links space --start 12,40        # swap those shows' episodes, each once a link as good plays (--start all; --stop)
+./homelab links space empty --apply        # delete what Sonarr's recycle bin holds, for good
 ./homelab move out --to /Volumes/Drive/homelab.tar   # moving machines: back up, stop, pack it into one file
 ./homelab move in /Volumes/Drive/homelab.tar         # on the new machine: unpack, load the databases, start what ran
 ./homelab rebuild ~/ProtonDrive/Homelab\ Backups      # the machine is lost: restore .env and the data from Duplicati's backups, start what ran
@@ -290,6 +293,7 @@ The desktop app (and scripts) use `--json`: every line of output is one object, 
 | `homelab --json links` | `links`: `installed` (the homelab runs Decypharr), and its `links`: `reached` (with `problem` when not), `playing`, `broken`, `refetching`, `fetching`, `failed`, `checkOn`, `checkedAt`, `nextCheck`, `held`, `words` and `warn` |
 | `homelab --json links file` | `links-file`: one round of filing Decypharr's grabs: `Asked`, `Filed`, `Waiting`, `GaveUp` |
 | `homelab --json links best [--on \| --off \| --again \| --status]` | `links-best`: one round of looking for the best version of what's missing: `on`, `wanted`, `looked`, `sent`, `later`, `bettered` (the library's titles looked at for something better); `--again` has the next round look for all that is missing; `--on`, `--off`, `--again` and `--status` run no round and add `status`: `key` (Sign-in details has the TorBox key), `waiting` (`app`, `name`, `season`, `coming`, `next`, `why` it isn't there yet: `none`, `not-ready`, `refused`, `resting` or `no-answer`), `unreleased` (what nobody can have yet: `app`, `name`, `out`) and `done`, the last 20 that arrived (`app`, `name`, `season`, `quality`, `better`, `at`) |
+| `homelab --json links space [--start all\|<ids> \| --stop]`, `links space empty --apply` | `links-best`, as `--status` says it: `status.space` has `shows` (`id`, `name`, `episodes`, `size`), `size`, `running`, `episodes`, `swapped`, `freed`, `stay` (no copy as good), `ended`, `stopped`, `why` it waits (`no-bin`, `no-drive` or `off`) and `bin` (`path`, `size`, `days`); absent until the drive was read |
 | `homelab --json links check [--apply] [--max N]` | `links-check`: the check's `checkedAt`, `links`, `playing`, `broken`, `refetched`, `held` (why none was fetched again), and `gone` (their paths, when `links best` is on and renews them) |
 | `homelab --json wire --apply` | `wiring` (the planned links), then a `link` line as each connection is made: `done`, `already`, `manual` (with what to do), or `failed` |
 

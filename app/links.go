@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"strconv"
 	"strings"
 	"time"
 
@@ -60,10 +61,37 @@ func (a *App) SetBestVersions(on bool) (wiring.BestData, error) {
 }
 
 func (a *App) best(flag string) (wiring.BestData, error) {
-	ctx, cancel := context.WithTimeout(a.ctx, time.Minute)
+	return a.bestLinks(time.Minute, "best", flag)
+}
+
+func (a *App) bestLinks(most time.Duration, args ...string) (wiring.BestData, error) {
+	ctx, cancel := context.WithTimeout(a.ctx, most)
 	defer cancel()
-	out, err := core.CLIContext(ctx, a.root, "--json", "links", "best", flag).Output()
+	out, err := core.CLIContext(ctx, a.root, append([]string{"--json", "links"}, args...)...).Output()
 	return bestView(out, err)
+}
+
+// FreeUpSpace has these shows' episodes on the drive become TorBox links (homelab links space --start), a season at a
+// time. It, Stop and the recycle bin are only for someone at this computer (companion.OnlyOnHost).
+func (a *App) FreeUpSpace(shows []int) (wiring.BestData, error) {
+	ids := make([]string, len(shows))
+	for i, id := range shows {
+		ids[i] = strconv.Itoa(id)
+	}
+	if len(ids) == 0 {
+		return wiring.BestData{}, errors.New("choose a show first")
+	}
+	return a.bestLinks(time.Minute, "space", "--start", strings.Join(ids, ","))
+}
+
+// StopFreeUpSpace stops it: what is a link by now stays one.
+func (a *App) StopFreeUpSpace() (wiring.BestData, error) {
+	return a.bestLinks(time.Minute, "space", "--stop")
+}
+
+// EmptyRecycleBin deletes what Sonarr's recycle bin holds, for good.
+func (a *App) EmptyRecycleBin() (wiring.BestData, error) {
+	return a.bestLinks(10*time.Minute, "space", "empty", "--apply")
 }
 
 // bestView is the "links-best" line of its --json, or what its "error" line says.

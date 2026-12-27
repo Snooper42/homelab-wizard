@@ -14,6 +14,7 @@ import (
 
 	"github.com/Snooper42/homelab-wizard/internal/cli"
 	"github.com/Snooper42/homelab-wizard/internal/detect"
+	"github.com/Snooper42/homelab-wizard/internal/history"
 	"github.com/Snooper42/homelab-wizard/internal/links"
 	"github.com/Snooper42/homelab-wizard/internal/wiring"
 )
@@ -68,6 +69,7 @@ func (h *Cmd) best(ctx context.Context, args []string) error {
 		if wiring.Asked(bestPath) { // shown as it is about to be; the round does it
 			b.LookNow()
 		}
+		b.SeeSpace(bestPath, time.Now())
 		d := b.Status(env["TORBOX_API_KEY"] != "")
 		if h.UI.JSON {
 			cli.Emit(h.UI, "links-best", d)
@@ -95,7 +97,7 @@ func (h *Cmd) best(ctx context.Context, args []string) error {
 		return errors.New("Decypharr isn't running in the homelab")
 	}
 	w.HTTP = &http.Client{Timeout: 5 * time.Minute} // a search asks every site
-	w.Links, w.CopyLink = h.folder, h.copyLink
+	w.Links, w.CopyLink, w.Disk, w.MakeFolder = h.folder, h.copyLink, h.disk, h.makeFolder
 	if *on || *off {
 		b.On = *on // kept first, so a round running now stops steering Seerr
 		if err := errors.Join(wiring.SaveBest(bestPath, b), h.steerSeerr(ctx, w, &b, *on)); err != nil {
@@ -109,6 +111,12 @@ func (h *Cmd) best(ctx context.Context, args []string) error {
 		return nil
 	}
 	b.TakeAgain(bestPath)
+	if b.TakeSpace(bestPath, time.Now()) {
+		if err := wiring.SaveBest(bestPath, b); err != nil {
+			return err
+		}
+	}
+	freeing := b.Space.Running()
 	// With no Decypharr or key nothing is looked for here, so Seerr's own way is back.
 	_, able := w.Apps["decypharr"]
 	able = able && env["TORBOX_API_KEY"] != ""
@@ -142,6 +150,14 @@ func (h *Cmd) best(ctx context.Context, args []string) error {
 		top = 1080
 	}
 	r, err := w.BestLinks(ctx, &b, c.Cached, top, time.Now())
+	if freeing && !b.Space.Running() {
+		if st := b.SpaceStatus(time.Now()); st.Swapped > 0 {
+			h.Record("settings", "sonarr", history.ThisComputer, fmt.Sprintf("Free up space: %d episodes are links now", st.Swapped))
+		}
+	}
+	if derr := w.ReadDrive(ctx, &b, top, time.Now()); derr != nil && ctx.Err() == nil {
+		h.warn("TV on the drive: %v", derr) // the rest doesn't need it
+	}
 	for _, l := range r.Sent { // one filed before, for something else, is to be filed again
 		delete(f.Done, strings.ToUpper(l.Hash))
 		delete(f.Tries, strings.ToUpper(l.Hash))
