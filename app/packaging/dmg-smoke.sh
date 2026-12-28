@@ -172,6 +172,7 @@ for turn in first second; do
 	[ "$(pgrep -x "$name")" = "$pid" ] || { echo "The $turn open left $(pgrep -x "$name" | tr '\n' ' ')running, not $pid alone." >&2; exit 1; }
 	for _ in $(seq 1 30); do [ -z "$(pages)" ] || break; sleep 1; done
 	[ -n "$(pages)" ] || stuck "The $turn open has no page."
+	for p in $(pages); do echo "The $turn open's page $p is of ${name} $pid: macOS says $(owner "$p")"; done
 	[ "$(kind "$pid")" = Foreground ] || { echo "The $turn open showed no window: it is $(kind "$pid")." >&2; exit 1; }
 done
 sleep 3 # its page draws
