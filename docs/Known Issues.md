@@ -243,7 +243,6 @@ Library and Finances from Dec 21, 2026 (Lane B, ISSUE-0200 to 0299); the table a
 | ISSUE-0309 | Film series collections in Jellyfin, not yet run on the real one or seen in Infuse | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0300 | Best versions: requests, the library's links and dropped links, not yet run on the real homelab | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0304 | Album names lose notes about the copy, not yet run on the real library | Low | READY FOR MAC VERIFICATION |
-| ISSUE-0318 | Many requests at once, not yet run on the real homelab with the change | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0317 | Audiobook series set right in Audiobookshelf, not yet run on the real library | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0316 | Free up space: TV on the drive becomes TorBox links, not yet run on the real library | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0303 | Links TorBox dropped, found every day and renewed first, not yet seen on the real library | Medium | READY FOR MAC VERIFICATION; not needed for 1.0: can't be seen before Jan 21, 2027 |
@@ -352,19 +351,6 @@ Library and Finances from Dec 21, 2026 (Lane B, ISSUE-0200 to 0299); the table a
 | ISSUE-0203 | A bank read through Plaid not yet seen on the real Mac with real Plaid keys | Medium | READY FOR MAC VERIFICATION; seen with ISSUE-0275 |
 
 ---
-
-## ISSUE-0318: Many requests at once
-
-**What was wrong.** With many films and shows asked for at once, *Best versions* looked for five, then waited up to two and a half minutes for them to be filed before the next five. What was filed after that wait, or found by Sonarr or Radarr, was never told to Jellyfin, so it showed only after Jellyfin's next scan. Each episode of a season was opened one by one before filing, which held up all the rest, and a download whose links weren't written at the first look waited ten minutes for the next.
-
-**Now.** The next few are looked for each minute while the last are filed, for up to 15 minutes in one round (still at most 50 sent an hour), four links are opened at a time, a download not ready is looked at again each minute at first, and Jellyfin is told of each one asked to be filed or found filed. Proven against fakes (`cmd/homelab/links_best_many_test.go`).
-
-**On the Mac:**
-
-1. In Seerr, ask for eight or more films you don't have, one after another.
-2. Within about 15 minutes, open Infuse and pull down to refresh: those out at home are there, without a scan started by hand.
-
-**Receipt:** `ISSUE-0318: ___ asked for, ___ in Infuse after 15 minutes; a scan by hand needed yes/no`
 
 ## ISSUE-0317: Audiobook series, not yet run on the real library
 
@@ -567,14 +553,17 @@ In a window wide enough, Home shows what needs you, what runs now and the last d
 
 Best versions sends another copy when TorBox refuses one, tells Sonarr which show a release is for when it doesn't know the name, looks again within the hour when a search site rests, and looks every 6 hours for something better than what came out in the last two weeks. A download that broke partway is handed back to Sonarr, Radarr or Lidarr after 6 hours; those in Decypharr only since #1452, before which nothing looked at them. On the owner's Mac (Dec 27, v0.77.5) 25 were still there, most likely as the three apps were asleep: a broken one now wakes them, at most every 6 hours. With every search site out, the sites are tested after half an hour and every 6 hours after; still out after 90 minutes, Home says *No search site answers*, with **Fix**. All of it was tried with stand-ins only.
 
+Many requests at once (Dec 28): *Best versions* looked for five, waited up to two and a half minutes for them to be filed, then took the next five; each episode was opened one by one first; and Jellyfin wasn't told of what was filed after that wait, or found by Sonarr or Radarr. Now the next five are looked for each minute meanwhile (still at most 50 sent an hour), four links are opened at a time, a download not ready is looked at again each minute at first, and Jellyfin is told of each.
+
 **On the Mac**, or on the iPhone where it says so:
 
 1. On the iPhone, Library › Movies › *Best versions* › **Show…**: the same list as on the Mac.
 2. Press **Look now**. Within a minute or two titles move to *On the way*, or say when they're looked for again.
 3. A day later, Sonarr › Activity › Queue: none of the old downloads with *qBittorrent is reporting an error*.
 4. A new episode that came as *1080p TV*: a day or two later the sheet's *Arrived* has it better, if TorBox has one.
+5. Ask for eight or more films in Seerr, one after another: within about 15 minutes those out at home are in Infuse, with no scan started by hand.
 
-**Receipt:** `ISSUE-0315: list on the iPhone yes/no; Look now: ___ arrived of ___; old errors left: ___; new episode better yes/no`
+**Receipt:** `ISSUE-0315: list on the iPhone yes/no; Look now: ___ arrived of ___; old errors left: ___; new episode better yes/no; asked for ___ at once, ___ in Infuse after 15 minutes`
 
 ## ISSUE-0352: One Homelab Wizard with its window open too, not yet seen on the owner's Mac
 
