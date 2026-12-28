@@ -10,6 +10,7 @@ import (
 	"github.com/Snooper42/homelab-wizard/internal/cli/backupcmd"
 	"github.com/Snooper42/homelab-wizard/internal/cli/clitest"
 	"github.com/Snooper42/homelab-wizard/internal/docker"
+	"github.com/Snooper42/homelab-wizard/internal/move"
 	"github.com/Snooper42/homelab-wizard/internal/stopped"
 )
 
@@ -185,6 +186,17 @@ func TestMoveInStopsForMissingFolders(t *testing.T) {
 	out, code := homelabCmd(t, fresh, "", "move", "in", bundle, "--apply")
 	if code == 0 || !strings.Contains(out, "MEDIA_ROOT") {
 		t.Fatalf("exit %d:\n%s", code, out)
+	}
+	// The same file again carries on too: what is here came from it, and is
+	// not unpacked over.
+	note := filepath.Join(fresh, "data", "appdata", "ntfy", "here.txt")
+	_ = os.MkdirAll(filepath.Dir(note), 0o755)
+	_ = os.WriteFile(note, []byte("as it is"), 0o600)
+	if out, _ := homelabCmd(t, fresh, "", "move", "in", bundle, "--apply"); !strings.Contains(out, "MEDIA_ROOT") || strings.Contains(out, "--force") || strings.Contains(out, "unpacked") {
+		t.Errorf("its file again:\n%s", out)
+	}
+	if from := move.Left(fresh); from == "" {
+		t.Error("the app doesn't see a move in to carry on")
 	}
 	// Carrying on after fixing the setting needs no file.
 	if out, _ := homelabCmd(t, fresh, "", "move", "in", "--apply"); !strings.Contains(out, "MEDIA_ROOT") {

@@ -23,20 +23,6 @@ import (
 	"github.com/Snooper42/homelab-wizard/internal/stopped"
 )
 
-// machinePaths are settings that name folders on this machine, which a
-// move to another machine may need changed.
-var machinePaths = []struct{ key, what string }{
-	{"MEDIA_ROOT", "the media drive"},
-	{"DOWNLOADS_ROOT", "downloads"},
-	{"IMMICH_UPLOAD_LOCATION", "the photos"},
-	{"SYNC_ROOT", "the synced folders"},
-	{"JELLYFIN_DATA_DIR", "Jellyfin's data"},
-	{"BACKUP_DESTINATION", "the backup folder"},
-	{"KOPIA_REPOSITORY", "Kopia's backup folder"},
-	{"KIWIX_ZIM_ROOT", "Kiwix's library"},
-	{"FRIGATE_RECORDINGS", "Frigate's recordings"},
-}
-
 // MoveCmd moves the homelab to another machine: move out packs it on the
 // old one (a fresh backup first, then the apps stopped), move in unpacks it
 // on the new one, loads the databases, and starts what ran before.
@@ -220,6 +206,15 @@ func (h *Cmd) moveIn(ctx context.Context, args []string) error {
 		if m, err = moving.ReadManifest(bundle); err != nil {
 			return err
 		}
+		// The same file again, all of it here already: a folder was missing.
+		// Carried on, not unpacked over what is here.
+		if have, err := moving.LoadKept(kept); err == nil && !*force && have.From == m.From && have.Made.Equal(m.Made) {
+			if _, half := moving.Started(h.Root); !half {
+				bundle = ""
+			}
+		}
+	}
+	if bundle != "" {
 		// What this same file's move left here, cut short, is its to replace,
 		// until an app has started on it.
 		half, ok := moving.Started(h.Root)
@@ -354,38 +349,21 @@ func (h *Cmd) bringBack(ctx context.Context, apps []string, again string) ([]str
 	return pinned, nil
 }
 
-// foldersHere stops for each of machinePaths that isn't on this machine.
-// Docker would make the old computer's folder here instead, and the backups,
-// say, would go to a new folder on this disk and look fine.
-func (h *Cmd) foldersHere() error {
-	env := h.EnvMap()
-	var away []string
-	for _, p := range machinePaths {
-		v := env[p.key]
-		// Jellyfin's usual folder is in the home folder on every system, and
-		// not there before Jellyfin is.
-		home := strings.HasPrefix(v, "~/") && p.key != "JELLYFIN_DATA_DIR"
-		if v == "" || !home && !filepath.IsAbs(v) && !absElsewhere(v) {
-			continue
-		}
-		if _, err := os.Stat(h.hostPath(v)); err != nil {
-			away = append(away, h.away(p.key, p.what, v))
-		}
-	}
-	return stopFor(away)
-}
+// foldersHere stops for each folder the settings name that isn't on this
+// machine.
+func (h *Cmd) foldersHere() error { return h.stopFor(moving.Away(h.Root, h.EnvMap())) }
 
-// away says a folder isn't here, and returns it as the app's page names it.
-func (h *Cmd) away(key, what, folder string) string {
-	h.UI.Fail("%s (%s) is %s, which is not on this machine", key, what, folder)
-	return fmt.Sprintf("%s (%s) isn't on this machine", what, folder)
-}
-
-func stopFor(away []string) error {
+// stopFor says each folder that isn't here, and how to go on.
+func (h *Cmd) stopFor(away []moving.Folder) error {
 	if len(away) == 0 {
 		return nil
 	}
-	return fmt.Errorf("%s. Plug in the drive, or set the folder in Settings, then try again: it carries on from here", strings.Join(away, "; "))
+	var why []string
+	for _, f := range away {
+		h.UI.Fail("%s (%s) is %s, which is not on this machine", f.Key, f.What, f.Path)
+		why = append(why, fmt.Sprintf("%s (%s) isn't on this machine", f.What, f.Path))
+	}
+	return fmt.Errorf("%s. Plug in the drive, or put its folder here in .env, then try again: it carries on from here", strings.Join(why, "; "))
 }
 
 // leftToDo lists what a person does after a move or a rebuild: checking
@@ -539,14 +517,4 @@ func first(list []string, n int) []string {
 		return append(list[:n:n], "…")
 	}
 	return list
-}
-
-// absElsewhere reports whether a folder is absolute on another system: a
-// Mac or Linux path on Windows, or a Windows drive path elsewhere. Moved
-// from there, it is not a folder on this machine.
-func absElsewhere(v string) bool {
-	if strings.HasPrefix(v, "/") {
-		return true
-	}
-	return len(v) >= 3 && v[1] == ':' && (v[2] == '\\' || v[2] == '/') && ('A' <= v[0] && v[0] <= 'Z' || 'a' <= v[0] && v[0] <= 'z')
 }

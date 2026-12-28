@@ -303,6 +303,30 @@ export const homeBackupsSmokes = [
     await page.waitForSelector('#vaultCard p:has-text("Tools › Export vault")');
     if (await page.isVisible('#moveOut')) throw new Error('Move out shows before its row is opened');
   } },
+  { name: 'Move in stops for folders this computer lacks: each chosen there, then Carry on, with no file asked for again', screen: 'backups', mock: { moveStops: { from: 'the old Mac', missing: [{ key: 'MEDIA_ROOT', what: 'the media drive', path: '/Volumes/Media' }, { key: 'KIWIX_ZIM_ROOT', what: "Kiwix's library", path: '/Volumes/Archive/Offline library/Kiwix' }] } }, run: async (page) => {
+    await page.click('#moveCard > summary', { timeout: 5000 });
+    if (await page.locator('#missingFolders, #moveOn').count()) throw new Error('something to carry on before any move');
+    await page.click('#moveIn');
+    await page.waitForSelector('#moveLeft #missingFolders:has-text("Kiwix\'s library")', { timeout: 5000 });
+    if (await page.isVisible('#moveIn') || await page.isVisible('#moveOut')) throw new Error('Move in or Move out beside the one to carry on');
+    if (await page.isVisible('#error')) throw new Error('the red bar says what the folders say');
+    if (await page.isVisible('#moveHow')) throw new Error('how moving works, said halfway through one');
+    if ((await page.locator('#moveOn').boundingBox()).width > 200) throw new Error('Carry on as wide as the card');
+    await assertCleanLayout(page);
+    await page.evaluate(() => { window.__MOCK.picks = { MEDIA_ROOT: '' }; });
+    await page.click('#missingFolders .boxrow:has-text("Media drive") button');
+    await page.waitForTimeout(100);
+    if (await page.locator('#missingFolders .boxrow').count() !== 2) throw new Error('a cancelled choice took the row away');
+    await page.evaluate(() => { window.__MOCK.picks = {}; });
+    await page.click('#missingFolders .boxrow:has-text("Media drive") button');
+    await page.waitForFunction(() => document.querySelectorAll('#missingFolders .boxrow').length === 1, null, { timeout: 5000 });
+    await page.click('#missingFolders button');
+    await page.waitForSelector('#missingFolders', { state: 'detached', timeout: 5000 });
+    await page.click('#moveOn');
+    await page.waitForSelector('#backupTitle:has-text("Moved in")', { timeout: 5000 });
+    if (await page.evaluate(() => window.__MOCK.moved) !== 'on') throw new Error('it asked for the move file again');
+    if (await page.locator('#moveOn').count() || !(await page.isVisible('#moveIn'))) throw new Error('Carry on stays after the end');
+  } },
   { name: 'Test a restore', screen: 'backups', run: async (page) => {
     await page.click('#restoreTest');
     await page.waitForSelector('#backupTitle:has-text("Restore test passed")', { timeout: 5000 });

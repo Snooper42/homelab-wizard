@@ -258,6 +258,8 @@ const layoutScreens = [
     await page.click('#welcomeStart', { timeout: 5000 });
     await page.waitForSelector('#welcomeRetry', { timeout: 8000 });
   }, { mock: { status: { ...status, apps: [] }, setup: firstSteps, runFails: { started: 'OrbStack stopped answering' } } }],
+  ['The Welcome, a restore that lacks folders', '', async (page) => { await page.waitForSelector('#restoreForm #missingFolders', { timeout: 5000 }); },
+    { mock: { status: { ...status, apps: [] }, setup: firstSteps, restoreLeft: { from: '/Volumes/Backup/Homelab', restored: true, missing: [{ key: 'MEDIA_ROOT', what: 'the media drive', path: '/Volumes/Media' }, { key: 'KIWIX_ZIM_ROOT', what: "Kiwix's library", path: '/Volumes/Archive/Offline library/Kiwix' }] } } }],
   // Pinned apps (the owner, Dec 4: "when i shrink the overview tab this pops up. It shouldn't show the pinned").
   ['Home › Overview, with pinned apps', 'status', async (page) => { await toStatusPart(page, 'overview'); await page.waitForSelector('#statusApps', { timeout: 8000 }); },
     { mock: { status: { ...status, pinned: ['navidrome', 'vaultwarden', 'immich-server'] } } }],
@@ -623,6 +625,7 @@ const layoutScreens = [
   // The restore test's outcomes (the owner, Dec 20): Not ready yet and Failed, each with its card.
   ['Home › Backups › restore test not ready', 'backups', async (page) => { await page.click('#restoreTest', { timeout: 5000 }); await page.waitForSelector('#backupTitle:text-is("Not ready yet")', { timeout: 5000 }); }, { mock: { restoreSkip: 'Homelab Stack Data: too few settled files yet' } }],
   ['Home › Backups › restore test failed', 'backups', async (page) => { await page.click('#restoreTest', { timeout: 5000 }); await page.waitForSelector('#backupCopy:visible', { timeout: 5000 }); }, { mock: { homelabFails: { 'restore-test': 'Duplicati is not answering' } } }],
+  ['Home › Backups › a move in that lacks folders', 'backups', async (page) => { await page.waitForSelector('#moveLeft #moveOn', { timeout: 5000 }); await page.locator('#moveOn').scrollIntoViewIfNeeded(); }, { mock: { moveLeft: { from: 'the old Mac', missing: [{ key: 'MEDIA_ROOT', what: 'the media drive', path: '/Volumes/Media' }, { key: 'KIWIX_ZIM_ROOT', what: "Kiwix's library", path: '/Volumes/Archive/Offline library/Kiwix' }] } } }],
   // Test everything (the owner, Dec 27): what passed by kind, and what needs you.
   ['Home › More › Test everything', 'status', async (page) => { await page.click('#statusMore', { timeout: 5000 }); await page.click('#testAll'); await page.waitForSelector('#testSheet .testkind', { timeout: 5000 }); await page.click('#testSheet .testkind >> nth=0'); },
     { mock: { checkNow: { lastRun: new Date().toISOString(), checks: 4, names: ['vikunja', 'paperless', 'disk space (Hobbies)', 'website certificate'], failing: [{ name: 'website certificate', problem: 'it runs out in 5 days', since: new Date().toISOString(), found: true }], pending: 0, week: {} } } }],

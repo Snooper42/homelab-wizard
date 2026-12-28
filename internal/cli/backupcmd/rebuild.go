@@ -25,6 +25,7 @@ import (
 	"github.com/Snooper42/homelab-wizard/internal/duplicati"
 	"github.com/Snooper42/homelab-wizard/internal/envfile"
 	"github.com/Snooper42/homelab-wizard/internal/lockedfile"
+	moving "github.com/Snooper42/homelab-wizard/internal/move"
 	"github.com/Snooper42/homelab-wizard/internal/procattr"
 	"github.com/Snooper42/homelab-wizard/internal/rebuild"
 )
@@ -130,8 +131,8 @@ func (h *Cmd) Rebuild(ctx context.Context, args []string) error {
 		}
 		// Before anything is restored into it: made here, the old computer's
 		// folder would be filled and the drive it names missed.
-		if v := h.EnvMap()[appdata.Key]; v != "" && !settable(h.hostPath(v), v) {
-			return stopFor([]string{h.away(appdata.Key, "the apps' data", v)})
+		if err := h.stopFor(moving.AppsAway(h.Root, h.EnvMap())); err != nil {
+			return err
 		}
 		pass := h.EnvMap()[duplicati.PassphraseKey]
 		if pass == "" {
@@ -213,19 +214,6 @@ func (h *Cmd) restoreSettings(ctx context.Context, client *docker.Client, image,
 		return err
 	}
 	return note(rebuild.State{Settings: true})
-}
-
-// settable reports whether the apps' data can go into dir, written v in
-// .env: it is there, or the folder it goes in is (a new drive, still empty).
-func settable(dir, v string) bool {
-	if !filepath.IsAbs(v) && absElsewhere(v) {
-		return false
-	}
-	if _, err := os.Stat(dir); err == nil {
-		return true
-	}
-	_, err := os.Stat(filepath.Dir(dir))
-	return err == nil
 }
 
 // rebuildWords are the steps as the app's bar says them, by backup job.

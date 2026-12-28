@@ -158,7 +158,7 @@ func TestTheMirrorNeverAsksTheMacForWhatIsItsOwn(t *testing.T) {
 	a, _ := mirrorTestApp(t)
 	pairTestMirror(t, a, h, true, "")
 	before := h.calls.Load()
-	for _, m := range []string{"Uninstall", "Move", "RestoreBackup", "RestoreFolder", "ChooseFolder", "TidyReveal", "FreeUpSpace", "StopFreeUpSpace", "EmptyRecycleBin"} {
+	for _, m := range []string{"Uninstall", "Move", "MoveLeft", "MissingFolder", "RestoreBackup", "RestoreFolder", "ChooseFolder", "TidyReveal", "FreeUpSpace", "StopFreeUpSpace", "EmptyRecycleBin"} {
 		_, err := a.MirrorCall(m, nil)
 		if err == nil || err.Error() != "[HostOnly] "+companion.HostOnly(hostMirror.get().OS) {
 			t.Errorf("%s from the mirror: %v", m, err)

@@ -39,7 +39,7 @@ var OnTheMirror = []string{
 // waits in that window to be organized.
 var OnlyOnHost = []string{
 	"MacCheck",
-	"ChooseFolder", "Move", "RestoreBackup", "RestoreFolder", "RestoreLeft", "Uninstall", "UninstallPlan",
+	"ChooseFolder", "MissingFolder", "Move", "MoveLeft", "RestoreBackup", "RestoreFolder", "RestoreLeft", "Uninstall", "UninstallPlan",
 	"InstallRuntime", "OpenNativeApp", "RevealReport", "EmailReport", "Background", "Health",
 	"UpgradeCheck",
 	"RunSetup", "RunSetupChoice",

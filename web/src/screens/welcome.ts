@@ -21,7 +21,7 @@ let at: { own: SideState; ran: Set<string>; starting: Set<string>; all?: boolean
 let uses = { library: false, finances: false };
 let host: app.HostInfo | null = null;
 let byHand: { name: string; url: string }[] = [];
-let form: RestoreForm = { from: '', passphrase: '', restored: false, left: false, notBack: [] };
+let form: RestoreForm = { from: '', passphrase: '', restored: false, missing: [], left: false, notBack: [] };
 let watch: ReturnType<typeof setInterval> | undefined;
 
 const starters = () => (catalog?.presets || []).filter((p) => p.starter);
@@ -47,7 +47,7 @@ function draw() {
     setup: () => navigate('setup'),
     startRuntime: () => { go().StartRuntime().catch(showError); },
     installRuntime,
-    restore: remote() ? null : { ...form, show: () => to('restore'), back: () => to('pick'), choose: chooseBackup, type: (passphrase) => { form = { ...form, passphrase }; draw(); }, run: restore, settings: () => navigate('settings') },
+    restore: remote() ? null : { ...form, show: () => to('restore'), back: () => to('pick'), choose: chooseBackup, type: (passphrase) => { form = { ...form, passphrase }; draw(); }, run: restore, folder: missingFolder },
     open: (url) => { go().Open(url); },
   });
 }
@@ -58,6 +58,14 @@ async function chooseBackup() {
   try {
     const { from } = await go().RestoreFolder();
     if (from) { form = { ...form, from, restored: form.restored && from === form.from, left: form.left && from === form.from }; reason = ''; }
+  } catch (e) { reason = String((e as Error)?.message || e); }
+  draw();
+}
+
+// One it waits for, put right here: what is still missing is read again.
+async function missingFolder(key: string) {
+  try {
+    if (await go().MissingFolder(key)) form = { ...form, missing: (await go().RestoreLeft()).missing || [] };
   } catch (e) { reason = String((e as Error)?.message || e); }
   draw();
 }
@@ -73,7 +81,7 @@ export async function showWelcome() {
   phase = 'pick';
   at = null;
   const left = remote() ? null : await go().RestoreLeft().catch(() => null);
-  form = { from: left?.from || '', passphrase: '', restored: !!left?.restored, left: !!left?.from, notBack: [] };
+  form = { from: left?.from || '', passphrase: '', restored: !!left?.restored, missing: left?.missing || [], left: !!left?.from, notBack: [] };
   // One that stopped halfway comes first: the picks would start apps on what is only half here.
   if (form.left) phase = 'restore';
   $('welcomeProgress').hidden = true;
@@ -95,7 +103,7 @@ function watchEngine() {
 /** The whole homelab back from its backups (homelab rebuild), on the Welcome's own bar. Stopped, it says why on the form. */
 async function restore() {
   let back = false;
-  form = { ...form, running: true };
+  form = { ...form, running: true, missing: [] };
   phase = 'running';
   reason = '';
   at = { own: 'now', ran: new Set(), starting: new Set() };
@@ -120,7 +128,9 @@ async function restore() {
       const why = String((e as Error)?.message || e);
       reason = /passphrase does not open/.test(why) ? "That passphrase doesn't open this backup." : /--force/.test(why) ? "Apps already have data in this homelab, so nothing was replaced. Restore into a new one." : why.charAt(0).toUpperCase() + why.slice(1);
       const left = await go().RestoreLeft().catch(() => null);
-      form = { ...form, restored: !!left?.restored && left.from === form.from, left: !!left?.from && left.from === form.from };
+      form = { ...form, restored: !!left?.restored && left.from === form.from, missing: left?.missing || [], left: !!left?.from && left.from === form.from };
+      // The folders themselves say it, each with its own Choose.
+      if (form.missing.length && /isn't on this machine/.test(why)) reason = '';
       at = null;
       phase = 'restore';
     } finally {
