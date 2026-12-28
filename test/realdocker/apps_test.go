@@ -1925,3 +1925,27 @@ func kopiaHasFile(l *lab) error {
 	}
 	return last
 }
+
+// needleLogin is the login Connect apps gives DroppedNeedle's first account.
+func needleLogin(l *lab) map[string]string {
+	return map[string]string{"username": l.env("DROPPEDNEEDLE_USER"), "password": l.env("DROPPEDNEEDLE_PASSWORD"), "transport": "bearer"}
+}
+
+func seedNeedle(l *lab) error {
+	return request("POST", l.url("droppedneedle")+"/api/v3/auth/setup", needleLogin(l), nil)
+}
+
+// checkNeedle signs in: an empty database has no account, and one it could
+// only read (another owner's file) can't keep the sign-in.
+func checkNeedle(l *lab) error {
+	var got struct {
+		Token string `json:"token"`
+	}
+	if err := request("POST", l.url("droppedneedle")+"/api/v3/auth/login", needleLogin(l), &got); err != nil {
+		return fmt.Errorf("signing in: %w", err)
+	}
+	if got.Token == "" {
+		return errors.New("signed in, but it gave no token")
+	}
+	return nil
+}

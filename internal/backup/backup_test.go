@@ -247,3 +247,31 @@ func TestSyncCloseAndKeep(t *testing.T) {
 		t.Error("a missing file kept")
 	}
 }
+
+// What the check prints is the state; anything else, or a check that could
+// not be made, is an error, never a reason to replace the file.
+func TestCheckSQLite(t *testing.T) {
+	for said, want := range map[string]SQLiteState{"good\n": SQLiteGood, "missing\n": SQLiteMissing, "damaged\n": SQLiteDamaged, "": "", "hello\n": ""} {
+		got, err := CheckSQLite(context.Background(), &liteRun{out: said}, "/apps/vaultwarden", "/data", "/data/db.sqlite3")
+		if got != want || (err == nil) != (want != "") {
+			t.Errorf("%q: %q, %v", said, got, err)
+		}
+	}
+	if got, err := CheckSQLite(context.Background(), &liteRun{err: errors.New("no space left")}, "v", "/data", "/data/a.db"); err == nil || got != "" {
+		t.Errorf("a check that failed: %q, %v", got, err)
+	}
+}
+
+func TestSQLiteCopiesNewestFirst(t *testing.T) {
+	dir := t.TempDir()
+	for _, n := range []string{"a-20261226-033000.sqlite.gz", "a-20261228-033000.sqlite.gz", "a-20261227-033000.sqlite.gz", ".a-1.partial", "a-20261229-033000.sql.gz"} {
+		_ = os.WriteFile(filepath.Join(dir, n), nil, 0o600)
+	}
+	var got []string
+	for _, f := range SQLiteCopies(dir, "a") {
+		got = append(got, filepath.Base(f))
+	}
+	if strings.Join(got, " ") != "a-20261228-033000.sqlite.gz a-20261227-033000.sqlite.gz a-20261226-033000.sqlite.gz" {
+		t.Errorf("%v", got)
+	}
+}

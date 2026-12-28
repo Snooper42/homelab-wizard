@@ -304,7 +304,7 @@ func (h *Cmd) moveIn(ctx context.Context, args []string) error {
 // bringBack starts a homelab whose files are back on this machine (a move's
 // bundle, or a rebuild from the backups): it checks this machine's folders,
 // starts each app on the version that wrote its data, loads the volumes and
-// the databases, starts the baseline and apps, and installs the jobs. It
+// the databases (a SQLite one only where its file is damaged or missing), starts the baseline and apps, and installs the jobs. It
 // returns the apps on the backup's older versions. again is the command to
 // run once a missing folder is fixed.
 func (h *Cmd) bringBack(ctx context.Context, apps []string, again string) ([]string, error) {
@@ -346,6 +346,9 @@ func (h *Cmd) bringBack(ctx context.Context, apps []string, again string) ([]str
 			ids = append(ids, id)
 		}
 	}
+	if err := h.restoreSQLite(ctx, client, ids); err != nil {
+		return nil, err
+	}
 	if err := h.InstallApply(ctx, ids, "Start the homelab"); err != nil {
 		return nil, fmt.Errorf("starting the apps: %w (%s again carries on)", err, again)
 	}
@@ -385,9 +388,9 @@ func (h *Cmd) restoreVolumes(ctx context.Context, client *docker.Client) error {
 			if archive == "" {
 				continue
 			}
-			full := a.Project() + "_" + v
-			if _, err := client.Runner.Output(ctx, client.Bin, "volume", "create", "--label", "com.docker.compose.project="+a.Project(), "--label", "com.docker.compose.volume="+v, full); err != nil {
-				return fmt.Errorf("making the volume %s: %w", full, err)
+			full, err := h.appVolume(ctx, client, a, v)
+			if err != nil {
+				return err
 			}
 			if err := loadVolume(ctx, client, full, archive); err != nil {
 				return err
@@ -396,6 +399,16 @@ func (h *Cmd) restoreVolumes(ctx context.Context, client *docker.Client) error {
 		}
 	}
 	return nil
+}
+
+// appVolume makes an app's named volume as Compose would, unless it is there
+// already, and returns its whole name.
+func (h *Cmd) appVolume(ctx context.Context, client *docker.Client, a *catalog.App, v string) (string, error) {
+	full := a.Project() + "_" + v
+	if _, err := client.Runner.Output(ctx, client.Bin, "volume", "create", "--label", "com.docker.compose.project="+a.Project(), "--label", "com.docker.compose.volume="+v, full); err != nil {
+		return "", fmt.Errorf("making the volume %s: %w", full, err)
+	}
+	return full, nil
 }
 
 // LoadScript replaces the folder $1 with the gzipped tar on stdin, the
