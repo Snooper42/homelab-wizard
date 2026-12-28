@@ -42,7 +42,7 @@ var upWait, upPoll = 2 * time.Minute, 2 * time.Second
 
 // signRecord is kept in data/links-signed.json: never the secret, nor a signature.
 type signRecord struct {
-	Secret  string    `json:"secret,omitempty"` // which one, to see it change: some of a hash of it
+	Mark    string    `json:"mark,omitempty"` // which one, to see it change: some of a hash of it
 	Tried   time.Time `json:"tried,omitzero"`
 	Checked time.Time `json:"checked,omitzero"` // every link was right
 	Signed  time.Time `json:"signed,omitzero"`  // some were signed again
@@ -76,7 +76,7 @@ func signAgain(root string) {
 func (r signRecord) due(set decypharrconf.Links, now time.Time) bool {
 	past := func(at time.Time, d time.Duration) bool { gap := now.Sub(at); return gap < 0 || gap >= d }
 	switch {
-	case r.Secret != "" && r.Secret != secretMark(set.Secret):
+	case r.Mark != "" && r.Mark != secretMark(set.Secret):
 		return true
 	case set.Checked && !r.Checked.IsZero():
 		return past(r.Checked, signEvery)
@@ -117,7 +117,7 @@ func (s signer) round(ctx context.Context, now time.Time) (did signed, err error
 	if err != nil || set.Secret == "" || !rec.due(set, now) {
 		return did, nil // not there yet, or not now: tried again
 	}
-	rec.Tried, rec.Checked, rec.Secret = now, time.Time{}, secretMark(set.Secret)
+	rec.Tried, rec.Checked, rec.Mark = now, time.Time{}, secretMark(set.Secret)
 	if err := rec.save(s.root); err != nil {
 		return did, err // not kept, it would be done every minute
 	}
