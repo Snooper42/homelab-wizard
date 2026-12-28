@@ -80,6 +80,8 @@ jobs:
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
       - name: Branches untouched for 14 days
+        env:
+          GH_TOKEN: ${{ github.token }} # reads which have an open pull request
         run: |
           {
             echo "## Branches"
