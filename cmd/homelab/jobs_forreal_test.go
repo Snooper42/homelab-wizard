@@ -111,8 +111,20 @@ func TestJobsInstalledForReal(t *testing.T) {
 		if n := strings.TrimSpace(string(out)); err != nil || n != "0" {
 			t.Fatalf("command prompts that run the agent: %q (%v)\n%s", n, err, homelabProcesses())
 		}
-		if n := len(running(binDir)); n != 2 {
-			t.Errorf("%d of homelab's programs run, want the starter and the agent:\n%s", n, homelabProcesses())
+		// One starter and one agent. The agent's startup brings the apps up in a homelab of its own, which ends with it.
+		var starters, agents int
+		for _, p := range running(binDir) {
+			switch {
+			case strings.HasSuffix(p, `homelab-agent.cmd"`):
+				starters++
+			case strings.HasSuffix(p, " --no-color agent"):
+				agents++
+			case !strings.Contains(p, " up --apply"):
+				t.Errorf("another of homelab's programs runs: %s", p)
+			}
+		}
+		if starters != 1 || agents != 1 {
+			t.Errorf("%d starters and %d agents run, want one of each:\n%s", starters, agents, homelabProcesses())
 		}
 	}
 
