@@ -16,6 +16,9 @@ import (
 // State is what Mark holds.
 type State struct {
 	From string `json:"from"`
+	// Settings is set once .env is back: what is changed in it from then on
+	// (a folder this machine doesn't have) is never restored over.
+	Settings bool `json:"settings,omitempty"`
 	// Restored is zero until every file is back.
 	Restored time.Time `json:"restored"`
 }

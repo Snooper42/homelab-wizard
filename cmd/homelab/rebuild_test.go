@@ -313,3 +313,48 @@ func TestRebuildNeedsThePassphrase(t *testing.T) {
 		}
 	}
 }
+
+// The apps' data on a drive this machine doesn't have: the rebuild stops
+// before it makes the old computer's folder here, and run again it carries on
+// with the folder chosen since, not the backup's setting put back over it.
+func TestRebuildStopsForTheAppsDataFolder(t *testing.T) {
+	clitest.FakeDocker(t, nil)
+	fakeSystemctl(t)
+	old, media := clitest.RepoCopy(t)
+	for _, d := range []string{"photos", "downloads"} {
+		_ = os.MkdirAll(filepath.Join(media, d), 0o755)
+	}
+	env, err := os.ReadFile(filepath.Join(old, ".env"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	away := filepath.Join(t.TempDir(), "Fast", "homelab-appdata")
+	folder := t.TempDir()
+	backupJob(t, folder, "secrets", "sesame", map[string]string{"homelab.env": string(env) + "\nDUPLICATI_PASSPHRASE=open-the-rest\nDUPLICATI_PORT=1\nAPPDATA_ROOT=" + filepath.ToSlash(away) + "\n"})
+	backupJob(t, folder, "appdata", "open-the-rest", map[string]string{"mealie/mealie.db": "recipes"})
+	fresh, _ := clitest.RepoCopy(t)
+	_ = os.Remove(filepath.Join(fresh, ".env"))
+	t.Setenv("DUPLICATI_SECRETS_PASSPHRASE", "sesame")
+	out, code := homelabCmd(t, fresh, "", "rebuild", folder, "--apply")
+	if code == 0 || !strings.Contains(out, "APPDATA_ROOT (the apps' data) is ") {
+		t.Fatalf("exit %d:\n%s", code, out)
+	}
+	if _, err := os.Stat(filepath.Dir(away)); !os.IsNotExist(err) {
+		t.Errorf("the old computer's folder was made here: %v", err)
+	}
+	chosen := filepath.Join(t.TempDir(), "apps")
+	got, err := os.ReadFile(filepath.Join(fresh, ".env"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(fresh, ".env"), []byte(strings.ReplaceAll(string(got), filepath.ToSlash(away), filepath.ToSlash(chosen))), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("DUPLICATI_SECRETS_PASSPHRASE", "")
+	if out, code := homelabCmd(t, fresh, "", "rebuild", folder, "--apply"); code != 0 {
+		t.Fatalf("carrying on (exit %d):\n%s", code, out)
+	}
+	if data, _ := os.ReadFile(filepath.Join(chosen, "mealie", "mealie.db")); string(data) != "recipes" {
+		t.Errorf("the apps' data isn't in the folder chosen: %q", data)
+	}
+}
