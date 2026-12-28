@@ -71,15 +71,33 @@ func (f Found) Save(root string) error {
 	return os.WriteFile(path(root), append(data, '\n'), 0o600)
 }
 
+// first is the problem an app's row speaks of: a known one somebody has to see to, before one that settles by itself.
+func (f Found) first(app string) (Problem, bool) {
+	list := f.Apps[app]
+	if len(list) == 0 {
+		return Problem{}, false
+	}
+	if i := slices.IndexFunc(list, func(p Problem) bool { return p.Known != "" && !slices.Contains(settles, p.Known) }); i >= 0 {
+		return list[i], true
+	}
+	return list[0], true
+}
+
 // Words are what an app's row says of its problems, the first of them: a known one's name, or how often the same error
 // came. "" with none.
 func (f Found) Words(app string) string {
-	list := f.Apps[app]
-	if len(list) == 0 {
+	p, ok := f.first(app)
+	switch {
+	case !ok:
 		return ""
+	case p.Title != "":
+		return p.Title
 	}
-	if list[0].Title != "" {
-		return list[0].Title
-	}
-	return fmt.Sprintf("Same error, %d times", list[0].Count)
+	return fmt.Sprintf("Same error, %d times", p.Count)
+}
+
+// Settles reports whether what Words says puts itself right, with nothing for anyone to do.
+func (f Found) Settles(app string) bool {
+	p, _ := f.first(app)
+	return slices.Contains(settles, p.Known)
 }

@@ -657,10 +657,7 @@ func TestAHomelabsLife(t *testing.T) {
 		if slices.Contains(ids, "ntfy") {
 			ntfyRan = l.image("ntfy")
 		}
-		l.run("move", "out", "--to", pack, "--apply")
-		if _, err := os.Stat(pack); err != nil {
-			t.Fatal(err)
-		}
+		l.movedWhole(t, ids, pack, l.run("move", "out", "--to", pack, "--apply"))
 	})
 
 	step("wiped", func(t *testing.T) {

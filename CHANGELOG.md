@@ -25,6 +25,7 @@ Notes are grouped as **New**, **Improved**, and **Fixed**, one line each, in pla
 - **Karakeep's sign-ups can be closed in Settings,** and stay closed after an update. If you closed them in its compose file, turn the setting on (docs/Upgrading.md).
 - `homelab upgrade` names the running apps it changed, for *Fix* to apply; before, it only promised to restart them.
 - **Dawarich asks for its database's Intel image by name,** the only one there is, which Docker on Apple Silicon and other ARM computers could refuse before. Move in and a rebuild name the apps made for the other kind of processor.
+- **Move out leaves nothing behind.** The keys some apps keep for themselves (Nginx Proxy Manager, Paperless-AI) come along, where they were left out with only a warning. If any file can't be read, it is named, no move file is made, and your apps start again.
 - **Move out and Move in show their steps** on a bar (*Starting your apps · 3 of 4*), the log a click away. When Move in ends, it names what lives on its own drive and isn't here yet, such as your photos or Jellyfin's library.
 - **Test everything**, in Home's More… and ⌘K: every check at once, what passed by name, and *Fix…* for what didn't. *Copy result* gives a result to paste to someone helping, with no name or address in it.
 - **Updating Gluetun no longer cuts off the apps behind it.** Prowlarr, qBittorrent, SABnzbd and slskd come back by themselves after it is updated or restarted; before, they said *Not answering* until each was restarted.
@@ -536,6 +537,7 @@ Finances: picking a kind of payment no longer moves the page, and the Dashboard,
 - **Sized for a finger on an iPad and iPhone:** switches such as *Nightly · Sundays only · Off*, menus, table headings, Finances' accounts and the icons beside Settings each take a tap from their whole height.
 - **Analytics' Drives on the web page** splits the drive as the app does; on a PC or Linux the rest is no longer called *macOS and other*.
 - **Keyboard shortcuts opens at its top,** not scrolled down to *Close*.
+- **No warning on an app for what sorts itself out:** Sonarr, Radarr, Lidarr and Prowlarr had an orange triangle when a site asked them to slow down, or a copy wasn't taken and another was tried. That is on the app's own page now, and its tile says how long it's been up.
 - **The settings and All apps name the homelab's computer:** *Keep this Mac awake*, and *On the Mac* on an iPhone, iPad or browser, where they said *this machine* and *the server*.
 - Windows: the background job starts when your user name has an accent in it, and no Windows command prompt stays running beside it.
 - Windows: after an update, too, no command prompt stays open beside Homelab Wizard.

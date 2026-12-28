@@ -3,6 +3,8 @@ package move
 import (
 	"archive/tar"
 	"bytes"
+	"io"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -40,7 +42,7 @@ func TestPackUnpack(t *testing.T) {
 	var b bytes.Buffer
 	m := Manifest{Made: now, From: "Mac mini", Version: "0.1.0-alpha", Apps: []string{"mealie"}}
 	r, err := Pack(src, m, &b)
-	if err != nil || len(r.Skipped) != 0 {
+	if err != nil || r.Files != 5 {
 		t.Fatalf("%+v %v", r, err)
 	}
 	bundle := filepath.Join(t.TempDir(), "move.tar")
@@ -241,5 +243,29 @@ func TestTidyUpsRecordsStayOnTheirComputer(t *testing.T) {
 		if _, err := os.Stat(filepath.Join(root, filepath.FromSlash(r))); !os.IsNotExist(err) {
 			t.Errorf("%s was unpacked: %v", r, err)
 		}
+	}
+}
+
+// A file this account may not read (one an app wrote as root for itself
+// alone) stops the packing and is named; one gone meanwhile doesn't.
+func TestPackLeavesNoFileOutSilently(t *testing.T) {
+	src, now := t.TempDir(), time.Now()
+	for _, rel := range []string{".env", "data/appdata/npm/keys.json", "data/appdata/npm/gone.log"} {
+		write(t, src, rel, "x", now)
+	}
+	answer := map[string]error{"gone.log": fs.ErrNotExist}
+	open = func(name string) (*os.File, error) {
+		if err := answer[filepath.Base(name)]; err != nil {
+			return nil, err
+		}
+		return os.Open(name)
+	}
+	t.Cleanup(func() { open = os.Open })
+	if r, err := Pack(src, Manifest{Made: now}, io.Discard); err != nil || r.Files != 2 {
+		t.Errorf("with a file gone meanwhile: %+v %v", r, err)
+	}
+	answer["keys.json"] = fs.ErrPermission
+	if _, err := Pack(src, Manifest{Made: now}, io.Discard); err == nil || !strings.Contains(err.Error(), "data/appdata/npm/keys.json") {
+		t.Errorf("with a file it may not read: %v", err)
 	}
 }
