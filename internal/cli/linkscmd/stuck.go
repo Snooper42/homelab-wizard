@@ -59,7 +59,24 @@ func (a arrivals) save(root string) error {
 // ArrivalCheck fails when films and shows are asked for, sent to Decypharr again and again, and nothing at all comes
 // (the owner, Dec 26: sixteen requests sat at Processing for days, and nothing said so). With repair, Decypharr is
 // restarted first, once a day, and has a while to catch up; only then is it said. A key TorBox refuses is said at once.
+// With no search site to ask, nothing is found to send: the same line, and the same Fix, which tests them.
 func (h *Cmd) ArrivalCheck(ctx context.Context, report *detect.Report, env map[string]string, repair bool, now time.Time) []health.Result {
+	out := h.sentCheck(ctx, report, env, repair, now)
+	said, known := h.sitesCheck(ctx, report, repair, now)
+	if !known {
+		return out
+	}
+	if len(out) == 0 {
+		out = []health.Result{{Name: ArrivalCheckName, Status: 200}}
+	}
+	if said != "" && out[0].Err == nil {
+		out[0].Err = errors.New(said)
+	}
+	return out
+}
+
+// sentCheck is ArrivalCheck for what was found and sent.
+func (h *Cmd) sentCheck(ctx context.Context, report *detect.Report, env map[string]string, repair bool, now time.Time) []health.Result {
 	b := wiring.LoadBest(wiring.BestPath(h.Root))
 	if _, ok := cli.RunningContainer(report, "decypharr"); !ok || !b.On || env["TORBOX_API_KEY"] == "" {
 		return nil
@@ -170,9 +187,42 @@ func (h *Cmd) unstick(ctx context.Context, args []string) error {
 	if _, err := cli.ParseFlags(fs, args); err != nil {
 		return err
 	}
-	if _, ok, err := h.decypharr(ctx); err != nil {
+	w, err := h.wirer(ctx)
+	if err != nil {
 		return err
-	} else if !ok {
+	}
+	s := w.Sites(ctx)
+	if s.Out {
+		client, err := h.Docker(ctx)
+		if err != nil {
+			return err
+		}
+		if cs, err := client.Containers(ctx); err != nil {
+			return err
+		} else if h.vpnDown(detect.Analyze(h.Catalog, cs)) {
+			return errors.New("the VPN is down, and the search sites are asked through it: start Gluetun first")
+		}
+	}
+	if s.Read && s.None {
+		return errors.New("no search site is on: turn one on in Prowlarr")
+	} else if s.Out {
+		if !*apply {
+			h.UI.Info("No search site answers. --apply tests them all: one that answers is used again at once.")
+			return nil
+		}
+		h.UI.Info("Testing the search sites…")
+		w.TestSites(ctx)
+		if w.Sites(ctx).Out {
+			return errors.New("no search site answers yet. They are tried again by themselves")
+		}
+		_ = os.Remove(sitesPath(h.Root))
+		h.UI.OK("The search sites answer again.")
+		b := wiring.LoadBest(wiring.BestPath(h.Root))
+		if b.NotArriving(wiring.LoadFiled(wiring.FiledPath(h.Root)), time.Now()) == 0 {
+			return nil
+		}
+	}
+	if _, ok := w.Apps["decypharr"]; !ok {
 		return errors.New("Decypharr isn't running in the homelab")
 	}
 	env := h.EnvMap()

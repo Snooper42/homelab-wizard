@@ -13,6 +13,8 @@ import (
 // before this nothing said so.
 type SearchSites struct {
 	Working int    `json:"working"`
+	On      int    `json:"-"` // turned on, working or not
+	Read    bool   `json:"-"` // Prowlarr said
 	Said    string `json:"said"`
 	// Open is Prowlarr's indexers page, where its Add Indexer button is.
 	Open string `json:"open,omitempty"`
@@ -62,12 +64,12 @@ func (w *Wirer) SearchSites(ctx context.Context) SearchSites {
 			down[b.IndexerID] = true
 		}
 	}
-	on := 0
+	out.Read = true
 	for _, i := range indexers {
 		if !i.Enable {
 			continue
 		}
-		on++
+		out.On++
 		if !down[i.ID] {
 			out.Working++
 		}
@@ -77,7 +79,7 @@ func (w *Wirer) SearchSites(ctx context.Context) SearchSites {
 		out.Said = "1 search site works in Prowlarr."
 	case out.Working > 1:
 		out.Said = strconv.Itoa(out.Working) + " search sites work in Prowlarr."
-	case on > 0:
+	case out.On > 0:
 		out.Said = "Prowlarr couldn't reach your search sites lately, so nothing is found. Open Prowlarr to test them, or add another. " + sitesWhat
 	case len(indexers) > 0:
 		out.Said = "Your search sites are turned off in Prowlarr, so nothing is found. Open Prowlarr and turn one on. " + sitesWhat

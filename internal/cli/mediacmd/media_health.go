@@ -131,7 +131,11 @@ func mediaHealthIn(ctx context.Context, apps map[string]wiring.App, st *mediaHea
 			continue // resting or down: what was said stays said
 		}
 		found := map[string]string{}
+		_, prowlarr := apps["prowlarr"]
 		for _, c := range checks {
+			if prowlarr && ha.id != "lidarr" && strings.EqualFold(c.Type, "error") && (c.Source == "IndexerStatusCheck" || c.Source == "IndexerLongTermStatusCheck") {
+				continue // every search site is out: Home's Requests line says it, with its Fix (linkscmd's sitesCheck)
+			}
 			if line := plainHealth(ha.id, a.Name, c.Source, strings.ToLower(c.Type), c.Message); line != "" {
 				found[ha.id+":"+c.Source] = line
 			}

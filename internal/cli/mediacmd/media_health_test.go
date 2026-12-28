@@ -181,13 +181,20 @@ func TestMediaDriveSaidOnceAcrossPasses(t *testing.T) {
 
 // Some search sites resting after too many questions need nobody; every one out does, and so does one out over 6 hours,
 // once. Sonarr's IndexerStatusCheck is a warning for some and an error for all.
+// With Prowlarr in the homelab, every one out is Home's Requests line to say, and not said here as well.
 func TestSearchSitesResting(t *testing.T) {
 	now := time.Date(2026, 12, 27, 12, 0, 0, 0, time.UTC)
-	for _, c := range []struct{ source, kind, want string }{
-		{"IndexerStatusCheck", "warning", ""},
-		{"IndexerStatusCheck", "error", "No search site is answering Sonarr"},
-		{"IndexerLongTermStatusCheck", "warning", "Some search sites aren't answering Sonarr"},
-		{"IndexerLongTermStatusCheck", "error", "No search site is answering Sonarr"},
+	for _, c := range []struct {
+		source, kind, want string
+		prowlarr           bool
+	}{
+		{"IndexerStatusCheck", "warning", "", false},
+		{"IndexerStatusCheck", "error", "No search site is answering Sonarr", false},
+		{"IndexerLongTermStatusCheck", "warning", "Some search sites aren't answering Sonarr", false},
+		{"IndexerLongTermStatusCheck", "error", "No search site is answering Sonarr", false},
+		{"IndexerStatusCheck", "error", "", true},
+		{"IndexerLongTermStatusCheck", "error", "", true},
+		{"IndexerLongTermStatusCheck", "warning", "Some search sites aren't answering Sonarr", true},
 	} {
 		s := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			json.NewEncoder(w).Encode([]map[string]string{{"source": c.source, "type": c.kind, "message": "SomeSite"}})
@@ -195,6 +202,9 @@ func TestSearchSitesResting(t *testing.T) {
 		dir := t.TempDir()
 		os.WriteFile(filepath.Join(dir, "config.xml"), []byte("<Config><ApiKey>k</ApiKey></Config>"), 0o644)
 		apps := map[string]wiring.App{"sonarr": {ID: "sonarr", Name: "Sonarr", URL: s.URL, ConfigDir: dir}}
+		if c.prowlarr {
+			apps["prowlarr"] = wiring.App{ID: "prowlarr", Name: "Prowlarr"}
+		}
 		st, said := &mediaHealthState{}, []string{}
 		for i := range 12 { // six hours of passes
 			said = append(said, mediaHealthIn(context.Background(), apps, st, nil, now.Add(time.Duration(i)*31*time.Minute))...)

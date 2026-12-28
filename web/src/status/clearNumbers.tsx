@@ -161,6 +161,7 @@ const fixes: Record<Fix['does'], { busy: string; done: string; run: (f: Fix, at:
   renew: { busy: 'Renewing…', done: 'Renewed', run: () => go().Homelab('domain-renew', '', true) },
   addresses: { busy: 'Fixing…', done: 'Fixed', run: () => go().Homelab('domain-repair', '', true) },
   requests: { busy: 'Restarting Decypharr…', done: 'Sent again', run: () => go().Homelab('links-unstick', '', true) },
+  sites: { busy: 'Testing the sites…', done: 'Answering again', run: () => go().Homelab('links-unstick', '', true) },
   drive: { busy: 'Restarting OrbStack…', done: 'Drive is back', run: () => go().Homelab('drives-reconnect', '', true) },
   login: { busy: 'Switch it on there…', done: 'On', run: async () => { if (!(await turnOnLoginItem())) throw new Error('Still off'); } },
   token: { busy: 'Checking…', done: 'Saved', run: async () => {} },
