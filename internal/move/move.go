@@ -290,15 +290,19 @@ func unpack(path string, r *os.Root, s system) (m Manifest, n int, copied []stri
 		}
 		switch h.Typeflag {
 		case tar.TypeDir:
-			err = r.MkdirAll(name, fs.FileMode(h.Mode)&fs.ModePerm|0o700) // #nosec G115 -- masked to the permission bits
+			if err = clearWay(r, name); err == nil {
+				err = r.MkdirAll(name, fs.FileMode(h.Mode)&fs.ModePerm|0o700) // #nosec G115 -- masked to the permission bits
+			}
 		case tar.TypeSymlink:
 			if s.windows {
 				links[strings.TrimSuffix(h.Name, "/")] = h.Linkname
 				continue
 			}
-			_ = r.MkdirAll(filepath.Dir(name), 0o755)
-			_ = r.Remove(name)
-			err = r.Symlink(h.Linkname, name)
+			if err = clearWay(r, name); err == nil {
+				_ = r.MkdirAll(filepath.Dir(name), 0o755)
+				_ = r.Remove(name)
+				err = r.Symlink(h.Linkname, name)
+			}
 		case tar.TypeReg:
 			err = writeFile(r, name, fs.FileMode(h.Mode)&fs.ModePerm, h.ModTime, tr) // #nosec G115 -- masked to the permission bits
 			if err == nil {
@@ -321,8 +325,30 @@ func unpack(path string, r *os.Root, s system) (m Manifest, n int, copied []stri
 	return m, n, copied, r.Remove(filepath.Join("data", startedName))
 }
 
+// clearWay makes sure name is reached through no link, whether the bundle
+// made it or it was here before: a folder on the way that is one is refused,
+// and one at name itself is taken away, not followed. os.Root stops a link
+// to outside r; one to elsewhere inside it (.env, say) it would follow.
+func clearWay(r *os.Root, name string) error {
+	for i := range len(name) {
+		if !os.IsPathSeparator(name[i]) {
+			continue
+		}
+		if info, err := r.Lstat(name[:i]); err == nil && info.Mode()&fs.ModeSymlink != 0 {
+			return fmt.Errorf("%s is a link, and nothing is unpacked through one", name[:i])
+		}
+	}
+	if info, err := r.Lstat(name); err == nil && info.Mode()&fs.ModeSymlink != 0 {
+		return r.Remove(name)
+	}
+	return nil
+}
+
 // writeFile writes name inside r.
 func writeFile(r *os.Root, name string, mode fs.FileMode, when time.Time, src io.Reader) error {
+	if err := clearWay(r, name); err != nil {
+		return err
+	}
 	if err := r.MkdirAll(filepath.Dir(name), 0o755); err != nil {
 		return err
 	}

@@ -128,3 +128,66 @@ func TestUnpackRefusesLinksOutside(t *testing.T) {
 		t.Errorf("an app's own link: %q %v", to, err)
 	}
 }
+
+// Nothing is written, nor a mode set, through a link: one in the bundle, or
+// one that was in the folder before, to outside the homelab or inside it.
+func TestUnpackNeverFollowsALink(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		return // no link is ever made there
+	}
+	outside := t.TempDir()
+	kept := filepath.Join(outside, "file")
+	in := func(entries ...string) []string { return append([]string{"data/appdata/b/kept"}, entries...) }
+	for _, c := range []struct {
+		name    string
+		entries []string
+		before  string // a link already in the folder at data/appdata/a
+		refused bool
+	}{
+		{"a folder that is a link outside", in("data/appdata/a -> "+outside, "data/appdata/a/file"), "", true},
+		{"a folder that is a link inside", in("data/appdata/a -> b", "data/appdata/a/kept"), "", true},
+		{"a file that is a link outside", in("data/appdata/a -> "+kept, "data/appdata/a"), "", false},
+		{"a file that is a link inside", in("data/appdata/a -> b/kept", "data/appdata/a"), "", false},
+		{"a folder's own mode", in("data/appdata/a -> "+outside, "data/appdata/a/"), "", false},
+		{"a folder link here before, outside", in("data/appdata/a/file"), outside, true},
+		{"a folder link here before, inside", in("data/appdata/a/kept"), "b", true},
+		{"a file link here before", in("data/appdata/a"), kept, false},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			if err := os.WriteFile(kept, []byte("mine"), 0o640); err != nil {
+				t.Fatal(err)
+			}
+			if err := os.Chmod(outside, 0o750); err != nil {
+				t.Fatal(err)
+			}
+			dir := t.TempDir()
+			if err := os.MkdirAll(filepath.Join(dir, "data", "appdata"), 0o755); err != nil {
+				t.Fatal(err)
+			}
+			if c.before != "" {
+				if err := os.Symlink(c.before, filepath.Join(dir, "data", "appdata", "a")); err != nil {
+					t.Fatal(err)
+				}
+			}
+			r, err := os.OpenRoot(dir)
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer r.Close()
+			if _, _, _, err := unpack(bundleOf(t, c.entries...), r, system{}); (err != nil) != c.refused {
+				t.Errorf("refused %v, want %v: %v", err != nil, c.refused, err)
+			}
+			if data, _ := os.ReadFile(kept); string(data) != "mine" {
+				t.Errorf("wrote outside: %q", data)
+			}
+			if data, _ := os.ReadFile(filepath.Join(dir, "data", "appdata", "b", "kept")); string(data) != "data/appdata/b/kept" {
+				t.Errorf("wrote through a link inside: %q", data)
+			}
+			for path, mode := range map[string]os.FileMode{kept: 0o640, outside: 0o750} {
+				if info, err := os.Stat(path); err != nil || info.Mode().Perm() != mode {
+					t.Errorf("%s: %v %v, want mode %v", path, info.Mode(), err, mode)
+				}
+			}
+		})
+	}
+}
