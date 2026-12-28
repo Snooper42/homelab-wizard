@@ -106,6 +106,9 @@ export const financesGoalsSmokes = [
     await page.waitForSelector('.fx-scores .fx-scorefig:text-is("731")');
     if (await page.locator('.fx-scores .fx-area').count()) throw new Error('One score draws a trend');
     await page.click('.fx-scores .fx-scorehead button');
+    // Whose it is: one control, as the kind under it, no loose buttons (the owner, Dec 28).
+    await page.waitForSelector('#finSheet [role=radiogroup][aria-label="Whose"] [aria-checked="true"]', { timeout: 3000 });
+    if (await page.locator('#finSheet .fx-goalstarts').count()) throw new Error('Whose is still loose buttons');
     await page.fill('#finSheet input[placeholder="742"]', '7420');
     await page.click('#finSheet button[type=submit]');
     await page.waitForSelector('#finSheet :text("A score is from 250 to 900.")');

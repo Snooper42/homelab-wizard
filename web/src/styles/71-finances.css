@@ -4,3 +4,10 @@
 /* What the goals are short by, and the sums behind it, each on its own line where they don't fit on one. */
 .fx-goalsshort { display:flex; flex-wrap:wrap; gap:2px 12px; }
 .fx-goalsshort .fx-keep { margin-left:0; }
+/* What a form offers to start from: pills, as its account and day are, the picked one filled. */
+#finSheet .finform :is(.fx-goalstarts, .fx-quickcats, .fx-taxtags) button.small { border-radius:999px; box-shadow:none; padding-inline:12px; font-weight:500; }
+#finSheet .finform :is(.fx-goalstarts, .fx-quickcats, .fx-taxtags) button.small[aria-pressed="true"] { border-color:transparent; background:var(--fin-accent-soft); color:var(--fin-accent-ink); font-weight:600; }
+@media (min-width: 521px) {
+  #finSheet .finway.fx-oneline .seg:has(> :nth-child(5)) { display:flex; }
+  #finSheet .finway.fx-oneline .seg button { flex:1 1 auto; padding:4px 8px; }
+}
