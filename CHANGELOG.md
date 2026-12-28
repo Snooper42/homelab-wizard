@@ -18,6 +18,7 @@ Notes are grouped as **New**, **Improved**, and **Fixed**, one line each, in pla
 - **Library on the iPhone and iPad:** a tab of its own with your music, films, shows, books and games: what came lately, how the drive is filled, a search across all of them, and a page for each with its cover, files and missing episodes. **Open** starts it in Jellyfin, Navidrome or its own app. It only looks; nothing there changes a file.
 - **Storage with logos and fewer words:** on the iPhone and iPad, Settings › Storage shows each app's logo beside its folder's size, and says when it was measured (*5 hours ago*) instead of *Each app's folder, as the nightly backup measured it… Photos and films on their own drive aren't counted.* An app whose logo ships under its part's name (Immich, MoneyMatter) shows it everywhere, as on the computer.
 <!-- Lane A (the system side): add a line just below this one. -->
+- **All apps shows what you ask for:** *Installed*, *Stopped* or *Not installed*, sorted by name, memory or stopped first. Every category has it too, and Settings › Apps.
 - **One Homelab Wizard, also without a switch to turn on.** macOS refused the app's background item, so its old helper ran beside it as a black "homelab". The app now opens itself at login, under its own name and icon, and one program runs, its window open or closed.
 - **A rebuild or a move also brings back DroppedNeedle's database,** which neither loaded before. Any app's SQLite database that comes back damaged is replaced by the newest good nightly copy, and the damaged one is kept.
 - Baikal's calendars and contacts, and Open WebUI's chats, get a checked copy each night like the other apps.
@@ -390,6 +391,7 @@ Finances: picking a kind of payment no longer moves the page, and the Dashboard,
 - **Remove old containers, as a list:** Home's *More… › Clean up old containers* shows a row per old container (its app's logo, name and old image) with *Remove N*, then *Removed ✓* on each; the command's words wait under *Show details*.
 - **Bills on the Homelab app shows a pay period as the computer does:** on the iPhone and iPad, each pay period starts with whose paycheck it is, says what checking holds on payday once its own payments are out and what the period itself comes to, lists every account after it with what changed, and says under each bill how it's paid: its kind, on a card, from another account, or from someone else.
 <!-- Lane A (the system side): add a line just below this one. -->
+- **Choices look like one control, not loose buttons:** what you mostly watch on is a list with each answer's size beside it, and Finances' forms match. On dark, the picked one stands out.
 - **The sidebar's last line** says only your free space, and *on battery* when it is; the button beside it lines up with the ones above.
 - **Backups on a phone** keeps its three facts on one row.
 - **Every small warning is one clear, quiet mark:** a thin amber triangle or red octagon with its sign, the same on every page, in place of a rough shape.

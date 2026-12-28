@@ -4,6 +4,7 @@ import { useState } from 'preact/hooks';
 import { AppMark } from '../parts/AppMark';
 import { Icon } from '../Icon';
 import { useNarrow } from '../parts/narrow';
+import { Segmented } from '../parts/Segmented';
 import { type AppListProps, Actions, matches, repeatWords, stateOf } from './AppList';
 import { whyOf } from './Tiles';
 import { RowMenu } from './RowMenu';
@@ -41,6 +42,20 @@ export interface CategoryPageProps {
   /** Its breadcrumbs: Home, and back to it. */
   /** What Find an app starts with (typed on the overview). */
   find?: string;
+}
+
+type Show = 'all' | 'here' | 'add' | 'stopped';
+type Order = '' | 'name' | 'memory' | 'stopped';
+/** What each page shows, for this visit: back from an app's page, it is as it was left. */
+const shows = new Map<string, Show>();
+const orderKey = 'apps-order';
+const readOrder = (): Order => { try { return (localStorage.getItem(orderKey) || '') as Order; } catch { return ''; } };
+/** The apps in the order picked; '' is the catalog's own. */
+export function ordered(apps: api.AppStatus[], by: Order, memory: Record<string, number> = {}): api.AppStatus[] {
+  if (!by) return apps;
+  const names = (a: api.AppStatus, b: api.AppStatus) => a.name.localeCompare(b.name);
+  const rank = (a: api.AppStatus) => (by === 'memory' ? -(memory[a.id] || 0) : by === 'stopped' ? Number(a.state === 'running') : 0);
+  return [...apps].sort((a, b) => rank(a) - rank(b) || names(a, b));
 }
 
 const plainOf = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
@@ -148,22 +163,41 @@ function Shelves({ rows, first }: { rows: ComponentChildren[]; first?: number })
 export function CategoryPage({ label, apps, add, here, list, install, sets = [], installSet, newStack, addOwn, others = [], watch, addLabel, goes = [], find: typed = '' }: CategoryPageProps) {
   const [menu, setMenu] = useState<MenuAt | null>(null);
   const [find, setFind] = useState(typed);
+  // Typed on Home: every app is looked through.
+  const [picked, setPicked] = useState<Show>(typed ? 'all' : shows.get(label) || 'all');
+  const [order, setOrder] = useState<Order>(readOrder);
   const running = apps.filter((a) => a.state === 'running').length;
   const entryOf = (a: api.AppStatus) => list.catalog?.apps.find((x) => x.id === a.id);
-  const shown = find ? apps.filter((a) => { const e = entryOf(a); return matches(a, find) || (!!e && wordsOf(e).includes(plainOf(find))); }) : apps;
+  const stopped = apps.filter((a) => a.state !== 'running').length;
+  // Only what there is to choose between, and never a page left empty because its last stopped app started.
+  const choices = ([['all', 'All'], ['here', 'Installed'], ['stopped', 'Stopped'], ['add', 'Not installed']] as [Show, string][])
+    .filter(([k]) => k === 'all' || (k === 'stopped' ? stopped > 0 && stopped < apps.length : k === 'add' ? add.length > 0 && apps.length > 0 : apps.length > 0 && add.length > 0));
+  const show: Show = choices.some(([k]) => k === picked) ? picked : 'all';
+  const pick = (k: string) => { shows.set(label, k as Show); setPicked(k as Show); };
+  const sort = (by: Order) => { setOrder(by); try { if (by) localStorage.setItem(orderKey, by); else localStorage.removeItem(orderKey); } catch { /* this visit only */ } };
+  const narrow = useNarrow();
+  const have = show !== 'add', toInstall = show === 'all' || show === 'add';
+  const inShow = ordered(!have ? [] : show === 'stopped' ? apps.filter((a) => a.state !== 'running') : apps, order, list.memory);
+  const shown = find ? inShow.filter((a) => { const e = entryOf(a); return matches(a, find) || (!!e && wordsOf(e).includes(plainOf(find))); }) : inShow;
   const plain = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
   // By name, what it does, its other names, and what it replaces (photos, Spotify, budget…), as Choose apps' search was.
   const words = (x: api.App) => plain([x.name, x.description, ...(x.aliases || []), ...(x.replaces || [])].join(' '));
-  const toAdd = find ? add.filter((x) => words(x).includes(plain(find))) : add;
+  const adding = !toInstall ? [] : order === 'name' ? [...add].sort((a, b) => a.name.localeCompare(b.name)) : add;
+  const toAdd = find ? adding.filter((x) => words(x).includes(plain(find))) : adding;
   // The stacks you made first: they are never behind Show all.
   const setsFound = find ? sets.filter((x) => plain(x.name + ' ' + (x.description || '')).includes(plain(find))) : sets;
   const mine = setsFound.filter((x) => x.own), rest = setsFound.filter((x) => !x.own);
   // Then what there is to install; a stack that is all here comes last.
   const whole = (x: api.Preset) => x.apps.length > 0 && x.apps.every((id) => apps.some((a) => a.id === id));
-  const setsShown = [...mine, ...rest.filter((x) => !whole(x)), ...rest.filter(whole)];
+  const setsShown = !toInstall ? [] : [...mine, ...rest.filter((x) => !whole(x)), ...(show === 'add' ? [] : rest.filter(whole))];
   const change = !list.companion || (document.documentElement.classList.contains('can-change') && !document.documentElement.classList.contains('kiosk'));
   const theirs = watch && <Others others={find ? others.filter((o) => plain(`${o.name} ${o.image || ''}`).includes(plain(find))) : others} change={change} watch={watch} />;
   const facts = [`${apps.length} ${here.replace(/^On /, 'on ')}`, apps.length ? `${running} running` : '', add.length ? `${add.length} to add` : ''].filter(Boolean).join(' · ');
+  const sorter = have && apps.length > 3 && <label class="catsort"><span>Sort</span><select aria-label="Sort" value={order} onChange={(e) => sort(e.currentTarget.value as Order)}>
+    <option value="">By kind</option><option value="name">By name</option>
+    {!!list.memory && <option value="memory">Most memory</option>}
+    {stopped > 0 && <option value="stopped">Stopped first</option>}
+  </select></label>;
   // Nothing on it and nothing to add (Your own apps at first): no count of none, no box to search them.
   const bare = !apps.length && !add.length && !goes.length && !sets.length;
   return (
@@ -171,12 +205,18 @@ export function CategoryPage({ label, apps, add, here, list, install, sets = [],
       <div class="row header">
         <div><h1>{label}</h1>{!bare && <p class="lead">{facts}</p>}</div>
         {!bare && <label class="catfind"><Icon name="search" /><input type="search" placeholder="Find an app" aria-label="Find an app" value={find} autoFocus={!!typed} onInput={(e) => setFind((e.currentTarget as HTMLInputElement).value)} /></label>}
+        {/* On a phone beside Find: under it, it stood on a line of its own. */}
+        {narrow && sorter}
       </div>
-      {!find && goes.length > 0 && <>
+      {(choices.length > 1 || (!narrow && sorter)) && <div class="catbar">
+        {choices.length > 1 && <Segmented label="Show" value={show} pick={pick} options={choices} />}
+        {!narrow && sorter}
+      </div>}
+      {!find && toInstall && goes.length > 0 && <>
         <h2 class="cathead">Goes with your apps <span class="n">{goes.length}</span></h2>
         <Shelves first={3} rows={goes.map((x) => <Shelf key={x.id} app={x} icon={list.icons?.[x.id] || ''} install={install} change={change} />)} />
       </>}
-      {(setsShown.length > 0 || (!find && newStack && change)) && installSet && <>
+      {(setsShown.length > 0 || (!find && toInstall && newStack && change)) && installSet && <>
         <h2 class="cathead">Stacks <span class="n">{setsShown.length}</span></h2>
         <Shelves first={find ? 0 : mine.length + 4} rows={[
           !find && newStack && change && <li key="new" class="cattile toadd opens newstack" onClick={(e) => { if (!(e.target as Element).closest('button')) newStack(); }}>
@@ -190,9 +230,9 @@ export function CategoryPage({ label, apps, add, here, list, install, sets = [],
       </>}
       {/* No app of your own yet: the containers first, what the page was opened for. */}
       {!apps.length && theirs}
-      {!bare && (!find || shown.length > 0) && <h2 class="cathead">{here} <span class="n">{apps.length}</span></h2>}
+      {!bare && have && (!find || shown.length > 0) && <h2 class="cathead">{show === 'stopped' ? 'Stopped' : here} <span class="n">{inShow.length}</span></h2>}
       {/* None of your own yet: a row, as the containers over it have; beside your own, a tile as theirs. */}
-      {addOwn && change && !apps.length ? <AddOwnRow add={addOwn} /> : shown.length || (addOwn && change) ? <ul class="cattiles">{shown.map((a) => <Tile key={a.id} a={a} p={list} menu={menu} setMenu={setMenu} />)}
+      {!have ? null : addOwn && change && !apps.length ? <AddOwnRow add={addOwn} /> : shown.length || (addOwn && change) ? <ul class="cattiles">{shown.map((a) => <Tile key={a.id} a={a} p={list} menu={menu} setMenu={setMenu} />)}
         {addOwn && change && <li class="cattile toadd opens addown" onClick={addOwn}>
           <span class="appmark ownmark" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16zM3.27 6.96 12 12.01l8.73-5.05M12 22.08V12" /></svg></span>
           <strong class="catname">Add your own app</strong>
@@ -200,8 +240,9 @@ export function CategoryPage({ label, apps, add, here, list, install, sets = [],
           <span class="catbtn"><button type="button" class="small" onClick={(e) => { e.stopPropagation(); addOwn(); }}>Add</button></span>
         </li>}</ul>
         : !find && !others.length && <p class="muted catnone">None yet</p>}
-      {apps.length > 0 && theirs}
-      {add.length > 0 && <>
+      {apps.length > 0 && have && theirs}
+      {find && show !== 'all' && !shown.length && !toAdd.length && !setsShown.length
+        ? <p class="muted catnone">None by that name here · <button type="button" class="linkbtn" onClick={() => pick('all')}>Look in all</button></p> : adding.length > 0 && <>
         <h2 class="cathead">{addLabel || `Add to ${label}`} <span class="n">{add.length}</span></h2>
         {toAdd.length ? <Shelves rows={toAdd.map((x) => <Shelf key={x.id} app={x} icon={list.icons?.[x.id] || ''} install={install} change={change} />)} />
           : <p class="muted catnone">None by that name</p>}

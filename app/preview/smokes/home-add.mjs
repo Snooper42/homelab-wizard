@@ -60,6 +60,44 @@ export async function openUpdateAllGetting(page) {
 }
 
 export const homeAddSmokes = [
+  // The owner, Dec 28: show only what's installed, or not, in the order wanted.
+  { name: 'All apps: only the installed, the stopped or the ones to add, sorted, kept on the way back from an app', screen: 'status', run: async (page) => {
+    await findApp(page, '');
+    const seg = (t) => page.click(`#statusPart .catbar .seg button:text-is("${t}")`);
+    const seen = () => page.$$eval('#statusPart .cattile', (l) => ({ add: l.filter((t) => t.classList.contains('toadd')).length, here: l.filter((t) => !t.classList.contains('toadd')).length }));
+    const heads = () => page.$$eval('#statusPart .cathead', (l) => l.map((h) => h.childNodes[0].textContent.trim()).join('|'));
+    const all = await seen();
+    await seg('Installed');
+    let n = await seen();
+    if (n.add || n.here !== all.here) throw new Error(`Installed: ${JSON.stringify(n)} of ${JSON.stringify(all)}`);
+    if (/Goes with|Stacks|Add apps/.test(await heads())) throw new Error('Installed keeps ' + await heads());
+    await assertCleanLayout(page);
+    // By name, and by memory: the order changes, nothing is lost.
+    const names = () => page.$$eval('#statusPart .cattile:not(.toadd) .catname', (l) => l.map((x) => x.textContent));
+    await page.selectOption('#statusPart .catsort select', 'name');
+    const by = await names();
+    if (by.length !== all.here || by.join() !== [...by].sort((a, b) => a.localeCompare(b)).join()) throw new Error('not by name: ' + by.slice(0, 5));
+    // Into an app and back: as it was left.
+    await page.locator('#statusPart .cattile:not(.toadd) .catname').first().click();
+    await page.waitForSelector('#app.active', { timeout: 5000 });
+    await page.click('#shellNav button.back');
+    await page.waitForSelector('#statusPart .catbar', { timeout: 5000 });
+    if ((await seen()).add || (await names()).join() !== by.join()) throw new Error('forgotten on the way back');
+    await seg('Stopped');
+    n = await seen();
+    if (n.add || !n.here || n.here >= all.here) throw new Error(`Stopped: ${JSON.stringify(n)}`);
+    // A name that is running: said, with the way to look everywhere.
+    await page.fill('#statusPart .catfind input', 'vikunja');
+    await page.click('#statusPart .catnone .linkbtn:text-is("Look in all")');
+    await page.waitForSelector('#statusPart .cattile:not(.toadd) .catname:text-is("Vikunja")', { timeout: 3000 });
+    await page.fill('#statusPart .catfind input', '');
+    await seg('Not installed');
+    n = await seen();
+    if (n.here || !n.add) throw new Error(`Not installed: ${JSON.stringify(n)}`);
+    if (await page.locator('#statusPart .catsort').count()) throw new Error('a sort with nothing of yours to sort');
+    if (await page.locator('#statusPart .catbtn:text-is("Installed")').count()) throw new Error('a stack that is all here, under Not installed');
+    await assertCleanLayout(page);
+  } },
   // With the list of every app gone (the owner, Dec 4), a letter typed on Home goes to its Find an app, which opens All
   // apps with it; on a category's page, to that page's own box. Keys that aren't a letter for a name do nothing.
   // The Photos stack is one app, and it runs: its tile's Install had nothing to do. It says Installed, after what there is to add.
@@ -770,11 +808,15 @@ export const homeAddSmokes = [
     const q = page.locator('#inputs .question');
     await q.waitFor({ timeout: 5000 });
     if (!/What do you mostly watch on\?/.test(await q.textContent())) throw new Error('no question');
-    const pressed = async () => (await q.locator('button[aria-pressed="true"]').allTextContents()).join();
-    if (await pressed() !== 'Save space' || !/2–4 GB a film/.test(await q.locator('.help').textContent())) throw new Error(`at first: ${await pressed()}`);
+    const pressed = async () => (await q.locator('.choices [role=radio][aria-checked="true"] .choicename').allTextContents()).join();
+    if (await pressed() !== 'Save space' || !/2–4 GB a film/.test(await q.locator('[aria-checked="true"] .choicedetail').textContent())) throw new Error(`at first: ${await pressed()}`);
     await q.locator('button:has-text("A 4K TV")').click();
-    await page.waitForFunction(() => document.querySelector('#inputs .question button[aria-pressed="true"]')?.textContent === 'A 4K TV', null, { timeout: 3000 });
-    if (!/15–25 GB/.test(await q.locator('.help').textContent())) throw new Error('the 4K answer says no size');
+    await page.waitForFunction(() => document.querySelector('#inputs .question [aria-checked="true"] .choicename')?.textContent === 'A 4K TV', null, { timeout: 3000 });
+    if (!/15–25 GB/.test(await q.locator('[aria-checked="true"] .choicedetail').textContent())) throw new Error('the 4K answer says no size');
+    // One list, each answer with its size beside it (the owner, Dec 28): no loose buttons, no size under them for one alone.
+    if (await q.locator('.answers, .help, button.small').count()) throw new Error('the loose buttons are still there');
+    if (await q.locator('.choicedetail').count() !== 3) throw new Error('an answer says no size until picked');
+    await assertCleanLayout(page);
     if (/MEDIA_QUALITY|save-space/.test(await q.textContent())) throw new Error('the question shows its code');
   } },
   // Usability task 3, item 20: picking qBittorrent alone offers no "Connect the apps for me" (nothing to connect it to);

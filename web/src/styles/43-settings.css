@@ -20,7 +20,7 @@ html.os-mac #sideSearch > #settingsSearch:focus { outline:3px solid color-mix(in
 html nav #settingsNav .pagebtn[data-page="Apps"] { margin-top:10px; }
 .appslisttools { display:flex; align-items:center; gap:16px; margin:0 0 10px; }
 .appslisttools .search.compact { flex:1 1 auto; width:auto; max-width:320px; }
-.appslistall { display:flex; align-items:center; gap:10px; margin-left:auto; font-size:13px; white-space:nowrap; }
+.appslisttools .seg { margin-left:auto; }
 #appsListCard .boxrow .brandicon { margin-right:2px; }
 #settings #appsListCard .appspagehead { display:flex; align-items:center; gap:10px; margin:0 0 14px; padding:0 4px; font-size:20px; font-weight:600; letter-spacing:-.01em; text-transform:none; color:var(--text); }
 

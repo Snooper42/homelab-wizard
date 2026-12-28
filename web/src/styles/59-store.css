@@ -25,3 +25,17 @@
   #connectSheet .connecthead #connectSummary { flex:1 0 100%; margin-left:0; }
   #cliPanel#cliPanel:has(#cliApps li, .fixrows) > #cliTitle { font-size:15px; }
 }
+/* One answer of a few, each with a word of what it means (parts/Choices). */
+.choices { display:flex; flex-direction:column; margin-top:6px; border:1px solid var(--line-strong); border-radius:10px; background:var(--panel); overflow:hidden; }
+.choices > button { all:unset; box-sizing:border-box; display:flex; align-items:center; gap:12px; min-height:50px; padding:8px 12px; cursor:pointer; }
+.choices > button + button { border-top:1px solid var(--line); }
+.choices > button:hover { background:var(--sunken); }
+.choices > button:focus-visible { outline:2px solid var(--accent); outline-offset:-2px; border-radius:9px; }
+.choicewords { flex:1; min-width:0; display:flex; flex-direction:column; gap:1px; }
+.choicename { font-size:13px; font-weight:500; color:var(--text); }
+.choicedetail { font-size:12px; line-height:1.35; color:var(--muted); }
+.choices > button > .icon { flex:none; width:16px; height:16px; color:var(--accent); visibility:hidden; }
+.choices > button[aria-checked="true"] > .icon { visibility:visible; }
+.choices > button[aria-checked="true"] .choicename { font-weight:600; }
+@media (pointer: coarse) { .choicename { font-size:15px; } .choicedetail { font-size:13px; } }
+@media (forced-colors: active) { .choices > button[aria-checked="true"] { outline:2px solid Highlight; outline-offset:-2px; } }
