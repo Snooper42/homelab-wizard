@@ -62,3 +62,55 @@ look "opened once"
 osascript -e 'quit app "Homelab Wizard"' || true
 sleep 15
 look "after it was closed"
+
+# What else macOS takes, with nothing registered: the app's own program as a plain launchd job, and the app itself as
+# the thing opened at login. Printed only.
+launchctl bootout "gui/$(id -u)/$label" 2>/dev/null || true
+rm -f "$HOME/Library/LaunchAgents/$label.plist"
+pkill -x "$name" || true
+sleep 5
+plain="$HOME/Library/LaunchAgents/com.homelab.plain.plist"
+cat >"$plain" <<P
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict><key>Label</key><string>com.homelab.plain</string>
+<key>ProgramArguments</key><array><string>$bundle/Contents/MacOS/$name</string><string>--login-item</string></array>
+<key>AssociatedBundleIdentifiers</key><array><string>com.wails.homelab-wizard</string></array>
+<key>RunAtLoad</key><true/></dict></plist>
+P
+launchctl bootstrap "gui/$(id -u)" "$plain" || true
+sleep 15
+label=com.homelab.plain look "the app's program as a plain job"
+open "$bundle"
+sleep 10
+label=com.homelab.plain look "the plain job, opened"
+launchctl bootout "gui/$(id -u)/com.homelab.plain" || true
+rm -f "$plain"
+sleep 5
+
+cat >"$work/main.m" <<'M'
+#import <ServiceManagement/ServiceManagement.h>
+static void say(const char *what, SMAppService *s, NSError *e) {
+	printf("%s: status %d, error %s\n", what, (int)s.status, e ? [NSString stringWithFormat:@"%@ %ld %@", e.domain, (long)e.code, e.localizedDescription].UTF8String : "none");
+}
+int main(int argc, char **argv) {
+	@autoreleasepool {
+		NSError *e = nil;
+		SMAppService *m = SMAppService.mainAppService;
+		say("the app at login, before", m, nil);
+		[m registerAndReturnError:&e]; say("registered", m, e); e = nil;
+		SMAppService *a = [SMAppService agentServiceWithPlistName:@"com.homelab.agent.plist"];
+		say("the agent, before", a, nil);
+		[a registerAndReturnError:&e]; say("registered", a, e);
+	}
+}
+M
+# The same app under the same signature rules, its program swapped for one that only asks.
+ditto "$bundle" "$work/Homelab Wizard.app"
+rm -rf "$bundle"
+ditto "$work/Homelab Wizard.app" "$bundle"
+clang -fobjc-arc -mmacosx-version-min=13.0 -framework Foundation -framework ServiceManagement -o "$bundle/Contents/MacOS/$name" "$work/main.m"
+codesign --force --sign - "$bundle"
+"$bundle/Contents/MacOS/$name" || true
+sleep 3
+look "the app itself at login"
