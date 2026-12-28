@@ -391,7 +391,7 @@ Finances: picking a kind of payment no longer moves the page, and the Dashboard,
 - **Remove old containers, as a list:** Home's *More… › Clean up old containers* shows a row per old container (its app's logo, name and old image) with *Remove N*, then *Removed ✓* on each; the command's words wait under *Show details*.
 - **Bills on the Homelab app shows a pay period as the computer does:** on the iPhone and iPad, each pay period starts with whose paycheck it is, says what checking holds on payday once its own payments are out and what the period itself comes to, lists every account after it with what changed, and says under each bill how it's paid: its kind, on a card, from another account, or from someone else.
 <!-- Lane A (the system side): add a line just below this one. -->
-- **One Homelab Wizard on Windows too:** Startup apps lists it once, which also starts the tray icon, and Task Manager shows its background part by its name and logo, not as homelab-run.exe.
+- **One Homelab Wizard on Windows too:** Startup apps lists it once, which also starts the tray icon, and Task Manager shows every part by its name and logo, not as homelab-run.exe. The app's own file had no name Windows could read.
 - **Choices look like one control, not loose buttons:** what you mostly watch on is a list with each answer's size beside it, and Finances' forms match. On dark, the picked one stands out.
 - **The sidebar's last line** says only your free space, and *on battery* when it is; the button beside it lines up with the ones above.
 - **Backups on a phone** keeps its three facts on one row.
