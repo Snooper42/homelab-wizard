@@ -6,6 +6,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"runtime"
 	"strings"
 	"testing"
 	"time"
@@ -155,6 +156,35 @@ func TestMoveInNamesWhatIsMadeForIntel(t *testing.T) {
 	said, unpacked := strings.Index(out, "made for Intel processors, so slower here: Dawarich, MoneyMatter\n"), strings.Index(out, "Unpacking")
 	if said < 0 || unpacked < said {
 		t.Errorf("said at %d, unpacked at %d:\n%s", said, unpacked, out)
+	}
+}
+
+// A file only an app's own container may read is never left out: there is no
+// move file, it is named, and what ran runs again.
+func TestAMoveThatCannotReadAFileMakesNone(t *testing.T) {
+	if runtime.GOOS == "windows" || os.Geteuid() == 0 {
+		t.Skip("this account may read any file")
+	}
+	calls := clitest.FakeDocker(t, ghostfolioDB())
+	fakeSystemctl(t)
+	old, _ := clitest.RepoCopy(t)
+	key := filepath.Join(old, "data", "appdata", "npm", "keys.json")
+	if err := os.MkdirAll(filepath.Dir(key), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(key, []byte("the key itself"), 0); err != nil {
+		t.Fatal(err)
+	}
+	bundle := filepath.Join(t.TempDir(), "move.tar")
+	out, code := homelabCmd(t, old, "", "move", "out", "--to", bundle, "--apply")
+	if code == 0 || !strings.Contains(out, "data/appdata/npm/keys.json") || !strings.Contains(out, "the apps are started again") || strings.Contains(out, "the key itself") {
+		t.Errorf("exit %d:\n%s", code, out)
+	}
+	if left, _ := filepath.Glob(bundle + "*"); len(left) != 0 {
+		t.Errorf("left behind: %v", left)
+	}
+	if log := clitest.ReadCalls(t, calls); !strings.Contains(log, "start ghostfolio-db") {
+		t.Errorf("what ran did not start again:\n%s", log)
 	}
 }
 
