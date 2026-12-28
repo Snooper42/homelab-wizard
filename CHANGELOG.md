@@ -522,6 +522,7 @@ Finances: picking a kind of payment no longer moves the page, and the Dashboard,
 - **This Month on the Homelab app's Transactions reads the computer's month:** it took the phone's own date where the rest of Finances takes the computer's, said *-$0* when nothing had gone out, and showed three zeros on a month with nothing in it yet. Now it follows the computer's today, nothing out is $0, and an empty month says *Nothing yet this month.* At the largest text its heading no longer fills the screen.
 <!-- Lane A (the system side): add a line just below this one. -->
 - **The web page names your homelab's own computer.** On an iPhone, *This Mac* read *This machine*, and in a browser on Windows, *This PC*. A homelab on a PC or on Linux no longer says *Only on the Mac*.
+- **Decypharr's links are on its page on an iPhone, iPad or browser too:** how many play, how many are broken, with **Fix** on a device allowed to make changes.
 - **Setup is in Settings on the web page too,** while a step is left, on a device allowed to make changes.
 - **Nothing is forgotten on a busy computer.** When many parts of the homelab saved the same small record at once, one could give up and lose its change; now it waits its turn.
 - **An install goes on when Docker Hub refuses for a moment.** It now and then asks for a sign-in for an app that needs none; the download is tried again instead of the install stopping there.

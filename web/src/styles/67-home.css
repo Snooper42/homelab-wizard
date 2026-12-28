@@ -141,3 +141,5 @@ nav[aria-label="Screens"] > button .count.working::after { border-color:color-mi
 #testSheet .sheethead h2 { font-size:17px; }
 /* On a phone, three logos end where the name began: room for all three. */
 @media (max-width: 700px) { #statusPanelCard .ovlogos { width:82px; } }
+/* An app's page on a device that only looks: Restart and Stop are gone, and so is the room their group kept. */
+html.companion:not(.can-change) .apppage .btngroup:not(:has(> :not(.change))) { display:none; }

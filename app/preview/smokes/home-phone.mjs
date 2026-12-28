@@ -250,8 +250,17 @@ export const homePhoneSmokes = [
     await page.waitForSelector('#settingsPick .frontlist', { state: 'visible', timeout: 5000 });
     const bad = [], pages = await page.$$eval('#settingsPick .boxrow', (o) => o.map((x) => x.dataset.page));
     if (pages.length < 8) throw new Error('only these pages: ' + pages.join(', '));
+    if (!pages.includes('Setup')) throw new Error('no Setup with steps left');
     for (const name of pages) {
       await phoneSettings(page, name);
+      // Setup is a screen of its own, reached from the list and left the same way.
+      if (name === 'Setup') {
+        await page.waitForSelector('#setup.active', { timeout: 5000 });
+        bad.push(...(await phoneFits(page, '#setup')).map((x) => `${name}: ${x}`));
+        await page.click('#shellNav .back');
+        await page.waitForSelector('#settings.active.listed', { timeout: 5000 });
+        continue;
+      }
       if (await page.isVisible('#settingsAll')) await page.click('#settingsAll');
       await page.waitForTimeout(60);
       bad.push(...(await phoneFits(page, '#settings')).map((x) => `${name}: ${x}`));

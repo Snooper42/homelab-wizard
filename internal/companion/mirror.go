@@ -52,8 +52,6 @@ var OnlyOnHost = []string{
 	// The Obsidian vaults: a device joins them, and one is made, at the host (rule 6's
 	// spirit). How each syncs (Notes) is to read anywhere.
 	"AcceptNotesDevice", "AddNotesVault",
-	// Decypharr's Links card (homelab links): read from the host's Decypharr, beside its page.
-	"Links",
 	// Pocket ID's No passkey?: a link that signs its admin in, so only at the host.
 	"WayIntoPocketID",
 	// Free up space (homelab links space): it takes files off the drive.

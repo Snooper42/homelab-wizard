@@ -383,3 +383,16 @@ func TestBestVersionsFromAnotherDevice(t *testing.T) {
 		t.Error("took a wrong argument")
 	}
 }
+
+// Decypharr's Links card, from an iPhone or a browser: this homelab's own homelab links; Fix only from a device that
+// may make changes.
+func TestLinksFromAnotherDevice(t *testing.T) {
+	l := newLibraryHost(t, pythonFixture{})
+	t.Setenv(fakePython, "") // the command itself answers
+	if a := l.call(t, "Links"); a.status != http.StatusOK || !strings.HasPrefix(string(a.result), `{"installed":`) {
+		t.Fatalf("%d %s %q", a.status, a.result, a.err)
+	}
+	if a := l.call(t, "Homelab", "links-check", "", true); strings.Contains(a.err, "unknown action") {
+		t.Errorf("the check: %d %s %q", a.status, a.result, a.err)
+	}
+}
