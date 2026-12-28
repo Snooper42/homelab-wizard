@@ -53,7 +53,7 @@ Job settings always use the container paths on the right. Sources are read-only,
 | Jellyfin settings and metadata | Homelab Jellyfin job (`/source/jellyfin`) |
 | Calibre library (`metadata.db` and books) | Homelab Calibre job (`/source/calibre`) |
 | The synced Files (Syncthing's folders, `SYNC_ROOT`) | Homelab Files job (`/source/sync`), made once the folder has something in it. Syncthing passes a deletion on to every device, so this is the copy a file deleted by mistake comes back from |
-| MoneyMatter attachments | `homelab backup` archives the `moneymatter-attachments` volume → Homelab Databases job (`/staging/volumes`) |
+| MoneyMatter's attachments and Firefly III's uploads | `homelab backup` archives their volumes → Homelab Databases job (`/staging/volumes`) |
 | Music, movies, TV, audiobooks, comics | **Not backed up** (re-obtainable, and too large for most cloud drives) |
 | The homelab's own records in `data/` (the household, paired phones, single sign-on settings, Finances with each balance's history, its receipts and the Collection's pictures, update history) | `homelab backup` copies them into `recovery-staging/secrets/data` → Homelab Secrets job |
 
@@ -63,7 +63,7 @@ Backups lists what no job copies under **Not in any backup**: a job's folder tha
 
 `homelab backup` runs `pg_dumpall --clean --if-exists` inside each database container, using the container's own `POSTGRES_USER` (so no password leaves the container). It gzips the output and keeps the file only if it ends with Postgres's completion marker. Databases are marked in the compose files with `dump: postgres`; a new database with that line is included automatically.
 
-Apps that keep their data in SQLite (Vaultwarden, Nginx Proxy Manager, Uptime Kuma, ntfy's accounts, Navidrome, beets, Audiobookshelf, Calibre-Web, Komga, Kavita, Seerr, Mealie, Grocy, Homarr, Karakeep) are marked `dump: sqlite:/path/in/the/container`. Duplicati copies their files too, but a copy of a database file taken while the app writes can be torn. So `homelab backup` also:
+Most apps that keep their data in SQLite (Vaultwarden, Pocket ID, Nginx Proxy Manager, Mealie, and about 30 in all) are marked `dump: sqlite:/path/in/the/container`; an app's note has a *Database dump* line when it is one. Duplicati copies their files too, but a copy of a database file taken while the app writes can be torn. So `homelab backup` also:
 
 - takes a consistent copy with SQLite's online backup, through a small helper image it builds once (`dockerfiles/sqlite`), as the file's owner;
 - checks it with `PRAGMA integrity_check`;
@@ -73,7 +73,7 @@ An app with no database at that path yet (Uptime Kuma set up on MariaDB, say) is
 
 An app that is installed but stopped, or runs outside the homelab, makes the backup fail with an alert, rather than leaving last night's dump as the newest. Each dump has two hours to finish.
 
-Named volumes that hold files rather than a database (MoneyMatter's attachments) are listed under `archive:` in the owning service. `homelab backup` tars each one through a throwaway Alpine container and keeps the archive only if it reads back completely.
+Named volumes that hold files rather than a database (MoneyMatter's attachments, Firefly III's uploads) are listed under `archive:` in the owning service. `homelab backup` tars each one through a throwaway Alpine container and keeps the archive only if it reads back completely.
 
 Restore one into a fresh, empty database container:
 
