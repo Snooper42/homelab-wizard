@@ -103,17 +103,22 @@ func ResignInput(some []Resign) string {
 	return b.String()
 }
 
-// ResignScript writes those links again, in the folders given. Each is made whole beside the old one and then takes its
-// place, so one cut off halfway leaves the old. One that changed since it was read stays. Its date does change: by that
-// Jellyfin, which keeps each address, knows to read it again.
+// ResignScript writes those links again, in the folders given, and prints how many it couldn't. Each is made whole
+// beside the old one, read back, and then takes its place, so one cut off halfway leaves the old. Its mode and owner
+// stay where the drive can keep them. One that changed since it was read stays. Its date does change: by that Jellyfin,
+// which keeps each address, knows to read it again.
 const ResignScript = `find "$@" -type f -name .homelab-link.tmp -exec rm -f {} + 2>/dev/null
+bad=0
 while IFS= read -r p && IFS= read -r was && IFS= read -r now; do
   [ -f "$p" ] || continue
   first=
   IFS= read -r first <"$p"
   [ "$first" = "$was" ] || continue
   t="${p%/*}/.homelab-link.tmp"
-  n=$(printf %s "$was" | wc -c)
-  { cp -p "$p" "$t" && { printf %s "$now" && tail -c +$((n + 1)) "$p"; } >"$t" && mv -f "$t" "$p"; } 2>/dev/null || rm -f "$t"
+  n=$(($(printf %s "$was" | wc -c) + 1))
+  cp -p "$p" "$t" 2>/dev/null
+  { { printf %s "$now" && tail -c +$n "$p"; } >"$t" &&
+    { printf %s "$now" && tail -c +$n "$p"; } | cmp -s - "$t" &&
+    mv -f "$t" "$p"; } 2>/dev/null || { rm -f "$t" 2>/dev/null; bad=$((bad + 1)); }
 done
-exit 0`
+echo $bad`

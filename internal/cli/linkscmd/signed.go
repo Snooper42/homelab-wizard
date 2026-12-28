@@ -12,6 +12,7 @@ import (
 	"os"
 	"path"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"time"
 
@@ -31,10 +32,21 @@ import (
 // which keeps each address itself, has to have the new ones.
 const (
 	signEvery = 24 * time.Hour   // looked at again, once links are checked
-	signRetry = 30 * time.Minute // while something isn't ready for it
-	signHeld  = 24 * time.Hour   // after it was turned on and a link didn't play
+	signRetry = 30 * time.Minute // while something isn't ready for it, in the first hour
+	signLater = 4 * time.Hour    // and after that
+	signHeld  = 24 * time.Hour   // after a link couldn't be written, or it was turned on and one didn't play
 	// jellyfinUnasked is how long Jellyfin has to read what was signed again when it can't be asked.
 	jellyfinUnasked = 36 * time.Hour
+)
+
+// What it waits for, as kept in the record and said by homelab mac-check.
+const (
+	waitDrive    = "drive"    // the library can't be read whole
+	waitWrite    = "write"    // links that couldn't be written
+	waitKind     = "kind"     // links that have no signature to give
+	waitJellyfin = "jellyfin" // addresses it still has from before, or its answer
+	waitPlaying  = "playing"
+	waitTomorrow = "tomorrow" // a link didn't play with it on
 )
 
 // upWait and upPoll are how long Decypharr has to answer after a restart, and how often it is asked.
@@ -49,6 +61,10 @@ type signRecord struct {
 	Held    time.Time `json:"held,omitzero"`
 	// Trying is set while it is turned on and not yet seen to work: cut off there, it is looked at next time.
 	Trying bool `json:"trying,omitempty"`
+
+	Since time.Time `json:"since,omitzero"` // getting ready since
+	Wait  string    `json:"wait,omitempty"` // for what, and how many are left
+	Left  int       `json:"left,omitempty"`
 }
 
 func signPath(root string) string { return filepath.Join(root, "data", "links-signed.json") }
@@ -82,6 +98,10 @@ func (r signRecord) due(set decypharrconf.Links, now time.Time) bool {
 		return past(r.Checked, signEvery)
 	case !set.Checked && !past(r.Held, signHeld):
 		return false
+	case r.Wait == waitWrite:
+		return past(r.Tried, signHeld)
+	case r.Wait != waitPlaying && !r.Since.IsZero() && past(r.Since, time.Hour):
+		return past(r.Tried, signLater)
 	}
 	return past(r.Tried, signRetry)
 }
@@ -117,29 +137,36 @@ func (s signer) round(ctx context.Context, now time.Time) (did signed, err error
 	if err != nil || set.Secret == "" || !rec.due(set, now) {
 		return did, nil // not there yet, or not now: tried again
 	}
-	rec.Tried, rec.Checked, rec.Mark = now, time.Time{}, secretMark(set.Secret)
+	rec.Tried, rec.Checked = now, time.Time{}
+	if mark := secretMark(set.Secret); rec.Since.IsZero() || rec.Mark != mark {
+		rec.Since, rec.Mark = now, mark
+	}
+	if rec.Wait == waitPlaying && !s.calm(ctx) {
+		return did, rec.save(s.root) // the library needn't be read to know
+	}
 	if err := rec.save(s.root); err != nil {
 		return did, err // not kept, it would be done every minute
+	}
+	wait := func(why string, left int, err error) (signed, error) {
+		rec.Wait, rec.Left = why, left
+		return did, errors.Join(err, rec.save(s.root))
 	}
 	look := func() (links.SignedLibrary, error) {
 		out, err := s.read(ctx)
 		return links.ParseSigned(out, set.Secret), err
 	}
 	l, err := look()
-	if err != nil {
-		return did, err
-	}
-	if l.Links < s.expect-s.expect/10 {
-		return did, nil // the drive is away, or a part of it
+	if err != nil || l.Links < s.expect-s.expect/10 {
+		return wait(waitDrive, 0, err) // away, or a part of it
 	}
 	if before := l.Old; len(before) > 0 {
-		rec.Signed = now
+		rec.Signed, rec.Since = now, now
 		if err := rec.save(s.root); err != nil {
 			return did, err
 		}
 		werr := s.write(ctx, before)
 		if l, err = look(); err != nil {
-			return did, errors.Join(werr, err)
+			return wait(waitDrive, 0, errors.Join(werr, err))
 		}
 		left := map[string]bool{}
 		for _, o := range l.Old {
@@ -155,26 +182,35 @@ func (s signer) round(ctx context.Context, now time.Time) (did signed, err error
 		if len(done) > 0 {
 			err = s.tell(ctx, done) // its own scan finds them too
 		}
-		if werr != nil || err != nil || len(l.Old) > 0 {
-			return did, errors.Join(werr, err)
+		if len(l.Old) > 0 {
+			return wait(waitWrite, len(l.Old), errors.Join(werr, err))
 		}
+		if err != nil {
+			return wait(waitJellyfin, 0, err)
+		}
+	}
+	finish := func() error {
+		rec.Checked, rec.Trying, rec.Since, rec.Wait, rec.Left = now, false, time.Time{}, "", 0
+		return rec.save(s.root)
 	}
 	if set.Checked {
 		if rec.Trying && !s.proven(ctx, l.Some, nil) {
 			return s.back(ctx, rec, now, did)
 		}
-		rec.Checked, rec.Trying = now, false
-		return did, rec.save(s.root)
+		return did, finish()
 	}
 	if l.Unsignable > 0 {
-		return did, nil
+		return wait(waitKind, l.Unsignable, nil)
 	}
 	old, known, err := s.jellyfin(ctx, set.Secret)
-	if err != nil || old > 0 || !known && now.Sub(rec.Signed) < jellyfinUnasked || !s.calm(ctx) {
-		return did, err
+	if err != nil || old > 0 || !known && now.Sub(rec.Signed) < jellyfinUnasked {
+		return wait(waitJellyfin, old, err)
+	}
+	if !s.calm(ctx) {
+		return wait(waitPlaying, 0, nil)
 	}
 	before := s.answers(ctx, l.Some)
-	rec.Trying = true
+	rec.Trying, rec.Wait, rec.Left = true, "", 0
 	if err := rec.save(s.root); err != nil {
 		return did, err
 	}
@@ -183,8 +219,8 @@ func (s signer) round(ctx context.Context, now time.Time) (did signed, err error
 		did, berr := s.back(ctx, rec, now, did)
 		return did, errors.Join(err, berr)
 	}
-	rec.Checked, rec.Trying, did.On = now, false, true
-	return did, rec.save(s.root)
+	did.On = true
+	return did, finish()
 }
 
 // back turns it off again, whatever ended the try: links play as before.
@@ -193,7 +229,7 @@ func (s signer) back(ctx context.Context, rec signRecord, now time.Time, did sig
 	if err := s.stopped(context.WithoutCancel(ctx), func() error { return decypharrconf.CheckLinks(s.conf, false) }); err != nil {
 		return did, err // still being tried: looked at again
 	}
-	rec.Held, rec.Trying = now, false
+	rec.Held, rec.Trying, rec.Since, rec.Wait, rec.Left = now, false, time.Time{}, waitTomorrow, 0
 	return did, rec.save(s.root)
 }
 
@@ -354,9 +390,11 @@ func (h *Cmd) resign(ctx context.Context, some []links.Resign) error {
 			err = errors.Join(err, fmt.Errorf("%s isn't running", h.AppName(app)))
 			continue
 		}
-		// What it prints is dropped: it could name a link.
-		if _, werr := client.ExecStdin(ctx, strings.NewReader(links.ResignInput(its)), c.Name, "sh", "-c", links.ResignScript, "sh", libraryFolder[app]); werr != nil {
-			err = errors.Join(err, errors.New("couldn't write some of them"))
+		// Only its count is said: an error could name a link.
+		if out, werr := client.ExecStdin(ctx, strings.NewReader(links.ResignInput(its)), c.Name, "sh", "-c", links.ResignScript, "sh", libraryFolder[app]); werr != nil {
+			err = errors.Join(err, fmt.Errorf("%s couldn't write them", h.AppName(app)))
+		} else if n, _ := strconv.Atoi(strings.TrimSpace(string(out))); n > 0 {
+			err = errors.Join(err, fmt.Errorf("%s couldn't write %d of %d", h.AppName(app), n, len(its)))
 		}
 	}
 	return err

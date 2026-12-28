@@ -219,6 +219,7 @@ func FakeDockerMain(d string, args []string) int {
 					}
 				}
 			}
+			fmt.Println(0)
 		// FAKE_DISK: what the TV folder holds (wiring.ReadDiskScript), \n for each line.
 		case has("stat -c 'f %h %n'"):
 			fmt.Println(strings.ReplaceAll(os.Getenv("FAKE_DISK"), `\n`, "\n"))

@@ -184,7 +184,7 @@ func TestLinksStayUncheckedUntilReady(t *testing.T) {
 				h.s.write = whole
 				return errors.Join(whole(ctx, some[:1]), errors.New("cut off"))
 			}
-		}, func(*signHome) {}, signRetry},
+		}, func(*signHome) {}, signHeld},
 	} {
 		t.Run(name, func(t *testing.T) {
 			h := newSignHome(t, false)
@@ -200,6 +200,51 @@ func TestLinksStayUncheckedUntilReady(t *testing.T) {
 			}
 			if did := h.round(c.wait); !did.On || !h.settings().Checked {
 				t.Fatalf("not turned on once ready: %+v", did)
+			}
+		})
+	}
+}
+
+// What it waits for is kept, by a word and a count, and it looks less often the longer that takes.
+func TestLinksSayWhatTheyWaitFor(t *testing.T) {
+	for want, set := range map[string]func(h *signHome){
+		"drive 0": func(h *signHome) { h.away = true },
+		"write 1": func(h *signHome) {
+			h.s.write = func(context.Context, []links.Resign) error { h.writes++; return errors.New("can't") }
+		},
+		"kind 1":     func(h *signHome) { h.files["/tv/C/c.strm"] = "http://links.example.org/webdav/__all__/C/c.mkv" },
+		"jellyfin 1": func(h *signHome) { h.stuck = true },
+		"jellyfin 0": func(h *signHome) { h.noKey = true },
+		"playing 0":  func(h *signHome) { h.playing = true },
+		"tomorrow 0": func(h *signHome) { h.broken = true },
+	} {
+		t.Run(want, func(t *testing.T) {
+			h := newSignHome(t, false)
+			set(h)
+			h.round(0)
+			said := func() string { r := loadSigned(h.s.root); return fmt.Sprint(r.Wait, " ", r.Left) }
+			if said() != want {
+				t.Fatalf("waits for %q, want %q", said(), want)
+			}
+			if raw, _ := os.ReadFile(signPath(h.s.root)); strings.Contains(string(raw), "/tv") || strings.Contains(string(raw), "/movies") {
+				t.Errorf("the record names a link: %s", raw)
+			}
+			reads := h.reads
+			for range 24 * 60 / 5 {
+				h.round(5 * time.Minute)
+			}
+			most := 10 // twice in the first hour, then every 4 hours
+			switch strings.Fields(want)[0] {
+			case "write", "tomorrow": // once a day, each with a look before and after
+				most = 2
+			case "playing": // Jellyfin says so without it
+				most = 0
+			}
+			if n := h.reads - reads; n > most || h.writes > 2 {
+				t.Errorf("read the library %d times in a day, want at most %d; wrote %d times", n, most, h.writes)
+			}
+			if said() != want {
+				t.Errorf("a day later it waits for %q", said())
 			}
 		})
 	}

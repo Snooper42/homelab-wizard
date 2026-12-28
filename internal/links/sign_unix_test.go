@@ -57,7 +57,7 @@ func TestResignScript(t *testing.T) {
 		t.Helper()
 		c := exec.Command("sh", "-c", ResignScript, "sh", dir)
 		c.Stdin = strings.NewReader(ResignInput(append(l.Old, Resign{filepath.Join(dir, "gone.strm"), "a", "b"})))
-		if out, err := c.CombinedOutput(); err != nil || strings.Contains(string(out), "s=") {
+		if out, err := c.CombinedOutput(); err != nil || strings.TrimSpace(string(out)) != "0" {
 			t.Fatalf("%v, printed %q", err, out)
 		}
 	}
@@ -84,5 +84,47 @@ func TestResignScript(t *testing.T) {
 	}
 	if sign(); len(read().Old) != 0 {
 		t.Error("a second run didn't finish it")
+	}
+}
+
+// A drive that keeps no owner or mode (exFAT) fails cp's part, and the link is written all the same. One that can't be
+// written is counted, and stays whole.
+func TestResignScriptWhereToolsFail(t *testing.T) {
+	at := "http://localhost:8283/stream/" + signRelease + "/" + signFile + "/x.mkv?s="
+	const real = `PATH=${PATH#*:}; `
+	for name, c := range map[string]struct {
+		tool, does string
+		written    bool
+	}{
+		"cp keeps no owner":     {"cp", real + `cp "$2" "$3"; echo "cp: can't preserve ownership" >&2; exit 1`, true},
+		"cp does nothing":       {"cp", "exit 1", true},
+		"mv fails":              {"mv", "exit 1", false},
+		"the end can't be read": {"tail", "exit 1", false},
+		"it doesn't read back":  {"cmp", "exit 1", false},
+	} {
+		t.Run(name, func(t *testing.T) {
+			dir, bin := t.TempDir(), t.TempDir()
+			p := filepath.Join(dir, "a.strm")
+			if err := os.WriteFile(p, []byte(at+"old\nmore\n"), 0o644); err != nil {
+				t.Fatal(err)
+			}
+			if err := os.WriteFile(filepath.Join(bin, c.tool), []byte("#!/bin/sh\n"+c.does+"\n"), 0o755); err != nil {
+				t.Fatal(err)
+			}
+			run := exec.Command("sh", "-c", ResignScript, "sh", dir)
+			run.Env = append(os.Environ(), "PATH="+bin+":"+os.Getenv("PATH"))
+			run.Stdin = strings.NewReader(ResignInput([]Resign{{p, at + "old", at + signWant}}))
+			out, err := run.CombinedOutput()
+			want, bad := at+"old\nmore\n", "1"
+			if c.written {
+				want, bad = at+signWant+"\nmore\n", "0"
+			}
+			if got, _ := os.ReadFile(p); err != nil || string(got) != want || strings.TrimSpace(string(out)) != bad {
+				t.Errorf("holds %q, printed %q, %v; want %q and %s", got, out, err, want, bad)
+			}
+			if left, _ := os.ReadDir(dir); len(left) != 1 {
+				t.Errorf("left %d files", len(left))
+			}
+		})
 	}
 }
