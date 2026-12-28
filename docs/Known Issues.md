@@ -555,6 +555,8 @@ Best versions sends another copy when TorBox refuses one, tells Sonarr which sho
 
 Many requests at once (Dec 28): *Best versions* looked for five, waited up to two and a half minutes for them to be filed, then took the next five; each episode was opened one by one first; and Jellyfin wasn't told of what was filed after that wait, or found by Sonarr or Radarr. Now the next five are looked for each minute meanwhile (still at most 50 sent an hour), four links are opened at a time, a download not ready is looked at again each minute at first, and Jellyfin is told of each.
 
+On the owner's Mac (Dec 28) 31 films and six shows were filed and told, and Jellyfin had seen none of the shows: it looks only after a minute with nothing new, and new files kept coming. Told for two minutes without such a minute, homelab now starts Jellyfin's library scan, unless one runs or a library folder is empty or away.
+
 **On the Mac**, or on the iPhone where it says so:
 
 1. On the iPhone, Library › Movies › *Best versions* › **Show…**: the same list as on the Mac.

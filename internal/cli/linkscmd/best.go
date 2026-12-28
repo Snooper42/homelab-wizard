@@ -1,9 +1,7 @@
 package linkscmd
 
 import (
-	"bytes"
 	"context"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"net/http"
@@ -297,24 +295,9 @@ func (h *Cmd) tellJellyfin(ctx context.Context, w *wiring.Wirer, sent []wiring.S
 	if len(updates) == 0 {
 		return nil
 	}
-	port := env["JELLYFIN_PORT"]
-	if port == "" {
-		port = "8096"
-	}
-	body, _ := json.Marshal(map[string]any{"Updates": updates})
-	req, err := http.NewRequestWithContext(ctx, http.MethodPost, "http://localhost:"+port+"/Library/Media/Updated", bytes.NewReader(body))
-	if err != nil {
+	j := jellyfin{port: env["JELLYFIN_PORT"], key: key}
+	if err := j.call(ctx, http.MethodPost, "/Library/Media/Updated", map[string]any{"Updates": updates}, nil); err != nil {
 		return err
 	}
-	req.Header.Set("Authorization", `MediaBrowser Token="`+key+`"`)
-	req.Header.Set("Content-Type", "application/json")
-	resp, err := (&http.Client{Timeout: time.Minute}).Do(req)
-	if err != nil {
-		return errors.New("Jellyfin isn't answering: it shows what's new after its next scan")
-	}
-	defer resp.Body.Close()
-	if resp.StatusCode/100 != 2 {
-		return errors.New("Jellyfin answered " + resp.Status + ": it shows what's new after its next scan")
-	}
-	return nil
+	return j.lookIfHeldOff(ctx, filepath.Join(h.Root, "data", "jellyfin-told.json"), time.Now())
 }
