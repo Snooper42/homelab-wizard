@@ -205,6 +205,7 @@ func TestMoveInRunAgainAfterStoppingHalfway(t *testing.T) {
 	mealie := filepath.Join("data", "appdata", "mealie", "mealie.db")
 	_ = os.MkdirAll(filepath.Dir(filepath.Join(old, mealie)), 0o755)
 	_ = os.WriteFile(filepath.Join(old, mealie), []byte("recipes"), 0o600)
+	_ = os.WriteFile(filepath.Join(old, "data", "zz-last.txt"), []byte("last"), 0o600)
 	bundle, other := filepath.Join(t.TempDir(), "move.tar"), filepath.Join(t.TempDir(), "other.tar")
 	for _, to := range []string{bundle, other} {
 		if out, code := homelabCmd(t, old, "", "move", "out", "--to", to, "--apply"); code != 0 {
@@ -224,6 +225,20 @@ func TestMoveInRunAgainAfterStoppingHalfway(t *testing.T) {
 	if out, code := homelabCmd(t, fresh, "", "move", "in", bundle, "--apply"); code == 0 || !strings.Contains(out, "unpacking") {
 		t.Fatalf("half a file (exit %d):\n%s", code, out)
 	}
+	if _, err := os.Stat(filepath.Join(fresh, mealie)); !os.IsNotExist(err) {
+		t.Fatalf("unpacked from a file that isn't whole: %v", err)
+	}
+	if err := os.WriteFile(bundle, whole, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	// A folder with something in it, where a later file goes, stops it halfway.
+	inTheWay := filepath.Join(fresh, "data", "zz-last.txt")
+	if err := os.MkdirAll(filepath.Join(inTheWay, "x"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if out, code := homelabCmd(t, fresh, "", "move", "in", bundle, "--apply"); code == 0 || !strings.Contains(out, "unpacking") {
+		t.Fatalf("stopped halfway (exit %d):\n%s", code, out)
+	}
 	if got, _ := os.ReadFile(filepath.Join(fresh, mealie)); string(got) != "recipes" {
 		t.Fatalf("no apps' data here yet, so this proves nothing: %q", got)
 	}
@@ -233,7 +248,7 @@ func TestMoveInRunAgainAfterStoppingHalfway(t *testing.T) {
 	if out, code := homelabCmd(t, fresh, "", "move", "in", other, "--apply"); code == 0 || !strings.Contains(out, "already has apps' data") {
 		t.Errorf("another move's file (exit %d):\n%s", code, out)
 	}
-	if err := os.WriteFile(bundle, whole, 0o600); err != nil {
+	if err := os.RemoveAll(inTheWay); err != nil {
 		t.Fatal(err)
 	}
 	// Set up afresh after it failed, and used: what is here is newer than the backup.

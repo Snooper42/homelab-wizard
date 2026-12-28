@@ -50,7 +50,7 @@ func TestPackUnpack(t *testing.T) {
 	}
 
 	dst := t.TempDir()
-	got, n, err := Unpack(bundle, dst)
+	got, n, _, err := Unpack(bundle, dst)
 	if err != nil || n != 5 || got.Apps[0] != "mealie" {
 		t.Fatalf("n=%d %+v %v", n, got, err)
 	}
@@ -81,7 +81,7 @@ func TestUnpackRefusesEscapes(t *testing.T) {
 	_ = tw.Close()
 	bundle := filepath.Join(t.TempDir(), "bad.tar")
 	_ = os.WriteFile(bundle, b.Bytes(), 0o600)
-	if _, _, err := Unpack(bundle, filepath.Join(t.TempDir(), "root")); err == nil || !strings.Contains(err.Error(), "outside") {
+	if _, _, _, err := Unpack(bundle, filepath.Join(t.TempDir(), "root")); err == nil || !strings.Contains(err.Error(), "outside") {
 		t.Errorf("%v", err)
 	}
 	notOurs := filepath.Join(t.TempDir(), "other.tar")
@@ -106,7 +106,7 @@ func TestUnpackRefusesWritingThroughLinks(t *testing.T) {
 	_ = tw.Close()
 	bundle := filepath.Join(t.TempDir(), "bad.tar")
 	_ = os.WriteFile(bundle, b.Bytes(), 0o600)
-	if _, _, err := Unpack(bundle, filepath.Join(t.TempDir(), "root")); err == nil {
+	if _, _, _, err := Unpack(bundle, filepath.Join(t.TempDir(), "root")); err == nil {
 		t.Error("unpacked a file through a link to outside the homelab folder")
 	}
 	if _, err := os.Stat(filepath.Join(outside, "evil")); err == nil {
@@ -173,7 +173,7 @@ func TestUnpackLeavesOutAnotherMachinesJobs(t *testing.T) {
 	bundle := filepath.Join(t.TempDir(), "crafted.tar")
 	_ = os.WriteFile(bundle, b.Bytes(), 0o600)
 	root := filepath.Join(t.TempDir(), "root")
-	if _, _, err := Unpack(bundle, root); err != nil {
+	if _, _, _, err := Unpack(bundle, root); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := os.Stat(filepath.Join(root, "data", "stopped.json")); err != nil {
@@ -231,7 +231,7 @@ func TestTidyUpsRecordsStayOnTheirComputer(t *testing.T) {
 	bundle := filepath.Join(t.TempDir(), "crafted.tar")
 	_ = os.WriteFile(bundle, c.Bytes(), 0o600)
 	root := filepath.Join(t.TempDir(), "root")
-	if _, _, err := Unpack(bundle, root); err != nil {
+	if _, _, _, err := Unpack(bundle, root); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := os.Stat(filepath.Join(root, "data", "stopped.json")); err != nil {

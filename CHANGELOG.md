@@ -537,6 +537,7 @@ Finances: picking a kind of payment no longer moves the page, and the Dashboard,
 - **Decypharr's links are on its page on an iPhone, iPad or browser too:** how many play, how many are broken, with **Fix** on a device allowed to make changes.
 - **Setup is in Settings on the web page too,** while a step is left, on a device allowed to make changes.
 - **Nothing is forgotten on a busy computer.** When many parts of the homelab saved the same small record at once, one could give up and lose its change; now it waits its turn.
+- **Move in checks every name before it unpacks:** a name Windows can't hold, or two that differ only by upper and lower case, are listed in one go and nothing is unpacked. On Windows a link becomes a copy; it stopped the move before.
 - **No folder of the old computer's is made on the new one:** moving in also asks for the backup folder, Kopia's, Kiwix's library and Frigate's recordings when they aren't there, and a rebuild for the apps' data folder. Before, backups could go to a new folder on this computer's own disk. A rebuild that stopped for a folder keeps the one you choose.
 - **The first change after a start shows at once:** an app that stopped just after the homelab started could take over two seconds to show on Home.
 - **Backup messages name the right computer:** on Windows and Linux they no longer say *on the Mac*.
