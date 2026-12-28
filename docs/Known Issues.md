@@ -571,6 +571,8 @@ Many requests at once (Dec 28): *Best versions* looked for five, waited up to tw
 
 On the owner's Mac (Dec 28) 31 films and six shows were filed and told, and Jellyfin had seen none of the shows: it looks only after a minute with nothing new, and new files kept coming. Told for two minutes without such a minute, homelab now starts Jellyfin's library scan, unless one runs or a library folder is empty or away.
 
+Also on Dec 28, a show Jellyfin had taken for another of a like name, and a film it had under no name: homelab now compares Jellyfin's numbers for each title with Radarr's and Sonarr's every 10 minutes, and one still wrong at the next look is matched again, once. And seasons TorBox had ready only in a release of several seasons, which Sonarr turns down: such a release is now sent to Decypharr with the episodes it is for, once for all of a show's seasons looked for together.
+
 **On the Mac**, or on the iPhone where it says so:
 
 1. On the iPhone, Library › Movies › *Best versions* › **Show…**: the same list as on the Mac.
@@ -578,8 +580,10 @@ On the owner's Mac (Dec 28) 31 films and six shows were filed and told, and Jell
 3. A day later, Sonarr › Activity › Queue: none of the old downloads with *qBittorrent is reporting an error*.
 4. A new episode that came as *1080p TV*: a day or two later the sheet's *Arrived* has it better, if TorBox has one.
 5. Ask for eight or more films in Seerr, one after another: within about 15 minutes those out at home are in Infuse, with no scan started by hand.
+6. A film or show that Infuse has as something else: within about 20 minutes it has its own name and picture.
+7. A show with whole seasons missing, of which TorBox has a release of all seasons: the missing ones arrive, and the episodes already there stay as they are.
 
-**Receipt:** `ISSUE-0315: list on the iPhone yes/no; Look now: ___ arrived of ___; old errors left: ___; new episode better yes/no; asked for ___ at once, ___ in Infuse after 15 minutes`
+**Receipt:** `ISSUE-0315: list on the iPhone yes/no; Look now: ___ arrived of ___; old errors left: ___; new episode better yes/no; asked for ___ at once, ___ in Infuse after 15 minutes; wrong name put right yes/no; seasons from a pack yes/no`
 
 ## ISSUE-0352: One Homelab Wizard with its window open too, not yet seen on the owner's Mac
 

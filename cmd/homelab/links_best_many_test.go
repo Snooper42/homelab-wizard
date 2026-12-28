@@ -72,6 +72,10 @@ func TestLinksBestGoesOnWithManyAskedFor(t *testing.T) {
 		fmt.Fprintf(w, `{"total":%d,"torrents":[%s]}`, len(all), strings.Join(all, ","))
 	})
 	jellyfin := serve(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/Items" { // its films and shows, matched to Radarr's and Sonarr's
+			io.WriteString(w, `{"Items":[]}`)
+			return
+		}
 		b, _ := io.ReadAll(r.Body)
 		told.Write(b)
 		w.WriteHeader(http.StatusNoContent)

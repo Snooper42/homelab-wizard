@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"reflect"
@@ -320,6 +321,53 @@ func TestFilesASeasonSentFor(t *testing.T) {
 	}
 }
 
+// A run of several seasons fills the episodes it was sent for, whatever
+// season they are in, and no other.
+func TestFilesAPackOfSeasons(t *testing.T) {
+	name := func(n string) string { return `{"path":"/downloads/strm/Show.S02/` + n + `.strm"}` }
+	whole := aVideo(44, 100)
+	w, asked, _ := seasonHomelab(t, "["+name("Show.S01E01")+","+name("Show.S02E05")+","+name("Show.S03E05")+"]",
+		map[string][]byte{"Show.S01E01": whole, "Show.S02E05": whole, "Show.S03E05": whole})
+	real := w.Apps["sonarr"].URL
+	sonarr := httptest.NewServer(http.HandlerFunc(func(rw http.ResponseWriter, r *http.Request) {
+		if strings.HasSuffix(r.URL.Path, "/episode") {
+			rw.Write([]byte(`[{"id":11,"seasonNumber":1,"episodeNumber":1,"runtime":44},{"id":25,"seasonNumber":2,"episodeNumber":5,"runtime":44},{"id":35,"seasonNumber":3,"episodeNumber":5,"runtime":44}]`))
+			return
+		}
+		req, _ := http.NewRequestWithContext(r.Context(), r.Method, real+r.URL.RequestURI(), r.Body)
+		res, err := http.DefaultClient.Do(req)
+		if err != nil {
+			t.Error(err)
+			return
+		}
+		defer res.Body.Close()
+		io.Copy(rw, res.Body)
+	}))
+	t.Cleanup(sonarr.Close)
+	a := w.Apps["sonarr"]
+	a.URL = sonarr.URL
+	w.Apps["sonarr"] = a
+	w.Swaps = map[string]Swap{filmHash: {ID: 3, Season: 1, IDs: []int{11, 35}, At: time.Now()}}
+	w.Links = func(_ context.Context, f string) (map[string]string, error) {
+		at := map[string]string{}
+		for _, n := range []string{"Show.S01E01", "Show.S02E05", "Show.S03E05"} {
+			at[f+"/"+n+".strm"] = "https://links.example.org/stream/" + filmHash + "/" + n
+		}
+		return at, nil
+	}
+	f := LoadFiled("nowhere")
+	if _, err := w.FileLinks(context.Background(), &f, time.Now()); err != nil || len(*asked) != 1 {
+		t.Fatalf("%v, %v", *asked, err)
+	}
+	var got []float64
+	for _, x := range (*asked)[0]["files"].([]any) {
+		got = append(got, x.(map[string]any)["episodeIds"].([]any)[0].(float64))
+	}
+	if !reflect.DeepEqual(got, []float64{11, 35}) {
+		t.Errorf("filed %v", got)
+	}
+}
+
 // A release that counts the season another way: the title in a link's name
 // says which episode it is, and it's filed under a name with that number.
 func TestFilesByTheTitle(t *testing.T) {
@@ -351,7 +399,7 @@ func TestFilesByTheTitle(t *testing.T) {
 		"Show.S01E01.The.Long.Way.Home.strm":                          {},
 		"The.Long.Way.Home.strm":                                      {},
 	} {
-		e := byTitle(dir+name, 2, eps)
+		e := byTitle(dir+name, eps)
 		if want.id == 0 {
 			if e != nil {
 				t.Errorf("%s: taken for %q", name, e.Title)

@@ -148,6 +148,11 @@ func (h *Cmd) best(ctx context.Context, args []string) error {
 	} else if err != nil {
 		h.warn("Filing: %v", err) // what's asked for is still looked for
 	}
+	if err := h.matchJellyfin(ctx, w, time.Now()); ctx.Err() != nil {
+		return ctx.Err()
+	} else if err != nil {
+		h.warn("Jellyfin's names: %v", err)
+	}
 	if !able {
 		if h.UI.JSON {
 			cli.Emit(h.UI, "links-best", BestData{On: b.On})
@@ -254,6 +259,61 @@ func (h *Cmd) steerSeerr(ctx context.Context, w *wiring.Wirer, b *wiring.Best, w
 	return err
 }
 
+// onThisComputer turns a path in an app's library into the one here, which Jellyfin (it runs on this computer) knows
+// it by; empty when it isn't in the library.
+func (h *Cmd) onThisComputer(ctx context.Context) (func(app, p string) string, error) {
+	client, err := h.Docker(ctx)
+	if err != nil {
+		return nil, err
+	}
+	containers, err := client.Containers(ctx)
+	if err != nil {
+		return nil, err
+	}
+	report := detect.Analyze(h.Catalog, containers)
+	return func(app, p string) string {
+		_, m := report.State(app)
+		if m == nil {
+			return ""
+		}
+		for _, mt := range m.Container.Mounts {
+			if rest, ok := strings.CutPrefix(p, mt.Target+"/"); ok && mt.Target == libraryFolder[app] {
+				return filepath.Join(mt.Source, filepath.FromSlash(rest))
+			}
+		}
+		return ""
+	}, nil
+}
+
+// matchJellyfin has Jellyfin's films and shows be the ones Radarr and Sonarr have, looked at every MatchEvery.
+func (h *Cmd) matchJellyfin(ctx context.Context, w *wiring.Wirer, now time.Time) error {
+	env := h.EnvMap()
+	j := jellyfin{port: env["JELLYFIN_PORT"], key: strings.TrimSpace(env["JELLYFIN_API_KEY"])}
+	path := filepath.Join(h.Root, "data", "jellyfin-matches.json")
+	m := loadMatches(path)
+	if j.key == "" || !m.due(now) {
+		return nil
+	}
+	here, err := h.onThisComputer(ctx)
+	if err != nil {
+		return err
+	}
+	var all []wiring.LibraryTitle
+	for _, app := range []string{"radarr", "sonarr"} {
+		titles, err := w.LibraryTitles(ctx, app)
+		if err != nil {
+			return err
+		}
+		for _, t := range titles {
+			for i, p := range t.Paths {
+				t.Paths[i] = here(app, p)
+			}
+			all = append(all, t)
+		}
+	}
+	return j.match(ctx, path, m, all, now)
+}
+
 // tellJellyfin names the folders that changed, so what was requested shows
 // (in Infuse too) without a scan of everything. No key, nothing to tell.
 func (h *Cmd) tellJellyfin(ctx context.Context, w *wiring.Wirer, sent []wiring.SentLink) error {
@@ -262,15 +322,10 @@ func (h *Cmd) tellJellyfin(ctx context.Context, w *wiring.Wirer, sent []wiring.S
 	if key == "" {
 		return nil
 	}
-	client, err := h.Docker(ctx)
+	here, err := h.onThisComputer(ctx)
 	if err != nil {
 		return err
 	}
-	containers, err := client.Containers(ctx)
-	if err != nil {
-		return err
-	}
-	report := detect.Analyze(h.Catalog, containers)
 	type update struct{ Path, UpdateType string }
 	var updates []update
 	told := map[string]bool{}
@@ -281,15 +336,12 @@ func (h *Cmd) tellJellyfin(ctx context.Context, w *wiring.Wirer, sent []wiring.S
 		} else if err != nil {
 			continue // taken out since, say: the others are still told
 		}
-		_, m := report.State(l.App)
-		if m == nil || folder == "" || told[folder] {
+		if folder == "" || told[folder] {
 			continue
 		}
 		told[folder] = true
-		for _, mt := range m.Container.Mounts {
-			if rest, ok := strings.CutPrefix(folder, mt.Target+"/"); ok && mt.Target == libraryFolder[l.App] {
-				updates = append(updates, update{filepath.Join(mt.Source, filepath.FromSlash(rest)), "Created"}) // Jellyfin runs on this computer
-			}
+		if p := here(l.App, folder); p != "" {
+			updates = append(updates, update{p, "Created"})
 		}
 	}
 	if len(updates) == 0 {
