@@ -59,6 +59,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          persist-credentials: false
           fetch-depth: 0
       - name: Did the app change
         id: changed
@@ -99,6 +100,8 @@ jobs:
         working-directory: apple-client
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       # The newest released Xcode on the runner: the sources need Swift 6 and
       # SwiftUI's macros, which only full Xcode has.
@@ -241,6 +244,8 @@ jobs:
         working-directory: apple-client
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Pick the newest Xcode
         run: |

@@ -97,13 +97,14 @@ Findings that changed code in this review: none needed. Follow-ups: signed build
 
 ## The app's own code
 
-The review above covers what can be reached from outside. This part covers the homelab's own code: the `homelab` CLI, the desktop app, and the frontend. `make security` runs three scanners, and CI runs it on every pull request (the *security* job):
+The review above covers what can be reached from outside. This part covers the homelab's own code: the `homelab` CLI, the desktop app, and the frontend. `make security` runs the first three scanners, and CI runs it on every pull request (the *security* job):
 
 | Scanner | What it looks for | Where |
 |---|---|---|
 | [govulncheck](https://go.dev/doc/security/vuln/) | Known vulnerabilities in the Go standard library and the Go packages the code uses, counted only when the code can reach the flawed function | The CLI for macOS, Linux, and Windows; the app for Linux and Windows (its Mac build needs a Mac to compile, so its Mac-only Wails code is not scanned) |
 | [gosec](https://github.com/securego/gosec) | Risky patterns in the Go code: weak randomness, unsafe conversions, hard-coded secrets, unbounded decompression | Both Go modules |
 | `npm audit` | Known vulnerabilities in the frontend's packages | Fails on any advisory in what is bundled into the app (Preact), and on high or critical ones in the build tools (esbuild, TypeScript) |
+| [CodeQL](https://codeql.github.com/) (GitHub's code scanning) | How data flows: injection, a path that escapes its folder, a secret in a log | The Go, TypeScript and Python code and the workflows, on every pull request, on `main`, and weekly (`.github/workflows/code-scanning.yml`; `make security` doesn't run it) |
 
 The builds use a current Go (`toolchain` in `go.mod` and `app/go.mod`), so fixes to Go itself reach the app. Until October 2026 the release builds were made with Go 1.25.0, which no longer gets security fixes.
 

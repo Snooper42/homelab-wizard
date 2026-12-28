@@ -139,3 +139,57 @@ func TestEveryNightlyJobIsTold(t *testing.T) {
 		}
 	}
 }
+
+// A checkout leaves its token in the folder, where any package a later step installs could read it: none does, but in a
+// job that pushes, and that one installs and builds nothing.
+func TestNoBuildHoldsATokenThatPushes(t *testing.T) {
+	files, err := filepath.Glob(filepath.Join(repoRoot(), ".github", "workflows", "*.yml"))
+	if err != nil || len(files) == 0 {
+		t.Fatalf("no workflows: %v", err)
+	}
+	builds := regexp.MustCompile(`\b(npm|npx|pip|go run|go build|go test|make)\b|repo-hygiene\.sh`)
+	checkouts, pushing := 0, 0
+	for _, f := range files {
+		text, err := os.ReadFile(f)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var w struct {
+			Jobs map[string]struct {
+				Steps []struct {
+					Uses, Run string
+					With      map[string]any
+				}
+			}
+		}
+		if err := yaml.Unmarshal(text, &w); err != nil {
+			t.Fatal(err)
+		}
+		for job, j := range w.Jobs {
+			keeps, built := false, ""
+			for _, s := range j.Steps {
+				if strings.HasPrefix(s.Uses, "actions/checkout@") {
+					checkouts++
+					keep, said := s.With["persist-credentials"].(bool)
+					if !said {
+						t.Errorf("%s, %s: its checkout doesn't say persist-credentials: false", filepath.Base(f), job)
+					}
+					keeps = keeps || keep
+				}
+				if strings.HasPrefix(s.Uses, "./") {
+					built = s.Uses
+				} else if m := builds.FindString(s.Run); m != "" {
+					built = m
+				}
+			}
+			if keeps {
+				if pushing++; built != "" {
+					t.Errorf("%s, %s keeps a token that can push, and runs %s", filepath.Base(f), job, built)
+				}
+			}
+		}
+	}
+	if checkouts < 20 || pushing != 1 {
+		t.Errorf("read %d checkouts, %d of them keeping their token", checkouts, pushing)
+	}
+}
