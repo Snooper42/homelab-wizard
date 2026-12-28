@@ -6,6 +6,7 @@ import (
 	"errors"
 	"os"
 	"os/exec"
+	"runtime"
 	"slices"
 	"strings"
 	"time"
@@ -322,7 +323,7 @@ func (h *Cmd) bestVersions(ctx context.Context, flag string) (wiring.BestData, e
 // desktop app runs it, with who asked in the record of what was done.
 func (h *Cmd) runLibraryJob(ctx context.Context, kind, action string, args []string, yes bool, emit func(map[string]any)) error {
 	if companion.IsHostOnlyJob(kind, action, args...) {
-		return errors.New(companion.HostOnly)
+		return errors.New(companion.HostOnly(runtime.GOOS))
 	}
 	ctx, done, err := libraryJob.Start(ctx)
 	if err != nil {
@@ -330,7 +331,7 @@ func (h *Cmd) runLibraryJob(ctx context.Context, kind, action string, args []str
 	}
 	defer done()
 	// What waits to be organized is the host window's own: nothing waits here.
-	none := func([]string) ([]string, error) { return nil, errors.New(companion.HostOnly) }
+	none := func([]string) ([]string, error) { return nil, errors.New(companion.HostOnly(runtime.GOOS)) }
 	cliArgs, err := library.Prepare(h.Root, kind, action, args, yes, none)
 	if err != nil {
 		return err

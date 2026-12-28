@@ -47,7 +47,7 @@ func TestHomeScreenIcons(t *testing.T) {
 		}
 	}
 
-	page := string(Page([]byte(`<html lang="en"><head></head><body><script src="app.js"></script></body></html>`)))
+	page := string(Page([]byte(`<html lang="en"><head></head><body><script src="app.js"></script></body></html>`), "darwin"))
 	if !strings.Contains(page, `<link rel="apple-touch-icon" sizes="180x180" href="icon-180.png">`) {
 		t.Errorf("no PNG apple-touch-icon:\n%s", page)
 	}
@@ -55,6 +55,9 @@ func TestHomeScreenIcons(t *testing.T) {
 		if !strings.Contains(page, want) {
 			t.Errorf("no theme colour %s", want)
 		}
+	}
+	if !strings.Contains(page, `class="companion" data-host-os="darwin"`) {
+		t.Errorf("the page isn't marked with the homelab's own system:\n%s", page)
 	}
 	opaque("icon-180.png", 180)
 
@@ -96,7 +99,7 @@ func TestHomeScreenIcons(t *testing.T) {
 // names it, and it's where a browser looks by itself, on a device not paired
 // yet too. See-through at its corners, so it sits on a light tab and a dark one.
 func TestTabIcon(t *testing.T) {
-	page := string(Page([]byte(`<html lang="en"><head></head></html>`)))
+	page := string(Page([]byte(`<html lang="en"><head></head></html>`), "darwin"))
 	if n := strings.Count(page, `rel="icon"`); n != 2 || !strings.Contains(page, `<link rel="icon" type="image/x-icon" sizes="16x16 32x32 48x48" href="favicon.ico">`) || !strings.Contains(page, `<link rel="icon" type="image/png" sizes="96x96" href="favicon.png">`) {
 		t.Errorf("the page names %d tab icons:\n%s", n, page)
 	}

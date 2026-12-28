@@ -2,7 +2,7 @@
 // saying an error, and which system this is.
 
 import { toFront } from './parts/topLayer';
-import { mirrorApp, mirrored } from './mirror';
+import { hostSystem, mirrorApp, mirrored } from './mirror';
 
 export const go = () => (mirrored() ? mirrorApp(window.go.main.App) : window.go.main.App);
 /** Whether this page is the phone companion (homelab serve marks it). */
@@ -74,9 +74,8 @@ export const osName = /Mac/.test(platform) ? 'mac' : /Win/.test(platform) ? 'win
 document.documentElement.classList.add('os-' + osName);
 export const isMac = osName === 'mac';
 // The homelab's computer, as its system calls it (.env.example's "This Mac" section): this one, or the one a mirror
-// shows (its system as the mirror's page names it: data-host-os, mirror.go).
-const hostSystem = mirrored() ? document.documentElement.dataset.hostOs || 'darwin' : osName;
-export const thisMachine = hostSystem === 'mac' || hostSystem === 'darwin' ? 'This Mac' : hostSystem === 'windows' ? 'This PC' : 'This machine';
+// or the web page shows (hostSystem, mirror.ts).
+export const thisMachine = hostSystem === 'mac' ? 'This Mac' : hostSystem === 'windows' ? 'This PC' : 'This machine';
 export const mod = isMac ? '⌘' : 'Ctrl+';
 
 /** How old a screen's data may be when it is picked before it is read again (app.ts). */

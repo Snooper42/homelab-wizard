@@ -4,6 +4,7 @@ import { render } from './guard';
 import { useState } from 'preact/hooks';
 import { Card } from './Card';
 import { remote } from '../core';
+import { hostOnlyWords } from '../mirror';
 
 /** Home's line under the cards; down: why Home could not read the apps. With the runtime not running (its name in
  * runtime), start opens it, from the computer or a device allowed to make changes: a bad day's one thing to click (the owner,
@@ -46,5 +47,5 @@ export function ReportActions({ reveal, show, email }: { reveal: string; show: (
 export function mountStatusNote(el: Element, props: { text: string; down?: string; runtime?: string; start?: () => Promise<void> }) { render(<StatusNote {...props} />, el); }
 /** 'hostOnly': a mirror on another computer, where the report stays on the Mac (Show in Finder, Email it, there). */
 export function mountReportActions(el: Element, props: { reveal: string; show: () => void; email: () => void } | 'hostOnly' | null) {
-  render(props === 'hostOnly' ? <div class="actions reveal"><span id="reportHostOnly" class="muted">Only on the Mac</span></div> : props ? <ReportActions {...props} /> : null, el);
+  render(props === 'hostOnly' ? <div class="actions reveal"><span id="reportHostOnly" class="muted">{hostOnlyWords}</span></div> : props ? <ReportActions {...props} /> : null, el);
 }

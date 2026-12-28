@@ -139,3 +139,5 @@ nav[aria-label="Screens"] > button .count.working::after { border-color:color-mi
 .testfoot { display:flex; justify-content:flex-start; gap:8px; padding-top:10px; }
 .testfoot > .grow { flex:1; margin:0; }
 #testSheet .sheethead h2 { font-size:17px; }
+/* On a phone, three logos end where the name began: room for all three. */
+@media (max-width: 700px) { #statusPanelCard .ovlogos { width:82px; } }

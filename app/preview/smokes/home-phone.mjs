@@ -5,7 +5,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { phoneMethods } from '../fixtures/base.mjs';
 import { assertCleanLayout, layoutScreens, safariBars, webLayoutScreens } from '../fixtures/layout.mjs';
-import { status, usageSeries, withOwnStack } from '../fixtures/home.mjs';
+import { host, status, usageSeries, withOwnStack } from '../fixtures/home.mjs';
 import { findApp, homeCards, homeCount, homeRows, openAppPage, phoneSettings, stackPage, toStatusPart } from '../fixtures/steps.mjs';
 import { wiredLinks } from './home-add.mjs';
 
@@ -125,6 +125,31 @@ export const homePhoneSmokes = [
     await page.click('#statusChips .sidemenulist button[data-key="overview"]');
     await page.waitForSelector('#statusChips .sidedropbtn:has-text("Overview")', { timeout: 5000 });
   } },
+  // The web page names the homelab's own computer, never the device it's opened on: a Mac's homelab was "This machine" on an
+  // iPhone and "This PC" in a Windows browser, and a PC's or a Linux machine's said "Only on the Mac" (Dec 28).
+  ...[['iPhone', 'iPhone', 390, {}, 'This Mac', 'Only on the Mac'], ['Windows browser', 'Win32', 1280, {}, 'This Mac', 'Only on the Mac'],
+    ['iPad', 'MacIntel', 1180, { os: 'Windows 11', machine: 'Surface Laptop' }, 'This PC', 'Only on the PC'], ['iPhone', 'iPhone', 390, { os: 'Ubuntu 24.04', machine: 'ThinkCentre' }, 'This machine', 'Only on the computer']].map(([on, platform, width, its, name, only]) => ({
+    name: `The web page on an ${on} names the homelab's computer: ${name}, ${only}`.replace('an Windows', 'a Windows'), screen: 'status', phone: ['companion', 'can-change'], mock: { platform, host: { ...host, ...its } }, run: async (page) => {
+      await page.setViewportSize({ width, height: 844 });
+      await page.waitForSelector(`#statusMachine .anthead:has-text("${name}")`, { timeout: 5000 });
+      await page.click('nav button[data-screen="settings"]');
+      await page.waitForSelector(`:is(#settings.active, #settingsSide) [data-page="${name}"]:visible`, { timeout: 5000 });
+      for (const other of ['This Mac', 'This PC', 'This machine'].filter((x) => x !== name)) if (await page.locator(`:is(#settings, #settingsSide) [data-page="${other}"]:visible`).count()) throw new Error(`Settings also lists ${other}`);
+      await page.click('nav button[data-screen="tidy"]');
+      await page.waitForSelector(`#tidy .hostonly:text-is("${only}")`, { timeout: 5000 });
+      if (only !== 'Only on the Mac' && await page.locator('#tidy :text("on the Mac")').count()) throw new Error('Library still says the Mac');
+    } })),
+  // Setup in Settings' list on the web page too, while its steps are left, as on the computer; not where they can't be done.
+  ...[[['companion', 'can-change'], 1], [['companion'], 0]].map(([phone, listed]) => ({ name: `The web page's Settings ${listed ? 'lists Setup while steps are left' : 'has no Setup on a device that only looks'}`, screen: 'settings', phone, run: async (page) => {
+    await page.setViewportSize({ width: 1180, height: 820 });
+    await page.waitForSelector('#settingsNav .pagebtn[data-page="General"]', { timeout: 5000 });
+    if (!listed) await page.waitForTimeout(500);
+    else await page.waitForSelector('#settingsNav .pagebtn[data-page="Setup"]', { timeout: 5000 });
+    if (await page.locator('#settingsNav .pagebtn[data-page="Setup"]').count() !== listed) throw new Error('Setup in the list');
+    if (!listed) return;
+    await page.click('#settingsNav .pagebtn[data-page="Setup"]');
+    await page.waitForSelector('#setup.active #checklist', { timeout: 5000 });
+  } })),
   // The phone's Status shows Setup's unfinished steps (Setup isn't one of its tabs; redesign-loop R10): how many are left,
   // the next few by name, and Continue to Setup. Not on the computer, whose Settings has Setup.
   { name: "The owner's phone: Status shows Setup's unfinished steps, and Continue opens Setup", screen: 'status', phone: ['companion', 'can-change'], run: async (page) => {

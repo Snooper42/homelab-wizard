@@ -55,10 +55,10 @@ export function OpenHomelab({ on, found, looking, look }: { on: OpenActions; fou
     return (
       <div class="mirroropen" data-step="code">
         <div class="row sheethead"><h2 id="mirrorTitle">{`Connect to ${picked.name}`}</h2><button type="button" class="btn" onClick={close}>Close</button></div>
-        <label class="mirrorsay" for="mirrorCode">Enter the code shown on the Mac</label>
+        <label class="mirrorsay" for="mirrorCode">Enter the code the other computer shows</label>
         <input id="mirrorCode" class="mirrorcode" maxLength={8} autocomplete="one-time-code" autocapitalize="characters" spellcheck={false} value={code}
           onInput={(e) => setCode(e.currentTarget.value.toUpperCase().replace(/[^A-Z0-9]/g, ''))} onKeyDown={(e) => { if (e.key === 'Enter' && ready) connect(); }} />
-        <p class="mirrorwhere">On the Mac: Settings › Devices › Pair a phone<Hover label="i" cls="helptip" tip="Tick Can make changes there first, to make changes from here." /></p>
+        <p class="mirrorwhere">On that computer: Settings › Devices › Pair a phone<Hover label="i" cls="helptip" tip="Tick Can make changes there first, to make changes from here." /></p>
         {error && <p class="bad" id="mirrorError" role="alert">{error}</p>}
         <div class="actions mirroractions">
           <button type="button" class="btn" disabled={busy} onClick={() => { setPicked(null); setError(''); }}>Back</button>

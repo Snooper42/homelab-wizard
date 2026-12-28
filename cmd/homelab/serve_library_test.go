@@ -7,6 +7,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"runtime"
 	"slices"
 	"strings"
 	"testing"
@@ -317,8 +318,8 @@ func TestLibraryKeepsItsRemovalsOnTheHost(t *testing.T) {
 		{"inbox", "organize", []string{"music", "s1", "--apply"}, true},
 	} {
 		a := l.call(t, "TidyRun", job...)
-		if a.status != http.StatusForbidden || !a.hostOnly || a.err != companion.HostOnly {
-			t.Errorf("TidyRun %v from the other computer: %d %q, want 403 and %q", job[:2], a.status, a.err, companion.HostOnly)
+		if a.status != http.StatusForbidden || !a.hostOnly || a.err != companion.HostOnly(runtime.GOOS) {
+			t.Errorf("TidyRun %v from the other computer: %d %q, want 403 and %q", job[:2], a.status, a.err, companion.HostOnly(runtime.GOOS))
 		}
 	}
 	for _, m := range []string{"TidyPickFolder", "TidyPickMediaFolder", "TidyChooseFiles", "TidyChooseBios", "TidyReveal", "TidyStaged", "TidyUnstage"} {

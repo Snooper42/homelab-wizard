@@ -423,11 +423,11 @@ func (a *App) MirrorCall(method string, args []json.RawMessage) (json.RawMessage
 	case c == nil:
 		return nil, hostMirror.removed()
 	case companion.IsHostOnly(method):
-		return nil, errors.New(errHostOnly + companion.HostOnly)
+		return nil, errors.New(errHostOnly + companion.HostOnly(c.OS))
 	case companion.IsOnTheMirror(method):
 		return nil, fmt.Errorf("%s is this computer's own", method)
 	case method == "TidyRun" && hostOnlyJob(args):
-		return nil, errors.New(errHostOnly + companion.HostOnly)
+		return nil, errors.New(errHostOnly + companion.HostOnly(c.OS))
 	}
 	if args == nil {
 		args = []json.RawMessage{}
@@ -489,7 +489,7 @@ func (a *App) answer(res *http.Response, c *mirrorConf) (json.RawMessage, error)
 		_ = a.forget(c.Host)
 		return nil, hostMirror.removed()
 	case body.HostOnly:
-		return nil, errors.New(errHostOnly + companion.HostOnly)
+		return nil, errors.New(errHostOnly + companion.HostOnly(c.OS))
 	case res.StatusCode == http.StatusNotFound:
 		return nil, errors.New(errNotOnPhone + cmpOr(body.Error, "update Homelab Wizard on "+c.Host))
 	case res.StatusCode != http.StatusOK:
