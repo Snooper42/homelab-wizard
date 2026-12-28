@@ -551,7 +551,7 @@ In a window wide enough, Home shows what needs you, what runs now and the last d
 
 ## ISSUE-0315: Requests put themselves right, not yet seen on the real homelab
 
-Best versions sends another copy when TorBox refuses one, tells Sonarr which show a release is for when it doesn't know the name, looks again within the hour when a search site rests, and looks every 6 hours for something better than what came out in the last two weeks. A download that broke partway is handed back to Sonarr, Radarr or Lidarr after 6 hours; those in Decypharr only since #1452, before which nothing looked at them. All of it was tried with stand-ins only.
+Best versions sends another copy when TorBox refuses one, tells Sonarr which show a release is for when it doesn't know the name, looks again within the hour when a search site rests, and looks every 6 hours for something better than what came out in the last two weeks. A download that broke partway is handed back to Sonarr, Radarr or Lidarr after 6 hours; those in Decypharr only since #1452, before which nothing looked at them. With every search site out, the sites are tested after half an hour and every 6 hours after; still out after 90 minutes, Home says *No search site answers*, with **Fix**. All of it was tried with stand-ins only.
 
 **On the Mac**, or on the iPhone where it says so:
 
