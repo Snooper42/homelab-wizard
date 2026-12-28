@@ -19,3 +19,8 @@ func command(script string) *exec.Cmd {
 	}
 	return c
 }
+
+// hide keeps a program started straight from here from opening a console window.
+func hide(c *exec.Cmd) {
+	c.SysProcAttr = &syscall.SysProcAttr{HideWindow: true, CreationFlags: createNoWindow}
+}

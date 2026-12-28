@@ -30,12 +30,23 @@ func TestJobsInstalledForReal(t *testing.T) {
 		t.Fatalf("jobs are installed before the test: %q", left)
 	}
 	binDir := t.TempDir()
+	if runtime.GOOS == "windows" {
+		// An account with an accent and a space in its name: both the program and the jobs are under its folder.
+		home := filepath.Join(binDir, "José Núñez")
+		binDir = filepath.Join(home, "Programs")
+		if err := os.MkdirAll(binDir, 0o755); err != nil {
+			t.Fatal(err)
+		}
+	}
 	bin := filepath.Join(binDir, "homelab")
 	if runtime.GOOS == "windows" {
 		bin += ".exe"
 		build(t, filepath.Join(binDir, "homelab-run.exe"), "../homelab-run")
 	}
 	build(t, bin, ".")
+	if runtime.GOOS == "windows" { // after the builds, whose cache is in the real one
+		t.Setenv("LOCALAPPDATA", filepath.Join(filepath.Dir(binDir), "AppData", "Local"))
+	}
 
 	// The media folder is not there, so the agent's startup waits for it
 	// and starts no apps on the runner.
@@ -69,7 +80,8 @@ func TestJobsInstalledForReal(t *testing.T) {
 
 	if runtime.GOOS == "windows" {
 		// What Windows runs at sign-in: the Run key's value, as it is.
-		out, err := exec.Command("reg", "query", `HKCU\Software\Microsoft\Windows\CurrentVersion\Run`, "/v", "homelab-agent").CombinedOutput()
+		out, err := exec.Command("powershell.exe", "-NoProfile", "-Command",
+			`[Console]::OutputEncoding = [Text.Encoding]::UTF8; (Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run').'homelab-agent'`).CombinedOutput()
 		if err != nil {
 			t.Fatalf("the Run value: %v\n%s", err, out)
 		}
@@ -89,6 +101,18 @@ func TestJobsInstalledForReal(t *testing.T) {
 		if time.Now().After(end) {
 			logs, _ := filepath.Glob(filepath.Join(root, "scripts", "logs", "*"))
 			t.Fatalf("the agent did not start within a minute (no %s); logs: %q", state, logs)
+		}
+	}
+
+	if runtime.GOOS == "windows" {
+		// homelab's own programs only: no Windows command prompt stays between them for as long as the agent runs.
+		out, err := exec.Command("powershell.exe", "-NoProfile", "-Command",
+			"@(Get-CimInstance Win32_Process | Where-Object { $_.Name -eq 'cmd.exe' -and $_.CommandLine -and $_.CommandLine.Contains('homelab-agent.cmd') }).Count").CombinedOutput()
+		if n := strings.TrimSpace(string(out)); err != nil || n != "0" {
+			t.Fatalf("command prompts that run the agent: %q (%v)\n%s", n, err, homelabProcesses())
+		}
+		if n := len(running(binDir)); n != 2 {
+			t.Errorf("%d of homelab's programs run, want the starter and the agent:\n%s", n, homelabProcesses())
 		}
 	}
 

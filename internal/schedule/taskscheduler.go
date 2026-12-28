@@ -14,7 +14,8 @@ import (
 // the user's Run key (or, without homelab-run.exe, as a script in the
 // Startup folder). Each job runs a .cmd script that appends its output to
 // the job's log; with homelab-run.exe beside the CLI (the installer puts it
-// there), jobs start the script through it, so no console window opens.
+// there), jobs start through it: it reads the script and starts the CLI
+// itself, so no console window opens and no command prompt stays running.
 type TaskScheduler struct {
 	Dir     string // job scripts, e.g. %LOCALAPPDATA%\Homelab\jobs
 	Startup string // the user's Startup folder
@@ -127,7 +128,7 @@ func fileExists(p string) bool {
 
 // Remove unregisters the job and deletes its script. A job started at
 // sign-in is stopped too, as launchd and systemd stop theirs: everything
-// that runs its script (homelab-run, cmd, and the CLI under them).
+// that runs its script (homelab-run and the CLI under it).
 func (t TaskScheduler) Remove(label string) error {
 	for _, p := range []string{t.script(label), t.startupScript(label)} {
 		if fileExists(p) {
@@ -194,7 +195,16 @@ func (t TaskScheduler) Resume(label string) error {
 		if len(parts) != 2 {
 			return fmt.Errorf("the Run value %s is not a runner and a script: %s", unitOf(label), strings.TrimSpace(string(out)))
 		}
-		exe, script, args = parts[0][1], parts[1][1], []string{parts[1][1]}
+		exe, script = parts[0][1], parts[1][1]
+		// reg.exe answers in the system's old character set, so a path with an accent in it comes back as another:
+		// the script is where InstallJob puts it, and the runner beside this program.
+		if !fileExists(script) {
+			script = t.script(label)
+		}
+		if self, err := os.Executable(); err == nil && !fileExists(exe) {
+			exe = filepath.Join(filepath.Dir(self), JobRunner)
+		}
+		args = []string{script}
 	case fileExists(t.startupScript(label)):
 		exe, script = t.startupScript(label), t.startupScript(label)
 	default:
