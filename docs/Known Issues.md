@@ -202,6 +202,7 @@ Open issues, risks, and items to verify on the Mac. Close an issue by moving it 
 | ISSUE-0112 | Update apps and Fix it while they run and once done, and Fix it's disk row, not yet seen on the real Mac | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0110 | The sidebar customized in place, and on the right, not yet tried in the real Mac app | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0105 | Update apps comparing each image with its registry not yet seen with the real Mac's apps | Medium | READY FOR MAC VERIFICATION; seen with ISSUE-0114 |
+| ISSUE-0330 | The nightly SQLite copies were made, and loaded by nothing: not yet rebuilt on a real Mac | High | MERGED |
 | ISSUE-0104 | Home's cards, one line each, and back by themselves after the apps couldn't be read, not yet seen on the real Mac | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0103 | The finished install's Ready card, and the sign-in sheet without Update apps' rows, not yet seen on the real Mac | Low | READY FOR MAC VERIFICATION; seen with ISSUE-0106 |
 | ISSUE-0102 | Update apps fetching first and touching only the apps with a new image, and Home's cards when a figure can't be read, not yet seen on the real Mac | Medium | READY FOR MAC VERIFICATION; seen with ISSUE-0114 |
@@ -1944,6 +1945,14 @@ The inbox took each folder directly in downloads for one download, the apps' own
 ---
 
 <!-- Lane A (the system side): add an issue just below this one. -->
+
+## ISSUE-0330: The nightly SQLite copies were made, and loaded by nothing
+
+**What was wrong** (found by reading the code, Dec 28, 2026): each night the homelab makes a checked copy of about 30 apps' SQLite databases, but `homelab rebuild` and `homelab move in` loaded only the PostgreSQL ones. DroppedNeedle's database is in a Docker volume, in no folder's backup, so it would come back empty. After a rebuild the others start on Duplicati's copy of their folder, made while they ran, which can be torn. Baikal and Open WebUI had no checked copy at all.
+
+**What changed:** before the apps start, each SQLite database is checked. Only a damaged or missing one is replaced, with the newest copy that is good; the damaged file is kept beside it as `<file>.damaged-<stamp>`. A good file, or one that couldn't be checked, is left alone. Baikal and Open WebUI are copied each night too. `homelab validate` refuses a SQLite copy that nothing could put back.
+
+**How it is tested:** against fakes, and each night against real Docker on Linux (`TestRebuildFromDuplicati`): Vaultwarden's database is cut in half before Duplicati copies it, DroppedNeedle's is in its volume, and both must sign in after the rebuild. Not run on a Mac: a rebuild there means a second, empty homelab folder.
 
 ## ISSUE-0354: An app that lost its drive for a moment kept running with its library gone
 

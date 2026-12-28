@@ -85,13 +85,20 @@ func (v *validation) backups() {
 		for _, name := range a.Meta.Rebuilds {
 			covered[name] = true
 		}
-		// A dump covers the volume its database lives in: PostgreSQL's data volume, or the one a SQLite file is in.
-		if d := a.Meta.Dump; d != "" {
+		// A dump covers the volume its database lives in: PostgreSQL's data volume, or the one a SQLite file is in,
+		// which a rebuild loads the copy back into (restoreSQLite, through the same SQLiteMount).
+		if a.Meta.Dump == "postgres" {
 			for _, vol := range a.Volumes {
-				file := strings.TrimPrefix(d, "sqlite:")
-				if namedVolume(vol) && (d == "postgres" || strings.HasPrefix(file, strings.TrimSuffix(vol.Target, "/")+"/")) {
+				if namedVolume(vol) {
 					covered[vol.Source] = true
 				}
+			}
+		}
+		if file, ok := strings.CutPrefix(a.Meta.Dump, "sqlite:"); ok {
+			if vol, ok := a.SQLiteMount(); !ok {
+				v.errf("%s: dump %s is in none of its volumes, so its copy could not be put back", a.ID, file)
+			} else if namedVolume(vol) {
+				covered[vol.Source] = true
 			}
 		}
 	}

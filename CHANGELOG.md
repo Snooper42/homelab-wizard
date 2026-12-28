@@ -19,6 +19,8 @@ Notes are grouped as **New**, **Improved**, and **Fixed**, one line each, in pla
 - **Storage with logos and fewer words:** on the iPhone and iPad, Settings › Storage shows each app's logo beside its folder's size, and says when it was measured (*5 hours ago*) instead of *Each app's folder, as the nightly backup measured it… Photos and films on their own drive aren't counted.* An app whose logo ships under its part's name (Immich, MoneyMatter) shows it everywhere, as on the computer.
 <!-- Lane A (the system side): add a line just below this one. -->
 - **One Homelab Wizard, also without a switch to turn on.** macOS refused the app's background item, so its old helper ran beside it as a black "homelab". The app now opens itself at login, under its own name and icon, and one program runs, its window open or closed.
+- **A rebuild or a move also brings back DroppedNeedle's database,** which neither loaded before. Any app's SQLite database that comes back damaged is replaced by the newest good nightly copy, and the damaged one is kept.
+- Baikal's calendars and contacts, and Open WebUI's chats, get a checked copy each night like the other apps.
 - **Karakeep's sign-ups can be closed in Settings,** and stay closed after an update. If you closed them in its compose file, turn the setting on (docs/Upgrading.md).
 - `homelab upgrade` names the running apps it changed, for *Fix* to apply; before, it only promised to restart them.
 - **Test everything**, in Home's More… and ⌘K: every check at once, what passed by name, and *Fix…* for what didn't. *Copy result* gives a result to paste to someone helping, with no name or address in it.
