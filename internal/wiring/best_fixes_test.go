@@ -113,6 +113,29 @@ func TestBestSendsWhatSonarrCantPlace(t *testing.T) {
 	}
 }
 
+// Two seasons that only a run of the whole show fills: it's sent once, for
+// both, and sent again only when nothing of it was filed.
+func TestBestSendsAPackOnceForTwoSeasons(t *testing.T) {
+	h, b, now := newBestHomelab(t), on(), time.Now()
+	h.films = `[]`
+	h.episodes = `{"totalRecords":2,"records":[{"id":11,"seriesId":3,"seasonNumber":1,"series":{"title":"Show"}},{"id":71,"seriesId":3,"seasonNumber":7,"series":{"title":"Show"}}]}`
+	h.known = `[{"id":11,"seasonNumber":1,"episodeNumber":1},{"id":41,"seasonNumber":4,"episodeNumber":1},{"id":71,"seasonNumber":7,"episodeNumber":1}]`
+	h.tv = `[` + strings.NewReplacer(`"rejections":[`, `"rejections":["Multi-season releases are not supported","Wrong season",`, `"title":"r4"`, `"title":"Show.S01-S09.1080p.WEB-DL"`).
+		Replace(bestRelease("4", "WEBDL-1080p", 1080, `"mappedSeriesId":3,"seasonNumber":1,"mappedEpisodeInfo":[{"id":11}]`)) + `]`
+	r, err := h.round(t, b, now, "4")
+	sent := grabs(h.told)
+	if err != nil || len(sent) != 1 || !strings.Contains(sent[0], `"downloadClientId":5`) || !strings.Contains(sent[0], `"shouldOverride":true`) || len(r.Sent) != 2 || len(b.Sent) != 1 {
+		t.Fatalf("%q %+v, %v", h.told, r, err)
+	}
+	ids := slices.Sorted(slices.Values(b.Swaps[hash("4")].IDs))
+	if !slices.Equal(ids, []int{11, 71}) {
+		t.Errorf("it is for %v", ids)
+	}
+	if _, err := h.round(t, b, now.Add(bestFiling+time.Second), "4"); err != nil || len(grabs(h.told)) > 1 {
+		t.Errorf("%q, %v", h.told, err)
+	}
+}
+
 // What is just out goes before the rest of the library and is looked at
 // again within hours; two weeks on it's once a month, as the rest.
 func TestLibraryLooksSoonAtWhatIsJustOut(t *testing.T) {

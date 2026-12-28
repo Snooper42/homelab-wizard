@@ -111,6 +111,10 @@ func TestLinksBest(t *testing.T) {
 		w.Write([]byte(`{"total":2,"torrents":[` + broken + `,{"info_hash":"` + hash + `","category":"radarr","is_complete":true,"content_path":"/downloads/radarr/Film"}]}`))
 	})
 	jellyfin := serve(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/Items" { // its films and shows, matched to Radarr's and Sonarr's
+			io.WriteString(w, `{"Items":[]}`)
+			return
+		}
 		b, _ := io.ReadAll(r.Body)
 		told = append(told, r.URL.Path+" "+string(b))
 		if r.Header.Get("Authorization") != `MediaBrowser Token="jkey"` {

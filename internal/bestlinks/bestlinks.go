@@ -69,8 +69,11 @@ type Release struct {
 	Numbers   []int           `json:"episodeNumbers"`
 	Full      bool            `json:"fullSeason"`
 	Published time.Time       `json:"publishDate"`
-	// Claimed is one Claim placed: Sonarr has to be told what it is for.
+	Show      int             `json:"mappedSeriesId"`
+	// Claimed is one Claim or Packs placed: Sonarr has to be told what it is for.
 	Claimed bool `json:"-"`
+	// Pack is one of several seasons (Packs).
+	Pack bool `json:"-"`
 }
 
 var (
@@ -176,8 +179,57 @@ func Claim(rels []Release, show string, began, season int, numbers map[int]int) 
 	}
 }
 
+// severalSeasons is what Sonarr says of a release of more than one season,
+// which it never takes by itself, and wrongSeason of one whose first season
+// isn't the one looked for.
+var (
+	severalSeasons = regexp.MustCompile(`(?i)^multi-season release`)
+	wrongSeason    = regexp.MustCompile(`(?i)^wrong season$`)
+	seasonRange    = regexp.MustCompile(`(?i)\b(?:s|(?:seasons?|series|saison|stagione)[ ._]*)(\d{1,2})[ ._]*(?:-|–|to|thru|through|&|and)?[ ._]*(?:s|(?:seasons?|series|saison|stagione)[ ._]*)?(\d{1,2})\b`)
+)
+
+// Packs places the show's releases of several seasons, a whole run of it
+// say, in the season looked for, when their title says they hold it. ids are
+// that season's episodes. Only what plays in one is filed, so a title that
+// says too much does no harm.
+func Packs(rels []Release, show, season int, ids []int) {
+	for i := range rels {
+		r := &rels[i]
+		if len(ids) == 0 || r.Show != show || !slices.ContainsFunc(r.Rejections, severalSeasons.MatchString) {
+			continue
+		}
+		m := seasonRange.FindStringSubmatch(r.Title)
+		if m == nil {
+			continue
+		}
+		first, _ := strconv.Atoi(m[1])
+		last, _ := strconv.Atoi(m[2])
+		if season < first || season > last {
+			continue
+		}
+		r.Episodes = nil
+		for _, id := range ids {
+			r.Episodes = append(r.Episodes, struct {
+				ID int `json:"id"`
+			}{id})
+		}
+		r.Rejections = slices.DeleteFunc(slices.Clone(r.Rejections), func(why string) bool {
+			return severalSeasons.MatchString(why) || wrongSeason.MatchString(why)
+		})
+		r.Claimed, r.Pack = true, true
+	}
+}
+
 // year is the one at a title's end that tells two shows of a name apart.
 var year = regexp.MustCompile(`[ ._(]+((?:19|20)\d\d)\)?$`)
+
+// SameName is whether two shows share a name, but for the year that tells
+// them apart.
+func SameName(a, b string) bool {
+	x, _ := plainShow(a)
+	y, _ := plainShow(b)
+	return x != "" && x == y
+}
 
 // plainShow is a show's title in letters and digits alone, and the year it
 // ends with; 0 with none.
@@ -260,7 +312,8 @@ func Choose(rels []Release, ready map[string]bool, wanted map[int]int, top int) 
 }
 
 // better orders two picks: the quality, then not a foreign edition, then
-// more of what's wanted, then more data an episode.
+// more of what's wanted, then not a pack of several seasons (its size says
+// nothing of an episode's), then more data an episode.
 func better(a, b Pick, top int) int {
 	if d := b.Release.Quality.Grade(top) - a.Release.Quality.Grade(top); d != 0 {
 		return d
@@ -273,6 +326,12 @@ func better(a, b Pick, top int) int {
 	}
 	if d := len(b.Covers) - len(a.Covers); d != 0 {
 		return d
+	}
+	if x, y := a.Release.Pack, b.Release.Pack; x != y {
+		if x {
+			return 1
+		}
+		return -1
 	}
 	each := func(p Pick) int64 { return p.Release.Size / int64(max(1, len(p.Release.Episodes))) }
 	switch x, y := each(a), each(b); {
