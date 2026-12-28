@@ -4,6 +4,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"regexp"
 	"runtime"
 	"slices"
 	"strings"
@@ -512,4 +513,25 @@ func TestRommFetchesCoversWithoutAnAccount(t *testing.T) {
 		}
 	}
 	t.Fatal("LaunchBox's database is inside the container: gone at every update")
+}
+
+// intelOnly are the images made for Intel alone (asked of the registries in
+// December 2026). Each names its platform: Docker on ARM (Apple Silicon)
+// refuses to download it otherwise, and a move there names its app by it.
+var intelOnly = regexp.MustCompile(`postgis/postgis:|letehaha/budget-tracker-`)
+
+func TestIntelOnlyImagesNameTheirPlatform(t *testing.T) {
+	found := 0
+	for _, a := range load(t).Apps {
+		if !intelOnly.MatchString(a.Image) {
+			continue
+		}
+		found++
+		if !strings.Contains(a.Platform, "linux/amd64") {
+			t.Errorf("%s: %s is made for Intel only, with no platform: linux/amd64", a.ID, a.Image)
+		}
+	}
+	if found != 3 {
+		t.Errorf("%d Intel-only images, want 3: an image that changed may not be one any more", found)
+	}
 }

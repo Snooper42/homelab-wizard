@@ -257,8 +257,10 @@ func (h *Cmd) moveIn(ctx context.Context, args []string) error {
 	u.Info("start the homelab and the %d apps that ran there, and install the scheduled jobs", len(m.Apps))
 	// What keeps its reach here once moved in: from your own old machine
 	// that is the point, from a file someone else made it lets them in.
+	platforms := h.EnvMap()
 	if bundle != "" {
-		if r, err := moving.Brings(bundle); err == nil && r.Any() {
+		r, err := moving.Brings(bundle)
+		if platforms = r.Platforms; err == nil && r.Any() {
 			u.Info("it brings, and keeps working here:")
 			if len(r.Phones) > 0 {
 				u.Info("  the paired phones: %s (Settings › Devices removes one)", strings.Join(r.Phones, ", "))
@@ -273,6 +275,13 @@ func (h *Cmd) moveIn(ctx context.Context, args []string) error {
 				u.Info("  its own apps, run as they are written: %s", strings.Join(r.Custom, ", "))
 			}
 			u.Warn("move in only a file you made yourself, with homelab move out on your old machine")
+		}
+	}
+	// Before anything is unpacked. Docker not there yet is said later, by
+	// what needs it.
+	if client, err := h.Docker(ctx); err == nil {
+		if err := h.otherProcessor(ctx, client, append(h.BaselineIDs(), m.Apps...), platforms); err != nil {
+			return err
 		}
 	}
 	if err := h.GoAhead(*apply, "\nMove in?"); err != nil {

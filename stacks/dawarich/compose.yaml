@@ -96,8 +96,10 @@ services:
 
   dawarich-db:
     <<: *service
-    # PostgreSQL with PostGIS for the map queries (Intel image, under Rosetta).
+    # PostgreSQL with PostGIS for the map queries. Its image is made for Intel
+    # only, and unless that is asked for, Docker on ARM finds none.
     image: docker.io/postgis/postgis:17-3.5-alpine
+    platform: linux/amd64
     profiles: [optional]
     environment:
       POSTGRES_USER: postgres
