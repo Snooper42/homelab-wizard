@@ -374,6 +374,8 @@ type AppStatus struct {
 	// Repeating is what a running app's log keeps saying, in a few words ("Cloudflare refused the token", "Same error,
 	// 24 times"), as the watchdog last found it (internal/logwatch).
 	Repeating string `json:"repeating,omitempty"`
+	// RepeatingSettles is whether that puts itself right (a site that asked for a pause): no warning on the app's tile.
+	RepeatingSettles bool `json:"repeatingSettles,omitempty"`
 }
 
 func nonNil(s []string) []string {

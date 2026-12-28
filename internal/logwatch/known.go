@@ -16,6 +16,11 @@ type known struct {
 	tell bool
 }
 
+// settles are the known ones that put themselves right: a site that asked for a pause is asked again later, and Best
+// versions sends another copy. Nobody has anything to do, so they stand on the app's own page and mark nothing else (the
+// owner, Dec 28, 2026). When no search site answers at all, or a request stays stuck, Home says so by itself.
+var settles = []string{"torbox-refused", "search-rest", "too-many"}
+
 // list is looked through in order: the cause comes before what it led to.
 var list = []known{
 	{"cloudflare-token", regexp.MustCompile(`(?i)\b9109\b.*invalid access token|cloudflare.*(?:\b10000\b|authentication error|invalid api token|invalid access token)`), "Cloudflare refused the token", &Fix{"Open Settings", "setting:CLOUDFLARE_API_TOKEN"}, true},

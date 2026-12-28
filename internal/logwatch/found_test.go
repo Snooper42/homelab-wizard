@@ -4,6 +4,7 @@ import (
 	"os"
 	"reflect"
 	"runtime"
+	"slices"
 	"testing"
 	"time"
 )
@@ -36,6 +37,30 @@ func TestFoundIsKeptForThisAccountOnly(t *testing.T) {
 	}
 	if f := Load(root); len(f.Apps) > 0 {
 		t.Errorf("a broken file: %+v", f)
+	}
+}
+
+// A site that asked for a pause, or a copy TorBox refused, needs nobody; a problem that does is never hidden behind one.
+func TestSettles(t *testing.T) {
+	slow := Problem{Known: "too-many", Title: "A site asked it to slow down", Count: 40}
+	copy := Problem{Known: "torbox-refused", Title: "A copy wasn't taken; another is tried", Count: 30}
+	full := Problem{Known: "disk-full", Title: "The disk is full", Count: 5}
+	f := Found{Apps: map[string][]Problem{"radarr": {slow, {Text: "no idea", Count: 50}}, "sonarr": {copy, slow, full}, "ntfy": {{Text: "no idea", Count: 11}}}}
+	for app, want := range map[string]struct {
+		words   string
+		settles bool
+	}{
+		"radarr": {"A site asked it to slow down", true}, "sonarr": {"The disk is full", false},
+		"ntfy": {"Same error, 11 times", false}, "vikunja": {"", false},
+	} {
+		if f.Words(app) != want.words || f.Settles(app) != want.settles {
+			t.Errorf("%s: %q, settles %v", app, f.Words(app), f.Settles(app))
+		}
+	}
+	for _, id := range settles {
+		if !slices.ContainsFunc(list, func(k known) bool { return k.id == id && !k.tell && k.fix == nil }) {
+			t.Errorf("%s settles by itself, yet it alerts, has a fix, or isn't known", id)
+		}
 	}
 }
 

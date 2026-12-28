@@ -59,6 +59,7 @@ declare namespace api {
     notAnswering?: string;
     settingsChanged?: boolean;
     repeating?: string;
+    repeatingSettles?: boolean;
   }
   interface Catalog {
     categories: api.Category[];
