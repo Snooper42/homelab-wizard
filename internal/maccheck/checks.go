@@ -64,6 +64,7 @@ var Checks = []Check{
 	{"0312", nothingStuck},
 	{"0313", linksChecked},
 	{"0315", brokenHandedBack},
+	{"0318", linksProtected},
 }
 
 // day is how old something done every day may be: a day, and the hours a night's jobs can take.

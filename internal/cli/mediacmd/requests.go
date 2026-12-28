@@ -74,7 +74,7 @@ func (r requestRecord) save(root string) error {
 		return err
 	}
 	b, _ := json.MarshalIndent(r, "", "  ")
-	return lockedfile.Write(requestsPath(root), append(b, '\n'), 0o644)
+	return lockedfile.Write(requestsPath(root), append(b, '\n'), 0o600)
 }
 
 type seerrAsked struct {

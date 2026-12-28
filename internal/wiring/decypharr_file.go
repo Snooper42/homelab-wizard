@@ -325,7 +325,7 @@ func (w *Wirer) fileGrab(ctx context.Context, g finished, f *Filed, r *FileRepor
 		return nil
 	}
 	name := path.Base(strings.TrimRight(g.ContentPath, "/"))
-	if name == "" || name == "." || name == "/" {
+	if name == "" || name == "." || name == ".." || name == "/" {
 		return nil
 	}
 	folder := path.Join(decypharrconf.StrmDir, name)

@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 
@@ -27,6 +28,7 @@ func TestFirstMakesLinkFilesOnly(t *testing.T) {
 		"download_folder":         "/downloads",
 		"port":                    "8282",
 		"use_auth":                true,
+		"enable_webdav_auth":      true,
 	}
 	for k, v := range want {
 		if got[k] != v {
@@ -135,5 +137,48 @@ func TestFirstAuthIsTheTokenAlone(t *testing.T) {
 	}
 	if len(a) != 2 || a["api_token"] != "tok" || a["token_only"] != true {
 		t.Fatalf("%v", a)
+	}
+}
+
+// Turning the check of links on or off leaves every other setting as it was.
+func TestCheckLinks(t *testing.T) {
+	dir := t.TempDir()
+	path := filepath.Join(dir, Path)
+	if _, err := ReadLinks(dir); err == nil {
+		t.Error("read settings that aren't there")
+	}
+	if err := CheckLinks(dir, true); err == nil {
+		t.Error("made settings where there were none")
+	}
+	for _, bad := range []string{"", "{", "null", "[]"} {
+		if err := os.WriteFile(path, []byte(bad), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		if err := CheckLinks(dir, true); err == nil {
+			t.Errorf("wrote over %q", bad)
+		}
+		if got, _ := os.ReadFile(path); string(got) != bad {
+			t.Errorf("%q became %q", bad, got)
+		}
+	}
+	if err := os.WriteFile(path, []byte(`{"n":12345678901234567890,"strm":{"secret":"made-up","x":[1]},"a":null}`), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	for _, on := range []bool{true, false} {
+		if err := CheckLinks(dir, on); err != nil {
+			t.Fatal(err)
+		}
+		if got, err := ReadLinks(dir); err != nil || got != (Links{"made-up", on}) {
+			t.Errorf("%t: %+v, %v", on, got, err)
+		}
+	}
+	got, _ := os.ReadFile(path)
+	for _, want := range []string{"12345678901234567890", `"x": [`, `"a": null`} {
+		if !strings.Contains(string(got), want) {
+			t.Errorf("lost %s:\n%s", want, got)
+		}
+	}
+	if fi, _ := os.Stat(path); runtime.GOOS != "windows" && fi.Mode().Perm() != 0o600 {
+		t.Errorf("mode %v", fi.Mode())
 	}
 }

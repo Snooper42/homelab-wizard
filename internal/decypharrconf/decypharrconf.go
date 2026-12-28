@@ -13,9 +13,11 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
+	"strconv"
 
 	"github.com/Snooper42/homelab-wizard/internal/catalog"
 	"github.com/Snooper42/homelab-wizard/internal/compose"
+	"github.com/Snooper42/homelab-wizard/internal/lockedfile"
 	"github.com/Snooper42/homelab-wizard/internal/tailnet"
 )
 
@@ -47,6 +49,7 @@ type file struct {
 	Port    string   `json:"port"`
 	AppURL  string   `json:"app_url"`
 	UseAuth bool     `json:"use_auth"`
+	Signed  bool     `json:"enable_webdav_auth"` // a link is checked before it plays
 	Debrids []debrid `json:"debrids"`
 	Folder  string   `json:"download_folder"`
 	Cats    []string `json:"categories"`
@@ -80,6 +83,7 @@ func First(appURL string) ([]byte, error) {
 		Port:    "8282",
 		AppURL:  appURL,
 		UseAuth: true,
+		Signed:  true,
 		Debrids: []debrid{{Name: "torbox", Provider: "torbox", DownloadUncached: true}},
 		Folder:  "/downloads",
 		Cats:    []string{"sonarr", "radarr", "music"},
@@ -111,6 +115,48 @@ func Address(a *catalog.App, lookup compose.Lookup) string {
 		port = p
 	}
 	return "http://localhost:" + port
+}
+
+// Links is what Decypharr's own settings say of its links: the secret their
+// signatures are made from, and whether they are checked before they play.
+type Links struct {
+	Secret  string
+	Checked bool
+}
+
+// ReadLinks reads them from Decypharr's /app folder. The secret stays in the
+// caller's memory.
+func ReadLinks(appDir string) (Links, error) {
+	var f struct {
+		Signed bool `json:"enable_webdav_auth"`
+		Strm   struct {
+			Secret string `json:"secret"`
+		} `json:"strm"`
+	}
+	data, err := os.ReadFile(filepath.Join(appDir, Path))
+	if err != nil || json.Unmarshal(data, &f) != nil {
+		return Links{}, errors.New("Decypharr's settings can't be read")
+	}
+	return Links{f.Strm.Secret, f.Signed}, nil
+}
+
+// CheckLinks turns that check on or off, and leaves every other setting as it
+// is. Decypharr must be stopped: it writes the file whole.
+func CheckLinks(appDir string, on bool) error {
+	path := filepath.Join(appDir, Path)
+	var f map[string]json.RawMessage
+	data, err := os.ReadFile(path)
+	if err != nil || json.Unmarshal(data, &f) != nil || f == nil {
+		return errors.New("Decypharr's settings can't be read")
+	}
+	f["enable_webdav_auth"] = json.RawMessage(strconv.FormatBool(on))
+	if data, err = json.MarshalIndent(f, "", "  "); err != nil {
+		return err
+	}
+	if err := lockedfile.Write(path, append(data, '\n'), 0o600); err != nil {
+		return errors.New("Decypharr's settings can't be written")
+	}
+	return nil
 }
 
 // AuthFile is where Decypharr keeps its sign-in, inside its /app folder.

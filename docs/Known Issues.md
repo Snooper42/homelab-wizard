@@ -245,6 +245,7 @@ Library and Finances from Dec 21, 2026 (Lane B, ISSUE-0200 to 0299); the table a
 | ISSUE-0309 | Film series collections in Jellyfin, not yet run on the real one or seen in Infuse | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0300 | Best versions: requests, the library's links and dropped links, not yet run on the real homelab | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0304 | Album names lose notes about the copy, not yet run on the real library | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0318 | Decypharr's links are checked before they play, not yet seen on the real homelab | High | READY FOR MAC VERIFICATION |
 | ISSUE-0317 | Audiobook series set right in Audiobookshelf, not yet run on the real library | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0316 | Free up space: TV on the drive becomes TorBox links, not yet run on the real library | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0303 | Links TorBox dropped, found every day and renewed first, not yet seen on the real library | Medium | READY FOR MAC VERIFICATION; not needed for 1.0: can't be seen before Jan 21, 2027 |
@@ -3852,6 +3853,19 @@ Found on a Windows PC (October 2026): updating went round in a loop (the app clo
 ---
 
 <!-- Lane B (Library, Finances): add an issue just below this one. -->
+
+## ISSUE-0318: Decypharr's links are checked before they play, not yet seen on the real homelab
+
+homelab turns this on by itself, on a homelab that already has links too. It first makes sure every link in the library, and Jellyfin's own copy of it, is ready, and waits while something plays, the drive is away or a link can't be read. It then plays a link to see that it works; if one doesn't, it turns it back, says so, and tries again the next day. A new install has it from the start. Tried with stand-ins only.
+
+**On the Mac**, a day after the update:
+
+1. `homelab mac-check`: the line *ISSUE-0318* says *protected: yes*. If it says no, it says why: paste that line. The library being on an external exFAT drive is the part no test here could try.
+2. A film and an episode play in Infuse as before.
+
+**Receipt:** `ISSUE-0318: protected yes/no, why: ___; the drive is exFAT yes/no; a film plays yes/no; an episode plays yes/no`
+
+---
 
 ---
 

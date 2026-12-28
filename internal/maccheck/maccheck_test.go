@@ -154,6 +154,12 @@ func (f *fake) broken(listed ...string) {
 	})
 }
 
+// checksLinks is Decypharr running with those settings.
+func (f *fake) checksLinks(settings string) {
+	f.file("decypharr/config.json", settings, 0)
+	f.apps["decypharr"] = docker.Container{Mounts: []docker.Mount{{Source: filepath.Join(f.Root, "decypharr"), Target: "/app"}}}
+}
+
 // tidy is what Library keeps of the resting apps.
 func (f *fake) tidy(r media.Record) {
 	if err := r.Save(f.Root); err != nil {
@@ -464,6 +470,43 @@ func TestChecks(t *testing.T) {
 			f.file("data/links-stuck.json", `{"restarted":"`+ago(4*time.Hour)+`"}`, 0)
 		}},
 		{"0312", OK, "no restart", func(f *fake) { f.file("data/links-best.json", `{"on":true}`, 0) }},
+
+		{"0318", CantTell, "isn't running", func(*fake) {}},
+		{"0318", CantTell, "can't be read", func(f *fake) { f.checksLinks("") }},
+		{"0318", No, "protected: no", func(f *fake) { f.checksLinks(`{"strm":{"secret":"` + private + `"}}`) }},
+		{"0318", OK, "protected: yes", func(f *fake) { f.checksLinks(`{"enable_webdav_auth":true,"strm":{"secret":"` + private + `"}}`) }},
+		{"0318", No, "no, 3 links are of an old kind", func(f *fake) {
+			f.checksLinks(`{"enable_webdav_auth":false}`)
+			f.file("data/links-signed.json", `{"wait":"kind","left":3}`, 0)
+		}},
+		{"0318", No, "no, 1 link is of an old kind", func(f *fake) {
+			f.checksLinks(`{"enable_webdav_auth":false}`)
+			f.file("data/links-signed.json", `{"wait":"kind","left":1}`, 0)
+		}},
+		{"0318", No, "no, waiting for Jellyfin, 2 left", func(f *fake) {
+			f.checksLinks(`{"enable_webdav_auth":false}`)
+			f.file("data/links-signed.json", `{"wait":"jellyfin","left":2}`, 0)
+		}},
+		{"0318", No, "no, waiting for the drive", func(f *fake) {
+			f.checksLinks(`{"enable_webdav_auth":false}`)
+			f.file("data/links-signed.json", `{"wait":"drive"}`, 0)
+		}},
+		{"0318", No, "no, waiting until nothing plays", func(f *fake) {
+			f.checksLinks(`{"enable_webdav_auth":false}`)
+			f.file("data/links-signed.json", `{"wait":"playing"}`, 0)
+		}},
+		{"0318", No, "a link didn't play", func(f *fake) {
+			f.checksLinks(`{"enable_webdav_auth":false}`)
+			f.file("data/links-signed.json", `{"wait":"tomorrow"}`, 0)
+		}},
+		{"0318", No, "yes, but 2 links can't be written", func(f *fake) {
+			f.checksLinks(`{"enable_webdav_auth":true}`)
+			f.file("data/links-signed.json", `{"wait":"write","left":2}`, 0)
+		}},
+		{"0318", OK, "protected: yes", func(f *fake) {
+			f.checksLinks(`{"enable_webdav_auth":true}`)
+			f.file("data/links-signed.json", `{"wait":"jellyfin"}`, 0)
+		}},
 
 		{"0315", CantTell, "isn't running", func(*fake) {}},
 		{"0315", CantTell, "Decypharr didn't say", func(f *fake) { f.runs("decypharr") }},
