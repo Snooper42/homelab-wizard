@@ -218,7 +218,9 @@
       "hostOnly": [
         "MacCheck",
         "ChooseFolder",
+        "MissingFolder",
         "Move",
+        "MoveLeft",
         "RestoreBackup",
         "RestoreFolder",
         "RestoreLeft",
