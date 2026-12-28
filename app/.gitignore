@@ -2,8 +2,9 @@ build/bin/
 frontend/wailsjs/
 # Wails writes these from appicon.png and wails.json on each Windows build;
 # only the customised installer script, the Windows icon (the shield alone,
-# while appicon.png is the Mac's tile), and info.json (the app's name in a
-# language, 0409: Windows reads none filed under Wails' own 0000) are kept.
+# while appicon.png is the Mac's tile), and info.json (the app's name,
+# with the FileVersion Wails leaves out: .NET, and so PowerShell, reads no
+# name from a file without one) are kept.
 build/windows/*
 !build/windows/icon.ico
 !build/windows/info.json
