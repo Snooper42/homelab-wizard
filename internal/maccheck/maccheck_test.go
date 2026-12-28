@@ -19,6 +19,7 @@ import (
 	"time"
 
 	"github.com/Snooper42/homelab-wizard/internal/docker"
+	"github.com/Snooper42/homelab-wizard/internal/media"
 )
 
 var now = time.Date(2026, 12, 27, 9, 0, 0, 0, time.UTC)
@@ -151,6 +152,13 @@ func (f *fake) broken(listed ...string) {
 		}
 		return 401, ""
 	})
+}
+
+// tidy is what Library keeps of the resting apps.
+func (f *fake) tidy(r media.Record) {
+	if err := r.Save(f.Root); err != nil {
+		f.t.Fatal(err)
+	}
 }
 
 // asked is Seerr with this many requests, those on the way being so many hours old.
@@ -462,6 +470,22 @@ func TestChecks(t *testing.T) {
 		{"0315", No, "2 broken over a day, 1 still listed", func(f *fake) { f.broken("AA", "AA", "CC", "DD") }},
 		{"0315", OK, "2 broken over a day, none", func(f *fake) { f.broken("CC", "DD") }},
 		{"0315", CantTell, "2 broken over a day; Sonarr", func(f *fake) { f.broken(); delete(f.apps, "sonarr") }},
+		{"0315", CantTell, "2 broken over a day; asleep: Sonarr", func(f *fake) {
+			f.broken()
+			delete(f.apps, "sonarr")
+			f.tidy(media.Record{ArrResting: true, ArrStopped: []string{"sonarr"}})
+		}},
+		{"0315", CantTell, "1 broken over a day; asleep: Sonarr", func(f *fake) {
+			f.broken()
+			delete(f.apps, "sonarr")
+			f.tidy(media.Record{ArrResting: true, ArrStopped: []string{"sonarr"}, NoAppLists: []string{"aa"}})
+		}},
+		{"0315", OK, "2 broken over a day, none", func(f *fake) {
+			f.broken()
+			delete(f.apps, "sonarr")
+			f.tidy(media.Record{ArrResting: true, ArrStopped: []string{"sonarr"}, NoAppLists: []string{"aa", "bb"}})
+		}},
+		{"0315", CantTell, "no answer from Sonarr", func(f *fake) { f.broken(); f.file("sonarr/config.xml", "", 0) }},
 
 		{"0313", CantTell, "", func(*fake) {}},
 		{"0313", No, "72 hours", func(f *fake) { f.file("data/links-check.json", `{"checkedAt":"`+ago(72*time.Hour)+`","playing":9}`, 0) }},
