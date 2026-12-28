@@ -228,15 +228,22 @@ func (a *App) moveToAgent() {
 	for _, label := range schedule.Legacy {
 		old = old || l.Status(label).Installed
 	}
-	// Also when the agent still runs the CLI from outside its own bundle,
-	// so Login Items names it Homelab Wizard, with the app's icon; and when
-	// the jobs run a copy of the CLI the app's update left behind (an
-	// AppImage's), so they run this release's.
-	if old || agentOutsideBundle() || core.JobsCLIBehind(a.root) {
-		_ = core.CLI(a.root, "schedule", "install", "--apply").Run()
+	// Also when the jobs run a copy of the CLI the app's update left behind
+	// (an AppImage's), so they run this release's.
+	install := func() error { return core.CLI(a.root, "schedule", "install", "--apply").Run() }
+	if old || core.JobsCLIBehind(a.root) {
+		_ = install()
 	}
 	foldTrayIntoAgent()
 	a.useLoginItem()
+	// An older version's helper still runs: the app itself in its place, and
+	// this window is that one's to show from now on, so one Homelab Wizard is
+	// left at once, not after the next restart.
+	if agentOutsideBundle() && install() == nil && !agentOutsideBundle() && a.row == nil && !a.busy() {
+		askOpen("")
+		a.quitting.Store(true)
+		quitApp(a.ctx)
+	}
 }
 
 // Host describes this machine, the homelab folder, and the runtime.

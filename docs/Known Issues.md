@@ -218,7 +218,8 @@ Library and Finances from Dec 21, 2026 (Lane B, ISSUE-0200 to 0299); the table a
 | ISSUE-0369 | Testing the homelab took scripts pasted into Terminal | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0368 | Fix all changed everything at once, and nothing showed that it took | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0367 | Updating Gluetun left Prowlarr, qBittorrent and slskd *Not answering* | High | READY FOR MAC VERIFICATION |
-| ISSUE-0366 | *Turn on…* opened Login Items with nothing there to switch on | Medium | READY FOR MAC VERIFICATION |
+| ISSUE-0366 | *Turn on…* opened Login Items with nothing there to switch on | Medium | READY FOR MAC VERIFICATION; seen with ISSUE-0370 |
+| ISSUE-0370 | macOS never took Homelab Wizard as a background item, so two ran | High | READY FOR MAC VERIFICATION |
 | ISSUE-0365 | Giving qBittorrent 5.3 its password changed nothing | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0364 | An update behind a VPN that was down said only *Something went wrong* | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0363 | A removed app's database and cache kept running | Low | READY FOR MAC VERIFICATION |
@@ -409,6 +410,18 @@ The owner (Dec 27) wanted a button for it that can be trusted. Home › More… 
 **Expect:** your drives by name under *Drives*; the pasted text is `mac-check`'s lines, with no name or address.
 
 **Receipt:** `ISSUE-0369: checks shown yes/no, … passed, the pasted lines yes/no`
+
+## ISSUE-0370: macOS never took Homelab Wizard as a background item, so two ran
+
+**What was wrong:** the owner's Mac (Dec 27, 0.77.5) listed a black "homelab" in Login Items, no Homelab Wizard, and two of them in memory. macOS refuses an app's own background item without an Apple Developer ID (*Operation not permitted*), whatever is switched on in the list: a Mac on GitHub with the real download said the same (Dec 28). The app then went back to its old helper, a second program.
+
+**What changed:** the app itself opens at login, which macOS takes without a Developer ID, starts the one program that stays, and leaves. launchd still starts that one again after a crash. Its job is kept out of `~/Library/LaunchAgents`, so Login Items has the app alone; macOS keeps a record of the old helper, switched off. An update moves over by itself: its window blinks once as the one that stays takes it. Where the app isn't in the list, *Turn on…* now puts it there. `app/packaging/one-row-smoke.sh` checks it on each Mac build with the real download: from the old helper, after a crash, quit and opened again, and in a session with no job yet. It found that a startup still waiting for the media drive outlived a crash as a second homelab; one now ends with what started it. What it can't do is log in: that the app opens no window then is for a real Mac.
+
+**Verify:** update, open the app, and wait a minute. Look at System Settings › General › Login Items & Extensions, and at a memory list with the window closed. Then restart the Mac.
+
+**Expect:** Homelab Wizard once, with its icon, under *Open at Login*, and no black "homelab"; one Homelab Wizard in memory. After the restart no window opens, the menu bar icon is there, and the apps start.
+
+**Receipt:** `ISSUE-0370: in Login Items ___, homelab gone yes/no, in memory ___, after the restart: window opened yes/no, apps started yes/no`
 
 ## ISSUE-0368: Fix all changed everything at once, and nothing showed that it took
 

@@ -6,6 +6,8 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+
+	"github.com/Snooper42/homelab-wizard/internal/schedule"
 )
 
 // agentPath is the LaunchAgent that starts the menu bar helper at login.
@@ -28,7 +30,7 @@ func homelabAgent() bool {
 		return true
 	}
 	home, _ := os.UserHomeDir()
-	return fileExists(filepath.Join(home, "Library", "LaunchAgents", "com.homelab.agent.plist"))
+	return fileExists(agentPlist(home))
 }
 
 func trayAtLogin() bool { return fileExists(agentPath()) || fileExists(trayMarker()) }
@@ -96,19 +98,20 @@ func foldTrayIntoAgent() {
 	}
 }
 
-// agentOutsideBundle reports an installed agent that runs the CLI from
-// Contents/Helpers rather than from its own bundle in Contents/Library/
-// LoginItems, which Login Items shows as Homelab Wizard with the app's icon.
+// agentPlist is the agent's launchd plist, in LaunchAgents or kept for the app to start at login.
+func agentPlist(home string) string {
+	return schedule.Launchd{Dir: filepath.Join(home, "Library", "LaunchAgents"), Session: schedule.SessionDir(home)}.PlistPath(agentLabel)
+}
+
+// agentOutsideBundle reports an installed agent that doesn't run
+// what this app would have it run: its own program, or, from before that,
+// the CLI in its agent bundle.
 func agentOutsideBundle() bool {
 	home, _ := os.UserHomeDir()
-	data, err := os.ReadFile(filepath.Join(home, "Library", "LaunchAgents", "com.homelab.agent.plist"))
+	data, err := os.ReadFile(agentPlist(home))
 	if err != nil {
 		return false
 	}
-	exe, err := os.Executable()
-	if err != nil {
-		return false
-	}
-	bundled := filepath.Join(filepath.Dir(exe), "..", "Library", "LoginItems")
-	return fileExists(bundled) && !bytes.Contains(data, []byte("/Contents/Library/LoginItems/"))
+	agent := schedule.AgentBinary()
+	return agent != "" && !bytes.Contains(data, []byte("<string>"+agent+"</string>"))
 }

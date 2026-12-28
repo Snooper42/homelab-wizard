@@ -1,9 +1,11 @@
 package schedule
 
 import (
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -144,5 +146,118 @@ func TestStale(t *testing.T) {
 	got := Launchd{Dir: dir}.Stale([]Job{{Label: "com.homelab.backup"}})
 	if strings.Join(got, ",") != "com.homelab.old-thing" {
 		t.Fatalf("stale: %v", got)
+	}
+}
+
+// On a Mac the agent's launchd job runs the app's own program, as its login item does, so one Homelab Wizard runs where
+// macOS refuses the login item too. An app from before that keeps its helper.
+func TestAgentIsTheAppItself(t *testing.T) {
+	bundle, system := AppBundle, goos
+	t.Cleanup(func() { AppBundle, goos = bundle, system })
+	AppBundle, goos = filepath.Join(t.TempDir(), "Homelab Wizard.app"), "darwin"
+	write := func(rel, text string) string {
+		p := filepath.Join(AppBundle, filepath.FromSlash(rel))
+		if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(p, []byte(text), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		return p
+	}
+	if AgentBinary() != "" {
+		t.Error("an agent without an app")
+	}
+	helper := write("Contents/Library/LoginItems/Homelab Wizard Agent.app/Contents/MacOS/homelab", "")
+	if got := AgentBinary(); got != helper {
+		t.Errorf("an older app: %q", got)
+	}
+	own, err := os.ReadFile("../../app/agent/com.homelab.agent.plist")
+	if err != nil {
+		t.Fatal(err)
+	}
+	write("Contents/Library/LaunchAgents/"+LoginItemPlist, string(own))
+	if got := AgentBinary(); got != helper {
+		t.Errorf("its program is missing: %q", got)
+	}
+	program := write("Contents/MacOS/homelab-wizard", "")
+	if got := AgentBinary(); got != program {
+		t.Errorf("the agent runs %q", got)
+	}
+	l := Launchd{Dir: t.TempDir(), Domain: "gui/501", Run: func(...string) ([]byte, error) { return nil, nil }}
+	job := Jobs()[0]
+	if err := l.InstallJob(job, program, "/r", "/l", "/usr/bin"); err != nil {
+		t.Fatal(err)
+	}
+	p := string(job.Plist(program, "/r", "/l", "/usr/bin"))
+	for _, want := range []string{"<string>" + program + "</string>\n\t\t<string>--login-item</string>\n\t</array>", "<key>AbandonProcessGroup</key>\n\t<true/>", "<key>SuccessfulExit</key>"} {
+		if !strings.Contains(p, want) {
+			t.Errorf("no %q in\n%s", want, p)
+		}
+	}
+	if !l.Installed(job.Label, program) || l.Installed(job.Label, helper) || l.Installed(job.Label, "") {
+		t.Error("which program the job runs isn't told apart")
+	}
+	if p := string(job.Plist(helper, "/r", "/l", "/usr/bin")); !strings.Contains(p, "<string>--root</string>") || strings.Contains(p, "AbandonProcessGroup") {
+		t.Errorf("the helper's own plist changed:\n%s", p)
+	}
+}
+
+// The agent's plist is kept for the app to start at login: out of LaunchAgents, its job left running, and found there by
+// everything that asks. A new Mac's first install goes there too.
+func TestUseSessionKeepsTheJobOutOfLaunchAgents(t *testing.T) {
+	var did []string
+	loaded := false
+	l := Launchd{Dir: t.TempDir(), Session: filepath.Join(t.TempDir(), "Homelab Wizard"), Domain: "gui/501", Run: func(args ...string) ([]byte, error) {
+		did = append(did, args[0])
+		switch args[0] {
+		case "print":
+			if !loaded {
+				return nil, errors.New("not loaded")
+			}
+		case "bootstrap":
+			loaded = true
+		case "bootout":
+			loaded = false
+		}
+		return nil, nil
+	}}
+	const label = "com.homelab.agent"
+	if err := l.Install(label, []byte("one")); err != nil {
+		t.Fatal(err)
+	}
+	did = nil
+	if err := l.UseSession(label); err != nil || !l.InSession(label) || len(did) != 0 {
+		t.Fatalf("moved: %v, launchctl %q", err, did)
+	}
+	if _, err := os.Stat(filepath.Join(l.Dir, label+".plist")); !os.IsNotExist(err) {
+		t.Error("still in LaunchAgents, where Login Items lists it apart")
+	}
+	if s := l.Status(label); !s.Installed || !s.Loaded {
+		t.Errorf("it reads %+v", s)
+	}
+	if err := l.Install(label, []byte("two")); err != nil {
+		t.Fatal(err)
+	}
+	if data, _ := os.ReadFile(l.PlistPath(label)); string(data) != "two" || !l.InSession(label) {
+		t.Errorf("a changed job went elsewhere: %q", data)
+	}
+	loaded, did = false, nil // the next login
+	if err := l.Resume(label); err != nil || !loaded {
+		t.Errorf("not started at login: %v, %q", err, did)
+	}
+	if err := l.Remove(label); err != nil || l.InSession(label) || loaded {
+		t.Errorf("removed: %v", err)
+	}
+	// Before any job: its place, which counts as none until the install.
+	if err := l.UseSession(label); err != nil || l.Status(label).Installed {
+		t.Errorf("a place for it: %v, %+v", err, l.Status(label))
+	}
+	did = nil
+	if err := l.Resume(label); err != nil || slices.Contains(did, "bootstrap") {
+		t.Errorf("an empty job started: %v, %q", err, did)
+	}
+	if err := l.Install(label, []byte("one")); err != nil || !l.InSession(label) || !l.Status(label).Installed {
+		t.Errorf("the first install: %v", err)
 	}
 }
