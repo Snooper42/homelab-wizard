@@ -222,13 +222,14 @@ jobs:
       - name: Note unsigned build
         if: env.SIGNED != 'true'
         run: echo "macOS files are unsigned (no MACOS_CERT_P12 secret)." >> "$GITHUB_STEP_SUMMARY"
-      - name: One Homelab Wizard, in macOS's own lists
-        run: app/packaging/one-row-smoke.sh dist/Homelab-Wizard-macOS-Apple-Silicon.dmg
       - name: The DMG opened, the app dragged to Applications and started
         run: |
           app/packaging/dmg-smoke.sh dist/Homelab-Wizard-macOS.dmg build/dmg-smoke.png
           app/packaging/dmg-smoke.sh dist/Homelab-Wizard-macOS-Apple-Silicon.dmg build/dmg-smoke.png
           NO_OPEN=1 app/packaging/dmg-smoke.sh dist/Homelab-Wizard-macOS-Intel.dmg
+      - name: One Homelab Wizard, in macOS's own lists
+        timeout-minutes: 10
+        run: app/packaging/one-row-smoke.sh dist/Homelab-Wizard-macOS-Apple-Silicon.dmg
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
