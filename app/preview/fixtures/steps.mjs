@@ -102,7 +102,7 @@ async function settingsPage(page, name) {
   await page.locator('#settingsNav .pagebtn[data-page="Apps"]').click({ timeout: 5000 });
   await page.waitForSelector('#appsListCard:not(.offpage) .boxrow', { timeout: 5000 });
   const row = page.locator('#appsListCard .boxrow.open', { has: page.locator(`.boxname:text-is("${name}")`) });
-  if (!(await row.count())) await page.locator('#appsListCard .appslistall input').check();
+  if (!(await row.count())) await page.click('#appsListCard .seg button:text-is("All")');
   await row.first().click({ timeout: 5000 });
   await page.waitForTimeout(150);
 }

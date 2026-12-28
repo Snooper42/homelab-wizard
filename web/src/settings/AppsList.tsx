@@ -2,11 +2,12 @@ import { render } from '../parts/guard';
 import { useState } from 'preact/hooks';
 import { BrandIcon } from '../parts/BrandIcon';
 import { Crumbs } from '../parts/Crumbs';
+import { Segmented } from '../parts/Segmented';
 import { appsPage, iconOf } from './Nav';
 import { Box, BoxRow } from './Box';
 
 // Settings › Apps (the Settings handoff, PR 1): one row in the sidebar for every app's settings, in place of a tree of
-// categories and the apps not installed. Its page lists the installed apps, a filter over them, and the rest a switch away.
+// categories and the apps not installed. Its page lists the installed apps, a filter over them, and what to show beside it, as on All apps.
 
 /** An app's settings page, as the list shows it. */
 export interface AppsListPage {
@@ -38,28 +39,25 @@ export function AppsList({ pages, pick, app }: AppsListProps) {
 
 function List({ pages, pick }: AppsListProps) {
   const [query, setQuery] = useState('');
-  const [all, setAll] = useState(false);
+  const [picked, setShow] = useState('here');
   const words = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
   const absent = pages.filter((p) => !p.installed).length;
-  const shown = pages.filter((p) => (all || p.installed) && words.every((w) => p.name.toLowerCase().includes(w)));
+  const show = absent ? picked : 'here';
+  const shown = pages.filter((p) => (show === 'all' || p.installed === (show === 'here')) && words.every((w) => p.name.toLowerCase().includes(w)));
   return (
     <>
       <div class="appslisttools">
         <input type="search" class="search compact" aria-label="Filter apps" placeholder="Filter apps" autocomplete="off" spellcheck={false}
           value={query} onInput={(e) => setQuery(e.currentTarget.value)} />
-        {absent > 0 && (
-          <label class="appslistall">
-            <span>Show uninstalled</span>
-            <input type="checkbox" class="switch" role="switch" checked={all} onChange={(e) => setAll(e.currentTarget.checked)} />
-          </label>
-        )}
+        {absent > 0 && <Segmented label="Show" value={show} pick={setShow} options={[['all', 'All'], ['here', 'Installed'], ['add', 'Not installed']]} />}
       </div>
       <Box>
         {shown.map((p) => (
           <BoxRow key={p.name} lead={<Lead page={p} size="sm" />} name={p.name}
-            end={p.installed ? undefined : <span class="muted">Not installed</span>} onOpen={() => pick(p.name)} />
+            end={p.installed || show !== 'all' ? undefined : <span class="muted">Not installed</span>} onOpen={() => pick(p.name)} />
         ))}
-        {!shown.length && <BoxRow name={<span class="muted">{words.length ? 'No app matches' : 'No apps installed'}</span>} />}
+        {!shown.length && <BoxRow name={<span class="muted">{words.length ? 'No app matches' : 'No apps installed'}</span>}
+          end={words.length && show !== 'all' && absent ? <button type="button" class="linkbtn" onClick={() => setShow('all')}>Look in all</button> : undefined} />}
       </Box>
     </>
   );
