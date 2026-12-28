@@ -46,6 +46,14 @@ export function memoryByApp(stats: docker.Stat[], catalog: api.Catalog | null): 
   return out;
 }
 
+/** What makes up each app's memory, biggest first: itself and its helpers. */
+export function partsOf(stats: docker.Stat[], catalog: api.Catalog | null): Record<string, { name: string; bytes: number }[]> {
+  const owners = helperOwners(catalog), out: Record<string, { name: string; bytes: number }[]> = {};
+  for (const s of stats) (out[owners[s.name] || s.name] ||= []).push({ name: catalog?.apps.find((a) => a.id === s.name)?.name || s.name, bytes: parseMem(s.mem) });
+  for (const l of Object.values(out)) l.sort((a, b) => b.bytes - a.bytes);
+  return out;
+}
+
 /** The homelab's own programs in memory, as the computer counts them (internal/host's Footprint); bytes. */
 export interface Footprint { engine?: HomelabPart; parts?: HomelabPart[]; unread?: string[] }
 export interface HomelabPart { kind: string; name: string; bytes: number }

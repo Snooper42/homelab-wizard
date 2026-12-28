@@ -17,6 +17,7 @@ import { mountAnalytics } from './Analytics';
 import { partNames, type PartKey } from './AnalyticsPart';
 import { icons, wantIcons } from './appIcons';
 import { mountCategoryPage } from './CategoryPage';
+import { groupAct, pending } from './actions';
 import { runAppAction } from './commandSheet';
 import { machineNow } from './machine';
 import { state, statusById } from './state';
@@ -25,7 +26,7 @@ import { setFree, subscriptionsNow } from './subscriptionsData';
 
 /** A category's page (or All apps) drawn again with the apps' latest: an icon arrived, a button's action, memory. */
 export function redrawApps() {
-  if (state.statusHere === 'find' || state.statusParts.some((p) => p.id === state.statusHere)) drawStatusPart();
+  if (state.statusHere === 'find' || onAnalytics() || state.statusParts.some((p) => p.id === state.statusHere)) drawStatusPart();
   else if (state.statusHere === 'overview') drawPanel();
 }
 
@@ -118,6 +119,7 @@ export function drawStatusPart() {
       // Memory nearly full (the watchdog's): Stop on one of the biggest, as its row's Stop.
       pressure: state.lastWatch?.memory || null,
       sleep: mayChange() ? async (a, on) => { try { await inTurn(`${a.name}: sleep`, () => go().SetAppSetting(a.id, 'sleep', on)); } catch (e) { showError(e); } await loadStatus(); } : undefined,
+      pending: { ...pending }, stopApps: mayChange() ? (apps) => { void groupAct(apps, 'stop', () => {}); } : undefined,
       stop: (id) => { const a = state.lastStatus?.apps.find((x) => x.id === id); if (a) void runAppAction(a, 'stop'); },
     });
     return;

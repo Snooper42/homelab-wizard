@@ -143,3 +143,31 @@ nav[aria-label="Screens"] > button .count.working::after { border-color:color-mi
 @media (max-width: 700px) { #statusPanelCard .ovlogos { width:82px; } }
 /* An app's page on a device that only looks: Restart and Stop are gone, and so is the room their group kept. */
 html.companion:not(.can-change) .apppage .btngroup:not(:has(> :not(.change))) { display:none; }
+
+/* Memory's Running now: each app with what it holds, picked by its box or stopped by its button. */
+#antRunning .anthead .seg { margin:0; }
+.antpicked { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:6px 12px; min-height:34px; font-size:13px; font-variant-numeric:tabular-nums; }
+.antpickedacts { display:flex; flex-wrap:wrap; align-items:center; gap:8px; }
+#antRunning .antruns { display:table; width:100%; border:0; border-collapse:collapse; border-radius:0; background:none; box-shadow:none; table-layout:fixed; font-size:14px; }
+#antRunning .antruns :is(th, td) { padding:4px 8px; height:36px; text-align:left; vertical-align:middle; border-bottom:1px solid var(--line); }
+#antRunning .antruns tbody:last-child tr:last-child :is(th, td) { border-bottom:0; }
+#antRunning .antruns thead th { height:28px; font-size:12px; font-weight:600; color:var(--muted); }
+#antRunning .antruns :is(th, td).pick { width:20px; padding-inline:2px 0; }
+#antRunning .antruns .pick input { display:block; margin:0; }
+#antRunning .antruns :is(th, td).num { width:38%; text-align:right; font-variant-numeric:tabular-nums; white-space:nowrap; }
+#antRunning .antruns td.num { color:var(--muted); }
+#antRunning .antruns .num .antmem { justify-content:flex-end; }
+#antRunning .antruns .antbar > span { background:var(--cyan); }
+#antRunning .antruns :is(th, td).act { width:104px; padding-right:2px; text-align:right; font-size:13px; white-space:nowrap; }
+#antRunning .antruns .antname { all:unset; box-sizing:border-box; display:flex; align-items:center; gap:10px; max-width:100%; min-height:32px; cursor:default; }
+#antRunning .antruns .antname:focus-visible { outline:2px solid var(--accent); outline-offset:2px; border-radius:6px; }
+#antRunning .antruns .antappname { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-weight:500; }
+#antRunning .antruns .antname:hover .antappname { text-decoration:underline; }
+#antRunning .antruns .antgroup :is(th, td) { background:var(--sunken); font-size:13px; font-weight:600; color:var(--text); }
+button.small.danger:is(.antstop, #antStopPicked) { border-color:var(--bad); color:var(--bad); }
+@media (max-width: 700px) {
+  /* No room for a button in each row: a tick, then the one Stop above. */
+  #antRunning .antruns :is(th, td).num { width:84px; padding-inline:0 2px; } #antRunning .antruns .antbar, #antRunning .antruns :is(th, td).act { display:none; }
+  html.companion #antRunning .antruns { display:table; border:0; border-radius:0; background:none; box-shadow:none; } html.companion #antRunning .antruns thead { display:table-header-group; } html.companion #antRunning .antruns tbody { display:table-row-group; }
+  html.companion #antRunning .antruns tr { display:table-row; padding:0; border:0; } html.companion #antRunning .antruns :is(th, td):not(.act) { display:table-cell; height:44px; }
+}
