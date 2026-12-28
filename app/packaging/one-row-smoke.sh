@@ -59,14 +59,14 @@ echo
 look "opened once"
 
 # The window's own program was started by hand: closed, the one at login is alone.
-osascript -e 'quit app "Homelab Wizard"' || true
+pkill -9 -fx "$bundle/Contents/MacOS/$name" || true # quitting asks first; the one that stays has an argument, so it isn't this
 sleep 15
 look "after it was closed"
 
 # Where macOS refuses the login item, the launchd job is the app's own program: still one, opened or not.
 one() {
 	local said
-	said="$(ps -axo pid=,comm= | grep -E "Homelab Wizard.app/Contents/(MacOS|Library|Helpers)/" | grep -v homelab-tray || true)"
+	said="$(ps -axo pid=,ppid=,comm= | awk '$2 == 1' | grep -E "Homelab Wizard.app/Contents/(MacOS|Library|Helpers)/" || true)" # a job it runs is its own child, and ends
 	[ "$(printf '%s\n' "$said" | grep -c .)" = 1 ] && printf '%s' "$said" | grep -q "/Contents/MacOS/$name\$" || { echo "$1: not one Homelab Wizard:" >&2; echo "$said" >&2; exit 1; }
 	echo "ok: $1, one Homelab Wizard"
 }
@@ -93,7 +93,7 @@ open "$bundle"
 sleep 15
 look "the launchd job, opened"
 one "opened from Finder"
-osascript -e 'quit app "Homelab Wizard"' || true
+launchctl kill SIGTERM "gui/$(id -u)/$label" # as homelab quit: it ends cleanly, and stays ended
 sleep 15
 open "$bundle"
 sleep 15
