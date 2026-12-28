@@ -45,7 +45,7 @@ tar -xzf "$bundle/Contents/Resources/homelab-kit.tar.gz" -C "$root"
 [ -f "$root/.env" ] || cp "$root/.env.example" "$root/.env"
 # No media drive: the background part waits for it, and starts no apps here.
 sed -i '' "s|^MEDIA_ROOT=.*|MEDIA_ROOT=$work/not-mounted|" "$root/.env"
-# The helper versions before 0.77.6 ran, as an update finds it.
+# The helper versions before this one ran, as an update finds it.
 "$cli" --root "$root" --no-color schedule install --apply
 agent="$HOME/Library/LaunchAgents/$label.plist"
 launchctl bootout "gui/$(id -u)/$label"
@@ -55,6 +55,7 @@ launchctl bootstrap "gui/$(id -u)" "$agent"
 sleep 5
 look "the old helper"
 
+failed= # said at the end, so one run shows everything that is wrong
 # one: a single Homelab Wizard runs, the app's own program. A job it started is its child, and ends.
 one() {
 	local said
@@ -68,17 +69,20 @@ one() {
 	done
 	echo "$1: not one Homelab Wizard:" >&2
 	echo "$said" >&2
-	exit 1
+	failed=1
 }
-# listed: Login Items has the app alone.
+# listed: what macOS opens at login is the app alone. It keeps a record of the old helper, switched off, once its file
+# is gone; one that is on, or whose file is there, is a second Homelab Wizard.
 listed() {
-	local said
-	said="$(items | grep -E "^ *(Type|Disposition):" | tr -s ' ' | tr '\n' ' ')"
-	case "$said" in
-	" Type: app "*"[enabled, allowed, "*) [ "$(items | grep -c "Type:")" = 1 ] && { echo "ok: $1, Login Items has the app alone"; return; } ;;
-	esac
-	echo "$1: Login Items has more than the app, or not the app: $said" >&2
-	exit 1
+	local on
+	on="$(items | awk '/^ *Type:/ { type = $2 " " $3 } /^ *Disposition:/ && !/disabled/ { print type, $0 }' | tr -s ' ')"
+	if [ "$(printf '%s\n' "$on" | grep -c .)" = 1 ] && [[ "$on" == "app "*"[enabled, allowed, "* ]] && [ ! -e "$agent" ]; then
+		echo "ok: $1, Login Items has the app alone"
+		return
+	fi
+	echo "$1: Login Items has more than the app, or not the app: $on" >&2
+	ls -l "$agent" >&2 || true
+	failed=1
 }
 # running: the one that stays, by its number.
 running() { launchctl print "gui/$(id -u)/$label" | awk '$1 == "pid" { print $3 }'; }
@@ -96,7 +100,7 @@ listed "the update's first start"
 was="$(running)"
 kill -9 "$was"
 sleep 12
-[ -n "$(running)" ] && [ "$(running)" != "$was" ] || { echo "it didn't come back after a crash" >&2; exit 1; }
+[ -n "$(running)" ] && [ "$(running)" != "$was" ] || { echo "it didn't come back after a crash" >&2; failed=1; }
 one "after a crash"
 
 launchctl kill SIGTERM "gui/$(id -u)/$label" # as homelab quit: it ends cleanly, and stays ended
@@ -113,6 +117,7 @@ ditto "$(ls -d "$mnt"/*.app | head -1)" "$bundle"
 open "$bundle"
 sleep 5
 one "a new session"
-[ -n "$(running)" ] || { echo "the app's window runs alone, without its job" >&2; exit 1; }
+[ -n "$(running)" ] || { echo "the app's window runs alone, without its job" >&2; failed=1; }
 look "at the end"
 listed "at the end"
+[ -z "$failed" ]
