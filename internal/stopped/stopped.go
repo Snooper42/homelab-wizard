@@ -39,6 +39,10 @@ const KeptRestarting = "restarting"
 // ended first (this machine restarted) doesn't leave the app down.
 const ForAJob = "job"
 
+// WithApp is a helper (a database, a cache) stopped with the only app that
+// needs it: it starts with that app again.
+const WithApp = "with"
+
 // Record is every app stopped on purpose, by app ID.
 type Record map[string]Stop
 

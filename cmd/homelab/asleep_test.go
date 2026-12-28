@@ -155,8 +155,20 @@ func TestAnAppAsleepIsBackedUpAndTurnedOff(t *testing.T) {
 	if err := setStopped(stopped.Path(root), stopped.Record{"komga": {Since: time.Now()}}); err != nil {
 		t.Fatal(err)
 	}
-	if out := backUp(); strings.Contains(out, "komga") && !strings.Contains(out, "komga is not running") {
-		t.Errorf("one a person stopped is no longer said: %s", out)
+	if out := backUp(); strings.Contains(out, "komga is not running") || !strings.Contains(out, "komga") {
+		t.Errorf("one a person stopped keeps its files as they are, so they are copied: %s", out)
+	}
+	if err := setStopped(stopped.Path(root), stopped.Record{"komga": {Since: time.Now(), Why: stopped.KeptRestarting}}); err != nil {
+		t.Fatal(err)
+	}
+	if out := backUp(); !strings.Contains(out, "komga is not running") {
+		t.Errorf("one that kept crashing is no longer said: %s", out)
+	}
+	if err := setStopped(stopped.Path(root), stopped.Record{}); err != nil {
+		t.Fatal(err)
+	}
+	if out := backUp(); !strings.Contains(out, "komga is not running") {
+		t.Errorf("one nobody stopped is no longer said: %s", out)
 	}
 	if err := setStopped(stopped.Path(root), stopped.Record{"komga": {Since: time.Now(), Why: asleep.Why}}); err != nil {
 		t.Fatal(err)

@@ -2,6 +2,7 @@ package jobscmd
 
 import (
 	"context"
+	"slices"
 	"time"
 
 	"github.com/Snooper42/homelab-wizard/internal/catalog"
@@ -12,6 +13,21 @@ import (
 	"github.com/Snooper42/homelab-wizard/internal/stopped"
 	"github.com/Snooper42/homelab-wizard/internal/turn"
 )
+
+// StoppedWith are the helpers stopped with apps (stopped.WithApp), which start
+// with them.
+func (h *Cmd) StoppedWith(apps []*catalog.App) []*catalog.App {
+	r := stopped.Load(stopped.Path(h.Root))
+	var out []*catalog.App
+	for _, id := range r.IDs() {
+		a, ok := h.Catalog.Get(id)
+		if ok && r[id].Why == stopped.WithApp && !slices.Contains(apps, a) &&
+			slices.ContainsFunc(apps, func(x *catalog.App) bool { return h.Catalog.Helps(id, x.ID) }) {
+			out = append(out, a)
+		}
+	}
+	return out
+}
 
 // StartWhenDue starts the apps stopped for a while (homelab stop --until)
 // whose time has come, and those a job stopped for a moment and never came
@@ -32,13 +48,21 @@ func (h *Cmd) StartWhenDue(ctx context.Context, client *docker.Client, container
 	// (a phone's Stop for a while) is kept.
 	forget := map[string]stopped.Stop{}
 	report := detect.Analyze(h.Catalog, containers)
+	due := r.Due(now)
 	for _, id := range r.IDs() {
+		// Its app was started without it (in Docker, say): it comes back too.
+		if r[id].Why == stopped.WithApp && !slices.Contains(due, id) && slices.ContainsFunc(h.Catalog.Apps, func(a *catalog.App) bool {
+			st, _ := report.State(a.ID)
+			return !a.Internal() && st == detect.Running && h.Catalog.Helps(id, a.ID)
+		}) {
+			due = append(due, id)
+		}
 		if st, _ := report.State(id); st == detect.Running {
 			forget[id] = r[id]
 		}
 	}
 	var apps []*catalog.App
-	for _, id := range r.Due(now) {
+	for _, id := range due {
 		a, ok := h.Catalog.Get(id)
 		if st, _ := report.State(id); !ok || st != detect.Stopped {
 			// Gone from the catalog, or its container removed: nothing to start.
@@ -55,9 +79,11 @@ func (h *Cmd) StartWhenDue(ctx context.Context, client *docker.Client, container
 				continue
 			}
 			a, _ := h.Catalog.Get(id)
-			if r[id].Why == stopped.ForAJob {
+			switch r[id].Why {
+			case stopped.ForAJob:
 				left = append(left, a)
-			} else {
+			case stopped.WithApp:
+			default:
 				started = append(started, a)
 			}
 			h.NoteStarted(whyTimer, id)

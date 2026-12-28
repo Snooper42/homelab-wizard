@@ -14,7 +14,6 @@ import (
 	"github.com/Snooper42/homelab-wizard/internal/appdata"
 
 	"github.com/Snooper42/homelab-wizard/internal/api"
-	"github.com/Snooper42/homelab-wizard/internal/asleep"
 	"github.com/Snooper42/homelab-wizard/internal/backup"
 	"github.com/Snooper42/homelab-wizard/internal/catalog"
 	"github.com/Snooper42/homelab-wizard/internal/cli"
@@ -125,6 +124,7 @@ type backupRun struct {
 type dumpJob struct {
 	app       *catalog.App
 	container string
+	wake      bool // stopped with its app: started for the copy, and stopped again
 }
 
 // volumeJob is a named volume archived: its compose name, its Docker name
@@ -163,9 +163,12 @@ func (b *backupRun) plan() {
 			continue
 		}
 		ctr, ok := cli.RunningContainer(report, a.ID)
-		// Asleep, or resting for Library: its files are still, and copied as they are. A PostgreSQL is only read up.
-		if st, m := report.State(a.ID); !ok && st == detect.Stopped && m != nil && a.Meta.Dump != "postgres" {
-			if why := resting[a.ID].Why; why == asleep.Why || why == "tidy" {
+		// Stopped on purpose, asleep, or resting for Library: its files are still, and copied as they are. A
+		// PostgreSQL is only read up: one stopped with its app runs for its copy.
+		wake := false
+		if st, m := report.State(a.ID); !ok && st == detect.Stopped && m != nil && resting.Has(a.ID) {
+			why := resting[a.ID].Why
+			if wake = a.Meta.Dump == "postgres"; !wake && why != stopped.KeptRestarting || wake && why == stopped.WithApp {
 				ctr, ok = m.Container, true
 			}
 		}
@@ -187,7 +190,7 @@ func (b *backupRun) plan() {
 			continue
 		}
 		if a.Meta.Dump != "" {
-			b.jobs = append(b.jobs, dumpJob{a, ctr.Name})
+			b.jobs = append(b.jobs, dumpJob{a, ctr.Name, wake})
 			u.Info("dump %s → %s", a.ID, h.Rel(h.StagingDir("databases", a.ID)))
 		}
 		for _, v := range a.Meta.Archive {
@@ -241,7 +244,7 @@ func (b *backupRun) dumps(ctx context.Context) {
 		if db, ok := strings.CutPrefix(j.app.Meta.Dump, "sqlite:"); ok {
 			path, err = backup.SQLiteDump(dctx, b.client, j.container, db, dir, j.app.ID, b.now)
 		} else {
-			path, err = backup.PostgresDump(dctx, b.client, j.container, dir, j.app.ID, b.now)
+			path, err = b.postgres(dctx, j, dir)
 		}
 		cancel()
 		if errors.Is(err, backup.ErrNoDatabase) {
@@ -259,6 +262,26 @@ func (b *backupRun) dumps(ctx context.Context) {
 		removed, _ := backup.Rotate(dir, j.app.ID, b.keep)
 		u.OK("%s: %s (%s)%s", j.app.ID, filepath.Base(path), cli.Size(info.Size()), map[bool]string{true: fmt.Sprintf(", removed %d old", len(removed)), false: ""}[len(removed) > 0])
 	}
+}
+
+// postgres dumps one PostgreSQL; one stopped with its app runs just for that.
+func (b *backupRun) postgres(ctx context.Context, j dumpJob, dir string) (string, error) {
+	if j.wake {
+		p, on := b.h.Project(j.app.File), j.app.Profiles
+		defer func() {
+			// Ended early too: it goes back to being stopped, as its app is.
+			if err := b.client.Compose(context.WithoutCancel(ctx), p, on, "stop", j.app.ID); err != nil {
+				b.u.Warn("%s was started for its copy, and couldn't be stopped again: %v", j.app.ID, err)
+			}
+		}()
+		if err := b.client.Compose(ctx, p, on, "start", j.app.ID); err != nil {
+			return "", fmt.Errorf("starting %s for its copy: %w", j.app.ID, err)
+		}
+		if err := pgReady(ctx, b.client, j.container, 2*time.Minute); err != nil {
+			return "", err
+		}
+	}
+	return backup.PostgresDump(ctx, b.client, j.container, dir, j.app.ID, b.now)
 }
 
 // archives copies each named volume, keeping the newest of each.
