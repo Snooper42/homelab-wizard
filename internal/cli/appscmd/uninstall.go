@@ -12,6 +12,7 @@ import (
 
 	"github.com/Snooper42/homelab-wizard/internal/backup"
 	"github.com/Snooper42/homelab-wizard/internal/cli"
+	"github.com/Snooper42/homelab-wizard/internal/core"
 	"github.com/Snooper42/homelab-wizard/internal/docker"
 	"github.com/Snooper42/homelab-wizard/internal/domain"
 	"github.com/Snooper42/homelab-wizard/internal/host"
@@ -410,6 +411,9 @@ func homelabImage(ref string) bool {
 
 // removeTrayAutostart undoes the desktop app's Start at login.
 func removeTrayAutostart() error {
+	if err := removeIfThere(core.TrayAtLoginFile()); err != nil {
+		return err
+	}
 	home, _ := os.UserHomeDir()
 	switch runtime.GOOS {
 	case "darwin":

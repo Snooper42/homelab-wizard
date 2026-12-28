@@ -278,6 +278,12 @@ jobs:
           mkdir -p dist
           # The page's Finances projection, for a member's private Finances (make phone-finance-page).
           GOOS=js GOARCH=wasm go build -trimpath -ldflags "-s -w" -o web/dist/finance.wasm ./cmd/financewasm && cat "$(go env GOROOT)/lib/wasm/wasm_exec.js" > web/dist/wasm_exec.js
+          # Task Manager and Startup apps show the background part by its name
+          # and icon: Homelab Wizard's, not a bare homelab-run.exe.
+          for part in homelab:cli homelab-run:gui; do
+            go run github.com/tc-hib/go-winres@v0.3.3 simply --arch amd64,arm64 --out "cmd/${part%:*}/rsrc" --manifest "${part#*:}" --icon app/build/windows/icon.ico \
+              --file-description "Homelab Wizard" --product-name "Homelab Wizard" --product-version "${v%%-*}" --file-version "${v%%-*}"
+          done
           for arch in amd64 arm64; do
             GOOS=windows GOARCH=$arch go build -trimpath -ldflags "-s -w -X main.version=$v" -o dist/homelab-windows-$arch.exe ./cmd/homelab
             # The installer carries the CLI beside the app, for Setup's

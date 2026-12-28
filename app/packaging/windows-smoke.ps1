@@ -23,6 +23,18 @@ if (-not (Test-Path -LiteralPath $exe)) {
 foreach ($f in 'homelab.exe', 'homelab-run.exe', 'homelab-kit.tar.gz') {
     if (-not (Test-Path -LiteralPath (Join-Path $dir $f))) { throw "$f is not beside the app in $dir." }
 }
+# Task Manager and Startup apps name a program by this, and draw its icon.
+Add-Type -AssemblyName System.Drawing
+$plain = [System.Drawing.Icon]::ExtractAssociatedIcon((Join-Path $env:SystemRoot 'System32\where.exe')).ToBitmap()
+foreach ($f in 'Homelab Wizard.exe', 'homelab.exe', 'homelab-run.exe') {
+    $file = Join-Path $dir $f
+    $name = (Get-Item -LiteralPath $file).VersionInfo.FileDescription
+    if ($name -ne 'Homelab Wizard') { throw "Windows lists $f as '$name', not Homelab Wizard." }
+    $icon = [System.Drawing.Icon]::ExtractAssociatedIcon($file).ToBitmap()
+    $same = $true
+    for ($x = 0; $x -lt $icon.Width -and $same; $x++) { for ($y = 0; $y -lt $icon.Height; $y++) { if ($icon.GetPixel($x, $y) -ne $plain.GetPixel($x, $y)) { $same = $false; break } } }
+    if ($same) { throw "$f has no icon of its own." }
+}
 & (Join-Path $dir 'homelab.exe') version
 if ($LASTEXITCODE) { throw "homelab.exe version exited with $LASTEXITCODE." }
 
