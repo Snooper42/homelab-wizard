@@ -70,13 +70,13 @@ func loginItemState() int { return int(C.loginItemStatus()) }
 
 func loginItemsOpen() { C.loginItemsShow() }
 
-func loginItemSet(on bool) error { return said(C.loginItemChange(flag(on))) }
+func loginItemSet(on bool) error { return said(C.loginItemChange(cBool(on))) }
 
 func openAtLoginState() int { return int(C.openAtLoginStatus()) }
 
-func openAtLoginSet(on bool) error { return said(C.openAtLoginChange(flag(on))) }
+func openAtLoginSet(on bool) error { return said(C.openAtLoginChange(cBool(on))) }
 
-func flag(on bool) C.int {
+func cBool(on bool) C.int {
 	if on {
 		return 1
 	}

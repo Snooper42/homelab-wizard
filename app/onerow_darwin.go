@@ -111,7 +111,6 @@ import (
 	"errors"
 	"log"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"sync"
 	"syscall"
