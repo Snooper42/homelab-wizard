@@ -31,3 +31,15 @@ func TestRedact(t *testing.T) {
 		}
 	}
 }
+
+// A streamed link plays for whoever holds its signature; a search's ?s= is no secret.
+func TestRedactALinksSignature(t *testing.T) {
+	sig := strings.Repeat("ab12", 16)
+	got := cli.Redact("/stream/aaaa/1/Film.mkv?s="+sig+"&n=/Film.mkv", nil)
+	if want := "/stream/aaaa/1/Film.mkv?s=[redacted]&n=/Film.mkv"; got != want {
+		t.Errorf("got %s, want %s", got, want)
+	}
+	if got := cli.Redact("/search?s=face", nil); got != "/search?s=face" {
+		t.Errorf("a search was hidden: %s", got)
+	}
+}

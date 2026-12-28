@@ -16,9 +16,10 @@ var tokenPatterns = []*regexp.Regexp{
 	regexp.MustCompile(`tk_[A-Za-z0-9]{8,}`),                         // ntfy access tokens
 	regexp.MustCompile(`eyJ[A-Za-z0-9_-]{10,}(?:\.[A-Za-z0-9_-]+)*`), // JWTs and tunnel tokens
 	regexp.MustCompile(`(?i)((?:bearer|basic)\s+)[A-Za-z0-9._~+/=-]{12,}`),
-	regexp.MustCompile(`(?i)(hc-ping\.com/)[A-Za-z0-9-]{8,}`), // healthchecks.io ping URLs
-	regexp.MustCompile(`(://)[^/\s:@]+:[^/\s@]+@`),            // passwords in URLs
-	regexp.MustCompile(`(?i)(auth=)[A-Za-z0-9_-]{12,}`),       // ntfy's auth query parameter
+	regexp.MustCompile(`(?i)(hc-ping\.com/)[A-Za-z0-9-]{8,}`),         // healthchecks.io ping URLs
+	regexp.MustCompile(`(://)[^/\s:@]+:[^/\s@]+@`),                    // passwords in URLs
+	regexp.MustCompile(`(?i)(auth=)[A-Za-z0-9_-]{12,}`),               // ntfy's auth query parameter
+	regexp.MustCompile(`(?i)([?&](?:s|sig|signature)=)[0-9a-f]{32,}`), // what lets a streamed link play
 	// An app's own secrets, which .env does not hold: a password it made
 	// and prints (qBittorrent's "A temporary password is provided for this
 	// session: …"), and key=value or JSON forms (Jellyfin's ?api_key=…).
