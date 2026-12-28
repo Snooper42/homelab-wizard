@@ -247,6 +247,18 @@ export const libraryFixSmokes = [
     if (!(await page.evaluate(() => window.__MOCK.fixStopped))) throw new Error('Stop asked nothing of it');
     await assertCleanLayout(page);
   } },
+  // The owner (Dec 28): the daily run at 0% over everything that waits for Fix all, none of which it was doing: "stuck in this loop".
+  { name: 'Library: the daily run lists only what is new, not what waits for Fix all', screen: 'tidy', phone: ['companion', 'can-change'], mock: { tidy: fixTidy({ ...fixFound, now: 'music-names', going: { action: 'new', found: [{ id: 'music-names', kind: 'music', n: 23 }],
+    parts: { 'films-names': { state: 'looked', done: 0 }, 'music-names': { state: 'running', done: 8, of: 23 } } } }) }, run: async (page) => {
+    await card(page, 'Tidying what’s new');
+    await page.click('#tidyFix button:text-is("Show…")');
+    await page.waitForSelector('#fixSheet .fixrow:has-text("Song names"):has-text("8 of 23")', { timeout: 5000 });
+    const at = Number(await page.getAttribute('#fixSheet [role=progressbar]', 'aria-valuenow'));
+    if (at !== 34) throw new Error(`the bar is at ${at}`);
+    await gone(page, '#fixSheet .fixrow:has-text("Extra film copies")', 'what waits for Fix all is listed as under way');
+    if (process.env.SHOT) await page.screenshot({ path: `${process.env.SHOT}-new-${await page.evaluate(() => (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'))}.png` });
+    await assertCleanLayout(page);
+  } },
   { name: 'The web page: Fix all and Undo work from a phone allowed to make changes', screen: 'tidy', phone: ['companion', 'can-change'], mock: fixMock(fixFound), run: async (page) => {
     await openFix(page);
     await page.click('#fixAll');

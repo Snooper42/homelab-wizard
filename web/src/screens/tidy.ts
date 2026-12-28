@@ -83,7 +83,7 @@ function fixProps(): FixProps | null {
   const g = !fixJob && fix.now ? fix.going : undefined;
   const theirs: TidyJob | null = g ? { kind: 'fix', action: g.action, args: [], yes: true, title: '', started: 0, lines: [], log: [], parts: (g.parts || {}) as TidyJob['parts'], stopping: fixStopping } : null;
   if (!fix.now) fixStopping = false;
-  return { fix: g?.found?.length ? { ...fix, found: g.found } : fix, job: fixJob || theirs, rows: (part) => Promise.resolve(go().TidyFixRows(part)), busy: fixing() || !!(job && !job.ended) || !!Object.keys(doing).length || !!(running ? running.lock : d.lock), error: fixError, looked: fixLooked,
+  return { fix: g?.found?.length || g?.action === 'new' ? { ...fix, found: g.found || [] } : fix, job: fixJob || theirs, rows: (part) => Promise.resolve(go().TidyFixRows(part)), busy: fixing() || !!(job && !job.ended) || !!Object.keys(doing).length || !!(running ? running.lock : d.lock), error: fixError, looked: fixLooked,
     run: runFix, open: fixOpen, close: fixClose,
     stop: () => { if (!fixJob) { fixStopping = true; drawFix(); Promise.resolve(go().TidyStopFix()).catch((e) => { fixStopping = false; showError(e); drawFix(); }); return; } fixJob.stopping = true; drawFix(); draw(); go().TidyStop(); },
     answer: (id) => {

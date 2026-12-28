@@ -70,7 +70,7 @@ type FixAll struct {
 	Going *FixGoing `json:"going,omitempty"`
 }
 
-// FixGoing is a Fix all under way: what was asked (look, all, try, untry, undo), what was there to do when it began, and each part.
+// FixGoing is a Fix all under way: what was asked (look, all, try, untry, undo), or new for what arrived, set right by itself, what was there to do when it began, and each part.
 type FixGoing struct {
 	Action string             `json:"action"`
 	Found  []FixFound         `json:"found,omitempty"`

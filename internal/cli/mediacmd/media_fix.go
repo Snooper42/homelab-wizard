@@ -64,7 +64,7 @@ func (h *Cmd) mediaFix(ctx context.Context, args []string) error {
 		x.going.Action = "undo"
 		return x.undo(ctx, f.rest[1:])
 	case slices.Equal(f.rest, []string{"--new"}):
-		x.going.Action = "all"
+		x.going.Action = "new"
 		return x.arrived(ctx)
 	case len(f.rest) == 2 && f.rest[0] == "try":
 		x.going.Action = "try"
@@ -756,32 +756,58 @@ func (x *fixer) putBack(ctx context.Context, parts []library.FixDone, only []str
 	return nil
 }
 
+// fresh are the things a part's last look found, and those of them that came since the first look; not ok where new
+// things wait too, or it was never looked at.
+func (x *fixer) fresh(p library.FixPart) (ids, fresh []string, ok bool) {
+	if !p.New {
+		return nil, nil, false
+	}
+	ids, ok = library.FixIDs(x.h.Root, p, x.last(p.Kind))
+	if !ok {
+		return nil, nil, false
+	}
+	known, seen := library.LoadFix(x.h.Root).Known[p.ID]
+	n, _ := library.FixCount(x.h.Root, p, x.last(p.Kind))
+	// More than a look lists: which are new can't be told, so they wait too.
+	if !seen || n > len(ids) {
+		return ids, nil, true
+	}
+	return ids, slices.DeleteFunc(slices.Clone(ids), func(id string) bool { return slices.Contains(known, id) }), true
+}
+
+// arriving is what came since the first look, by part.
+func (x *fixer) arriving() (found []library.FixFound) {
+	for _, p := range library.FixHere(x.libs) {
+		if _, fresh, ok := x.fresh(p); ok && len(fresh) > 0 {
+			found = append(found, library.FixFound{ID: p.ID, Kind: p.Kind, N: len(fresh)})
+		}
+	}
+	return found
+}
+
 // arrived sets right what came since each part was first looked at. What was there then waits for Fix all.
 func (x *fixer) arrived(ctx context.Context) error {
 	// A Fix all cut off (a restart, the power) carries on first: it was asked for.
 	if library.LoadFix(x.h.Root).Open {
+		x.going.Action = "all"
 		if err := x.apply(ctx); err != nil {
 			return err
 		}
+		x.going = library.FixGoing{Action: "new"}
 	}
 	awake(ctx)
 	if err := x.look(ctx, false); err != nil {
 		return err
 	}
+	// Only what it will do is said to be under way: what waits for Fix all isn't.
+	x.going.Found = x.arriving()
 	for _, p := range library.FixHere(x.libs) {
-		if !p.New {
-			continue
-		}
-		ids, looked := library.FixIDs(x.h.Root, p, x.last(p.Kind))
-		if !looked {
+		ids, fresh, ok := x.fresh(p)
+		if !ok {
 			continue
 		}
 		st := library.LoadFix(x.h.Root)
-		known, seen := st.Known[p.ID]
-		fresh := slices.DeleteFunc(slices.Clone(ids), func(id string) bool { return slices.Contains(known, id) })
-		n, _ := library.FixCount(x.h.Root, p, x.last(p.Kind))
-		// More than a look lists: which are new can't be told, so they wait too.
-		if seen && len(fresh) > 0 && n <= len(ids) {
+		if len(fresh) > 0 {
 			_, left := x.set(ctx, p, x.args(p, fresh))
 			if ctx.Err() != nil {
 				return errors.New("stopped")
