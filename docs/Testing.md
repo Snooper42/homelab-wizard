@@ -447,6 +447,7 @@ Library is plugged in, and Radarr, Jellyfin and Audiobookshelf run. **Fix all re
 | 5 | Look in Audiobookshelf, then Jellyfin | Authors have the right pictures; Collections has authors, genres and film series | 0308, 0309 |
 | 6 | Look in Navidrome | Songs it named are right, and no album ends in *(clean)* | 0310 |
 | 7 | ✎ **Undo** on *Film names*, *Audiobook collections* and *Film series* | The old names are back, every film is there, and a collection of your own is too | 0305, 0308, 0309 |
+| 8 | ✎ **Fix all…**, press a number, then **Try one**; look at that one in its app, then **Undo** | Only one thing changed, under *Tried* with *Checked*, and it is right in its app; after Undo it is as before and back in the list | 0368 |
 
 Answer: `Fix all: ___ found, ___ fixed, all right but ___`
 
@@ -461,6 +462,7 @@ Answer: `Fix all: ___ found, ___ fixed, all right but ___`
 | 5 | Home › All apps | Your own apps are in sight without a long scroll | 0160 |
 | 6 | Use Home for a day, on the iPad too | Apps stay under their categories | 0143 |
 | 7 | On a wide screen, press the green button; start a scan in Library and come back to Home | A second column: *Lately* names last night's backup and updates, and the scan is under *Happening now*; a narrow window has no such column | 0355 |
+| 8 | Home › More… › **Test everything**, open *Drives*, then **Copy result** and paste it somewhere | Your drives are there by name; the pasted text is `mac-check`'s lines, with no name or address | 0369 |
 
 Answer: `Home: all right but ___`
 
