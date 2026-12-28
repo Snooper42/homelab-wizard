@@ -29,6 +29,8 @@ export const state = {
   statusHere: 'overview',
   /** The computer's free space and power, on a phone (the machine card), for This machine; null until read, or from a computer that doesn't send it. */
   phoneMachine: null as MachineFacts | null,
+  /** The drives as Settings › Storage has them, on a browser: read for Analytics (side.ts). */
+  phoneDisks: null as app.Disk[] | null,
   boardStatus: null as api.Status | null, // its Status, once in
   boardAnswers: null as Record<string, string> | null, // its pages' answers, once in
   // The watchdog's summary: the failing checks that are no app's, for the line on the other screens, and each app's

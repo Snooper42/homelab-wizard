@@ -30,3 +30,15 @@
   html.companion #statusPanelCard .ovrows { grid-template-columns:repeat(2, minmax(0, 1fr)); column-gap:24px; }
   html.companion #statusPanelCard .ovrows > li:nth-last-child(2):nth-child(odd) { border-bottom:0; }
 }
+/* Sized for a finger on the web page of a phone or an iPad; a computer's mouse keeps the smaller ones. What reads as a
+ * word or a small icon keeps its look, and takes a tap from around it. */
+@media (pointer: coarse) {
+  html.companion main .seg button { min-height:36px; }
+  html.companion main select { min-height:40px; }
+  html.companion main summary { min-height:40px; align-content:center; }
+  html.companion main table.copies tr.colhead th .sorthead { display:inline-flex; align-items:center; min-height:36px; }
+  html.companion main :is(button.linkbtn, .apppage :is(.sub, .actions) > a) { position:relative; }
+  html.companion main :is(button.linkbtn, .apppage :is(.sub, .actions) > a)::before { content:''; position:absolute; inset:-10px -4px; }
+  html.companion nav #calcOpen :is(.calcopen, .askopen, .dropopen)::before { content:''; position:absolute; inset:-9px 0; }
+  html.companion #sideEditBtn button.sideeditbtn::before { inset:-8px -10px; }
+}

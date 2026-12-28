@@ -1,6 +1,7 @@
 // A setting in words: its name, its box, what its number is counted in, the values it can have, and which settings are
 // the everyday ones.
 import { catalog } from '../screens/choose';
+import { thisMachine } from '../core';
 import { zoneName, zones } from './General';
 
 // The settings people change: where things are, the accounts the homelab
@@ -18,10 +19,13 @@ export const everyday = new Set(['TZ', 'SHOW_LIBRARY', 'SHOW_FINANCES', 'HOMELAB
   'TIDY_UP', 'TIDY_INBOX', 'TIDY_INBOX_WHEN', 'TIDY_SCRUB', 'TIDY_SHRINK_LOSSLESS', 'TIDY_LYRICS', 'TIDY_KEEP_LANGUAGES', 'TIDY_VIDEO_CODEC',
   'TIDY_TDARR_PACE', 'TIDY_ARR_REST']);
 
+/** The homelab's computer inside a sentence: "this Mac", "this PC", "this machine". */
+const here = thisMachine.replace(/^This/, 'this');
+
 // A setting's name for people; the .env key stays beside it.
 const settingLabels = {
   TZ: 'Time zone', SHOW_LIBRARY: 'Library', SHOW_FINANCES: 'Finances', PUID: 'User ID', PGID: 'Group ID', BIND_IP: 'Apps listen on', LAN_BIND_IP: 'Proxy and DNS listen on',
-  KEEP_AWAKE: 'Keep this machine awake', BATTERY_SAVER: 'Battery saver', MEDIA_ROOT: 'Media drive', DOWNLOADS_ROOT: 'Downloads folder',
+  KEEP_AWAKE: `Keep ${here} awake`, BATTERY_SAVER: 'Battery saver', MEDIA_ROOT: 'Media drive', DOWNLOADS_ROOT: 'Downloads folder',
   IMMICH_UPLOAD_LOCATION: 'Photos folder', BACKUP_DESTINATION: 'Backups go to', JELLYFIN_DATA_DIR: 'Jellyfin data folder', FRIGATE_RECORDINGS: 'Frigate recordings folder',
   SYNC_ROOT: 'Syncthing folder',
   // Two passphrases side by side: which backup each opens (the recovery kit names them the same way).
@@ -31,11 +35,11 @@ const settingLabels = {
   IMPORT_MIN_FREE_GB: 'Keep free for downloads', DIGEST_GROWTH: 'Growth in the weekly summary', HOMELAB_DOMAIN: 'Domain', HOMELAB_BASELINE: 'Apps started with the homelab', AUTO_DOMAIN: 'Add subdomain automatically',
   CLOUDFLARE_API_TOKEN: 'Cloudflare API token', TUNNEL_TOKEN: 'Cloudflare Tunnel token', DESKTOP_ALERTS: 'Desktop notifications', QUIET_HOURS: 'Quiet hours',
   HELPER_EMAIL: 'Backup contact email', HEARTBEAT_URL: 'Heartbeat ping URL', UPDATES_PAUSED: 'Pause nightly updates',
-  VAULTWARDEN_SIGNUPS_ALLOWED: 'Vaultwarden sign-ups open', TAILSCALE_AUTHKEY: 'Tailscale auth key', TAILSCALE_HOST: 'This machine on the tailnet', TAILNET_ADMIN_APPS: 'Admin apps on the tailnet',
+  VAULTWARDEN_SIGNUPS_ALLOWED: 'Vaultwarden sign-ups open', TAILSCALE_AUTHKEY: 'Tailscale auth key', TAILSCALE_HOST: `${thisMachine} on the tailnet`, TAILNET_ADMIN_APPS: 'Admin apps on the tailnet',
   PROTONVPN_WIREGUARD_PRIVATE_KEY: 'ProtonVPN WireGuard key', PROTONVPN_SERVER_COUNTRIES: 'ProtonVPN server countries', SEARCH_THROUGH_VPN: 'Search through the VPN', MEDIA_QUALITY: 'Film quality', STALL_RESCUE_HOURS: 'Replace a stuck download after', TORBOX_API_KEY: 'TorBox API key', HARDCOVER_API_KEY: 'Hardcover API key', CHAPTARRNG_SEERR_KEY: 'SeerrNG’s key for ChaptarrNG', ROMARRNG_API_KEY: 'ROMarrNG’s own key', ROMARRNG_SEERR_KEY: 'SeerrNG’s key for ROMarrNG', DECYPHARR_API_TOKEN: 'Decypharr sign-in token', SOULSEEK_USER: 'Soulseek user name', SOULSEEK_PASSWORD: 'Soulseek password', SLSKD_USER: 'slskd user name', SLSKD_PASSWORD: 'slskd password', SLSKD_API_KEY: 'slskd API key', READMEABOOK_USER: 'ReadMeABook user name', READMEABOOK_PASSWORD: 'ReadMeABook password', DROPPEDNEEDLE_USER: 'DroppedNeedle user name', DROPPEDNEEDLE_PASSWORD: 'DroppedNeedle password',
   USENET_HOST: 'Usenet server', USENET_PORT: 'Usenet server port', USENET_USER: 'Usenet user name', USENET_PASSWORD: 'Usenet password',
   USENET_CONNECTIONS: 'Usenet connections', TORRENT_DELAY_MINUTES: 'Wait for Usenet',
-  ADGUARD_DNS_BIND_IP: 'AdGuard Home DNS listens on', ADGUARD_DNS_RELAY: 'Answer the house’s DNS from this machine', NAMES_ON_TAILNET: 'Apps’ names lead to this machine’s Tailscale', HOST_GATEWAY: "Apps reach this machine's own apps at", SSO_HOST: 'Pocket ID address for the apps', HOMEBOX_ALLOW_REGISTRATION: 'Homebox sign-ups open', KARAKEEP_DISABLE_SIGNUPS: 'Karakeep sign-ups closed',
+  ADGUARD_DNS_BIND_IP: 'AdGuard Home DNS listens on', ADGUARD_DNS_RELAY: `Answer the house’s DNS from ${here}`, NAMES_ON_TAILNET: `Apps’ names lead to ${here}’s Tailscale`, HOST_GATEWAY: `Apps reach ${here}’s own apps at`, SSO_HOST: 'Pocket ID address for the apps', HOMEBOX_ALLOW_REGISTRATION: 'Homebox sign-ups open', KARAKEEP_DISABLE_SIGNUPS: 'Karakeep sign-ups closed',
   AUTO_ROLLBACK: 'Undo an update that breaks an app', AUTO_HEAL: 'Restart an app that stops answering', UPDATE_CHANNEL: 'Homelab update channel',
   WATCHTOWER_SCHEDULE: 'When apps update', SPEEDTEST_SCHEDULE: 'When the speed test runs', OLLAMA_MODEL: 'Model that explains logs',
   UPDATES_HELD: 'Apps with updates held',

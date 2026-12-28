@@ -1,4 +1,7 @@
 import { diskBytes } from '../format';
+import { hostSystem } from '../mirror';
+
+const systemAndOther = { mac: 'macOS and other', windows: 'Windows and other', linux: 'System and other' }[hostSystem];
 
 /** Each kind's colour from the categorical palette (style.css .c1–.c8); what isn't measured is grey. */
 export const colour: Record<string, string> = { apps: 'c1', movies: 'c2', photos: 'c3', books: 'c4', backups: 'c5', downloads: 'c6', tv: 'c7', music: 'c8',
@@ -18,7 +21,7 @@ export function segments(d: { total: number; free: number; name?: string; parts?
   const scale = sum > used ? used / sum : 1;
   const out: Segment[] = parts.map((p) => ({ kind: p.kind, name: p.name, bytes: p.bytes * scale }));
   const rest = used - sum * scale;
-  if (rest >= d.total * 0.005) out.push({ kind: 'other', name: d.name ? 'Other' : 'macOS and other', bytes: rest });
+  if (rest >= d.total * 0.005) out.push({ kind: 'other', name: d.name ? 'Other' : systemAndOther, bytes: rest });
   return out;
 }
 
