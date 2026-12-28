@@ -81,6 +81,14 @@ function usePart(kind: typeof partKind) {
   }
   partKind = kind;
 }
+// Analytics' drives on a browser, split by what takes them as the app's are: read as it opens, then every 5 minutes.
+let disksAt = 0;
+function readDisks() {
+  if (!remote() || Date.now() - disksAt < 5 * 60e3) return;
+  disksAt = Date.now();
+  void Promise.resolve(go().Disks()).then((l) => { if (l?.length) { state.phoneDisks = l; if (onAnalytics()) drawStatusPart(); } }).catch(() => { /* over plain http: the one drive's total stays */ });
+}
+
 export function drawStatusPart() {
   const section = $('status');
   if (state.statusHere.startsWith('add:')) {
@@ -95,9 +103,11 @@ export function drawStatusPart() {
   if (onAnalytics()) {
     section.dataset.part = 'analytics';
     usePart('analytics');
-    const disk = remote() ? state.phoneMachine : machineNow()?.i.disks?.[0] || null;
+    readDisks();
+    const disks = (remote() ? state.phoneDisks : machineNow()?.i.disks) || undefined;
+    const disk = disks?.[0] || (remote() ? state.phoneMachine : null);
     mountAnalytics($('statusPart'), {
-      part: antParts[state.statusHere], open: (part) => pickStatusPart('analytics-' + part), disks: remote() ? undefined : machineNow()?.i.disks,
+      part: antParts[state.statusHere], open: (part) => pickStatusPart('analytics-' + part), disks,
       stats: state.lastStats, totals, // The homelab's own machine, on a browser too: never the phone's or iPad's cores.
       cores: state.phoneMachine?.cores || (remote() ? undefined : navigator.hardwareConcurrency) || undefined, ram: state.phoneMachine?.memory || undefined,
       memUsed: state.phoneMachine?.memoryUsed || undefined, homelab: state.phoneMachine?.homelab || undefined,

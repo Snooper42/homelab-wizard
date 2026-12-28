@@ -70,3 +70,13 @@
 #finRoot .fx-board.editing .fx-safebtn { padding-right:72px; }
 /* A card account's three figures share one row on a phone. */
 @media (min-width: 360px) and (max-width: 700px) { .fx-acctmonth { display:grid; grid-auto-flow:column; justify-content:start; align-items:end; gap:14px; } .fx-acctmonth dd { font-size:15px; } }
+/* The sidebar's accounts and the cards' arrows, sized for a finger (54-shared.css has the rest). */
+@media (pointer: coarse) {
+  html.companion .fx-balances :is(.fx-balance, .fx-balacct) { min-height:40px; }
+  html.companion .fx-balances .fx-balfold { position:relative; height:40px; }
+  html.companion .fx-balances .fx-balfold::before { content:''; position:absolute; inset:0 -8px; }
+  html.companion .fx-balances :is(.fx-balhead, .fx-balall) { position:relative; }
+  html.companion .fx-balances :is(.fx-balhead, .fx-balall)::before { content:''; position:absolute; inset:-9px -4px; }
+  html.companion .fx-icon { width:40px; height:40px; }
+  html.companion .fx-titleopen { inset:-8px 0; }
+}
