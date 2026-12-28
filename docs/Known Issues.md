@@ -219,6 +219,7 @@ Library and Finances from Dec 21, 2026 (Lane B, ISSUE-0200 to 0299); the table a
 | ISSUE-0368 | Fix all changed everything at once, and nothing showed that it took | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0367 | Updating Gluetun left Prowlarr, qBittorrent and slskd *Not answering* | High | READY FOR MAC VERIFICATION |
 | ISSUE-0366 | *Turn on…* opened Login Items with nothing there to switch on | Medium | READY FOR MAC VERIFICATION; seen with ISSUE-0370 |
+| ISSUE-0372 | The download apps start at night or for a request, not by day | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0371 | What each app holds, and stopping several at once, not yet seen on the owner's | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0370 | macOS never took Homelab Wizard as a background item, so two ran | High | READY FOR MAC VERIFICATION |
 | ISSUE-0365 | Giving qBittorrent 5.3 its password changed nothing | Medium | READY FOR MAC VERIFICATION |
@@ -412,6 +413,16 @@ The owner (Dec 27) wanted a button for it that can be trusted. Home › More… 
 **Expect:** your drives by name under *Drives*; the pasted text is `mac-check`'s lines, with no name or address.
 
 **Receipt:** `ISSUE-0369: checks shown yes/no, … passed, the pasted lines yes/no`
+
+## ISSUE-0372: The download apps start at night or for a request, not by day
+
+The owner (Dec 28) wants Sonarr, Radarr and the rest up only for a job. They rested already, but woke every 12 hours at any hour, every 6 for a request nobody had, and one opened by hand kept all of them up for up to 12. Now they look once a night, at 1:00, for an hour. A new request, or a download that broke, still wakes them by day. One opened by hand keeps them up for three hours. If the computer was off at night, they look the next evening.
+
+**Verify:** in the afternoon, with nothing downloading and nothing asked for that day, open Home › **Media automation**.
+
+**Expect:** Sonarr, Radarr and Prowlarr say *Resting*. Ask for a film in Seerr: within a minute or two they run, and rest again once it is there.
+
+**Receipt:** `ISSUE-0372: asleep by day yes/no, woke for a request yes/no, asleep after yes/no`
 
 ## ISSUE-0371: What each app holds, and stopping several at once
 

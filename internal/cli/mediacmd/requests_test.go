@@ -150,7 +150,7 @@ func TestARequestMadeWhileRadarrRestsIsHandedOverAgain(t *testing.T) {
 
 // One not found keeps nothing up, and doesn't start what rests every minute; it is looked for again as they wake.
 func TestARequestNotFoundLetsRadarrRest(t *testing.T) {
-	now := time.Now()
+	now := time.Date(2026, 10, 6, 9, 0, 0, 0, time.Local)
 	h, a, tick := requestsHome(t, now.Add(-24*time.Hour))
 	a.status[7] = 2
 	rec := media.LoadRecord(h.Root)
@@ -167,7 +167,10 @@ func TestARequestNotFoundLetsRadarrRest(t *testing.T) {
 	if log := tick(false, now.Add(time.Minute)); strings.Contains(log, "start") {
 		t.Fatalf("yesterday's request started it:\n%s", log)
 	}
-	if log := tick(false, now.Add(7*time.Hour)); !strings.Contains(log, "start radarr") {
+	if log := tick(false, now.Add(7*time.Hour)); strings.Contains(log, "start") {
+		t.Fatalf("looked for again by day:\n%s", log)
+	}
+	if log := tick(false, now.Add(16*time.Hour)); !strings.Contains(log, "start radarr") {
 		t.Fatalf("not looked for again:\n%s", log)
 	}
 }

@@ -63,7 +63,7 @@ type Record struct {
 	TdarrLeftUp  bool      `json:"tdarrLeftUp,omitempty"`
 	// The *arr apps rest too. ArrResting: Tidy Up stopped
 	// ArrStopped (data/stopped.json says "tidy") at ArrRested. ArrWoke: when
-	// it last started them (every 12 hours, for a request, or for a job).
+	// it last started them (at night, for a request, or for a job).
 	// ArrBusy: when something was last pending, as they rest only a while
 	// after. ArrLeftUp: someone started one while they rested, so they stay
 	// up until the next 12-hour wake.
