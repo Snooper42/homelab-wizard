@@ -220,10 +220,11 @@ func (r Relay) listen(ctx context.Context, ip string) (func(), error) {
 	}
 	ctx, cancel := context.WithCancel(ctx)
 	var wg sync.WaitGroup
-	wg.Add(2)
+	wg.Add(3)
 	go func() { defer wg.Done(); r.serveUDP(ctx, pc) }()
 	go func() { defer wg.Done(); r.serveTCP(ctx, ln) }()
-	go func() { <-ctx.Done(); pc.Close(); ln.Close() }()
+	// Waited for too: both stop serving a moment before Close has let the port go.
+	go func() { defer wg.Done(); <-ctx.Done(); pc.Close(); ln.Close() }()
 	return func() { cancel(); wg.Wait() }, nil
 }
 
