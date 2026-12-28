@@ -144,6 +144,10 @@ func (b *backupRun) fail(err error) {
 // step numbers a whole backup's steps as they go.
 func (b *backupRun) step(format string, args ...any) {
 	if b.n++; b.whole() {
+		if b.h.within != nil {
+			b.h.within(b.n, b.steps)
+			return
+		}
 		b.u.Step(b.n, b.steps, format, args...)
 	}
 }

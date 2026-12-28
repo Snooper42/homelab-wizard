@@ -20,6 +20,7 @@ import (
 	"github.com/Snooper42/homelab-wizard/internal/envfile"
 	moving "github.com/Snooper42/homelab-wizard/internal/move"
 	"github.com/Snooper42/homelab-wizard/internal/procattr"
+	"github.com/Snooper42/homelab-wizard/internal/rebuild"
 	"github.com/Snooper42/homelab-wizard/internal/stopped"
 )
 
@@ -84,9 +85,18 @@ func (h *Cmd) moveOut(ctx context.Context, args []string) error {
 	if err := h.GoAhead(*apply, "\nMove out?"); err != nil {
 		return err
 	}
-	if err := h.Backup(ctx, []string{"--apply"}); err != nil {
+	u.Step(1, 3, "Backing up")
+	h.within = func(n, total int) {
+		if u.JSON || u.Progress { // in a terminal, drawn over the backup's own lines
+			u.StepPercent(1, 3, 100*(n-1)/max(total, 1), "Backing up")
+		}
+	}
+	err = h.Backup(ctx, []string{"--apply"})
+	h.within = nil
+	if err != nil {
 		return fmt.Errorf("the backup before moving failed, so nothing was stopped: %w", err)
 	}
+	u.Step(2, 3, "Stopping your apps")
 	ran := ranIn(containers)
 	// Noted first: this machine going down while it packs doesn't leave every
 	// app off, or the next try a file that knows of none.
@@ -102,6 +112,7 @@ func (h *Cmd) moveOut(ctx context.Context, args []string) error {
 		return fmt.Errorf("%s did not stop, so nothing was packed and what ran is started again; stop it, then move out again", strings.Join(on, ", "))
 	}
 	u.OK("stopped the apps")
+	u.Step(3, 3, "Packing your apps' data")
 	m := moving.Manifest{Made: time.Now(), From: h.Host.Name, Version: h.RepoVersion(), Apps: running}
 	tmp := out + ".partial"
 	f, err := os.OpenFile(tmp, os.O_CREATE|os.O_TRUNC|os.O_WRONLY, 0o600)
@@ -267,13 +278,19 @@ func (h *Cmd) moveIn(ctx context.Context, args []string) error {
 	if err := h.GoAhead(*apply, "\nMove in?"); err != nil {
 		return err
 	}
+	n, steps := 0, 3
 	if bundle != "" {
-		_, n, copied, err := moving.Unpack(bundle, h.Root)
+		steps++
+	}
+	step := func(text string) { n++; u.Step(n, steps, "%s", text) }
+	if bundle != "" {
+		step("Unpacking your apps' data")
+		_, files, copied, err := moving.Unpack(bundle, h.Root)
 		if err != nil {
 			return fmt.Errorf("unpacking: %w", err)
 		}
 		h.jobDone() // the old machine's: they start here once their data is in
-		u.OK("unpacked %d files", n)
+		u.OK("unpacked %d files", files)
 		for _, name := range copied {
 			// Certbot renews only a certificate whose files here are links.
 			certs = certs || strings.Contains(name, "/letsencrypt/live/")
@@ -294,7 +311,7 @@ func (h *Cmd) moveIn(ctx context.Context, args []string) error {
 	if certs {
 		u.Warn("Nginx Proxy Manager's certificates work here until they run out, but can't renew: Windows holds no links. Ask for them again in it")
 	}
-	pinned, err := h.bringBack(ctx, m.Apps, "homelab move in")
+	pinned, err := h.bringBack(ctx, m.Apps, "homelab move in", step)
 	if err != nil {
 		return err
 	}
@@ -302,8 +319,13 @@ func (h *Cmd) moveIn(ctx context.Context, args []string) error {
 		u.Warn("%v", err)
 	}
 	u.OK("moved in from %s", m.From)
-	h.leftToDo(pinned, "Setup › Create the backup jobs, to check Duplicati sees the backup folder here.",
-		"On the old machine, once all is well here: ./homelab uninstall.")
+	var more []string
+	env := h.EnvMap()
+	for _, name := range rebuild.NotBack(env["BACKUP_DESTINATION"], h.Root, env) {
+		more = append(more, name+" did not come in the file: plug in the drive with it, or restore it in Duplicati.")
+	}
+	h.leftToDo(pinned, append(more, "Setup › Create the backup jobs, to check Duplicati sees the backup folder here.",
+		"On the old machine, once all is well here: ./homelab uninstall.")...)
 	return nil
 }
 
@@ -312,8 +334,8 @@ func (h *Cmd) moveIn(ctx context.Context, args []string) error {
 // starts each app on the version that wrote its data, loads the volumes and
 // the databases (a SQLite one only where its file is damaged or missing), starts the baseline and apps, and installs the jobs. It
 // returns the apps on the backup's older versions. again is the command to
-// run once a missing folder is fixed.
-func (h *Cmd) bringBack(ctx context.Context, apps []string, again string) ([]string, error) {
+// run once a missing folder is fixed; step hears its three steps.
+func (h *Cmd) bringBack(ctx context.Context, apps []string, again string, step func(string)) ([]string, error) {
 	u := h.UI
 	if err := h.foldersHere(); err != nil {
 		return nil, err
@@ -324,6 +346,7 @@ func (h *Cmd) bringBack(ctx context.Context, apps []string, again string) ([]str
 	if err != nil {
 		return nil, err
 	}
+	step("Loading the databases")
 	pinned := h.PinImages(ctx, client)
 	if err := h.restoreVolumes(ctx, client); err != nil {
 		return nil, err
@@ -340,9 +363,11 @@ func (h *Cmd) bringBack(ctx context.Context, apps []string, again string) ([]str
 	if err := h.restoreSQLite(ctx, client, ids); err != nil {
 		return nil, err
 	}
+	step("Starting your apps")
 	if err := h.InstallApply(ctx, ids, "Start the homelab"); err != nil {
 		return nil, fmt.Errorf("starting the apps: %w (%s again carries on)", err, again)
 	}
+	step("Turning the nightly jobs on")
 	if err := h.Schedule(ctx, []string{"install", "--apply"}); err != nil {
 		u.Warn("the scheduled jobs: %v", err)
 	}

@@ -5,6 +5,7 @@ import { Starters } from '../choose/Choose';
 import { Runtime } from '../setup/Host';
 import { Icon } from '../Icon';
 import { MissingFolders } from '../backups/MissingFolders';
+import { NotBack } from '../backups/NotBack';
 import { Box, BoxRow } from '../settings/Box';
 import { ActionLink } from '../ActionLink';
 
@@ -77,9 +78,7 @@ export function Welcome({ presets, selected, toggle, host, phase, reason, uses, 
     return (
       <>
         <div class="header">{mark}<h1>Your homelab is back</h1></div>
-        {!!restore?.notBack.length && <div id="welcomeNotBack" class="boxes"><Box>
-          {restore.notBack.map((name) => <BoxRow key={name} name={<strong>{name}</strong>} sub="On its own drive: plug it in, or restore it in Duplicati" />)}
-        </Box></div>}
+        {!!restore?.notBack.length && <div id="welcomeNotBack" class="boxes"><NotBack names={restore.notBack} /></div>}
         <div class="actions"><button id="welcomeDone" class="primary" onClick={skip}>Go to Home</button></div>
       </>
     );

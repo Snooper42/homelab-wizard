@@ -57,4 +57,30 @@ func TestCarryOnMovingIn(t *testing.T) {
 	if log := w.lines("cli:log"); !strings.Contains(log, "ran move in --apply") {
 		t.Errorf("the log:\n%s", log)
 	}
+	// Ended: what its file doesn't hold is named while its place here is empty.
+	if left := a.MoveLeft(); len(left.NotBack) != 0 {
+		t.Errorf("not back, before the end: %v", left.NotBack)
+	}
+	backups, media := t.TempDir(), t.TempDir()
+	if err := os.MkdirAll(filepath.Join(backups, "photos"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(backups, "photos", "duplicati-20261030T050000Z.dlist.zip.aes"), nil, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	env, _ := os.ReadFile(filepath.Join(a.root, ".env"))
+	env = append(env, "\nBACKUP_DESTINATION="+backups+"\nIMMICH_UPLOAD_LOCATION="+media+"\n"...)
+	if err := os.WriteFile(filepath.Join(a.root, ".env"), env, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Rename(filepath.Join(a.root, "data", "homelab-move.json"), filepath.Join(a.root, "data", "homelab-move-done.json")); err != nil {
+		t.Fatal(err)
+	}
+	if left := a.MoveLeft(); left.From != "" || strings.Join(left.NotBack, ",") != "Photos" {
+		t.Errorf("after the end: %+v", left)
+	}
+	_ = os.WriteFile(filepath.Join(media, "a.jpg"), []byte("x"), 0o600)
+	if left := a.MoveLeft(); len(left.NotBack) != 0 {
+		t.Errorf("the photos are here: %v", left.NotBack)
+	}
 }

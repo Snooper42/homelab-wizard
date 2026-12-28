@@ -354,6 +354,7 @@ declare namespace app {
   interface MoveLeft {
     from: string;
     missing: move.Folder[];
+    notBack: string[];
   }
   interface PendingUpdate {
     commit: string;

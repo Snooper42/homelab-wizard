@@ -28,4 +28,7 @@ type Cmd struct {
 	// with the install flow, applied.
 	Schedule     func(ctx context.Context, args []string) error
 	InstallApply func(ctx context.Context, ids []string, title string) error
+	// within hears how far a backup is that is one step of a longer job
+	// (move out), whose bar its own steps would turn back.
+	within func(n, total int)
 }

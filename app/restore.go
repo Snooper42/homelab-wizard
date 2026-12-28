@@ -3,6 +3,7 @@ package main
 import (
 	"errors"
 	"os"
+	"path/filepath"
 
 	"github.com/Snooper42/homelab-wizard/internal/core"
 	"github.com/Snooper42/homelab-wizard/internal/duplicati"
@@ -35,16 +36,22 @@ func (a *App) RestoreLeft() Restore {
 
 // MoveLeft is a move in that stopped with its files here, to carry on
 // without its file: From is the computer it came from, "" for none.
+// NotBack is, after one that ended, what its file doesn't hold (photos,
+// Jellyfin's library) where its place here is empty.
 type MoveLeft struct {
 	From    string        `json:"from"`
 	Missing []move.Folder `json:"missing"`
+	NotBack []string      `json:"notBack"`
 }
 
 // MoveLeft reads it.
 func (a *App) MoveLeft() MoveLeft {
-	l := MoveLeft{From: move.Left(a.root), Missing: []move.Folder{}}
+	l := MoveLeft{From: move.Left(a.root), Missing: []move.Folder{}, NotBack: []string{}}
+	env := core.Env(a.root)
 	if l.From != "" {
-		l.Missing = move.Missing(a.root, core.Env(a.root))
+		l.Missing = move.Missing(a.root, env)
+	} else if _, err := os.Stat(filepath.Join(a.root, "data", "homelab-move-done.json")); err == nil {
+		l.NotBack = rebuild.NotBack(env["BACKUP_DESTINATION"], a.root, env)
 	}
 	return l
 }

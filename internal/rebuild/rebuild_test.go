@@ -78,6 +78,9 @@ func TestNotBack(t *testing.T) {
 	if got := strings.Join(NotBack(from, root, env), ", "); got != "Books, Synced files" {
 		t.Errorf("not back: %s", got)
 	}
+	if got := NotBack("", root, env); len(got) != 0 {
+		t.Errorf("not back, with no backups: %v", got)
+	}
 	for _, j := range duplicati.HomelabJobs {
 		if j.Large && large[j.Folder] == "" {
 			t.Errorf("%s has no name of its own here", j.Folder)

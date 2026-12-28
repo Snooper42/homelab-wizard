@@ -1,6 +1,7 @@
 // Backups: the copies and Duplicati's jobs as last read, and the backup
 // screen's commands.
 import { MissingFolders } from '../backups/MissingFolders';
+import { NotBack } from '../backups/NotBack';
 import { mountBackupTiles, mountCopyRows, mountGaps, mountJobs, mountKopia, mountVault, placeName } from '../backups/Backups';
 import { jobFinished, jobStarted } from '../job/done';
 import { store } from '../store';
@@ -174,19 +175,22 @@ async function moveTask(direction: 'out' | 'in' | 'on', button) {
   button.disabled = true;
   panel.hidden = false;
   jobStarted($('backupDetails') as HTMLDetailsElement, $('backupDone'));
-  $('backupTitle').textContent = direction === 'out' ? 'Moving out (a backup first, then packing)…' : 'Moving in…';
+  $('backupTitle').textContent = direction === 'out' ? 'Moving out…' : 'Moving in…';
+  render(null, $('moveNotBack'));
   log.textContent = '';
   const busy = $('backupTitle').textContent;
   let file = '', ok = true, why: unknown;
   await inTurn(direction === 'out' ? 'Moving out' : 'Moving in', async () => {
     $('backupTitle').textContent = busy;
+    startJob('backup');
     const off = window.runtime.EventsOn('cli:log', (line) => { log.textContent += line + '\n'; log.scrollTop = log.scrollHeight; });
-    try { file = await go().Move(direction); } catch (e) { ok = false; why = e; } finally { if (typeof off === 'function') off(); }
+    try { file = await go().Move(direction); } catch (e) { ok = false; why = e; } finally { cliProgress(ok ? 'done' : 'failed'); endJob(); if (typeof off === 'function') off(); }
   }, (behind) => { $('backupTitle').textContent = `${waitWords(behind)}, then: ${busy}`; });
   button.disabled = false;
   delete button.dataset.sure;
   if (direction !== 'on') button.textContent = direction === 'out' ? 'Move out…' : 'Move in…';
-  if (direction !== 'out') await drawMoveLeft();
+  const left = direction !== 'out' ? await drawMoveLeft() : null;
+  if (ok && file && left?.notBack?.length) render(h(NotBack, { names: left.notBack }), $('moveNotBack'));
   // The folders it waits for say it themselves, each with its own Choose.
   if (!ok && !(direction !== 'out' && $('missingFolders'))) showError(why);
   if (ok && !file) { panel.hidden = true; return; }
@@ -199,10 +203,11 @@ async function drawMoveLeft() {
   const left = await go().MoveLeft().catch(() => null), box = $('moveLeft');
   box.hidden = !left?.from;
   $('moveActions').hidden = $('moveHow').hidden = !!left?.from;
-  if (!left?.from) { render(null, box); return; }
+  if (!left?.from) { render(null, box); return left; }
   ($('moveCard') as HTMLDetailsElement).open = true;
   const choose = async (key: string) => { try { if (await go().MissingFolder(key)) await drawMoveLeft(); } catch (e) { showError(e); } };
   render(h(MissingFolders, { folders: left.missing || [], choose }, h('button', { id: 'moveOn', class: 'small primary', onClick: (e: Event) => moveTask('on', e.currentTarget) }, 'Carry on moving in')), box);
+  return left;
 }
 $('backupDone').onclick = () => { $('backupPanel').hidden = true; };
 // A mirror on another computer: moving the homelab needs someone at the Mac (rule 6), so the card says so.

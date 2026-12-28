@@ -96,7 +96,7 @@ func (h *Cmd) Rebuild(ctx context.Context, args []string) error {
 		return err
 	}
 
-	n, steps := 0, 2
+	n, steps := 0, 4
 	if !restored {
 		steps += 1 + len(jobs)
 	}
@@ -162,8 +162,7 @@ func (h *Cmd) Rebuild(ctx context.Context, args []string) error {
 		}
 	}
 
-	step("Starting your apps")
-	pinned, err := h.bringBack(ctx, h.backupApps(), "homelab rebuild "+folder)
+	pinned, err := h.bringBack(ctx, h.backupApps(), "homelab rebuild "+folder, step)
 	if err != nil {
 		return err
 	}
