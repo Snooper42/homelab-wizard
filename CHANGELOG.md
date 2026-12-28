@@ -532,6 +532,7 @@ Finances: picking a kind of payment no longer moves the page, and the Dashboard,
 - **Analytics' Drives on the web page** splits the drive as the app does; on a PC or Linux the rest is no longer called *macOS and other*.
 - **Keyboard shortcuts opens at its top,** not scrolled down to *Close*.
 - **The settings and All apps name the homelab's computer:** *Keep this Mac awake*, and *On the Mac* on an iPhone, iPad or browser, where they said *this machine* and *the server*.
+- Windows: the background job starts when your user name has an accent in it, and no Windows command prompt stays running beside it.
 - **The web page names your homelab's own computer.** On an iPhone, *This Mac* read *This machine*, and in a browser on Windows, *This PC*. A homelab on a PC or on Linux no longer says *Only on the Mac*.
 - **Decypharr's links are on its page on an iPhone, iPad or browser too:** how many play, how many are broken, with **Fix** on a device allowed to make changes.
 - **Setup is in Settings on the web page too,** while a step is left, on a device allowed to make changes.
