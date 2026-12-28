@@ -190,6 +190,7 @@ Notes are grouped as **New**, **Improved**, and **Fixed**, one line each, in pla
 - **Warned weeks before a disk fills:** the watchdog keeps each disk's free space once a day, and when one is filling fast enough to be full within two weeks, an alert says which, how fast, and about when, before a full disk can stop the apps or damage their databases.
 - **Gold Tier apps:** `homelab apps` marks the household's core apps (Immich, Vaultwarden, Paperless-ngx, Jellyfin, Navidrome, Seerr, Sonarr, Radarr, Prowlarr, AdGuard Home, Tailscale, Duplicati) as *gold* and every other as *experimental*, and `homelab apps --gold` lists only the core; `--json` gives each app's `tier`. Nothing is removed.
 <!-- Lane B (Library, Finances): add a line just below this one. -->
+- **A broken download is replaced sooner:** it now wakes Sonarr, Radarr and Lidarr while they rest. Before, it waited for their next wake, up to 12 hours (ISSUE-0315).
 - **When no search site answers, requests start again by themselves:** the sites are tested after half an hour, not left out for up to a day. If they still don't answer, Home says *Requests: No search site answers*, with *Fix* (ISSUE-0315).
 - **Broken downloads don't stay:** what TorBox couldn't finish is handed back after 6 hours and another copy is looked for. Before, it sat in Sonarr's list for good.
 - **No alert for a search site that is only resting** after too many questions; one out for over 6 hours, or all of them at once, is still said.

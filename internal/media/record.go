@@ -77,6 +77,10 @@ type Record struct {
 	// when: a queue in which nothing moves doesn't keep them up.
 	ArrQueue string    `json:"arrQueue,omitempty"`
 	ArrMoved time.Time `json:"arrMoved,omitzero"`
+	// NoAppLists are the broken downloads, by hash, that none of them had in its queue when all were asked: nobody's to
+	// hand back, so they wake nothing. BrokenWoke is when a broken one last woke them.
+	NoAppLists []string  `json:"noAppLists,omitempty"`
+	BrokenWoke time.Time `json:"brokenWoke,omitzero"`
 }
 
 // Activity is one line of Tidy Up's Recent activity.
