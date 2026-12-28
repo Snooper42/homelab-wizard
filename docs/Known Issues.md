@@ -3860,10 +3860,10 @@ homelab turns this on by itself, on a homelab that already has links too. It fir
 
 **On the Mac**, a day after the update:
 
-1. `homelab mac-check`: the line *ISSUE-0318* says *protected: yes*.
+1. `homelab mac-check`: the line *ISSUE-0318* says *protected: yes*. If it says no, it says why: paste that line. The library being on an external exFAT drive is the part no test here could try.
 2. A film and an episode play in Infuse as before.
 
-**Receipt:** `ISSUE-0318: protected yes/no; a film plays yes/no; an episode plays yes/no`
+**Receipt:** `ISSUE-0318: protected yes/no, why: ___; the drive is exFAT yes/no; a film plays yes/no; an episode plays yes/no`
 
 ---
 
