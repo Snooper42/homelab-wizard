@@ -33,14 +33,20 @@ const folderApp, theMac = "the backup folder's app", "the Mac"
 // ("Proton Drive"; "" when it isn't known) and the computer it is on.
 func At(jobs []Job, app, goos string) []Job {
 	for i := range jobs {
-		if app != "" {
-			jobs[i].Fix = strings.ReplaceAll(jobs[i].Fix, folderApp, app)
-		}
-		if goos != "darwin" {
-			jobs[i].Fix = strings.ReplaceAll(jobs[i].Fix, theMac, "the homelab's computer")
-		}
+		jobs[i].Fix = Here(jobs[i].Fix, app, goos)
 	}
 	return jobs
+}
+
+// Here is what to do, with the same two named in it.
+func Here(fix, app, goos string) string {
+	if app != "" {
+		fix = strings.ReplaceAll(fix, folderApp, app)
+	}
+	if goos != "darwin" {
+		fix = strings.ReplaceAll(fix, theMac, "the homelab's computer")
+	}
+	return fix
 }
 
 // Reason is a failed job's why and what to do as one line, for an alert.
