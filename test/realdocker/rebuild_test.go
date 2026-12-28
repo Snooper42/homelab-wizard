@@ -39,7 +39,7 @@ func TestRebuildFromDuplicati(t *testing.T) {
 	for _, a := range apps {
 		// CouchDB is copied while it runs: its files are append-only, so
 		// the copy must open as it was (no dump of its own).
-		if slices.Contains([]string{"duplicati", "vaultwarden", "paperless", "actual-budget", "firefly-iii", "couchdb"}, a.id) {
+		if slices.Contains([]string{"duplicati", "vaultwarden", "paperless", "actual-budget", "firefly-iii", "couchdb", "droppedneedle"}, a.id) {
 			as = append(as, a)
 		}
 	}
@@ -70,6 +70,7 @@ func TestRebuildFromDuplicati(t *testing.T) {
 
 	// The night: the backup's copies, then every Duplicati job.
 	l.run("backup", "--apply")
+	tornVault(t, l)
 	runDuplicatiJobs(t, l)
 	dest, secret := l.env("BACKUP_DESTINATION"), l.env(duplicati.SecretsPassphraseKey)
 	if dest == "" || secret == "" {
@@ -97,7 +98,12 @@ func TestRebuildFromDuplicati(t *testing.T) {
 
 	t.Setenv(duplicati.SecretsPassphraseKey, secret)
 	start := time.Now()
-	l.run("rebuild", dest, "--apply")
+	said := l.run("rebuild", dest, "--apply")
+	for _, want := range []string{"vaultwarden: its database came back damaged", "droppedneedle loaded from "} {
+		if !strings.Contains(said, want) {
+			t.Errorf("the rebuild did not say %q", want)
+		}
+	}
 	l.up(as)
 	for _, a := range as {
 		if a.check != nil {
@@ -117,6 +123,18 @@ func TestRebuildFromDuplicati(t *testing.T) {
 	if !t.Failed() {
 		l.rebuildTiming(t, len(as), time.Since(start))
 	}
+}
+
+// tornVault leaves Vaultwarden's database cut in half for Duplicati to copy,
+// as a copy made while the app writes can be. Only the night's checked copy
+// has it whole, so the account read back after the rebuild came from there.
+// (DroppedNeedle's database is in a volume, in no folder Duplicati copies.)
+func tornVault(t *testing.T, l *lab) {
+	t.Helper()
+	name := l.container("vaultwarden")
+	docker(t, "stop", name)
+	docker(t, "run", "--rm", "--volumes-from", name, "alpine:3", "sh", "-c",
+		`set -e; f=/data/db.sqlite3; rm -f "$f-wal" "$f-shm"; n=$(stat -c %s "$f"); [ "$n" -gt 8192 ]; truncate -s $((n / 2)) "$f"`)
 }
 
 // runDuplicatiJobs runs each of Duplicati's jobs now, as the night would,

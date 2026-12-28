@@ -78,6 +78,7 @@ services:
       - ${APPDATA_ROOT:-./data/appdata}/open-webui:/app/backend/data
     x-homelab:
       memory: 700
+      dump: sqlite:/app/backend/data/webui.db
       url: OPEN_WEBUI_URL
       name: Open WebUI
       category: documents
