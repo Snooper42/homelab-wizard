@@ -152,7 +152,7 @@ func statusOf(ctx context.Context, c *catalog.Catalog, containers []docker.Conta
 				s.Restarts = m.Container.Restarts
 				s.Image, s.ImageID = m.Container.Image, shortImageID(m.Container.ImageID)
 				s.StartedBy = startedBy(why, hist, a.ID, m.Container)
-				s.Repeating = found.Words(a.ID)
+				s.Repeating, s.RepeatingSettles = found.Words(a.ID), found.Settles(a.ID)
 			case detect.Stopped:
 				s.State = "stopped"
 				s.Image, s.ImageID = m.Container.Image, shortImageID(m.Container.ImageID)

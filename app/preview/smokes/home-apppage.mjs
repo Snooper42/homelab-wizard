@@ -448,6 +448,15 @@ export const homeAppPageSmokes = [
     const said = await page.evaluate(() => document.querySelector('#statusCount')?.title || '');
     if (/Vikunja/.test(said)) throw new Error('it raised Home’s number: ' + said);
   } },
+  // The owner (Dec 28): Sonarr, Radarr, Lidarr and Prowlarr each had an orange triangle for what puts itself right.
+  { name: "What puts itself right is no warning on an app's tile, and is still on its page", screen: 'status', mock: { logProblems: { vikunja: { app: 'vikunja', name: 'Vikunja', problems: [{ known: 'too-many', title: 'A site asked it to slow down', text: 'status code: 429', count: 40, repeating: true }], help: '' } }, status: { ...status, apps: status.apps.map((a) => (a.id === 'vikunja' ? { ...a, state: 'running', health: 'healthy', notAnswering: '', repeating: 'A site asked it to slow down', repeatingSettles: true } : a)) } }, run: async (page) => {
+    await toStatusPart(page, 'find');
+    const tile = page.locator('#statusPart .cattile[data-app="vikunja"]');
+    await tile.locator('.dot.ok').waitFor({ timeout: 5000 });
+    if (await tile.locator('.dot.warn, .dot.bad').count() || /slow down/.test(await tile.innerText())) throw new Error('still marked: ' + await tile.innerText());
+    await tile.locator('.catname').click();
+    await page.waitForSelector('#appLog .problems li:has-text("A site asked it to slow down")', { timeout: 5000 });
+  } },
   { name: "An app's log with nothing in it has nothing to copy", screen: 'app:vikunja', mock: { logs: { vikunja: '' , default: '' } }, run: async (page) => {
     await page.click('#appLog a:text-is("Show log")', { timeout: 5000 });
     await page.waitForSelector('#logSheet .applog:has-text("the log is empty")', { timeout: 5000 });

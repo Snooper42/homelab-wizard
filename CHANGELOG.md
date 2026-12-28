@@ -536,6 +536,7 @@ Finances: picking a kind of payment no longer moves the page, and the Dashboard,
 - **Sized for a finger on an iPad and iPhone:** switches such as *Nightly · Sundays only · Off*, menus, table headings, Finances' accounts and the icons beside Settings each take a tap from their whole height.
 - **Analytics' Drives on the web page** splits the drive as the app does; on a PC or Linux the rest is no longer called *macOS and other*.
 - **Keyboard shortcuts opens at its top,** not scrolled down to *Close*.
+- **No warning on an app for what sorts itself out:** Sonarr, Radarr, Lidarr and Prowlarr had an orange triangle when a site asked them to slow down, or a copy wasn't taken and another was tried. That is on the app's own page now, and its tile says how long it's been up.
 - **The settings and All apps name the homelab's computer:** *Keep this Mac awake*, and *On the Mac* on an iPhone, iPad or browser, where they said *this machine* and *the server*.
 - Windows: the background job starts when your user name has an accent in it, and no Windows command prompt stays running beside it.
 - Windows: after an update, too, no command prompt stays open beside Homelab Wizard.
