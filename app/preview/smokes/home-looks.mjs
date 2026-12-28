@@ -809,6 +809,10 @@ export const homeLooksSmokes = [
     await page.keyboard.press('?');
     await page.waitForSelector(`${sheet}:not([hidden])`, { timeout: 3000 });
     if ((await heads()).join('|') !== 'On Home|Everywhere|The screens') throw new Error(`the sections: ${await heads()}`);
+    // From its top: Close at the end of the list takes the focus, and took the page down with it.
+    await page.waitForTimeout(100);
+    if (await page.$eval(sheet, (s) => s.scrollTop) > 0) throw new Error('it opens scrolled down');
+    if (!await page.$eval(sheet, (s) => s.contains(document.activeElement))) throw new Error('the focus is not in the sheet');
     let said = await text();
     for (const want of ['Start typing an app’s name', '⌘K The command palette', '⌘R Check the screen again', '⌘⇧H Hide every amount', '⌘2 Home', '⌘, Settings']) {
       if (!said.includes(want)) throw new Error(`no "${want}" in: ${said}`);
@@ -1140,7 +1144,7 @@ export const homeLooksSmokes = [
     if (await page.isVisible('#statusChips')) throw new Error('chips on a wide window');
     if (await page.isVisible('#backupsSide .finmenuitem')) throw new Error("Backups' menu shows on Status");
     await page.click('#statusSide button[data-key="media"]');
-    await page.waitForSelector('#statusPart .catpage h2:has-text("On the server")', { timeout: 5000 });
+    await page.waitForSelector('#statusPart .catpage h2:has-text("On the Mac")', { timeout: 5000 });
     if (!(await page.$('#statusPart .cattile.toadd button'))) throw new Error('no Install on a phone that may change things');
     await page.setViewportSize({ width: 390, height: 844 });
     // Narrow, Status' menu is one dropdown at the top (the owner, Nov 25), not chips: every part and category in it, each
@@ -1152,7 +1156,7 @@ export const homeLooksSmokes = [
     const off = await page.$$eval('#statusChips .sidemenulist button', (bs) => bs.filter((b) => b.getBoundingClientRect().right > innerWidth + 1 || b.getBoundingClientRect().left < -1).map((b) => b.textContent));
     if (off.length) throw new Error('menu items off the screen: ' + off.join(', '));
     await page.click('#statusChips .sidemenulist button[data-key="media"]');
-    await page.waitForSelector('#statusPart .catpage h2:has-text("On the server")', { timeout: 5000 });
+    await page.waitForSelector('#statusPart .catpage h2:has-text("On the Mac")', { timeout: 5000 });
     const across = await page.$$eval('#statusPart .cattiles:first-of-type > li', (els) => new Set(els.slice(0, 2).map((e) => Math.round(e.getBoundingClientRect().top))).size);
     if (across !== 1) throw new Error('not two across on a phone');
     await page.click('#statusChips .sidedropbtn');

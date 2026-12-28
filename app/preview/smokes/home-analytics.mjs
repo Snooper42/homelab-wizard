@@ -825,6 +825,15 @@ export const homeAnalyticsSmokes = [
     if ((await page.$$('#antDisk .storagebar.parts > span:not(.free)')).length !== 3) throw new Error("Drives' parts don't match its legend");
     await assertCleanLayout(page);
   } },
+  ...[['MacIntel', 'macOS 26.0', 'macOS and other'], ['Win32', 'Windows 11', 'Windows and other'], ['Linux x86_64', 'Ubuntu 24.04', 'System and other']].map(([platform, os, rest]) => (
+    { name: `The web page: Analytics splits the drive as the app does, with ${rest}`, screen: 'status', phone: ['companion', 'can-change'], mock: { platform: 'iPhone', host: { ...host, os } }, run: async (page) => {
+      await toStatusPart(page, 'analytics');
+      await page.waitForSelector('#antDisk .dlegend', { timeout: 5000 });
+      const names = await page.$$eval('#antDisk .dlegend .dname', (s) => s.map((e) => e.textContent));
+      if (names.join('|') !== 'Backups|Apps|' + rest) throw new Error(`Drives legend for ${platform}: ` + names.join('|'));
+      if (await page.locator('#antDisk .antlegend').count()) throw new Error('the Apps · Photos bar is still there');
+      await assertCleanLayout(page);
+    } })),
   { name: 'Check now measures what takes each disk too, once, without waiting on it', screen: 'status', run: async (page) => {
     await page.waitForSelector('#statusMac .statebtn');
     await page.evaluate(() => { window.__MOCK.measuredCount = 0; window.__MOCK.measured = window.__MOCK.host.disks.map((d) => ({ ...d, parts: [{ kind: 'apps', name: 'Apps', bytes: 300e9 }] })); });

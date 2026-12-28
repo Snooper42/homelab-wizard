@@ -49,3 +49,10 @@
 /* History: a day's rows close together, and one line under them for what they share. */
 #tidyHistory .tidyfoldrows .boxrow { padding-block:8px; min-height:44px; }
 #tidyHistory .tidyundohost { padding:8px 14px; font-size:12px; border-top:1px solid var(--line); }
+/* A heading sorts: on an iPad too its whole cell takes the tap, as on a phone (51-library.css). */
+@media (min-width: 701px) and (pointer: coarse) {
+  html.companion #tidy .tidythead { height:38px; }
+  html.companion #tidy .tidythead > .tidyth { align-self:stretch; display:flex; align-items:center; }
+  html.companion #tidy .tidyth > button { display:flex; align-items:center; width:100%; height:100%; }
+  html.companion #tidy .tidyth.r > button { justify-content:flex-end; }
+}

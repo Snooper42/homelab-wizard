@@ -2,6 +2,7 @@
 // last; a pick shows that category's page (status/CategoryPage), Analytics, Subscriptions or All apps in place of the
 // overview. Its state shared with the rest of Home is status/state.ts's.
 import { $, go, mayChange, onPhone, remote, showError, thisMachine } from '../core';
+import { theHost } from '../mirror';
 import { inTurn } from '../job/queue';
 import { focusScreen, navigate } from '../app';
 import { suggested } from '../choose/Choose';
@@ -81,6 +82,14 @@ function usePart(kind: typeof partKind) {
   }
   partKind = kind;
 }
+// Analytics' drives on a browser, split by what takes them as the app's are: read as it opens, then every 5 minutes.
+let disksAt = 0;
+function readDisks() {
+  if (!remote() || Date.now() - disksAt < 5 * 60e3) return;
+  disksAt = Date.now();
+  void Promise.resolve(go().Disks()).then((l) => { if (l?.length) { state.phoneDisks = l; if (onAnalytics()) drawStatusPart(); } }).catch(() => { /* over plain http: the one drive's total stays */ });
+}
+
 export function drawStatusPart() {
   const section = $('status');
   if (state.statusHere.startsWith('add:')) {
@@ -95,9 +104,11 @@ export function drawStatusPart() {
   if (onAnalytics()) {
     section.dataset.part = 'analytics';
     usePart('analytics');
-    const disk = remote() ? state.phoneMachine : machineNow()?.i.disks?.[0] || null;
+    readDisks();
+    const disks = (remote() ? state.phoneDisks : machineNow()?.i.disks) || undefined;
+    const disk = disks?.[0] || (remote() ? state.phoneMachine : null);
     mountAnalytics($('statusPart'), {
-      part: antParts[state.statusHere], open: (part) => pickStatusPart('analytics-' + part), disks: remote() ? undefined : machineNow()?.i.disks,
+      part: antParts[state.statusHere], open: (part) => pickStatusPart('analytics-' + part), disks,
       stats: state.lastStats, totals, // The homelab's own machine, on a browser too: never the phone's or iPad's cores.
       cores: state.phoneMachine?.cores || (remote() ? undefined : navigator.hardwareConcurrency) || undefined, ram: state.phoneMachine?.memory || undefined,
       memUsed: state.phoneMachine?.memoryUsed || undefined, homelab: state.phoneMachine?.homelab || undefined,
@@ -132,7 +143,7 @@ export function drawStatusPart() {
     mountCategoryPage($('statusPart'), {
       label: 'All apps', apps: here, add: (catalog?.apps || []).filter((x) => x.kind !== 'helper' && !installed.has(x.id)), list: state.appList,
       goes: catalog ? catalog.apps.filter((x) => x.kind !== 'helper' && suggested(x, { catalog, status: statusById }).length) : [],
-      here: state.appList.companion ? 'On the server' : 'On ' + thisMachine.replace(/^This/, 'this'), addLabel: 'Add apps', sets, find: findText,
+      here: state.appList.companion ? `On ${theHost}` : 'On ' + thisMachine.replace(/^This/, 'this'), addLabel: 'Add apps', sets, find: findText,
       install: (id) => openInstall([id]), installSet: (id) => { const p = catalog?.presets.find((x) => x.id === id); if (p) openInstall(p.apps, { set: id }); },
       newStack: () => openStack(),
     });
@@ -145,7 +156,7 @@ export function drawStatusPart() {
   usePart('category');
   mountCategoryPage($('statusPart'), {
     label: part.label, apps: part.apps, add: part.add, list: state.appList,
-    here: state.appList.companion ? 'On the server' : 'On ' + thisMachine.replace(/^This/, 'this'),
+    here: state.appList.companion ? `On ${theHost}` : 'On ' + thisMachine.replace(/^This/, 'this'),
     install: (id) => openInstall([id]),
     addOwn: part.id === 'own' ? openCustom : undefined,
     ...(part.id === 'own' ? { others: state.lastStatus?.others || [], watch: async (name: string, on: boolean) => { await go().WatchContainer(name, on); await loadStatus(); } } : {}),
