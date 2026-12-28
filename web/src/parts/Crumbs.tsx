@@ -51,7 +51,10 @@ export function ShellNav() {
     const again = () => redraw((n) => n + 1);
     listeners.add(again);
     const off = nav.trail.subscribe(again);
-    return () => { listeners.delete(again); off(); };
+    // A way back only a phone needs goes as the window widens past one (an iPad turned, a browser made wider).
+    const narrow = matchMedia('(max-width: 700px)');
+    narrow.addEventListener('change', again);
+    return () => { listeners.delete(again); off(); narrow.removeEventListener('change', again); };
   }, []);
   const page = showing(), parent = parentOf(page?.trail || []);
   if (!parent) return null;

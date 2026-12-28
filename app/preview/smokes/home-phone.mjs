@@ -139,6 +139,23 @@ export const homePhoneSmokes = [
       await page.waitForSelector(`#tidy .hostonly:text-is("${only}")`, { timeout: 5000 });
       if (only !== 'Only on the Mac' && await page.locator('#tidy :text("on the Mac")').count()) throw new Error('Library still says the Mac');
     } })),
+  // All apps counts the apps on the homelab's own computer by its name, never "the server"; and the settings name it too.
+  ...[['MacIntel', 'the Mac', 'this Mac', {}], ['Win32', 'the PC', 'this PC', { os: 'Windows 11' }]].map(([, where, here, os]) => ({ name: `The web page's All apps and settings say ${where}`, screen: 'status', phone: ['companion', 'can-change'], mock: { host: { ...host, ...os } }, run: async (page) => {
+    await page.setViewportSize({ width: 1180, height: 820 });
+    await findApp(page, '');
+    await page.waitForSelector(`#statusPart .catpage :text("on ${where}")`, { timeout: 5000 });
+    if (/the server/i.test(await page.textContent('#statusPart'))) throw new Error('still says the server');
+    await page.click('nav button[data-screen="settings"]');
+    await page.click(`#settingsSide [data-page="${here.replace('this', 'This')}"]`, { timeout: 5000 });
+    await page.waitForSelector(`#setting-KEEP_AWAKE .label:text-is("Keep ${here} awake")`, { timeout: 5000 });
+  } })),
+  // Setup's way back is a phone's alone, and goes as the window widens (an iPad turned).
+  { name: "The web page: Setup's way back goes as the window widens", screen: 'setup', phone: ['companion', 'can-change'], run: async (page) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.waitForSelector('#shellNav .back', { state: 'visible', timeout: 5000 });
+    await page.setViewportSize({ width: 1180, height: 820 });
+    await page.waitForSelector('#shellNav .back', { state: 'detached', timeout: 3000 });
+  } },
   // Setup in Settings' list on the web page too, while its steps are left, as on the computer; not where they can't be done.
   ...[[['companion', 'can-change'], 1], [['companion'], 0]].map(([phone, listed]) => ({ name: `The web page's Settings ${listed ? 'lists Setup while steps are left' : 'has no Setup on a device that only looks'}`, screen: 'settings', phone, run: async (page) => {
     await page.setViewportSize({ width: 1180, height: 820 });

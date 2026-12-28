@@ -550,7 +550,7 @@ export const settingsGeneralSmokes = [
   // the search names it.
   { name: "Settings: plain names, the .env name only when searched by it, no true/false in a switch's help", screen: 'settings', run: async (page) => {
     await thisMachinePage(page);
-    await page.waitForSelector('#setting-KEEP_AWAKE .label:text-is("Keep this machine awake")', { timeout: 5000 });
+    await page.waitForSelector('#setting-KEEP_AWAKE .label:text-is("Keep this Mac awake")', { timeout: 5000 });
     if (await page.isVisible('#setting-KEEP_AWAKE .key code')) throw new Error('the .env name shows beside every setting');
     const titled = await page.$$eval('#settingsForm .setting [title]', (es) => es.map((e) => e.getAttribute('title')).filter((t) => /^[A-Z][A-Z0-9_]{1,}$/.test(t)));
     if (titled.length) throw new Error('an .env name on hover: ' + titled.slice(0, 3).join(', '));

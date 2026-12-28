@@ -2,6 +2,7 @@
 // last; a pick shows that category's page (status/CategoryPage), Analytics, Subscriptions or All apps in place of the
 // overview. Its state shared with the rest of Home is status/state.ts's.
 import { $, go, mayChange, onPhone, remote, showError, thisMachine } from '../core';
+import { theHost } from '../mirror';
 import { inTurn } from '../job/queue';
 import { focusScreen, navigate } from '../app';
 import { suggested } from '../choose/Choose';
@@ -142,7 +143,7 @@ export function drawStatusPart() {
     mountCategoryPage($('statusPart'), {
       label: 'All apps', apps: here, add: (catalog?.apps || []).filter((x) => x.kind !== 'helper' && !installed.has(x.id)), list: state.appList,
       goes: catalog ? catalog.apps.filter((x) => x.kind !== 'helper' && suggested(x, { catalog, status: statusById }).length) : [],
-      here: state.appList.companion ? 'On the server' : 'On ' + thisMachine.replace(/^This/, 'this'), addLabel: 'Add apps', sets, find: findText,
+      here: state.appList.companion ? `On ${theHost}` : 'On ' + thisMachine.replace(/^This/, 'this'), addLabel: 'Add apps', sets, find: findText,
       install: (id) => openInstall([id]), installSet: (id) => { const p = catalog?.presets.find((x) => x.id === id); if (p) openInstall(p.apps, { set: id }); },
       newStack: () => openStack(),
     });
@@ -155,7 +156,7 @@ export function drawStatusPart() {
   usePart('category');
   mountCategoryPage($('statusPart'), {
     label: part.label, apps: part.apps, add: part.add, list: state.appList,
-    here: state.appList.companion ? 'On the server' : 'On ' + thisMachine.replace(/^This/, 'this'),
+    here: state.appList.companion ? `On ${theHost}` : 'On ' + thisMachine.replace(/^This/, 'this'),
     install: (id) => openInstall([id]),
     addOwn: part.id === 'own' ? openCustom : undefined,
     ...(part.id === 'own' ? { others: state.lastStatus?.others || [], watch: async (name: string, on: boolean) => { await go().WatchContainer(name, on); await loadStatus(); } } : {}),
