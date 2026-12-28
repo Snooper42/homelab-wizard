@@ -400,7 +400,7 @@ func (w *Wirer) fileSeason(ctx context.Context, key, download, folder string, s 
 			continue
 		}
 		ids, as := episodesOf(it, s, byNumber), ""
-		if len(ids) < 2 && ofThisShow(it, s.ID) {
+		if len(ids) < 2 && ofThisShow(it, s) {
 			if e := byTitle(p, episodes); e != nil {
 				if ids, as = []int{e.ID}, renumbered(p, e); as != "" && w.CopyLink == nil {
 					continue
@@ -492,10 +492,13 @@ func (w *Wirer) fileSeason(ctx context.Context, key, download, folder string, s 
 	return asked, nil
 }
 
-// ofThisShow is whether Sonarr takes a link for this show, or can't tell.
-func ofThisShow(it resource, show int) bool {
-	s, ok := it["series"].(map[string]any)
-	return !ok || s["id"] == float64(show)
+// ofThisShow is whether Sonarr takes a link for this show, or can't tell:
+// of two shows with one name it may take the other, and then only an
+// episode's title says which it is (byTitle).
+func ofThisShow(it resource, s Swap) bool {
+	show, ok := it["series"].(map[string]any)
+	name, _ := show["title"].(string)
+	return !ok || show["id"] == float64(s.ID) || bestlinks.SameName(name, s.Name)
 }
 
 // untitled is a title that says nothing: Episode 5.

@@ -223,6 +223,14 @@ func Packs(rels []Release, show, season int, ids []int) {
 // year is the one at a title's end that tells two shows of a name apart.
 var year = regexp.MustCompile(`[ ._(]+((?:19|20)\d\d)\)?$`)
 
+// SameName is whether two shows share a name, but for the year that tells
+// them apart.
+func SameName(a, b string) bool {
+	x, _ := plainShow(a)
+	y, _ := plainShow(b)
+	return x != "" && x == y
+}
+
 // plainShow is a show's title in letters and digits alone, and the year it
 // ends with; 0 with none.
 func plainShow(s string) (string, int) {

@@ -368,6 +368,46 @@ func TestFilesAPackOfSeasons(t *testing.T) {
 	}
 }
 
+// Two shows of one name: Sonarr takes the links for the other one, and an
+// episode's title says which are this one's. A number alone doesn't.
+func TestFilesForTheRightOfTwoShowsOfAName(t *testing.T) {
+	whole := aVideo(44, 100)
+	link := func(n, show string) string {
+		return `{"path":"/downloads/strm/Show.S02/` + n + `.strm","series":{"id":4,"title":"` + show + `"},"episodes":[{"id":45}]}`
+	}
+	const titled = "Show.S02E05.A.Title.of.Five.720p"
+	for name, c := range map[string]struct {
+		item string
+		want int
+	}{
+		"by its title":  {link(titled, "Show (1975)"), 1},
+		"a number only": {link("Show.S02E05", "Show (1975)"), 0},
+		"another name":  {link(titled, "Other Show"), 0},
+	} {
+		w, asked, _ := seasonHomelab(t, "["+c.item+"]", map[string][]byte{"Show.S02E05": whole, titled: whole})
+		s := w.Swaps[filmHash]
+		s.Name = "Show (2014)"
+		w.Swaps[filmHash] = s
+		w.Links = func(_ context.Context, f string) (map[string]string, error) {
+			at := map[string]string{}
+			for _, n := range []string{"Show.S02E05", titled} {
+				at[f+"/"+n+".strm"] = "https://links.example.org/stream/" + filmHash + "/" + n
+			}
+			return at, nil
+		}
+		f := LoadFiled("nowhere")
+		if _, err := w.FileLinks(context.Background(), &f, time.Now()); err != nil || len(*asked) != c.want {
+			t.Fatalf("%s: %v, %v", name, *asked, err)
+		}
+		if c.want > 0 {
+			file := (*asked)[0]["files"].([]any)[0].(map[string]any)
+			if file["seriesId"] != 3.0 || !reflect.DeepEqual(file["episodeIds"], []any{25.0}) {
+				t.Errorf("%s: filed as %v", name, file)
+			}
+		}
+	}
+}
+
 // A release that counts the season another way: the title in a link's name
 // says which episode it is, and it's filed under a name with that number.
 func TestFilesByTheTitle(t *testing.T) {
