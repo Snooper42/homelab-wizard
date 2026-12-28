@@ -22,6 +22,21 @@ const (
 	trayStarting = "tray-starting" // the agent: it is coming up
 )
 
+// TrayAtLoginFile marks that the background agent starts the menu bar item
+// (the tray icon on Windows) at login, so it needs no login item of its own.
+func TrayAtLoginFile() string {
+	if dir := TrayDir(); dir != "" {
+		return filepath.Join(dir, trayAtLogin)
+	}
+	return ""
+}
+
+// TrayAtLoginAsked is whether the app left that mark.
+func TrayAtLoginAsked() bool {
+	_, err := os.Stat(TrayAtLoginFile())
+	return err == nil
+}
+
 // AskForTray asks an agent that shows the menu bar item itself to show it,
 // and says whether one took the request within wait. The Mac's app starts
 // its own helper when none did.
