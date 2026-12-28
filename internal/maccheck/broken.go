@@ -4,8 +4,10 @@ import (
 	"context"
 	"encoding/json"
 	"io"
+	"maps"
 	"net/http"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -13,6 +15,7 @@ import (
 	"github.com/Snooper42/homelab-wizard/internal/decypharrconf"
 	"github.com/Snooper42/homelab-wizard/internal/docker"
 	"github.com/Snooper42/homelab-wizard/internal/downloads"
+	"github.com/Snooper42/homelab-wizard/internal/media"
 )
 
 // brokenHandedBack is whether what Decypharr couldn't finish is still in the list of the app that asked for it, a day
@@ -37,13 +40,22 @@ func brokenHandedBack(ctx context.Context, m *Machine) Result {
 			broke[strings.ToLower(h.Hash)] = true
 		}
 	}
+	rec := media.LoadRecord(m.Root)
+	left := maps.Clone(broke) // less those no app had when all were last asked
+	for _, id := range rec.NoAppLists {
+		delete(left, id)
+	}
 	listed, asked := 0, 0
+	var rest, silent []string
 	for _, a := range []struct {
-		id, api string
-		port    int
-	}{{"sonarr", "v3", 8989}, {"radarr", "v3", 7878}, {"lidarr", "v1", 8686}} {
+		id, name, api string
+		port          int
+	}{{"sonarr", "Sonarr", "v3", 8989}, {"radarr", "Radarr", "v3", 7878}, {"lidarr", "Lidarr", "v1", 8686}} {
 		c, up := m.App(a.id)
 		if !up {
+			if slices.Contains(rec.ArrStopped, a.id) {
+				rest = append(rest, a.name)
+			}
 			continue
 		}
 		var page struct {
@@ -52,6 +64,7 @@ func brokenHandedBack(ctx context.Context, m *Machine) Result {
 			} `json:"records"`
 		}
 		if !m.ask(ctx, c, a.port, "/api/"+a.api+"/queue?pageSize=500", "X-Api-Key", downloads.Key(mounted(c, "/config")), &page) {
+			silent = append(silent, a.name)
 			continue
 		}
 		asked++
@@ -66,8 +79,13 @@ func brokenHandedBack(ctx context.Context, m *Machine) Result {
 	switch {
 	case listed > 0:
 		return no("%d broken over a day, %d still listed", len(broke), listed)
-	case asked == 0 && len(broke) > 0:
-		return cantTell("%d broken over a day; Sonarr, Radarr and Lidarr didn't say", len(broke))
+	case len(left) == 0:
+	case len(silent) > 0:
+		return cantTell("%d broken over a day; no answer from %s", len(left), strings.Join(silent, ", "))
+	case len(rest) > 0:
+		return cantTell("%d broken over a day; asleep: %s", len(left), strings.Join(rest, ", "))
+	case asked == 0:
+		return cantTell("%d broken over a day; Sonarr, Radarr and Lidarr aren't running", len(left))
 	}
 	return ok("%d broken over a day, none still listed", len(broke))
 }
