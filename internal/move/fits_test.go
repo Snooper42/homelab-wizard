@@ -74,9 +74,18 @@ func TestUnpackChecksEveryNameFirst(t *testing.T) {
 	if left, _ := os.ReadDir(dir); len(left) != 0 {
 		t.Errorf("wrote %v first", left)
 	}
-	_, _, err = unpackAs(t, bundle, system{foldsCase: true})
-	if err == nil || strings.Contains(err.Error(), "nul.txt") || !strings.Contains(err.Error(), "Notes.md") {
+	// A Mac's disk takes only the last two for one file. Windows, also when it
+	// plays a Mac here, refuses the other names itself.
+	mac := bundle
+	if runtime.GOOS == "windows" {
+		mac = bundleOf(t, "data/appdata/a/fine.txt", "data/appdata/a/Notes.md", "data/appdata/a/notes.md")
+	}
+	dir, _, err = unpackAs(t, mac, system{foldsCase: true})
+	if err == nil || strings.Contains(err.Error(), "nul.txt") || !strings.Contains(err.Error(), "Notes.md and data/appdata/a/notes.md") {
 		t.Errorf("on a Mac: %v", err)
+	}
+	if left, _ := os.ReadDir(dir); len(left) != 0 {
+		t.Errorf("on a Mac: wrote %v first", left)
 	}
 }
 
