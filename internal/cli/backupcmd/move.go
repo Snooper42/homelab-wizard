@@ -214,7 +214,7 @@ func (h *Cmd) moveIn(ctx context.Context, args []string) error {
 	u := h.UI
 	kept := filepath.Join(h.Root, "data", moving.ManifestName)
 	var m moving.Manifest
-	bundle := ""
+	bundle, certs := "", false
 	if len(pos) > 0 {
 		bundle, _ = filepath.Abs(pos[0])
 		if m, err = moving.ReadManifest(bundle); err != nil {
@@ -273,12 +273,16 @@ func (h *Cmd) moveIn(ctx context.Context, args []string) error {
 		return err
 	}
 	if bundle != "" {
-		_, n, err := moving.Unpack(bundle, h.Root)
+		_, n, copied, err := moving.Unpack(bundle, h.Root)
 		if err != nil {
 			return fmt.Errorf("unpacking: %w", err)
 		}
 		h.jobDone() // the old machine's: they start here once their data is in
 		u.OK("unpacked %d files", n)
+		for _, name := range copied {
+			// Certbot renews only a certificate whose files here are links.
+			certs = certs || strings.Contains(name, "/letsencrypt/live/")
+		}
 		changes, err := envfile.Rehome(h.EnvFile, domain.HostIdentity())
 		if err != nil {
 			return fmt.Errorf("the settings for this machine: %w", err)
@@ -292,6 +296,9 @@ func (h *Cmd) moveIn(ctx context.Context, args []string) error {
 		}
 	}
 
+	if certs {
+		u.Warn("Nginx Proxy Manager's certificates work here until they run out, but can't renew: Windows holds no links. Ask for them again in it")
+	}
 	pinned, err := h.bringBack(ctx, m.Apps, "homelab move in")
 	if err != nil {
 		return err

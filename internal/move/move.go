@@ -227,50 +227,60 @@ func Started(root string) (m Manifest, ok bool) {
 // data/homelab-move.json. Names that would land outside root are refused,
 // and nothing is written through a link to outside it (os.Root): a move
 // file could otherwise hold a link to another folder, then a file inside
-// the link.
-func Unpack(path, root string) (Manifest, int, error) {
-	var m Manifest
-	f, err := os.Open(path)
-	if err != nil {
-		return m, 0, err
-	}
-	defer f.Close()
+// the link. What this computer can't hold is found before anything is
+// written. copied are the links that became copies, on Windows.
+func Unpack(path, root string) (m Manifest, n int, copied []string, err error) {
 	if err := os.MkdirAll(root, 0o755); err != nil {
-		return m, 0, err
+		return m, 0, nil, err
 	}
 	r, err := os.OpenRoot(root)
 	if err != nil {
-		return m, 0, err
+		return m, 0, nil, err
 	}
 	defer r.Close()
+	return unpack(path, r, here(r))
+}
+
+func unpack(path string, r *os.Root, s system) (m Manifest, n int, copied []string, err error) {
+	f, err := os.Open(path)
+	if err != nil {
+		return m, 0, nil, err
+	}
+	defer f.Close()
+	if err := fits(f, s); err != nil {
+		return m, 0, nil, err
+	}
+	if _, err := f.Seek(0, io.SeekStart); err != nil {
+		return m, 0, nil, err
+	}
+	links := map[string]string{}
 	keep := func(name string, when time.Time) error {
 		data, _ := json.MarshalIndent(m, "", "  ")
 		return writeFile(r, filepath.Join("data", name), 0o600, when, strings.NewReader(string(data)))
 	}
 	var made time.Time
 	tr := tar.NewReader(f)
-	n := 0
 	for {
 		h, err := tr.Next()
 		if err == io.EOF {
 			break
 		}
 		if err != nil {
-			return m, n, err
+			return m, n, nil, err
 		}
 		name := filepath.FromSlash(strings.TrimSuffix(h.Name, "/"))
 		if h.Name == ManifestName {
 			if err := json.NewDecoder(tr).Decode(&m); err != nil {
-				return m, n, fmt.Errorf("the move file's manifest: %w", err)
+				return m, n, nil, fmt.Errorf("the move file's manifest: %w", err)
 			}
 			if err := keep(startedName, h.ModTime); err != nil {
-				return m, n, err
+				return m, n, nil, err
 			}
 			made = h.ModTime
 			continue
 		}
 		if !filepath.IsLocal(name) {
-			return m, n, fmt.Errorf("the move file holds %q, outside the homelab folder", h.Name)
+			return m, n, nil, fmt.Errorf("the move file holds %q, outside the homelab folder", h.Name)
 		}
 		// What Pack leaves out, a move file someone else made can hold: a
 		// ticket or a lock would stand for a job that is not running here
@@ -282,6 +292,10 @@ func Unpack(path, root string) (Manifest, int, error) {
 		case tar.TypeDir:
 			err = r.MkdirAll(name, fs.FileMode(h.Mode)&fs.ModePerm|0o700) // #nosec G115 -- masked to the permission bits
 		case tar.TypeSymlink:
+			if s.windows {
+				links[strings.TrimSuffix(h.Name, "/")] = h.Linkname
+				continue
+			}
 			_ = r.MkdirAll(filepath.Dir(name), 0o755)
 			_ = r.Remove(name)
 			err = r.Symlink(h.Linkname, name)
@@ -292,16 +306,19 @@ func Unpack(path, root string) (Manifest, int, error) {
 			}
 		}
 		if err != nil {
-			return m, n, fmt.Errorf("the move file's %s: %w", h.Name, err)
+			return m, n, nil, fmt.Errorf("the move file's %s: %w", h.Name, err)
 		}
 	}
 	if m.Made.IsZero() {
-		return m, n, errors.New("the move file has no manifest (homelab move out makes one)")
+		return m, n, nil, errors.New("the move file has no manifest (homelab move out makes one)")
+	}
+	if copied, err = copyLinks(r, links); err != nil {
+		return m, n, copied, err
 	}
 	if err := keep(ManifestName, made); err != nil {
-		return m, n, err
+		return m, n, copied, err
 	}
-	return m, n, r.Remove(filepath.Join("data", startedName))
+	return m, n, copied, r.Remove(filepath.Join("data", startedName))
 }
 
 // writeFile writes name inside r.
