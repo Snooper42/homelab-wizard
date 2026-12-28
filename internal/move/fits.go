@@ -218,3 +218,11 @@ func copyInside(r *os.Root, from, to string) error {
 		return copyInside(r, p, dst)
 	})
 }
+
+// some are the first few names, and how many more there are.
+func some(names []string) string {
+	if len(names) > 5 {
+		return fmt.Sprintf("%s, and %d more", strings.Join(names[:5], ", "), len(names)-5)
+	}
+	return strings.Join(names, ", ")
+}
