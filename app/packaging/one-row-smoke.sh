@@ -63,29 +63,43 @@ osascript -e 'quit app "Homelab Wizard"' || true
 sleep 15
 look "after it was closed"
 
-# What else macOS takes, with nothing registered: the app's own program as a plain launchd job, and the app itself as
-# the thing opened at login. Printed only.
+# Where macOS refuses the login item, the launchd job is the app's own program: still one, opened or not.
+one() {
+	local said
+	said="$(ps -axo pid=,comm= | grep -E "Homelab Wizard.app/Contents/(MacOS|Library|Helpers)/" | grep -v homelab-tray || true)"
+	[ "$(printf '%s\n' "$said" | grep -c .)" = 1 ] && printf '%s' "$said" | grep -q "/Contents/MacOS/$name\$" || { echo "$1: not one Homelab Wizard:" >&2; echo "$said" >&2; exit 1; }
+	echo "ok: $1, one Homelab Wizard"
+}
+one "the login item, or its job"
+cat >"$work/off.m" <<'M'
+#import <ServiceManagement/ServiceManagement.h>
+int main(void) { @autoreleasepool { [[SMAppService agentServiceWithPlistName:@"com.homelab.agent.plist"] unregisterAndReturnError:nil]; } }
+M
+# Only a program at the app's own place may take its login item out, so it stands there for a moment.
+cp "$bundle/Contents/MacOS/$name" "$work/own"
 launchctl bootout "gui/$(id -u)/$label" 2>/dev/null || true
-rm -f "$HOME/Library/LaunchAgents/$label.plist"
-pkill -x "$name" || true
 sleep 5
-plain="$HOME/Library/LaunchAgents/com.homelab.plain.plist"
-cat >"$plain" <<P
-<?xml version="1.0" encoding="UTF-8"?>
-<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-<plist version="1.0"><dict><key>Label</key><string>com.homelab.plain</string>
-<key>ProgramArguments</key><array><string>$bundle/Contents/MacOS/$name</string><string>--login-item</string></array>
-<key>AssociatedBundleIdentifiers</key><array><string>com.wails.homelab-wizard</string></array>
-<key>RunAtLoad</key><true/></dict></plist>
-P
-launchctl bootstrap "gui/$(id -u)" "$plain" || true
-sleep 15
-label=com.homelab.plain look "the app's program as a plain job"
+clang -fobjc-arc -mmacosx-version-min=13.0 -framework Foundation -framework ServiceManagement -o "$bundle/Contents/MacOS/$name" "$work/off.m"
+codesign --force --sign - "$bundle"
+"$bundle/Contents/MacOS/$name" || true
+rm -rf "$bundle"
+ditto "$(ls -d "$mnt"/*.app | head -1)" "$bundle"
+rm -f "$HOME/Library/LaunchAgents/$label.plist"
+"$cli" --root "$root" --no-color schedule install --apply
+sleep 20
+look "the app as a launchd job"
+one "the launchd job"
 open "$bundle"
-sleep 10
-label=com.homelab.plain look "the plain job, opened"
-launchctl bootout "gui/$(id -u)/com.homelab.plain" || true
-rm -f "$plain"
+sleep 15
+look "the launchd job, opened"
+one "opened from Finder"
+osascript -e 'quit app "Homelab Wizard"' || true
+sleep 15
+open "$bundle"
+sleep 15
+one "quit, and opened again"
+launchctl bootout "gui/$(id -u)/$label" || true
+rm -f "$HOME/Library/LaunchAgents/$label.plist"
 sleep 5
 
 cat >"$work/main.m" <<'M'

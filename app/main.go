@@ -29,6 +29,9 @@ func main() {
 	if runTrayIfAsked() {
 		return
 	}
+	if movesLoginItem(os.Args[1:]) {
+		return
+	}
 	app := &App{}
 	if staysOpen(os.Args[1:]) {
 		app.row = startRow()

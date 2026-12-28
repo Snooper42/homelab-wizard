@@ -66,12 +66,20 @@ func (j Job) Plist(bin, root, logDir, path string) []byte {
 `)
 	fmt.Fprintf(&b, "\t<key>Label</key>\n\t<string>%s</string>\n", esc(j.Label))
 	b.WriteString("\t<key>ProgramArguments</key>\n\t<array>\n")
-	for _, a := range append([]string{bin, "--root", root, "--no-color"}, j.Args...) {
+	args := append([]string{bin, "--root", root, "--no-color"}, j.Args...)
+	own := bin == AppProgram()
+	if own { // the app itself, as its login item starts it: one Homelab Wizard, its window open or closed
+		args = []string{bin, LoginItemArg}
+	}
+	for _, a := range args {
 		fmt.Fprintf(&b, "\t\t<string>%s</string>\n", esc(a))
 	}
 	b.WriteString("\t</array>\n")
 	fmt.Fprintf(&b, "\t<key>WorkingDirectory</key>\n\t<string>%s</string>\n", esc(root))
 	fmt.Fprintf(&b, "\t<key>EnvironmentVariables</key>\n\t<dict>\n\t\t<key>PATH</key>\n\t\t<string>%s</string>\n\t</dict>\n", esc(path))
+	if own { // a backup it started goes on when it ends
+		b.WriteString("\t<key>AbandonProcessGroup</key>\n\t<true/>\n")
+	}
 	if j.RunAtLoad {
 		b.WriteString("\t<key>RunAtLoad</key>\n\t<true/>\n")
 	}
@@ -100,12 +108,45 @@ func (j Job) Plist(bin, root, logDir, path string) []byte {
 // binary is not inside it (a git checkout's ./homelab).
 var AppBundle = "/Applications/Homelab Wizard.app"
 
-// AgentBinary is the CLI inside the installed app's agent bundle, which
+// LoginItemArg is what the app's own program is started with to stay, its window closed (app/onerow.go).
+const LoginItemArg = "--login-item"
+
+var bundleProgramRe = regexp.MustCompile(`<key>BundleProgram</key>\s*<string>(Contents/MacOS/[^<]+)</string>`)
+
+// AppProgram is the installed app's own program, where that program runs the agent too (its login item's plist says
+// so); "" when there is none, or the app is from before that. A Mac whose Login Items refuse Homelab Wizard runs it as a
+// launchd job, so memory lists still show one Homelab Wizard, not the app and a helper (the owner's Mac, Dec 27).
+func AppProgram() string {
+	if goos != "darwin" {
+		return ""
+	}
+	data, err := os.ReadFile(filepath.Join(AppBundle, "Contents", "Library", "LaunchAgents", LoginItemPlist))
+	if err != nil || !bytes.Contains(data, []byte("<string>"+LoginItemArg+"</string>")) {
+		return ""
+	}
+	m := bundleProgramRe.FindSubmatch(data)
+	if m == nil {
+		return ""
+	}
+	p := filepath.Join(AppBundle, filepath.FromSlash(string(m[1])))
+	if fi, err := os.Stat(p); err != nil || fi.IsDir() {
+		return ""
+	}
+	return p
+}
+
+// goos is runtime.GOOS; tests stand in for a Mac.
+var goos = runtime.GOOS
+
+// AgentBinary is what the agent's launchd job runs: the app's own program, or, in an app from before that, the CLI inside the installed app's agent bundle, which
 // Login Items names Homelab Wizard with the app's icon; "" when there is
 // none (not a Mac, or an app from before the bundle).
 func AgentBinary() string {
-	if runtime.GOOS != "darwin" {
+	if goos != "darwin" {
 		return ""
+	}
+	if p := AppProgram(); p != "" {
+		return p
 	}
 	p := filepath.Join(AppBundle, "Contents", "Library", "LoginItems", "Homelab Wizard Agent.app", "Contents", "MacOS", "homelab")
 	if fi, err := os.Stat(p); err != nil || fi.IsDir() {
@@ -189,6 +230,12 @@ var pathRe = regexp.MustCompile(`(?m)^\s*path = (.+)$`)
 func (l Launchd) FromApp(label string) bool {
 	out, err := l.Run("print", l.Domain+"/"+label)
 	return err == nil && inApp(string(out))
+}
+
+// Installed reports whether label's launchd job, loaded or not, is there and runs program.
+func (l Launchd) Installed(label, program string) bool {
+	data, err := os.ReadFile(l.PlistPath(label))
+	return err == nil && program != "" && bytes.Contains(data, []byte("<string>"+esc(program)+"</string>"))
 }
 
 // Enable lets launchd load label again, after Remove turned the app's

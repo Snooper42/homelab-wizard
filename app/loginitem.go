@@ -141,8 +141,43 @@ func (a *App) useLoginItem() {
 	if li, ok := a.loginItem(); ok {
 		a.loginItemTurn.Lock()
 		defer a.loginItemTurn.Unlock()
+		if li.isMe(a) {
+			// Switched on in the list since: moved over now. Otherwise it waits for Turn on…, as trying restarts it.
+			if li.state() == itemEnabled {
+				_ = moveApart(a.row.shown.Load())
+			}
+			return
+		}
 		li.once(loginItemNotePath(), version)
 	}
+}
+
+// isMe is whether this very program is the launchd job. Moving it over ends it, so that is another program's to do
+// (moveApart): on its own it would end halfway, and leave the homelab without its agent.
+func (li loginItem) isMe(a *App) bool { return a.row != nil && !li.jobs.FromApp(agentLabel) }
+
+// moveArg starts the app's program only to move the agent over (moveApart); openArg after it has the window open again.
+const moveArg, openArg = "--move-login-item", "open"
+
+// movesLoginItem does what moveApart asked for, and reports whether this program was started for that.
+func movesLoginItem(args []string) bool {
+	if len(args) == 0 || args[0] != moveArg {
+		return false
+	}
+	a := &App{root: core.Root()}
+	li, ok := a.loginItem()
+	if !ok {
+		return true
+	}
+	li.now(loginItemNotePath(), version)
+	if len(args) > 1 && args[1] == openArg {
+		askOpen("")
+		openApp()
+		if li.state() == itemRequiresApproval {
+			loginItemsOpen()
+		}
+	}
+	return true
 }
 
 // loginItemFirst is first, on such a Mac.
@@ -201,7 +236,7 @@ func (li loginItem) first() bool {
 // itself, and Home would say it is off meanwhile.
 func (a *App) LoginItemOff() bool {
 	li, ok := a.loginItem()
-	return ok && triedLoginItem(loginItemNotePath(), version) && li.off()
+	return ok && (li.isMe(a) || triedLoginItem(loginItemNotePath(), version)) && li.off()
 }
 
 // triedLoginItem is whether this build has tried it, by its note.
@@ -230,6 +265,9 @@ func (a *App) UseLoginItem(show bool) (bool, error) {
 	}
 	a.loginItemTurn.Lock()
 	defer a.loginItemTurn.Unlock()
+	if li.isMe(a) {
+		return li.fromMe(show, loginItemsOpen, moveApart)
+	}
 	if li.now(loginItemNotePath(), version) {
 		return true, nil
 	}
@@ -245,6 +283,21 @@ func (a *App) UseLoginItem(show bool) (bool, error) {
 		return false, errors.New(loginItemWhy(readLoginItemNote(loginItemNotePath()).Result))
 	}
 	return false, nil
+}
+
+// fromMe is UseLoginItem in the program that is the launchd job: one that waits to be switched on is shown in its list,
+// and any other is moved over by a program of its own, which opens the window again.
+func (li loginItem) fromMe(show bool, list func(), move func(open bool) error) (bool, error) {
+	if li.state() == itemRequiresApproval {
+		if show {
+			list()
+		}
+		return false, nil
+	}
+	if err := move(true); err != nil {
+		return false, err
+	}
+	return true, nil
 }
 
 // loginItemWhy is what macOS said of a login item it didn't take, from the last try's note.

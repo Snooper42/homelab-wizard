@@ -505,6 +505,8 @@ func loginItem(ctx context.Context, m *Machine) Result {
 	switch {
 	case !s.Loaded:
 		return no("nothing runs in the background")
+	case !l.FromApp(label) && l.Runs(label, "Contents/MacOS/homelab-wizard"):
+		return no("one Homelab Wizard runs, but Login Items doesn't list it as its own: %s", whyOld(m))
 	case !l.FromApp(label):
 		return no("it runs as the old homelab, not as Homelab Wizard: %s", whyOld(m))
 	case s.State != "running":

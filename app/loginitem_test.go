@@ -289,3 +289,48 @@ func TestLoginItemSaysWhyMacOSRefused(t *testing.T) {
 		}
 	}
 }
+
+// Where macOS refuses the login item, the launchd job is the app's own program. Moving that over ends it, so it never
+// does so itself: it shows the list, or leaves the move to a program of its own.
+func TestLoginItemMovesApartFromItsOwnJob(t *testing.T) {
+	jobs := &fakeJobs{loaded: true}
+	li := loginItem{jobs: jobs}
+	stays, window := &App{row: &row{}}, &App{}
+	if !li.isMe(stays) || li.isMe(window) {
+		t.Error("the program that stays is the job; a window opened beside it isn't")
+	}
+	jobs.fromApp = true
+	if li.isMe(stays) {
+		t.Error("the login item itself has nothing to move")
+	}
+	jobs.fromApp = false
+	for _, c := range []struct {
+		state      int
+		show, on   bool
+		list, move int
+	}{
+		{itemRequiresApproval, true, false, 1, 0},
+		{itemRequiresApproval, false, false, 0, 0}, // back from the list, still off
+		{itemEnabled, false, true, 0, 1},           // back from the list, on
+		{itemNotRegistered, true, true, 0, 1},
+	} {
+		var list, move int
+		li.state = func() int { return c.state }
+		on, err := li.fromMe(c.show, func() { list++ }, func(open bool) error {
+			if !open {
+				t.Error("the window doesn't come back")
+			}
+			move++
+			return nil
+		})
+		if err != nil || on != c.on || list != c.list || move != c.move || len(jobs.did) != 0 {
+			t.Errorf("%+v: on %v, list %d, move %d, launchd %q, %v", c, on, list, move, jobs.did, err)
+		}
+	}
+	if on, err := li.fromMe(true, func() {}, func(bool) error { return errors.New("no") }); on || err == nil {
+		t.Error("a move that didn't start isn't said")
+	}
+	if movesLoginItem(nil) || movesLoginItem([]string{loginItemArg}) || !movesLoginItem([]string{moveArg, openArg}) {
+		t.Error("only a program started to move it does")
+	}
+}

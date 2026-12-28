@@ -24,7 +24,7 @@ static char *loginItemChange(int on) {
 		NSError *err = nil;
 		BOOL ok = on ? [s registerAndReturnError:&err] : [s unregisterAndReturnError:&err];
 		if (ok) return NULL;
-		return strdup(err ? err.localizedDescription.UTF8String : "failed");
+		return strdup(err ? [NSString stringWithFormat:@"%@ (%@ %ld)", err.localizedDescription, err.domain, (long)err.code].UTF8String : "failed");
 	}
 	return strdup("SMAppService needs macOS 13 or later");
 }

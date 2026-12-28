@@ -146,3 +146,57 @@ func TestStale(t *testing.T) {
 		t.Fatalf("stale: %v", got)
 	}
 }
+
+// On a Mac the agent's launchd job runs the app's own program, as its login item does, so one Homelab Wizard runs where
+// macOS refuses the login item too. An app from before that keeps its helper.
+func TestAgentIsTheAppItself(t *testing.T) {
+	bundle, system := AppBundle, goos
+	t.Cleanup(func() { AppBundle, goos = bundle, system })
+	AppBundle, goos = filepath.Join(t.TempDir(), "Homelab Wizard.app"), "darwin"
+	write := func(rel, text string) string {
+		p := filepath.Join(AppBundle, filepath.FromSlash(rel))
+		if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(p, []byte(text), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		return p
+	}
+	if AgentBinary() != "" {
+		t.Error("an agent without an app")
+	}
+	helper := write("Contents/Library/LoginItems/Homelab Wizard Agent.app/Contents/MacOS/homelab", "")
+	if got := AgentBinary(); got != helper {
+		t.Errorf("an older app: %q", got)
+	}
+	own, err := os.ReadFile("../../app/agent/com.homelab.agent.plist")
+	if err != nil {
+		t.Fatal(err)
+	}
+	write("Contents/Library/LaunchAgents/"+LoginItemPlist, string(own))
+	if got := AgentBinary(); got != helper {
+		t.Errorf("its program is missing: %q", got)
+	}
+	program := write("Contents/MacOS/homelab-wizard", "")
+	if got := AgentBinary(); got != program {
+		t.Errorf("the agent runs %q", got)
+	}
+	l := Launchd{Dir: t.TempDir(), Domain: "gui/501", Run: func(...string) ([]byte, error) { return nil, nil }}
+	job := Jobs()[0]
+	if err := l.InstallJob(job, program, "/r", "/l", "/usr/bin"); err != nil {
+		t.Fatal(err)
+	}
+	p := string(job.Plist(program, "/r", "/l", "/usr/bin"))
+	for _, want := range []string{"<string>" + program + "</string>\n\t\t<string>--login-item</string>\n\t</array>", "<key>AbandonProcessGroup</key>\n\t<true/>", "<key>SuccessfulExit</key>"} {
+		if !strings.Contains(p, want) {
+			t.Errorf("no %q in\n%s", want, p)
+		}
+	}
+	if !l.Installed(job.Label, program) || l.Installed(job.Label, helper) || l.Installed(job.Label, "") {
+		t.Error("which program the job runs isn't told apart")
+	}
+	if p := string(job.Plist(helper, "/r", "/l", "/usr/bin")); !strings.Contains(p, "<string>--root</string>") || strings.Contains(p, "AbandonProcessGroup") {
+		t.Errorf("the helper's own plist changed:\n%s", p)
+	}
+}

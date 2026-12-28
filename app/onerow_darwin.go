@@ -94,6 +94,7 @@ import (
 	"errors"
 	"log"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"sync"
 	"syscall"
@@ -218,7 +219,31 @@ func windowTaken() bool {
 	return false
 }
 
-// handOver leaves the window to the process macOS keeps running, on a Mac with the login item on.
+// moveApart has a program of its own move the agent from the launchd job, which is this program, to the login item: it
+// outlives this one, which that ends.
+func moveApart(open bool) error {
+	exe, err := os.Executable()
+	if err != nil {
+		return err
+	}
+	args := []string{moveArg}
+	if open {
+		args = append(args, openArg)
+	}
+	cmd := exec.Command(exe, args...)
+	cmd.SysProcAttr = &syscall.SysProcAttr{Setsid: true}
+	return cmd.Start()
+}
+
+// openApp opens this app as Finder does.
+func openApp() {
+	if exe, err := os.Executable(); err == nil {
+		_ = exec.Command("open", filepath.Join(filepath.Dir(exe), "..", "..")).Run()
+	}
+}
+
+// handOver leaves the window to the process macOS keeps running, on a Mac with the login item on, or with the launchd job
+// that runs the app where macOS refuses the login item.
 func handOver() bool {
 	exe, err := os.Executable()
 	if err != nil || !bundledLoginItem() {
@@ -234,13 +259,19 @@ func handOver() bool {
 	}
 	program := "Contents/MacOS/" + filepath.Base(exe)
 	askOpen(screenArg(os.Args[1:]))
+	own := jobs.Installed(agentLabel, exe) && !jobs.FromApp(agentLabel)
 	handed := handing{
-		enabled: func() bool { return loginItemState() == itemEnabled },
-		current: func() bool { return jobs.Runs(agentLabel, program) },
+		enabled: func() bool { return own || loginItemState() == itemEnabled },
+		current: func() bool { return own || jobs.Runs(agentLabel, program) },
 		renew:   func() error { return renewLoginItem(loginItemSet, time.Sleep) },
-		start:   func() error { return jobs.Start(agentLabel) },
-		taken:   windowTaken,
-		wait:    time.Sleep,
+		start: func() error {
+			if own {
+				return jobs.Resume(agentLabel) // homelab quit takes a launchd job out until the next login
+			}
+			return jobs.Start(agentLabel)
+		},
+		taken: windowTaken,
+		wait:  time.Sleep,
 	}.to()
 	if !handed {
 		askedOpen()

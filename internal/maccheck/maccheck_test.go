@@ -358,6 +358,9 @@ func TestChecks(t *testing.T) {
 		{"0195", No, "old homelab", func(f *fake) {
 			f.prints("path = /Users/" + private + "/Library/LaunchAgents/com.homelab.agent.plist\n\tstate = running\n")
 		}},
+		{"0195", No, "one Homelab Wizard runs, but Login Items", func(f *fake) {
+			f.prints("path = /Users/" + private + "/Library/LaunchAgents/com.homelab.agent.plist\n\tstate = running\n\tprogram = /Applications/Homelab Wizard.app/Contents/MacOS/homelab-wizard\n")
+		}},
 		{"0195", No, "hasn't tried to move it over", func(f *fake) { f.old("") }},
 		{"0195", No, "Homelab Wizard is off in Login Items", func(f *fake) { f.old("waiting for approval: the launchd job again") }},
 		{"0195", No, "Homelab Wizard is off in Login Items", func(f *fake) { f.old("Operation not permitted " + private + ": the launchd job again") }},
