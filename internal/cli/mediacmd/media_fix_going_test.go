@@ -4,6 +4,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"slices"
 	"testing"
 	"time"
 
@@ -54,5 +55,27 @@ func TestFixAllWritesDownHowFarItIs(t *testing.T) {
 	x.now("")
 	if st := library.LoadFix(root); st.Now != nil {
 		t.Errorf("it is over: %+v", st.Now)
+	}
+}
+
+// One look at the audiobooks covers their narrators, pictures and series: each row counts its own, and one that ended at
+// "143 of 143" doesn't stand for the ones after it.
+func TestALookAtTheAudiobooksSaysWhichPartItIsOn(t *testing.T) {
+	p := library.FixPart{ID: "narrators", Kind: "audiobooks"}
+	for label, want := range map[string]string{"Narrator names": "narrators", "Author pictures": "pictures", "Audiobook series": "series", "Something else": "narrators"} {
+		if e := counted(p, "looking", label, 3, 143); e.ID != want || e.Kind != "audiobooks" || e.Done != 3 || e.Of != 143 {
+			t.Errorf("%s: %+v", label, e)
+		}
+	}
+	if e := counted(p, "running", "Audiobook series", 3, 143); e.ID != "narrators" || e.State != "running" || e.Of != 0 {
+		t.Errorf("setting the narrators right took the series' count for its own: %+v", e)
+	}
+	if e := counted(library.FixPart{ID: "series", Kind: "audiobooks"}, "running", "Audiobook series", 3, 143); e.ID != "series" || e.Of != 143 {
+		t.Errorf("its own count: %+v", e)
+	}
+	for label := range shelfParts {
+		if i := slices.IndexFunc(library.FixParts, func(q library.FixPart) bool { return q.ID == shelfParts[label] && q.Look[0] == "shelf" }); i < 0 {
+			t.Errorf("%s is no part of the audiobooks' look", label)
+		}
 	}
 }

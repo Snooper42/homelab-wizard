@@ -45,6 +45,7 @@ type fixer struct {
 	libs   []library.TidyLibrary
 	going  library.FixGoing // how far it is, as other windows and devices see it
 	kept   time.Time        // when that was last written
+	at     library.FixPart  // the part it last said it was on: a look that covers several goes down them
 }
 
 // mediaFix is homelab media fix: a look at every library, changing nothing; with --apply, everything found set right;
@@ -111,6 +112,7 @@ func (x *fixer) step(e fixEvent) {
 
 func (x *fixer) say(e fixEvent) {
 	e.Type = "fix"
+	x.at = library.FixPart{ID: e.ID, Kind: e.Kind}
 	x.step(e)
 	if x.events {
 		line, _ := json.Marshal(e)
@@ -157,7 +159,7 @@ func (x *fixer) last(kind string) map[string]media.Run { return media.LoadRecord
 // progress keeps an engine's lines to itself but for how far it is.
 type progress struct {
 	buf  bytes.Buffer
-	each func(done, of int)
+	each func(label string, done, of int)
 }
 
 func (p *progress) Write(b []byte) (int, error) {
@@ -169,18 +171,37 @@ func (p *progress) Write(b []byte) (int, error) {
 			return len(b), nil
 		}
 		if ev, ok := media.ParseEvent(line); ok && ev.Type == "progress" && ev.Total > 0 {
-			p.each(ev.Done, ev.Total)
+			p.each(ev.Label, ev.Done, ev.Total)
 		}
 	}
+}
+
+// shelfParts are the parts one look at the audiobooks covers, by what its engine calls each one's progress.
+var shelfParts = map[string]string{
+	"Narrator names":   "narrators",
+	"Author pictures":  "pictures",
+	"Audiobook series": "series",
+}
+
+// counted is an engine's count as the part it's about. One look covers several audiobook parts, and each is said by its
+// own name; while one is set right, another's count (the look after it) isn't taken for its own.
+func counted(p library.FixPart, state, label string, done, of int) fixEvent {
+	e := fixEvent{ID: p.ID, Kind: p.Kind, State: state, Done: done, Of: of}
+	if about := shelfParts[label]; about != "" && about != p.ID {
+		if state == "looking" {
+			e.ID = about
+		} else {
+			e.Done, e.Of = 0, 0
+		}
+	}
+	return e
 }
 
 // engine runs one job quietly, waiting its turn; its run as recorded.
 func (x *fixer) engine(ctx context.Context, p library.FixPart, state, kind string, args ...string) (media.Run, error) {
 	said := x.h.UI
 	quiet := *said
-	quiet.Out = &progress{each: func(done, of int) {
-		x.say(fixEvent{ID: p.ID, Kind: p.Kind, State: state, Done: done, Of: of})
-	}}
+	quiet.Out = &progress{each: func(label string, done, of int) { x.say(counted(p, state, label, done, of)) }}
 	x.h.UI = &quiet
 	defer func() { x.h.UI = said }()
 	x.say(fixEvent{ID: p.ID, Kind: p.Kind, State: state})
@@ -224,7 +245,7 @@ func (x *fixer) look(ctx context.Context, once bool) error {
 			if ctx.Err() != nil {
 				return errors.New("stopped")
 			}
-			x.say(fixEvent{ID: p.ID, Kind: p.Kind, State: "failed", Why: err.Error()})
+			x.say(fixEvent{ID: x.at.ID, Kind: x.at.Kind, State: "failed", Why: err.Error()})
 		}
 	}
 	n := 0

@@ -128,12 +128,12 @@ class Series:
         got, sure = None, False
         names = ", ".join(b["author"])
         if b["asin"]:
-            got = next((f for f in self.api.find(b["asin"], names, self.store[b["lib"]]) if str(f.get("asin") or "").upper() == b["asin"]
+            got = next((f for f in self.ask(b["asin"], names, self.store[b["lib"]]) if str(f.get("asin") or "").upper() == b["asin"]
                         and am.surnames(str(f.get("author") or "").split(",")) & am.surnames(b["author"])), None)
             sure = bool(got)
         elif b["title"] and b["author"]:
             read = {am.plain(n) for n in b["narrator"]}
-            got = next((f for f in self.api.find(b["title"], names, self.store[b["lib"]]) if not am.why_not(b["title"], b["author"], f)
+            got = next((f for f in self.ask(b["title"], names, self.store[b["lib"]]) if not am.why_not(b["title"], b["author"], f)
                         and read & {am.plain(n) for n in str(f.get("narrator") or "").split(",")}), None)
         known = {"at": time.time(), "sure": sure,
                  "in": None if got is None else [[s["series"], str(s.get("sequence") or "")] for s in got.get("series") or [] if s.get("series")]}
@@ -149,8 +149,9 @@ class Series:
         if not known or time.time() - known["at"] > (KNOW if known["in"] else ASK_AGAIN):
             name, place = books_hardcover.series_of(books_hardcover.find(b["title"], " & ".join(b["author"])))
             known = {"at": time.time(), "sure": False, "in": [[name, "" if place is None else number(place)]] if name else []}
-            if not books_hardcover.refused:
+            if not books_hardcover.refused and not books_hardcover.missed[0]:   # no answer isn't "none"
                 self.st["said"][k] = known
+                self.save()   # a look cut short goes on from here
         got = [x for x in known["in"] if not no_series(x[0], b)]
         return got[0] if got else None
 
@@ -158,8 +159,9 @@ class Series:
         """The books whose series or number isn't right: what each is in, and what it goes in."""
         books = self.series_now()
         mine = self.yours(books)
+        # Each book is asked of twice, Audible and then Hardcover, so each half counts for half: it's full when it's over.
         with ui.progress(len(books), "Audiobook series") as bar:
-            for b in books:
+            for i, b in enumerate(books, 1):
                 b["failed"] = False
                 try:
                     got = None if b["id"] in mine else self.asked(b)
@@ -170,7 +172,15 @@ class Series:
                 b["sure"] = bool(got and got["sure"])
                 b["good"] = [x for x in b["in"] if b["id"] in mine or not no_series(x[0], b)]
                 self.save()
-                bar.update(note=b["title"])
+                bar.update(note=b["title"], done=i // 2)
+            self.settle(books, mine, bar)
+        self.one_name(books, mine)
+        return [{"id": b["id"], "name": b["title"], "was": b["in"], "to": b["to"], "lib": b["lib"],
+                 "words": {"author": ", ".join(b["author"]), "was": said(b["in"]), "to": said(b["to"])}}
+                for b in books if not same(b["in"], b["to"])]
+
+    def settle(self, books, mine, bar):
+        """What each book goes in, of what Audible said of them all and, where that doesn't settle it, Hardcover."""
         # Of a book's two series (a world, and the series in it), the one Audible most often names first.
         first, named = Counter(key(b["said"][0][0]) for b in books if b["said"]), Counter(key(x[0]) for b in books for x in b["said"] or [])
         votes = {k: first[k] / n for k, n in named.items()}
@@ -181,16 +191,13 @@ class Series:
                     taken.setdefault((key(x[0]), number(x[1])), set()).add(b["id"])
             for x in b["good"]:
                 there.setdefault((b["lib"], key(x[0])), set()).add(b["id"])
-        for b in books:
+        for i, b in enumerate(books, 1):
             b["to"] = b["in"] if b["id"] in mine or b["failed"] else self.goes_in(b, votes, taken)
             # Its other series too, where other books here are in that one.
             if b["to"] and b["said"] and b["id"] not in mine and {key(n) for n, _ in b["to"]} & {key(n) for n, _ in b["said"]}:
                 has = {key(n) for n, _ in b["to"]}
                 b["to"] = b["to"] + [x for x in b["said"] if key(x[0]) not in has and there.get((b["lib"], key(x[0])), set()) - {b["id"]}]
-        self.one_name(books, mine)
-        return [{"id": b["id"], "name": b["title"], "was": b["in"], "to": b["to"], "lib": b["lib"],
-                 "words": {"author": ", ".join(b["author"]), "was": said(b["in"]), "to": said(b["to"])}}
-                for b in books if not same(b["in"], b["to"])]
+            bar.update(note=b["title"], done=(len(books) + i) // 2)
 
     def goes_in(self, b, votes, taken):
         heard, good = b["said"], b["good"]

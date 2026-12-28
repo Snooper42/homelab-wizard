@@ -18,6 +18,8 @@ TURN = threading.Lock()
 last = [0.0]
 SET = re.compile(r"\b(box(ed)? set|collection set|books? (set|collection|bundle)|omnibus)\b|\b\d+ books\b", re.I)
 refused = []  # why it stopped answering: said once, and not asked again in this run
+missed = [0]  # questions in a row that got no answer at all
+MISSES = 2    # after so many it isn't asked again in this run: each waits half a minute
 
 
 def key():
@@ -39,19 +41,32 @@ def ask(words):
             try:
                 with urllib.request.urlopen(req, timeout=30) as r:
                     hits = json.loads(r.read())["data"]["search"]["results"]["hits"]
+                missed[0] = 0
                 return [h["document"] for h in hits]
             except urllib.error.HTTPError as e:
                 if e.code in (401, 403):
                     refused.append("it refused the key")
                     return []
+                if e.code >= 500:
+                    return miss()
                 if e.code != 429:
                     return []
                 if not left:
                     refused.append("it is busy")  # not another wait for each book
                     return []
                 time.sleep(20)
-            except (OSError, ValueError, KeyError, TypeError):
+            except OSError:
+                return miss()
+            except (ValueError, KeyError, TypeError):
                 return []
+    return []
+
+
+def miss():
+    """No answer: once may be chance, and more than that is Hardcover or the internet down."""
+    missed[0] += 1
+    if missed[0] >= MISSES:
+        refused.append("it isn't answering")
     return []
 
 

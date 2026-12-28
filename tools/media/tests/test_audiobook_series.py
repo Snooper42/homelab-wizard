@@ -128,6 +128,54 @@ class SeriesTest(base.ShelfBase):
         self.assertEqual(self.now(new), [("River Saga", "2")])
         self.assertEqual(self.now(again), [], "that place is another recording's")
 
+    def bars(self):
+        """Each progress bar a look draws: its name, how many, and every count it said."""
+        out = []
+
+        class Bar:
+            def __init__(self, total, label):
+                self.label, self.total, self.said = label, total, []
+                out.append(self)
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *a):
+                return False
+
+            def update(self, n=1, note=None, done=None):
+                self.said.append(done if done is not None else (self.said or [0])[-1] + n)
+        with mock.patch.object(mc.ui, "progress", side_effect=Bar):
+            self.look()
+        return {b.label: b for b in out}
+
+    def test_the_count_ends_when_the_last_book_is_asked_of(self):
+        for i in range(5):
+            self.book("Tide %d" % i, [], [])
+        self.hard("Tide 1", "River Saga", 1.0)
+        asked = []
+        with mock.patch.object(bh, "find", side_effect=lambda title, authors: asked.append(title)):
+            bar = self.bars()["Audiobook series"]
+        self.assertEqual(len(asked), 5)
+        self.assertEqual((bar.total, bar.said), (5, [0, 1, 1, 2, 2, 3, 3, 4, 4, 5]), "it was full with every book still to ask Hardcover of")
+
+    def test_a_finder_that_does_not_answer_is_not_waited_for_with_each_book(self):
+        ids = [self.book("Tide %d" % i, [("River Saga", str(i))], [("River Saga", str(i))]) for i in range(1, 13)]
+        with mock.patch.object(am.Shelf, "find", side_effect=RuntimeError("timed out")) as find:
+            self.assertEqual(self.look()["counts"]["series"], 0, "no answer changes nothing")
+        self.assertEqual(find.call_count, sh.MISSES)
+        self.assertEqual(self.now(ids[0]), [("River Saga", "1")])
+        self.look()
+        self.assertEqual(len(self.abs.asked), 12, "the next look asks of them all")
+
+    def test_no_answer_from_hardcover_is_not_kept_as_none(self):
+        new = self.book("High Water", [], [])
+        self.hard("High Water", "River Saga", 2.0)
+        with mock.patch.object(bh, "find", return_value=None), mock.patch.object(bh, "missed", [1]):
+            self.assertEqual(self.look()["counts"]["series"], 0)
+        self.fix()
+        self.assertEqual(self.now(new), [("River Saga", "2")])
+
     def test_a_world_and_the_series_in_it(self):
         world = [("The Wide World", "")]
         ids = [self.book("Tide %d" % i, [], [("River Saga", str(i))] + world) for i in (1, 2)]

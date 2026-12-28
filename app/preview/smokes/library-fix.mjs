@@ -80,6 +80,19 @@ export const libraryFixSmokes = [
     if (process.env.SHOT) await page.screenshot({ path: `${process.env.SHOT}-${await page.evaluate(() => (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'))}.png` });
     await assertCleanLayout(page);
   } },
+  // The owner (Dec 28): "stuck on narrator names", at 143 of 143, while it was looking up the pictures and series.
+  { name: 'Library: a look at the audiobooks names the part it is on, and no full count stands beside a ring', screen: 'tidy', mock: { ...fixMock({ found: [{ id: 'books', kind: 'books', n: 115 }], count: 115, needs: [] }), tidyHold: true, tidyEvents: { 'fix all': [
+    { type: 'fix', id: 'narrators', kind: 'audiobooks', state: 'looking' }, { type: 'fix', id: 'narrators', kind: 'audiobooks', state: 'looking', done: 2, of: 2 },
+    { type: 'fix', id: 'pictures', kind: 'audiobooks', state: 'looking', done: 9, of: 9 }, { type: 'fix', id: 'series', kind: 'audiobooks', state: 'looking', done: 143, of: 143 }] } }, run: async (page) => {
+    await openFix(page);
+    await page.click('#fixAll', { timeout: 5000 });
+    await page.waitForSelector('#fixSheet .fixrow:has-text("Audiobook series") .spinner', { timeout: 5000 });
+    for (const name of ['Narrator names', 'Author pictures']) if (await page.locator(`#fixSheet .fixrow:has-text("${name}") [aria-label="Checked"]`).count() !== 1) throw new Error(`${name} isn’t ticked`);
+    await gone(page, '#fixSheet .fixrow:has-text("143 of 143")', 'a full count beside a ring reads as stuck');
+    if (await page.locator('#fixSheet .spinner').count() !== 1) throw new Error('more than one row turns');
+    if (process.env.SHOT) await page.screenshot({ path: `${process.env.SHOT}-${await page.evaluate(() => (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'))}.png` });
+    await assertCleanLayout(page);
+  } },
   { name: 'Library: Fix all is a line on the other sections while it runs', screen: 'tidy', mock: { ...fixMock(fixFound), tidyHold: true }, run: async (page) => {
     await startFix(page);
     await page.click('#fixSheet button:text-is("Hide")');

@@ -26,7 +26,7 @@ class Hardcover(Base):
     def setUp(self):
         super().setUp()
         for p in (mock.patch.dict(os.environ, {"HARDCOVER_API_KEY": "Bearer made-key"}), mock.patch.object(bh.time, "sleep"),
-                  mock.patch.object(bh, "refused", [])):
+                  mock.patch.object(bh, "refused", []), mock.patch.object(bh, "missed", [0])):
             p.start()
             self.addCleanup(p.stop)
         self.docs, self.asked = [EMPIRE], []
@@ -104,6 +104,26 @@ class Hardcover(Base):
         with mock.patch.object(bh.urllib.request, "urlopen", side_effect=busy) as http:
             self.assertIsNone(self.look())
         self.assertEqual(http.call_count, 2)
+
+    def test_one_that_never_answers_is_not_waited_for_again(self):
+        for gone in (TimeoutError("timed out"), urllib.error.URLError("no route"), urllib.error.HTTPError(bh.URL, 502, "down", {}, None)):
+            bh.refused.clear()
+            bh.missed[0] = 0
+            with mock.patch.object(bh.urllib.request, "urlopen", side_effect=gone) as http:
+                for _ in range(20):
+                    self.assertIsNone(self.look())
+            self.assertEqual(http.call_count, 2, gone)
+
+    def test_one_missed_answer_does_not_end_it(self):
+        first = [TimeoutError("timed out")]
+
+        def answer(req, timeout=None):
+            if first:
+                raise first.pop()
+            return self.answer(req)
+        with mock.patch.object(bh.urllib.request, "urlopen", side_effect=answer):
+            self.assertEqual(self.look()["series"], "The Mistborn Saga")
+        self.assertEqual((bh.refused, bh.missed), ([], [0]))
 
     def test_without_a_key_nothing_is_asked(self):
         for none in ("", "__REPLACE_ME__"):
