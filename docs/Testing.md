@@ -463,6 +463,7 @@ Answer: `Fix all: ___ found, ___ fixed, all right but ___`
 | 6 | Use Home for a day, on the iPad too | Apps stay under their categories | 0143 |
 | 7 | On a wide screen, press the green button; start a scan in Library and come back to Home | A second column: *Lately* names last night's backup and updates, and the scan is under *Happening now*; a narrow window has no such column | 0355 |
 | 8 | Home › More… › **Test everything**, open *Drives*, then **Copy result** and paste it somewhere | Your drives are there by name; the pasted text is `mac-check`'s lines, with no name or address | 0369 |
+| 9 | ✎ Home › Analytics › **Memory**: tick two apps you don't need now, press **Stop 2 apps** twice, wait until both are gone, then **Undo** | The total goes down by about what the two held; both are back after Undo | 0371 |
 
 Answer: `Home: all right but ___`
 
