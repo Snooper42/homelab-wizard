@@ -133,6 +133,31 @@ func TestMoveOutsBackupIsOneStepOfTheBar(t *testing.T) {
 	}
 }
 
+// What is made for Intel is named before anything is unpacked, by the app and
+// not its database, on a computer that isn't (the fake Docker is a Mac's).
+// MoneyMatter is one every homelab starts with.
+func TestMoveInNamesWhatIsMadeForIntel(t *testing.T) {
+	clitest.FakeDocker(t, []docker.FakeContainer{
+		{Name: "homelab_dawarich-dawarich-1", Image: "docker.io/freikin/dawarich:latest", Project: "homelab_dawarich", Service: "dawarich", Running: true},
+		{Name: "homelab_dawarich-dawarich-db-1", Image: "docker.io/postgis/postgis:17-3.5-alpine", Project: "homelab_dawarich", Service: "dawarich-db", Running: true},
+	})
+	fakeSystemctl(t)
+	old, media := clitest.RepoCopy(t)
+	for _, d := range []string{"photos", "downloads"} {
+		_ = os.MkdirAll(filepath.Join(media, d), 0o755)
+	}
+	bundle := filepath.Join(t.TempDir(), "move.tar")
+	if out, code := homelabCmd(t, old, "", "move", "out", "--to", bundle, "--apply"); code != 0 {
+		t.Fatalf("move out: exit %d:\n%s", code, out)
+	}
+	fresh, _ := clitest.RepoCopy(t)
+	out, _ := homelabCmd(t, fresh, "", "move", "in", bundle, "--apply")
+	said, unpacked := strings.Index(out, "made for Intel processors, so slower here: Dawarich, MoneyMatter\n"), strings.Index(out, "Unpacking")
+	if said < 0 || unpacked < said {
+		t.Errorf("said at %d, unpacked at %d:\n%s", said, unpacked, out)
+	}
+}
+
 // oneStopped is Ghostfolio's database running and the app itself
 // stopped on purpose.
 func oneStopped() []docker.FakeContainer {

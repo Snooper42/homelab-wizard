@@ -24,6 +24,7 @@ Notes are grouped as **New**, **Improved**, and **Fixed**, one line each, in pla
 - Baikal's calendars and contacts, and Open WebUI's chats, get a checked copy each night like the other apps.
 - **Karakeep's sign-ups can be closed in Settings,** and stay closed after an update. If you closed them in its compose file, turn the setting on (docs/Upgrading.md).
 - `homelab upgrade` names the running apps it changed, for *Fix* to apply; before, it only promised to restart them.
+- **Dawarich asks for its database's Intel image by name,** the only one there is, which Docker on Apple Silicon and other ARM computers could refuse before. Move in and a rebuild name the apps made for the other kind of processor.
 - **Move out and Move in show their steps** on a bar (*Starting your apps · 3 of 4*), the log a click away. When Move in ends, it names what lives on its own drive and isn't here yet, such as your photos or Jellyfin's library.
 - **Test everything**, in Home's More… and ⌘K: every check at once, what passed by name, and *Fix…* for what didn't. *Copy result* gives a result to paste to someone helping, with no name or address in it.
 - **Updating Gluetun no longer cuts off the apps behind it.** Prowlarr, qBittorrent, SABnzbd and slskd come back by themselves after it is updated or restarted; before, they said *Not answering* until each was restarted.

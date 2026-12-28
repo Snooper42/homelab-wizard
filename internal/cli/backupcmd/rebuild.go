@@ -162,6 +162,13 @@ func (h *Cmd) Rebuild(ctx context.Context, args []string) error {
 		}
 	}
 
+	client, err := h.Docker(ctx)
+	if err != nil {
+		return err
+	}
+	if err := h.otherProcessor(ctx, client, append(h.BaselineIDs(), h.backupApps()...), h.EnvMap()); err != nil {
+		return err
+	}
 	pinned, err := h.bringBack(ctx, h.backupApps(), "homelab rebuild "+folder, step)
 	if err != nil {
 		return err

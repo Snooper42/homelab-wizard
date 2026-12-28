@@ -21,7 +21,10 @@ type Reach struct {
 	Phones []string // each paired phone's name, "(may make changes)" when it may
 	Tunnel bool     // a Cloudflare tunnel token
 	Domain string   // HOMELAB_DOMAIN
-	Custom []string // own apps, "id (image)", with what each takes beyond an ordinary app
+	// Platforms are the settings that name the processor an app's images are
+	// for (MONEYMATTER_PLATFORM), which say what runs as it is here.
+	Platforms map[string]string
+	Custom    []string // own apps, "id (image)", with what each takes beyond an ordinary app
 }
 
 // Any reports whether the bundle brings anything that reaches in.
@@ -63,6 +66,11 @@ func Brings(path string) (Reach, error) {
 					r.Tunnel = true
 				case k == "HOMELAB_DOMAIN":
 					r.Domain = v
+				case strings.HasSuffix(k, "_PLATFORM"):
+					if r.Platforms == nil {
+						r.Platforms = map[string]string{}
+					}
+					r.Platforms[k] = v
 				}
 			}
 		case "data/phones.json":
