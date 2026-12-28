@@ -230,16 +230,19 @@ func (a *App) moveToAgent() {
 	}
 	// Also when the jobs run a copy of the CLI the app's update left behind
 	// (an AppImage's), so they run this release's.
-	install := func() { _ = core.CLI(a.root, "schedule", "install", "--apply").Run() }
+	install := func() error { return core.CLI(a.root, "schedule", "install", "--apply").Run() }
 	if old || core.JobsCLIBehind(a.root) {
-		install()
+		_ = install()
 	}
 	foldTrayIntoAgent()
 	a.useLoginItem()
-	// Not taken by macOS, and an older version's helper still runs: the app
-	// itself in its place, so one Homelab Wizard runs either way.
-	if agentOutsideBundle() {
-		install()
+	// An older version's helper still runs: the app itself in its place, and
+	// this window is that one's to show from now on, so one Homelab Wizard is
+	// left at once, not after the next restart.
+	if agentOutsideBundle() && install() == nil && !agentOutsideBundle() && a.row == nil && !a.busy() {
+		askOpen("")
+		a.quitting.Store(true)
+		quitApp(a.ctx)
 	}
 }
 

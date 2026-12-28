@@ -29,6 +29,22 @@ static char *loginItemChange(int on) {
 	return strdup("SMAppService needs macOS 13 or later");
 }
 
+// The app itself, opened at login.
+static int openAtLoginStatus(void) {
+	if (@available(macOS 13.0, *)) return (int)SMAppService.mainAppService.status;
+	return -1;
+}
+
+static char *openAtLoginChange(int on) {
+	if (@available(macOS 13.0, *)) {
+		NSError *err = nil;
+		SMAppService *s = SMAppService.mainAppService;
+		if (on ? [s registerAndReturnError:&err] : [s unregisterAndReturnError:&err]) return NULL;
+		return strdup(err ? [NSString stringWithFormat:@"%@ (%@ %ld)", err.localizedDescription, err.domain, (long)err.code].UTF8String : "failed");
+	}
+	return strdup("SMAppService needs macOS 13 or later");
+}
+
 // loginItemsOpen shows System Settings › General › Login Items.
 static void loginItemsShow(void) {
 	if (@available(macOS 13.0, *)) [SMAppService openSystemSettingsLoginItems];
@@ -54,12 +70,21 @@ func loginItemState() int { return int(C.loginItemStatus()) }
 
 func loginItemsOpen() { C.loginItemsShow() }
 
-func loginItemSet(on bool) error {
-	flag := 0
+func loginItemSet(on bool) error { return said(C.loginItemChange(flag(on))) }
+
+func openAtLoginState() int { return int(C.openAtLoginStatus()) }
+
+func openAtLoginSet(on bool) error { return said(C.openAtLoginChange(flag(on))) }
+
+func flag(on bool) C.int {
 	if on {
-		flag = 1
+		return 1
 	}
-	if msg := C.loginItemChange(C.int(flag)); msg != nil {
+	return 0
+}
+
+func said(msg *C.char) error {
+	if msg != nil {
 		defer C.free(unsafe.Pointer(msg))
 		return errors.New(C.GoString(msg))
 	}

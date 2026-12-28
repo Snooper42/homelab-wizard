@@ -30,7 +30,7 @@ func homelabAgent() bool {
 		return true
 	}
 	home, _ := os.UserHomeDir()
-	return fileExists(filepath.Join(home, "Library", "LaunchAgents", "com.homelab.agent.plist"))
+	return fileExists(agentPlist(home))
 }
 
 func trayAtLogin() bool { return fileExists(agentPath()) || fileExists(trayMarker()) }
@@ -98,12 +98,17 @@ func foldTrayIntoAgent() {
 	}
 }
 
+// agentPlist is the agent's launchd plist, in LaunchAgents or kept for the app to start at login.
+func agentPlist(home string) string {
+	return schedule.Launchd{Dir: filepath.Join(home, "Library", "LaunchAgents"), Session: schedule.SessionDir(home)}.PlistPath(agentLabel)
+}
+
 // agentOutsideBundle reports an installed agent that doesn't run
 // what this app would have it run: its own program, or, from before that,
 // the CLI in its agent bundle.
 func agentOutsideBundle() bool {
 	home, _ := os.UserHomeDir()
-	data, err := os.ReadFile(filepath.Join(home, "Library", "LaunchAgents", "com.homelab.agent.plist"))
+	data, err := os.ReadFile(agentPlist(home))
 	if err != nil {
 		return false
 	}

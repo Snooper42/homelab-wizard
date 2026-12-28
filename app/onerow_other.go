@@ -5,8 +5,6 @@ package main
 // One program that stays is the Mac's (onerow.go): elsewhere the window and the background part are two.
 
 func handOver() bool                          { return false }
-func moveApart(bool) error                    { return nil }
-func openApp()                                {}
 func windowTaken() bool                       { return false }
 func rowProgram()                             {}
 func rowWindow(*App)                          {}

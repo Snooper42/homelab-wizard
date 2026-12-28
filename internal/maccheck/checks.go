@@ -497,7 +497,7 @@ func offSiteBackups(ctx context.Context, m *Machine) Result {
 }
 
 func loginItem(ctx context.Context, m *Machine) Result {
-	l := schedule.Launchd{Dir: filepath.Join(m.Home, "Library", "LaunchAgents"), Domain: "gui/" + strconv.Itoa(m.UID), Run: func(args ...string) ([]byte, error) {
+	l := schedule.Launchd{Dir: filepath.Join(m.Home, "Library", "LaunchAgents"), Session: schedule.SessionDir(m.Home), Domain: "gui/" + strconv.Itoa(m.UID), Run: func(args ...string) ([]byte, error) {
 		return m.Run(ctx, "launchctl", args...)
 	}}
 	const label = "com.homelab.agent"
@@ -505,6 +505,8 @@ func loginItem(ctx context.Context, m *Machine) Result {
 	switch {
 	case !s.Loaded:
 		return no("nothing runs in the background")
+	case l.InSession(label) && l.Runs(label, "Contents/MacOS/homelab-wizard") && s.State == "running":
+		return ok("one Homelab Wizard, which opens at login")
 	case !l.FromApp(label) && l.Runs(label, "Contents/MacOS/homelab-wizard"):
 		return no("one Homelab Wizard runs, but Login Items doesn't list it as its own: %s", whyOld(m))
 	case !l.FromApp(label):
@@ -527,11 +529,13 @@ func whyOld(m *Machine) string {
 	switch {
 	case note.Result == "registered":
 		return "it was moved over, and came back"
-	case strings.Contains(note.Result, "waiting for approval"), strings.Contains(note.Result, "not permitted"):
+	case strings.Contains(note.Result, "waiting for approval"):
 		return "Homelab Wizard is off in Login Items"
+	case strings.Contains(note.Result, "not permitted"):
+		return "macOS refused it"
 	case strings.Contains(note.Result, "not enabled"):
 		return "macOS didn't turn Homelab Wizard on"
-	case strings.Contains(note.Result, "launchd job stays"):
+	case strings.Contains(note.Result, "stays"):
 		return "the old one couldn't be stopped"
 	}
 	return "moving it over failed"

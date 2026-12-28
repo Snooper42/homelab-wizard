@@ -45,86 +45,74 @@ tar -xzf "$bundle/Contents/Resources/homelab-kit.tar.gz" -C "$root"
 [ -f "$root/.env" ] || cp "$root/.env.example" "$root/.env"
 # No media drive: the background part waits for it, and starts no apps here.
 sed -i '' "s|^MEDIA_ROOT=.*|MEDIA_ROOT=$work/not-mounted|" "$root/.env"
+# The helper versions before 0.77.6 ran, as an update finds it.
 "$cli" --root "$root" --no-color schedule install --apply
+agent="$HOME/Library/LaunchAgents/$label.plist"
+launchctl bootout "gui/$(id -u)/$label"
+sleep 8
+plutil -replace ProgramArguments -json "[\"$bundle/Contents/Library/LoginItems/Homelab Wizard Agent.app/Contents/MacOS/homelab\",\"--root\",\"$root\",\"--no-color\",\"agent\"]" "$agent"
+launchctl bootstrap "gui/$(id -u)" "$agent"
 sleep 5
 look "the old helper"
 
-rm -f "$note"
-open "$bundle"
-for _ in $(seq 1 90); do [ ! -f "$note" ] || break; sleep 1; done
-sleep 10
-echo "== the app noted:"
-cat "$note" || true
-echo
-look "opened once"
-
-# The window's own program was started by hand: closed, the one at login is alone.
-pkill -9 -fx "$bundle/Contents/MacOS/$name" || true # quitting asks first; the one that stays has an argument, so it isn't this
-sleep 15
-look "after it was closed"
-
-# Where macOS refuses the login item, the launchd job is the app's own program: still one, opened or not.
+# one: a single Homelab Wizard runs, the app's own program. A job it started is its child, and ends.
 one() {
 	local said
-	said="$(ps -axo pid=,ppid=,comm= | awk '$2 == 1' | grep -E "Homelab Wizard.app/Contents/(MacOS|Library|Helpers)/" || true)" # a job it runs is its own child, and ends
-	[ "$(printf '%s\n' "$said" | grep -c .)" = 1 ] && printf '%s' "$said" | grep -q "/Contents/MacOS/$name\$" || { echo "$1: not one Homelab Wizard:" >&2; echo "$said" >&2; exit 1; }
-	echo "ok: $1, one Homelab Wizard"
+	for _ in $(seq 1 45); do
+		said="$(ps -axo pid=,ppid=,comm= | awk '$2 == 1' | grep -E "Homelab Wizard.app/Contents/(MacOS|Library|Helpers)/" || true)"
+		if [ "$(printf '%s\n' "$said" | grep -c .)" = 1 ] && printf '%s' "$said" | grep -q "/Contents/MacOS/$name\$"; then
+			echo "ok: $1, one Homelab Wizard"
+			return
+		fi
+		sleep 1
+	done
+	echo "$1: not one Homelab Wizard:" >&2
+	echo "$said" >&2
+	exit 1
 }
-one "the login item, or its job"
-cat >"$work/off.m" <<'M'
-#import <ServiceManagement/ServiceManagement.h>
-int main(void) { @autoreleasepool { [[SMAppService agentServiceWithPlistName:@"com.homelab.agent.plist"] unregisterAndReturnError:nil]; } }
-M
-# Only a program at the app's own place may take its login item out, so it stands there for a moment.
-cp "$bundle/Contents/MacOS/$name" "$work/own"
-launchctl bootout "gui/$(id -u)/$label" 2>/dev/null || true
+# listed: Login Items has the app alone.
+listed() {
+	local said
+	said="$(items | grep -E "^ *(Type|Disposition):" | tr -s ' ' | tr '\n' ' ')"
+	case "$said" in
+	" Type: app "*"[enabled, allowed, "*) [ "$(items | grep -c "Type:")" = 1 ] && { echo "ok: $1, Login Items has the app alone"; return; } ;;
+	esac
+	echo "$1: Login Items has more than the app, or not the app: $said" >&2
+	exit 1
+}
+# running: the one that stays, by its number.
+running() { launchctl print "gui/$(id -u)/$label" | awk '$1 == "pid" { print $3 }'; }
+
+rm -f "$note"
+open "$bundle"
+for _ in $(seq 1 60); do [ ! -f "$note" ] || break; sleep 1; done
+sleep 10
+cat "$note" || true
+echo
+look "opened once after an update"
+one "the update's first start"
+listed "the update's first start"
+
+was="$(running)"
+kill -9 "$was"
+sleep 12
+[ -n "$(running)" ] && [ "$(running)" != "$was" ] || { echo "it didn't come back after a crash" >&2; exit 1; }
+one "after a crash"
+
+launchctl kill SIGTERM "gui/$(id -u)/$label" # as homelab quit: it ends cleanly, and stays ended
+sleep 12
+open "$bundle"
 sleep 5
-clang -fobjc-arc -mmacosx-version-min=13.0 -framework Foundation -framework ServiceManagement -o "$bundle/Contents/MacOS/$name" "$work/off.m"
-codesign --force --sign - "$bundle"
-"$bundle/Contents/MacOS/$name" || true
+one "quit, and opened again"
+
+# The next version in its place, then a session with no job yet: opening the app starts it.
+launchctl bootout "gui/$(id -u)/$label"
+sleep 12
 rm -rf "$bundle"
 ditto "$(ls -d "$mnt"/*.app | head -1)" "$bundle"
-rm -f "$HOME/Library/LaunchAgents/$label.plist"
-"$cli" --root "$root" --no-color schedule install --apply
-sleep 20
-look "the app as a launchd job"
-one "the launchd job"
 open "$bundle"
-sleep 15
-look "the launchd job, opened"
-one "opened from Finder"
-launchctl kill SIGTERM "gui/$(id -u)/$label" # as homelab quit: it ends cleanly, and stays ended
-sleep 15
-open "$bundle"
-sleep 15
-one "quit, and opened again"
-launchctl bootout "gui/$(id -u)/$label" || true
-rm -f "$HOME/Library/LaunchAgents/$label.plist"
 sleep 5
-
-cat >"$work/main.m" <<'M'
-#import <ServiceManagement/ServiceManagement.h>
-static void say(const char *what, SMAppService *s, NSError *e) {
-	printf("%s: status %d, error %s\n", what, (int)s.status, e ? [NSString stringWithFormat:@"%@ %ld %@", e.domain, (long)e.code, e.localizedDescription].UTF8String : "none");
-}
-int main(int argc, char **argv) {
-	@autoreleasepool {
-		NSError *e = nil;
-		SMAppService *m = SMAppService.mainAppService;
-		say("the app at login, before", m, nil);
-		[m registerAndReturnError:&e]; say("registered", m, e); e = nil;
-		SMAppService *a = [SMAppService agentServiceWithPlistName:@"com.homelab.agent.plist"];
-		say("the agent, before", a, nil);
-		[a registerAndReturnError:&e]; say("registered", a, e);
-	}
-}
-M
-# The same app under the same signature rules, its program swapped for one that only asks.
-ditto "$bundle" "$work/Homelab Wizard.app"
-rm -rf "$bundle"
-ditto "$work/Homelab Wizard.app" "$bundle"
-clang -fobjc-arc -mmacosx-version-min=13.0 -framework Foundation -framework ServiceManagement -o "$bundle/Contents/MacOS/$name" "$work/main.m"
-codesign --force --sign - "$bundle"
-"$bundle/Contents/MacOS/$name" || true
-sleep 3
-look "the app itself at login"
+one "a new session"
+[ -n "$(running)" ] || { echo "the app's window runs alone, without its job" >&2; exit 1; }
+look "at the end"
+listed "at the end"

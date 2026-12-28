@@ -179,13 +179,43 @@ type Runner func(args ...string) ([]byte, error)
 
 // Launchd installs and inspects LaunchAgents.
 type Launchd struct {
-	Dir    string // ~/Library/LaunchAgents
-	Domain string // gui/<uid>
-	Run    Runner
+	Dir string // ~/Library/LaunchAgents
+	// Session is where the agent's job is kept when the app opens itself at login and starts it (UseSession); "" for none.
+	Session string
+	Domain  string // gui/<uid>
+	Run     Runner
 }
 
 // PlistPath is where a job's plist lives.
-func (l Launchd) PlistPath(label string) string { return filepath.Join(l.Dir, label+".plist") }
+func (l Launchd) PlistPath(label string) string {
+	if l.InSession(label) {
+		return filepath.Join(l.Session, label+".plist")
+	}
+	return filepath.Join(l.Dir, label+".plist")
+}
+
+// InSession reports whether label's job is the app's to start at login (UseSession).
+func (l Launchd) InSession(label string) bool {
+	return l.Session != "" && fileExists(filepath.Join(l.Session, label+".plist"))
+}
+
+// UseSession keeps label's plist out of LaunchAgents, for an app that opens itself at login and starts the job then:
+// Login Items then lists the app alone, by its name and with its icon, and launchd still starts the job again after a
+// crash. One that runs goes on as it is. With no job yet, the next Install puts it there.
+func (l Launchd) UseSession(label string) error {
+	if l.InSession(label) {
+		return nil
+	}
+	if err := os.MkdirAll(l.Session, 0o755); err != nil {
+		return err
+	}
+	to := filepath.Join(l.Session, label+".plist")
+	err := os.Rename(filepath.Join(l.Dir, label+".plist"), to)
+	if os.IsNotExist(err) {
+		return os.WriteFile(to, nil, 0o644)
+	}
+	return err
+}
 
 // Install writes the plist and (re)loads it.
 func (l Launchd) Install(label string, plist []byte) error {
@@ -324,7 +354,7 @@ func (l Launchd) Resume(label string) error {
 			return fmt.Errorf("launchctl kickstart %s: %v %s", label, err, strings.TrimSpace(string(out)))
 		}
 		return nil
-	case !fileExists(l.PlistPath(label)):
+	case !l.installed(label):
 		return nil // not installed
 	}
 	return l.bootstrap(label)
@@ -385,12 +415,16 @@ var (
 	exitRe  = regexp.MustCompile(`(?m)^\s*last exit code = (.+)$`)
 )
 
+// installed is whether label's plist is there: an empty one is UseSession's place for a job still to come.
+func (l Launchd) installed(label string) bool {
+	fi, err := os.Stat(l.PlistPath(label))
+	return err == nil && fi.Size() > 0
+}
+
 // Status reads `launchctl print`.
 func (l Launchd) Status(label string) Status {
 	var s Status
-	if _, err := os.Stat(l.PlistPath(label)); err == nil {
-		s.Installed = true
-	}
+	s.Installed = l.installed(label)
 	out, err := l.Run("print", l.Domain+"/"+label)
 	if err != nil {
 		return s
