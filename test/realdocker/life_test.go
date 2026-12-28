@@ -83,6 +83,8 @@ var apps = []realApp{
 	{id: "nextcloud", page: "/status.php", seed: seedNextcloud, check: checkNextcloud},
 	{id: "kopia", page: "/", seed: seedKopia, check: checkKopia},
 	{id: "couchdb", page: "/", seed: seedCouchDB, check: checkCouchDB},
+	// Its database is in a Docker volume, which only the nightly copy holds.
+	{id: "droppedneedle", page: "/health", seed: seedNeedle, check: checkNeedle},
 }
 
 // chosen are the apps this run installs: all of them, or those named in

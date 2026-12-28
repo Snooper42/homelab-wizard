@@ -236,3 +236,16 @@ func (a *App) UpdatePolicy() (how, why string) {
 	}
 	return "nightly", ""
 }
+
+// SQLiteMount is the volume or folder the app's SQLite database is in: the
+// closest of its mounts above the file its dump names.
+func (a *App) SQLiteMount() (compose.Volume, bool) {
+	file, ok := strings.CutPrefix(a.Meta.Dump, "sqlite:")
+	var in compose.Volume
+	for _, v := range a.Volumes {
+		if ok && v.Source != "" && strings.HasPrefix(file, strings.TrimSuffix(v.Target, "/")+"/") && len(v.Target) > len(in.Target) {
+			in = v
+		}
+	}
+	return in, in.Target != ""
+}

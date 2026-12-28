@@ -2,6 +2,7 @@ package clitest
 
 import (
 	"archive/tar"
+	"bytes"
 	"compress/gzip"
 	"encoding/json"
 	"fmt"
@@ -459,6 +460,37 @@ func FakeDockerMain(d string, args []string) int {
 			_, _ = io.WriteString(tw, body)
 			_ = tw.Close()
 			_ = gz.Close()
+		}
+		// A restored SQLite database's check: good, unless FAKE_SQLITE says
+		// otherwise for its path (path=missing;path=damaged).
+		if has(backup.SQLiteCheckScript) {
+			state := "good"
+			for _, kv := range strings.Split(os.Getenv("FAKE_SQLITE"), ";") {
+				if path, s, _ := strings.Cut(kv, "="); path != "" && path == args[len(args)-1] {
+					state = s
+				}
+			}
+			if state == "unreadable" {
+				fmt.Fprintln(os.Stderr, "cp: write error: No space left on device")
+				return 1
+			}
+			fmt.Println(state)
+			return 0
+		}
+		// Its checked copy put in its place; one that does not read, or
+		// holds what FAKE_BAD_COPY says, fails its check.
+		if has(backup.SQLitePutScript) {
+			data, _ := io.ReadAll(os.Stdin)
+			var holds []byte
+			if zr, err := gzip.NewReader(bytes.NewReader(data)); err == nil {
+				holds, _ = io.ReadAll(io.LimitReader(zr, 1<<20))
+			}
+			if bad := os.Getenv("FAKE_BAD_COPY"); len(holds) == 0 || bad != "" && string(holds) == bad {
+				fmt.Fprintln(os.Stderr, "the copy failed its integrity check")
+				return 3
+			}
+			_ = os.WriteFile(filepath.Join(d, "sqlite-stdin"), data, 0o644)
+			return 0
 		}
 		if has(backup.SQLiteImage) {
 			// A live SQLite database's copy, as sqlite3's .backup writes it.

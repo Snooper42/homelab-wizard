@@ -69,6 +69,8 @@ Most apps that keep their data in SQLite (Vaultwarden, Pocket ID, Nginx Proxy Ma
 - checks it with `PRAGMA integrity_check`;
 - keeps it gzipped as `<app>-<stamp>.sqlite.gz`.
 
+A rebuild or a move in checks each of these databases before its app starts. Where the file came back damaged or missing, the newest good copy goes in its place, and the damaged file stays beside it as `<file>.damaged-<stamp>`. A good file is left alone: it is newer than the copy. DroppedNeedle's database is in a Docker volume, so only its copy has it.
+
 An app with no database at that path yet (Uptime Kuma set up on MariaDB, say) is skipped.
 
 An app that is installed but stopped, or runs outside the homelab, makes the backup fail with an alert, rather than leaving last night's dump as the newest. Each dump has two hours to finish.
@@ -82,12 +84,14 @@ gunzip -c recovery-staging/databases/paperless-db/paperless-db-<stamp>.sql.gz \
   | ./homelab compose paperless exec -T paperless-db psql -U paperless -d postgres
 ```
 
-Restore a SQLite copy with the app stopped, over its database file:
+Restore a SQLite copy with the app stopped, in place of its database file (the old one is kept, renamed):
 
 ```bash
 ./homelab stop vaultwarden
-gunzip -c recovery-staging/databases/vaultwarden/vaultwarden-<stamp>.sqlite.gz > data/appdata/vaultwarden/db.sqlite3
-rm -f data/appdata/vaultwarden/db.sqlite3-wal data/appdata/vaultwarden/db.sqlite3-shm
+cd data/appdata/vaultwarden
+for f in db.sqlite3*; do mv "$f" "before-$f"; done
+gunzip -c ../../../recovery-staging/databases/vaultwarden/vaultwarden-<stamp>.sqlite.gz > db.sqlite3
+cd ../../..
 ./homelab start vaultwarden
 ```
 
