@@ -93,6 +93,15 @@ export const libraryFixSmokes = [
     if (process.env.SHOT) await page.screenshot({ path: `${process.env.SHOT}-${await page.evaluate(() => (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'))}.png` });
     await assertCleanLayout(page);
   } },
+  // The owner (Dec 28): the books stood at 358 of 362 while their new covers were fetched, and nothing said so.
+  { name: 'Library: the books say which step they are at', screen: 'tidy', mock: { ...fixMock({ found: [{ id: 'books', kind: 'books', n: 115 }], count: 115, needs: [] }), tidyHold: true, tidyEvents: { 'fix all': [
+    { type: 'fix', id: 'books', kind: 'books', state: 'looking', done: 362, of: 362, doing: 'Covers' }, { type: 'fix', id: 'books', kind: 'books', state: 'looking', done: 3, of: 40, doing: 'New covers' }] } }, run: async (page) => {
+    await openFix(page);
+    await page.click('#fixAll', { timeout: 5000 });
+    await page.waitForSelector('#fixSheet .fixrow:has-text("Book details"):has-text("3 of 40") .fixname .muted:text-is("New covers")', { timeout: 5000 });
+    if (process.env.SHOT) await page.screenshot({ path: `${process.env.SHOT}-books-${await page.evaluate(() => (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'))}.png` });
+    await assertCleanLayout(page);
+  } },
   { name: 'Library: Fix all is a line on the other sections while it runs', screen: 'tidy', mock: { ...fixMock(fixFound), tidyHold: true }, run: async (page) => {
     await startFix(page);
     await page.click('#fixSheet button:text-is("Hide")');

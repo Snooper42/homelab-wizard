@@ -83,6 +83,8 @@ type FixStep struct {
 	Done  int    `json:"done"`
 	Of    int    `json:"of,omitempty"`
 	Why   string `json:"why,omitempty"`
+	// Doing is which of its steps it's at, for a part that counts through its things more than once.
+	Doing string `json:"doing,omitempty"`
 }
 
 // FixFound is how many of one part.

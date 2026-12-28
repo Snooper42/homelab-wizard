@@ -1510,6 +1510,7 @@ declare namespace library {
     done: number;
     of?: number;
     why?: string;
+    doing?: string;
   }
   interface FixStuck {
     part: string;

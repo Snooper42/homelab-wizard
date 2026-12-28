@@ -168,7 +168,7 @@ function Going(p: FixProps) {
     const end = s?.state === 'done' ? <>{(undoing ? x.n : s.done).toLocaleString()} <Tick /></> : s?.state === 'failed' ? <span class="warn">Not done</span>
       : s?.state === 'looked' && !x.n ? <Tick label="Checked" />
       : x.id === on ? <>{s?.state === 'waiting' ? 'Waiting' : s?.of && s.done < s.of ? `${s.done.toLocaleString()} of ${s.of.toLocaleString()}` : ''} <span class="spinner" aria-hidden="true" /></> : x.n ? x.n.toLocaleString() : '';
-    return <Row key={x.id} kind={x.kind} name={words[x.id] || x.id} sub={s?.state === 'failed' ? s.why : undefined} faded={!s && x.id !== on}>{end}</Row>;
+    return <Row key={x.id} kind={x.kind} name={words[x.id] || x.id} sub={s?.state === 'failed' ? s.why : x.id === on ? s?.doing : undefined} faded={!s && x.id !== on}>{end}</Row>;
   })}</ul>;
 }
 

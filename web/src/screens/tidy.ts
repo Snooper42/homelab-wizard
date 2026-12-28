@@ -116,7 +116,7 @@ function onFix(ev: Record<string, any>) {
   if (!fixJob || ev.type !== 'fix') return;
   // One part at a time: the one looked at before this has been looked at.
   for (const [id, x] of Object.entries(fixJob.parts!)) if (id !== ev.id && x.state === 'looking') x.state = 'looked';
-  fixJob.parts![String(ev.id)] = { state: ev.state, done: Number(ev.done || 0), of: ev.of ? Number(ev.of) : undefined, why: ev.why ? String(ev.why) : undefined };
+  fixJob.parts![String(ev.id)] = { state: ev.state, done: Number(ev.done || 0), of: ev.of ? Number(ev.of) : undefined, why: ev.why ? String(ev.why) : undefined, doing: ev.doing ? String(ev.doing) : undefined };
   const p = fixProps();
   // The line at the foot of the other sections.
   if (p && !['look', 'try', 'untry'].includes(fixJob.action)) fixJob.progress = { done: share(p), total: 100, label: '' };

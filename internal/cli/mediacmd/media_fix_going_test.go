@@ -48,6 +48,17 @@ func TestFixAllWritesDownHowFarItIs(t *testing.T) {
 	if g := going(); g.Parts["albums"].Done != 5 || g.Parts["albums"].Of != 9 {
 		t.Errorf("its count: %+v", g)
 	}
+	// The owner (Dec 28): the books stood at 358 of 362 on the iPad while their new covers were being fetched.
+	x.say(fixEvent{ID: "albums", Kind: "music", State: "running", Done: 9, Of: 9})
+	if g := going(); g.Parts["albums"].Done != 9 {
+		t.Errorf("the end of the count wasn't written: %+v", g)
+	}
+	for _, e := range []fixEvent{counted(library.FixPart{ID: "books", Kind: "books"}, "looking", "Covers", 358, 362), counted(library.FixPart{ID: "books", Kind: "books"}, "looking", "New covers", 0, 40)} {
+		x.say(e)
+		if s := going().Parts["books"]; s.Doing != e.Doing || s.Done != e.Done || s.Of != e.Of || s.Doing == "" {
+			t.Errorf("a step's start wasn't written: %+v, want %+v", s, e)
+		}
+	}
 	x.say(fixEvent{ID: "albums", Kind: "music", State: "done", Done: 9})
 	if g := going(); g.Parts["albums"].State != "done" {
 		t.Errorf("its end: %+v", g)

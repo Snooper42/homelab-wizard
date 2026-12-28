@@ -35,6 +35,7 @@ type fixEvent struct {
 	Done  int    `json:"done"`
 	Of    int    `json:"of,omitempty"`
 	Why   string `json:"why,omitempty"`
+	Doing string `json:"doing,omitempty"`
 }
 
 // fixer runs Fix all: each part by its own engine, one after another, only its progress said.
@@ -102,9 +103,11 @@ func (x *fixer) step(e fixEvent) {
 		}
 		parts[id] = s
 	}
-	parts[e.ID] = library.FixStep{State: e.State, Done: e.Done, Of: e.Of, Why: e.Why}
+	parts[e.ID] = library.FixStep{State: e.State, Done: e.Done, Of: e.Of, Why: e.Why, Doing: e.Doing}
 	x.going.Parts = parts
-	if had && was.State == e.State && time.Since(x.kept) < fixKeep {
+	// A count's end, and the step after it, are always written: what comes next may be long, and say nothing for minutes.
+	turn := e.Doing != was.Doing || was.Of > 0 && e.Of != was.Of || e.Of > 0 && e.Done >= e.Of
+	if had && was.State == e.State && !turn && time.Since(x.kept) < fixKeep {
 		return
 	}
 	x.now(e.ID)
@@ -187,6 +190,9 @@ var shelfParts = map[string]string{
 // own name; while one is set right, another's count (the look after it) isn't taken for its own.
 func counted(p library.FixPart, state, label string, done, of int) fixEvent {
 	e := fixEvent{ID: p.ID, Kind: p.Kind, State: state, Done: done, Of: of}
+	if p.ID == "books" {
+		e.Doing = label // looked up, their files read, then their covers: each counts from 0
+	}
 	if about := shelfParts[label]; about != "" && about != p.ID {
 		if state == "looking" {
 			e.ID = about
