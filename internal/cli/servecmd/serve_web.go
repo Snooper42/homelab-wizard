@@ -410,6 +410,10 @@ func (h *Cmd) webHomelab(phone companion.Method) companion.Method {
 		case "links-unstick":
 			log, err := h.phoneRun(ctx, "links", "unstick", "--apply")
 			return nil, log, err
+		case "links-check":
+			// Decypharr's links looked at again, and what TorBox dropped fetched again (its page's Links card).
+			log, err := h.phoneRun(ctx, "links", "check", "--apply")
+			return nil, log, err
 		case "drives-reconnect":
 			log, err := h.phoneRun(ctx, "drives", "reconnect", "--apply")
 			return nil, log, err

@@ -99,6 +99,8 @@ type Wirer struct {
 	// Filed is the record of filing, for whether what was sent ever came;
 	// nil takes it that it did.
 	Filed *Filed
+	// Moved are the grabs FileLinks asked to be filed, or found filed, for Jellyfin to look at.
+	Moved []SentLink
 	// Gone is the library's links TorBox no longer has, at the last check
 	// (GoneAt), for homelab links best to renew.
 	Gone   []string

@@ -27,7 +27,7 @@ export function Links({ links: v, check }: LinksProps) {
   return (
     <Card kind="alerts pagecard" id="appLinks">
       <CardHead title="Links">
-        <Hover label="i" cls="helptip" tip="Each film or episode is a small link file that plays from TorBox. Each Sunday the homelab asks TorBox which it still has, and has Sonarr or Radarr fetch again a few it no longer has." />
+        <Hover label="i" cls="helptip" tip="Each film or episode is a small link file that plays from TorBox. The homelab keeps checking which it still has, and fetches the rest again." />
       </CardHead>
       {st && st.reached ? (
         <Rows kind="linksrows">

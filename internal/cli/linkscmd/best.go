@@ -1,9 +1,7 @@
 package linkscmd
 
 import (
-	"bytes"
 	"context"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"net/http"
@@ -27,6 +25,10 @@ type BestData = wiring.BestData
 var (
 	FileWait = 150 * time.Second
 	FilePoll = 10 * time.Second
+	// LookEvery is how often the next few titles are looked for with more waiting, no more often than the agent's
+	// rounds; RoundMost is how long one round goes on doing so.
+	LookEvery = time.Minute
+	RoundMost = 15 * time.Minute
 )
 
 // best is homelab links best: file what's finished, then look for the best
@@ -129,9 +131,17 @@ func (h *Cmd) best(ctx context.Context, args []string) error {
 	if last := links.LoadReport(links.CheckPath(h.Root)); last != nil {
 		w.Gone, w.GoneAt = last.Gone, last.CheckedAt
 	}
+	// What moved is told to Jellyfin at once, whichever round sent it, or it shows only after Jellyfin's next scan.
 	file := func() error {
+		w.Moved = nil
 		_, err := w.FileLinks(ctx, &f, time.Now())
-		return errors.Join(err, wiring.SaveFiled(filedPath, f))
+		err = errors.Join(err, wiring.SaveFiled(filedPath, f))
+		if len(w.Moved) > 0 && ctx.Err() == nil {
+			if terr := h.tellJellyfin(ctx, w, w.Moved); terr != nil {
+				h.warn("%v", terr)
+			}
+		}
+		return err
 	}
 	if err := file(); ctx.Err() != nil {
 		return ctx.Err()
@@ -149,7 +159,49 @@ func (h *Cmd) best(ctx context.Context, args []string) error {
 	if wiring.QualityFor(env).Key == "hd" {
 		top = 1080
 	}
-	r, err := w.BestLinks(ctx, &b, c.Cached, top, time.Now())
+	// until files what arrives up to end, or until ok says there is nothing left to wait for.
+	until := func(end time.Time, ok func() bool) error {
+		for !ok() && time.Now().Before(end) {
+			select {
+			case <-ctx.Done():
+				return ctx.Err()
+			case <-time.After(FilePoll):
+			}
+			if err := file(); ctx.Err() != nil {
+				return ctx.Err()
+			} else if err != nil {
+				h.warn("Filing: %v", err)
+			}
+		}
+		return nil
+	}
+	var r wiring.BestReport
+	// With many asked for at once, the next few are looked for while the last ones are filed.
+	for began := time.Now(); ; {
+		start := time.Now()
+		b.TakeAgain(bestPath) // asked for since the round began
+		b.TakeSpace(bestPath, start)
+		freeing = freeing || b.Space.Running()
+		var one wiring.BestReport
+		one, err = w.BestLinks(ctx, &b, c.Cached, top, start)
+		r.Wanted, r.Later = max(r.Wanted, one.Wanted), one.Later
+		r.Looked, r.Bettered, r.Sent = r.Looked+one.Looked, r.Bettered+one.Bettered, append(r.Sent, one.Sent...)
+		for _, l := range one.Sent { // one filed before, for something else, is to be filed again
+			delete(f.Done, strings.ToUpper(l.Hash))
+			delete(f.Tries, strings.ToUpper(l.Hash))
+		}
+		b.On = b.On && wiring.LoadBest(bestPath).On // turned off meanwhile
+		b.Arrived(f)
+		if err = errors.Join(err, wiring.SaveBest(bestPath, b)); err != nil || one.Looked == 0 || one.Later == 0 || !b.On || time.Since(began) >= RoundMost {
+			break
+		}
+		if err := until(start.Add(LookEvery), func() bool { return false }); err != nil {
+			return err
+		}
+		if b.On = wiring.LoadBest(bestPath).On; !b.On {
+			break
+		}
+	}
 	if freeing && !b.Space.Running() {
 		if st := b.SpaceStatus(time.Now()); st.Swapped > 0 {
 			h.Record("settings", "sonarr", history.ThisComputer, fmt.Sprintf("Free up space: %d episodes are links now", st.Swapped))
@@ -158,41 +210,19 @@ func (h *Cmd) best(ctx context.Context, args []string) error {
 	if derr := w.ReadDrive(ctx, &b, top, time.Now()); derr != nil && ctx.Err() == nil {
 		h.warn("TV on the drive: %v", derr) // the rest doesn't need it
 	}
-	for _, l := range r.Sent { // one filed before, for something else, is to be filed again
-		delete(f.Done, strings.ToUpper(l.Hash))
-		delete(f.Tries, strings.ToUpper(l.Hash))
-	}
-	if now := wiring.LoadBest(bestPath); !now.On {
-		b.On = false // turned off meanwhile
-	}
-	b.Arrived(f)
-	if err := errors.Join(err, wiring.SaveBest(bestPath, b)); err != nil && len(r.Sent) == 0 {
+	b.On = b.On && wiring.LoadBest(bestPath).On
+	if err = errors.Join(err, wiring.SaveBest(bestPath, b)); err != nil && len(r.Sent) == 0 {
 		return err
 	} else if err != nil {
-		h.UI.Warn("%v", err) // what was sent before it is still filed
+		h.warn("%v", err) // what was sent before it is still filed
 	}
-	for end := time.Now().Add(FileWait); len(r.Sent) > 0 && !f.Followed(r.Sent) && time.Now().Before(end); {
-		select {
-		case <-ctx.Done():
-			return ctx.Err()
-		case <-time.After(FilePoll):
-		}
-		if err := file(); ctx.Err() != nil {
-			return ctx.Err()
-		} else if err != nil {
-			h.warn("Filing: %v", err)
-		}
+	if err := until(time.Now().Add(FileWait), func() bool { return len(r.Sent) == 0 || f.Followed(r.Sent) }); err != nil {
+		return err
 	}
-	if len(r.Sent) > 0 {
-		if now := wiring.LoadBest(bestPath); b.Arrived(f) {
-			b.On = now.On
-			if err := wiring.SaveBest(bestPath, b); err != nil {
-				h.UI.Warn("%v", err)
-			}
-		}
-		if err := h.tellJellyfin(ctx, w, r.Sent); err != nil {
-			h.UI.Warn("%v", err)
-		}
+	b.Arrived(f)
+	b.On = wiring.LoadBest(bestPath).On
+	if err := wiring.SaveBest(bestPath, b); err != nil {
+		h.warn("%v", err)
 	}
 	switch {
 	case h.UI.JSON:
@@ -246,8 +276,10 @@ func (h *Cmd) tellJellyfin(ctx context.Context, w *wiring.Wirer, sent []wiring.S
 	told := map[string]bool{}
 	for _, l := range sent {
 		folder, err := w.LibraryPath(ctx, l)
-		if err != nil {
-			return err
+		if ctx.Err() != nil {
+			return ctx.Err()
+		} else if err != nil {
+			continue // taken out since, say: the others are still told
 		}
 		_, m := report.State(l.App)
 		if m == nil || folder == "" || told[folder] {
@@ -263,24 +295,9 @@ func (h *Cmd) tellJellyfin(ctx context.Context, w *wiring.Wirer, sent []wiring.S
 	if len(updates) == 0 {
 		return nil
 	}
-	port := env["JELLYFIN_PORT"]
-	if port == "" {
-		port = "8096"
-	}
-	body, _ := json.Marshal(map[string]any{"Updates": updates})
-	req, err := http.NewRequestWithContext(ctx, http.MethodPost, "http://localhost:"+port+"/Library/Media/Updated", bytes.NewReader(body))
-	if err != nil {
+	j := jellyfin{port: env["JELLYFIN_PORT"], key: key}
+	if err := j.call(ctx, http.MethodPost, "/Library/Media/Updated", map[string]any{"Updates": updates}, nil); err != nil {
 		return err
 	}
-	req.Header.Set("Authorization", `MediaBrowser Token="`+key+`"`)
-	req.Header.Set("Content-Type", "application/json")
-	resp, err := (&http.Client{Timeout: time.Minute}).Do(req)
-	if err != nil {
-		return errors.New("Jellyfin isn't answering: it shows what's new after its next scan")
-	}
-	defer resp.Body.Close()
-	if resp.StatusCode/100 != 2 {
-		return errors.New("Jellyfin answered " + resp.Status + ": it shows what's new after its next scan")
-	}
-	return nil
+	return j.lookIfHeldOff(ctx, filepath.Join(h.Root, "data", "jellyfin-told.json"), time.Now())
 }

@@ -12,7 +12,8 @@ const ts = createRequire(import.meta.url)('typescript');
 const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 
 // The same list as internal/host/words_test.go's macWords.
-const macWords = ['menu bar', 'Finder', 'this Mac', 'This Mac', 'OrbStack', 'Dock icon', '⌘'];
+// And the frontend's own: the homelab's computer is the Mac only when it is one (theHost, web/src/mirror.ts).
+const macWords = ['menu bar', 'Finder', 'this Mac', 'This Mac', 'OrbStack', 'Dock icon', '⌘', 'the Mac', 'Mac app'];
 
 // Words for how the homelab is built, not what a household gets (Account 3's
 // tester, Nov 6): an app is an app, and the homelab's own apps are that.

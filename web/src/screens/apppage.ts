@@ -150,7 +150,7 @@ async function readRest() {
   const [w, st, ppl, ex, pr, pv, dn, nt, lk] = await Promise.allSettled([go().Watchdog(), go().Storage(), go().People(), go().Explainer(), guards.has(at) ? go().Protection() : Promise.resolve(null),
     at === privateApp ? go().DownloadsPrivate() : Promise.resolve(null), at === dnsApp ? go().HomeDNS() : Promise.resolve(null),
     notesApps.has(at) ? go().Notes() : Promise.resolve(null),
-    at === linksApp && !onCompanion() && !mirrored() ? go().Links() : Promise.resolve(null)]);
+    at === linksApp ? go().Links() : Promise.resolve(null)]);
   if (at !== id) return;
   stopped = pr.status === 'fulfilled' ? pr.value : null;
   privacy = pv.status === 'fulfilled' ? pv.value : null;
@@ -208,9 +208,9 @@ function draw() {
     privacy: id === privateApp ? privacy : undefined,
     // On the web page once it's read: over plain http, or on a wall screen, the server doesn't say who is in the house.
     dns: id === dnsApp && (!companion || homeDNS) && !(companion && homeDNS === 'reading') ? homeDNS : undefined,
-    // As the DNS: on the web page once it's read. Accept and Add stay in this window (companion.OnlyOnHost), as the links do.
+    // As the DNS: on the web page once it's read. Accept and Add stay in this window (companion.OnlyOnHost).
     notes: notesApps.has(id) && (!companion || notesView) && !(companion && notesView === 'reading') ? notesView : undefined,
-    links: id === linksApp && !companion && !mirrored() ? linksView : undefined,
+    links: id === linksApp ? linksView : undefined,
     relaySwitching,
     on: {
       back: () => navigate('status'),
@@ -228,7 +228,7 @@ function draw() {
         try { await inTurn('Names on Tailscale', () => go().Homelab('dns-names-tailnet', '', false)); } catch (e) { showError(e); }
         await homeDNSNow();
       },
-      checkLinks: companion || mirrored() ? undefined : async () => {
+      checkLinks: !mayChange() ? undefined : async () => {
         const at = id;
         try { await inTurn('Checking the links', () => go().Homelab('links-check', '', true)); } catch (e) { showError(e); }
         let read: typeof linksView = null;
