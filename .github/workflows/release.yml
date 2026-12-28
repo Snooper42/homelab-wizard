@@ -222,6 +222,8 @@ jobs:
       - name: Note unsigned build
         if: env.SIGNED != 'true'
         run: echo "macOS files are unsigned (no MACOS_CERT_P12 secret)." >> "$GITHUB_STEP_SUMMARY"
+      - name: One Homelab Wizard, in macOS's own lists
+        run: app/packaging/one-row-smoke.sh dist/Homelab-Wizard-macOS-Apple-Silicon.dmg
       - name: The DMG opened, the app dragged to Applications and started
         run: |
           app/packaging/dmg-smoke.sh dist/Homelab-Wizard-macOS.dmg build/dmg-smoke.png
