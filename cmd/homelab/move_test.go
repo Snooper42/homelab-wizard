@@ -1,8 +1,11 @@
 package main
 
 import (
+	"bufio"
+	"encoding/json"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"testing"
 	"time"
@@ -12,6 +15,7 @@ import (
 	"github.com/Snooper42/homelab-wizard/internal/docker"
 	"github.com/Snooper42/homelab-wizard/internal/move"
 	"github.com/Snooper42/homelab-wizard/internal/stopped"
+	"github.com/Snooper42/homelab-wizard/internal/ui"
 )
 
 // fakeSystemctl stands in for systemctl, so installing and removing the
@@ -27,6 +31,11 @@ func fakeSystemctl(t *testing.T) {
 	t.Setenv("HOME", home)
 	t.Setenv("USERPROFILE", home) // os.UserHomeDir on Windows
 	t.Setenv("XDG_CONFIG_HOME", filepath.Join(os.Getenv("HOME"), ".config"))
+}
+
+// stepsIn is the numbered steps a command said, in order.
+func stepsIn(out string) string {
+	return strings.Join(regexp.MustCompile(`\[\d+/\d+\] .*`).FindAllString(out, -1), ", ")
 }
 
 func TestMoveOutAndIn(t *testing.T) {
@@ -49,6 +58,10 @@ func TestMoveOutAndIn(t *testing.T) {
 	if code != 0 {
 		t.Fatalf("move out: exit %d:\n%s", code, out)
 	}
+	// The app's bar goes one way: the backup's own steps are not said beside these.
+	if got := stepsIn(out); got != "[1/3] Backing up, [2/3] Stopping your apps, [3/3] Packing your apps' data" {
+		t.Errorf("move out's steps: %s", got)
+	}
 	if log := clitest.ReadCalls(t, calls); !strings.Contains(log, "pg_dumpall") || !strings.Contains(log, " stop") {
 		t.Errorf("move out did not back up and stop:\n%s", log)
 	}
@@ -56,6 +69,9 @@ func TestMoveOutAndIn(t *testing.T) {
 	fresh, _ := clitest.RepoCopy(t)
 	_ = os.Remove(filepath.Join(fresh, ".env"))
 	out, code = homelabCmd(t, fresh, "", "move", "in", bundle, "--apply")
+	if got := stepsIn(out); got != "[1/4] Unpacking your apps' data, [2/4] Loading the databases, [3/4] Starting your apps, [4/4] Turning the nightly jobs on" {
+		t.Errorf("move in's steps: %s", got)
+	}
 	if code != 0 {
 		t.Fatalf("move in: exit %d:\n%s\n%s", code, out, clitest.ReadCalls(t, calls))
 	}
@@ -79,6 +95,41 @@ func TestMoveOutAndIn(t *testing.T) {
 	}
 	if out, code := homelabCmd(t, fresh, "", "move", "in", bundle, "--apply"); code == 0 || !strings.Contains(out, "already has apps' data") {
 		t.Errorf("moving in twice (exit %d):\n%s", code, out)
+	}
+}
+
+// In the app, the backup is the first step of moving out, with how far it is:
+// its own steps, on the same bar, would send it back to the start.
+func TestMoveOutsBackupIsOneStepOfTheBar(t *testing.T) {
+	clitest.FakeDocker(t, ghostfolioDB())
+	fakeSystemctl(t)
+	root, _ := clitest.RepoCopy(t)
+	var said strings.Builder
+	u := &ui.UI{Out: &said, In: bufio.NewReader(strings.NewReader("")), Progress: true}
+	code := run(t.Context(), u, []string{"--root", root, "move", "out", "--to", filepath.Join(t.TempDir(), "move.tar"), "--apply"})
+	out := said.String()
+	if code != 0 {
+		t.Fatalf("exit %d:\n%s", code, out)
+	}
+	last, percents := 0, 0
+	for _, line := range strings.Split(out, "\n") {
+		var ev struct {
+			Type string       `json:"type"`
+			Data ui.StepEvent `json:"data"`
+		}
+		if json.Unmarshal([]byte(line), &ev) != nil || ev.Type != "step" {
+			continue
+		}
+		at := ev.Data.N*1000 + ev.Data.Percent
+		if ev.Data.Total != 3 || at < last {
+			t.Errorf("the bar went back, or is another's: %+v after %d", ev.Data, last)
+		}
+		if last = at; ev.Data.Percent > 0 {
+			percents++
+		}
+	}
+	if percents < 2 || last != 3000 {
+		t.Errorf("%d percents, ending at %d:\n%s", percents, last, out)
 	}
 }
 

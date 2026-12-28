@@ -89,6 +89,9 @@ var large = map[string]string{"photos": "Photos", "jellyfin": "Jellyfin's librar
 func NotBack(from, root string, env map[string]string) []string {
 	home, _ := os.UserHomeDir()
 	out := []string{}
+	if from == "" {
+		return out
+	}
 	for _, j := range duplicati.HomelabJobs {
 		if !j.Large || j.Host == nil || !duplicati.HasBackup(filepath.Join(from, j.Folder)) {
 			continue

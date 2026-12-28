@@ -8,3 +8,6 @@
 #moveLeft[hidden], #moveHow[hidden], #moveActions[hidden] { display:none; }
 #moveLeft .setgroup { margin:0; }
 #moveLeft .boxfoot { margin-top:8px; }
+/* What a move left on its own drive, as wide as its bar. */
+#moveNotBack { max-width:none; }
+#moveNotBack .setgroup { margin:12px 0 0; }

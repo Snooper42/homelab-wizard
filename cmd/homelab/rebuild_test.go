@@ -110,7 +110,7 @@ func TestRebuild(t *testing.T) {
 		t.Fatalf("rebuild: exit %d:\n%s\n%s", code, out, clitest.ReadCalls(t, calls))
 	}
 	// The app's bar says each part in plain words, and gets to its end.
-	for _, step := range []string{"Opening your settings", "Bringing back your apps' data", "Bringing back your own apps", "Starting your apps", "[5/5] Turning the nightly backups on again"} {
+	for _, step := range []string{"Opening your settings", "Bringing back your apps' data", "Bringing back your own apps", "Loading the databases", "Starting your apps", "[7/7] Turning the nightly backups on again"} {
 		if !strings.Contains(out, step) {
 			t.Errorf("no step %q:\n%s", step, out)
 		}
