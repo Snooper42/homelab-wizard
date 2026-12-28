@@ -202,6 +202,23 @@ func FakeDockerMain(d string, args []string) int {
 				break
 			}
 			fmt.Println("answers")
+		// Links written again from inside Sonarr or Radarr (links.ResignScript): FAKE_LIBRARY holds their tv and movies.
+		case has(".homelab-link.tmp"):
+			root, err := os.OpenRoot(os.Getenv("FAKE_LIBRARY"))
+			if err != nil {
+				return 1
+			}
+			defer root.Close()
+			sent, _ := io.ReadAll(os.Stdin)
+			lines := strings.Split(string(sent), "\n")
+			for i := 0; i+2 < len(lines); i += 3 {
+				p := strings.TrimPrefix(lines[i], "/")
+				if data, err := root.ReadFile(p); err == nil {
+					if rest, ok := strings.CutPrefix(string(data), lines[i+1]); ok {
+						_ = root.WriteFile(p, []byte(lines[i+2]+rest), 0o644)
+					}
+				}
+			}
 		// FAKE_DISK: what the TV folder holds (wiring.ReadDiskScript), \n for each line.
 		case has("stat -c 'f %h %n'"):
 			fmt.Println(strings.ReplaceAll(os.Getenv("FAKE_DISK"), `\n`, "\n"))

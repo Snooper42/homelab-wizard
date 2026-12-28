@@ -86,7 +86,7 @@ func (h *Cmd) sitesCheck(ctx context.Context, report *detect.Report, repair bool
 	}
 	if repair {
 		data, _ := json.Marshal(kept)
-		if err := lockedfile.Write(sitesPath(h.Root), append(data, '\n'), 0o644); err != nil {
+		if err := lockedfile.Write(sitesPath(h.Root), append(data, '\n'), 0o600); err != nil {
 			h.UI.Warn("could not keep how the search sites are: %v", err)
 		}
 	}

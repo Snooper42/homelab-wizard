@@ -1,0 +1,419 @@
+package linkscmd
+
+import (
+	"context"
+	"crypto/sha256"
+	"encoding/hex"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"net/http"
+	"net/url"
+	"os"
+	"path"
+	"path/filepath"
+	"strings"
+	"time"
+
+	"github.com/Snooper42/homelab-wizard/internal/cli"
+	"github.com/Snooper42/homelab-wizard/internal/cli/mediacmd"
+	"github.com/Snooper42/homelab-wizard/internal/decypharrconf"
+	"github.com/Snooper42/homelab-wizard/internal/detect"
+	"github.com/Snooper42/homelab-wizard/internal/history"
+	"github.com/Snooper42/homelab-wizard/internal/links"
+	"github.com/Snooper42/homelab-wizard/internal/lockedfile"
+	"github.com/Snooper42/homelab-wizard/internal/notify"
+	"github.com/Snooper42/homelab-wizard/internal/wiring"
+)
+
+// Decypharr can check each link before it plays. A new install does from its start. One from before is turned to it
+// here, and only once every link it has would still play: those signed long ago are signed again first, and Jellyfin,
+// which keeps each address itself, has to have the new ones.
+const (
+	signEvery = 24 * time.Hour   // looked at again, once links are checked
+	signRetry = 30 * time.Minute // while something isn't ready for it
+	signHeld  = 24 * time.Hour   // after it was turned on and a link didn't play
+	// jellyfinUnasked is how long Jellyfin has to read what was signed again when it can't be asked.
+	jellyfinUnasked = 36 * time.Hour
+)
+
+// upWait and upPoll are how long Decypharr has to answer after a restart, and how often it is asked.
+var upWait, upPoll = 2 * time.Minute, 2 * time.Second
+
+// signRecord is kept in data/links-signed.json: never the secret, nor a signature.
+type signRecord struct {
+	Secret  string    `json:"secret,omitempty"` // which one, to see it change: some of a hash of it
+	Tried   time.Time `json:"tried,omitzero"`
+	Checked time.Time `json:"checked,omitzero"` // every link was right
+	Signed  time.Time `json:"signed,omitzero"`  // some were signed again
+	Held    time.Time `json:"held,omitzero"`
+	// Trying is set while it is turned on and not yet seen to work: cut off there, it is looked at next time.
+	Trying bool `json:"trying,omitempty"`
+}
+
+func signPath(root string) string { return filepath.Join(root, "data", "links-signed.json") }
+
+func loadSigned(root string) (r signRecord) {
+	if b, err := lockedfile.Read(signPath(root)); err == nil {
+		_ = json.Unmarshal(b, &r) // unreadable: looked at anew
+	}
+	return r
+}
+
+func (r signRecord) save(root string) error {
+	data, _ := json.Marshal(r)
+	return errors.Join(os.MkdirAll(filepath.Join(root, "data"), 0o755), lockedfile.Write(signPath(root), append(data, '\n'), 0o600))
+}
+
+// signAgain has the next round look at every link's signature.
+func signAgain(root string) {
+	if r := loadSigned(root); !r.Checked.IsZero() {
+		r.Checked = time.Time{}
+		_ = r.save(root) // else it is looked at within the day
+	}
+}
+
+func (r signRecord) due(set decypharrconf.Links, now time.Time) bool {
+	past := func(at time.Time, d time.Duration) bool { gap := now.Sub(at); return gap < 0 || gap >= d }
+	switch {
+	case r.Secret != "" && r.Secret != secretMark(set.Secret):
+		return true
+	case set.Checked && !r.Checked.IsZero():
+		return past(r.Checked, signEvery)
+	case !set.Checked && !past(r.Held, signHeld):
+		return false
+	}
+	return past(r.Tried, signRetry)
+}
+
+func secretMark(secret string) string {
+	sum := sha256.Sum256([]byte("homelab links " + secret))
+	return hex.EncodeToString(sum[:8])
+}
+
+// signer is what signing needs of the homelab, so that a test stands in for it.
+type signer struct {
+	root, conf, base string // the homelab; Decypharr's /app folder, and its address here
+	expect           int    // how many links the last check found
+	read             func(ctx context.Context) ([]byte, error)
+	write            func(ctx context.Context, some []links.Resign) error
+	tell             func(ctx context.Context, paths []string) error
+	// jellyfin is how many addresses Jellyfin still has signed with an old secret; known is false when it can't be asked.
+	jellyfin func(ctx context.Context, secret string) (old int, known bool, err error)
+	calm     func(ctx context.Context) bool // nothing plays that a restart would stop
+	stopped  func(ctx context.Context, do func() error) error
+}
+
+// signed is what a round did.
+type signed struct {
+	Again int  // links signed again
+	On    bool // links are checked from now on
+	Back  bool // they were, a link didn't play, and it was turned back
+}
+
+func (s signer) round(ctx context.Context, now time.Time) (did signed, err error) {
+	set, err := decypharrconf.ReadLinks(s.conf)
+	rec := loadSigned(s.root)
+	if err != nil || set.Secret == "" || !rec.due(set, now) {
+		return did, nil // not there yet, or not now: tried again
+	}
+	rec.Tried, rec.Checked, rec.Secret = now, time.Time{}, secretMark(set.Secret)
+	if err := rec.save(s.root); err != nil {
+		return did, err // not kept, it would be done every minute
+	}
+	look := func() (links.SignedLibrary, error) {
+		out, err := s.read(ctx)
+		return links.ParseSigned(out, set.Secret), err
+	}
+	l, err := look()
+	if err != nil {
+		return did, err
+	}
+	if l.Links < s.expect-s.expect/10 {
+		return did, nil // the drive is away, or a part of it
+	}
+	if before := l.Old; len(before) > 0 {
+		rec.Signed = now
+		if err := rec.save(s.root); err != nil {
+			return did, err
+		}
+		werr := s.write(ctx, before)
+		if l, err = look(); err != nil {
+			return did, errors.Join(werr, err)
+		}
+		left := map[string]bool{}
+		for _, o := range l.Old {
+			left[o.Path] = true
+		}
+		var done []string
+		for _, o := range before {
+			if !left[o.Path] {
+				done = append(done, o.Path)
+			}
+		}
+		did.Again = len(done)
+		if len(done) > 0 {
+			err = s.tell(ctx, done) // its own scan finds them too
+		}
+		if werr != nil || err != nil || len(l.Old) > 0 {
+			return did, errors.Join(werr, err)
+		}
+	}
+	if set.Checked {
+		if rec.Trying && !s.proven(ctx, l.Some, nil) {
+			return s.back(ctx, rec, now, did)
+		}
+		rec.Checked, rec.Trying = now, false
+		return did, rec.save(s.root)
+	}
+	if l.Unsignable > 0 {
+		return did, nil
+	}
+	old, known, err := s.jellyfin(ctx, set.Secret)
+	if err != nil || old > 0 || !known && now.Sub(rec.Signed) < jellyfinUnasked || !s.calm(ctx) {
+		return did, err
+	}
+	before := s.answers(ctx, l.Some)
+	rec.Trying = true
+	if err := rec.save(s.root); err != nil {
+		return did, err
+	}
+	err = s.stopped(ctx, func() error { return decypharrconf.CheckLinks(s.conf, true) })
+	if err != nil || !s.proven(ctx, l.Some, before) {
+		did, berr := s.back(ctx, rec, now, did)
+		return did, errors.Join(err, berr)
+	}
+	rec.Checked, rec.Trying, did.On = now, false, true
+	return did, rec.save(s.root)
+}
+
+// back turns it off again, whatever ended the try: links play as before.
+func (s signer) back(ctx context.Context, rec signRecord, now time.Time, did signed) (signed, error) {
+	did.Back = true
+	if err := s.stopped(context.WithoutCancel(ctx), func() error { return decypharrconf.CheckLinks(s.conf, false) }); err != nil {
+		return did, err // still being tried: looked at again
+	}
+	rec.Held, rec.Trying = now, false
+	return did, rec.save(s.root)
+}
+
+// status is what Decypharr answers for one address, by its number alone; 0 when it doesn't.
+func (s signer) status(ctx context.Context, address string) int {
+	req, err := http.NewRequestWithContext(ctx, http.MethodHead, address, nil)
+	if err != nil {
+		return 0
+	}
+	client := &http.Client{Timeout: 20 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
+	resp, err := client.Do(req) // #nosec G704 -- this homelab's own Decypharr
+	if err != nil {
+		return 0
+	}
+	resp.Body.Close()
+	return resp.StatusCode
+}
+
+// here is a link's address at Decypharr as this computer reaches it.
+func (s signer) here(address string) string {
+	u, err := url.Parse(address)
+	b, berr := url.Parse(s.base)
+	if err != nil || berr != nil {
+		return ""
+	}
+	u.Scheme, u.Host, u.User = b.Scheme, b.Host, nil
+	return u.String()
+}
+
+func (s signer) answers(ctx context.Context, some []string) []int {
+	var out []int
+	for _, a := range some {
+		out = append(out, s.status(ctx, s.here(a)))
+	}
+	return out
+}
+
+// nobody is a release that doesn't exist: an address of it is refused for its signature, or, rightly signed, not found.
+var nobody = "/stream/" + strings.Repeat("0", 40) + "/" + strings.Repeat("0", 16) + "/x.mkv"
+
+// proven is whether links are checked now, and play as before.
+func (s signer) proven(ctx context.Context, some []string, before []int) bool {
+	set, err := decypharrconf.ReadLinks(s.conf)
+	if err != nil {
+		return false
+	}
+	base := strings.TrimRight(s.base, "/")
+	for end := time.Now().Add(upWait); ; {
+		if got := s.status(ctx, base+nobody); got != 0 && got < http.StatusInternalServerError {
+			if got != http.StatusUnauthorized {
+				return false
+			}
+			break
+		}
+		if time.Now().After(end) {
+			return false
+		}
+		select {
+		case <-ctx.Done():
+			return false
+		case <-time.After(upPoll):
+		}
+	}
+	if got := s.status(ctx, base+"/webdav/"); got == 0 || got/100 == 2 {
+		return false
+	}
+	if right, _ := links.Sign(base+nobody, set.Secret); s.status(ctx, right) != http.StatusNotFound {
+		return false
+	}
+	for i, got := range s.answers(ctx, some) {
+		if got == 0 || got == http.StatusUnauthorized || i < len(before) && before[i] == http.StatusOK && got != http.StatusOK {
+			return false
+		}
+	}
+	return true
+}
+
+// signLinks is one round for this homelab.
+func (h *Cmd) signLinks(ctx context.Context, w *wiring.Wirer, now time.Time) error {
+	a, ok := w.Apps["decypharr"]
+	if !ok || a.ConfigDir == "" || h.JobRunning() {
+		return nil
+	}
+	env := h.EnvMap()
+	j := jellyfin{port: env["JELLYFIN_PORT"], key: strings.TrimSpace(env["JELLYFIN_API_KEY"])}
+	s := signer{
+		root: h.Root, conf: a.ConfigDir, base: a.URL, read: h.readLibrary, write: h.resign,
+		tell: func(ctx context.Context, paths []string) error { return h.tellResigned(ctx, j, paths) },
+		jellyfin: func(ctx context.Context, secret string) (int, bool, error) {
+			if j.key == "" {
+				return 0, false, nil
+			}
+			n, err := j.oldLinks(ctx, secret)
+			return n, true, err
+		},
+		calm: func(ctx context.Context) bool {
+			playing, known := h.playing(ctx, env)
+			return !playing && (known || now.Local().Hour() == links.CheckHour)
+		},
+		stopped: func(ctx context.Context, do func() error) error {
+			client, err := h.Docker(ctx)
+			if err != nil {
+				return err
+			}
+			containers, err := client.Containers(ctx)
+			if err != nil {
+				return err
+			}
+			c, up := cli.RunningContainer(detect.Analyze(h.Catalog, containers), "decypharr")
+			if !up {
+				return errors.New("Decypharr isn't running")
+			}
+			return client.WhileStopped(ctx, c.Name, do)
+		},
+	}
+	s.expect = 1 // none at all, before any check: the drive may be away
+	if last := links.LoadReport(links.CheckPath(h.Root)); last != nil {
+		s.expect = last.Links
+	}
+	did, err := s.round(ctx, now)
+	switch {
+	case did.On:
+		h.Record("settings", "decypharr", history.ThisComputer, "Decypharr's links are checked before they play")
+	case did.Back:
+		h.Alert(ctx, cli.DigestTopic, notify.Message{Title: "Homelab: link check turned back", Body: "A link didn't play with it on. It's tried again tomorrow.", Priority: 3, Tags: []string{"link"}})
+	}
+	if err != nil {
+		return fmt.Errorf("Links: %w", err)
+	}
+	return nil
+}
+
+// resign writes them again from inside Sonarr and Radarr, which may write in their own libraries; they are started
+// when they rest.
+func (h *Cmd) resign(ctx context.Context, some []links.Resign) error {
+	(&mediacmd.Cmd{Homelab: h.Homelab}).UseArr(ctx, func(s string) { h.warn("%s", s) })
+	client, err := h.Docker(ctx)
+	if err != nil {
+		return err
+	}
+	containers, err := client.Containers(ctx)
+	if err != nil {
+		return err
+	}
+	report := detect.Analyze(h.Catalog, containers)
+	for _, app := range []string{"sonarr", "radarr"} {
+		var its []links.Resign
+		for _, r := range some {
+			if strings.HasPrefix(r.Path, libraryFolder[app]+"/") {
+				its = append(its, r)
+			}
+		}
+		if len(its) == 0 {
+			continue
+		}
+		c, up := cli.RunningContainer(report, app)
+		if !up {
+			err = errors.Join(err, fmt.Errorf("%s isn't running", h.AppName(app)))
+			continue
+		}
+		// What it prints is dropped: it could name a link.
+		if _, werr := client.ExecStdin(ctx, strings.NewReader(links.ResignInput(its)), c.Name, "sh", "-c", links.ResignScript, "sh", libraryFolder[app]); werr != nil {
+			err = errors.Join(err, errors.New("couldn't write some of them"))
+		}
+	}
+	return err
+}
+
+// tellResigned has Jellyfin read those links again.
+func (h *Cmd) tellResigned(ctx context.Context, j jellyfin, paths []string) error {
+	if j.key == "" {
+		return nil
+	}
+	here, err := h.onThisComputer(ctx)
+	if err != nil {
+		return err
+	}
+	type update struct{ Path, UpdateType string }
+	var updates []update
+	told := map[string]bool{}
+	for _, p := range paths {
+		app := "radarr"
+		if strings.HasPrefix(p, libraryFolder["sonarr"]+"/") {
+			app = "sonarr"
+		}
+		if at := here(app, path.Dir(p)); at != "" && !told[at] {
+			told[at] = true
+			updates = append(updates, update{at, "Modified"})
+		}
+	}
+	if len(updates) == 0 {
+		return nil
+	}
+	return j.call(ctx, http.MethodPost, "/Library/Media/Updated", map[string]any{"Updates": updates}, nil)
+}
+
+// jellyfinPage is how many titles Jellyfin is asked for at a time.
+const jellyfinPage = 200
+
+// oldLinks is how many of the addresses Jellyfin plays aren't signed with this secret.
+func (j jellyfin) oldLinks(ctx context.Context, secret string) (int, error) {
+	old := 0
+	for at := 0; ; at += jellyfinPage {
+		var page struct {
+			Items []struct {
+				MediaSources []struct{ Path string }
+			}
+		}
+		if err := j.call(ctx, http.MethodGet, fmt.Sprintf("/Items?Recursive=true&IncludeItemTypes=Movie,Episode&Fields=MediaSources&SortBy=SortName&EnableImages=false&StartIndex=%d&Limit=%d", at, jellyfinPage), nil, &page); err != nil {
+			return 0, err
+		}
+		for _, it := range page.Items {
+			for _, m := range it.MediaSources {
+				if _, how := links.Sign(m.Path, secret); how == links.Old || how == links.Unsignable {
+					old++
+				}
+			}
+		}
+		if len(page.Items) < jellyfinPage {
+			return old, nil
+		}
+	}
+}

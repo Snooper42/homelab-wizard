@@ -143,6 +143,11 @@ func (h *Cmd) best(ctx context.Context, args []string) error {
 		}
 		return err
 	}
+	if err := h.signLinks(ctx, w, time.Now()); ctx.Err() != nil {
+		return ctx.Err()
+	} else if err != nil {
+		h.warn("%v", err)
+	}
 	if err := file(); ctx.Err() != nil {
 		return ctx.Err()
 	} else if err != nil {

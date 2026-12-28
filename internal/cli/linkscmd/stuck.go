@@ -53,7 +53,7 @@ func loadArrivals(root string) (a arrivals) {
 
 func (a arrivals) save(root string) error {
 	data, _ := json.Marshal(a)
-	return lockedfile.Write(arrivalsPath(root), append(data, '\n'), 0o644)
+	return lockedfile.Write(arrivalsPath(root), append(data, '\n'), 0o600)
 }
 
 // ArrivalCheck fails when films and shows are asked for, sent to Decypharr again and again, and nothing at all comes

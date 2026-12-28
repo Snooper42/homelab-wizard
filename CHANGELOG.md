@@ -197,6 +197,7 @@ Notes are grouped as **New**, **Improved**, and **Fixed**, one line each, in pla
 - **Warned weeks before a disk fills:** the watchdog keeps each disk's free space once a day, and when one is filling fast enough to be full within two weeks, an alert says which, how fast, and about when, before a full disk can stop the apps or damage their databases.
 - **Gold Tier apps:** `homelab apps` marks the household's core apps (Immich, Vaultwarden, Paperless-ngx, Jellyfin, Navidrome, Seerr, Sonarr, Radarr, Prowlarr, AdGuard Home, Tailscale, Duplicati) as *gold* and every other as *experimental*, and `homelab apps --gold` lists only the core; `--json` gives each app's `tier`. Nothing is removed.
 <!-- Lane B (Library, Finances): add a line just below this one. -->
+- **Decypharr's links are checked before they play:** homelab turns this on by itself, once every link in your library is ready for it. Nothing stops playing, and there is nothing to do (ISSUE-0318).
 - **A film or show under the wrong name puts itself right:** when Jellyfin (and so Infuse) takes a title for another with a like name, homelab gives it the one you asked for, within about 20 minutes. A match you pick or lock yourself stays (ISSUE-0315).
 - **Whole-series packs fill missing seasons:** Sonarr turns down a release of several seasons. When it's the best TorBox has ready, *Best versions* now takes it, and files only the episodes you're missing (ISSUE-0315).
 - **Two shows with one name:** episodes Sonarr took for the other show's are now filed under the right one, by their titles (ISSUE-0315).

@@ -154,6 +154,12 @@ func (f *fake) broken(listed ...string) {
 	})
 }
 
+// checksLinks is Decypharr running with those settings.
+func (f *fake) checksLinks(settings string) {
+	f.file("decypharr/config.json", settings, 0)
+	f.apps["decypharr"] = docker.Container{Mounts: []docker.Mount{{Source: filepath.Join(f.Root, "decypharr"), Target: "/app"}}}
+}
+
 // tidy is what Library keeps of the resting apps.
 func (f *fake) tidy(r media.Record) {
 	if err := r.Save(f.Root); err != nil {
@@ -464,6 +470,11 @@ func TestChecks(t *testing.T) {
 			f.file("data/links-stuck.json", `{"restarted":"`+ago(4*time.Hour)+`"}`, 0)
 		}},
 		{"0312", OK, "no restart", func(f *fake) { f.file("data/links-best.json", `{"on":true}`, 0) }},
+
+		{"0318", CantTell, "isn't running", func(*fake) {}},
+		{"0318", CantTell, "can't be read", func(f *fake) { f.checksLinks("") }},
+		{"0318", No, "protected: no", func(f *fake) { f.checksLinks(`{"strm":{"secret":"` + private + `"}}`) }},
+		{"0318", OK, "protected: yes", func(f *fake) { f.checksLinks(`{"enable_webdav_auth":true,"strm":{"secret":"` + private + `"}}`) }},
 
 		{"0315", CantTell, "isn't running", func(*fake) {}},
 		{"0315", CantTell, "Decypharr didn't say", func(f *fake) { f.runs("decypharr") }},

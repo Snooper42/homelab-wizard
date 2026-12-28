@@ -107,7 +107,6 @@ func (h *Cmd) wirer(ctx context.Context) (*wiring.Wirer, error) {
 	w := wiring.New(h.Catalog, containers, h.EnvMap(), home)
 	w.Wait = 30 * time.Second
 	w.Place = h.place(containers)
-	w.Place = h.place(containers)
 	return w, nil
 }
 
@@ -134,6 +133,12 @@ var libraryFolder = map[string]string{"sonarr": "/tv", "radarr": "/movies"}
 // so a scheduled job needn't be allowed to read the drive (macOS keeps
 // launchd jobs out of external drives; Docker is already allowed).
 func (h *Cmd) library(ctx context.Context) ([]links.LinkFile, error) {
+	out, err := h.readLibrary(ctx)
+	return links.ParseLibrary(out), err
+}
+
+// readLibrary is ReadLibraryScript's output for those folders.
+func (h *Cmd) readLibrary(ctx context.Context) ([]byte, error) {
 	client, err := h.Docker(ctx)
 	if err != nil {
 		return nil, err
@@ -167,7 +172,7 @@ func (h *Cmd) library(ctx context.Context) ([]links.LinkFile, error) {
 	if err != nil {
 		return nil, fmt.Errorf("couldn't read the library's link files: %w", err)
 	}
-	return links.ParseLibrary(out), nil
+	return out, nil
 }
 
 // folder is a grab's links by their path, read as the library's are, in a
@@ -312,6 +317,7 @@ func (h *Cmd) check(ctx context.Context, args []string) error {
 	if err := links.SaveReport(links.CheckPath(h.Root), r); err != nil {
 		return err
 	}
+	signAgain(h.Root)
 	switch {
 	case r.Held != "":
 		h.Alert(ctx, cli.DigestTopic, notify.Message{Title: "Homelab: link check held back", Body: fmt.Sprintf("%d links look gone from TorBox; none fetched again (%s).", r.Broken, r.Held), Priority: 4, Tags: []string{"link"}})
@@ -342,6 +348,9 @@ func (h *Cmd) file(ctx context.Context, args []string) error {
 	w := wiring.New(h.Catalog, containers, h.EnvMap(), home)
 	w.Wait = 20 * time.Second
 	w.Links, w.CopyLink, w.Disk = h.folder, h.copyLink, h.disk
+	if err := h.signLinks(ctx, w, time.Now()); err != nil {
+		h.warn("%v", err) // what's asked for is still filed
+	}
 	b := wiring.LoadBest(wiring.BestPath(h.Root))
 	w.Swaps = b.Swaps
 	if !b.On { // turned off while Seerr couldn't be told
