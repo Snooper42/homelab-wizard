@@ -128,12 +128,28 @@ kind() { lsappinfo info -only ApplicationType "$1" | tr -d '"' | sed 's/.*=//'; 
 # The pages' processes there are now, but those there were before the login item started: this app's own. Put away, it
 # has none: they are what a window costs.
 all_pages() { pgrep -f com.apple.WebKit.WebContent || true; } # none is an answer too
-pages() { all_pages | grep -vxF -e none -e "$before" || true; }
+# Another program's page can start meanwhile (GitHub's Macs, December 27), so each is asked whose it is. One macOS
+# doesn't place counts as this app's.
+pages() {
+	all_pages | grep -vxF -e none -e "$before" | while read -r p; do
+		o="$(owner "$p")"
+		if [ -z "$o" ] || [ "$o" = "$p" ] || pgrep -x "$name" | grep -qxF "$o"; then echo "$p"; fi
+	done || true
+}
+# The program macOS holds responsible for a process, as Activity Monitor groups them.
+owner() {
+	python3 -c 'import ctypes, sys
+f = ctypes.CDLL(None).responsibility_get_pid_responsible_for_pid
+f.argtypes, f.restype = [ctypes.c_int], ctypes.c_int
+o = f(int(sys.argv[1]))
+print(o if o > 0 else "")' "$1" 2>/dev/null || true
+}
 # How it stands, and a picture of it, for a run that fails.
 stuck() {
 	echo "$1" >&2
 	echo "It is $(kind "$(pgrep -x "$name" | head -1)"). Pages before: $(echo $before); now:" >&2
 	ps -axo pid=,ppid=,etime=,rss=,comm= | grep -E "WebKit|$name" | grep -v grep >&2 || true
+	for p in $(all_pages); do echo "Page $p is of $(owner "$p"): $(ps -o comm= -p "$(owner "$p")" 2>/dev/null)" >&2; done
 	/usr/bin/log show --last 2m --style compact --predicate "process == \"$name\" AND subsystem == \"com.apple.WebKit\"" 2>/dev/null |
 		grep -iE "terminat|reload|launch|crash|didFinish" | tail -40 >&2 || true
 	screencapture -x "$shot" || true
