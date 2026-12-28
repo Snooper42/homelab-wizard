@@ -237,7 +237,9 @@ func (h *Cmd) wakeForBroken(ctx context.Context, apps map[string]wiring.App, env
 	rec := media.LoadRecord(h.Root)
 	held := stopped.Load(stopped.Path(h.Root))
 	if !drive || !rec.ArrResting || off(env["TIDY_ARR_REST"]) || h.JobRunning() || now.Sub(rec.BrokenWoke) < brokenWakes ||
-		!slices.ContainsFunc(arrQueues, func(q downloads.Queue) bool { return slices.Contains(rec.ArrStopped, q.ID) && held[q.ID].Why == WhyTidy }) {
+		!slices.ContainsFunc(arrQueues, func(q downloads.Queue) bool {
+			return slices.Contains(rec.ArrStopped, q.ID) && held[q.ID].Why == WhyTidy
+		}) {
 		return false
 	}
 	broken := map[string]qbitTorrent{}
