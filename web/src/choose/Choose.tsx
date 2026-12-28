@@ -5,6 +5,7 @@ import { Icon } from '../Icon';
 import { Empty } from '../parts/Empty';
 import { AppMark } from '../parts/AppMark';
 import { type Walkthrough, walkthroughs } from './walkthroughs';
+import { Choices } from '../parts/Choices';
 import { questions } from './questions';
 import { openAt } from '../status/openAt';
 
@@ -266,14 +267,9 @@ export function Inputs({ keys, meta, values, label, input, open }: InputsProps) 
           const current = values[k] || m.value || q.answers[0].value;
           const picked = q.answers.find((a) => a.value === current) || q.answers[0];
           return (
-            <div class="field question" key={k} role="group" aria-label={q.ask}>
+            <div class="field question" key={k}>
               <span class="fieldName">{q.ask}</span>
-              <span class="answers">
-                {q.answers.map((a) => (
-                  <button type="button" key={a.value} class={a === picked ? 'small tint' : 'small'} aria-pressed={a === picked} onClick={() => input(k, a.value)}>{a.label}</button>
-                ))}
-              </span>
-              <span class="help">{picked.detail}</span>
+              <Choices label={q.ask} value={picked.value} options={q.answers} pick={(v) => input(k, v)} />
             </div>
           );
         }

@@ -51,6 +51,16 @@ export const homePhoneSmokes = [
     if (await goes.locator('.cattile').count() <= 3) throw new Error('Show all shows no more');
     await page.waitForSelector('.catpage .cattile:not(.toadd)', { timeout: 3000 });
   } },
+  { name: 'All apps on a phone: Sort is beside Find, and what to show under them', screen: 'status', phone: ['companion', 'can-change'], run: async (page) => {
+    await toStatusPart(page, 'find');
+    await page.waitForSelector('.catpage .row.header .catsort select', { timeout: 5000 });
+    if (await page.locator('.catbar .catsort').count()) throw new Error('Sort has a line of its own');
+    const [f, s] = await page.evaluate(() => ['.catfind', '.catsort'].map((q) => document.querySelector(q).getBoundingClientRect().top));
+    if (Math.abs(f - s) > 6) throw new Error(`Sort is ${Math.round(s - f)}px under Find`);
+    await page.click('.catbar .seg button:text-is("Not installed")');
+    if (await page.locator('.catpage .cattile:not(.toadd)').count()) throw new Error('Not installed shows yours');
+    await assertCleanLayout(page);
+  } },
   { name: 'All apps on the computer: one line of what goes with your apps, one of stacks, then your own; the rest on a click', screen: 'status', run: async (page) => {
     await toStatusPart(page, 'find');
     await page.waitForSelector('.catpage .shelves .cattile', { timeout: 5000 });
@@ -261,7 +271,7 @@ export const homePhoneSmokes = [
     }
     if (bad.length) throw new Error(bad.slice(0, 12).join('; '));
   } },
-  // Dec 22, 2026: Settings' pop-up of pages sat half under its search, and Quiet hours, the time zone and Show uninstalled
+  // Dec 22, 2026: Settings' pop-up of pages sat half under its search, and Quiet hours, the time zone and which apps show
   // ran off the right edge, out of reach.
   { name: "Settings on a phone: every page's controls are on the screen, its title clear of the way back", screen: 'settings', phone: ['companion', 'can-change'], run: async (page) => {
     await page.waitForSelector('#settingsPick .frontlist', { state: 'visible', timeout: 5000 });

@@ -1,4 +1,5 @@
 import { useState } from 'preact/hooks';
+import { Segmented } from '../../parts/Segmented';
 import { money, todayISO } from '../money';
 import { payment } from '../yearsAhead';
 import { Actions, type EditProps, Field, input, MoneyField, money2, num, tick, useSaving } from './shared';
@@ -43,9 +44,7 @@ export function EventForm(props: EditProps) {
   return (
     <form class="finform" onSubmit={submit} {...watch}>
       <div class="formhead"><h2 id="finSheetTitle">{e ? e.name : 'Add to the years ahead'}</h2></div>
-      {!e && <div class="fx-goalstarts" role="group" aria-label="What happens">
-        {kinds.map(([k, l]) => <button key={k} type="button" class="small" aria-pressed={kind === k} onClick={() => pick(k)}>{l}</button>)}
-      </div>}
+      {!e && <div class="finway fx-oneline"><Segmented label="What happens" value={kind} pick={pick} options={kinds} /></div>}
       <div class="formgrid">
         <Field label="Name"><input value={name} onInput={input(setName)} /></Field>
         <Field label="When"><input type="date" value={on} onInput={input(setOn)} /></Field>

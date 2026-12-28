@@ -39,10 +39,7 @@ export function ScoreForm(props: EditProps) {
   return (
     <form class="finform" onSubmit={submit} {...watch}>
       <div class="formhead"><h2 id="finSheetTitle">{s ? 'Credit score' : 'Add a credit score'}</h2></div>
-      {!!known.length && <div class="fx-goalstarts" role="group" aria-label="Whose">
-        {known.map((k) => <button key={k} type="button" class="small" aria-pressed={who === k} onClick={() => pickWho(k)}>{whoName(k, { person: names } as any)}</button>)}
-        <button type="button" class="small" aria-pressed={who === someoneElse} onClick={() => pickWho(someoneElse)}>Someone else</button>
-      </div>}
+      {!!known.length && <div class="finway"><Segmented label="Whose" value={who} pick={pickWho} options={[...known.map((k) => [k, whoName(k, { person: names } as any)] as [string, string]), [someoneElse, 'Someone else']]} /></div>}
       <div class="formgrid">
         {who === someoneElse && <Field label="Name"><input value={name} onInput={input(setName)} /></Field>}
         <Field label="Score"><input inputmode="numeric" value={score} placeholder="742" onInput={input(setScore)} /></Field>
