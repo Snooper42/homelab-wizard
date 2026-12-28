@@ -31,6 +31,10 @@ var machinePaths = []struct{ key, what string }{
 	{"IMMICH_UPLOAD_LOCATION", "the photos"},
 	{"SYNC_ROOT", "the synced folders"},
 	{"JELLYFIN_DATA_DIR", "Jellyfin's data"},
+	{"BACKUP_DESTINATION", "the backup folder"},
+	{"KOPIA_REPOSITORY", "Kopia's backup folder"},
+	{"KIWIX_ZIM_ROOT", "Kiwix's library"},
+	{"FRIGATE_RECORDINGS", "Frigate's recordings"},
 }
 
 // MoveCmd moves the homelab to another machine: move out packs it on the
@@ -309,23 +313,8 @@ func (h *Cmd) moveIn(ctx context.Context, args []string) error {
 // run once a missing folder is fixed.
 func (h *Cmd) bringBack(ctx context.Context, apps []string, again string) ([]string, error) {
 	u := h.UI
-	env := h.EnvMap()
-	var missing, away []string
-	for _, p := range machinePaths {
-		v := env[p.key]
-		if v == "" || !filepath.IsAbs(v) && !absElsewhere(v) {
-			continue
-		}
-		if _, err := os.Stat(v); err != nil {
-			missing = append(missing, fmt.Sprintf("%s (%s) is %s, which is not on this machine", p.key, p.what, v))
-			away = append(away, fmt.Sprintf("%s (%s) isn't on this machine", p.what, v))
-		}
-	}
-	if len(missing) > 0 {
-		for _, m := range missing {
-			u.Fail("%s", m)
-		}
-		return nil, fmt.Errorf("%s. Plug in the drive, or set the folder in Settings, then try again: it carries on from here", strings.Join(away, "; "))
+	if err := h.foldersHere(); err != nil {
+		return nil, err
 	}
 	u.OK("this machine's folders are there")
 
@@ -356,6 +345,40 @@ func (h *Cmd) bringBack(ctx context.Context, apps []string, again string) ([]str
 		u.Warn("the scheduled jobs: %v", err)
 	}
 	return pinned, nil
+}
+
+// foldersHere stops for each of machinePaths that isn't on this machine.
+// Docker would make the old computer's folder here instead, and the backups,
+// say, would go to a new folder on this disk and look fine.
+func (h *Cmd) foldersHere() error {
+	env := h.EnvMap()
+	var away []string
+	for _, p := range machinePaths {
+		v := env[p.key]
+		// Jellyfin's usual folder is in the home folder on every system, and
+		// not there before Jellyfin is.
+		home := strings.HasPrefix(v, "~/") && p.key != "JELLYFIN_DATA_DIR"
+		if v == "" || !home && !filepath.IsAbs(v) && !absElsewhere(v) {
+			continue
+		}
+		if _, err := os.Stat(h.hostPath(v)); err != nil {
+			away = append(away, h.away(p.key, p.what, v))
+		}
+	}
+	return stopFor(away)
+}
+
+// away says a folder isn't here, and returns it as the app's page names it.
+func (h *Cmd) away(key, what, folder string) string {
+	h.UI.Fail("%s (%s) is %s, which is not on this machine", key, what, folder)
+	return fmt.Sprintf("%s (%s) isn't on this machine", what, folder)
+}
+
+func stopFor(away []string) error {
+	if len(away) == 0 {
+		return nil
+	}
+	return fmt.Errorf("%s. Plug in the drive, or set the folder in Settings, then try again: it carries on from here", strings.Join(away, "; "))
 }
 
 // leftToDo lists what a person does after a move or a rebuild: checking

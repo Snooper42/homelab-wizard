@@ -45,6 +45,15 @@ func TestAFixNamesTheFoldersAppAndTheComputer(t *testing.T) {
 	}
 }
 
+func TestAStoppedBackupNamesTheComputerItIsOn(t *testing.T) {
+	if got := Here(ErrStuck.Error(), "OneDrive", "windows"); !strings.Contains(got, "Open OneDrive on the homelab's computer and") {
+		t.Errorf("on Windows: %q", got)
+	}
+	if got := Here(ErrStuck.Error(), "Proton Drive", "darwin"); !strings.Contains(got, "Open Proton Drive on the Mac and") {
+		t.Errorf("on a Mac: %q", got)
+	}
+}
+
 func TestAJobACheckClearedHasNoReasonLeft(t *testing.T) {
 	msg := "Hash mismatch on file \"duplicati-b9.dblock.zip.aes\""
 	jobs := WithChecks([]Job{{Name: "Homelab Photos", State: "failed", ErrorMessage: msg, Why: "A backup file is damaged", Fix: "x"}}, Checks{Jobs: map[string]Check{"Homelab Photos": {Problem: msg}}})

@@ -60,10 +60,11 @@ func (h *Cmd) Rebuild(ctx context.Context, args []string) error {
 	}
 	u := h.UI
 	mark := rebuild.Mark(h.Root)
-	started, restored := false, false
+	started, settings, restored := false, false, false
 	if data, err := os.ReadFile(mark); err == nil {
 		var st rebuild.State
 		started = json.Unmarshal(data, &st) == nil && st.From == folder
+		settings = started && st.Settings && !*force && isFile(h.EnvFile)
 		restored = started && !st.Restored.IsZero()
 	}
 	// What a rebuild cut short put here is its own, to replace, until an app
@@ -100,9 +101,11 @@ func (h *Cmd) Rebuild(ctx context.Context, args []string) error {
 	}
 	step := func(text string) { n++; u.Step(n, steps, "%s", text) }
 	if !restored {
-		secret, err := h.secretsPassphrase()
-		if err != nil {
-			return err
+		secret := ""
+		if !settings {
+			if secret, err = h.secretsPassphrase(); err != nil {
+				return err
+			}
 		}
 		client, err := h.Docker(ctx)
 		if err != nil {
@@ -111,34 +114,24 @@ func (h *Cmd) Rebuild(ctx context.Context, args []string) error {
 		image := h.duplicatiImage()
 		// From here on the folder holds what this restores: noted first, so
 		// one that fails halfway is run again as it was, without --force.
-		data, _ := json.Marshal(rebuild.State{From: folder})
+		note := func(st rebuild.State) error {
+			st.From = folder
+			data, _ := json.Marshal(st)
+			return os.WriteFile(mark, data, 0o600)
+		}
 		if err := os.MkdirAll(filepath.Dir(mark), 0o755); err != nil {
 			return err
 		}
-		if err := os.WriteFile(mark, data, 0o600); err != nil {
-			return err
-		}
 		step(rebuildWords["secrets"])
-		staging := h.StagingDir("secrets")
-		if err := h.hydrateBackup(ctx, filepath.Join(folder, "secrets")); err != nil {
-			return fmt.Errorf("Homelab Secrets: %w", err)
-		}
-		if err := restoreJob(ctx, client, image, folder, "secrets", staging, secret); err != nil {
-			return fmt.Errorf("Homelab Secrets: %w", err)
-		}
-		if err := h.TakeSecrets(staging); err != nil {
+		if settings {
+			u.OK("your settings are back already, and stay as they are now")
+		} else if err := h.restoreSettings(ctx, client, image, folder, secret, note); err != nil {
 			return err
 		}
-		u.OK(".env and the household's records restored")
-		changes, err := envfile.Rehome(h.EnvFile, domain.HostIdentity())
-		if err != nil {
-			return fmt.Errorf("the settings for this machine: %w", err)
-		}
-		for _, c := range changes {
-			u.OK("%s %s %s", c.Key, c.Reason, c.Value)
-		}
-		if err := h.SetEnv("BACKUP_DESTINATION", folder); err != nil {
-			return err
+		// Before anything is restored into it: made here, the old computer's
+		// folder would be filled and the drive it names missed.
+		if v := h.EnvMap()[appdata.Key]; v != "" && !settable(h.hostPath(v), v) {
+			return stopFor([]string{h.away(appdata.Key, "the apps' data", v)})
 		}
 		pass := h.EnvMap()[duplicati.PassphraseKey]
 		if pass == "" {
@@ -163,8 +156,7 @@ func (h *Cmd) Rebuild(ctx context.Context, args []string) error {
 		if cat, err := catalog.Load(h.Root); err == nil {
 			h.Catalog = cat
 		}
-		data, _ = json.Marshal(rebuild.State{From: folder, Restored: time.Now()})
-		if err := os.WriteFile(mark, data, 0o600); err != nil {
+		if err := note(rebuild.State{Settings: true, Restored: time.Now()}); err != nil {
 			return err
 		}
 	}
@@ -191,6 +183,49 @@ func (h *Cmd) Rebuild(ctx context.Context, args []string) error {
 	}
 	h.leftToDo(pinned, more...)
 	return nil
+}
+
+// restoreSettings brings .env and the household's records back, with this
+// machine's own settings put in, and notes how far it got.
+func (h *Cmd) restoreSettings(ctx context.Context, client *docker.Client, image, folder, secret string, note func(rebuild.State) error) error {
+	if err := note(rebuild.State{}); err != nil {
+		return err
+	}
+	staging := h.StagingDir("secrets")
+	if err := h.hydrateBackup(ctx, filepath.Join(folder, "secrets")); err != nil {
+		return fmt.Errorf("Homelab Secrets: %w", err)
+	}
+	if err := restoreJob(ctx, client, image, folder, "secrets", staging, secret); err != nil {
+		return fmt.Errorf("Homelab Secrets: %w", err)
+	}
+	if err := h.TakeSecrets(staging); err != nil {
+		return err
+	}
+	h.UI.OK(".env and the household's records restored")
+	changes, err := envfile.Rehome(h.EnvFile, domain.HostIdentity())
+	if err != nil {
+		return fmt.Errorf("the settings for this machine: %w", err)
+	}
+	for _, c := range changes {
+		h.UI.OK("%s %s %s", c.Key, c.Reason, c.Value)
+	}
+	if err := h.SetEnv("BACKUP_DESTINATION", folder); err != nil {
+		return err
+	}
+	return note(rebuild.State{Settings: true})
+}
+
+// settable reports whether the apps' data can go into dir, written v in
+// .env: it is there, or the folder it goes in is (a new drive, still empty).
+func settable(dir, v string) bool {
+	if !filepath.IsAbs(v) && absElsewhere(v) {
+		return false
+	}
+	if _, err := os.Stat(dir); err == nil {
+		return true
+	}
+	_, err := os.Stat(filepath.Dir(dir))
+	return err == nil
 }
 
 // rebuildWords are the steps as the app's bar says them, by backup job.

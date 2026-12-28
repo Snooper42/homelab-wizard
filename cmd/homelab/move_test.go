@@ -250,6 +250,46 @@ func TestMoveInRunAgainAfterStoppingHalfway(t *testing.T) {
 	}
 }
 
+// Every folder the old computer's settings name is asked for, the backups'
+// first of all: made here instead, they would go to this disk and look fine.
+func TestMoveInMakesNoFolderOfTheOldComputers(t *testing.T) {
+	calls := clitest.FakeDocker(t, nil)
+	fakeSystemctl(t)
+	gone := filepath.ToSlash(filepath.Join(t.TempDir(), "old"))
+	keys := []string{"BACKUP_DESTINATION", "KOPIA_REPOSITORY", "KIWIX_ZIM_ROOT", "FRIGATE_RECORDINGS"}
+	for _, value := range []string{gone, "~/not here"} {
+		var env []string
+		for _, k := range keys {
+			env = append(env, k+"="+value)
+		}
+		old, media := clitest.RepoCopy(t, env...)
+		for _, d := range []string{"photos", "downloads"} {
+			_ = os.MkdirAll(filepath.Join(media, d), 0o755)
+		}
+		bundle := filepath.Join(t.TempDir(), "move.tar")
+		if out, code := homelabCmd(t, old, "", "move", "out", "--to", bundle, "--apply"); code != 0 {
+			t.Fatalf("move out: exit %d:\n%s", code, out)
+		}
+		_ = os.WriteFile(calls, nil, 0o600)
+		fresh, _ := clitest.RepoCopy(t)
+		out, code := homelabCmd(t, fresh, "", "move", "in", bundle, "--apply")
+		if code == 0 {
+			t.Errorf("%s: moved in:\n%s", value, out)
+		}
+		for _, k := range keys {
+			if !strings.Contains(out, k+" (") {
+				t.Errorf("%s: %s isn't asked for:\n%s", value, k, out)
+			}
+		}
+		if log := clitest.ReadCalls(t, calls); strings.Contains(log, " up ") {
+			t.Errorf("%s: an app started before the folders were right:\n%s", value, log)
+		}
+	}
+	if _, err := os.Stat(gone); !os.IsNotExist(err) {
+		t.Errorf("the old computer's folder was made here: %v", err)
+	}
+}
+
 func TestMoveInFromAnotherSystem(t *testing.T) {
 	clitest.FakeDocker(t, nil)
 	fakeSystemctl(t)
