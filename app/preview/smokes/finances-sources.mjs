@@ -236,7 +236,7 @@ export const financesSourcesSmokes = [
   { name: 'The phone: with no Plaid keys, a bank says where they go', screen: 'finances', phone: ['companion', 'finances', 'can-change'], run: async (page) => {
     await finTab(page, 'Accounts', { timeout: 5000 });
     await page.click('.fx-banksync button:text-is("Connect a bank")', { timeout: 5000 });
-    await page.waitForSelector('#finSheet :text("First add your Plaid keys in the Mac app")', { timeout: 5000 });
+    await page.waitForSelector('#finSheet p:text-is("First add your Plaid keys here, on the Mac.")', { timeout: 5000 });
     if (await page.isEnabled('#finSheet button:text-is("Continue")')) throw new Error('Continue leads nowhere');
     if (await page.locator('#plaidSecret').count()) throw new Error('a key is asked for on a phone');
   } },

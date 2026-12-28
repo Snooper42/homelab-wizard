@@ -1082,7 +1082,8 @@ try { if ((window.__MOCK || {}).tidyTab) localStorage.setItem('homelab.tidyTab',
     app.Host = () => later(Object.fromEntries(['os', 'machine', 'runtime', 'scheduler', 'supported', 'rootOK', 'runtimeOK', 'version'].map((k) => [k, M.host[k]])));
     app.Disks = () => later(M.host.disks);
     app.SaveSettings = (values) => deskSave(values).then(phoneForm);
-    const mark = () => document.documentElement.classList.add(...M.phone);
+    // Marked as companion.Page marks it: the web page, and the system of the computer it shows, whatever it's opened on.
+    const mark = () => { const h = document.documentElement; h.classList.add(...M.phone); h.dataset.hostOs = M.host.os.startsWith('macOS') ? 'darwin' : M.host.os.startsWith('Windows') ? 'windows' : 'linux'; };
     if (document.documentElement) mark();
     else new MutationObserver((_, o) => { if (document.documentElement) { o.disconnect(); mark(); } }).observe(document, { childList: true });
     M.refused = [];

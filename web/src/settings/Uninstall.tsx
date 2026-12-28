@@ -1,6 +1,7 @@
 import { render } from '../parts/guard';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { Hover } from '../parts/Hover';
+import { hostOnlyWords } from '../mirror';
 import { Sheet } from '../parts/Sheet';
 import { BoxRow } from './Box';
 
@@ -87,7 +88,7 @@ export function Uninstall({ machine, on, hostOnly }: { machine: string; on: Unin
     <>
       {/* One row of its own at the page's foot, apart from Help (the Settings handoff), the ticks in a sheet behind it, as
           System Settings keeps Transfer or Reset (the owner's pick, Dec 3). */}
-      <BoxRow name={<>Remove homelab<Hover label="i" cls="helptip" tip={tip} /></>} end={hostOnly ? <span id="uninstallHostOnly" class="muted">Only on the Mac</span> : <button id="uninstallOpen" class="small dangerbtn" onClick={open}>Remove…</button>} />
+      <BoxRow name={<>Remove homelab<Hover label="i" cls="helptip" tip={tip} /></>} end={hostOnly ? <span id="uninstallHostOnly" class="muted">{hostOnlyWords}</span> : <button id="uninstallOpen" class="small dangerbtn" onClick={open}>Remove…</button>} />
       <div ref={sheet}>
     <Sheet id="uninstallSheet" titleId="uninstallTitle">
     <div id="uninstall" class="uninstall">

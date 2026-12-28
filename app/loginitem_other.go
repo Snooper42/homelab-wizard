@@ -17,4 +17,8 @@ func loginItemState() int { return itemNone }
 
 func loginItemsOpen() {}
 
+func openAtLoginState() int { return itemNone }
+
+func openAtLoginSet(on bool) error { return loginItemSet(on) }
+
 func loginItemSet(bool) error { return errors.New("login items are the Mac's") }

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { brandOf, Mark } from '../Mark';
+import { theHost } from '../../mirror';
 import { Row, Rows } from '../../parts/Row';
 import { bankAccountName, bankKinds, firstPicks, withBankBalance } from '../bankMatch';
 import { money, moneyIn, owed, plural } from '../money';
@@ -150,7 +151,7 @@ export function ConnectForm({ plan, link, host, save, sync, close, list }: Conne
       <div class="formhead"><h2 id="finSheetTitle">Your banks</h2></div>
       <Rows kind="fx-rows">
         {st.simplefin && <Row lead={bankMark('SimpleFIN')} title="SimpleFIN" sub={st.refused ? 'Needs a new setup code' : 'Read every day'} subTone={st.refused ? 'warn' : ''}
-          end={host ? <>{st.refused && <button type="button" class="small" aria-label="Reconnect SimpleFIN" onClick={() => { setProblem(''); setStep('code'); }}>Reconnect</button>}{endButton('simplefin', 'SimpleFIN')}</> : st.refused ? <span class="muted">In the Mac app</span> : undefined} />}
+          end={host ? <>{st.refused && <button type="button" class="small" aria-label="Reconnect SimpleFIN" onClick={() => { setProblem(''); setStep('code'); }}>Reconnect</button>}{endButton('simplefin', 'SimpleFIN')}</> : st.refused ? <span class="muted">{`On ${theHost}`}</span> : undefined} />}
         {st.banks.map((b) => <Row key={b.id} lead={bankMark(b.name)} title={b.name} sub={b.again ? 'Sign in again' : 'Read every day'} subTone={b.again ? 'warn' : ''}
           end={<>{b.again && <button type="button" class="small" aria-label={`Reconnect ${b.name}`} disabled={busy} onClick={() => ready(b.id)}>Reconnect</button>}{host && endButton(b.id, b.name)}</>} />)}
       </Rows>
@@ -170,7 +171,7 @@ export function ConnectForm({ plan, link, host, save, sync, close, list }: Conne
         <li><strong>Your password stays with your bank</strong><span class="muted">You sign in on Plaid’s page, not here</span></li>
         <li><strong>Kept on your homelab</strong><span class="muted">Ends whenever you disconnect</span></li>
       </ul>
-      {!st.plaid && !host && <p class="formsub muted">First add your Plaid keys in the Mac app, here.</p>}
+      {!st.plaid && !host && <p class="formsub muted">{`First add your Plaid keys here, on ${theHost}.`}</p>}
       {st.plaid && !st.left && <p class="formsub muted">All 10 of the Trial plan’s banks are used.</p>}
       {oops}
       <div class="actions finactions">{host && !(st.simplefin && !st.refused) && <button type="button" class="small" onClick={() => { setProblem(''); setStep('code'); }}>Use SimpleFIN</button>}<span class="grow" />

@@ -160,7 +160,7 @@ func TestTheMirrorNeverAsksTheMacForWhatIsItsOwn(t *testing.T) {
 	before := h.calls.Load()
 	for _, m := range []string{"Uninstall", "Move", "RestoreBackup", "RestoreFolder", "ChooseFolder", "TidyReveal", "FreeUpSpace", "StopFreeUpSpace", "EmptyRecycleBin"} {
 		_, err := a.MirrorCall(m, nil)
-		if err == nil || err.Error() != "[HostOnly] "+companion.HostOnly {
+		if err == nil || err.Error() != "[HostOnly] "+companion.HostOnly(hostMirror.get().OS) {
 			t.Errorf("%s from the mirror: %v", m, err)
 		}
 	}
@@ -168,7 +168,7 @@ func TestTheMirrorNeverAsksTheMacForWhatIsItsOwn(t *testing.T) {
 	for _, job := range companion.OnlyOnHostJobs {
 		kind, action, _ := strings.Cut(job, " ")
 		args := []json.RawMessage{json.RawMessage(`"` + kind + `"`), json.RawMessage(`"` + action + `"`), json.RawMessage(`["--apply"]`), json.RawMessage(`true`)}
-		if _, err := a.MirrorCall("TidyRun", args); err == nil || err.Error() != "[HostOnly] "+companion.HostOnly {
+		if _, err := a.MirrorCall("TidyRun", args); err == nil || err.Error() != "[HostOnly] "+companion.HostOnly(hostMirror.get().OS) {
 			t.Errorf("TidyRun %s from the mirror: %v", job, err)
 		}
 	}
@@ -271,6 +271,15 @@ func TestMirrorPageMarksTheHost(t *testing.T) {
 	h.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/app.js", nil))
 	if rec.Code != http.StatusNotFound {
 		t.Errorf("another file was changed: %d", rec.Code)
+	}
+}
+
+// A PC's homelab, mirrored here: what only someone at it may do says the PC, never the Mac.
+func TestMirrorOfAPCSaysThePC(t *testing.T) {
+	a, _ := mirrorTestApp(t)
+	hostMirror.set(&mirrorConf{URL: "https://x", Token: "t", Host: "Study", OS: "windows"})
+	if _, err := a.MirrorCall("Uninstall", nil); err == nil || err.Error() != "[HostOnly] Only on the PC" {
+		t.Errorf("Uninstall: %v", err)
 	}
 }
 

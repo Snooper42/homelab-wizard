@@ -218,7 +218,8 @@ Library and Finances from Dec 21, 2026 (Lane B, ISSUE-0200 to 0299); the table a
 | ISSUE-0369 | Testing the homelab took scripts pasted into Terminal | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0368 | Fix all changed everything at once, and nothing showed that it took | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0367 | Updating Gluetun left Prowlarr, qBittorrent and slskd *Not answering* | High | READY FOR MAC VERIFICATION |
-| ISSUE-0366 | *Turn on…* opened Login Items with nothing there to switch on | Medium | READY FOR MAC VERIFICATION |
+| ISSUE-0366 | *Turn on…* opened Login Items with nothing there to switch on | Medium | READY FOR MAC VERIFICATION; seen with ISSUE-0370 |
+| ISSUE-0370 | macOS never took Homelab Wizard as a background item, so two ran | High | READY FOR MAC VERIFICATION |
 | ISSUE-0365 | Giving qBittorrent 5.3 its password changed nothing | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0364 | An update behind a VPN that was down said only *Something went wrong* | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0363 | A removed app's database and cache kept running | Low | READY FOR MAC VERIFICATION |
@@ -410,6 +411,18 @@ The owner (Dec 27) wanted a button for it that can be trusted. Home › More… 
 
 **Receipt:** `ISSUE-0369: checks shown yes/no, … passed, the pasted lines yes/no`
 
+## ISSUE-0370: macOS never took Homelab Wizard as a background item, so two ran
+
+**What was wrong:** the owner's Mac (Dec 27, 0.77.5) listed a black "homelab" in Login Items, no Homelab Wizard, and two of them in memory. macOS refuses an app's own background item without an Apple Developer ID (*Operation not permitted*), whatever is switched on in the list: a Mac on GitHub with the real download said the same (Dec 28). The app then went back to its old helper, a second program.
+
+**What changed:** the app itself opens at login, which macOS takes without a Developer ID, starts the one program that stays, and leaves. launchd still starts that one again after a crash. Its job is kept out of `~/Library/LaunchAgents`, so Login Items has the app alone; macOS keeps a record of the old helper, switched off. An update moves over by itself: its window blinks once as the one that stays takes it. Where the app isn't in the list, *Turn on…* now puts it there. `app/packaging/one-row-smoke.sh` checks it on each Mac build with the real download: from the old helper, after a crash, quit and opened again, and in a session with no job yet. It found that a startup still waiting for the media drive outlived a crash as a second homelab; one now ends with what started it. What it can't do is log in: that the app opens no window then is for a real Mac.
+
+**Verify:** update, open the app, and wait a minute. Look at System Settings › General › Login Items & Extensions, and at a memory list with the window closed. Then restart the Mac.
+
+**Expect:** Homelab Wizard once, with its icon, under *Open at Login*, and no black "homelab"; one Homelab Wizard in memory. After the restart no window opens, the menu bar icon is there, and the apps start.
+
+**Receipt:** `ISSUE-0370: in Login Items ___, homelab gone yes/no, in memory ___, after the restart: window opened yes/no, apps started yes/no`
+
 ## ISSUE-0368: Fix all changed everything at once, and nothing showed that it took
 
 The owner (Dec 27) couldn't trust one press that changes a whole library. An opened line now has *Try one*: the first of its list only, the library read again after, *Checked* or why not, and *Undo*. Fix all reads each library it changed again too, and says *checked* only of what is no longer found.
@@ -554,14 +567,19 @@ In a window wide enough, Home shows what needs you, what runs now and the last d
 
 Best versions sends another copy when TorBox refuses one, tells Sonarr which show a release is for when it doesn't know the name, looks again within the hour when a search site rests, and looks every 6 hours for something better than what came out in the last two weeks. A download that broke partway is handed back to Sonarr, Radarr or Lidarr after 6 hours; those in Decypharr only since #1452, before which nothing looked at them. On the owner's Mac (Dec 27, v0.77.5) 25 were still there, most likely as the three apps were asleep: a broken one now wakes them, at most every 6 hours. With every search site out, the sites are tested after half an hour and every 6 hours after; still out after 90 minutes, Home says *No search site answers*, with **Fix**. All of it was tried with stand-ins only.
 
+Many requests at once (Dec 28): *Best versions* looked for five, waited up to two and a half minutes for them to be filed, then took the next five; each episode was opened one by one first; and Jellyfin wasn't told of what was filed after that wait, or found by Sonarr or Radarr. Now the next five are looked for each minute meanwhile (still at most 50 sent an hour), four links are opened at a time, a download not ready is looked at again each minute at first, and Jellyfin is told of each.
+
+On the owner's Mac (Dec 28) 31 films and six shows were filed and told, and Jellyfin had seen none of the shows: it looks only after a minute with nothing new, and new files kept coming. Told for two minutes without such a minute, homelab now starts Jellyfin's library scan, unless one runs or a library folder is empty or away.
+
 **On the Mac**, or on the iPhone where it says so:
 
 1. On the iPhone, Library › Movies › *Best versions* › **Show…**: the same list as on the Mac.
 2. Press **Look now**. Within a minute or two titles move to *On the way*, or say when they're looked for again.
 3. A day later, Sonarr › Activity › Queue: none of the old downloads with *qBittorrent is reporting an error*.
 4. A new episode that came as *1080p TV*: a day or two later the sheet's *Arrived* has it better, if TorBox has one.
+5. Ask for eight or more films in Seerr, one after another: within about 15 minutes those out at home are in Infuse, with no scan started by hand.
 
-**Receipt:** `ISSUE-0315: list on the iPhone yes/no; Look now: ___ arrived of ___; old errors left: ___; new episode better yes/no`
+**Receipt:** `ISSUE-0315: list on the iPhone yes/no; Look now: ___ arrived of ___; old errors left: ___; new episode better yes/no; asked for ___ at once, ___ in Infuse after 15 minutes`
 
 ## ISSUE-0352: One Homelab Wizard with its window open too, not yet seen on the owner's Mac
 

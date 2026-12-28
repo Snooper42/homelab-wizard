@@ -3,6 +3,7 @@ package appscmd
 import (
 	"bufio"
 	"context"
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -93,6 +94,9 @@ func (h *Cmd) Up(ctx context.Context, args []string) error {
 		return fmt.Errorf("up starts the baseline; to add apps use: homelab install %s", strings.Join(tokens, " "))
 	}
 	err = h.RunInstall(ctx, h.baselineToStart(), o, "Start the homelab")
+	if errors.Is(err, errAlone) {
+		return err
+	}
 	if o.Apply && !o.dryRun {
 		h.retire(ctx)
 	}
@@ -232,10 +236,45 @@ func (h *Cmd) Plan(ctx context.Context, args []string) error {
 	return h.RunInstall(ctx, tokens, o, "Install plan")
 }
 
+// errAlone is a startup still waiting for its drive when the agent that
+// started it was gone: the agent comes back and starts its own.
+var errAlone = errors.New("what started this is gone, so it stopped waiting")
+
+// whileStarted is ctx until the program that started this one is gone. A
+// crashed agent can't end what it started, and one left waiting would be a
+// second homelab in the machine's list. (Windows keeps the old number, so there
+// it only ends with ctx.)
+func whileStarted(ctx context.Context) (context.Context, context.CancelFunc) {
+	ctx, stop := context.WithCancel(ctx)
+	by := os.Getppid()
+	go func() {
+		t := time.NewTicker(2 * time.Second)
+		defer t.Stop()
+		for {
+			select {
+			case <-ctx.Done():
+				return
+			case <-t.C:
+				if os.Getppid() != by {
+					stop()
+					return
+				}
+			}
+		}
+	}()
+	return ctx, stop
+}
+
 func (h *Cmd) RunInstall(ctx context.Context, tokens []string, o InstallOptions, title string) error {
 	if o.waitMedia > 0 {
-		h.waitForRuntime(ctx, 3*time.Minute)
-		h.Jobs().WaitForDrives(ctx, o.waitMedia)
+		wait, stop := whileStarted(ctx)
+		h.waitForRuntime(wait, 3*time.Minute)
+		h.Jobs().WaitForDrives(wait, o.waitMedia)
+		alone := wait.Err() != nil && ctx.Err() == nil
+		stop()
+		if alone {
+			return errAlone
+		}
 		// Its turn now, not while it waited (turn.go's changes).
 		if o.Apply && !o.dryRun {
 			if err := h.TakeTurn(ctx); err != nil {

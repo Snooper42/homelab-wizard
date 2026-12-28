@@ -355,6 +355,11 @@ func (h *Cmd) file(ctx context.Context, args []string) error {
 	if serr := wiring.SaveFiled(path, f); serr != nil && err == nil {
 		err = serr
 	}
+	if len(w.Moved) > 0 && ctx.Err() == nil {
+		if terr := h.tellJellyfin(ctx, w, w.Moved); terr != nil {
+			h.warn("%v", terr)
+		}
+	}
 	if err != nil {
 		return err
 	}

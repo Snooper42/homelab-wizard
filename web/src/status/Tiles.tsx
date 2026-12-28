@@ -3,7 +3,7 @@ import type { Footprint } from './memory';
 import { diskTone, diskWord } from '../parts/diskState';
 import { render } from '../parts/guard';
 import { thisMachine } from '../core';
-import { mirrored } from '../mirror';
+import { theHost } from '../mirror';
 import { diskBytes, purgeableWords } from '../format';
 import { Card } from '../parts/Card';
 import { keptRestarting } from './stopFor';
@@ -137,7 +137,7 @@ function tryRead<T>(read: () => T): T | null {
 /** The fix in a phone's words: what helps from here, and where the rest is done, never a command to type. */
 export function dnsAway(fix: string) {
   const said = fix.split(/(?<=\.) (?=[A-Z])/).filter((s) => s && !/homelab [a-z]/.test(s));
-  return [...said, 'Fix it on the Mac, on AdGuard Home’s page.'].join(' ');
+  return [...said, `Fix it on ${theHost}, on AdGuard Home’s page.`].join(' ');
 }
 
 export function Tiles(props: TilesProps) {
@@ -279,8 +279,8 @@ type MachineProps = { appsMemory?: number; updates?: api.Status['updates']; open
 
 function MachineCard({ m, ...rest }: MachineProps & { m: MachineFacts }) {
   const rows: Trouble[] = m.power === 'battery' ? [onBattery] : m.power === 'plugged' && !m.keptAwake ? [maySleep(rest.does)] : [];
-  // A mirror names the Mac as the Mac's own window does (This Mac); the phone's page, the computer.
-  return <Machine id="statusMachine" name={mirrored() ? thisMachine : 'This machine'} free={m.free} total={m.total} disk={{ low: m.low }} rows={rows} m={m} {...rest} />;
+  // A mirror and the web page name it as its own window does: This Mac, This PC.
+  return <Machine id="statusMachine" name={thisMachine} free={m.free} total={m.total} disk={{ low: m.low }} rows={rows} m={m} {...rest} />;
 }
 
 const onBattery: Trouble = { key: 'power', name: 'On battery', why: 'Plug it in', tone: 'warn', tip: 'The apps sleep when it does' };

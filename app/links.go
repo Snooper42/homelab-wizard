@@ -2,7 +2,6 @@ package main
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"strconv"
@@ -21,9 +20,7 @@ type LinksView struct {
 	Links     *links.Status `json:"links,omitempty"`
 }
 
-// Links reads how Decypharr's link files stand (homelab links --json). It
-// only reads, so the phone and the web page could have it too; for now it
-// is this window's, beside Decypharr's page.
+// Links reads how Decypharr's link files stand (homelab links --json).
 func (a *App) Links() (LinksView, error) {
 	ctx, cancel := context.WithTimeout(a.ctx, time.Minute)
 	defer cancel()
@@ -31,21 +28,8 @@ func (a *App) Links() (LinksView, error) {
 	if err != nil {
 		return LinksView{}, fmt.Errorf("the links: %w", err)
 	}
-	return linksView(out)
-}
-
-// linksView is the "links" line of homelab links --json.
-func linksView(out []byte) (LinksView, error) {
-	for _, line := range strings.Split(string(out), "\n") {
-		var l struct {
-			Type string    `json:"type"`
-			Data LinksView `json:"data"`
-		}
-		if json.Unmarshal([]byte(line), &l) == nil && l.Type == "links" {
-			return l.Data, nil
-		}
-	}
-	return LinksView{}, errors.New("the links' status was empty")
+	v, err := links.ReadView(out)
+	return LinksView(v), err
 }
 
 // BestVersions is how links best stands (homelab links best --status --json):

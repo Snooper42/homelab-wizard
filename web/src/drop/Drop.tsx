@@ -8,6 +8,7 @@ import { Corner } from '../parts/Corner';
 import { PasteKey } from '../parts/PasteKey';
 import { errorText, go, onPhone, remote, showError } from '../core';
 import { bytes } from '../format';
+import { hostOnlyWords } from '../mirror';
 import { navigate } from '../app';
 import { fromHere, mayAdd, progress, takeFiles } from '../phone/addFiles';
 
@@ -76,7 +77,7 @@ function Line({ r }: { r: Row }) {
       <span class="dropsize muted">{f.files ? `${s(f.files, 'file')} · ${bytes(f.size)}` : bytes(f.size)}</span>
       {r.now === 'done' ? <span class="dropto ok" role="status">{r.said}</span>
         : r.now === 'going' ? <span class="dropto muted" role="status">{r.said || 'Adding…'}</span>
-          : !r.to ? <span class="dropto muted" title={!f.wants ? undefined : f.wants === names.library ? 'Library’s files are added on the computer' : `${f.wants} keeps these: it’s in the Store`}>{!f.wants ? 'No app for it' : f.wants === names.library ? 'Only on the Mac' : `Needs ${f.wants}`}</span>
+          : !r.to ? <span class="dropto muted" title={!f.wants ? undefined : f.wants === names.library ? 'Library’s files are added on the computer' : `${f.wants} keeps these: it’s in the Store`}>{!f.wants ? 'No app for it' : f.wants === names.library ? hostOnlyWords : `Needs ${f.wants}`}</span>
             : f.to.length > 1 ? <select class="dropto" aria-label={`Where ${f.name} goes`} disabled={adding} value={r.to} onChange={(e) => { r.to = e.currentTarget.value; r.bad = undefined; draw(); }}>
               {f.to.map((id) => <option key={id} value={id}>{names[id]}</option>)}</select>
               : <span class="dropto muted">{place}</span>}

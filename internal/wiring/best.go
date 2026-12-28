@@ -730,8 +730,12 @@ func (w *Wirer) SeerrWaits(ctx context.Context, b *Best, wait bool) error {
 	return nil
 }
 
-// LibraryPath is a film's or a show's folder, as its app sees it.
+// LibraryPath is a film's or a show's folder, as its app sees it; empty when the app doesn't know which it is.
 func (w *Wirer) LibraryPath(ctx context.Context, l SentLink) (string, error) {
+	id, err := w.titleOf(ctx, l)
+	if err != nil || id == 0 {
+		return "", err
+	}
 	key, err := w.ready(ctx, l.App)
 	if err != nil {
 		return "", err
@@ -740,7 +744,7 @@ func (w *Wirer) LibraryPath(ctx context.Context, l SentLink) (string, error) {
 	var res struct {
 		Path string `json:"path"`
 	}
-	err = w.call(ctx, l.App, key, http.MethodGet, kind+"/"+strconv.Itoa(l.ID), nil, &res)
+	err = w.call(ctx, l.App, key, http.MethodGet, kind+"/"+strconv.Itoa(id), nil, &res)
 	return res.Path, err
 }
 

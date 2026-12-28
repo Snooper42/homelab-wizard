@@ -8,6 +8,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"runtime"
 	"slices"
 	"strings"
 	"testing"
@@ -102,8 +103,8 @@ func TestTheServerRefusesWhatIsOnlyOnTheHost(t *testing.T) {
 		}
 		_ = json.NewDecoder(res.Body).Decode(&body)
 		res.Body.Close()
-		if res.StatusCode != http.StatusForbidden || !body.HostOnly || body.Error != companion.HostOnly {
-			t.Errorf("%s from another computer: %d %+v, want 403 and %q", name, res.StatusCode, body, companion.HostOnly)
+		if res.StatusCode != http.StatusForbidden || !body.HostOnly || body.Error != companion.HostOnly(runtime.GOOS) {
+			t.Errorf("%s from another computer: %d %+v, want 403 and %q", name, res.StatusCode, body, companion.HostOnly(runtime.GOOS))
 		}
 	}
 	req, _ := http.NewRequest(http.MethodGet, srv.URL+"/api/me", nil)

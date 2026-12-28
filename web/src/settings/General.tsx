@@ -61,7 +61,7 @@ export function General(p: GeneralProps) {
         {p.atLogin !== null && <BoxRow name={<Named name={loginWord} tip={`Opens the ${p.tray} at ${p.signIn}, with alerts and the homelab's state, before the window is.${p.trayNote ? ' ' + p.trayNote : ''}`} />}
           end={<input id="trayAtLogin" type="checkbox" class="switch" role="switch" aria-label={loginWord} checked={p.atLogin} disabled={p.readOnly} onChange={(e) => p.setAtLogin(e.currentTarget.checked)} />} />}
         {/* The owner, Dec 26, on Login Items' black "homelab": "shouldn't the extra ones have dropped off?" */}
-        {p.loginItem && <BoxRow name={<Named name="Login Items" tip="Switch Homelab Wizard on in the list that opens. The black “homelab” then leaves it." />}
+        {p.loginItem && <BoxRow name={<Named name="Login Items" tip="Homelab Wizard opens when you log in, and starts your apps." />}
           sub="Homelab Wizard is off" end={<button type="button" id="loginItemOn" class="small" onClick={p.loginItem}>Turn on…</button>} />}
         {p.appearance !== false && <BoxRow name="Appearance" onOpen={() => p.open('Appearance')} />}
       </Box>

@@ -321,7 +321,7 @@ export function setupNav() {
   btn.hidden = true;
   const p = lastSteps.length ? progress(lastSteps) : null;
   // Setup leaves Settings' list once its first two stages are done (DEV-12); Home's Worth doing opens it after that.
-  setSetupListed(!p || p.left > 0);
+  setSetupListed(p ? p.left > 0 : !onPhone());
   drawSetupSide(p?.left);
   settingsNavChanged();
 }

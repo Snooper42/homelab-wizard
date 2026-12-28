@@ -3,6 +3,7 @@
 // Add a vault, through the page's own app (Syncthing's page a Syncthing folder, CouchDB's a LiveSync database).
 import { useState } from 'preact/hooks';
 import { ago } from '../format';
+import { theHost } from '../mirror';
 import { Card, CardHead } from '../parts/Card';
 import { Empty } from '../parts/Empty';
 import { Hover } from '../parts/Hover';
@@ -96,7 +97,7 @@ export function Notes({ app: id, notes: n, on }: NotesProps) {
         <Rows kind="notespending">
           {pending.map((p) => (
             <Row key={p.id} dot="warn" title={`${unnamed(p.name)} wants to join`} sub={<Hover label={p.id.slice(0, 7)} tip={p.id} />}
-              end={!on.acceptNotes ? <span class="muted">Accept on the Mac</span> : (
+              end={!on.acceptNotes ? <span class="muted">{`Accept on ${theHost}`}</span> : (
                 <button class="small" disabled={!!accepting} onClick={() => { setAccepting(p.id); void on.acceptNotes!(p.id).finally(() => setAccepting('')); }}>
                   {accepting === p.id ? 'Accepting…' : 'Accept'}
                 </button>
@@ -106,7 +107,7 @@ export function Notes({ app: id, notes: n, on }: NotesProps) {
       )}
       {st && via === 'syncthing' && st.device_id && (
         <Rows kind="notesid">
-          <Row title={on.acceptNotes ? "This computer's ID" : "The Mac's ID"} end={<button class="small" aria-expanded={showID} onClick={() => setShowID(!showID)}>{showID ? 'Hide' : 'Show'}</button>} />
+          <Row title={on.acceptNotes ? "This computer's ID" : `${theHost.replace(/^t/, 'T')}'s ID`} end={<button class="small" aria-expanded={showID} onClick={() => setShowID(!showID)}>{showID ? 'Hide' : 'Show'}</button>} />
           {showID && (
             <div class="notesqr">
               {n && n !== 'reading' && n.deviceQR && <img src={n.deviceQR} alt="QR code of the Syncthing ID" width={160} height={160} />}

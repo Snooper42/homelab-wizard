@@ -21,6 +21,23 @@ static void rowDock(int show) {
 	if (NSThread.isMainThread) set(); else dispatch_sync(dispatch_get_main_queue(), set);
 }
 
+// rowAtLogin is whether macOS opened this app at login (Login Items), which it says only in the message that opens it:
+// the app runs just long enough to read it.
+static int rowAtLogin(void) {
+	__block int login = 0;
+	[NSApplication sharedApplication];
+	[NSApp setActivationPolicy:NSApplicationActivationPolicyAccessory];
+	id seen = [NSNotificationCenter.defaultCenter addObserverForName:NSApplicationDidFinishLaunchingNotification object:nil queue:nil usingBlock:^(NSNotification *n) {
+		NSAppleEventDescriptor *e = NSAppleEventManager.sharedAppleEventManager.currentAppleEvent;
+		login = e.eventID == 'oapp' && [e paramDescriptorForKeyword:'prdt'].enumCodeValue == 'lgit';
+		[NSApp stop:nil]; // takes effect after an event
+		[NSApp postEvent:[NSEvent otherEventWithType:NSEventTypeApplicationDefined location:NSZeroPoint modifierFlags:0 timestamp:0 windowNumber:0 context:nil subtype:0 data1:0 data2:0] atStart:YES];
+	}];
+	[NSApp run];
+	[NSNotificationCenter.defaultCenter removeObserver:seen];
+	return login;
+}
+
 static void rowMain(int id) { dispatch_async(dispatch_get_main_queue(), ^{ rowOnMain(id); }); }
 
 // Leaves full screen first: a window ordered out of it leaves an empty black space behind.
@@ -218,7 +235,8 @@ func windowTaken() bool {
 	return false
 }
 
-// handOver leaves the window to the process macOS keeps running, on a Mac with the login item on.
+// handOver leaves the window to the process macOS keeps running, on a Mac with the login item on, or with the launchd job
+// that runs the app where macOS refuses the login item.
 func handOver() bool {
 	exe, err := os.Executable()
 	if err != nil || !bundledLoginItem() {
@@ -233,17 +251,32 @@ func handOver() bool {
 		return false
 	}
 	program := "Contents/MacOS/" + filepath.Base(exe)
+	own := jobs.Installed(agentLabel, exe) && !jobs.FromApp(agentLabel)
+	// Its own job isn't loaded: this is the login, or homelab quit took it out.
+	starts := own && jobs.InSession(agentLabel) && !jobs.Status(agentLabel).Loaded
+	if starts && C.rowAtLogin() != 0 {
+		if jobs.Resume(agentLabel) == nil {
+			exit(0) // no window at login
+		}
+	}
 	askOpen(screenArg(os.Args[1:]))
 	handed := handing{
-		enabled: func() bool { return loginItemState() == itemEnabled },
-		current: func() bool { return jobs.Runs(agentLabel, program) },
+		enabled: func() bool { return own || loginItemState() == itemEnabled },
+		current: func() bool { return own || jobs.Runs(agentLabel, program) },
 		renew:   func() error { return renewLoginItem(loginItemSet, time.Sleep) },
-		start:   func() error { return jobs.Start(agentLabel) },
-		taken:   windowTaken,
-		wait:    time.Sleep,
+		start: func() error {
+			if own {
+				return jobs.Resume(agentLabel) // homelab quit takes a launchd job out until the next login
+			}
+			return jobs.Start(agentLabel)
+		},
+		taken: windowTaken,
+		wait:  time.Sleep,
 	}.to()
 	if !handed {
 		askedOpen()
+	} else if starts {
+		exit(0) // the one that stays opens the window, as asked
 	}
 	return handed
 }
