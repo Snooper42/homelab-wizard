@@ -776,7 +776,7 @@ export const shellSmokes = [
     await page.waitForSelector('#welcomeHere', { state: 'detached', timeout: 3000 });
   } },
   { name: 'The Welcome: Restore from a backup, a wrong passphrase, a drive not plugged in, then all of it back', screen: '', mock: { status: { ...status, apps: [] }, setup: firstSteps, restorePick: null, restoredStatus: status, notBack: ['Photos', 'Books'],
-    restoreStops: [[0, 'Homelab Secrets: the passphrase does not open it', { from: '/Volumes/Backup/Homelab', restored: false }], [3, "the media drive (/Volumes/Media) isn't on this machine. Plug in the drive, or set the folder in Settings, then try again: it carries on from here", { from: '/Volumes/Backup/Homelab', restored: true }]] }, run: async (page) => {
+    restoreStops: [[0, 'Homelab Secrets: the passphrase does not open it', { from: '/Volumes/Backup/Homelab', restored: false }], [3, "the media drive (/Volumes/Media) isn't on this machine. Plug in the drive, or put its folder here in .env, then try again: it carries on from here", { from: '/Volumes/Backup/Homelab', restored: true, missing: [{ key: 'MEDIA_ROOT', what: 'the media drive', path: '/Volumes/Media' }] }]] }, run: async (page) => {
     const shot = shooter(page), clean = async () => { const was = page.viewportSize(); for (const [width, height] of [[1280, 800], [1024, 720]]) { await page.setViewportSize({ width, height }); await assertCleanLayout(page); } await page.setViewportSize(was); };
     await page.waitForSelector('#welcomeRestore', { timeout: 5000 });
     if (await page.locator('#welcomeLeft').count()) throw new Error('a restore to carry on with, before any was started');
@@ -803,12 +803,14 @@ export const shellSmokes = [
     await page.press('#restorePass', 'Enter');
     await page.waitForSelector('#welcomeProgress:not([hidden]) .step:has-text("Bringing back")', { timeout: 5000 });
     await shot('restore-running');
-    // Its files are back: no passphrase again, and the way to Settings.
-    await page.waitForSelector('#restoreReason:text-matches("^The media drive")', { timeout: 5000 });
+    // Its files are back: no passphrase again, and the folder it lacks chosen right there.
+    await page.waitForSelector('#missingFolders .boxrow:has-text("Media drive"):has-text("/Volumes/Media")', { timeout: 5000 });
     if (await page.locator('#restorePass').count() || (await page.innerText('#restoreStart')) !== 'Carry on') throw new Error('it asks for everything again');
-    if (!(await page.locator('#restoreReason a:text-is("Open Settings")').count())) throw new Error('no way to Settings');
+    if (await page.locator('#restoreReason').count()) throw new Error('said twice');
     await clean();
     await shot('restore-drive');
+    await page.click('#missingFolders button');
+    await page.waitForSelector('#missingFolders', { state: 'detached', timeout: 5000 });
     await page.click('#restoreStart');
     await page.waitForSelector('#welcome h1:text-is("Your homelab is back")', { timeout: 8000 });
     if ((await page.locator('#welcomeNotBack strong').allTextContents()).join() !== 'Photos,Books') throw new Error(await page.innerText('#welcomeNotBack'));

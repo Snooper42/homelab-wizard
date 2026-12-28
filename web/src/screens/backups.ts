@@ -1,5 +1,6 @@
 // Backups: the copies and Duplicati's jobs as last read, and the backup
 // screen's commands.
+import { MissingFolders } from '../backups/MissingFolders';
 import { mountBackupTiles, mountCopyRows, mountGaps, mountJobs, mountKopia, mountVault, placeName } from '../backups/Backups';
 import { jobFinished, jobStarted } from '../job/done';
 import { store } from '../store';
@@ -10,7 +11,7 @@ import { render } from '../parts/guard';
 import { cliProgress, endJob, startJob } from '../jobs';
 import { inTurn, waitWords } from '../job/queue';
 import { isPutAway, stillThere } from '../status/putAway';
-import { $, go, mayChange, osName, showError } from '../core';
+import { $, go, mayChange, osName, showError, remote } from '../core';
 import { hostOnlyWords, mirrored } from '../mirror';
 
 // Backups: the newest copy of each database and volume, the destination,
@@ -163,7 +164,7 @@ export function resumeBackup() {
   if (run) void run({ at: left.at, run: window.homelabJob!.again });
 }
 // Moving: out packs this homelab into one file and stops it; in unpacks one here.
-async function moveTask(direction, button) {
+async function moveTask(direction: 'out' | 'in' | 'on', button) {
   if (direction === 'out' && button.dataset.sure !== '1') {
     button.dataset.sure = '1';
     button.textContent = 'Click again: back up, stop every app, and pack';
@@ -176,25 +177,38 @@ async function moveTask(direction, button) {
   $('backupTitle').textContent = direction === 'out' ? 'Moving out (a backup first, then packing)…' : 'Moving in…';
   log.textContent = '';
   const busy = $('backupTitle').textContent;
-  let file = '', ok = true;
+  let file = '', ok = true, why: unknown;
   await inTurn(direction === 'out' ? 'Moving out' : 'Moving in', async () => {
     $('backupTitle').textContent = busy;
     const off = window.runtime.EventsOn('cli:log', (line) => { log.textContent += line + '\n'; log.scrollTop = log.scrollHeight; });
-    try { file = await go().Move(direction); } catch (e) { ok = false; showError(e); } finally { if (typeof off === 'function') off(); }
+    try { file = await go().Move(direction); } catch (e) { ok = false; why = e; } finally { if (typeof off === 'function') off(); }
   }, (behind) => { $('backupTitle').textContent = `${waitWords(behind)}, then: ${busy}`; });
   button.disabled = false;
   delete button.dataset.sure;
-  button.textContent = direction === 'out' ? 'Move out…' : 'Move in…';
+  if (direction !== 'on') button.textContent = direction === 'out' ? 'Move out…' : 'Move in…';
+  if (direction !== 'out') await drawMoveLeft();
+  // The folders it waits for say it themselves, each with its own Choose.
+  if (!ok && !(direction !== 'out' && $('missingFolders'))) showError(why);
   if (ok && !file) { panel.hidden = true; return; }
   jobFinished($('backupDetails') as HTMLDetailsElement, $('backupDone'), ok);
   $('backupTitle').textContent = !ok ? 'The move stopped'
     : direction === 'out' ? 'Packed. This machine is stopped: take the file and the media drive to the new one' : 'Moved in: the apps that ran before are starting';
 }
+// A move in that stopped with its files here: the folders it waits for, and Carry on in place of the two buttons.
+async function drawMoveLeft() {
+  const left = await go().MoveLeft().catch(() => null), box = $('moveLeft');
+  box.hidden = !left?.from;
+  $('moveActions').hidden = $('moveHow').hidden = !!left?.from;
+  if (!left?.from) { render(null, box); return; }
+  ($('moveCard') as HTMLDetailsElement).open = true;
+  const choose = async (key: string) => { try { if (await go().MissingFolder(key)) await drawMoveLeft(); } catch (e) { showError(e); } };
+  render(h(MissingFolders, { folders: left.missing || [], choose }, h('button', { id: 'moveOn', class: 'small primary', onClick: (e: Event) => moveTask('on', e.currentTarget) }, 'Carry on moving in')), box);
+}
 $('backupDone').onclick = () => { $('backupPanel').hidden = true; };
 // A mirror on another computer: moving the homelab needs someone at the Mac (rule 6), so the card says so.
 if (mirrored()) { const actions = $('moveOut').parentElement; actions.replaceChildren(); render(h('span', { id: 'moveHostOnly', class: 'muted' }, hostOnlyWords), actions); }
 else $('moveOut').onclick = (e) => moveTask('out', e.target);
-if (!mirrored()) $('moveIn').onclick = (e) => moveTask('in', e.target);
+if (!mirrored()) { $('moveIn').onclick = (e) => moveTask('in', e.target); if (!remote()) void drawMoveLeft(); }
 $('backupNow').onclick = () => backUp();
 $('recoveryKit').onclick = async () => {
   const btn = $('recoveryKit');

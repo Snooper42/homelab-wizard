@@ -351,6 +351,10 @@ declare namespace app {
     hostOnly: string[];
     hostOnlyJobs: string[];
   }
+  interface MoveLeft {
+    from: string;
+    missing: move.Folder[];
+  }
   interface PendingUpdate {
     commit: string;
     version?: string;
@@ -369,6 +373,7 @@ declare namespace app {
   interface Restore {
     from: string;
     restored: boolean;
+    missing: move.Folder[];
   }
   interface SendTarget {
     id: string;
@@ -1958,6 +1963,14 @@ declare namespace media {
   }
 }
 
+declare namespace move {
+  interface Folder {
+    key: string;
+    what: string;
+    path: string;
+  }
+}
+
 declare namespace notes {
   interface Device {
     id: string;
@@ -2505,8 +2518,10 @@ interface Backend {
     MirrorForget(): Promise<void>;
     MirrorPair(arg1: string, arg2: string, arg3: string): Promise<app.MirrorInfo>;
     MirrorState(): Promise<app.MirrorInfo>;
+    MissingFolder(arg1: string): Promise<string>;
     Move(arg1: string): Promise<string>;
     MoveInPlan(): Promise<api.MoveInPlan>;
+    MoveLeft(): Promise<app.MoveLeft>;
     Notes(): Promise<companion.NotesView>;
     Open(arg1: string): Promise<void>;
     OpenNativeApp(arg1: string): Promise<void>;

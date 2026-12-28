@@ -140,7 +140,7 @@ When the old machine still works, nothing needs restoring from Duplicati: Backup
 2. On the new machine, install Homelab Wizard and choose **Set it up for me**.
 3. Plug in the drive with the photos and media, and **Move in…** with that file.
 
-Moving between kinds of computer (a Mac, Windows, Linux) works too: **Move in** sets this machine's account and network settings itself, and stops for any folder from the old machine (`/Volumes/…`, `D:\…`) until you pick its place here in Settings › Storage, then carries on. In Terminal: `./homelab move out --to <file>` and `./homelab move in <file>`. [Disaster Recovery](<Disaster Recovery.md#scenario-moving-to-a-new-machine>) has the details.
+Moving between kinds of computer (a Mac, Windows, Linux) works too: **Move in** sets this machine's account and network settings itself, and stops for any folder from the old machine (`/Volumes/…`, `D:\…`) until you choose its place here, under *Not on this computer*, then **Carry on moving in**. In Terminal: `./homelab move out --to <file>` and `./homelab move in <file>`. [Disaster Recovery](<Disaster Recovery.md#scenario-moving-to-a-new-machine>) has the details.
 
 ## Rebuilding a lost machine
 

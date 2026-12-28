@@ -805,6 +805,9 @@ try { if ((window.__MOCK || {}).tidyTab) localStorage.setItem('homelab.tidyTab',
       { name: 'Menu bar icon', what: 'Shows how the homelab is doing and opens this app.', when: 'at login', label: 'tray', installed: false }]),
     Weekly: () => later(M.weekly || { title: 'Homelab this week: 1 thing to look at', body: '\u2713 22 apps running\n\u2713 Backups: 12 copies, all fresh\n\u2022 No restore test yet (Backups \u203a Test a restore)\n\u2713 3 attacks blocked', problems: 1 }),
     RestoreLeft: () => later(M.restoreLeft || { from: '', restored: false }),
+    MoveLeft: () => later({ from: '', missing: [], ...M.moveLeft }),
+    // The folder a stopped move or restore waits for, chosen (M.picks; '' cancelled): no longer missing then.
+    MissingFolder: (key) => { const dir = M.picks?.[key] ?? '/Volumes/New'; if (dir) for (const l of [M.moveLeft, M.restoreLeft]) if (l?.missing) l.missing = l.missing.filter((f) => f.key !== key); (M.picked ||= []).push(key); return later(dir); },
     RestoreFolder: async () => { await later(null, 30); if (M.restorePick === null) throw new Error('No homelab backup in that folder. Choose the one your backups were saved to, on your backup drive or in your cloud drive.'); return { from: M.restorePick || '/Volumes/Backup/Homelab', restored: false }; },
     RestoreBackup: async (from, passphrase) => {
       (M.restores ||= []).push([from, passphrase]);
@@ -814,7 +817,7 @@ try { if ((window.__MOCK || {}).tidyTab) localStorage.setItem('homelab.tidyTab',
       if (M.restoredStatus) M.status = M.restoredStatus;
       return M.notBack || [];
     },
-    Move: (direction) => { M.moved = direction; emit('cli:log', `$ homelab move ${direction}`); return later(M.moveFile ?? '/Users/you/homelab-move.tar', 200); },
+    Move: async (direction) => { M.moved = direction; emit('cli:log', `$ homelab move ${direction}`); if (direction !== 'out' && M.moveStops) { M.moveLeft = M.moveStops; M.moveStops = null; await later(null, 100); throw new Error("the media drive (/Volumes/Old) isn't on this machine"); } if (direction !== 'out') M.moveLeft = null; return later(M.moveFile ?? '/Users/you/homelab-move.tar', 200); },
     OpenWelcome: (u) => { M.opened = u; return later(null); },
     OpenSheet: (u) => { M.openedSheet = u; return later(null); },
     PairPhone: (name, canChange, finances) => { M.paired = { name, canChange, finances }; return later({ code: 'K7QX4MRA', links: M.pairLinks || ['https://homelab.example.com/#pair=K7QX4MRA', 'http://192.168.1.10:8099/#pair=K7QX4MRA'], qr: qrStandIn, wallQR: qrStandIn, off: false }); },
