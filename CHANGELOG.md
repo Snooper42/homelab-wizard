@@ -524,6 +524,7 @@ Finances: picking a kind of payment no longer moves the page, and the Dashboard,
 - **This Month on the Homelab app's Transactions reads the computer's month:** it took the phone's own date where the rest of Finances takes the computer's, said *-$0* when nothing had gone out, and showed three zeros on a month with nothing in it yet. Now it follows the computer's today, nothing out is $0, and an empty month says *Nothing yet this month.* At the largest text its heading no longer fills the screen.
 <!-- Lane A (the system side): add a line just below this one. -->
 - **No folder of the old computer's is made on the new one:** moving in also asks for the backup folder, Kopia's, Kiwix's library and Frigate's recordings when they aren't there, and a rebuild for the apps' data folder. Before, backups could go to a new folder on this computer's own disk. A rebuild that stopped for a folder keeps the one you choose.
+- **The first change after a start shows at once:** an app that stopped just after the homelab started could take over two seconds to show on Home.
 - **Backup messages name the right computer:** on Windows and Linux they no longer say *on the Mac*.
 - **Nothing is forgotten on a busy computer.** When many parts of the homelab saved the same small record at once, one could give up and lose its change; now it waits its turn.
 - **An install goes on when Docker Hub refuses for a moment.** It now and then asks for a sign-in for an app that needs none; the download is tried again instead of the install stopping there.
