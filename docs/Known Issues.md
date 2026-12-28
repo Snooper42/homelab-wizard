@@ -243,6 +243,7 @@ Library and Finances from Dec 21, 2026 (Lane B, ISSUE-0200 to 0299); the table a
 | ISSUE-0309 | Film series collections in Jellyfin, not yet run on the real one or seen in Infuse | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0300 | Best versions: requests, the library's links and dropped links, not yet run on the real homelab | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0304 | Album names lose notes about the copy, not yet run on the real library | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0318 | Many requests at once, not yet run on the real homelab with the change | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0317 | Audiobook series set right in Audiobookshelf, not yet run on the real library | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0316 | Free up space: TV on the drive becomes TorBox links, not yet run on the real library | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0303 | Links TorBox dropped, found every day and renewed first, not yet seen on the real library | Medium | READY FOR MAC VERIFICATION; not needed for 1.0: can't be seen before Jan 21, 2027 |
@@ -351,6 +352,19 @@ Library and Finances from Dec 21, 2026 (Lane B, ISSUE-0200 to 0299); the table a
 | ISSUE-0203 | A bank read through Plaid not yet seen on the real Mac with real Plaid keys | Medium | READY FOR MAC VERIFICATION; seen with ISSUE-0275 |
 
 ---
+
+## ISSUE-0318: Many requests at once
+
+**What was wrong.** With many films and shows asked for at once, *Best versions* looked for five, then waited up to two and a half minutes for them to be filed before the next five. What was filed after that wait, or found by Sonarr or Radarr, was never told to Jellyfin, so it showed only after Jellyfin's next scan. Each episode of a season was opened one by one before filing, which held up all the rest, and a download whose links weren't written at the first look waited ten minutes for the next.
+
+**Now.** The next few are looked for each minute while the last are filed, for up to 15 minutes in one round (still at most 50 sent an hour), four links are opened at a time, a download not ready is looked at again each minute at first, and Jellyfin is told of each one asked to be filed or found filed. Proven against fakes (`cmd/homelab/links_best_many_test.go`).
+
+**On the Mac:**
+
+1. In Seerr, ask for eight or more films you don't have, one after another.
+2. Within about 15 minutes, open Infuse and pull down to refresh: those out at home are there, without a scan started by hand.
+
+**Receipt:** `ISSUE-0318: ___ asked for, ___ in Infuse after 15 minutes; a scan by hand needed yes/no`
 
 ## ISSUE-0317: Audiobook series, not yet run on the real library
 

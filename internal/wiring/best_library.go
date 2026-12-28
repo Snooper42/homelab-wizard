@@ -21,7 +21,6 @@ import (
 	"time"
 
 	"github.com/Snooper42/homelab-wizard/internal/bestlinks"
-	"github.com/Snooper42/homelab-wizard/internal/links"
 )
 
 const (
@@ -384,12 +383,15 @@ func (w *Wirer) fileSeason(ctx context.Context, key, download, folder string, s 
 		ids  []int
 		as   string // the name to file it under, when its own has the wrong number
 	}
-	var good []found
-	taken := map[int]bool{}
-	opened := 0
+	type candidate struct {
+		found
+		minutes int
+	}
+	var maybe []candidate
+	var look []string
 	for _, it := range items {
 		p, _ := it["path"].(string)
-		if at[p] == "" || opened >= seasonLinks {
+		if at[p] == "" || len(maybe) >= seasonLinks {
 			continue
 		}
 		ids, as := episodesOf(it, s, byNumber), ""
@@ -403,27 +405,32 @@ func (w *Wirer) fileSeason(ctx context.Context, key, download, folder string, s 
 		minutes, ok := 0, len(ids) > 0
 		for _, id := range ids {
 			e, wants := want[id]
-			ok = ok && wants && !taken[id]
+			ok = ok && wants
 			if e.Runtime == 0 {
 				e.Runtime = show.Runtime
 			}
 			minutes += e.Runtime
 		}
-		if !ok {
+		if ok {
+			maybe, look = append(maybe, candidate{found{it, ids, as}, minutes}), append(look, at[p])
+		}
+	}
+	seen := w.probe(ctx, look)
+	if ctx.Err() != nil {
+		return nothing, ctx.Err()
+	}
+	var good []found
+	taken := map[int]bool{}
+	for i, c := range maybe {
+		v, plays := seen[look[i]]
+		if !plays || slices.ContainsFunc(c.ids, func(id int) bool { return taken[id] }) ||
+			judge(v, c.minutes) == notFilm || s.Drive && v.Minutes < 1 { // for a file on the drive its length must be read
 			continue
 		}
-		opened++
-		v, err := links.Probe(ctx, w.HTTP, w.Apps["decypharr"].URL, at[p])
-		if ctx.Err() != nil {
-			return nothing, ctx.Err()
-		}
-		if err != nil || judge(v, minutes) == notFilm || s.Drive && v.Minutes < 1 { // for a file on the drive its length must be read
-			continue
-		}
-		for _, id := range ids {
+		for _, id := range c.ids {
 			taken[id] = true
 		}
-		good = append(good, found{it, ids, as})
+		good = append(good, c.found)
 	}
 	// A file of two episodes goes only when both have another.
 	for n := -1; n != len(good); {

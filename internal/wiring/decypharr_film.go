@@ -14,6 +14,7 @@ import (
 	"path"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/Snooper42/homelab-wizard/internal/links"
@@ -93,20 +94,24 @@ func (w *Wirer) fileFilm(ctx context.Context, key, download, folder string) (fil
 	if err := w.call(ctx, "radarr", key, http.MethodGet, "manualimport?"+q.Encode(), nil, &items); err != nil {
 		return nothing, err
 	}
+	var look []string
+	for i, it := range items {
+		if p, _ := it["path"].(string); at[p] != "" && i < maxLinks {
+			look = append(look, at[p])
+		}
+	}
+	seen := w.probe(ctx, look)
+	if ctx.Err() != nil {
+		return nothing, ctx.Err()
+	}
 	var best, maybe resource
 	var bestSize int64
 	unknown := 0
 	for i, it := range items {
 		p, _ := it["path"].(string)
-		if at[p] == "" || i >= maxLinks {
+		v, plays := seen[at[p]]
+		if at[p] == "" || i >= maxLinks || !plays {
 			continue
-		}
-		v, err := links.Probe(ctx, w.HTTP, w.Apps["decypharr"].URL, at[p])
-		if ctx.Err() != nil {
-			return nothing, ctx.Err()
-		}
-		if err != nil {
-			continue // it doesn't play
 		}
 		switch judge(v, m.Runtime) {
 		case film:
@@ -134,6 +139,33 @@ func (w *Wirer) fileFilm(ctx context.Context, key, download, folder string) (fil
 	dropNil(file)
 	body := map[string]any{"name": "ManualImport", "importMode": "copy", "files": []any{file}}
 	return asked, w.call(ctx, "radarr", key, http.MethodPost, "command", body, nil)
+}
+
+// probesAtOnce is how many of a download's links are opened at a time: a season of 25 one by one took minutes.
+const probesAtOnce = 4
+
+// probe opens each link, and is what those that play are, by address.
+func (w *Wirer) probe(ctx context.Context, addresses []string) map[string]links.Video {
+	seen, base := map[string]links.Video{}, w.Apps["decypharr"].URL
+	var mu sync.Mutex
+	var wg sync.WaitGroup
+	slot := make(chan struct{}, probesAtOnce)
+	for _, a := range addresses {
+		slot <- struct{}{}
+		wg.Add(1)
+		go func() {
+			defer func() { <-slot; wg.Done() }()
+			v, err := links.Probe(ctx, w.HTTP, base, a)
+			if err != nil {
+				return
+			}
+			mu.Lock()
+			seen[a] = v
+			mu.Unlock()
+		}()
+	}
+	wg.Wait()
+	return seen
 }
 
 // filmOf is the film Radarr grabbed a download for; 0 when its history
