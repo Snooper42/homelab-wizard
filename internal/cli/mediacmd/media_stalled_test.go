@@ -309,8 +309,32 @@ func TestABrokenDownloadWakesTheApps(t *testing.T) {
 	if log := pass(false, now, now.Add(48*time.Hour)); !strings.Contains(log, "start sonarr") {
 		t.Fatalf("not woken for a new one:\n%s", log)
 	}
+	// Nothing was handed back, and the agent starts anew: still not before six hours.
 	rest(now.Add(49 * time.Hour))
-	if log := pass(false, now, now.Add(50*time.Hour)); strings.Contains(log, "start") {
-		t.Fatalf("woken again two hours later:\n%s", log)
+	if h, err = newCmd(&ui.UI{Out: &bytes.Buffer{}}, root); err != nil {
+		t.Fatal(err)
+	}
+	for m := 60; m < 6*60; m += 5 {
+		if log := pass(false, now, now.Add(48*time.Hour+time.Duration(m)*time.Minute)); strings.Contains(log, "start") {
+			t.Fatalf("woken again %d minutes later:\n%s", m, log)
+		}
+	}
+	// A person stopped it meanwhile: theirs to start.
+	stop := func(why string) {
+		t.Helper()
+		if err := stopped.Update(stopped.Path(root), func(r stopped.Record) bool {
+			r["sonarr"] = stopped.Stop{Since: now.UTC(), Why: why}
+			return true
+		}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	stop("")
+	if log := pass(false, now, now.Add(55*time.Hour)); strings.Contains(log, "start") {
+		t.Fatalf("started what a person stopped:\n%s", log)
+	}
+	stop(WhyTidy)
+	if log := pass(false, now, now.Add(55*time.Hour)); !strings.Contains(log, "start sonarr") {
+		t.Fatalf("not woken again after six hours:\n%s", log)
 	}
 }

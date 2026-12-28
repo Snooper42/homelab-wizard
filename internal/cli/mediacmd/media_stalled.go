@@ -13,6 +13,7 @@ import (
 
 	"github.com/Snooper42/homelab-wizard/internal/downloads"
 	"github.com/Snooper42/homelab-wizard/internal/media"
+	"github.com/Snooper42/homelab-wizard/internal/stopped"
 	"github.com/Snooper42/homelab-wizard/internal/wiring"
 )
 
@@ -231,11 +232,12 @@ const (
 
 // wakeForBroken starts the resting apps when Decypharr gave up on something they may have asked for, and whether it did:
 // handed back only as they next woke, it waited up to 12 hours more (the owner's Mac, Dec 27: 25 of them). One no app
-// listed when they were last asked wakes nothing.
+// listed when they were last asked wakes nothing, and an app a person stopped stays stopped.
 func (h *Cmd) wakeForBroken(ctx context.Context, apps map[string]wiring.App, env map[string]string, now time.Time, drive bool) bool {
 	rec := media.LoadRecord(h.Root)
+	held := stopped.Load(stopped.Path(h.Root))
 	if !drive || !rec.ArrResting || off(env["TIDY_ARR_REST"]) || h.JobRunning() || now.Sub(rec.BrokenWoke) < brokenWakes ||
-		!slices.ContainsFunc(arrQueues, func(q downloads.Queue) bool { return slices.Contains(rec.ArrStopped, q.ID) }) {
+		!slices.ContainsFunc(arrQueues, func(q downloads.Queue) bool { return slices.Contains(rec.ArrStopped, q.ID) && held[q.ID].Why == WhyTidy }) {
 		return false
 	}
 	broken := map[string]qbitTorrent{}
