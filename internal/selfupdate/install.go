@@ -223,7 +223,8 @@ func swapWindows(in Installed, pid, staged, reopen string) error {
 // and waiting on that held every update a minute), stops everything running
 // from its folder (the tray item, and the background agent with the jobs
 // it started), puts the new build in place, then starts the agent again
-// from the sign-in entry and opens the app, or the tray item if it was
+// from the sign-in entry (its own two parts, started as sign-in does: a
+// command prompt would stay open beside the agent) and opens the app, or the tray item if it was
 // running. The portable zip is unpacked over the folder (by .NET's own
 // zip reader, not Expand-Archive: a newer Archive module on Windows
 // PowerShell calls an overload .NET Framework lacks, as GitHub's Windows
@@ -326,7 +327,8 @@ try {
 }
 Remove-Item -LiteralPath $Staged -Force -ErrorAction SilentlyContinue
 $run = (Get-ItemProperty -Path 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run' -ErrorAction SilentlyContinue).'homelab-agent'
-if ($run) { Start-Process -FilePath 'cmd.exe' -ArgumentList "/s /c ""$run""" -WindowStyle Hidden }
+if ($run -match '^"([^"]+)" "([^"]+)"$') { Start-Process -FilePath $Matches[1] -ArgumentList ('"' + $Matches[2] + '"') -WindowStyle Hidden }
+elseif ($run) { Start-Process -FilePath 'cmd.exe' -ArgumentList "/s /c ""$run""" -WindowStyle Hidden }
 $app = Join-Path $Dir $Exe
 if ($Reopen -eq 1) { Start-Process -FilePath $app }
 elseif ($tray) { Start-Process -FilePath $app -ArgumentList '--tray' }
