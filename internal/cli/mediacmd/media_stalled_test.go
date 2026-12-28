@@ -1,6 +1,7 @@
 package mediacmd
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"fmt"
@@ -8,11 +9,17 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
 	"time"
 
+	"github.com/Snooper42/homelab-wizard/internal/cli/clitest"
+	"github.com/Snooper42/homelab-wizard/internal/docker"
+	"github.com/Snooper42/homelab-wizard/internal/media"
+	"github.com/Snooper42/homelab-wizard/internal/stopped"
+	"github.com/Snooper42/homelab-wizard/internal/ui"
 	"github.com/Snooper42/homelab-wizard/internal/wiring"
 )
 
@@ -207,5 +214,103 @@ func TestStallAfter(t *testing.T) {
 		if got := stallAfter(map[string]string{"STALL_RESCUE_HOURS": v}); got != want {
 			t.Errorf("%q: %v, want %v", v, got, want)
 		}
+	}
+}
+
+// A download that broke while Sonarr rests wakes it once, and is handed back when its queue has filled; one no app lists
+// is remembered, and wakes nothing (the owner's Mac, Dec 27: 25 of them waited for the next wake).
+func TestABrokenDownloadWakesTheApps(t *testing.T) {
+	now := time.Now()
+	hashes := []string{"a1", "c1"}
+	removed := 0
+	s := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch {
+		case r.URL.Path == "/api/v2/torrents/info":
+			held := []map[string]any{}
+			for _, h := range hashes {
+				held = append(held, map[string]any{"hash": h, "name": "Show " + h, "category": "sonarr", "state": "error", "added_on": now.Add(-90 * time.Hour).Unix()})
+			}
+			json.NewEncoder(w).Encode(held)
+		case r.Method == http.MethodDelete:
+			removed++
+			hashes = slices.DeleteFunc(hashes, func(h string) bool { return h == "a1" })
+		case strings.HasSuffix(r.URL.Path, "/queue"):
+			records := []map[string]any{}
+			if slices.Contains(hashes, "a1") {
+				records = append(records, map[string]any{"id": 1, "downloadId": "A1", "title": "Show"})
+			}
+			json.NewEncoder(w).Encode(map[string]any{"totalRecords": len(records), "records": records})
+		default:
+			w.WriteHeader(http.StatusNotFound)
+		}
+	}))
+	defer s.Close()
+	port := s.URL[strings.LastIndex(s.URL, ":")+1:]
+	drive := t.TempDir()
+	root, _ := clitest.RepoCopy(t, "DECYPHARR_PORT="+port, "SONARR_PORT="+port, "DECYPHARR_API_TOKEN=dtoken", "DOWNLOADS_ROOT="+drive)
+	conf := filepath.Join(root, "data", "appdata", "sonarr")
+	if err := os.MkdirAll(conf, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(conf, "config.xml"), []byte("<Config><ApiKey>k</ApiKey></Config>"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	h, err := newCmd(&ui.UI{Out: &bytes.Buffer{}}, root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	pass := func(sonarr bool, started, at time.Time) string {
+		t.Helper()
+		ctr := func(service string, running bool) docker.FakeContainer {
+			return docker.FakeContainer{Name: "homelab_media_automation-" + service + "-1", Image: "x", Running: running, StartedAt: started, Project: "homelab_media_automation", Service: service}
+		}
+		calls := clitest.FakeDocker(t, []docker.FakeContainer{ctr("decypharr", true), ctr("sonarr", sonarr)})
+		h.rescueStalled(context.Background(), h.EnvMap(), at)
+		return clitest.ReadCalls(t, calls)
+	}
+	rest := func(at time.Time) {
+		t.Helper()
+		if err := stopped.Update(stopped.Path(root), func(r stopped.Record) bool {
+			r["sonarr"] = stopped.Stop{Since: at.UTC(), Why: WhyTidy}
+			return true
+		}); err != nil {
+			t.Fatal(err)
+		}
+		rec := media.LoadRecord(root)
+		rec.ArrResting, rec.ArrStopped, rec.ArrRested = true, []string{"sonarr"}, at.UTC()
+		if err := rec.Save(root); err != nil {
+			t.Fatal(err)
+		}
+	}
+	rest(now)
+	if log := pass(false, now, now); !strings.Contains(log, "start sonarr") || removed != 0 {
+		t.Fatalf("not woken for it (%d removed):\n%s", removed, log)
+	}
+	if rec := media.LoadRecord(root); rec.ArrResting || rec.BrokenWoke.IsZero() {
+		t.Fatalf("after waking: %+v", rec)
+	}
+	// Its queue may not be whole yet: what it lists is handed back, and nothing is called nobody's.
+	at := now.Add(2 * time.Minute)
+	pass(true, now, at)
+	if rec := media.LoadRecord(root); removed != 1 || len(rec.NoAppLists) != 0 {
+		t.Fatalf("two minutes in: %d removed, nobody's %v", removed, rec.NoAppLists)
+	}
+	at = now.Add(6 * time.Minute)
+	pass(true, now, at)
+	if rec := media.LoadRecord(root); removed != 1 || !slices.Equal(rec.NoAppLists, []string{"c1"}) {
+		t.Fatalf("six minutes in: %d removed, nobody's %v", removed, rec.NoAppLists)
+	}
+	rest(at)
+	if log := pass(false, now, now.Add(48*time.Hour)); strings.Contains(log, "start") {
+		t.Fatalf("woken for one no app lists:\n%s", log)
+	}
+	// Another breaks: woken again, but not twice within six hours.
+	hashes = append(hashes, "d1")
+	if log := pass(false, now, now.Add(48*time.Hour)); !strings.Contains(log, "start sonarr") {
+		t.Fatalf("not woken for a new one:\n%s", log)
+	}
+	rest(now.Add(49 * time.Hour))
+	if log := pass(false, now, now.Add(50*time.Hour)); strings.Contains(log, "start") {
+		t.Fatalf("woken again two hours later:\n%s", log)
 	}
 }
