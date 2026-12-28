@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"github.com/Snooper42/homelab-wizard/internal/appdata"
+	"io"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -80,6 +81,7 @@ func (h *Cmd) moveOut(ctx context.Context, args []string) error {
 	u.Info("back up now (fresh database dumps, as the nightly job)")
 	u.Info("stop every app, so nothing changes while it is packed")
 	u.Info("pack .env, the apps' data, and the newest dumps into %s", out)
+	u.Info("read what only the apps may (their keys) with a temporary container, which can't write and has no network")
 	u.Info("remove the scheduled jobs, so this machine stays stopped")
 	u.Info("%s", u.Dim(fmt.Sprintf("the photos and media stay on their drive (%s); %d apps start again on the new machine", h.EnvMap()["MEDIA_ROOT"], len(running))))
 	if err := h.GoAhead(*apply, "\nMove out?"); err != nil {
@@ -115,12 +117,13 @@ func (h *Cmd) moveOut(ctx context.Context, args []string) error {
 	u.Step(3, 3, "Packing your apps' data")
 	m := moving.Manifest{Made: time.Now(), From: h.Host.Name, Version: h.RepoVersion(), Apps: running}
 	tmp := out + ".partial"
-	f, err := os.OpenFile(tmp, os.O_CREATE|os.O_TRUNC|os.O_WRONLY, 0o600)
+	_ = os.Remove(tmp) // one a move cut short left
+	f, err := os.OpenFile(tmp, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0o600)
 	if err != nil {
 		h.startAgain(ctx, client, ran)
 		return err
 	}
-	r, err := moving.Pack(h.Root, m, f)
+	r, err := moving.PackWith(h.Root, m, f, func(names []string, w io.Writer) error { return ReadAsRoot(ctx, client, h.Root, names, w) })
 	if cerr := f.Close(); err == nil {
 		err = cerr
 	}
@@ -134,8 +137,8 @@ func (h *Cmd) moveOut(ctx context.Context, args []string) error {
 	}
 	h.jobDone() // this machine stays stopped
 	u.OK("packed %d files (%s) into %s", r.Files, cli.Size(r.Size), out)
-	if len(r.Skipped) > 0 {
-		u.Warn("%d file(s) could not be read and were left out: %s", len(r.Skipped), strings.Join(first(r.Skipped, 5), ", "))
+	if r.AsRoot > 0 {
+		u.Info("%d of them, which only the apps may read, were read by a temporary container", r.AsRoot)
 	}
 	if err := h.Schedule(ctx, []string{"remove", "--apply"}); err != nil {
 		u.Warn("removing the scheduled jobs: %v", err)
@@ -544,11 +547,4 @@ func NewestIn(dir string) string {
 func hasFiles(dir string) bool {
 	entries, err := os.ReadDir(dir)
 	return err == nil && len(entries) > 0
-}
-
-func first(list []string, n int) []string {
-	if len(list) > n {
-		return append(list[:n:n], "…")
-	}
-	return list
 }

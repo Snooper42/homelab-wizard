@@ -70,13 +70,24 @@ func skip(rel string) bool {
 
 // Result is what Pack wrote.
 type Result struct {
-	Files   int
-	Size    int64
-	Skipped []string // unreadable files, left out
+	Files  int
+	Size   int64
+	AsRoot int      // of Files, those this account may not read
+	unread []string // what is not packed, as this account may not read it
 }
 
-// Pack writes the bundle for the homelab at root to w.
+// open is os.Open; tests replace it with one that may not read a file.
+var open = os.Open
+
+// Pack writes the bundle for the homelab at root to w. All of it or an
+// error that names what this account may not read: a bundle without a file
+// would only be found out on the new machine, with the old one wiped.
 func Pack(root string, m Manifest, w io.Writer) (Result, error) {
+	return PackWith(root, m, w, nil)
+}
+
+// PackWith is Pack, with what this account may not read asked of asRoot.
+func PackWith(root string, m Manifest, w io.Writer, asRoot AsRoot) (Result, error) {
 	var r Result
 	tw := tar.NewWriter(w)
 	data, _ := json.MarshalIndent(m, "", "  ")
@@ -91,9 +102,19 @@ func Pack(root string, m Manifest, w io.Writer) (Result, error) {
 		paths = append(paths, filepath.Join(root, f))
 	}
 	for _, f := range Newest {
-		subs, _ := os.ReadDir(filepath.Join(root, f))
+		subs, err := os.ReadDir(filepath.Join(root, f))
+		if err != nil && !errors.Is(err, fs.ErrNotExist) {
+			return r, fmt.Errorf("the newest dumps, in %s: %w", f, err)
+		}
 		for _, s := range subs {
-			if n := newestFile(filepath.Join(root, f, s.Name())); n != "" {
+			if !s.IsDir() {
+				continue
+			}
+			n, err := newestFile(filepath.Join(root, f, s.Name()))
+			if err != nil {
+				return r, fmt.Errorf("the newest dumps, in %s: %w", f, err)
+			}
+			if n != "" {
 				paths = append(paths, n)
 			}
 		}
@@ -104,8 +125,11 @@ func Pack(root string, m Manifest, w io.Writer) (Result, error) {
 		}
 		err := filepath.WalkDir(p, func(path string, d fs.DirEntry, err error) error {
 			rel, _ := filepath.Rel(root, path)
+			if errors.Is(err, fs.ErrNotExist) {
+				return nil // gone since its folder was read
+			}
 			if err != nil {
-				r.Skipped = append(r.Skipped, rel)
+				r.unread = append(r.unread, filepath.ToSlash(rel))
 				if d != nil && d.IsDir() {
 					return filepath.SkipDir
 				}
@@ -123,20 +147,37 @@ func Pack(root string, m Manifest, w io.Writer) (Result, error) {
 			return r, err
 		}
 	}
+	var why error
+	if len(r.unread) > 0 && asRoot != nil {
+		why = r.addAsRoot(tw, asRoot)
+	}
+	if n := len(r.unread); n > 0 {
+		err := fmt.Errorf("%d file(s) or folder(s) could not be read, so no move file was made: %s. Let your account read them, then move out again", n, some(r.unread))
+		if why != nil {
+			err = fmt.Errorf("%w (%w)", err, why)
+		}
+		return r, err
+	}
+	if why != nil {
+		return r, why
+	}
 	return r, tw.Close()
 }
 
 func addEntry(tw *tar.Writer, path, name string, d fs.DirEntry, r *Result) error {
 	info, err := d.Info()
+	if errors.Is(err, fs.ErrNotExist) {
+		return nil // gone since its folder was read
+	}
 	if err != nil {
-		r.Skipped = append(r.Skipped, name)
+		r.unread = append(r.unread, name)
 		return nil
 	}
 	link := ""
 	switch {
 	case info.Mode()&fs.ModeSymlink != 0:
 		if link, err = os.Readlink(path); err != nil {
-			r.Skipped = append(r.Skipped, name)
+			r.unread = append(r.unread, name)
 			return nil
 		}
 	case !info.IsDir() && !info.Mode().IsRegular():
@@ -155,9 +196,12 @@ func addEntry(tw *tar.Writer, path, name string, d fs.DirEntry, r *Result) error
 	if !info.Mode().IsRegular() {
 		return tw.WriteHeader(h)
 	}
-	f, err := os.Open(path)
+	f, err := open(path)
+	if errors.Is(err, fs.ErrNotExist) {
+		return nil
+	}
 	if err != nil {
-		r.Skipped = append(r.Skipped, name)
+		r.unread = append(r.unread, name)
 		return nil
 	}
 	defer f.Close()
@@ -174,8 +218,11 @@ func addEntry(tw *tar.Writer, path, name string, d fs.DirEntry, r *Result) error
 }
 
 // newestFile is the newest regular file in dir, "" for none.
-func newestFile(dir string) string {
-	entries, _ := os.ReadDir(dir)
+func newestFile(dir string) (string, error) {
+	entries, err := os.ReadDir(dir)
+	if err != nil {
+		return "", err
+	}
 	var files []fs.FileInfo
 	for _, e := range entries {
 		if info, err := e.Info(); err == nil && info.Mode().IsRegular() && !strings.HasPrefix(e.Name(), ".") {
@@ -183,10 +230,10 @@ func newestFile(dir string) string {
 		}
 	}
 	if len(files) == 0 {
-		return ""
+		return "", nil
 	}
 	sort.Slice(files, func(i, j int) bool { return files[i].ModTime().After(files[j].ModTime()) })
-	return filepath.Join(dir, files[0].Name())
+	return filepath.Join(dir, files[0].Name()), nil
 }
 
 // ReadManifest reads a bundle's manifest, its first entry.

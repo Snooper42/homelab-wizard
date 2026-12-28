@@ -66,6 +66,8 @@ Bans only hold while the proxy's bouncer pulls them, so `./homelab doctor` says 
 | Beszel agent (optional) | The socket mounted read-only: it runs on the host's network, where it cannot reach the socket proxy by name. A read-only mount does not limit what Docker's API allows, so treat it like the raw socket; pinned (`BESZEL_AGENT_VERSION`) and updated by hand, as the socket proxy is (N18) |
 | Everything else | None |
 
+*Move out…* reads the few files only an app may read (its own keys) with a temporary container that runs as root. It can only read the homelab folder, has no network, leaves nothing in Docker's logs, and is removed when it ends. The move file it goes into is readable only by your account: keep it as safe as `.env`, and delete it once you've moved in.
+
 ## Updates
 
 - The background agent updates the apps nightly, outside any container, copying each first; the proxy, databases, MoneyMatter, `docker-socket-proxy`, and the Beszel agent (both hold Docker's socket) are updated by hand.
