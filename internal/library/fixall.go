@@ -70,7 +70,7 @@ type FixAll struct {
 	Going *FixGoing `json:"going,omitempty"`
 }
 
-// FixGoing is a Fix all under way: what was asked (look, all, try, untry, undo), what was there to do when it began, and each part.
+// FixGoing is a Fix all under way: what was asked (look, all, try, untry, undo), or new for what arrived, set right by itself, what was there to do when it began, and each part.
 type FixGoing struct {
 	Action string             `json:"action"`
 	Found  []FixFound         `json:"found,omitempty"`
@@ -83,6 +83,8 @@ type FixStep struct {
 	Done  int    `json:"done"`
 	Of    int    `json:"of,omitempty"`
 	Why   string `json:"why,omitempty"`
+	// Doing is which of its steps it's at, for a part that counts through its things more than once.
+	Doing string `json:"doing,omitempty"`
 }
 
 // FixFound is how many of one part.

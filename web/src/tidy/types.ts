@@ -25,7 +25,7 @@ export interface TidyJob {
   /** Set once it ended: ok, or why not. */
   ended?: { ok: boolean; why?: string };
   /** Fix all's parts (kind "fix"): where each has got to, by its id. */
-  parts?: Record<string, { state: 'looking' | 'looked' | 'checking' | 'waiting' | 'running' | 'done' | 'failed'; done: number; of?: number; why?: string }>;
+  parts?: Record<string, { state: 'looking' | 'looked' | 'checking' | 'waiting' | 'running' | 'done' | 'failed'; done: number; of?: number; why?: string; doing?: string }>;
   /** Stop was pressed: it stops at its next safe point, which can take a while. */
   stopping?: boolean;
   /** It was Pause, not Stop: the card stays, with Resume. */

@@ -692,6 +692,7 @@ Finances: picking a kind of payment no longer moves the page, and the Dashboard,
 - **A restore from Proton Drive on a new Mac gets whole files:** `homelab rebuild` and the restore test first download each backup file Proton Drive (or any cloud drive) still keeps online only, and say how many, so Duplicati never reads a placeholder; a drive that doesn't hand one over stops it with what to do.
 - **Connect apps sends Seerr's requests to Sonarr and Radarr again:** a Seerr that already had them, set up by hand or by an older homelab, refused the correction (*request/body/id is read-only*), so both steps failed. A step an app turns down now says what the app said, in its own words, not the address it was sent to and its raw reply.
 <!-- Lane B (Library, Finances): add a line just below this one. -->
+- **Fix all no longer looks stuck on *Narrator names*:** each audiobook part shows its own progress, books say which step they're at, and a book service that doesn't answer isn't waited for again with every book. The daily tidy of new things says *Tidying what's new* and lists only those.
 - **One copy TorBox won't take no longer holds up a request:** another is sent in its place. When nothing goes through at all, requests wait minutes, not hours, and the best copy is still the one that comes (ISSUE-0315).
 - **Brand-new shows get the good copies too:** Sonarr knew no show by the name on them and passed them over (ISSUE-0315).
 - **Songs DroppedNeedle gave up on are tried again** once a day (ISSUE-0315).

@@ -55,7 +55,7 @@ const looks = (p: FixProps) => p.job?.action === 'look' || p.job?.parts?.[at(p)]
 const single = (p: FixProps) => p.job?.action === 'try' || p.job?.action === 'untry';
 const back = (p: FixProps) => p.job?.action === 'undo' || p.job?.action === 'untry';
 const checking = (p: FixProps) => p.job?.parts?.[at(p)]?.state === 'checking';
-const doing = (p: FixProps) => (back(p) ? 'Putting it back' : checking(p) ? 'Checking it worked' : p.job?.action === 'try' ? 'Trying one' : looks(p) ? 'Checking your libraries' : 'Tidying up');
+const doing = (p: FixProps) => (back(p) ? 'Putting it back' : checking(p) ? 'Checking it worked' : p.job?.action === 'try' ? 'Trying one' : looks(p) ? 'Checking your libraries' : p.job?.action === 'new' ? 'Tidying what’s new' : 'Tidying up');
 
 /** What the card says, and its one button. */
 function standing(p: FixProps): { mark: string; tone: string; title: string; sub: string; go: { label: string; run: () => void; main?: boolean } | null } {
@@ -167,8 +167,8 @@ function Going(p: FixProps) {
     const s = parts[x.id];
     const end = s?.state === 'done' ? <>{(undoing ? x.n : s.done).toLocaleString()} <Tick /></> : s?.state === 'failed' ? <span class="warn">Not done</span>
       : s?.state === 'looked' && !x.n ? <Tick label="Checked" />
-      : x.id === on ? <>{s?.state === 'waiting' ? 'Waiting' : s?.of ? `${s.done.toLocaleString()} of ${s.of.toLocaleString()}` : ''} <span class="spinner" aria-hidden="true" /></> : x.n ? x.n.toLocaleString() : '';
-    return <Row key={x.id} kind={x.kind} name={words[x.id] || x.id} sub={s?.state === 'failed' ? s.why : undefined} faded={!s && x.id !== on}>{end}</Row>;
+      : x.id === on ? <>{s?.state === 'waiting' ? 'Waiting' : s?.of && s.done < s.of ? `${s.done.toLocaleString()} of ${s.of.toLocaleString()}` : ''} <span class="spinner" aria-hidden="true" /></> : x.n ? x.n.toLocaleString() : '';
+    return <Row key={x.id} kind={x.kind} name={words[x.id] || x.id} sub={s?.state === 'failed' ? s.why : x.id === on ? s?.doing : undefined} faded={!s && x.id !== on}>{end}</Row>;
   })}</ul>;
 }
 

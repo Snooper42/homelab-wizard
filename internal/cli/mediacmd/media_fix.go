@@ -35,6 +35,7 @@ type fixEvent struct {
 	Done  int    `json:"done"`
 	Of    int    `json:"of,omitempty"`
 	Why   string `json:"why,omitempty"`
+	Doing string `json:"doing,omitempty"`
 }
 
 // fixer runs Fix all: each part by its own engine, one after another, only its progress said.
@@ -45,6 +46,7 @@ type fixer struct {
 	libs   []library.TidyLibrary
 	going  library.FixGoing // how far it is, as other windows and devices see it
 	kept   time.Time        // when that was last written
+	at     library.FixPart  // the part it last said it was on: a look that covers several goes down them
 }
 
 // mediaFix is homelab media fix: a look at every library, changing nothing; with --apply, everything found set right;
@@ -62,7 +64,7 @@ func (h *Cmd) mediaFix(ctx context.Context, args []string) error {
 		x.going.Action = "undo"
 		return x.undo(ctx, f.rest[1:])
 	case slices.Equal(f.rest, []string{"--new"}):
-		x.going.Action = "all"
+		x.going.Action = "new"
 		return x.arrived(ctx)
 	case len(f.rest) == 2 && f.rest[0] == "try":
 		x.going.Action = "try"
@@ -101,9 +103,11 @@ func (x *fixer) step(e fixEvent) {
 		}
 		parts[id] = s
 	}
-	parts[e.ID] = library.FixStep{State: e.State, Done: e.Done, Of: e.Of, Why: e.Why}
+	parts[e.ID] = library.FixStep{State: e.State, Done: e.Done, Of: e.Of, Why: e.Why, Doing: e.Doing}
 	x.going.Parts = parts
-	if had && was.State == e.State && time.Since(x.kept) < fixKeep {
+	// A count's end, and the step after it, are always written: what comes next may be long, and say nothing for minutes.
+	turn := e.Doing != was.Doing || was.Of > 0 && e.Of != was.Of || e.Of > 0 && e.Done >= e.Of
+	if had && was.State == e.State && !turn && time.Since(x.kept) < fixKeep {
 		return
 	}
 	x.now(e.ID)
@@ -111,6 +115,7 @@ func (x *fixer) step(e fixEvent) {
 
 func (x *fixer) say(e fixEvent) {
 	e.Type = "fix"
+	x.at = library.FixPart{ID: e.ID, Kind: e.Kind}
 	x.step(e)
 	if x.events {
 		line, _ := json.Marshal(e)
@@ -157,7 +162,7 @@ func (x *fixer) last(kind string) map[string]media.Run { return media.LoadRecord
 // progress keeps an engine's lines to itself but for how far it is.
 type progress struct {
 	buf  bytes.Buffer
-	each func(done, of int)
+	each func(label string, done, of int)
 }
 
 func (p *progress) Write(b []byte) (int, error) {
@@ -169,18 +174,40 @@ func (p *progress) Write(b []byte) (int, error) {
 			return len(b), nil
 		}
 		if ev, ok := media.ParseEvent(line); ok && ev.Type == "progress" && ev.Total > 0 {
-			p.each(ev.Done, ev.Total)
+			p.each(ev.Label, ev.Done, ev.Total)
 		}
 	}
+}
+
+// shelfParts are the parts one look at the audiobooks covers, by what its engine calls each one's progress.
+var shelfParts = map[string]string{
+	"Narrator names":   "narrators",
+	"Author pictures":  "pictures",
+	"Audiobook series": "series",
+}
+
+// counted is an engine's count as the part it's about. One look covers several audiobook parts, and each is said by its
+// own name; while one is set right, another's count (the look after it) isn't taken for its own.
+func counted(p library.FixPart, state, label string, done, of int) fixEvent {
+	e := fixEvent{ID: p.ID, Kind: p.Kind, State: state, Done: done, Of: of}
+	if p.ID == "books" {
+		e.Doing = label // looked up, their files read, then their covers: each counts from 0
+	}
+	if about := shelfParts[label]; about != "" && about != p.ID {
+		if state == "looking" {
+			e.ID = about
+		} else {
+			e.Done, e.Of = 0, 0
+		}
+	}
+	return e
 }
 
 // engine runs one job quietly, waiting its turn; its run as recorded.
 func (x *fixer) engine(ctx context.Context, p library.FixPart, state, kind string, args ...string) (media.Run, error) {
 	said := x.h.UI
 	quiet := *said
-	quiet.Out = &progress{each: func(done, of int) {
-		x.say(fixEvent{ID: p.ID, Kind: p.Kind, State: state, Done: done, Of: of})
-	}}
+	quiet.Out = &progress{each: func(label string, done, of int) { x.say(counted(p, state, label, done, of)) }}
 	x.h.UI = &quiet
 	defer func() { x.h.UI = said }()
 	x.say(fixEvent{ID: p.ID, Kind: p.Kind, State: state})
@@ -224,7 +251,7 @@ func (x *fixer) look(ctx context.Context, once bool) error {
 			if ctx.Err() != nil {
 				return errors.New("stopped")
 			}
-			x.say(fixEvent{ID: p.ID, Kind: p.Kind, State: "failed", Why: err.Error()})
+			x.say(fixEvent{ID: x.at.ID, Kind: x.at.Kind, State: "failed", Why: err.Error()})
 		}
 	}
 	n := 0
@@ -729,32 +756,58 @@ func (x *fixer) putBack(ctx context.Context, parts []library.FixDone, only []str
 	return nil
 }
 
+// fresh are the things a part's last look found, and those of them that came since the first look; not ok where new
+// things wait too, or it was never looked at.
+func (x *fixer) fresh(p library.FixPart) (ids, fresh []string, ok bool) {
+	if !p.New {
+		return nil, nil, false
+	}
+	ids, ok = library.FixIDs(x.h.Root, p, x.last(p.Kind))
+	if !ok {
+		return nil, nil, false
+	}
+	known, seen := library.LoadFix(x.h.Root).Known[p.ID]
+	n, _ := library.FixCount(x.h.Root, p, x.last(p.Kind))
+	// More than a look lists: which are new can't be told, so they wait too.
+	if !seen || n > len(ids) {
+		return ids, nil, true
+	}
+	return ids, slices.DeleteFunc(slices.Clone(ids), func(id string) bool { return slices.Contains(known, id) }), true
+}
+
+// arriving is what came since the first look, by part.
+func (x *fixer) arriving() (found []library.FixFound) {
+	for _, p := range library.FixHere(x.libs) {
+		if _, fresh, ok := x.fresh(p); ok && len(fresh) > 0 {
+			found = append(found, library.FixFound{ID: p.ID, Kind: p.Kind, N: len(fresh)})
+		}
+	}
+	return found
+}
+
 // arrived sets right what came since each part was first looked at. What was there then waits for Fix all.
 func (x *fixer) arrived(ctx context.Context) error {
 	// A Fix all cut off (a restart, the power) carries on first: it was asked for.
 	if library.LoadFix(x.h.Root).Open {
+		x.going.Action = "all"
 		if err := x.apply(ctx); err != nil {
 			return err
 		}
+		x.going = library.FixGoing{Action: "new"}
 	}
 	awake(ctx)
 	if err := x.look(ctx, false); err != nil {
 		return err
 	}
+	// Only what it will do is said to be under way: what waits for Fix all isn't.
+	x.going.Found = x.arriving()
 	for _, p := range library.FixHere(x.libs) {
-		if !p.New {
-			continue
-		}
-		ids, looked := library.FixIDs(x.h.Root, p, x.last(p.Kind))
-		if !looked {
+		ids, fresh, ok := x.fresh(p)
+		if !ok {
 			continue
 		}
 		st := library.LoadFix(x.h.Root)
-		known, seen := st.Known[p.ID]
-		fresh := slices.DeleteFunc(slices.Clone(ids), func(id string) bool { return slices.Contains(known, id) })
-		n, _ := library.FixCount(x.h.Root, p, x.last(p.Kind))
-		// More than a look lists: which are new can't be told, so they wait too.
-		if seen && len(fresh) > 0 && n <= len(ids) {
+		if len(fresh) > 0 {
 			_, left := x.set(ctx, p, x.args(p, fresh))
 			if ctx.Err() != nil {
 				return errors.New("stopped")

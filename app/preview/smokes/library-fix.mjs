@@ -80,6 +80,28 @@ export const libraryFixSmokes = [
     if (process.env.SHOT) await page.screenshot({ path: `${process.env.SHOT}-${await page.evaluate(() => (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'))}.png` });
     await assertCleanLayout(page);
   } },
+  // The owner (Dec 28): "stuck on narrator names", at 143 of 143, while it was looking up the pictures and series.
+  { name: 'Library: a look at the audiobooks names the part it is on, and no full count stands beside a ring', screen: 'tidy', mock: { ...fixMock({ found: [{ id: 'books', kind: 'books', n: 115 }], count: 115, needs: [] }), tidyHold: true, tidyEvents: { 'fix all': [
+    { type: 'fix', id: 'narrators', kind: 'audiobooks', state: 'looking' }, { type: 'fix', id: 'narrators', kind: 'audiobooks', state: 'looking', done: 2, of: 2 },
+    { type: 'fix', id: 'pictures', kind: 'audiobooks', state: 'looking', done: 9, of: 9 }, { type: 'fix', id: 'series', kind: 'audiobooks', state: 'looking', done: 143, of: 143 }] } }, run: async (page) => {
+    await openFix(page);
+    await page.click('#fixAll', { timeout: 5000 });
+    await page.waitForSelector('#fixSheet .fixrow:has-text("Audiobook series") .spinner', { timeout: 5000 });
+    for (const name of ['Narrator names', 'Author pictures']) if (await page.locator(`#fixSheet .fixrow:has-text("${name}") [aria-label="Checked"]`).count() !== 1) throw new Error(`${name} isn’t ticked`);
+    await gone(page, '#fixSheet .fixrow:has-text("143 of 143")', 'a full count beside a ring reads as stuck');
+    if (await page.locator('#fixSheet .spinner').count() !== 1) throw new Error('more than one row turns');
+    if (process.env.SHOT) await page.screenshot({ path: `${process.env.SHOT}-${await page.evaluate(() => (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'))}.png` });
+    await assertCleanLayout(page);
+  } },
+  // The owner (Dec 28): the books stood at 358 of 362 while their new covers were fetched, and nothing said so.
+  { name: 'Library: the books say which step they are at', screen: 'tidy', mock: { ...fixMock({ found: [{ id: 'books', kind: 'books', n: 115 }], count: 115, needs: [] }), tidyHold: true, tidyEvents: { 'fix all': [
+    { type: 'fix', id: 'books', kind: 'books', state: 'looking', done: 362, of: 362, doing: 'Covers' }, { type: 'fix', id: 'books', kind: 'books', state: 'looking', done: 3, of: 40, doing: 'New covers' }] } }, run: async (page) => {
+    await openFix(page);
+    await page.click('#fixAll', { timeout: 5000 });
+    await page.waitForSelector('#fixSheet .fixrow:has-text("Book details"):has-text("3 of 40") .fixname .muted:text-is("New covers")', { timeout: 5000 });
+    if (process.env.SHOT) await page.screenshot({ path: `${process.env.SHOT}-books-${await page.evaluate(() => (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'))}.png` });
+    await assertCleanLayout(page);
+  } },
   { name: 'Library: Fix all is a line on the other sections while it runs', screen: 'tidy', mock: { ...fixMock(fixFound), tidyHold: true }, run: async (page) => {
     await startFix(page);
     await page.click('#fixSheet button:text-is("Hide")');
@@ -223,6 +245,18 @@ export const libraryFixSmokes = [
     await page.click('#fixSheet button:text-is("Stop")');
     await page.waitForSelector('#fixSheet button:text-is("Stopping…")[disabled]', { timeout: 3000 });
     if (!(await page.evaluate(() => window.__MOCK.fixStopped))) throw new Error('Stop asked nothing of it');
+    await assertCleanLayout(page);
+  } },
+  // The owner (Dec 28): the daily run at 0% over everything that waits for Fix all, none of which it was doing: "stuck in this loop".
+  { name: 'Library: the daily run lists only what is new, not what waits for Fix all', screen: 'tidy', phone: ['companion', 'can-change'], mock: { tidy: fixTidy({ ...fixFound, now: 'music-names', going: { action: 'new', found: [{ id: 'music-names', kind: 'music', n: 23 }],
+    parts: { 'films-names': { state: 'looked', done: 0 }, 'music-names': { state: 'running', done: 8, of: 23 } } } }) }, run: async (page) => {
+    await card(page, 'Tidying what’s new');
+    await page.click('#tidyFix button:text-is("Show…")');
+    await page.waitForSelector('#fixSheet .fixrow:has-text("Song names"):has-text("8 of 23")', { timeout: 5000 });
+    const at = Number(await page.getAttribute('#fixSheet [role=progressbar]', 'aria-valuenow'));
+    if (at !== 34) throw new Error(`the bar is at ${at}`);
+    await gone(page, '#fixSheet .fixrow:has-text("Extra film copies")', 'what waits for Fix all is listed as under way');
+    if (process.env.SHOT) await page.screenshot({ path: `${process.env.SHOT}-new-${await page.evaluate(() => (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'))}.png` });
     await assertCleanLayout(page);
   } },
   { name: 'The web page: Fix all and Undo work from a phone allowed to make changes', screen: 'tidy', phone: ['companion', 'can-change'], mock: fixMock(fixFound), run: async (page) => {
