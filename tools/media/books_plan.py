@@ -65,8 +65,9 @@ def plan_book(b, online, keep_subtitles, shared=()):
     junk = cur_pub.lower().startswith(JUNK_PUBLISHERS)
     if ov.get("publisher") and ov["publisher"] != cur_pub:
         changes["publisher"] = (cur_pub, ov["publisher"], "known publisher")
-    elif (not cur_pub or junk) and online and online.get("publisher"):
-        changes["publisher"] = (cur_pub, online["publisher"],
+    elif (not cur_pub or junk) and online and norm(online.get("publisher")) and \
+            not norm(online["publisher"]).lower().startswith(JUNK_PUBLISHERS):  # one for another would never end
+        changes["publisher"] = (cur_pub, norm(online["publisher"]),
                                 "replaced junk publisher" if junk else "found online")
 
     # genre tag: your existing tags are respected; only known mislabels are fixed, and a
@@ -124,17 +125,45 @@ def online_lookups(args, books, cache_path):
     return cache
 
 
+def with_changes(b, changes):
+    """The book as Calibre has it once changes are made."""
+    b = dict(b)
+    for field, (_, new, _) in changes.items():
+        b[field] = [t.strip() for t in new.split(",") if t.strip()] if field == "tags" else new
+    return b
+
+
+def plan_whole(books, look, keep_subtitles, hold):
+    """{book id: (changes, notes)}, with what each change leads to: a cleaned title may match online, or need cleaning
+    again ("Harbor (A Novel) [epub]"), and one book's title changes what its neighbours share. Planned one step at a
+    time, each apply left the next look something new to find."""
+    now = {b["id"]: b for b in books}
+    out = {b["id"]: ({}, []) for b in books if b["id"] not in hold}
+    for _ in range(8):
+        heads = Counter(part(b["title"]) for b in now.values())
+        shared = {h for h, n in heads.items() if h and n > 1}
+        steps = {i: plan_book(now[i], look(i), keep_subtitles, shared) for i in out}
+        for i, (step, notes) in steps.items():
+            whole = out[i][0]
+            for field, (old, new, why) in step.items():
+                first = whole.get(field)
+                whole[field] = (first[0] if first else old, new, first[2] if first else why)
+            now[i] = with_changes(now[i], step)
+            out[i] = (whole, notes)
+        if not any(step for step, _ in steps.values()):
+            break
+    return {i: ({f: c for f, c in changes.items() if c[0] != c[1]}, notes) for i, (changes, notes) in out.items()}
+
+
 def plan_details(books, cache, args, hold):
     """Detail changes for every book except the ones on hold (suspected misfiles, --skip)."""
     plan, edits, rows = {}, [], []
     fields, rejected = Counter(), 0
-    heads = Counter(part(b["title"]) for b in books)
-    shared = {h for h, n in heads.items() if h and n > 1}
+    planned = plan_whole(books, lambda i: None if args.no_online else cache.get(str(i)), args.keep_subtitles, hold)
     for b in books:
         if b["id"] in hold:
             continue
-        online = None if args.no_online else cache.get(str(b["id"]))
-        changes, notes = plan_book(b, online, args.keep_subtitles, shared)
+        changes, notes = planned[b["id"]]
         if changes:
             plan[b["id"]] = changes
             edits.append((b, [(f, old, new, why) for f, (old, new, why) in changes.items()]))

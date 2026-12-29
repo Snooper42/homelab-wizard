@@ -262,6 +262,51 @@ class AudiobooksAlreadyWhole(Base):
         self.assertEqual((r["books"], r["whole"]), (1, 3))
 
 
+class OneApplyIsEnough(Base):
+    """The owner, Dec 28: the list of fixes "will become smaller and smaller and eventually there'll be no more files
+    left". Looked at again as Calibre has them after one apply, the books need nothing."""
+
+    HEADS = ["River Saga", "the quiet coast", "GLASS HARBOR", "Low Water", "Stars_ North", "Catch-22", "Winter",
+             "The Making Of Things", "Harbor (A Novel)", "Anna Bell - Night Trains"]
+    TAILS = ["", ": A Novel", " A Memoir", ": A Brief History of the Long Coast", " (Kindle Edition)", " [Unabridged]",
+             ": Low Tide", ": How the World Was Won: And Lost", " [07]: The Glass Harbor", ", Book 9 - Low Water",
+             " (River Saga Series)", " #3: Deep: A Novel", " - An Edition [epub] (novel)", "_ A History Of Rain and Snow",
+             " A Short Guide to Remove Distractions and Get Your Brain Back"]
+
+    def look(self, books, cache):
+        import argparse
+        import books_plan
+        return books_plan.plan_details(books, cache, argparse.Namespace(no_online=False, keep_subtitles=False), set())[0]
+
+    def test_a_second_look_finds_nothing(self):
+        import books_plan
+        import random
+        r = random.Random(4)
+        for _ in range(400):
+            books, cache = [], {}
+            for i in range(6):
+                t = r.choice(self.HEADS) + r.choice(self.TAILS)
+                books.append({"id": i, "title": t, "authors": r.choice(["Anna Bell", "Unknown", "Ben Ode & Cy Dee"]),
+                              "tags": r.choice([[], ["Fiction & Literary"], ["Romance", "beach"]]), "series_index": 1.0,
+                              "series": r.choice([None, "S"]), "publisher": r.choice([None, "unknown", "Tor"])})
+                short = t.split(":")[0]
+                cache[str(i)] = r.choice([None, {
+                    "title": r.choice([t, t + ": A Novel", short + ": A Short Guide to X", short]),
+                    "publisher": r.choice([None, "unknown", "Tor  Books", "libgen x"]),
+                    "subjects": r.choice([[], ["Fiction"], ["History / Rome"]]),
+                    "series": r.choice([None, "River Saga", "Winter Series"]), "series_index": r.choice([None, "3", "x"])}])
+            plan = self.look(books, cache)
+            after = [books_plan.with_changes(b, plan.get(b["id"], {})) for b in books]
+            self.assertEqual(self.look(after, cache), {}, [b["title"] for b in books])
+
+    def test_one_junk_publisher_is_never_swapped_for_another(self):
+        book = {"id": 1, "title": "Low Water", "authors": "Anna Bell", "tags": ["x"], "publisher": "Unknown"}
+        for found in ("unknown", "Z-Library", " "):
+            self.assertEqual(self.look([book], {"1": {"title": "Low Water", "publisher": found}}), {})
+        self.assertEqual(self.look([book], {"1": {"title": "Low Water", "publisher": "Tor"}})[1]["publisher"][:2],
+                         ("Unknown", "Tor"))
+
+
 class TitlesKeepWhatTellsThemApart(Base):
     """The owner's books, Dec 24: "Star Wars_ The Thrawn Trilogy III_ The Last Command" gets its colons back, and is
     never cut to "Star Wars", as two of them would have been."""
