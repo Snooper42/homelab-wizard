@@ -246,7 +246,7 @@ func openedByAddress(_ context.Context, m *Machine) Result {
 func tidyStays(ctx context.Context, m *Machine) Result {
 	f, looked := m.Tidy(ctx)
 	if f == nil {
-		return cantTell("Library couldn't be read")
+		return cantTell("no library was read here")
 	}
 	if f.Last == nil {
 		checked := 0

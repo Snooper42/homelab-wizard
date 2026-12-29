@@ -75,12 +75,16 @@ func (h *Homelab) macMachine(ctx context.Context) *maccheck.Machine {
 		},
 		Python: media.BundledPython,
 		Drive:  func(context.Context, docker.Container) (bool, bool) { return false, false },
+		// Not HelpersLeft, which goes from an app to its helper by what is here: a database stays unseen there once the
+		// part between them is gone.
 		Helpers: func(gone, here []string) []string {
-			var ids []string
-			for _, a := range h.Catalog.HelpersLeft(gone, here) {
-				ids = append(ids, a.ID)
-			}
-			return ids
+			return slices.DeleteFunc(slices.Clone(here), func(id string) bool {
+				return !slices.ContainsFunc(gone, func(g string) bool { return h.Catalog.Helps(id, g) }) ||
+					slices.ContainsFunc(here, func(o string) bool {
+						a, ok := h.Catalog.Get(o)
+						return ok && !a.Internal() && !slices.Contains(gone, o) && h.Catalog.Helps(id, o)
+					})
+			})
 		},
 		Tidy: func(ctx context.Context) (*library.FixAll, time.Time) {
 			d, err := library.Read(ctx, h.Root)

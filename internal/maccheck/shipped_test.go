@@ -145,7 +145,7 @@ func TestShippedChecks(t *testing.T) {
 		}},
 		{"0373", OK, "1 opened", func(f *fake) { f.file("scripts/logs/agent.log", opened, 0) }},
 
-		{"0374", CantTell, "couldn't be read", func(*fake) {}},
+		{"0374", CantTell, "no library was read", func(*fake) {}},
 		{"0374", CantTell, "2 tried one by one, 1 of them", func(f *fake) {
 			f.fixed(0, library.FixAll{Tried: []library.FixDone{{Checked: true, Row: &library.FixRow{}}, {}}})
 		}},
