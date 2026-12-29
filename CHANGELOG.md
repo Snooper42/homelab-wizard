@@ -541,6 +541,7 @@ Finances: picking a kind of payment no longer moves the page, and the Dashboard,
 - **Finances' cards in a narrow window:** cards picked a third wide go two across, then one, as the window narrows, instead of staying three across with each name a letter a line.
 - **This Month on the Homelab app's Transactions reads the computer's month:** it took the phone's own date where the rest of Finances takes the computer's, said *-$0* when nothing had gone out, and showed three zeros on a month with nothing in it yet. Now it follows the computer's today, nothing out is $0, and an empty month says *Nothing yet this month.* At the largest text its heading no longer fills the screen.
 <!-- Lane A (the system side): add a line just below this one. -->
+- **The web page's lock no longer uses a password app's passkey.** Such an app can open the page without asking for Face ID. On an iPhone or iPad only Apple's own passkey is taken now. If yours says *Turn off and on again* in Settings › Devices, do that once. Its button no longer stands empty while it waits.
 - **Sized for a finger on an iPad and iPhone:** switches such as *Nightly · Sundays only · Off*, menus, table headings, Finances' accounts and the icons beside Settings each take a tap from their whole height.
 - **Analytics' Drives on the web page** splits the drive as the app does; on a PC or Linux the rest is no longer called *macOS and other*.
 - **Keyboard shortcuts opens at its top,** not scrolled down to *Close*.

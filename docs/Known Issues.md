@@ -2370,6 +2370,8 @@ Paste back: `ISSUE-0141: the row says why and what to do: yes/no; gone after a g
 
 **What changed:** Where an extension stands in the way, the page asks the browser itself, so the pop-up is the phone's own. A passkey that isn't this device's ends the question with why, in place of asking the same again. The button says *Use Face ID* and keeps its words. Each passkey is named after its device. Proven with a browser's stand-in Face ID and a stand-in extension (`settings-people.mjs`, `lock_test.go`), not with Safari's.
 
+**Again, Dec 29:** the page opened by itself with no Face ID, and the button was empty while it waited. The computer opens only for the device's own passkey, saying it checked who it was; a password app that keeps the passkey can say so without asking. That fits what was seen but isn't proven. A new passkey now names its maker: one from a password app is refused by name (*Proton Pass took it. Pick Passwords in the pop-up.*), and on an iPhone or iPad only Apple's own is taken. A lock made before says *Turn off and on again* in Settings. The button keeps its words while it waits.
+
 **On the iPhone:** Settings › Devices, turn *Lock with Face ID* off and on again. If it won't turn off, remove the iPhone in Settings › Devices on the computer and pair it again. Expect the phone's own Face ID pop-up. Close the page, open it: *Homelab is locked*, then Face ID.
 
 **Receipt:** `ISSUE-0175: Face ID's own pop-up shows: yes/no; it opens after: yes/no; the button has its words: yes/no`
