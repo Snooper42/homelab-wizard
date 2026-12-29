@@ -142,8 +142,9 @@ func ours(p string) bool {
 
 // addFootprint sorts the running programs into the homelab's parts. What a
 // job opened is known by its parent, however far up: by its name alone, a
-// Calibre the owner opened would count too.
-func addFootprint(ps []process, mem map[int]uint64) *Footprint {
+// Calibre the owner opened would count too. A window's page (WebKit) has the
+// system for a parent, so worksFor says whose it is: 0 where it can't.
+func addFootprint(ps []process, mem map[int]uint64, worksFor func(pid int) int) *Footprint {
 	if len(ps) == 0 || len(mem) == 0 {
 		return nil
 	}
@@ -153,6 +154,11 @@ func addFootprint(ps []process, mem map[int]uint64) *Footprint {
 	}
 	// belongs walks up from a program to the first one that is known.
 	belongs := func(p process) (kind, name string) {
+		if strings.Contains(path.Base(p.path), "com.apple.WebKit.") {
+			if owner, ok := by[worksFor(p.pid)]; ok {
+				p = owner
+			}
+		}
 		for steps := 0; steps < 64; steps++ {
 			if e := engineOf(p.path); e != "" {
 				return "engine", e

@@ -41,7 +41,7 @@ PID    MEM
 
 func TestFootprintIsOneFigureOfWhatTheHomelabRuns(t *testing.T) {
 	const mb = 1 << 20
-	f := addFootprint(parseProcesses([]byte(psOwner)), parseTopMem([]byte(topOwner)))
+	f := addFootprint(parseProcesses([]byte(psOwner)), parseTopMem([]byte(topOwner)), nobody)
 	want := &Footprint{Engine: FootprintPart{"engine", "OrbStack", (9757 + 503) * mb}, Parts: []FootprintPart{
 		// Calibre and its browser, opened by a job; the Calibre the owner opened (800) isn't, nor Siri.
 		{"job", "Library jobs", (20 + 375 + 550 + 427) * mb},
@@ -53,12 +53,33 @@ func TestFootprintIsOneFigureOfWhatTheHomelabRuns(t *testing.T) {
 	}
 }
 
+// nobody is a system that doesn't say whom a process works for.
+func nobody(int) int { return 0 }
+
+// The window's page runs in processes of the system's, beside the ones of every other app with a page. The app read
+// 0.1 GB with its window open, next to 277 MB in the owner's list (Dec 29).
+func TestFootprintCountsTheWindowsPage(t *testing.T) {
+	const web = " 1 /System/Library/Frameworks/WebKit.framework/Versions/A/XPCServices/com.apple.WebKit."
+	ps := parseProcesses([]byte("1 0 /sbin/launchd\n10 1 /Applications/Homelab Wizard.app/Contents/MacOS/homelab-wizard\n20 1 /Applications/Safari.app/Contents/MacOS/Safari\n" +
+		"11" + web + "WebContent.xpc/Contents/MacOS/com.apple.WebKit.WebContent\n12" + web + "GPU.xpc/Contents/MacOS/com.apple.WebKit.GPU\n" +
+		"21" + web + "WebContent.xpc/Contents/MacOS/com.apple.WebKit.WebContent\n30 1 /Applications/Other.app/Contents/MacOS/Other\n"))
+	mem := map[int]uint64{10: 100, 11: 150, 12: 27, 20: 1000, 21: 2000, 30: 4000}
+	// Whatever else the app opened (30) is a program of its own.
+	owner := func(pid int) int { return map[int]int{11: 10, 12: 10, 21: 20, 30: 10}[pid] }
+	if f := addFootprint(ps, mem, owner); !reflect.DeepEqual(f, &Footprint{Parts: []FootprintPart{{"self", "Homelab Wizard", 277}}}) {
+		t.Errorf("with its page: %+v", f)
+	}
+	if f := addFootprint(ps, mem, nobody); !reflect.DeepEqual(f, &Footprint{Parts: []FootprintPart{{"self", "Homelab Wizard", 100}}}) {
+		t.Errorf("where macOS doesn't say: %+v", f)
+	}
+}
+
 func TestFootprintLeavesOutWhatItCannotRead(t *testing.T) {
 	ps := parseProcesses([]byte(psOwner))
 	mem := parseTopMem([]byte(topOwner))
 	delete(mem, 501) // the engine's biggest: what's left of it is no figure for it
 	delete(mem, 704) // a browser's tab that closed meanwhile
-	f := addFootprint(ps, mem)
+	f := addFootprint(ps, mem, nobody)
 	if f.Engine.Bytes != 0 || !reflect.DeepEqual(f.Unread, []string{"OrbStack"}) {
 		t.Errorf("an engine half read: %+v", f)
 	}
@@ -67,15 +88,15 @@ func TestFootprintLeavesOutWhatItCannotRead(t *testing.T) {
 	}
 	// Docker Desktop's containers in the system's own virtual machine: not known to be its, so said, not guessed.
 	docker := parseProcesses([]byte("10 1 /Applications/Docker.app/Contents/MacOS/com.docker.backend\n11 1 /System/Library/Frameworks/Virtualization.framework/Versions/A/XPCServices/com.apple.Virtualization.VirtualMachine.xpc/Contents/MacOS/com.apple.Virtualization.VirtualMachine\n"))
-	f = addFootprint(docker, map[int]uint64{10: 300, 11: 9000})
+	f = addFootprint(docker, map[int]uint64{10: 300, 11: 9000}, nobody)
 	if f.Engine.Bytes != 0 || !reflect.DeepEqual(f.Unread, []string{"Docker Desktop"}) {
 		t.Errorf("Docker Desktop: %+v", f)
 	}
-	if addFootprint(nil, mem) != nil || addFootprint(ps, nil) != nil {
+	if addFootprint(nil, mem, nobody) != nil || addFootprint(ps, nil, nobody) != nil {
 		t.Error("nothing read is no figure, not a 0")
 	}
 	// A ring of parents (a process ID used again between readings) ends.
-	addFootprint([]process{{2, 3, "/a"}, {3, 2, "/b"}}, map[int]uint64{2: 1})
+	addFootprint([]process{{2, 3, "/a"}, {3, 2, "/b"}}, map[int]uint64{2: 1}, nobody)
 }
 
 func TestParseTopMemReadsEveryUnitAndSkipsTheRest(t *testing.T) {

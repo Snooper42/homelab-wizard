@@ -549,6 +549,8 @@ Finances: picking a kind of payment no longer moves the page, and the Dashboard,
 - **Finances' cards in a narrow window:** cards picked a third wide go two across, then one, as the window narrows, instead of staying three across with each name a letter a line.
 - **This Month on the Homelab app's Transactions reads the computer's month:** it took the phone's own date where the rest of Finances takes the computer's, said *-$0* when nothing had gone out, and showed three zeros on a month with nothing in it yet. Now it follows the computer's today, nothing out is $0, and an empty month says *Nothing yet this month.* At the largest text its heading no longer fills the screen.
 <!-- Lane A (the system side): add a line just below this one. -->
+- **Memory counts all of Homelab Wizard.** Its open window was left out, so *The app itself* said less than Activity Monitor.
+- **A removed app leaves nothing running.** Its database could stay up when the part between the two was already gone.
 - **An app's key is read from its own folder only.** Where a key's file is a link to somewhere else, Connect apps, Downloads and Sign-in details say so instead of using it.
 - **A rebuild no longer stops at a link in an app's folder.** Every file had come back, but Duplicati's warning was taken for a failure. The link comes back too, and any other warning is said while the rebuild goes on.
 - **An export says what it leaves out before you make it:** passwords, sign-in tokens and keys, and the apps that hold only those.
