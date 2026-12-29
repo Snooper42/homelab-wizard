@@ -164,6 +164,8 @@ html.companion:not(.can-change) .apppage .btngroup:not(:has(> :not(.change))) { 
 #antRunning .antruns .antappname { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-weight:500; }
 #antRunning .antruns .antname:hover .antappname { text-decoration:underline; }
 #antRunning .antruns .antgroup :is(th, td) { background:var(--sunken); font-size:13px; font-weight:600; color:var(--text); }
+#antRunning .antruns .antwhy { flex:none; font-size:12px; }
+#antResting .antrow { min-height:40px; }
 button.small.danger:is(.antstop, #antStopPicked) { border-color:var(--bad); color:var(--bad); }
 @media (max-width: 700px) {
   /* No room for a button in each row: a tick, then the one Stop above. */

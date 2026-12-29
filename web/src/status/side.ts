@@ -115,7 +115,7 @@ export function drawStatusPart() {
       memUsed: state.phoneMachine?.memoryUsed || undefined, homelab: state.phoneMachine?.homelab || undefined,
       cpuUsed: state.phoneMachine?.cpuUsed || undefined,
       disk: disk && disk.total ? { free: disk.free, total: disk.total, low: disk.low, filling: 'filling' in disk ? !!disk.filling : false, ...('parts' in disk ? { name: disk.name, parts: disk.parts } : {}) } : null, storage: state.lastStorage,
-      apps: state.lastStatus?.apps || [], catalog, icons, page: (a) => pageOpener.open(a.id),
+      apps: state.lastStatus?.apps || [], stopped: state.lastStatus?.stopped, catalog, icons, page: (a) => pageOpener.open(a.id),
       // Memory nearly full (the watchdog's): Stop on one of the biggest, as its row's Stop.
       pressure: state.lastWatch?.memory || null,
       sleep: mayChange() ? async (a, on) => { try { await inTurn(`${a.name}: sleep`, () => go().SetAppSetting(a.id, 'sleep', on)); } catch (e) { showError(e); } await loadStatus(); } : undefined,

@@ -8,6 +8,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -20,6 +21,7 @@ import (
 	"github.com/Snooper42/homelab-wizard/internal/media"
 	"github.com/Snooper42/homelab-wizard/internal/stopped"
 	"github.com/Snooper42/homelab-wizard/internal/ui"
+	"github.com/Snooper42/homelab-wizard/internal/usage"
 	"github.com/Snooper42/homelab-wizard/internal/wiring"
 )
 
@@ -155,12 +157,22 @@ func TestArrRestsAndWakes(t *testing.T) {
 		return clitest.ReadCalls(t, calls)
 	}
 	path := stopped.Path(root)
+	upFor := func(want string) {
+		t.Helper()
+		if got := media.LoadRecord(root).ArrWhy; got != want {
+			t.Fatalf("up for %q, want %q", got, want)
+		}
+	}
+	if err := usage.Record(usage.Path(root), time.Now(), map[string]usage.Reading{"sonarr": {Mem: 250 << 20}}); err != nil {
+		t.Fatal(err)
+	}
 
 	// Something pending, or TIDY_ARR_REST=false: up.
-	on = arrNow{Pending: true, Why: "Sonarr has 1 in its queue"}
+	on = arrNow{Pending: true, Why: "Sonarr has 1 in its queue", Up: media.UpDownload}
 	if log := tick(all(true), nil, now); strings.Contains(log, "stop") {
 		t.Fatalf("rested with something pending:\n%s", log)
 	}
+	upFor(media.UpDownload)
 	on = arrNow{}
 	// 15 minutes after the last pending: still up.
 	if log := tick(all(true), nil, now.Add(5*time.Minute)); strings.Contains(log, "stop") {
@@ -172,6 +184,7 @@ func TestArrRestsAndWakes(t *testing.T) {
 	if log := tick(all(true), offEnv, later); strings.Contains(log, "stop") {
 		t.Fatalf("rested with TIDY_ARR_REST=false:\n%s", log)
 	}
+	upFor("")
 
 	// Library's Fix all, still going after an hour, asks them to its end; over, they rest.
 	fix := library.FixState{Now: &library.FixNow{PID: os.Getpid(), Start: time.Now().UTC(), ID: "movies-series"}}
@@ -199,6 +212,9 @@ func TestArrRestsAndWakes(t *testing.T) {
 	if rec := media.LoadRecord(root); !rec.ArrResting || len(rec.ArrStopped) != 2 {
 		t.Fatalf("record: %+v", rec)
 	}
+	if r := stopped.Load(path); r["sonarr"].Freed != 250<<20 || r["radarr"].Freed != 0 {
+		t.Fatalf("what they gave back: %+v", r)
+	}
 
 	// Not by day, nor in the evening. At 1:00 they wake, Gluetun's order kept, and leave stopped.json.
 	resting := []docker.FakeContainer{ctr("sonarr", false), ctr("radarr", false), ctr("qbittorrent", true), ctr("gluetun", true), ctr("seerr", true)}
@@ -212,6 +228,7 @@ func TestArrRestsAndWakes(t *testing.T) {
 	if st := stopped.Load(path); st.Has("sonarr") || st.Has("radarr") {
 		t.Fatalf("still in stopped.json after waking: %+v", st)
 	}
+	upFor(media.UpNight)
 	rec := media.LoadRecord(root)
 	if rec.ArrResting || rec.ArrWoke.IsZero() {
 		t.Fatalf("after waking: %+v", rec)
@@ -226,6 +243,7 @@ func TestArrRestsAndWakes(t *testing.T) {
 	if q < 0 || g < 0 || g < q {
 		t.Fatalf("qBittorrent should stop before Gluetun:\n%s", log)
 	}
+	upFor("")
 	// Woken for a request: Gluetun starts before qBittorrent.
 	on = arrNow{Requests: true, Asked: later.Add(30 * time.Second)}
 	log = tick(append(all(false)[:4], ctr("seerr", true)), nil, later.Add(time.Minute))
@@ -233,6 +251,7 @@ func TestArrRestsAndWakes(t *testing.T) {
 	if gs < 0 || qs < 0 || qs < gs {
 		t.Fatalf("a request should wake them, Gluetun first:\n%s", log)
 	}
+	upFor(media.UpRequest)
 
 	// Someone starts one while they rest: up for three hours.
 	on = arrNow{}
@@ -245,6 +264,7 @@ func TestArrRestsAndWakes(t *testing.T) {
 	if rec := media.LoadRecord(root); rec.ArrResting || !rec.ArrLeftUp {
 		t.Fatalf("someone's start not kept: %+v", rec)
 	}
+	upFor(media.UpPerson)
 	if log := tick(all(true), nil, later.Add(5*time.Hour)); strings.Contains(log, "stop") {
 		t.Fatalf("stopped what someone started, within three hours:\n%s", log)
 	}
@@ -571,5 +591,12 @@ func TestADayAndANightOfTheDownloadApps(t *testing.T) {
 	want := []string{"6 20:00 off", "7 01:00 on", "7 02:00 off", "7 15:00 on", "7 15:40 off", "8 01:00 on", "8 02:00 off"}
 	if strings.Join(changes, ", ") != strings.Join(want, ", ") {
 		t.Errorf("up and down at %v, want %v", changes, want)
+	}
+}
+
+// The page knows the download apps by media.ArrApps: the ones that rest here.
+func TestArrAppsAreTheOnesThatRest(t *testing.T) {
+	if got := slices.Concat(arrCore, arrTorrent); !slices.Equal(got, media.ArrApps) {
+		t.Errorf("rest %v, the page has %v", got, media.ArrApps)
 	}
 }

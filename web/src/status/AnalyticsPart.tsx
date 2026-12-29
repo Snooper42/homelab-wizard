@@ -10,7 +10,7 @@ import { Rows } from '../parts/Row';
 import { diskTone, diskWord } from '../parts/diskState';
 import { segments, StorageLegend, StorageParts } from '../parts/storage';
 import { Chart, cpuText, formatDisk, Pressure, ramText, readings, spanOf, usedText, type AnalyticsProps } from './Analytics';
-import { formatMem } from './memory';
+import { formatMem, givenBack } from './memory';
 import { Running } from './Running';
 
 export type PartKey = 'cpu' | 'mem' | 'disk';
@@ -88,8 +88,27 @@ function Memory(p: AnalyticsProps) {
       </Card>}
       {totals.mem.length > 2 && <Card kind="antweek" id="antTime"><Chart values={totals.mem} at={totals.at} kind="mem" unit={1e9} label={`Your apps, ${spanOf(totals).toLowerCase()}`} mark={(v) => formatMem(v)} /></Card>}
       <Running p={p} />
+      <Resting p={p} />
       <Sleep p={p} />
     </Page>
+  );
+}
+
+/** The apps homelab has put to rest, and the memory each gave back. */
+function Resting({ p }: { p: AnalyticsProps }) {
+  const { byId, nameOf } = readings(p), back = givenBack(p.stopped, p.catalog);
+  const ids = Object.keys(back).filter((id) => byId[id]?.state === 'stopped').sort((a, b) => back[b] - back[a] || nameOf(a).localeCompare(nameOf(b)));
+  if (!ids.length) return null;
+  const sum = ids.reduce((n, id) => n + back[id], 0), most = back[ids[0]];
+  return (
+    <Card kind="antapps" id="antResting">
+      <div class="anthead"><h2>Resting now</h2><span class="muted">{formatMem(sum)} given back</span></div>
+      <ul class="antlist">{ids.map((id) => (
+        <li key={id} data-app={id}><button type="button" class="antrow" aria-label={`${nameOf(id)}, ${formatMem(back[id])} given back`} onClick={() => p.page(byId[id])}>
+          <AppMark id={id} name={nameOf(id)} icon={p.icons?.[id] || ''} small /><span class="antappname">{nameOf(id)}</span>
+          <span class="antbar" aria-hidden="true"><span style={{ width: `${Math.max(2, Math.round((back[id] / most) * 100))}%` }} /></span><span class="antuse">{formatMem(back[id])}</span></button></li>
+      ))}</ul>
+    </Card>
   );
 }
 

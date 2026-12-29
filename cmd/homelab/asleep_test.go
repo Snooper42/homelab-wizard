@@ -40,7 +40,7 @@ func TestAnAppNobodyUsesSleepsAndWakesWhole(t *testing.T) {
 	look := func(cs []docker.FakeContainer, net int64) string {
 		t.Helper()
 		calls := clitest.FakeDocker(t, cs)
-		h.JobsCmd().SleepIdle(context.Background(), []docker.Stat{{Name: "moneymatter-frontend", Net: net}, {Name: "moneymatter-backend", CPU: 0.3, Net: -1}}, now)
+		h.JobsCmd().SleepIdle(context.Background(), []docker.Stat{{Name: "moneymatter-frontend", Net: net}, {Name: "moneymatter-backend", CPU: 0.3, Mem: "200MiB", Net: -1}}, now)
 		return clitest.ReadCalls(t, calls)
 	}
 	idle := func() {
@@ -84,7 +84,7 @@ func TestAnAppNobodyUsesSleepsAndWakesWhole(t *testing.T) {
 		t.Fatalf("not asleep, or its database with it:\n%s", log)
 	}
 	rec := stopped.Load(path)
-	if len(rec) != 3 || rec["moneymatter-backend"].Why != asleep.Why {
+	if len(rec) != 3 || rec["moneymatter-backend"].Why != asleep.Why || rec["moneymatter-backend"].Freed != 200<<20 || rec["moneymatter-rates"].Freed != 0 {
 		t.Fatalf("%+v", rec)
 	}
 

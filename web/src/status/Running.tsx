@@ -6,7 +6,7 @@ import { AppMark } from '../parts/AppMark';
 import { Card } from '../parts/Card';
 import { Segmented } from '../parts/Segmented';
 import { readings, type AnalyticsProps } from './Analytics';
-import { formatMem, partsOf } from './memory';
+import { formatMem, partsOf, upForWords } from './memory';
 
 type Key = 'app' | 'mem';
 interface Group { id: string; name: string; ids: string[] }
@@ -76,7 +76,7 @@ export function Running({ p }: { p: AnalyticsProps }) {
               {g.ids.map((id) => (
                 <tr key={id} data-app={id}>
                   {may && <td class="pick">{box(`Select ${nameOf(id)}`, free([id]))}</td>}
-                  <td><button type="button" class="antname" onClick={() => p.page(byId[id])}><AppMark id={id} name={nameOf(id)} icon={p.icons?.[id] || ''} small /><span class="antappname">{nameOf(id)}</span></button></td>
+                  <td><button type="button" class="antname" onClick={() => p.page(byId[id])}><AppMark id={id} name={nameOf(id)} icon={p.icons?.[id] || ''} small /><span class="antappname">{nameOf(id)}</span>{upForWords[byId[id]?.upFor || ''] && <span class="muted antwhy">{upForWords[byId[id].upFor!]}</span>}</button></td>
                   <td class="num" title={parts[id]?.length > 1 ? parts[id].map((x) => `${x.name} ${formatMem(x.bytes)}`).join('\n') : undefined}><span class="antmem"><span class="antbar" aria-hidden="true"><span style={{ width: `${Math.max(2, Math.round(((mem[id] || 0) / most) * 100))}%` }} /></span>{pending[id]?.failed ? <span class="bad" title={pending[id].failed}>Didn't stop</span> : <span class="antmemfig">{pending[id] ? pending[id].note || 'Stopping…' : formatMem(mem[id] || 0)}</span>}</span></td>
                   {may && <td class="act">{(!pending[id] || pending[id].failed) && stopButton(id, [id], nameOf(id))}</td>}
                 </tr>

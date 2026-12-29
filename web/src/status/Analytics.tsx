@@ -38,6 +38,8 @@ export interface AnalyticsProps {
   storage: storage.Record | null;
   apps: api.AppStatus[];
   catalog: api.Catalog | null;
+  /** The apps stopped on purpose, homelab's own rests with what they gave back. */
+  stopped?: Record<string, stopped.Stop>;
   icons?: Record<string, string>;
   page: (a: api.AppStatus) => void;
   /** The watchdog's word that memory is nearly full, with the biggest apps; none while it isn't. */

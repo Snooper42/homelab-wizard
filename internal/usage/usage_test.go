@@ -141,4 +141,28 @@ func TestRecordOverABrokenFile(t *testing.T) {
 	}
 }
 
+// What an app held is its last sample while up, not the zeros since.
+func TestHeldIsTheLastItWasUpFor(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "usage-history.json")
+	if got := Held(path, "a"); got != 0 {
+		t.Errorf("no file: %d", got)
+	}
+	now := time.Now()
+	for i, apps := range []map[string]Reading{{"a": {Mem: 900 << 20}, "b": {Mem: 1 << 20}}, {"a": {Mem: 300 << 20}, "b": {Mem: 1 << 20}}, {"b": {Mem: 1 << 20}}} {
+		if err := Record(path, now.Add(time.Duration(i)*Every), apps); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if got := Held(path, "a"); got != 300<<20 {
+		t.Errorf("held %d", got)
+	}
+	if got := Held(path, "c"); got != 0 {
+		t.Errorf("never seen: %d", got)
+	}
+	os.WriteFile(path, []byte("{"), 0o600)
+	if got := Held(path, "a"); got != 0 {
+		t.Errorf("broken file: %d", got)
+	}
+}
+
 func itoa(n int64) string { return strconv.FormatInt(n, 10) }
