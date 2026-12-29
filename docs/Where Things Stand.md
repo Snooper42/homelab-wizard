@@ -1,6 +1,6 @@
 # Where things stand
 
-What Homelab Wizard does today, what has been tried on a real machine, and what has only passed tests so far. Written Dec 26, 2026, at release v0.73.10. The detail behind each line is in [Testing](<Testing.md#waiting-for-real-hardware>), [Known Issues](<Known Issues.md>) and [What each device can do](<Parity.md>).
+What Homelab Wizard does today, what has been tried on a real machine, and what has only passed tests so far. Written Dec 29, 2026, at release v0.79.8. The detail behind each line is in [Testing](<Testing.md#waiting-for-real-hardware>), [Known Issues](<Known Issues.md>) and [What each device can do](<Parity.md>).
 
 ## In one paragraph
 

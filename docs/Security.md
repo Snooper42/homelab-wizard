@@ -68,7 +68,7 @@ Bans only hold while the proxy's bouncer pulls them, so `./homelab doctor` says 
 
 *Move out…* and the nightly backup read the few files only an app may read (its own keys, on Linux) with a temporary container that runs as root. It runs only when there is such a file, can only read the folder it is given, has no network, leaves nothing in Docker's logs, and is removed when it ends. The nightly copies are readable only by your account, and leave the computer only inside the encrypted Homelab Secrets backup.
 
-The move file holds `.env` and those keys, and is not encrypted. It is made readable only by your account, and not in a cloud drive's folder that Homelab Wizard knows. Keep it as safe as `.env`, and delete it once you've moved in.
+The move file holds `.env` and those keys, and is not encrypted. It is made readable only by your account, and Move out refuses a cloud drive's folder it knows, a Mac's Desktop and Documents among them while iCloud Drive syncs them. On a drive formatted exFAT or FAT, which keeps no such permission, anyone who plugs it in can read it. Keep it as safe as `.env`, and delete it once you've moved in.
 
 ## Updates
 

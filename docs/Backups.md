@@ -137,7 +137,7 @@ The nightly backup looks there: when the newest `bitwarden_encrypted_export_*.js
 
 When the old machine still works, nothing needs restoring from Duplicati: Backups › **Moving to a new machine** carries everything over.
 
-1. On the old machine, **Move out…** asks where to save one file (not in a cloud drive's folder), takes a fresh backup, stops the apps, and packs the settings, the apps' data, and the newest database dumps into it (click twice to confirm). The few files only an app may read (a key it keeps for itself) are read by a temporary container, which can't write and has no network. If any file still can't be read, it is named, no move file is made, and the apps start again.
+1. On the old machine, **Move out…** asks where to save one file (not in a cloud drive's folder, nor the Desktop or Documents while iCloud Drive syncs them), takes a fresh backup, stops the apps, and packs the settings, the apps' data, and the newest database dumps into it (click twice to confirm). The few files only an app may read (a key it keeps for itself) are read by a temporary container, which can't write and has no network. If any file still can't be read, it is named, no move file is made, and the apps start again.
 2. On the new machine, install Homelab Wizard and choose **Set it up for me**.
 3. Plug in the drive with the photos and media, and **Move in…** with that file.
 4. Delete the file. It holds every password and key, and isn't encrypted; only your account can read it, but on a drive formatted exFAT or FAT anyone who plugs it in can.
