@@ -40,18 +40,19 @@ func holdDir(root string) string  { return filepath.Join(root, "data", "wake-hol
 
 func load(root string) kept {
 	var k kept
-	if b, err := os.ReadFile(keptPath(root)); err == nil {
+	if b, err := lockedfile.Read(keptPath(root)); err == nil {
 		_ = json.Unmarshal(b, &k)
 	}
 	return k
 }
 
+// save writes the record whole. With nothing answered for it is emptied, not removed: Windows won't remove a file that
+// a start is reading at that moment, and the start then waited for ports let go long before.
 func (k kept) save(root string) error {
 	if len(k.Addrs) == 0 {
-		if err := os.Remove(keptPath(root)); err != nil && !os.IsNotExist(err) {
-			return err
+		if _, err := os.Stat(keptPath(root)); os.IsNotExist(err) {
+			return nil
 		}
-		return nil
 	}
 	if err := os.MkdirAll(filepath.Dir(keptPath(root)), 0o755); err != nil {
 		return err

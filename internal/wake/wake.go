@@ -58,16 +58,18 @@ func (s *Server) Run(ctx context.Context) error {
 	ports := map[App]open{}
 	refused := map[string]time.Time{}
 	told := false
-	tell := func() {
+	tell := func() (said bool) {
 		k := kept{PID: os.Getpid()}
 		for a := range ports {
 			k.Addrs = append(k.Addrs, a.Addr)
 		}
 		slices.Sort(k.Addrs)
-		if err := k.save(s.Root); err != nil && !told {
+		err := k.save(s.Root)
+		if err != nil && !told {
 			told = true
 			s.say("could not say which apps are answered for: %v", err)
 		}
+		return err == nil
 	}
 	shut := func(a App) {
 		_ = ports[a].ln.Close() // who is being answered still is: only the port goes
@@ -81,13 +83,12 @@ func (s *Server) Run(ctx context.Context) error {
 		}
 		tell()
 	}()
-	tell()
+	changed := !tell()
 	for {
 		var want []App
 		if !held(s.Root, time.Now()) {
 			want = s.Asleep()
 		}
-		changed := false
 		for a := range ports {
 			if !slices.Contains(want, a) {
 				shut(a)
@@ -114,7 +115,7 @@ func (s *Server) Run(ctx context.Context) error {
 			changed = true
 		}
 		if changed {
-			tell()
+			changed = !tell() // said at the next look, if not now
 		}
 		wait := look
 		if len(ports) == 0 {

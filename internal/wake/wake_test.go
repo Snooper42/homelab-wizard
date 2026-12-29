@@ -234,3 +234,31 @@ func TestHoldIsNothingWithNobodyAnswering(t *testing.T) {
 		t.Error("waited for an agent that is gone")
 	}
 }
+
+// A record that couldn't be saved is saved at the next look: a start waits for the ports it names.
+func TestWhatItAnswersForIsSaidOnceItCanBe(t *testing.T) {
+	z := newSleeper(t)
+	in := filepath.Join(keptPath(z.root), "in the way")
+	if err := os.MkdirAll(in, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	ctx, stop := context.WithCancel(context.Background())
+	said := make(chan string, 10)
+	s := &Server{Root: z.root, Asleep: func() []App { return []App{z.app} }, Say: func(f string, a ...any) { said <- fmt.Sprintf(f, a...) }}
+	done := make(chan error, 1)
+	go func() { done <- s.Run(ctx) }()
+	if line := <-said; !strings.Contains(line, "could not say which apps") {
+		t.Errorf("said %q", line)
+	}
+	if err := os.RemoveAll(keptPath(z.root)); err != nil {
+		t.Fatal(err)
+	}
+	z.answered(t)
+	stop()
+	if err := <-done; err != nil || len(load(z.root).Addrs) != 0 {
+		t.Errorf("%v, still answers for %v", err, load(z.root).Addrs)
+	}
+	if len(said) != 0 {
+		t.Errorf("said again: %q", <-said)
+	}
+}
