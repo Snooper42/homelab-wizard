@@ -469,7 +469,9 @@ The owner (Dec 28) wanted every running app with its memory, sorted, and stopped
 
 **Expect:** the total at the top goes down by about what the two held; after Undo both are back and open as before.
 
-**Receipt:** `ISSUE-0371: before ___ GB, after ___ GB, both back after Undo yes/no`
+*Resting now*, under the list, has the apps homelab put to rest and what each held before; a running download app says what it is up for.
+
+**Receipt:** `ISSUE-0371: before ___ GB, after ___ GB, both back after Undo yes/no, Resting now says ___ given back`
 
 ## ISSUE-0370: macOS never took Homelab Wizard as a background item, so two ran
 

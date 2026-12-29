@@ -19,7 +19,41 @@ const sheetSays = (page, title) => page.waitForFunction((t) => !document.getElem
 
 // Five apps and what they hold, Immich's database and machine learning with it.
 const heldSeries = Array.from({ length: 4 }, () => [['immich-server', '480MiB'], ['immich-machine-learning', '1.1GiB'], ['immich-database', '210MiB'], ['paperless', '610MiB'], ['navidrome', '95MiB'], ['adguard-home', '70MiB'], ['vaultwarden', '38MiB']].map(([name, mem]) => ({ name, cpu: 0.4, mem })));
+// Radarr up for a request; Sonarr, Prowlarr and MoneyMatter (its backend with it) at rest, one stopped by a person.
+const at = (h) => new Date(Date.now() - h * 36e5).toISOString();
+const arr = (id, name, more) => ({ id, name, category: 'media-automation', state: 'stopped', ...more });
+const resting = { usageSeries: heldSeries.map((l) => [...l, { name: 'radarr', cpu: 0.4, mem: '240MiB' }]), status: { ...status,
+  stopped: { sonarr: { since: at(5), why: 'tidy', freed: 260e6 }, prowlarr: { since: at(5), why: 'tidy', freed: 190e6 }, 'moneymatter-frontend': { since: at(9), why: 'idle', freed: 120e6 }, 'moneymatter-backend': { since: at(9), why: 'idle', freed: 310e6 }, bazarr: { since: at(9) } },
+  apps: [...status.apps.filter((a) => !['sonarr', 'radarr', 'prowlarr', 'bazarr', 'moneymatter-frontend'].includes(a.id)), arr('radarr', 'Radarr', { state: 'running', health: 'healthy', upFor: 'request' }), arr('sonarr', 'Sonarr'), arr('prowlarr', 'Prowlarr'), arr('bazarr', 'Bazarr'),
+    { id: 'moneymatter-frontend', name: 'MoneyMatter', category: 'finance', state: 'stopped', maySleep: true, sleeps: true, asleep: true }] } };
+const saysResting = async (page) => {
+  await page.waitForSelector('#antResting li', { timeout: 5000 });
+  const rows = await page.$$eval('#antResting li', (l) => l.map((x) => x.querySelector('.antappname').textContent + ' ' + x.querySelector('.antuse').textContent));
+  if (rows.join() !== 'MoneyMatter 430 MB,Sonarr 260 MB,Prowlarr 190 MB') throw new Error('at rest: ' + rows);
+  if (!/880 MB given back/.test(await page.textContent('#antResting .anthead'))) throw new Error('says ' + await page.textContent('#antResting .anthead'));
+  const why = await page.$$eval('#antRunning .antwhy', (l) => l.map((x) => x.closest('tr').dataset.app + ': ' + x.textContent));
+  if (why.join() !== 'radarr: For a request') throw new Error('why each is up: ' + why);
+  const cut = await page.$$eval('#antRunning .antappname, #antResting .antappname', (n) => n.filter((x) => x.scrollWidth > x.clientWidth).map((x) => x.textContent));
+  if (cut.length) throw new Error('cut short: ' + cut);
+};
 export const homeAnalyticsSmokes = [
+  // The owner, Dec 28: by day only what it needs, "smarter throughout the app".
+  { name: 'Memory: what the apps at rest gave back, and what a download app is up for', screen: 'status', mock: resting, run: async (page) => {
+    await toStatusPart(page, 'analytics');
+    await page.click('#antMem .antopen', { timeout: 8000 });
+    await saysResting(page);
+    for (const [w, h] of [[1024, 720], [1280, 800]]) { await page.setViewportSize({ width: w, height: h }); await assertCleanLayout(page); }
+    await page.locator('#antResting').scrollIntoViewIfNeeded();
+  } },
+  { name: 'Memory on a phone: the apps at rest, and why one is up, fit', screen: 'status', phone: ['companion', 'can-change'], mock: resting, run: async (page) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.click('#statusChips .sidedropbtn');
+    await page.click('#statusChips .sideunder');
+    await page.click('#statusChips [data-key="analytics-mem"]');
+    await saysResting(page);
+    await assertCleanLayout(page);
+    await page.locator('#antRunning').scrollIntoViewIfNeeded();
+  } },
   // The owner (Dec 24, a 16 GB Mac): apps nobody uses sleep, and opening one wakes it.
   { name: 'The phone: a subscription whose name fits beside its price is on one line', screen: 'status', phone: ['companion', 'can-change'], run: async (page) => {
     await page.setViewportSize({ width: 390, height: 844 });
@@ -46,6 +80,7 @@ export const homeAnalyticsSmokes = [
     if (!/PostgreSQL|database/i.test(await page.getAttribute('#antRunning tr[data-app="immich-server"] .num', 'title') || '')) throw new Error("Immich's helpers aren't on hover");
     if (await page.locator('#antRunning tr[data-app="immich-database"]').count()) throw new Error('a database as an app of its own');
     await said(/^5 apps · /);
+    if (await page.locator('#antResting').count()) throw new Error('Resting now with nothing at rest');
     for (const [w, h] of [[1280, 800], [1024, 720]]) { await page.setViewportSize({ width: w, height: h }); await assertCleanLayout(page); }
     await page.click('#antRunning thead button:has-text("App")');
     const names = await page.$$eval('#antRunning .antappname', (n) => n.map((x) => x.textContent));

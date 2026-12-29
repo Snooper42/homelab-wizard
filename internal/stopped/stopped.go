@@ -29,6 +29,8 @@ type Stop struct {
 	// stays stopped until someone starts it, like one stopped by hand.
 	Why      string `json:"why,omitempty"`
 	Restarts int    `json:"restarts,omitempty"`
+	// Freed is the memory it held when homelab put it to rest, in bytes: what its rest gives back.
+	Freed int64 `json:"freed,omitempty"`
 }
 
 // KeptRestarting is the watchdog's stop of an app in a crash loop.

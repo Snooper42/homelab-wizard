@@ -23,6 +23,12 @@ import (
 	"github.com/Snooper42/homelab-wizard/internal/npm"
 )
 
+// Where a Hardcover and a Comic Vine key are tried; variables, so no test asks the real ones.
+var (
+	HardcoverAPI = "https://api.hardcover.app/v1/graphql"
+	ComicVineAPI = "https://comicvine.gamespot.com/api"
+)
+
 // Tester checks a setting's saved value against the service it is for: a
 // login, a token, a URL, or a folder. Settings shows a Test button for
 // each setting it knows.
@@ -218,7 +224,7 @@ func (t Tester) hardcover(ctx context.Context) (string, error) {
 	if key == "" {
 		return "", errors.New("HARDCOVER_API_KEY is empty: copy the key from hardcover.app, Account settings, Hardcover API")
 	}
-	req, err := http.NewRequestWithContext(ctx, http.MethodPost, or(t.HardcoverURL, "https://api.hardcover.app/v1/graphql"), strings.NewReader(`{"query":"{ me { id } }"}`))
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, or(t.HardcoverURL, HardcoverAPI), strings.NewReader(`{"query":"{ me { id } }"}`))
 	if err != nil {
 		return "", errors.New("Hardcover's address can't be read")
 	}
@@ -247,7 +253,7 @@ func (t Tester) comicVine(ctx context.Context) (string, error) {
 		return "", errors.New("COMICVINE_API_KEY is empty: copy the key from comicvine.gamespot.com/api, signed in")
 	}
 	q := url.Values{"api_key": {key}, "format": {"json"}, "resources": {"volume"}, "query": {"Saga"}, "limit": {"1"}, "field_list": {"id"}}
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, or(t.ComicVineURL, "https://comicvine.gamespot.com/api")+"/search/?"+q.Encode(), nil)
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, or(t.ComicVineURL, ComicVineAPI)+"/search/?"+q.Encode(), nil)
 	if err != nil {
 		return "", errors.New("Comic Vine's address can't be read")
 	}

@@ -73,6 +73,8 @@ type Record struct {
 	ArrWoke    time.Time `json:"arrWoke,omitzero"`
 	ArrBusy    time.Time `json:"arrBusy,omitzero"`
 	ArrLeftUp  bool      `json:"arrLeftUp,omitempty"`
+	// ArrWhy is what keeps them up now, for the page: one of the Up words below, or "" when nothing does.
+	ArrWhy string `json:"arrWhy,omitempty"`
 	// ArrQueue is what their queues held when last read, and ArrMoved since
 	// when: a queue in which nothing moves doesn't keep them up.
 	ArrQueue string    `json:"arrQueue,omitempty"`
@@ -563,3 +565,16 @@ func Bytes(n int64) string {
 	}
 	return ""
 }
+
+// What keeps the download apps up (Record.ArrWhy).
+const (
+	UpNight    = "night"    // the night's look for better copies and what's missing
+	UpRequest  = "request"  // something asked for is on its way
+	UpDownload = "download" // something in a queue, or in qBittorrent
+	UpLinks    = "links"    // links that stopped playing are renewed through them
+	UpLibrary  = "library"  // a job of Library's
+	UpPerson   = "you"      // someone started one
+)
+
+// ArrApps are the download apps that rest together (mediacmd's restArr).
+var ArrApps = []string{"sonarr", "radarr", "lidarr", "bazarr", "prowlarr", "flaresolverr", "sabnzbd", "qbittorrent", "gluetun"}
