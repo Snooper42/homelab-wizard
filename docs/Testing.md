@@ -448,6 +448,7 @@ Library is plugged in, and Radarr, Jellyfin and Audiobookshelf run. **Fix all re
 | 6 | Look in Navidrome | Songs it named are right, and no album ends in *(clean)* | 0310 |
 | 7 | ✎ **Undo** on *Film names*, *Audiobook collections* and *Film series* | The old names are back, every film is there, and a collection of your own is too | 0305, 0308, 0309 |
 | 8 | ✎ **Fix all…**, press a number, then **Try one**; look at that one in its app, then **Undo** | Only one thing changed, under *Tried* with *Checked*, and it is right in its app; after Undo it is as before and back in the list | 0368 |
+| 9 | ✎ After trying two or three lines with **Try one**, press **Fix all**; look again the next morning | *Library is tidy*, or only what is under *Not fixed*, with why; the number hasn't grown back | 0374 |
 
 Answer: `Fix all: ___ found, ___ fixed, all right but ___`
 

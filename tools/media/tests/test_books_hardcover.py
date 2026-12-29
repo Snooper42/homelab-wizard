@@ -146,6 +146,34 @@ class Hardcover(Base):
         # Only from Hardcover's own pictures.
         self.assertFalse(bh.cover({"image": {"url": "http://elsewhere.test/a.jpg"}}, str(covers / "x")))
 
+    def test_a_cover_with_none_better_is_not_looked_for_at_every_review(self):
+        import argparse
+        import time
+        covers, came = self.tmp / "covers", [True]
+        books = [{"id": i, "title": t, "authors": "Ann Bell", "cover": self.touch(self.tmp / ("%d.jpg" % i)), "identifiers": {}} for i, t in enumerate(["Low Water", "Deep"])]
+
+        def fetch(cmd, **_):
+            if came[0]:
+                Path(cmd[cmd.index("--cover") + 1]).write_bytes(b"small")
+
+        def review(titles=None, wanted=""):
+            with mock.patch.object(books_covers, "find_bin", return_value="fetch"), mock.patch.object(bh, "cover"), \
+                    mock.patch.object(books_covers.subprocess, "run", side_effect=fetch) as run, \
+                    mock.patch.object(books_covers, "cover_problems", return_value=["blank"]):
+                swaps, none = books_covers.propose_covers(argparse.Namespace(calibre_dir=None, workers=1, covers_for=wanted), books, covers, set(), titles or {})
+            self.assertEqual((swaps, len(none)), ([], 2), "still said to have none better")
+            return run.call_count
+        came[0] = False
+        self.assertEqual((review(), review()), (2, 2), "offline says nothing of a book")
+        came[0] = True
+        self.assertEqual((review(), review()), (2, 0))
+        self.assertEqual(review({1: "Deep Water"}), 1, "under another title it is looked for")
+        books[0]["cover"] = self.touch(self.tmp / "other.jpg", 500)
+        books[1]["title"] = "Deep Water"
+        self.assertEqual((review(), review()), (1, 0), "another picture is another question")
+        with mock.patch.object(books_covers.time, "time", return_value=time.time() + 31 * 86400):
+            self.assertEqual(review(), 2)
+
 
 if __name__ == "__main__":
     unittest.main()

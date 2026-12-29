@@ -219,6 +219,7 @@ Library and Finances from Dec 21, 2026 (Lane B, ISSUE-0200 to 0299); the table a
 | ISSUE-0368 | Fix all changed everything at once, and nothing showed that it took | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0367 | Updating Gluetun left Prowlarr, qBittorrent and slskd *Not answering* | High | READY FOR MAC VERIFICATION |
 | ISSUE-0366 | *Turn on…* opened Login Items with nothing there to switch on | Medium | READY FOR MAC VERIFICATION; seen with ISSUE-0370 |
+| ISSUE-0374 | Library never ran out of things to tidy | High | READY FOR MAC VERIFICATION |
 | ISSUE-0371 | What each app holds, and stopping several at once, not yet seen on the owner's | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0370 | macOS never took Homelab Wizard as a background item, so two ran | High | READY FOR MAC VERIFICATION |
 | ISSUE-0365 | Giving qBittorrent 5.3 its password changed nothing | Medium | READY FOR MAC VERIFICATION |
@@ -412,6 +413,16 @@ The owner (Dec 27) wanted a button for it that can be trusted. Home › More… 
 **Expect:** your drives by name under *Drives*; the pasted text is `mac-check`'s lines, with no name or address.
 
 **Receipt:** `ISSUE-0369: checks shown yes/no, … passed, the pasted lines yes/no`
+
+## ISSUE-0374: Library never ran out of things to tidy
+
+The owner (Dec 28) wants one full tidy, then a list that ends at nothing, with new files right by themselves. Some fixes led to another at the next look: a book's title took up to three rounds, an unknown publisher was swapped for another for ever, and an audiobook joined its second series only after its neighbours had. Each is now followed to its end in one go, tried on thousands of made-up libraries. After a Fix all, what comes later is set right that night, where what came the first day used to wait for a second press. A cover nothing better exists for is looked for once a month, not at every check.
+
+**Verify:** Library › **Try one** on two or three lines first. If they are right, **Fix all**, and look again the next morning.
+
+**Expect:** *Library is tidy*, or only what is under *Not fixed*, with why. The number doesn't grow back.
+
+**Receipt:** `ISSUE-0374: left after Fix all ___, left the next morning ___`
 
 ## ISSUE-0371: What each app holds, and stopping several at once
 
