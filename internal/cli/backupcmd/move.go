@@ -67,7 +67,7 @@ func (h *Cmd) moveOut(ctx context.Context, args []string) error {
 	// Every password in it can be read by whoever opens it: a cloud drive's
 	// folder would send them off the moment it is written.
 	home, _ := os.UserHomeDir()
-	if app := backup.CloudApp(runtime.GOOS, home, out); app != "" {
+	if app := backup.SyncedBy(runtime.GOOS, home, out); app != "" {
 		return fmt.Errorf("%s keeps that folder in the cloud, and the move file holds every password unencrypted: save it on a drive or in your home folder instead (--to)", app)
 	}
 	client, err := h.Docker(ctx)

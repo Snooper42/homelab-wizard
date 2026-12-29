@@ -242,6 +242,16 @@ func TestMoveOutKeepsItsFileOutOfTheCloud(t *testing.T) {
 	if left, _ := os.ReadDir(cloud); len(left) != 0 {
 		t.Errorf("%s was made in the cloud's folder", left[0].Name())
 	}
+	// A folder that is a link into the cloud's is the cloud's too.
+	link := filepath.Join(home, "handy")
+	if err := os.Symlink(cloud, link); err == nil {
+		out, code = homelabCmd(t, old, "", "move", "out", "--to", filepath.Join(link, "move.tar"), "--apply")
+		if code == 0 || !strings.Contains(out, "Dropbox keeps that folder in the cloud") {
+			t.Errorf("through a link, exit %d:\n%s", code, out)
+		}
+	} else if runtime.GOOS != "windows" {
+		t.Fatal(err)
+	}
 	bundle := filepath.Join(home, "move.tar")
 	out, code = homelabCmd(t, old, "", "move", "out", "--to", bundle, "--apply")
 	if code != 0 || !strings.Contains(out, "holds every password and key, unencrypted") || strings.Contains(out, "or the cloud") {
