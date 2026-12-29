@@ -100,10 +100,17 @@ func (a *App) InstallAppUpdate() error {
 		return err
 	}
 	p := &a.update
+	// The build may be on its way already, downloaded ahead: a second download empties the folder under the first, and
+	// both fail (the owner's Mac, Dec 29). Its turn comes, and it is used when it is the build asked for.
+	if err := p.claim(ctx); err != nil {
+		return err
+	}
 	p.mu.Lock()
 	staged := ""
 	if p.stagedAt == r.Commit {
 		staged = p.staged
+	} else {
+		p.staged, p.stagedAt = "", "" // Install empties the folder it is in
 	}
 	p.mu.Unlock()
 	if staged != "" {
@@ -111,10 +118,12 @@ func (a *App) InstallAppUpdate() error {
 	} else {
 		err = selfupdate.Install(ctx, r, a.downloading)
 	}
+	p.mu.Lock()
+	p.staging = false
 	if err != nil {
+		p.mu.Unlock()
 		return err
 	}
-	p.mu.Lock()
 	p.swapping = true
 	p.mu.Unlock()
 	go func() {
