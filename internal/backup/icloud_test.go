@@ -61,6 +61,39 @@ func TestSyncedByAsksMacOSAboutDesktopAndDocuments(t *testing.T) {
 	}
 }
 
+// A home folder that is reached through a link (as a Mac's own temporary
+// folder is) is still the one the cloud's folders are in.
+func TestSyncedByThroughALinkedHome(t *testing.T) {
+	top := t.TempDir()
+	home := filepath.Join(top, "home")
+	for _, dir := range []string{"Dropbox", "Library/CloudStorage/Dropbox", "Desktop"} {
+		if err := os.MkdirAll(filepath.Join(top, "real", dir), 0o755); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := os.Symlink(filepath.Join(top, "real"), home); err != nil {
+		if runtime.GOOS == "windows" {
+			t.Skip("this Windows account may not make links")
+		}
+		t.Fatal(err)
+	}
+	oldCloud, oldFinder := inTheCloud, finderSays
+	t.Cleanup(func() { inTheCloud, finderSays = oldCloud, oldFinder })
+	inTheCloud, finderSays = func(string) bool { return true }, func(string) bool { return false }
+	for goos, cloud := range map[string]string{"linux": "Dropbox", "darwin": "Library/CloudStorage/Dropbox"} {
+		link := filepath.Join(home, "handy-"+goos)
+		if err := os.Symlink(filepath.Join(home, cloud), link); err != nil {
+			t.Fatal(err)
+		}
+		if got := SyncedBy(goos, home, filepath.Join(link, "move.tar")); got != "Dropbox" {
+			t.Errorf("%s, a link into Dropbox: %q", goos, got)
+		}
+	}
+	if got := SyncedBy("darwin", home, filepath.Join(home, "Desktop", "move.tar")); got != "iCloud Drive" {
+		t.Errorf("the Desktop: %q", got)
+	}
+}
+
 func TestFindersSwitches(t *testing.T) {
 	prefs := []byte("{\n    FXICloudDriveDesktop = 1;\n    FXICloudDriveDocuments = 0;\n}\n")
 	if !switchedOn(prefs, "FXICloudDriveDesktop") || switchedOn(prefs, "FXICloudDriveDocuments") || switchedOn(prefs, "FXICloudDrive") {

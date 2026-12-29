@@ -19,22 +19,24 @@ func SyncedBy(goos, home, dest string) string {
 	if err != nil {
 		real = dir
 	}
-	for _, at := range []string{dest, real} {
-		if app := CloudApp(goos, home, at); app != "" {
-			return app
-		}
+	realHome, err := filepath.EvalSymlinks(home)
+	if err != nil {
+		realHome = home
+	}
+	if app := CloudApp(goos, home, dest); app != "" {
+		return app
+	}
+	if app := CloudApp(goos, realHome, real); app != "" {
+		return app
 	}
 	if goos != "darwin" {
 		return ""
 	}
 	inCloud := inTheCloud(real)
-	if realHome, err := filepath.EvalSymlinks(home); err == nil {
-		home = realHome
-	}
 	for _, name := range []string{"Desktop", "Documents"} {
 		// Either is enough: refusing a folder costs another choice, and a
 		// miss would send every password off.
-		if within(real, filepath.Join(home, name)) && (inCloud || finderSays("FXICloudDrive"+name)) {
+		if within(real, filepath.Join(realHome, name)) && (inCloud || finderSays("FXICloudDrive"+name)) {
 			return "iCloud Drive"
 		}
 	}
