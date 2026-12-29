@@ -465,7 +465,7 @@ Answer: `Fix all: ___ found, ___ fixed, all right but ___`
 | 8 | Home › More… › **Test everything**, open *Drives*, then **Copy result** and paste it somewhere | Your drives are there by name; the pasted text is `mac-check`'s lines, with no name or address | 0369 |
 | 9 | ✎ Home › Analytics › **Memory**: tick two apps you don't need now, press **Stop 2 apps** twice, wait until both are gone, then **Undo** | The total goes down by about what the two held; both are back after Undo | 0371 |
 | 10 | ✎ In the afternoon, nothing downloading or asked for that day: Home › **Media automation**, then ask for a film in Seerr | Sonarr, Radarr and Prowlarr say *Resting*; they run within a minute or two of asking, and rest again once it is there | 0372 |
-| 11 | ✎ Home › Analytics › **Memory**: let Stirling PDF sleep; once it says *Asleep*, open its saved address in the browser | *Opening Stirling PDF…*, then Stirling PDF itself | 0373 |
+| 11 | ✎ Once Stirling PDF says *Asleep* on Home, open its saved address in the browser | *Opening Stirling PDF…*, then Stirling PDF itself | 0373 |
 
 Answer: `Home: all right but ___`
 

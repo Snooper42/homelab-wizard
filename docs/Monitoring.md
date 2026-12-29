@@ -47,6 +47,8 @@ Add one for each optional app you install (`http://<service>:<container port>`; 
 
 **Notifications:** Settings › Notifications › Setup Notification › ntfy. Server URL `http://ntfy:80`, topic `uptime-kuma`, priority 4, authentication method *Access token* with `NTFY_PUBLISH_TOKEN` from `.env` (after `./homelab notify setup`). Apply it to every monitor.
 
+An app that sleeps while nobody uses it (Komga, for one) shows as down here while it sleeps: leave its monitor out, or keep it running (its page › *Sleep when not used*, off).
+
 These monitors check that each app answers on the Docker network. They do not prove the public path works; that is the watchdog's job.
 
 ## Watchdog
