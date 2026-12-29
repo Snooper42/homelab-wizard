@@ -20,6 +20,7 @@ import (
 
 	"github.com/Snooper42/homelab-wizard/internal/appdata"
 	"github.com/Snooper42/homelab-wizard/internal/envfile"
+	"github.com/Snooper42/homelab-wizard/internal/lockedfile"
 )
 
 // Service is the app's id, which it kept when it took Calibre-Web's place.
@@ -74,7 +75,7 @@ func KeepBefore(root, envFile string) error {
 		return err
 	}
 	for _, f := range from {
-		if err := copyChecked(f, filepath.Join(next, filepath.Base(f))); err != nil {
+		if err := copyChecked(filepath.Dir(f), filepath.Base(f), filepath.Join(next, filepath.Base(f))); err != nil {
 			_ = os.RemoveAll(next)
 			return fmt.Errorf("copying %s before Calibre-Web Automated first starts, so it was not started: %w", f, err)
 		}
@@ -100,15 +101,15 @@ var (
 	pause = time.Second
 )
 
-// copyChecked copies a file, with a database's journal, until the copy is
+// copyChecked copies the file src in dir, with a database's journal, until the copy is
 // the same as the file once it is made; then a database must read as whole.
-func copyChecked(src, dst string) error {
+func copyChecked(dir, src, dst string) error {
 	var err error
 	for i := range tries {
 		if i > 0 {
 			time.Sleep(pause)
 		}
-		if err = copyOnce(src, dst); err == nil {
+		if err = copyOnce(dir, src, dst); err == nil {
 			break
 		}
 	}
@@ -130,14 +131,26 @@ func copyChecked(src, dst string) error {
 	return nil
 }
 
-func copyOnce(src, dst string) error {
+func copyOnce(dir, src, dst string) error {
+	// The folder is the app's: a link in it to a file elsewhere is no file of
+	// the app's to copy.
+	in, err := os.OpenRoot(dir)
+	if err != nil {
+		return err
+	}
+	defer in.Close()
+	kept, err := os.OpenRoot(filepath.Dir(dst))
+	if err != nil {
+		return err
+	}
+	defer kept.Close()
 	parts := []string{""}
 	if strings.HasSuffix(src, ".db") {
 		parts = append(parts, "-journal", "-wal")
 	}
 	sums := map[string]string{}
 	for _, p := range parts {
-		sum, err := copySum(src+p, dst+p)
+		sum, err := copySum(in, src+p, dst+p)
 		if p != "" && errors.Is(err, os.ErrNotExist) {
 			_ = os.Remove(dst + p) // from the try before
 			continue
@@ -148,26 +161,26 @@ func copyOnce(src, dst string) error {
 		sums[p] = sum
 	}
 	for _, p := range parts {
-		now, err := copySum(src+p, "")
+		now, err := copySum(in, src+p, "")
 		if err != nil && !(p != "" && errors.Is(err, os.ErrNotExist)) {
 			return err
 		}
-		kept, err := copySum(dst+p, "")
+		copied, err := copySum(kept, filepath.Base(dst)+p, "")
 		if err != nil && !(p != "" && errors.Is(err, os.ErrNotExist)) {
 			return err
 		}
-		if now != sums[p] || kept != sums[p] {
+		if now != sums[p] || copied != sums[p] {
 			return ErrBusy
 		}
 	}
 	return nil
 }
 
-// copySum copies src to dst (nowhere, for "") and returns its SHA-256.
-func copySum(src, dst string) (sum string, err error) {
-	in, err := os.Open(src)
+// copySum copies src in the folder from to dst (nowhere, for "") and returns its SHA-256.
+func copySum(from *os.Root, src, dst string) (sum string, err error) {
+	in, err := from.Open(src)
 	if err != nil {
-		return "", err
+		return "", lockedfile.Leaves(from.Name(), src, err)
 	}
 	defer in.Close()
 	h := sha256.New()

@@ -443,7 +443,7 @@ func toCopy(confDir string) ([]byte, *os.Root, error) {
 	}
 	if err := r.MkdirAll(copiesName, 0o700); err != nil {
 		r.Close()
-		return nil, nil, err
+		return nil, nil, lockedfile.Leaves(confDir, copiesName, err)
 	}
 	return data, r, nil
 }
