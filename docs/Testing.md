@@ -467,6 +467,7 @@ Answer: `Fix all: ___ found, ___ fixed, all right but ___`
 | 9 | ✎ Home › Analytics › **Memory**: tick two apps you don't need now, press **Stop 2 apps** twice, wait until both are gone, then **Undo** | The total goes down by about what the two held; both are back after Undo | 0371 |
 | 10 | ✎ In the afternoon, nothing downloading or asked for that day: Home › **Media automation**, then ask for a film in Seerr | Sonarr, Radarr and Prowlarr say *Resting*; they run within a minute or two of asking, and rest again once it is there | 0372 |
 | 11 | ✎ Once Stirling PDF says *Asleep* on Home, open its saved address in the browser, or its one from Nginx Proxy Manager | *Opening Stirling PDF…*, then Stirling PDF itself | 0373 |
+| 12 | ✎ With an update waiting and the window on the Mac closed: press **Update** on your phone | The page comes back on the new version within a few minutes | 0375 |
 
 Answer: `Home: all right but ___`
 

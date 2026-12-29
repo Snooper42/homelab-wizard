@@ -103,8 +103,12 @@ sleep 12
 [ -n "$(running)" ] && [ "$(running)" != "$was" ] || { echo "it didn't come back after a crash" >&2; failed=1; }
 one "after a crash"
 
-launchctl kill SIGTERM "gui/$(id -u)/$label" # as homelab quit: it ends cleanly, and stays ended
-sleep 12
+# As homelab quit, and as an update started from a phone: it ends by itself, its window never opened since the crash, and
+# stays ended. Opening the app would wake one that only waits, so nothing does before it is looked at.
+was="$(running)"
+launchctl kill SIGTERM "gui/$(id -u)/$label"
+for _ in $(seq 1 20); do kill -0 "$was" 2>/dev/null || break; sleep 1; done
+if kill -0 "$was" 2>/dev/null; then echo "asked to end with its window closed, it still runs: an update from a phone can't go in" >&2; failed=1; else echo "ok: it ended with its window closed"; fi
 open "$bundle"
 sleep 5
 one "quit, and opened again"

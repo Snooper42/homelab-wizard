@@ -206,6 +206,60 @@ func TestOneRowEndsWithoutAsking(t *testing.T) {
 	}
 }
 
+// Told to close, the window is nudged until it does, since a Mac's put away has nothing else to wake it; one held back isn't.
+func TestTheWindowIsNudgedToClose(t *testing.T) {
+	a, _ := stayingApp(t)
+	saved, every := nudge, nudgeEvery
+	t.Cleanup(func() { nudge, nudgeEvery = saved, every })
+	nudged := make(chan bool, 100)
+	nudge, nudgeEvery = func() { nudged <- true }, time.Millisecond
+	a.uninstalled.Store(false)
+	a.asking.Store(true)
+	ask := askOffClose
+	t.Cleanup(func() { askOffClose = ask })
+	askOffClose = true // a question is open: held back
+	if !a.closing(context.Background()) {
+		t.Fatal("closed over its question")
+	}
+	select {
+	case <-nudged:
+		t.Fatal("nudged a window that stays")
+	case <-time.After(20 * time.Millisecond):
+	}
+	a.row.stop()
+	if a.closing(context.Background()) {
+		t.Fatal("held back")
+	}
+	for range 50 {
+		select {
+		case <-nudged:
+		case <-time.After(5 * time.Second):
+			t.Fatal("not nudged until it closed")
+		}
+	}
+}
+
+// A window that never closes doesn't keep the process, which would keep an update out and the web page off.
+func TestOneRowEndsWithAWindowThatStays(t *testing.T) {
+	a, _ := stayingApp(t)
+	leave, wait := exit, quitWait
+	t.Cleanup(func() { exit, quitWait = leave, wait })
+	quitWait = time.Millisecond
+	code := make(chan int, 1)
+	exit = func(c int) { code <- c }
+	close(a.row.ended)
+	a.row.stop()
+	go a.row.quitWhenEnded(a)
+	select {
+	case c := <-code:
+		if c != 0 {
+			t.Errorf("ended with %d: macOS would start it again", c)
+		}
+	case <-time.After(5 * time.Second):
+		t.Fatal("still there")
+	}
+}
+
 // The background part runs at once, comes back when it ends by itself, and ends when asked.
 func TestOneRowsBackgroundPartStays(t *testing.T) {
 	saved, again := runAgent, agentAgain
