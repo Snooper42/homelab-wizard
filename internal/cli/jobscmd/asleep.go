@@ -27,7 +27,7 @@ func (h *Cmd) SleepIdle(ctx context.Context, stats []docker.Stat, now time.Time)
 		h.UI.Warn("which apps may sleep can't be read, so none does: %v", err)
 		return
 	}
-	if len(on) == 0 {
+	if len(on) == 0 || h.Catalog == nil {
 		return
 	}
 	client, err := h.Docker(ctx)
