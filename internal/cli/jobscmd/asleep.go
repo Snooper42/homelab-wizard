@@ -18,6 +18,7 @@ import (
 	"github.com/Snooper42/homelab-wizard/internal/downloads"
 	"github.com/Snooper42/homelab-wizard/internal/media"
 	"github.com/Snooper42/homelab-wizard/internal/stopped"
+	appusage "github.com/Snooper42/homelab-wizard/internal/usage"
 	"github.com/Snooper42/homelab-wizard/internal/wiring"
 )
 
@@ -93,6 +94,7 @@ func (h *Cmd) SleepIdle(ctx context.Context, stats []docker.Stat, now time.Time)
 			parts = nil
 			for _, id := range app.All() {
 				if st, _ := report.State(id); st == detect.Running && !r.Has(id) {
+					mine.Freed = heldNow(stats, id)
 					r[id] = mine
 					parts = append(parts, id)
 				}
@@ -126,6 +128,9 @@ func (h *Cmd) opensAsleep(ctx context.Context, id string, app *catalog.App) erro
 	}
 	return h.Domain().WakeRoutes(ctx, map[string]int{id: n})
 }
+
+// heldNow is the memory id holds in stats, in bytes.
+func heldNow(stats []docker.Stat, id string) int64 { return int64(appusage.FromStats(stats)[id].Mem) }
 
 // forgetAsleep takes ids out of data/stopped.json, where they are asleep and nothing else.
 func forgetAsleep(path string, ids []string) {

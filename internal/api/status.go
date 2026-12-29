@@ -17,6 +17,7 @@ import (
 	"github.com/Snooper42/homelab-wizard/internal/diskspace"
 	"github.com/Snooper42/homelab-wizard/internal/docker"
 	"github.com/Snooper42/homelab-wizard/internal/logwatch"
+	"github.com/Snooper42/homelab-wizard/internal/media"
 	"github.com/Snooper42/homelab-wizard/internal/notify"
 	"github.com/Snooper42/homelab-wizard/internal/outside"
 	"github.com/Snooper42/homelab-wizard/internal/ports"
@@ -88,11 +89,15 @@ func statusOf(ctx context.Context, c *catalog.Catalog, containers []docker.Conta
 	why := started.Record{}             // why the homelab last started each app
 	days := map[string][]time.Weekday{} // each app's update days, when not every night
 	var found logwatch.Found            // what the logs keep saying
+	upFor := ""                         // what keeps the download apps up
 	if c.Root != "" {
 		hist = updates.LoadHistory(updates.HistoryPath(c.Root))
 		why = started.Load(started.Path(c.Root))
 		days = updates.LoadDays(updates.DaysPath(c.Root))
 		found = logwatch.Load(c.Root)
+		if rec := media.LoadRecord(c.Root); !rec.ArrResting {
+			upFor = rec.ArrWhy
+		}
 	}
 	held := map[string]bool{}
 	for _, id := range updates.Held(env) {
@@ -191,6 +196,9 @@ func statusOf(ctx context.Context, c *catalog.Catalog, containers []docker.Conta
 		s.Quiet = quiet[a.ID]
 		_, s.MaySleep = asleep.Get(a.ID)
 		s.Sleeps = s.MaySleep && slices.Contains(sleeps, a.ID)
+		if s.State == "running" && slices.Contains(media.ArrApps, a.ID) {
+			s.UpFor = upFor
+		}
 		if oneSignIn && s.State == "running" {
 			s.OneSignIn = sso.State(c.Root, a.ID)
 		}

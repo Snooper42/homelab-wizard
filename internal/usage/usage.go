@@ -12,6 +12,7 @@ import (
 	"math"
 	"os"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -214,6 +215,24 @@ func Record(path string, now time.Time, apps map[string]Reading) error {
 		s.CPU, s.Mem = append(s.CPU, round(cpu, 1)), append(s.Mem, math.Round(mem/(1<<20)))
 		s.even() // the apps not running now get a 0
 	})
+}
+
+// Held is the memory id held at the last sample it was up for, in bytes; 0 when none says.
+func Held(path, id string) int64 {
+	data, err := os.ReadFile(path)
+	if err != nil {
+		return 0
+	}
+	s, err := load(data)
+	if err != nil || s.Apps[id] == nil {
+		return 0
+	}
+	for _, m := range slices.Backward(s.Apps[id].Mem) {
+		if m > 0 {
+			return int64(m * (1 << 20))
+		}
+	}
+	return 0
 }
 
 // RecordJob notes that a nightly job started at.

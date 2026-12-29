@@ -24,6 +24,7 @@ import (
 	"github.com/Snooper42/homelab-wizard/internal/envfile"
 	"github.com/Snooper42/homelab-wizard/internal/media"
 	"github.com/Snooper42/homelab-wizard/internal/stopped"
+	"github.com/Snooper42/homelab-wizard/internal/usage"
 )
 
 // tdarrClient reaches Tdarr's sign-up; tests replace it.
@@ -415,7 +416,7 @@ func (h *Cmd) restTdarr(ctx context.Context, env map[string]string, home string,
 		return
 	}
 	// In the record first, so nothing that starts apps starts it meanwhile.
-	mine := stopped.Stop{Since: now.UTC().Truncate(time.Second), Why: WhyTidy}
+	mine := stopped.Stop{Since: now.UTC().Truncate(time.Second), Why: WhyTidy, Freed: usage.Held(usage.Path(h.Root), "tdarr")}
 	added := false
 	if err := stopped.Update(path, func(r stopped.Record) bool {
 		if r.Has("tdarr") {

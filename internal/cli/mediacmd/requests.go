@@ -166,6 +166,7 @@ func (h *Cmd) tendRequests(ctx context.Context, now time.Time) error {
 			return keep()
 		}
 		h.wakeArr(ctx, func(string) {}, true)
+		h.arrWhy(media.UpRequest)
 		rec.Searched = now
 		if apps, _, err = h.arrRunning(ctx); err != nil {
 			return keep()

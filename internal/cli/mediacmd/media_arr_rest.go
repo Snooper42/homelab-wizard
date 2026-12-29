@@ -18,6 +18,7 @@ import (
 	"github.com/Snooper42/homelab-wizard/internal/links"
 	"github.com/Snooper42/homelab-wizard/internal/media"
 	"github.com/Snooper42/homelab-wizard/internal/stopped"
+	"github.com/Snooper42/homelab-wizard/internal/usage"
 	"github.com/Snooper42/homelab-wizard/internal/wiring"
 )
 
@@ -95,6 +96,8 @@ type arrNow struct {
 	// something that couldn't be read. Why says which, for the log.
 	Pending bool
 	Why     string
+	// Up is the same for the page (media.UpRequest, media.UpDownload); "" for what couldn't be read.
+	Up string
 	// Seeding keeps qBittorrent and Gluetun up (or they couldn't be read).
 	Seeding bool
 	// Requests: Seerr has a request approved and not yet available; Asked
@@ -127,12 +130,15 @@ func arrPending(ctx context.Context, apps map[string]wiring.App, env map[string]
 	client := &http.Client{Timeout: 10 * time.Second}
 	var now arrNow
 	hold := false // something else than a queue or a request
-	waits := func(why string) {
+	waits := func(up, why string) {
 		if !now.Pending {
 			now.Pending, now.Why = true, why
 		}
+		if now.Up == "" {
+			now.Up = up
+		}
 	}
-	pending := func(why string) { hold = true; waits(why) }
+	pending := func(up, why string) { hold = true; waits(up, why) }
 	var moving []string
 	for _, q := range arrQueues {
 		a, ok := apps[q.ID]
@@ -153,9 +159,9 @@ func arrPending(ctx context.Context, apps map[string]wiring.App, env map[string]
 			} `json:"records"`
 		}
 		if err := arrGet(ctx, client, a.URL, "/api/"+q.API+"/queue?pageSize=200", key, &page); err != nil {
-			pending(fmt.Sprintf("%s's queue couldn't be read (%v)", a.Name, err))
+			pending("", fmt.Sprintf("%s's queue couldn't be read (%v)", a.Name, err))
 		} else if page.TotalRecords > 0 {
-			waits(fmt.Sprintf("%s has %d in its queue", a.Name, page.TotalRecords))
+			waits(media.UpDownload, fmt.Sprintf("%s has %d in its queue", a.Name, page.TotalRecords))
 			moving = append(moving, fmt.Sprintf("%s %d", q.ID, page.TotalRecords))
 			for _, r := range page.Records {
 				moving = append(moving, fmt.Sprintf("%s %d %s %s %.0f", q.ID, r.ID, r.Status, r.State, r.Sizeleft))
@@ -170,7 +176,7 @@ func arrPending(ctx context.Context, apps map[string]wiring.App, env map[string]
 			// Sonarr, Radarr or Lidarr is in their queue, read above.
 			now.Seeding = true
 		case downloading > 0:
-			pending(fmt.Sprintf("qBittorrent has %d downloading", downloading))
+			pending(media.UpDownload, fmt.Sprintf("qBittorrent has %d downloading", downloading))
 		case seeding > 0:
 			now.Seeding = true
 		}
@@ -178,13 +184,13 @@ func arrPending(ctx context.Context, apps map[string]wiring.App, env map[string]
 	if a, ok := apps["seerrng"]; ok && seerrKey(a.ConfigDir) != "" && a.URL != "" {
 		games, err := downloads.Games(ctx, a)
 		if err != nil {
-			pending(fmt.Sprintf("%s's games couldn't be read (%v)", a.Name, err))
+			pending("", fmt.Sprintf("%s's games couldn't be read (%v)", a.Name, err))
 		} else if len(games) > 0 {
 			now.Requests = true
 			if last := games[0].Created; last.After(now.Asked) {
 				now.Asked = last
 			}
-			waits(fmt.Sprintf("%s has %d game(s) on the way", a.Name, len(games)))
+			waits(media.UpRequest, fmt.Sprintf("%s has %d game(s) on the way", a.Name, len(games)))
 		}
 	}
 	for _, id := range downloads.RequestPages {
@@ -200,13 +206,13 @@ func arrPending(ctx context.Context, apps map[string]wiring.App, env map[string]
 				Results []seerrAsked `json:"results"`
 			}
 			if err := arrGet(ctx, client, a.URL, "/api/v1/request?take=100&sort=added&filter=processing", key, &page); err != nil {
-				pending(fmt.Sprintf("%s's requests couldn't be read (%v)", a.Name, err))
+				pending("", fmt.Sprintf("%s's requests couldn't be read (%v)", a.Name, err))
 			} else if page.PageInfo.Results > 0 {
 				now.Requests = true
 				if t := lastAsked(page.Results); t.After(now.Asked) {
 					now.Asked = t
 				}
-				waits(fmt.Sprintf("%s has %d request(s) on the way", a.Name, page.PageInfo.Results))
+				waits(media.UpRequest, fmt.Sprintf("%s has %d request(s) on the way", a.Name, page.PageInfo.Results))
 			}
 		}
 	}
@@ -301,7 +307,11 @@ var arrPendingNow = arrPending
 // restArr, from the agent's minute, rests the *arr apps when nothing is
 // pending, and wakes them once a night or for a Seerr request.
 func (h *Cmd) restArr(ctx context.Context, env map[string]string, now time.Time) {
-	if off(env["TIDY_ARR_REST"]) || h.JobRunning() {
+	if off(env["TIDY_ARR_REST"]) {
+		h.arrWhy("")
+		return
+	}
+	if h.JobRunning() {
 		return
 	}
 	apps, started, err := h.arrRunning(ctx)
@@ -320,7 +330,7 @@ func (h *Cmd) restArr(ctx context.Context, env map[string]string, now time.Time)
 				// is theirs for a while (arrLeftFor).
 				h.wakeArr(ctx, func(string) {}, false)
 				rec = media.LoadRecord(h.Root)
-				rec.ArrLeftUp = true
+				rec.ArrLeftUp, rec.ArrWhy = true, media.UpPerson
 				_ = rec.Save(h.Root)
 				return
 			}
@@ -328,11 +338,14 @@ func (h *Cmd) restArr(ctx context.Context, env map[string]string, now time.Time)
 		switch {
 		case nightLook(rec.ArrRested, now):
 			h.wakeArr(ctx, func(string) {}, true)
+			h.arrWhy(media.UpNight)
 		case renewing:
 			h.wakeArr(ctx, func(string) {}, false)
+			h.arrWhy(media.UpLinks)
 		default:
 			if on := arrPendingNow(ctx, onlySeerr(apps), env); on.Requests && requestsWake(on.Asked, rec.ArrRested, now) {
 				h.wakeArr(ctx, func(string) {}, true)
+				h.arrWhy(media.UpRequest)
 			}
 		}
 		return
@@ -372,13 +385,13 @@ func (h *Cmd) restArr(ctx context.Context, env map[string]string, now time.Time)
 		return
 	}
 	if renewing {
-		rec.ArrBusy = now.UTC()
+		rec.ArrBusy, rec.ArrWhy = now.UTC(), media.UpLinks
 		_ = rec.Save(h.Root)
 		return
 	}
 	state := arrPendingNow(ctx, apps, env)
 	if still := state.standsStill(&rec, now); state.Pending && !still {
-		rec.ArrBusy = now.UTC()
+		rec.ArrBusy, rec.ArrWhy = now.UTC(), state.Up
 		_ = rec.Save(h.Root)
 		return
 	}
@@ -407,8 +420,19 @@ func (h *Cmd) restArr(ctx context.Context, env map[string]string, now time.Time)
 	}
 	rec = media.LoadRecord(h.Root)
 	rec.ArrResting, rec.ArrStopped, rec.ArrRested, rec.ArrBusy = true, resting, now.UTC(), time.Time{}
+	rec.ArrWhy = ""
 	_ = rec.Save(h.Root)
 	h.UI.Info("Resting: %s. Library starts them again at night, for a request, or for a job", strings.Join(resting, ", "))
+}
+
+// arrWhy keeps what the download apps are up for, for the page.
+func (h *Cmd) arrWhy(why string) {
+	rec := media.LoadRecord(h.Root)
+	if rec.ArrWhy == why || (rec.ArrResting && why != "") {
+		return // unchanged, or they didn't start
+	}
+	rec.ArrWhy = why
+	_ = rec.Save(h.Root)
 }
 
 // onlySeerr is apps with only the request pages in it (Seerr, SeerrNG): what's asked while the rest rest.
@@ -439,6 +463,7 @@ func (h *Cmd) stopForTidy(ctx context.Context, ids []string, now time.Time) []st
 			continue
 		}
 		added := false
+		mine.Freed = usage.Held(usage.Path(h.Root), id)
 		if err := stopped.Update(path, func(r stopped.Record) bool {
 			if r.Has(id) {
 				return false
@@ -541,7 +566,7 @@ func (h *Cmd) UseArr(ctx context.Context, say func(string)) { h.useArr(ctx, say)
 func (h *Cmd) useArr(ctx context.Context, say func(string)) {
 	h.wakeArr(ctx, say, false)
 	rec := media.LoadRecord(h.Root)
-	rec.ArrBusy, rec.ArrLeftUp = TickNow().UTC(), false
+	rec.ArrBusy, rec.ArrLeftUp, rec.ArrWhy = TickNow().UTC(), false, media.UpLibrary
 	_ = rec.Save(h.Root)
 }
 
