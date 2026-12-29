@@ -620,6 +620,8 @@ On the owner's Mac (Dec 28) 31 films and six shows were filed and told, and Jell
 
 Also on Dec 28, a show Jellyfin had taken for another of a like name, and a film it had under no name: homelab now compares Jellyfin's numbers for each title with Radarr's and Sonarr's every 10 minutes, and one still wrong at the next look is matched again, once. And seasons TorBox had ready only in a release of several seasons, which Sonarr turns down: such a release is now sent to Decypharr with the episodes it is for, once for all of a show's seasons looked for together. Where two shows share a name, Sonarr can take a download's links for the other one, and they were never filed: the episodes' titles now say which show they are.
 
+On Dec 28 nothing requested was filed for 8 hours: Decypharr held 111 albums, its list names every song of each, and homelab read only the first megabyte of it, so each round ended there. It reads up to 64 now.
+
 **On the Mac**, or on the iPhone where it says so:
 
 1. On the iPhone, Library › Movies › *Best versions* › **Show…**: the same list as on the Mac.
