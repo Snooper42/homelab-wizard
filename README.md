@@ -45,7 +45,7 @@
 
 Homelab Wizard turns a computer you already own (a Mac mini, a desktop PC, a Steam Machine) into your household's own private cloud. It installs free, open-source apps that do the jobs you pay subscriptions for, such as photo backup, a password manager, and streaming for the films and music you own. It connects them to each other, and then it looks after them:
 
-- **A copy of everything, every night,** encrypted before it leaves the house, and a monthly test that proves a restore works.
+- **A copy of everything, every night,** encrypted before it leaves the house, and a monthly reminder to test that a restore works, one click in the app.
 - **Updates while you sleep,** each app's data copied first, with a one-click undo. An app that comes back unwell is put back by itself.
 - **A watchdog every 15 minutes** that restarts what hangs, and an alert on your phone when something needs you.
 - **Nothing published to the internet.** Your phones and computers reach the apps over Tailscale's private network, at home and away.
@@ -57,7 +57,7 @@ Two parts are its own: **Finances**, the household's money paycheck by paycheck,
 - **It stays on your computer.** Your files, photos, passwords and money are never sent to the maker: there is no server, no account, no analytics and no crash report.
 - **Backups leave the house only encrypted,** to the cloud drive or external drive you pick.
 - **By itself it asks GitHub** whether there is an update, and each app's own registry for its newest version. Anything else, such as a bank connection or an outside alert if the computer goes down, starts only once you set it up.
-- **You can take it all with you:** `./homelab export` writes every app's data in open formats, and uninstalling leaves your data in place unless you ask otherwise.
+- **You can take it all with you:** `./homelab export` writes the apps' data in open formats, without passwords or keys (each person exports their own password vault), and uninstalling leaves your data in place unless you ask otherwise.
 
 Every address it contacts, when, and what that address learns: [Privacy](docs/Privacy.md#the-computer).
 
@@ -116,7 +116,7 @@ You need a computer that stays on (a Mac, a Windows 10 or 11 PC, a Linux machine
    irm https://raw.githubusercontent.com/Snooper42/homelab-wizard/main/install.ps1 | iex
    ```
 
-   Both download the newest build from [Releases](https://github.com/Snooper42/homelab-wizard/releases/latest), check it against GitHub's SHA-256 checksum, install it, and open it. The line is there because the builds aren't signed yet: a browser download gets blocked, a download from Terminal or PowerShell doesn't. Both scripts are short enough to read first ([install.sh](install.sh), [install.ps1](install.ps1)).
+   Both download the newest build from [Releases](https://github.com/Snooper42/homelab-wizard/releases/latest), check it against GitHub's SHA-256 checksum, install it, and open it. The line is there because the builds don't have an Apple or Microsoft certificate yet: a browser download gets blocked, a download from Terminal or PowerShell doesn't. Both scripts are short enough to read first ([install.sh](install.sh), [install.ps1](install.ps1)).
 2. **Open it and choose Set it up for me.** It makes the homelab folder (`~/Homelab`), with a strong password for every app, and starts the essentials (updates, backups, alerts).
 3. **Pick what to start with** on the Welcome (Photos, Passwords, Movies and TV, Music, Files) and click **Start**. Anything else, any time: **Find an app** on Home, then **Install** on its page.
 4. **Finish in Settings › Setup.** **Do the N I can do for you** runs every step that is ready; the rest say in one line what they give you. Signing in to Tailscale and installing it on your phones is the part only you can do.
@@ -129,7 +129,7 @@ You are done when every step of Setup is ticked and every app on **Home** is run
 | Platform | Download | Install |
 |---|---|---|
 | macOS (Apple Silicon and Intel) | [Releases › Latest](https://github.com/Snooper42/homelab-wizard/releases/latest) › `Homelab-Wizard-macOS-Apple-Silicon.dmg` or `Homelab-Wizard-macOS-Intel.dmg` | `install.sh` (above) picks the right one. Or open the download, drag the app to Applications, and clear the download flag once: `xattr -dr com.apple.quarantine "/Applications/Homelab Wizard.app"`. Later updates install themselves |
-| Windows 10 and 11, x64 or ARM | [Releases › Latest](https://github.com/Snooper42/homelab-wizard/releases/latest) › `Homelab-Wizard-Windows-Setup.exe` | `install.ps1` (above). Or run the download (SmartScreen: More info › Run anyway, while it's unsigned), or unzip the portable build. Later updates install themselves |
+| Windows 10 and 11, x64 or ARM | [Releases › Latest](https://github.com/Snooper42/homelab-wizard/releases/latest) › `Homelab-Wizard-Windows-Setup.exe` | `install.ps1` (above). Or run the download (SmartScreen: More info › Run anyway, while it has no Microsoft certificate), or unzip the portable build. Later updates install themselves |
 | Ubuntu, Debian, Fedora, Arch | Releases › Latest › `.deb`, `.rpm`, or `.pkg.tar.zst` | `curl -fsSL https://raw.githubusercontent.com/Snooper42/homelab-wizard/main/install.sh \| sh` picks the package and installs it; or `sudo apt install ./homelab-wizard_*.deb` (or `dnf install`, `pacman -U`). Later updates install themselves |
 | SteamOS, or Linux without WebKitGTK | Releases › Latest › `Homelab-Wizard-x86_64.AppImage` | The same `install.sh` line (on SteamOS it puts the AppImage in `~/Applications`), or `chmod +x` and open it; Settings › This machine › **Add to the app menu** |
 
