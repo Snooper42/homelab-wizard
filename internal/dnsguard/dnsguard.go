@@ -20,6 +20,7 @@ package dnsguard
 import (
 	"encoding/json"
 	"fmt"
+	"io/fs"
 	"net"
 	"os"
 	"path/filepath"
@@ -333,7 +334,7 @@ func ConfigFile(confDir string) string { return filepath.Join(confDir, "AdGuardH
 
 // ReadSettings reads the DNS settings from AdGuardHome.yaml.
 func ReadSettings(path string) (Settings, error) {
-	data, err := os.ReadFile(path)
+	data, err := lockedfile.ReadIn(filepath.Dir(path), filepath.Base(path))
 	if err != nil {
 		return Settings{}, err
 	}
@@ -395,7 +396,9 @@ func sameSet(a, b []string) bool {
 
 // CopiesDir is where the guard keeps its copies of AdGuardHome.yaml: in
 // AdGuard Home's own conf folder, so they are backed up with it.
-func CopiesDir(confDir string) string { return filepath.Join(confDir, "homelab-copies") }
+func CopiesDir(confDir string) string { return filepath.Join(confDir, copiesName) }
+
+const copiesName = "homelab-copies"
 
 // KeepCopies is how many copies are kept, newest first.
 const KeepCopies = 10
@@ -406,29 +409,43 @@ const copyStamp = "2006-01-02T15-04-05"
 // Keep copies AdGuardHome.yaml into CopiesDir (0600: it holds AdGuard
 // Home's login hash) and removes all but the newest KeepCopies.
 func Keep(confDir string, at time.Time) (string, error) {
-	data, err := os.ReadFile(ConfigFile(confDir))
+	data, r, err := toCopy(confDir)
 	if err != nil {
 		return "", err
 	}
-	dir := CopiesDir(confDir)
-	if err := os.MkdirAll(dir, 0o700); err != nil {
-		return "", err
-	}
+	defer r.Close()
 	// Two copies in one second (a restore right after a look) each keep
 	// their own name: the later is named a second on.
-	path := filepath.Join(dir, "AdGuardHome-"+at.UTC().Format(copyStamp)+".yaml")
-	for _, err := os.Stat(path); err == nil; _, err = os.Stat(path) {
+	name := func() string { return filepath.Join(copiesName, "AdGuardHome-"+at.UTC().Format(copyStamp)+".yaml") }
+	for _, err := r.Lstat(name()); err == nil; _, err = r.Lstat(name()) {
 		at = at.Add(time.Second)
-		path = filepath.Join(dir, "AdGuardHome-"+at.UTC().Format(copyStamp)+".yaml")
 	}
-	if err := lockedfile.Write(path, data, 0o600); err != nil {
+	if err := lockedfile.WriteIn(confDir, name(), data, 0o600); err != nil {
 		return "", err
 	}
 	copies := Copies(confDir)
 	for _, old := range copies[min(len(copies), KeepCopies):] {
-		_ = os.Remove(old)
+		_ = r.Remove(filepath.Join(copiesName, filepath.Base(old)))
 	}
-	return path, nil
+	return filepath.Join(confDir, name()), nil
+}
+
+// toCopy is AdGuardHome.yaml's content, and its folder with the copies' own
+// in it. The folder is AdGuard Home's, so nothing here follows a link out.
+func toCopy(confDir string) ([]byte, *os.Root, error) {
+	data, err := lockedfile.ReadIn(confDir, filepath.Base(ConfigFile(confDir)))
+	if err != nil {
+		return nil, nil, err
+	}
+	r, err := os.OpenRoot(confDir)
+	if err != nil {
+		return nil, nil, err
+	}
+	if err := r.MkdirAll(copiesName, 0o700); err != nil {
+		r.Close()
+		return nil, nil, lockedfile.Leaves(confDir, copiesName, err)
+	}
+	return data, r, nil
 }
 
 // BeforeHomelab is the one copy made just before the homelab itself last
@@ -441,21 +458,32 @@ func BeforeHomelab(confDir string) string {
 
 // KeepBefore writes BeforeHomelab from AdGuardHome.yaml now.
 func KeepBefore(confDir string) error {
-	data, err := os.ReadFile(ConfigFile(confDir))
+	data, r, err := toCopy(confDir)
 	if err != nil {
 		return err
 	}
-	if err := os.MkdirAll(CopiesDir(confDir), 0o700); err != nil {
-		return err
-	}
-	return lockedfile.Write(BeforeHomelab(confDir), data, 0o600)
+	defer r.Close()
+	return lockedfile.WriteIn(confDir, filepath.Join(copiesName, filepath.Base(BeforeHomelab(confDir))), data, 0o600)
 }
 
 // Copies are the kept copies, newest first.
 func Copies(confDir string) []string {
-	files, _ := filepath.Glob(filepath.Join(CopiesDir(confDir), "AdGuardHome-*.yaml"))
+	r, err := os.OpenRoot(confDir)
+	if err != nil {
+		return nil
+	}
+	defer r.Close()
+	files, _ := fs.Glob(r.FS(), copiesName+"/AdGuardHome-*.yaml")
+	for i, f := range files {
+		files[i] = filepath.Join(confDir, filepath.FromSlash(f))
+	}
 	sort.Sort(sort.Reverse(sort.StringSlice(files)))
 	return files
+}
+
+// ReadCopy reads one of Copies.
+func ReadCopy(confDir, path string) ([]byte, error) {
+	return lockedfile.ReadIn(confDir, filepath.Join(copiesName, filepath.Base(path)))
 }
 
 // CopyTime is when a copy was made, from its name.
@@ -469,7 +497,11 @@ func CopyTime(path string) time.Time {
 // restore puts back. "" when every copy has the same settings.
 func Before(confDir string, now Settings) (string, Settings) {
 	for _, c := range Copies(confDir) {
-		s, err := ReadSettings(c)
+		data, err := ReadCopy(confDir, c)
+		if err != nil {
+			continue
+		}
+		s, err := ParseSettings(data)
 		if err == nil && len(Changes(s, now)) > 0 {
 			return c, s
 		}

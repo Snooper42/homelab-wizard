@@ -18,6 +18,8 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	"github.com/Snooper42/homelab-wizard/internal/lockedfile"
 )
 
 // Mail is the account Send to Kindle sends from.
@@ -75,9 +77,16 @@ var ErrNotStarted = errors.New("open Calibre-Web once first: it has no settings 
 
 func openApp(dir, mode string) (*sql.DB, []byte, error) {
 	path := filepath.Join(dir, "app.db")
-	raw, err := os.ReadFile(filepath.Join(dir, ".key"))
+	raw, err := lockedfile.ReadIn(dir, ".key")
 	if err != nil || !isFile(path) {
 		return nil, nil, ErrNotStarted
+	}
+	// SQLite opens it by its path, so a link is refused here: the folder is
+	// the app's, and what a link leads to is not.
+	for _, end := range []string{"", "-journal", "-wal", "-shm"} {
+		if fi, err := os.Lstat(path + end); err == nil && !fi.Mode().IsRegular() {
+			return nil, nil, fmt.Errorf("its app.db%s is not a plain file", end)
+		}
 	}
 	key, err := base64.URLEncoding.DecodeString(strings.TrimSpace(string(raw)))
 	if err != nil || len(key) != 32 {

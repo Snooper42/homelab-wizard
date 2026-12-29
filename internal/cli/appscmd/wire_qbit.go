@@ -36,7 +36,7 @@ func (h *Cmd) qbitPassword(ctx context.Context) error {
 		return errors.New("can't find qBittorrent's settings folder")
 	}
 	path := filepath.Join(dir, qbitconf.Path)
-	if _, err := os.Stat(path); err != nil {
+	if _, err := lockedfile.ReadIn(dir, qbitconf.Path); err != nil {
 		return fmt.Errorf("qBittorrent has no settings file yet (%w): start it once, then connect again", err)
 	}
 	if err := h.Lifecycle("stop")(ctx, []string{"qbittorrent"}); err != nil {
@@ -53,7 +53,7 @@ func (h *Cmd) qbitPassword(ctx context.Context) error {
 		if err != nil {
 			return err
 		}
-		conf, err := os.ReadFile(path)
+		conf, err := lockedfile.ReadIn(dir, qbitconf.Path)
 		if err != nil {
 			return err
 		}
@@ -61,7 +61,7 @@ func (h *Cmd) qbitPassword(ctx context.Context) error {
 		if err != nil {
 			return err
 		}
-		return lockedfile.Write(path, next, info.Mode().Perm()) // whole: a full disk leaves the one it had
+		return lockedfile.WriteIn(dir, qbitconf.Path, next, info.Mode().Perm()) // whole: a full disk leaves the one it had
 	}()
 	// Started again either way: a failed write leaves it as it was.
 	if serr := h.Lifecycle("start")(context.WithoutCancel(ctx), []string{"qbittorrent"}); err == nil {

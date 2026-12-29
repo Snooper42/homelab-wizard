@@ -182,3 +182,30 @@ func TestCheckLinks(t *testing.T) {
 		t.Errorf("mode %v", fi.Mode())
 	}
 }
+
+// The check is turned on in Decypharr's own settings only: ones that are a
+// link to a file elsewhere are not read or copied.
+func TestCheckLinksStaysInItsFolder(t *testing.T) {
+	dir, outside := t.TempDir(), filepath.Join(t.TempDir(), "theirs.json")
+	const theirs = `{"of": "theirs"}`
+	if err := os.WriteFile(outside, []byte(theirs), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	at := filepath.Join(dir, Path)
+	if err := os.MkdirAll(filepath.Dir(at), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink(outside, at); err != nil {
+		t.Skipf("no links here: %v", err)
+	}
+	if err := CheckLinks(dir, true); err == nil {
+		t.Error("taken as its settings")
+	}
+	if fi, err := os.Lstat(at); err != nil || fi.Mode()&os.ModeSymlink == 0 {
+		data, _ := os.ReadFile(at)
+		t.Errorf("a copy is in its folder: %s", data)
+	}
+	if data, _ := os.ReadFile(outside); string(data) != theirs {
+		t.Errorf("the file elsewhere holds %s", data)
+	}
+}

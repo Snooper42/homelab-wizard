@@ -2,6 +2,8 @@ package main
 
 import (
 	"bufio"
+	"bytes"
+	"cmp"
 	"encoding/json"
 	"os"
 	"path/filepath"
@@ -11,6 +13,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/Snooper42/homelab-wizard/internal/backup"
 	"github.com/Snooper42/homelab-wizard/internal/cli/backupcmd"
 	"github.com/Snooper42/homelab-wizard/internal/cli/clitest"
 	"github.com/Snooper42/homelab-wizard/internal/docker"
@@ -172,7 +175,8 @@ func TestAMoveThatCannotReadAFileMakesNone(t *testing.T) {
 	if err := os.MkdirAll(filepath.Dir(key), 0o755); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(key, []byte("the key itself"), 0); err != nil {
+	// Too big for the backup before it, which goes on without it.
+	if err := os.WriteFile(key, bytes.Repeat([]byte("the key itself"), backup.AppKeysMax/10), 0); err != nil {
 		t.Fatal(err)
 	}
 	bundle := filepath.Join(t.TempDir(), "move.tar")
@@ -185,6 +189,66 @@ func TestAMoveThatCannotReadAFileMakesNone(t *testing.T) {
 	}
 	if log := clitest.ReadCalls(t, calls); !strings.Contains(log, "start ghostfolio-db") {
 		t.Errorf("what ran did not start again:\n%s", log)
+	}
+}
+
+// A key the backup before the move can't copy ends it there: no app is
+// stopped, and no file is made.
+func TestAMoveThatCannotBackUpAKeyStopsNothing(t *testing.T) {
+	if runtime.GOOS == "windows" || os.Geteuid() == 0 {
+		t.Skip("this account may read any file")
+	}
+	calls := clitest.FakeDocker(t, ghostfolioDB())
+	fakeSystemctl(t)
+	old, _ := clitest.RepoCopy(t)
+	key := filepath.Join(old, "data", "appdata", "npm", "keys.json")
+	if err := os.MkdirAll(filepath.Dir(key), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(key, []byte("the key itself"), 0); err != nil {
+		t.Fatal(err)
+	}
+	bundle := filepath.Join(t.TempDir(), "move.tar")
+	out, code := homelabCmd(t, old, "", "move", "out", "--to", bundle, "--apply")
+	if code == 0 || !strings.Contains(out, "npm/keys.json did not come") || !strings.Contains(out, "nothing was stopped") || strings.Contains(out, "the key itself") {
+		t.Errorf("exit %d:\n%s", code, out)
+	}
+	if left, _ := filepath.Glob(bundle + "*"); len(left) != 0 {
+		t.Errorf("left behind: %v", left)
+	}
+	if log := clitest.ReadCalls(t, calls); strings.Contains(log, "stop ") {
+		t.Errorf("an app was stopped:\n%s", log)
+	}
+}
+
+// The move file holds every password unencrypted: it is not made where a cloud
+// drive would send it off, and says so when it is made anywhere else.
+func TestMoveOutKeepsItsFileOutOfTheCloud(t *testing.T) {
+	clitest.FakeDocker(t, ghostfolioDB())
+	fakeSystemctl(t)
+	old, _ := clitest.RepoCopy(t)
+	home := t.TempDir()
+	t.Setenv("HOME", home)
+	t.Setenv("USERPROFILE", home)
+	folder := map[string]string{"darwin": "Library/CloudStorage/Dropbox"}[runtime.GOOS]
+	cloud := filepath.Join(home, filepath.FromSlash(cmp.Or(folder, "Dropbox")))
+	if err := os.MkdirAll(cloud, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	out, code := homelabCmd(t, old, "", "move", "out", "--to", filepath.Join(cloud, "move.tar"), "--apply")
+	if code == 0 || !strings.Contains(out, "Dropbox keeps that folder in the cloud") || strings.Contains(out, "Backing up") {
+		t.Errorf("exit %d:\n%s", code, out)
+	}
+	if left, _ := os.ReadDir(cloud); len(left) != 0 {
+		t.Errorf("%s was made in the cloud's folder", left[0].Name())
+	}
+	bundle := filepath.Join(home, "move.tar")
+	out, code = homelabCmd(t, old, "", "move", "out", "--to", bundle, "--apply")
+	if code != 0 || !strings.Contains(out, "holds every password and key, unencrypted") || strings.Contains(out, "or the cloud") {
+		t.Errorf("exit %d:\n%s", code, out)
+	}
+	if st, err := os.Stat(bundle); err != nil || runtime.GOOS != "windows" && st.Mode().Perm() != 0o600 {
+		t.Errorf("the move file: %v, %v", st, err)
 	}
 }
 

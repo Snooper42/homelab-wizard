@@ -56,6 +56,7 @@ Job settings always use the container paths on the right. Sources are read-only,
 | MoneyMatter's attachments and Firefly III's uploads | `homelab backup` archives their volumes → Homelab Databases job (`/staging/volumes`) |
 | Music, movies, TV, audiobooks, comics | **Not backed up** (re-obtainable, and too large for most cloud drives) |
 | The homelab's own records in `data/` (the household, paired phones, single sign-on settings, Finances with each balance's history, its receipts and the Collection's pictures, update history) | `homelab backup` copies them into `recovery-staging/secrets/data` → Homelab Secrets job |
+| What only an app may read in its own folder (on Linux, a key or a setting it wrote as root, up to 1 MB each) | Duplicati and Kopia run as you and can't open these, so `homelab backup` copies them into `recovery-staging/secrets/app-keys` with a temporary container that can't write and has no network → Homelab Secrets job. A rebuild puts back each one that is missing. A bigger file, or a folder closed to you, is named in the backup's output and not copied |
 
 Backups lists what no job copies under **Not in any backup**: a job's folder that has files but no job yet (the synced Files before their job is made, say), with **Add**, which makes the homelab's missing jobs; and the media library and the downloads, left out on purpose, each with why. A named volume no backup covers fails `homelab validate` (see [Storage](<Storage.md>)).
 
@@ -136,9 +137,10 @@ The nightly backup looks there: when the newest `bitwarden_encrypted_export_*.js
 
 When the old machine still works, nothing needs restoring from Duplicati: Backups › **Moving to a new machine** carries everything over.
 
-1. On the old machine, **Move out…** asks where to save one file, takes a fresh backup, stops the apps, and packs the settings, the apps' data, and the newest database dumps into it (click twice to confirm). The few files only an app may read (a key it keeps for itself) are read by a temporary container, which can't write and has no network. If any file still can't be read, it is named, no move file is made, and the apps start again.
+1. On the old machine, **Move out…** asks where to save one file (not in a cloud drive's folder), takes a fresh backup, stops the apps, and packs the settings, the apps' data, and the newest database dumps into it (click twice to confirm). The few files only an app may read (a key it keeps for itself) are read by a temporary container, which can't write and has no network. If any file still can't be read, it is named, no move file is made, and the apps start again.
 2. On the new machine, install Homelab Wizard and choose **Set it up for me**.
 3. Plug in the drive with the photos and media, and **Move in…** with that file.
+4. Delete the file. It holds every password and key, and isn't encrypted; only your account can read it, but on a drive formatted exFAT or FAT anyone who plugs it in can.
 
 Moving between kinds of computer (a Mac, Windows, Linux) works too: **Move in** sets this machine's account and network settings itself, and stops for any folder from the old machine (`/Volumes/…`, `D:\…`) until you choose its place here, under *Not on this computer*, then **Carry on moving in**. At the end it names what lives on its own drive, is in the backups and isn't here yet: photos, Jellyfin's library, books or synced files. Between Intel and ARM (Apple Silicon, a Raspberry Pi) every app comes too: MoneyMatter and Dawarich's database are made for Intel only, and run slower on ARM. On an ARM computer with Linux, **Move in** may stop first and give the one command that lets it run them. An image you built yourself (MoneyMatter's, for ARM) doesn't come: build it again, or empty its settings. In Terminal: `./homelab move out --to <file>` and `./homelab move in <file>`. [Disaster Recovery](<Disaster Recovery.md#scenario-moving-to-a-new-machine>) has the details.
 

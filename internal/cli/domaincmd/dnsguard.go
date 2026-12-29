@@ -6,7 +6,6 @@ import (
 	"github.com/Snooper42/homelab-wizard/internal/cli"
 	"github.com/Snooper42/homelab-wizard/internal/procattr"
 	"net"
-	"os"
 	"os/exec"
 	"path/filepath"
 	"runtime"
@@ -437,12 +436,12 @@ func (h *Cmd) adguardRestore(ctx context.Context, apply bool) error {
 	if err != nil {
 		return err
 	}
-	data, err := os.ReadFile(from)
+	data, err := dnsguard.ReadCopy(dir, from)
 	if err != nil {
 		return err
 	}
 	c, running := cli.RunningContainer(detect.Analyze(h.Catalog, containers), cli.AdguardID)
-	put := func() error { return lockedfile.Write(dnsguard.ConfigFile(dir), data, 0o600) }
+	put := func() error { return lockedfile.WriteIn(dir, filepath.Base(dnsguard.ConfigFile(dir)), data, 0o600) }
 	if running {
 		// AdGuard Home writes its file as it stops: stopped first, the
 		// copy goes in after. It starts again whatever happens: the

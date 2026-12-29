@@ -260,6 +260,53 @@ func TestWatchdogKeepsAdguardSettingsAndRestorePutsThemBack(t *testing.T) {
 	}
 }
 
+// Its settings file turned into a link to a file elsewhere: the watchdog goes
+// on checking the DNS, keeps no copy, and what it kept before stays usable.
+func TestWatchdogGoesOnWithoutItsSettings(t *testing.T) {
+	clitest.FakeDocker(t, adguardRunning())
+	root, _ := clitest.RepoCopy(t, "UPDATES_PAUSED=true", "TUNNEL_TOKEN=")
+	lan := "192.168.1.10"
+	fakeLAN(t, &lan)
+	fakeProbe(t)
+	dir := adguardConf(t, root, adguardYAML)
+	homelabCmd(t, root, "", "watchdog")
+	conf := dnsguard.ConfigFile(dir)
+	outside := filepath.Join(t.TempDir(), "theirs.yaml")
+	changed := strings.Replace(adguardYAML, "https://dns10.quad9.net/dns-query", "127.0.0.1:5335", 1)
+	if err := os.WriteFile(outside, []byte(changed), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Remove(conf); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink(outside, conf); err != nil {
+		t.Skipf("no links here: %v", err)
+	}
+	fakeProbe(t, "192.168.1.10:53") // and now it stops answering the house
+	homelabCmd(t, root, "", "watchdog")
+	if p := health.LoadState(health.StatePath(root)).Problems[domaincmd.HomeDNSCheck]; p == "" {
+		t.Error("the DNS isn't checked any more")
+	}
+	if n := len(dnsguard.Copies(dir)); n != 1 {
+		t.Errorf("%d copies, not the one from before", n)
+	}
+
+	// Its own file there again, changed: the copy from before goes back.
+	if err := os.Remove(conf); err != nil {
+		t.Fatal(err)
+	}
+	adguardConf(t, root, changed)
+	if out, code := homelabCmd(t, root, "", "adguard", "restore", "--apply"); code != 0 {
+		t.Fatalf("restore (exit %d):\n%s", code, out)
+	}
+	if data, _ := os.ReadFile(conf); string(data) != adguardYAML {
+		t.Errorf("not put back:\n%s", data)
+	}
+	if data, _ := os.ReadFile(outside); string(data) != changed {
+		t.Errorf("the file elsewhere changed:\n%s", data)
+	}
+}
+
 // The owner's one-minute look: everything that decides whether the devices
 // can look names up, changing nothing.
 func TestAdguardCheckPrintsWhereTheDevicesFindDNS(t *testing.T) {

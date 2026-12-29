@@ -143,9 +143,8 @@ func ReadLinks(appDir string) (Links, error) {
 // CheckLinks turns that check on or off, and leaves every other setting as it
 // is. Decypharr must be stopped: it writes the file whole.
 func CheckLinks(appDir string, on bool) error {
-	path := filepath.Join(appDir, Path)
 	var f map[string]json.RawMessage
-	data, err := os.ReadFile(path)
+	data, err := lockedfile.ReadIn(appDir, Path)
 	if err != nil || json.Unmarshal(data, &f) != nil || f == nil {
 		return errors.New("Decypharr's settings can't be read")
 	}
@@ -153,7 +152,7 @@ func CheckLinks(appDir string, on bool) error {
 	if data, err = json.MarshalIndent(f, "", "  "); err != nil {
 		return err
 	}
-	if err := lockedfile.Write(path, append(data, '\n'), 0o600); err != nil {
+	if err := lockedfile.WriteIn(appDir, Path, append(data, '\n'), 0o600); err != nil {
 		return errors.New("Decypharr's settings can't be written")
 	}
 	return nil

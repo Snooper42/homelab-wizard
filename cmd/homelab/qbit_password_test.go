@@ -99,3 +99,36 @@ func TestQbitPasswordIsGivenWhileStopped(t *testing.T) {
 		t.Errorf("not noted as the job's: %+v", r)
 	}
 }
+
+// The login is written in qBittorrent's own folder only: settings that are a
+// link to a file elsewhere are not read, and it isn't stopped for them.
+func TestQbitPasswordStaysInItsFolder(t *testing.T) {
+	root, _ := clitest.RepoCopy(t, "QBITTORRENT_USER=owner", "QBITTORRENT_PASSWORD=a-made-up-password", "QBITTORRENT_PORT=1")
+	defer func(d time.Duration) { appscmd.WireWait = d }(appscmd.WireWait)
+	appscmd.WireWait = time.Millisecond
+	calls := clitest.FakeDocker(t, []docker.FakeContainer{{Name: "qbittorrent", Image: "x", Running: true, Health: "healthy", Project: "homelab_media_automation", Service: "qbittorrent"}})
+	outside := filepath.Join(t.TempDir(), "theirs")
+	if err := os.WriteFile(outside, []byte("something of theirs\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	conf := filepath.Join(root, "data", "appdata", "qbittorrent", qbitconf.Path)
+	if err := os.MkdirAll(filepath.Dir(conf), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink(outside, conf); err != nil {
+		t.Skipf("no links here: %v", err)
+	}
+	if out, code := homelabCmd(t, root, "", "wire", "--qbit-password"); code == 0 {
+		t.Errorf("taken as its settings:\n%s", out)
+	}
+	if data, _ := os.ReadFile(outside); string(data) != "something of theirs\n" {
+		t.Errorf("the file elsewhere now holds %q", data)
+	}
+	if fi, err := os.Lstat(conf); err != nil || fi.Mode()&os.ModeSymlink == 0 {
+		data, _ := os.ReadFile(conf)
+		t.Errorf("a copy is in its folder: %q", data)
+	}
+	if log := clitest.ReadCalls(t, calls); strings.Contains(log, "stop qbittorrent") {
+		t.Errorf("stopped for nothing:\n%s", log)
+	}
+}
