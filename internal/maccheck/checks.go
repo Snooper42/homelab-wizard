@@ -11,6 +11,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -32,6 +33,7 @@ import (
 
 // Checks are the items a command can prove, by number.
 var Checks = []Check{
+	{"0001", proxyGuards},
 	{"0007", afterARestart},
 	{"0037", notesOverTheTailnet},
 	{"0045", soulseekBehindTheVPN},
@@ -52,7 +54,6 @@ var Checks = []Check{
 	{"0180", oneCopy},
 	{"0187", filesWentIn},
 	{"0193", offSiteBackups},
-	{"0195", loginItem},
 	{"0196", secureAddresses},
 	{"0200", soulseekFolder},
 	{"0201", bankRead},
@@ -65,6 +66,14 @@ var Checks = []Check{
 	{"0313", linksChecked},
 	{"0315", brokenHandedBack},
 	{"0318", linksProtected},
+	{"0351", pythonInside},
+	{"0354", drivesRead},
+	{"0363", removedGone},
+	{"0367", vpnAppsBack},
+	{"0370", oneAtLogin},
+	{"0372", restAfterRequest},
+	{"0373", openedByAddress},
+	{"0374", tidyStays},
 }
 
 // day is how old something done every day may be: a day, and the hours a night's jobs can take.
@@ -411,31 +420,60 @@ func unusedAppsSleep(ctx context.Context, m *Machine) Result {
 	return ok("%d of %d asleep; %s", asleepNow, may, memory)
 }
 
+// jobWait is how long one of the app's own jobs is given to end before it counts.
+var jobWait = 15 * time.Second
+
+// oneProgram is whether one Homelab Wizard runs, its window open or not. A job it started itself comes and goes and is
+// no second one, unless it stays.
 func oneProgram(ctx context.Context, m *Machine) Result {
-	out, err := m.Run(ctx, "ps", "-axo", "pid=,comm=")
-	if err != nil {
-		return cantTell("the running programs couldn't be read")
-	}
-	programs, window := 0, false
-	for _, line := range strings.Split(string(out), "\n") {
-		pid, path, _ := strings.Cut(strings.TrimSpace(line), " ")
-		path = strings.TrimSpace(path)
-		base := path[strings.LastIndex(path, "/")+1:]
-		if pid == strconv.Itoa(m.PID) || !strings.Contains(path, "/Homelab Wizard.app/") && base != "homelab" && base != "homelab-wizard" {
-			continue
+	programs, jobs, read := m.programs(ctx)
+	if read && programs == 1 && len(jobs) > 0 {
+		select {
+		case <-ctx.Done():
+		case <-time.After(jobWait):
 		}
-		programs++
-		window = window || strings.Contains(path, "/Homelab Wizard.app/Contents/MacOS/")
+		before := jobs
+		programs, jobs, read = m.programs(ctx)
+		jobs = slices.DeleteFunc(jobs, func(pid string) bool { return !slices.Contains(before, pid) })
 	}
 	switch {
-	case programs == 1:
-		return ok("1 program")
+	case !read:
+		return cantTell("the running programs couldn't be read")
 	case programs == 0:
 		return no("none runs")
-	case window:
-		return cantTell("%d programs with the app open: close its window and run this again", programs)
+	case programs > 1:
+		return no("%d programs", programs)
+	case len(jobs) > 0:
+		return cantTell("1 program, with %d of its own jobs at work: run this again later", len(jobs))
 	}
-	return no("%d programs", programs)
+	return ok("1 program")
+}
+
+// programs is how many Homelab Wizards run, and the process ids of what they started themselves.
+func (m *Machine) programs(ctx context.Context) (programs int, jobs []string, read bool) {
+	out, err := m.Run(ctx, "ps", "-axo", "pid=,ppid=,comm=")
+	if err != nil {
+		return 0, nil, false
+	}
+	parent := map[string]string{}
+	for _, line := range strings.Split(string(out), "\n") {
+		pid, rest, _ := strings.Cut(strings.TrimSpace(line), " ")
+		ppid, path, _ := strings.Cut(strings.TrimSpace(rest), " ")
+		path = strings.TrimSpace(path)
+		if base := path[strings.LastIndex(path, "/")+1:]; strings.Contains(path, "/Homelab Wizard.app/") || base == "homelab" || base == "homelab-wizard" {
+			parent[pid] = ppid
+		}
+	}
+	for pid, ppid := range parent {
+		if _, ours := parent[ppid]; pid == strconv.Itoa(m.PID) || ppid == strconv.Itoa(m.PID) {
+			continue // this command
+		} else if ours {
+			jobs = append(jobs, pid)
+		} else {
+			programs++
+		}
+	}
+	return programs, jobs, true
 }
 
 func oneCopy(ctx context.Context, m *Machine) Result {
@@ -521,13 +559,18 @@ func loginItem(ctx context.Context, m *Machine) Result {
 	return ok("it runs as Homelab Wizard's own")
 }
 
+// loginNote is the app's note of moving into Login Items (app/loginitem.go).
+func loginNote(m *Machine) string {
+	return filepath.Join(m.Home, "Library", "Application Support", "Homelab Wizard", "login-item.json")
+}
+
 // whyOld is why the old helper still runs, by the app's note of its last try (app/loginitem.go), in words that show
 // nothing of the note itself.
 func whyOld(m *Machine) string {
 	var note struct {
 		Result string `json:"result"`
 	}
-	if !jsonFile(filepath.Join(m.Home, "Library", "Application Support", "Homelab Wizard", "login-item.json"), &note) {
+	if !jsonFile(loginNote(m), &note) {
 		return "the app hasn't tried to move it over"
 	}
 	switch {

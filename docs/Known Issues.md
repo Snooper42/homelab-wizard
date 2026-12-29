@@ -120,7 +120,7 @@ Open issues, risks, and items to verify on the Mac. Close an issue by moving it 
 | ISSUE-0147 | Analytics on an iPad counted the processor in single cores | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0148 | The homelab's memory is one figure | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0149 | Library jobs left hidden browsers running | Low | READY FOR MAC VERIFICATION |
-| ISSUE-0150 | Download apps kept running by one request nothing was found for | Medium | READY FOR MAC VERIFICATION |
+| ISSUE-0150 | Download apps kept running by one request nothing was found for | Medium | READY FOR MAC VERIFICATION; seen with ISSUE-0372 |
 | ISSUE-0151 | Apps nobody uses sleep, and wake when opened | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0152 | SeerrNG: one request for a book and its audiobook | Low | READY FOR MAC VERIFICATION; not needed for 1.0: an optional app |
 | ISSUE-0153 | ROMarrNG: games on the same request page | Low | READY FOR MAC VERIFICATION; not needed for 1.0: an optional app |
@@ -147,7 +147,7 @@ Open issues, risks, and items to verify on the Mac. Close an issue by moving it 
 | ISSUE-0174 | Setup on the web page: steps with nothing to press, and no way to clear Home's card | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0175 | The web page's Face ID lock: another app answered in the phone's place, and it asked over and over | High | READY FOR MAC VERIFICATION |
 | ISSUE-0176 | Small things that made people stop, screen by screen | Low | READY FOR MAC VERIFICATION |
-| ISSUE-0177 | One app, several programs in Activity Monitor | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0177 | One app, several programs in Activity Monitor | Low | READY FOR MAC VERIFICATION; seen with ISSUE-0370 |
 | ISSUE-0178 | Checking the books opened a hidden browser | Low | READY FOR MAC VERIFICATION; seen with ISSUE-0149 |
 | ISSUE-0179 | The calendar's first week sat under the wrong weekdays | Medium | READY FOR MAC VERIFICATION; seen with ISSUE-0262 |
 | ISSUE-0180 | An update ran again and again when two copies of the app were on one Mac, and blocked installing apps | High | READY FOR MAC VERIFICATION |
@@ -160,12 +160,12 @@ Open issues, risks, and items to verify on the Mac. Close an issue by moving it 
 | ISSUE-0187 | An update to a folder the app made never went in, and came up again without end | High | READY FOR MAC VERIFICATION |
 | ISSUE-0188 | Library was a blank page while the Mac waited for Allow on a drive | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0189 | A Mac without the media drive could not use its own disk, and Duplicati would not install | High | READY FOR MAC VERIFICATION; seen with ISSUE-0107 |
-| ISSUE-0190 | An update from a phone left the Mac asking about its drive, with nobody told | Medium | READY FOR MAC VERIFICATION |
+| ISSUE-0190 | An update from a phone left the Mac asking about its drive, with nobody told | Medium | READY FOR MAC VERIFICATION; seen with ISSUE-0375 |
 | ISSUE-0191 | On a phone an update was hard to find, and gave no sign of how far it was | Low | READY FOR MAC VERIFICATION |
-| ISSUE-0192 | On a Mac, the app's new homelab files never went in | High | READY FOR MAC VERIFICATION |
+| ISSUE-0192 | On a Mac, the app's new homelab files never went in | High | READY FOR MAC VERIFICATION; seen with ISSUE-0187 |
 | ISSUE-0193 | Backups into a cloud drive's folder failed on old files kept online only | High | READY FOR MAC VERIFICATION |
 | ISSUE-0194 | Checking Downloads sat full at 15 of 15 | Low | READY FOR MAC VERIFICATION |
-| ISSUE-0195 | Login Items kept a black "homelab" while Homelab Wizard was off there | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0195 | Login Items kept a black "homelab" while Homelab Wizard was off there | Low | READY FOR MAC VERIFICATION; seen with ISSUE-0370 |
 | ISSUE-0196 | An app installed from the web page had no secure address | High | READY FOR MAC VERIFICATION |
 | ISSUE-0197 | Analytics' arrow slid down between its rows | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0198 | Home's cards show a mark, and pressing it fixes what's wrong, not yet seen on the Mac | Low | READY FOR MAC VERIFICATION |
@@ -216,9 +216,11 @@ Library and Finances from Dec 21, 2026 (Lane B, ISSUE-0200 to 0299); the table a
 | ISSUE-0353 | The green button on a wide screen, not yet seen on the owner's | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0355 | Home's second column on a wide window, not yet seen on a real homelab | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0369 | Testing the homelab took scripts pasted into Terminal | Medium | READY FOR MAC VERIFICATION |
-| ISSUE-0368 | Fix all changed everything at once, and nothing showed that it took | Medium | READY FOR MAC VERIFICATION |
+| ISSUE-0368 | Fix all changed everything at once, and nothing showed that it took | Medium | READY FOR MAC VERIFICATION; seen with ISSUE-0374 |
 | ISSUE-0367 | Updating Gluetun left Prowlarr, qBittorrent and slskd *Not answering* | High | READY FOR MAC VERIFICATION |
 | ISSUE-0366 | *Turn on…* opened Login Items with nothing there to switch on | Medium | READY FOR MAC VERIFICATION; seen with ISSUE-0370 |
+| ISSUE-0341 | Apps' keys read from their own folder only, not yet seen with the real apps | Medium | READY FOR MAC VERIFICATION; seen with ISSUE-0134 |
+| ISSUE-0340 | Move out and Move in, not yet run on a real Mac | Medium | MERGED |
 | ISSUE-0375 | An update started from a phone stopped with the app's window closed, and took the web page with it | High | READY FOR MAC VERIFICATION |
 | ISSUE-0374 | Library never ran out of things to tidy | High | READY FOR MAC VERIFICATION |
 | ISSUE-0373 | An app asleep didn't wake when opened by its own address | Medium | READY FOR MAC VERIFICATION |
@@ -229,13 +231,13 @@ Library and Finances from Dec 21, 2026 (Lane B, ISSUE-0200 to 0299); the table a
 | ISSUE-0364 | An update behind a VPN that was down said only *Something went wrong* | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0363 | A removed app's database and cache kept running | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0362 | Library's History listed faults as done, not yet seen on the owner's | Low | READY FOR MAC VERIFICATION |
-| ISSUE-0361 | Fix all gave only numbers, and no bar or *Stop* on another device | Medium | READY FOR MAC VERIFICATION |
+| ISSUE-0361 | Fix all gave only numbers, and no bar or *Stop* on another device | Medium | READY FOR MAC VERIFICATION; seen with ISSUE-0374 |
 | ISSUE-0360 | A removed standard app was called broken, and *Fix it* installed it again | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0359 | Music filed as an audiobook, and albums nobody could name | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0358 | Setup's button for Ollama and its model, not yet pressed on a real Mac | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0357 | Podcasts looked after in the app's own code, not yet seen with the real Audiobookshelf | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0356 | A second *homelab* came and went every minute | Low | READY FOR MAC VERIFICATION |
-| ISSUE-0352 | One Homelab Wizard with its window open too, not yet seen on the owner's Mac | High | READY FOR MAC VERIFICATION |
+| ISSUE-0352 | One Homelab Wizard with its window open too, not yet seen on the owner's Mac | High | READY FOR MAC VERIFICATION; seen with ISSUE-0370 |
 | ISSUE-0351 | Python built into the Mac app, not yet seen on a real Mac | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0314 | A music setup made on Python 3.10 moves to a newer one, not yet seen on a real computer | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0354 | An app that lost its drive for a moment kept running with its library gone | High | READY FOR MAC VERIFICATION |
@@ -243,15 +245,15 @@ Library and Finances from Dec 21, 2026 (Lane B, ISSUE-0200 to 0299); the table a
 | ISSUE-0312 | Nothing said so when no request arrived | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0311 | Requested movies and shows never arrived | High | READY FOR MAC VERIFICATION |
 | ISSUE-0306 | A better film that never arrived is tried again from another copy, not yet seen on the real homelab | Medium | READY FOR MAC VERIFICATION |
-| ISSUE-0305 | Fix all in Library, not yet run on the real libraries | Medium | READY FOR MAC VERIFICATION |
-| ISSUE-0307 | Book names from the real title, not yet run on the real Calibre library | Medium | READY FOR MAC VERIFICATION |
+| ISSUE-0305 | Fix all in Library, not yet run on the real libraries | Medium | READY FOR MAC VERIFICATION; seen with ISSUE-0374 |
+| ISSUE-0307 | Book names from the real title, not yet run on the real Calibre library | Medium | READY FOR MAC VERIFICATION; seen with ISSUE-0374 |
 | ISSUE-0308 | Author pictures, narrator names and collections in Audiobookshelf, not yet run on the real one | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0310 | Songs named, and *(clean)* off album names, not yet run on the real library | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0309 | Film series collections in Jellyfin, not yet run on the real one or seen in Infuse | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0300 | Best versions: requests, the library's links and dropped links, not yet run on the real homelab | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0304 | Album names lose notes about the copy, not yet run on the real library | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0318 | Decypharr's links are checked before they play, not yet seen on the real homelab | High | READY FOR MAC VERIFICATION |
-| ISSUE-0317 | Audiobook series set right in Audiobookshelf, not yet run on the real library | Medium | READY FOR MAC VERIFICATION |
+| ISSUE-0317 | Audiobook series set right in Audiobookshelf, not yet run on the real library | Medium | READY FOR MAC VERIFICATION; seen with ISSUE-0374 |
 | ISSUE-0316 | Free up space: TV on the drive becomes TorBox links, not yet run on the real library | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0303 | Links TorBox dropped, found every day and renewed first, not yet seen on the real library | Medium | READY FOR MAC VERIFICATION; not needed for 1.0: can't be seen before Jan 21, 2027 |
 | ISSUE-0315 | Requests put themselves right: refused copies, new shows, resting search sites, broken downloads; not yet seen on the real homelab | Medium | READY FOR MAC VERIFICATION |
@@ -2018,6 +2020,13 @@ The inbox took each folder directly in downloads for one download, the apps' own
 ---
 
 <!-- Lane A (the system side): add an issue just below this one. -->
+## ISSUE-0341: Apps' keys read from their own folder only, not yet seen with the real apps
+Since #1484 an app's key is read only from a file in the app's own folder, and one that is a link to somewhere else is refused and said. Proved with made-up folders. On the real Mac, every key that worked before has to work still.
+**Verify:** Home › More… › **Test everything**, then **Copy result**, the morning after updating.
+**Expect:** the line *ISSUE-0134* says *0 keys refused*.
+## ISSUE-0340: Move out and Move in, not yet run on a real Mac
+A move to another computer: one file with everything, and the steps that bring it back there (#1458 to #1485). Each night it is run on Linux with real Docker and real apps (`TestRebuildFromDuplicati`). Not yet seen: a real Mac at either end, and the refusal of a Desktop or Documents folder that iCloud Drive syncs on a Mac signed in to iCloud.
+**On a Mac:** needs a second computer. Not beside a homelab that runs: both would use the same ports and names. The file holds every password: delete it after.
 
 ## ISSUE-0330: The nightly SQLite copies were made, and loaded by nothing
 

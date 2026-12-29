@@ -11,6 +11,7 @@ import (
 
 	"github.com/Snooper42/homelab-wizard/internal/cli/clitest"
 	"github.com/Snooper42/homelab-wizard/internal/cli/homelabcmd"
+	"github.com/Snooper42/homelab-wizard/internal/cli/jobscmd"
 	"github.com/Snooper42/homelab-wizard/internal/docker"
 	"github.com/Snooper42/homelab-wizard/internal/maccheck"
 )
@@ -111,5 +112,40 @@ func TestMacCheckWithDockerDown(t *testing.T) {
 		if regexp.MustCompile(`(?m)^ISSUE-` + app + `  ok`).MatchString(out) {
 			t.Errorf("ISSUE-%s passed with Docker down:\n%s", app, out)
 		}
+	}
+}
+
+// What homelab knows of its apps reaches the checks: an app whose folder is empty while the drive has files here lost
+// its drive, and a removed app's own database is left behind, the part between them gone.
+func TestMacCheckAsksOfTheApps(t *testing.T) {
+	was, has := homelabcmd.MemoryWait, jobscmd.HasFiles
+	homelabcmd.MemoryWait, jobscmd.HasFiles = 0, func(string) bool { return true }
+	t.Cleanup(func() { homelabcmd.MemoryWait, jobscmd.HasFiles = was, has })
+	root, _ := clitest.RepoCopy(t)
+	if err := os.MkdirAll(filepath.Join(root, "data"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(root, "data", "removed.json"), []byte(`{"apps":["moneymatter-frontend"]}`), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	const music = "/Volumes/zebra-private/music"
+	clitest.FakeDocker(t, []docker.FakeContainer{
+		{Name: "homelab_media-navidrome-1", Image: "x", Running: true, Project: "homelab_media", Service: "navidrome", Mounts: []docker.Mount{{Type: "bind", Source: music, Target: "/music"}}},
+		{Name: "homelab_media-beets-1", Image: "x", Project: "homelab_media", Service: "beets", Mounts: []docker.Mount{{Type: "bind", Source: music, Target: "/music"}}},
+		{Name: "theirs", Image: "x", Running: true, Project: "theirs", Service: "moneymatter-frontend", Mounts: []docker.Mount{{Type: "bind", Source: music, Target: "/music"}}},
+		{Name: "homelab_budget_tracker-moneymatter-db-1", Image: "x", Running: true, Project: "homelab_budget_tracker", Service: "moneymatter-db"},
+		{Name: "homelab_media-sonarr-1", Image: "x", Running: true, Project: "homelab_media", Service: "sonarr"},
+	})
+	out, code := homelabCmd(t, root, "", "mac-check")
+	if code != 0 {
+		t.Fatalf("exit %d:\n%s", code, out)
+	}
+	for _, want := range []string{"ISSUE-0354  no          1 of 1 apps lost their drive", "ISSUE-0363  no          1 containers of a removed app are left"} {
+		if !strings.Contains(out, want) {
+			t.Errorf("no %q in:\n%s", want, out)
+		}
+	}
+	if strings.Contains(out, "zebra") {
+		t.Errorf("it says something of the household's:\n%s", out)
 	}
 }
