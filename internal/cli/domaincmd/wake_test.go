@@ -45,14 +45,17 @@ func TestWakeRoutes(t *testing.T) {
 		}
 	}
 	asked := len(api.Requests)
-	if err := run(true, "HOMELAB_DOMAIN=example.com"); err == nil || len(api.Requests) != asked {
+	was := ProxyWakes
+	defer func() { ProxyWakes = was }()
+	ProxyWakes = true // as on a Mac or Windows, whatever runs this test
+	if err := run(true, "HOMELAB_DOMAIN=example.com", "NPM_API_PASSWORD="); err == nil || len(api.Requests) != asked {
 		t.Errorf("without a sign-in it can't tell which addresses there are: %v %v", err, api.Requests[asked:])
 	}
+	ProxyWakes = false
 	if err := run(true, "NPM_API_PASSWORD=npm-pw"); err == nil || len(api.Requests) != asked {
 		t.Errorf("on Linux the proxy can't wake one: %v %v", err, api.Requests[asked:])
 	}
 	ProxyWakes = true
-	defer func(was bool) { ProxyWakes = was }(false)
 	if err := run(false, "HOMELAB_DOMAIN=example.com", "NPM_API_PASSWORD=npm-pw"); err != nil || len(api.Requests) != asked {
 		t.Errorf("the proxy is off: %v %v", err, api.Requests[asked:])
 	}
