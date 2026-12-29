@@ -353,11 +353,12 @@ func TestArrStaysUpWhileLinksAreRenewed(t *testing.T) {
 	t.Cleanup(func() { arrPendingNow = was })
 	tick := func(up bool, at time.Time) string {
 		t.Helper()
+		setClock(t, at)
 		calls := clitest.FakeDocker(t, []docker.FakeContainer{{Name: "homelab_media_automation-radarr-1", Image: "x", Running: up, Health: "healthy", Project: "homelab_media_automation", Service: "radarr"}})
 		h.restArr(context.Background(), h.EnvMap(), at)
 		return clitest.ReadCalls(t, calls)
 	}
-	now := time.Now()
+	now := time.Date(2026, 10, 6, 10, 0, 0, 0, time.Local) // by day: at night they are up anyway
 	if log := tick(true, now); !strings.Contains(log, "stop radarr") {
 		t.Fatalf("not resting to begin with:\n%s", log)
 	}
