@@ -22,6 +22,7 @@ import (
 	"github.com/Snooper42/homelab-wizard/internal/envfile"
 	"github.com/Snooper42/homelab-wizard/internal/host"
 	"github.com/Snooper42/homelab-wizard/internal/kept"
+	"github.com/Snooper42/homelab-wizard/internal/lockedfile"
 	"github.com/Snooper42/homelab-wizard/internal/ports"
 	"github.com/Snooper42/homelab-wizard/internal/selector"
 	"github.com/Snooper42/homelab-wizard/internal/sysmem"
@@ -78,6 +79,7 @@ type Seed struct {
 type Login struct {
 	App  string `json:"app"`
 	Path string `json:"path"`
+	Dir  string `json:"-"` // the app's own folder, Path in it
 	Data []byte `json:"-"`
 }
 
@@ -641,8 +643,8 @@ func ApplyWithProgress(ctx context.Context, p *Plan, client *docker.Client, c *c
 					if err != nil {
 						return err
 					}
-					if err := os.WriteFile(filepath.Join(sd.To, f), data, 0o644); err != nil {
-						return err
+					if err := lockedfile.CreateIn(sd.To, f, data, 0o644, 0); err != nil {
+						return fmt.Errorf("%s's first files: %w", sd.App, err)
 					}
 				}
 			}

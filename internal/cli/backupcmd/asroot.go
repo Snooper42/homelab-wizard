@@ -13,11 +13,12 @@ import (
 	"github.com/Snooper42/homelab-wizard/internal/procattr"
 )
 
-// ReadAsRoot reads files in the homelab folder at root that this account may
-// not: those an app wrote as root for itself alone (a key). It writes a tar
-// of names, relative to that folder, to w. The owner allowed it (Dec 28,
+// ReadAsRoot reads files in the folder at root that this account may not:
+// those an app wrote as root for itself alone (a key). It writes a tar of
+// names, relative to that folder, to w. The owner allowed it (Dec 28 and 29,
 // 2026) as this and no more: a temporary container that can only read the
-// folder, with no network, run by move out once it is confirmed.
+// folder, with no network, run by move out once it is confirmed and by the
+// nightly backup.
 func ReadAsRoot(ctx context.Context, client *docker.Client, root string, names []string, w io.Writer) error {
 	name := fmt.Sprintf("%s%d", asRootName, time.Now().UnixNano())
 	args := []string{"run", "--rm", "--name", name, "--network", "none", "--read-only", "--user", "0:0",
@@ -41,4 +42,4 @@ func ReadAsRoot(ctx context.Context, client *docker.Client, root string, names [
 }
 
 // asRootName starts the name of each such container.
-const asRootName = "homelab-move-out-"
+const asRootName = "homelab-reads-keys-"

@@ -335,3 +335,53 @@ func TestTailnetSetupOnTheMacsOwnTailscale(t *testing.T) {
 		t.Errorf("signed out, --auto (exit %d):\n%s", code, out)
 	}
 }
+
+// What it serves is written in Tailscale's own folder only: a link there to a
+// file elsewhere is replaced, and that file stays as it is.
+func TestTailnetSetupStaysInItsFolder(t *testing.T) {
+	outside := filepath.Join(t.TempDir(), "theirs")
+	planted := func(root, name string) string {
+		t.Helper()
+		if err := os.WriteFile(outside, []byte("theirs"), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		at := filepath.Join(root, "data", "appdata", "tailscale", name)
+		if err := os.MkdirAll(filepath.Dir(at), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.Symlink(outside, at); err != nil {
+			t.Skipf("no links here: %v", err)
+		}
+		return at
+	}
+	check := func(what, at string) {
+		t.Helper()
+		if data, _ := os.ReadFile(outside); string(data) != "theirs" {
+			t.Errorf("%s: the file elsewhere now holds %.60q", what, data)
+		}
+		if fi, err := os.Lstat(at); err != nil || !fi.Mode().IsRegular() {
+			t.Errorf("%s: its own file isn't there (%v)", what, err)
+		}
+	}
+	vault := docker.FakeContainer{Name: "vaultwarden", Image: "vaultwarden/server:latest", Running: true, Project: "homelab_security", Service: "vaultwarden"}
+	clitest.FakeDocker(t, []docker.FakeContainer{{Name: "tailscale", Image: "tailscale/tailscale:latest", Running: true, Project: "homelab_network", Service: "tailscale"}, vault})
+	root, _ := clitest.RepoCopy(t, "HOMELAB_DOMAIN=")
+	at := planted(root, "serve.json")
+	if out, code := homelabCmd(t, root, "", "tailnet", "setup"); code != 0 {
+		t.Errorf("exit %d:\n%s", code, out)
+	}
+	check("the container's", at)
+
+	clitest.FakeDocker(t, []docker.FakeContainer{vault})
+	root, _ = clitest.RepoCopy(t, "HOMELAB_DOMAIN=")
+	h, herr := tailnet.Host{Self: tailnet.Self{Running: true, State: "Running", Host: "mac.tail1.ts.net", IP: "100.64.0.7", HTTPS: true}}, error(nil)
+	fakeHostTailnet(t, &h, &herr)
+	prev := domaincmd.HostServe
+	domaincmd.HostServe = func(context.Context, ...string) error { return nil }
+	t.Cleanup(func() { domaincmd.HostServe = prev })
+	at = planted(root, "serve-host.json")
+	if out, code := homelabCmd(t, root, "", "tailnet", "setup"); code != 0 {
+		t.Errorf("exit %d:\n%s", code, out)
+	}
+	check("this machine's", at)
+}

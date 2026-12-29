@@ -92,7 +92,7 @@ func (a *after) Write(p []byte) (int, error) {
 // noMoveOutContainer: none is there, running or stopped.
 func noMoveOutContainer(t *testing.T) {
 	t.Helper()
-	if left := docker(t, "ps", "-a", "--filter", "name=homelab-move-out-", "--format", "{{.Names}} {{.Status}}"); left != "" {
+	if left := docker(t, "ps", "-a", "--filter", "name=homelab-reads-keys-", "--format", "{{.Names}} {{.Status}}"); left != "" {
 		t.Errorf("move out left its container: %s", left)
 	}
 }

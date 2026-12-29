@@ -334,6 +334,8 @@ export const homeBackupsSmokes = [
   } },
   { name: 'Move out: its steps on one bar, the backup first, the log folded', screen: 'backups', mock: { moveSteps: [{ n: 1, total: 3, text: 'Backing up', percent: 60 }, { n: 3, total: 3, text: "Packing your apps' data" }] }, run: async (page) => {
     await page.click('#moveCard > summary', { timeout: 5000 });
+    if (!/holds every password/.test(await page.innerText('#moveHow'))) throw new Error('it does not say what the move file holds');
+    await assertCleanLayout(page);
     await page.click('#moveOut');
     if (await page.isVisible('#backupPanel')) throw new Error('moved out on the first click');
     await page.click('#moveOut');

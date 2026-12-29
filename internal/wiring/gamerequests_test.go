@@ -293,3 +293,45 @@ func TestGameRequestsSayWhatIsMissing(t *testing.T) {
 		t.Errorf("no key: %s", got)
 	}
 }
+
+// The lists are written in ROMarrNG's own folder only: a link there to a file
+// elsewhere is replaced or refused, and that file stays as it is.
+func TestGameListsStayInTheirFolder(t *testing.T) {
+	_, w := gameHome(t)
+	outside := filepath.Join(t.TempDir(), "theirs")
+	if err := os.WriteFile(outside, []byte("theirs"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	dir := filepath.Join(w.Apps["romarrng"].ConfigDir, "dats")
+	if err := os.Mkdir(dir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	for _, l := range gameLists {
+		for _, end := range []string{".dat", ".dat.part"} {
+			if err := os.Symlink(outside, filepath.Join(dir, l.name+end)); err != nil {
+				t.Skipf("no links here: %v", err)
+			}
+		}
+	}
+	old := time.Now().Add(-gameListsAge - time.Hour)
+	if err := os.Chtimes(outside, old, old); err != nil {
+		t.Fatal(err)
+	}
+	gameRun(t, w)
+	if data, _ := os.ReadFile(outside); string(data) != "theirs" {
+		t.Errorf("the file elsewhere now starts %.40q", data)
+	}
+
+	// The lists' folder itself is a link elsewhere.
+	_, w = gameHome(t)
+	other := t.TempDir()
+	if err := os.Symlink(other, filepath.Join(w.Apps["romarrng"].ConfigDir, "dats")); err != nil {
+		t.Skipf("no links here: %v", err)
+	}
+	if got := gameRun(t, w)["ROMarrNG knows the games of each console"]; !strings.HasPrefix(got, "failed") {
+		t.Errorf("lists in a folder elsewhere: %s", got)
+	}
+	if all, _ := os.ReadDir(other); len(all) != 0 {
+		t.Errorf("%d files written elsewhere", len(all))
+	}
+}

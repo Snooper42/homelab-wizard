@@ -153,6 +153,12 @@ func (h *Cmd) Rebuild(ctx context.Context, args []string) error {
 			}
 			u.OK("%s restored", j.job.Name)
 		}
+		// What Duplicati couldn't read in the apps' folders came with Secrets.
+		if n, err := backup.PutAppKeysBack(h.StagingDir("secrets", backup.AppKeysFolder), h.appsFolders()); err != nil {
+			return fmt.Errorf("putting the apps' own keys back: %w", err)
+		} else if n > 0 {
+			u.OK("%d files only the apps may read put back", n)
+		}
 		// Your own apps came back with the infrastructure.
 		if cat, err := catalog.Load(h.Root); err == nil {
 			h.Catalog = cat

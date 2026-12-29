@@ -105,7 +105,7 @@ func (w *Wirer) romarrLists(ctx context.Context) (string, string, error) {
 	if err := w.romarr(ctx, http.MethodGet, "/api/v1/config", nil, &cfg); err != nil {
 		return "", "", err
 	}
-	fetched, err := w.gameListsIn(ctx, filepath.Join(w.Apps[gameArr].ConfigDir, "dats"))
+	fetched, err := w.gameListsIn(ctx, w.Apps[gameArr].ConfigDir)
 	if err != nil {
 		return "", "", err
 	}

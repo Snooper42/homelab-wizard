@@ -225,3 +225,73 @@ func TestSetMail(t *testing.T) {
 		t.Errorf("a changed password must be given again: %v %v", has, err)
 	}
 }
+
+// Its settings are changed in its own folder only: an app.db or .key that is
+// a link to a file elsewhere is left alone.
+func TestSetMailStaysInItsFolder(t *testing.T) {
+	m := Mail{Host: "smtp.example.test", Port: 587, User: "books@example.test", From: "books@example.test", Password: "app password"}
+	for _, linked := range []string{"app.db", ".key"} {
+		dir, outside := t.TempDir(), t.TempDir()
+		at := func(name string) string {
+			if name == linked {
+				return filepath.Join(outside, name)
+			}
+			return filepath.Join(dir, name)
+		}
+		write(t, at(".key"), "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8=")
+		run(t, at("app.db"), "CREATE TABLE settings (mail_server TEXT, mail_port INTEGER, mail_use_ssl SMALLINT, mail_login TEXT, mail_from TEXT, mail_server_type SMALLINT, mail_password_e TEXT, mail_password TEXT)")
+		run(t, at("app.db"), "INSERT INTO settings (mail_server, mail_port) VALUES ('mail.example.org', 25)")
+		if err := os.Symlink(at(linked), filepath.Join(dir, linked)); err != nil {
+			t.Skipf("no links here: %v", err)
+		}
+		before, err := os.ReadFile(at("app.db"))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, err := HasMail(dir, m); err == nil {
+			t.Errorf("%s: read through a link", linked)
+		}
+		if err := SetMail(dir, m); err == nil {
+			t.Errorf("%s: set through a link", linked)
+		}
+		if after, _ := os.ReadFile(at("app.db")); !bytes.Equal(before, after) {
+			t.Errorf("%s: the database changed", linked)
+		}
+	}
+}
+
+// The copies are of files in the app's and the library's own folders: one that
+// is a link to a file elsewhere is not copied, and the app isn't started.
+func TestKeepBeforeStaysInItsFolders(t *testing.T) {
+	was := pause
+	pause = 0
+	t.Cleanup(func() { pause = was })
+	for _, linked := range []string{"app.db", "app.db-wal", ".key", "metadata.db"} {
+		root, media, outside := t.TempDir(), t.TempDir(), filepath.Join(t.TempDir(), "theirs")
+		config, books := filepath.Join(root, "data", "appdata", Service), filepath.Join(media, "Books")
+		for _, d := range []string{config, books} {
+			if err := os.MkdirAll(d, 0o755); err != nil {
+				t.Fatal(err)
+			}
+		}
+		env := filepath.Join(root, ".env")
+		write(t, env, "MEDIA_ROOT="+media+"\n")
+		at := map[string]string{"app.db": filepath.Join(config, "app.db"), "app.db-wal": filepath.Join(config, "app.db-wal"), ".key": filepath.Join(config, ".key"), "metadata.db": filepath.Join(books, "metadata.db")}
+		run(t, at["app.db"], "CREATE TABLE user (name TEXT)")
+		run(t, at["metadata.db"], "CREATE TABLE books (title TEXT)")
+		write(t, at[".key"], "its key")
+		if err := os.Rename(at[linked], outside); err != nil {
+			write(t, outside, "theirs") // no journal of its own
+		}
+		if err := os.Symlink(outside, at[linked]); err != nil {
+			t.Skipf("no links here: %v", err)
+		}
+		err := KeepBefore(root, env)
+		if err == nil || !strings.Contains(err.Error(), linked) {
+			t.Errorf("%s: %v", linked, err)
+		}
+		if _, err := os.Stat(filepath.Join(root, "recovery-staging", KeptFolder)); !os.IsNotExist(err) {
+			t.Errorf("%s: a copy was kept (%v)", linked, err)
+		}
+	}
+}

@@ -53,7 +53,7 @@ cd ~/Homelab
 ./homelab move out --to /Volumes/Drive/homelab-move.tar
 ```
 
-It backs up, stops the apps, packs `.env`, the apps' data, your own apps, and the newest database dumps into that one file, and removes the scheduled jobs, so the old machine stays stopped. Move the drive with the photos and media over. On the new machine, install the runtime and Homelab Wizard, make the homelab folder (Setup › **Set it up for me**, or `git clone`), then:
+It backs up, stops the apps, packs `.env`, the apps' data, your own apps, and the newest database dumps into that one file, and removes the scheduled jobs, so the old machine stays stopped. The file holds every password, unencrypted: carry it on a drive or with AirDrop, not through a cloud drive (it refuses to save in one's folder), and delete it once you've moved in. Move the drive with the photos and media over. On the new machine, install the runtime and Homelab Wizard, make the homelab folder (Setup › **Set it up for me**, or `git clone`), then:
 
 ```sh
 ./homelab move in /Volumes/Drive/homelab-move.tar

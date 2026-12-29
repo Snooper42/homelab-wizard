@@ -10,6 +10,7 @@ import (
 	"github.com/Snooper42/homelab-wizard/internal/compose"
 	"github.com/Snooper42/homelab-wizard/internal/decypharrconf"
 	"github.com/Snooper42/homelab-wizard/internal/envfile"
+	"github.com/Snooper42/homelab-wizard/internal/lockedfile"
 	"github.com/Snooper42/homelab-wizard/internal/qbitconf"
 )
 
@@ -25,20 +26,20 @@ import (
 func planLogins(plan *Plan, root string, lookup compose.Lookup, home string) error {
 	for _, a := range plan.Start {
 		if a.ID == "decypharr" {
-			if path := firstFile(a, "/app", decypharrconf.Path, root, lookup, home); path != "" {
+			if dir, path := firstFile(a, "/app", decypharrconf.Path, root, lookup, home); path != "" {
 				data, err := decypharrconf.First(decypharrconf.Address(a, lookup))
 				if err != nil {
 					return err
 				}
-				plan.Logins = append(plan.Logins, Login{App: a.ID, Path: path, Data: data})
+				plan.Logins = append(plan.Logins, Login{App: a.ID, Dir: dir, Path: path, Data: data})
 			}
 			// Its sign-in too: Decypharr v2.7 drops DECYPHARR_API_TOKEN and
 			// DECYPHARR_AUTH_TOKEN_ONLY, so the token in Sign-in details works
 			// only once it is the one in its own auth.json.
 			token, _ := plan.Env.Get("DECYPHARR_API_TOKEN")
 			if token != "" && !envfile.Placeholder.MatchString(token) {
-				if path := firstFile(a, "/app", decypharrconf.AuthFile, root, lookup, home); path != "" {
-					plan.Logins = append(plan.Logins, Login{App: a.ID, Path: path, Data: decypharrconf.FirstAuth(token)})
+				if dir, path := firstFile(a, "/app", decypharrconf.AuthFile, root, lookup, home); path != "" {
+					plan.Logins = append(plan.Logins, Login{App: a.ID, Dir: dir, Path: path, Data: decypharrconf.FirstAuth(token)})
 				}
 			}
 			continue
@@ -46,7 +47,7 @@ func planLogins(plan *Plan, root string, lookup compose.Lookup, home string) err
 		if a.ID != "qbittorrent" {
 			continue
 		}
-		path := firstFile(a, "/config", qbitconf.Path, root, lookup, home)
+		dir, path := firstFile(a, "/config", qbitconf.Path, root, lookup, home)
 		if path == "" {
 			continue
 		}
@@ -68,47 +69,39 @@ func planLogins(plan *Plan, root string, lookup compose.Lookup, home string) err
 		if err != nil {
 			return err
 		}
-		plan.Logins = append(plan.Logins, Login{App: a.ID, Path: path, Data: data})
+		plan.Logins = append(plan.Logins, Login{App: a.ID, Dir: dir, Path: path, Data: data})
 	}
 	return nil
 }
 
 // firstFile is where an app's first settings file goes: name inside the
-// folder mounted at target, when that folder is the homelab's own and the
+// folder dir mounted at target, when that folder is the homelab's own and the
 // file isn't there yet; "" otherwise.
-func firstFile(a *catalog.App, target, name, root string, lookup compose.Lookup, home string) string {
-	dir := ""
+func firstFile(a *catalog.App, target, name, root string, lookup compose.Lookup, home string) (dir, path string) {
 	for _, v := range a.Volumes {
 		if r, err := v.Resolve(lookup, a.File.Dir, home); err == nil && r.Bind && v.Target == target && within(r.Source, root) {
 			dir = r.Source
 		}
 	}
 	if dir == "" {
-		return ""
+		return "", ""
 	}
-	path := filepath.Join(dir, name)
+	path = filepath.Join(dir, name)
 	if exists(path) {
-		return ""
+		return "", ""
 	}
-	return path
+	return dir, path
 }
 
 // writeLogin writes a planned settings file, never over one the app has
 // made since the plan.
 func writeLogin(l Login) error {
-	if err := os.MkdirAll(filepath.Dir(l.Path), 0o755); err != nil {
-		return err
-	}
-	f, err := os.OpenFile(l.Path, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o600)
-	if errors.Is(err, fs.ErrExist) {
-		return nil
-	}
+	name, err := filepath.Rel(l.Dir, l.Path)
 	if err != nil {
 		return err
 	}
-	if _, err := f.Write(l.Data); err != nil {
-		f.Close()
+	if err := lockedfile.CreateIn(l.Dir, name, l.Data, 0o600, os.O_EXCL); !errors.Is(err, fs.ErrExist) {
 		return err
 	}
-	return f.Close()
+	return nil
 }

@@ -23,6 +23,8 @@ Notes are grouped as **New**, **Improved**, and **Fixed**, one line each, in pla
 - **A rebuild or a move also brings back DroppedNeedle's database,** which neither loaded before. Any app's SQLite database that comes back damaged is replaced by the newest good nightly copy, and the damaged one is kept.
 - **See what each app holds, and stop it:** Home › Analytics › Memory lists every running app with its memory, its database counted in. Sort by either, show them by group, and stop one, several, a group or all at once, with Undo.
 - Baikal's calendars and contacts, and Open WebUI's chats, get a checked copy each night like the other apps.
+- **The nightly backup takes the apps' own keys too.** On Linux, a few apps keep files Duplicati couldn't open (Nginx Proxy Manager's keys, Paperless-AI's settings), so a rebuild came back without them. They now go in the encrypted Secrets backup, and a rebuild puts them back.
+- **Move out says its file holds every password,** and no longer saves it in a cloud drive's folder.
 - **Karakeep's sign-ups can be closed in Settings,** and stay closed after an update. If you closed them in its compose file, turn the setting on (docs/Upgrading.md).
 - `homelab upgrade` names the running apps it changed, for *Fix* to apply; before, it only promised to restart them.
 - **Dawarich asks for its database's Intel image by name,** the only one there is, which Docker on Apple Silicon and other ARM computers could refuse before. Move in and a rebuild name the apps made for the other kind of processor.
@@ -544,6 +546,7 @@ Finances: picking a kind of payment no longer moves the page, and the Dashboard,
 - **Finances' cards in a narrow window:** cards picked a third wide go two across, then one, as the window narrows, instead of staying three across with each name a letter a line.
 - **This Month on the Homelab app's Transactions reads the computer's month:** it took the phone's own date where the rest of Finances takes the computer's, said *-$0* when nothing had gone out, and showed three zeros on a month with nothing in it yet. Now it follows the computer's today, nothing out is $0, and an empty month says *Nothing yet this month.* At the largest text its heading no longer fills the screen.
 <!-- Lane A (the system side): add a line just below this one. -->
+- **An app's settings stay in its own folder:** what is changed or copied for AdGuard Home, Home Assistant, Tailscale, qBittorrent, Decypharr, ROMarrNG and Calibre-Web, and an app's first files, is only ever a file in there.
 - **An update started from your phone goes in** when the app's window on the Mac is closed. The app could stay open, so the update stopped and the web page went off until someone was at the Mac. Should an update stop now, the page comes back and says why.
 - **Pressing *Update* while the new version is still downloading waits for it.** It started a second download, and both stopped with *no such file or directory*.
 - **The web page's lock no longer uses a password app's passkey.** Such an app can open the page without asking for Face ID. On an iPhone or iPad only Apple's own passkey is taken now. If yours says *Turn off and on again* in Settings › Devices, do that once. Its button no longer stands empty while it waits.

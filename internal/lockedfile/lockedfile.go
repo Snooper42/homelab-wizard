@@ -108,32 +108,37 @@ func Write(path string, data []byte, mode os.FileMode) error {
 	if werr == nil {
 		werr = os.Chmod(tmp, mode)
 	}
-	// On Windows a rename over a file another process is reading fails
-	// for that moment: try again, in the gaps between its reads, for up to
-	// RenameWait.
 	if werr == nil {
-		deadline := time.Now().Add(RenameWait)
-		for try := 1; ; try++ {
-			// Windows says "access is denied", "in use by another
-			// process" or "delete pending" for a file open elsewhere (as
-			// Read meets them); any other failure is final.
-			if werr = rename(tmp, path); werr == nil || !(os.IsPermission(werr) || onWindows && busy(werr)) || time.Now().After(deadline) {
-				break
-			}
-			// Mostly at once, and a sleep each eighth time: Windows ends
-			// sleeps on a shared tick, so sleeping each time can wake with
-			// the readers, again and again, and never in the gap they leave.
-			if try%8 == 0 {
-				time.Sleep(2 * time.Millisecond)
-			} else {
-				runtime.Gosched()
-			}
-		}
+		werr = renamed(func() error { return rename(tmp, path) })
 	}
 	if werr != nil {
 		_ = os.Remove(tmp)
 	}
 	return werr
+}
+
+// renamed renames a file in with do.
+func renamed(do func() error) (werr error) {
+	// On Windows a rename over a file another process is reading fails
+	// for that moment: try again, in the gaps between its reads, for up to
+	// RenameWait.
+	deadline := time.Now().Add(RenameWait)
+	for try := 1; ; try++ {
+		// Windows says "access is denied", "in use by another
+		// process" or "delete pending" for a file open elsewhere (as
+		// Read meets them); any other failure is final.
+		if werr = do(); werr == nil || !(os.IsPermission(werr) || onWindows && busy(werr)) || time.Now().After(deadline) {
+			return werr
+		}
+		// Mostly at once, and a sleep each eighth time: Windows ends
+		// sleeps on a shared tick, so sleeping each time can wake with
+		// the readers, again and again, and never in the gap they leave.
+		if try%8 == 0 {
+			time.Sleep(2 * time.Millisecond)
+		} else {
+			runtime.Gosched()
+		}
+	}
 }
 
 // Read reads a record Write saves. On Windows an open at the very moment

@@ -116,6 +116,64 @@ func TestUnpackRefusesWritingThroughLinks(t *testing.T) {
 	}
 }
 
+// A move file made by hand can hold what Pack never packs: a second name for
+// a file outside the folder, a device, a pipe, a program that runs as its
+// owner. None of them is made here, and a file keeps only its plain modes.
+func TestUnpackMakesOnlyPlainFiles(t *testing.T) {
+	outside := filepath.Join(t.TempDir(), "theirs")
+	if err := os.WriteFile(outside, []byte("theirs"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	var b bytes.Buffer
+	tw := tar.NewWriter(&b)
+	add := func(h *tar.Header, body string) {
+		t.Helper()
+		h.Size = int64(len(body))
+		if err := tw.WriteHeader(h); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := tw.Write([]byte(body)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	add(&tar.Header{Name: ManifestName, Mode: 0o600, Typeflag: tar.TypeReg}, `{"made":"2026-10-01T00:00:00Z","from":"x"}`)
+	add(&tar.Header{Name: "data/appdata/app/hard", Linkname: outside, Typeflag: tar.TypeLink}, "")
+	add(&tar.Header{Name: "data/appdata/app/hard", Mode: 0o644, Typeflag: tar.TypeReg}, "mine")
+	add(&tar.Header{Name: "data/appdata/app/disk", Mode: 0o666, Typeflag: tar.TypeBlock, Devmajor: 8}, "")
+	add(&tar.Header{Name: "data/appdata/app/null", Mode: 0o666, Typeflag: tar.TypeChar, Devmajor: 1, Devminor: 3}, "")
+	add(&tar.Header{Name: "data/appdata/app/pipe", Mode: 0o666, Typeflag: tar.TypeFifo}, "")
+	add(&tar.Header{Name: "data/appdata/app/run", Mode: 0o6755, Typeflag: tar.TypeReg}, "#!/bin/sh")
+	add(&tar.Header{Name: "data/appdata/app/dir/", Mode: 0o7755, Typeflag: tar.TypeDir}, "")
+	if err := tw.Close(); err != nil {
+		t.Fatal(err)
+	}
+	bundle, root := filepath.Join(t.TempDir(), "made.tar"), filepath.Join(t.TempDir(), "root")
+	if err := os.WriteFile(bundle, b.Bytes(), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if _, _, _, err := Unpack(bundle, root); err != nil {
+		t.Fatal(err)
+	}
+	app := filepath.Join(root, "data", "appdata", "app")
+	for _, n := range []string{"disk", "null", "pipe"} {
+		if _, err := os.Lstat(filepath.Join(app, n)); !os.IsNotExist(err) {
+			t.Errorf("%s was made (%v)", n, err)
+		}
+	}
+	for _, n := range []string{"run", "dir"} {
+		fi, err := os.Lstat(filepath.Join(app, n))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if odd := fi.Mode() & (os.ModeSetuid | os.ModeSetgid | os.ModeSticky); odd != 0 {
+			t.Errorf("%s kept %v", n, odd)
+		}
+	}
+	if got, _ := os.ReadFile(outside); string(got) != "theirs" {
+		t.Errorf("a file outside the homelab folder now holds %q", got)
+	}
+}
+
 // A bundle leaves out what stands for a job running on this machine: a
 // job's place in the queue, a record's lock, a save half made. On the new
 // machine they would stand for a job that is not there, and hold its jobs up.

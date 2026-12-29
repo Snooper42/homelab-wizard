@@ -5,10 +5,12 @@ import (
 	"errors"
 	"fmt"
 	"github.com/Snooper42/homelab-wizard/internal/appdata"
+	"github.com/Snooper42/homelab-wizard/internal/backup"
 	"io"
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime"
 	"slices"
 	"strings"
 	"time"
@@ -61,6 +63,12 @@ func (h *Cmd) moveOut(ctx context.Context, args []string) error {
 	out, _ = filepath.Abs(out)
 	if rel, err := filepath.Rel(h.Root, out); err == nil && filepath.IsLocal(rel) {
 		return fmt.Errorf("put the move file outside the homelab folder (--to), or it would pack itself")
+	}
+	// Every password in it can be read by whoever opens it: a cloud drive's
+	// folder would send them off the moment it is written.
+	home, _ := os.UserHomeDir()
+	if app := backup.CloudApp(runtime.GOOS, home, out); app != "" {
+		return fmt.Errorf("%s keeps that folder in the cloud, and the move file holds every password unencrypted: save it on a drive or in your home folder instead (--to)", app)
 	}
 	client, err := h.Docker(ctx)
 	if err != nil {
@@ -140,13 +148,14 @@ func (h *Cmd) moveOut(ctx context.Context, args []string) error {
 	if r.AsRoot > 0 {
 		u.Info("%d of them, which only the apps may read, were read by a temporary container", r.AsRoot)
 	}
+	u.Warn("it holds every password and key, unencrypted: keep it to yourself, and delete it once you've moved in")
 	if err := h.Schedule(ctx, []string{"remove", "--apply"}); err != nil {
 		u.Warn("removing the scheduled jobs: %v", err)
 	}
 	u.Printf("\n  %s\n", u.Bold("On the new machine"))
 	for i, step := range []string{
 		"Install the container runtime (OrbStack on a Mac) and Homelab Wizard; on Setup choose Set it up for me (or git clone the homelab).",
-		"Move the drive with the photos and media over, and copy " + filepath.Base(out) + " there (a drive, AirDrop, or the cloud).",
+		"Move the drive with the photos and media over, and copy " + filepath.Base(out) + " there (a drive or AirDrop).",
 		"./homelab move in " + filepath.Base(out) + "   (from the new homelab folder, with the file's path)",
 	} {
 		u.Printf("  %d. %s\n", i+1, step)
