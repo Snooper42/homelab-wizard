@@ -561,6 +561,15 @@ func (w *Wirer) sendBest(ctx context.Context, t wanted, b *Best, client int, rea
 			if len(b.Sent) >= bestAnHour {
 				return sent, there, nil
 			}
+			if s, ok := b.Swaps[p.Hash]; ok && p.Release.Pack && s.alsoFor(t, now) {
+				s.IDs = append(slices.Clone(s.IDs), p.Covers...)
+				b.Swaps[p.Hash] = s
+				for _, id := range p.Covers {
+					delete(left, id)
+				}
+				sent = append(sent, p.Hash)
+				continue
+			}
 			b.Sent = append(b.Sent, now)
 			err := w.call(ctx, t.app, key, http.MethodPost, "release", grabOf(p, t, client), nil)
 			if err == nil {
@@ -636,10 +645,10 @@ func grabOf(p bestlinks.Pick, t wanted, client int) map[string]any {
 	return body
 }
 
-// claim is bestlinks.Claim for a season; the show's episodes are only read
-// when there is a release to place.
+// claim is bestlinks.Claim and bestlinks.Packs for a season; the show's
+// episodes are only read when there is a release to place.
 func (w *Wirer) claim(ctx context.Context, key string, t wanted, rels []bestlinks.Release) error {
-	if !slices.ContainsFunc(rels, func(r bestlinks.Release) bool { return len(r.Episodes) == 0 && r.Season == t.season }) {
+	if !slices.ContainsFunc(rels, func(r bestlinks.Release) bool { return len(r.Episodes) == 0 && r.Season == t.season || r.Show == t.id }) {
 		return nil
 	}
 	var episodes []episode
@@ -656,6 +665,7 @@ func (w *Wirer) claim(ctx context.Context, key string, t wanted, rels []bestlink
 		}
 	}
 	bestlinks.Claim(rels, t.name, began, t.season, numbers)
+	bestlinks.Packs(rels, t.id, t.season, slices.Sorted(maps.Values(numbers)))
 	return nil
 }
 
@@ -701,7 +711,10 @@ func (w *Wirer) SeerrWaits(ctx context.Context, b *Best, wait bool) error {
 	if !wait && !b.Seerr {
 		return nil
 	}
-	key, initialized := w.seerrKey()
+	key, initialized, err := w.seerrKey()
+	if err != nil {
+		return err
+	}
 	if !w.has("seerr") || !initialized || key == "" {
 		return nil
 	}
@@ -730,8 +743,12 @@ func (w *Wirer) SeerrWaits(ctx context.Context, b *Best, wait bool) error {
 	return nil
 }
 
-// LibraryPath is a film's or a show's folder, as its app sees it.
+// LibraryPath is a film's or a show's folder, as its app sees it; empty when the app doesn't know which it is.
 func (w *Wirer) LibraryPath(ctx context.Context, l SentLink) (string, error) {
+	id, err := w.titleOf(ctx, l)
+	if err != nil || id == 0 {
+		return "", err
+	}
 	key, err := w.ready(ctx, l.App)
 	if err != nil {
 		return "", err
@@ -740,8 +757,59 @@ func (w *Wirer) LibraryPath(ctx context.Context, l SentLink) (string, error) {
 	var res struct {
 		Path string `json:"path"`
 	}
-	err = w.call(ctx, l.App, key, http.MethodGet, kind+"/"+strconv.Itoa(l.ID), nil, &res)
+	err = w.call(ctx, l.App, key, http.MethodGet, kind+"/"+strconv.Itoa(id), nil, &res)
 	return res.Path, err
+}
+
+// LibraryTitle is a film or a show an app has files of: where, and its numbers at the film and TV databases.
+type LibraryTitle struct {
+	Name  string
+	Paths []string // as its app sees them: the folder, and a film's file
+	IDs   map[string]string
+}
+
+// LibraryTitles are the films or shows Radarr or Sonarr has files of; none when the app isn't running.
+func (w *Wirer) LibraryTitles(ctx context.Context, app string) ([]LibraryTitle, error) {
+	kind := map[string]string{"radarr": "movie", "sonarr": "series"}[app]
+	if _, up := w.Apps[app]; !up || kind == "" {
+		return nil, nil
+	}
+	key, err := w.ready(ctx, app)
+	if err != nil {
+		return nil, err
+	}
+	var all []struct {
+		Title     string
+		Path      string
+		TmdbID    int
+		TvdbID    int
+		HasFile   bool
+		MovieFile struct{ Path string }
+		Stats     struct{ EpisodeFileCount int } `json:"statistics"`
+	}
+	if err := w.call(ctx, app, key, http.MethodGet, kind, nil, &all); err != nil {
+		return nil, err
+	}
+	var out []LibraryTitle
+	for _, t := range all {
+		if t.Path == "" || !t.HasFile && t.Stats.EpisodeFileCount == 0 {
+			continue
+		}
+		l := LibraryTitle{Name: t.Title, Paths: []string{t.Path}, IDs: map[string]string{}}
+		if t.MovieFile.Path != "" {
+			l.Paths = append(l.Paths, t.MovieFile.Path)
+		}
+		if t.TmdbID > 0 {
+			l.IDs["Tmdb"] = strconv.Itoa(t.TmdbID)
+		}
+		if t.TvdbID > 0 {
+			l.IDs["Tvdb"] = strconv.Itoa(t.TvdbID)
+		}
+		if len(l.IDs) > 0 {
+			out = append(out, l)
+		}
+	}
+	return out, nil
 }
 
 // Followed is whether each of these releases was asked to be filed, or is.

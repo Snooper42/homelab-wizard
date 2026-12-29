@@ -2,6 +2,8 @@
 
 Symptoms and their usual fixes, grouped by where you notice them. When none of these fits, make a diagnostics report (Settings › This Mac › **Make a diagnostics report**, or `./homelab report`): it collects doctor, status, the setup checklist, the jobs, and the logs of anything unwell, with every password and token removed and your home folder, account name, and email addresses replaced, ready to share. Read it through before you send it.
 
+**Test everything** (Home › More…) runs the homelab's own checks, says what passed and what needs you, and changes nothing.
+
 Many problems are fixed by **Fix it** on Home (`./homelab fix`): it shows what it will do first.
 
 An app's page has **Problems**: what went wrong in its log over the last day, in plain words, with a button to what puts it right. Its copy button takes them and the end of the log, without passwords, email addresses or your domain, to paste to whoever helps (`./homelab problems <app> --copy`).

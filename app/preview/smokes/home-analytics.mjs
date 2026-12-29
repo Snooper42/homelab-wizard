@@ -17,7 +17,43 @@ const kavita = { id: 'kavita', name: 'Kavita', category: 'media', state: 'runnin
 const napping = { status: { ...status, stopped: { komga: { since: new Date(Date.now() - 36e5).toISOString(), why: 'idle' } }, apps: [...status.apps.filter((a) => a.id !== 'komga' && a.id !== 'kavita'), komga, kavita] } };
 const sheetSays = (page, title) => page.waitForFunction((t) => !document.getElementById('wakePanel').hidden && document.getElementById('wakeTitle').textContent === t, title, { timeout: 5000 });
 
+// Five apps and what they hold, Immich's database and machine learning with it.
+const heldSeries = Array.from({ length: 4 }, () => [['immich-server', '480MiB'], ['immich-machine-learning', '1.1GiB'], ['immich-database', '210MiB'], ['paperless', '610MiB'], ['navidrome', '95MiB'], ['adguard-home', '70MiB'], ['vaultwarden', '38MiB']].map(([name, mem]) => ({ name, cpu: 0.4, mem })));
+// Radarr up for a request; Sonarr, Prowlarr and MoneyMatter (its backend with it) at rest, one stopped by a person.
+const at = (h) => new Date(Date.now() - h * 36e5).toISOString();
+const arr = (id, name, more) => ({ id, name, category: 'media-automation', state: 'stopped', ...more });
+const resting = { usageSeries: heldSeries.map((l) => [...l, { name: 'radarr', cpu: 0.4, mem: '240MiB' }]), status: { ...status,
+  stopped: { sonarr: { since: at(5), why: 'tidy', freed: 260e6 }, prowlarr: { since: at(5), why: 'tidy', freed: 190e6 }, 'moneymatter-frontend': { since: at(9), why: 'idle', freed: 120e6 }, 'moneymatter-backend': { since: at(9), why: 'idle', freed: 310e6 }, bazarr: { since: at(9) } },
+  apps: [...status.apps.filter((a) => !['sonarr', 'radarr', 'prowlarr', 'bazarr', 'moneymatter-frontend'].includes(a.id)), arr('radarr', 'Radarr', { state: 'running', health: 'healthy', upFor: 'request' }), arr('sonarr', 'Sonarr'), arr('prowlarr', 'Prowlarr'), arr('bazarr', 'Bazarr'),
+    { id: 'moneymatter-frontend', name: 'MoneyMatter', category: 'finance', state: 'stopped', maySleep: true, sleeps: true, asleep: true }] } };
+const saysResting = async (page) => {
+  await page.waitForSelector('#antResting li', { timeout: 5000 });
+  const rows = await page.$$eval('#antResting li', (l) => l.map((x) => x.querySelector('.antappname').textContent + ' ' + x.querySelector('.antuse').textContent));
+  if (rows.join() !== 'MoneyMatter 430 MB,Sonarr 260 MB,Prowlarr 190 MB') throw new Error('at rest: ' + rows);
+  if (!/880 MB given back/.test(await page.textContent('#antResting .anthead'))) throw new Error('says ' + await page.textContent('#antResting .anthead'));
+  const why = await page.$$eval('#antRunning .antwhy', (l) => l.map((x) => x.closest('tr').dataset.app + ': ' + x.textContent));
+  if (why.join() !== 'radarr: For a request') throw new Error('why each is up: ' + why);
+  const cut = await page.$$eval('#antRunning .antappname, #antResting .antappname', (n) => n.filter((x) => x.scrollWidth > x.clientWidth).map((x) => x.textContent));
+  if (cut.length) throw new Error('cut short: ' + cut);
+};
 export const homeAnalyticsSmokes = [
+  // The owner, Dec 28: by day only what it needs, "smarter throughout the app".
+  { name: 'Memory: what the apps at rest gave back, and what a download app is up for', screen: 'status', mock: resting, run: async (page) => {
+    await toStatusPart(page, 'analytics');
+    await page.click('#antMem .antopen', { timeout: 8000 });
+    await saysResting(page);
+    for (const [w, h] of [[1024, 720], [1280, 800]]) { await page.setViewportSize({ width: w, height: h }); await assertCleanLayout(page); }
+    await page.locator('#antResting').scrollIntoViewIfNeeded();
+  } },
+  { name: 'Memory on a phone: the apps at rest, and why one is up, fit', screen: 'status', phone: ['companion', 'can-change'], mock: resting, run: async (page) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.click('#statusChips .sidedropbtn');
+    await page.click('#statusChips .sideunder');
+    await page.click('#statusChips [data-key="analytics-mem"]');
+    await saysResting(page);
+    await assertCleanLayout(page);
+    await page.locator('#antRunning').scrollIntoViewIfNeeded();
+  } },
   // The owner (Dec 24, a 16 GB Mac): apps nobody uses sleep, and opening one wakes it.
   { name: 'The phone: a subscription whose name fits beside its price is on one line', screen: 'status', phone: ['companion', 'can-change'], run: async (page) => {
     await page.setViewportSize({ width: 390, height: 844 });
@@ -31,6 +67,76 @@ export const homeAnalyticsSmokes = [
       return at.left + n.getBoundingClientRect().width + 10 < r.querySelector('.subprice').getBoundingClientRect().left;
     }).map((r) => r.querySelector('strong').textContent));
     if (early.length) throw new Error(`wrapped with room to spare: ${early.join(', ')}`);
+  } },
+  // The owner, Dec 28: what runs and exactly what it holds, sorted, and stopped one, several or a group at a time.
+  { name: 'Memory: every running app, sorted, and stopped alone, together or by group', screen: 'status', mock: { usageSeries: heldSeries, actionDelay: 500, stops: true }, run: async (page) => {
+    await toStatusPart(page, 'analytics');
+    await page.click('#antMem .antopen', { timeout: 8000 });
+    await page.waitForSelector('#antRunning tr[data-app]', { timeout: 5000 });
+    if (await page.locator('#antHeaviest').count()) throw new Error('Biggest apps still under it');
+    const apps = () => page.$$eval('#antRunning tr[data-app]', (r) => r.map((x) => x.dataset.app));
+    const said = async (want) => { const t = (await page.textContent('#antPicked')).trim(); if (!want.test(t)) throw new Error(`says ${t}, not ${want}`); };
+    if ((await apps())[0] !== 'immich-server') throw new Error('not the heaviest first: ' + await apps());
+    if (!/PostgreSQL|database/i.test(await page.getAttribute('#antRunning tr[data-app="immich-server"] .num', 'title') || '')) throw new Error("Immich's helpers aren't on hover");
+    if (await page.locator('#antRunning tr[data-app="immich-database"]').count()) throw new Error('a database as an app of its own');
+    await said(/^5 apps · /);
+    if (await page.locator('#antResting').count()) throw new Error('Resting now with nothing at rest');
+    for (const [w, h] of [[1280, 800], [1024, 720]]) { await page.setViewportSize({ width: w, height: h }); await assertCleanLayout(page); }
+    await page.click('#antRunning thead button:has-text("App")');
+    const names = await page.$$eval('#antRunning .antappname', (n) => n.map((x) => x.textContent));
+    if (names.join() !== [...names].sort((a, b) => a.localeCompare(b)).join()) throw new Error('by name: ' + names);
+    // One: nothing happens at the first press.
+    const row = page.locator('#antRunning tr[data-app="paperless"]');
+    await row.locator('.antstop').click();
+    if ((await row.locator('.antstop').textContent()) !== 'Really stop?') throw new Error('stopped at one press');
+    await row.locator('.antstop').click();
+    await row.locator('text=Stopping…').waitFor({ timeout: 3000 });
+    await page.waitForSelector('#antRunning tr[data-app="paperless"]', { state: 'detached', timeout: 8000 });
+    await page.waitForSelector('#undoNote button:has-text("Undo")', { timeout: 5000 });
+    // Two at once.
+    await page.check('#antRunning input[aria-label="Select Navidrome"]');
+    await page.check('#antRunning input[aria-label="Select AdGuard Home"]');
+    await said(/^2 selected · /);
+    if (!await page.locator(".antpickedacts :text(\"The house's internet needs AdGuard Home\")").count()) throw new Error("not said what AdGuard Home's stop does");
+    await assertCleanLayout(page);
+    await page.uncheck('#antRunning input[aria-label="Select AdGuard Home"]');
+    if (await page.locator('.antpickedacts .warn').count()) throw new Error('still said once it is left out');
+    await page.check('#antRunning input[aria-label="Select every app"]');
+    await said(/^4 selected · /);
+    await page.click('.antpickedacts button:text-is("Clear")');
+    await said(/^4 apps · /);
+    // By group, a whole group with one button.
+    await page.click('#antRunning .seg button:text-is("Groups")');
+    await page.waitForSelector('#antRunning .antgroup', { timeout: 3000 });
+    await assertCleanLayout(page);
+    const group = page.locator('#antRunning tbody', { has: page.locator('tr[data-app="navidrome"]') });
+    const inIt = await group.locator('tr[data-app]').count();
+    await group.locator('.antgroup .antstop').click();
+    await group.locator('.antgroup .antstop').click();
+    await page.waitForSelector('#antRunning tr[data-app="navidrome"]', { state: 'detached', timeout: 9000 });
+    await said(new RegExp(`^${4 - inIt} apps? · `));
+  } },
+  { name: 'Memory on a phone: Running now fits, and one that only looks has no Stop', screen: 'status', phone: ['companion', 'can-change'], mock: { usageSeries: heldSeries }, run: async (page) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.click('#statusChips .sidedropbtn');
+    await page.click('#statusChips .sideunder');
+    await page.click('#statusChips [data-key="analytics-mem"]');
+    await page.waitForSelector('#antRunning input', { timeout: 8000 });
+    if (await page.locator('#antRunning .antstop').first().isVisible()) throw new Error("a button in each row, and no room for the names");
+    const cut = await page.$$eval('#antRunning .antappname', (n) => n.filter((x) => x.scrollWidth > x.clientWidth).map((x) => x.textContent));
+    if (cut.length) throw new Error('cut short: ' + cut);
+    await page.check('#antRunning input[aria-label="Select Navidrome"]');
+    await assertCleanLayout(page);
+    await page.evaluate(() => document.documentElement.classList.remove('can-change'));
+    await page.click('#antRunning .seg button:text-is("Groups")');
+    await page.click('#statusChips .sidedropbtn');
+    await page.click('#statusChips [data-key="analytics-cpu"]');
+    await page.waitForSelector('.antpart.cpu', { timeout: 5000 });
+    await page.click('#statusChips .sidedropbtn');
+    await page.click('#statusChips [data-key="analytics-mem"]');
+    await page.waitForSelector('#antRunning tr[data-app]', { timeout: 5000 });
+    if (await page.locator('#antRunning :is(.antstop, input)').count()) throw new Error('Stop on a phone that only looks');
+    await assertCleanLayout(page);
   } },
   { name: 'Memory: the apps that may sleep, each with its switch', screen: 'status', mock: napping, run: async (page) => {
     await toStatusPart(page, 'analytics');
@@ -398,12 +504,12 @@ export const homeAnalyticsSmokes = [
     await page.waitForSelector('#statusPart .subpage', { timeout: 5000 });
     if (await page.$('#savingsCard, #subscriptionsMore')) throw new Error('the old savings tile is still there');
   } },
-  // The phone's Status beside Backups: This machine from the computer's machine card (core.Machine), as the iPhone app's,
+  // The phone's Status beside Backups: This Mac from the computer's machine card (core.Machine), as the iPhone app's,
   // in place of the Nightly updates tile; its storage bar under it (Pause updates is in More…). On battery is amber;
   // little room is red.
-  { name: "The phone's Status: This machine beside Backups, its free space and power", screen: 'status', phone: ['companion', 'can-change'], run: async (page) => {
+  { name: "The phone's Status: This Mac beside Backups, its free space and power", screen: 'status', phone: ['companion', 'can-change'], run: async (page) => {
     await page.waitForSelector('#statusMachine .antfig:has-text("412 GB")', { timeout: 5000 });
-    if ((await page.textContent('#statusMachine .anthead h2')).trim() !== 'This machine') throw new Error('not named This machine');
+    if ((await page.textContent('#statusMachine .anthead h2')).trim() !== 'This Mac') throw new Error('not named This Mac');
     // A machine that's fine: its mark alone, what's used a press away.
     if (/Plugged in/.test(await page.textContent('#statusMachine'))) throw new Error('the card says Plugged in');
     if (/used/.test(await page.textContent('#statusMachine'))) throw new Error('words beside the mark: ' + await page.textContent('#statusMachine'));
@@ -825,6 +931,15 @@ export const homeAnalyticsSmokes = [
     if ((await page.$$('#antDisk .storagebar.parts > span:not(.free)')).length !== 3) throw new Error("Drives' parts don't match its legend");
     await assertCleanLayout(page);
   } },
+  ...[['MacIntel', 'macOS 26.0', 'macOS and other'], ['Win32', 'Windows 11', 'Windows and other'], ['Linux x86_64', 'Ubuntu 24.04', 'System and other']].map(([platform, os, rest]) => (
+    { name: `The web page: Analytics splits the drive as the app does, with ${rest}`, screen: 'status', phone: ['companion', 'can-change'], mock: { platform: 'iPhone', host: { ...host, os } }, run: async (page) => {
+      await toStatusPart(page, 'analytics');
+      await page.waitForSelector('#antDisk .dlegend', { timeout: 5000 });
+      const names = await page.$$eval('#antDisk .dlegend .dname', (s) => s.map((e) => e.textContent));
+      if (names.join('|') !== 'Backups|Apps|' + rest) throw new Error(`Drives legend for ${platform}: ` + names.join('|'));
+      if (await page.locator('#antDisk .antlegend').count()) throw new Error('the Apps · Photos bar is still there');
+      await assertCleanLayout(page);
+    } })),
   { name: 'Check now measures what takes each disk too, once, without waiting on it', screen: 'status', run: async (page) => {
     await page.waitForSelector('#statusMac .statebtn');
     await page.evaluate(() => { window.__MOCK.measuredCount = 0; window.__MOCK.measured = window.__MOCK.host.disks.map((d) => ({ ...d, parts: [{ kind: 'apps', name: 'Apps', bytes: 300e9 }] })); });
@@ -907,7 +1022,7 @@ export const homeAnalyticsSmokes = [
       await page.locator(card).click({ position: { x: 90, y: 130 } });
       await page.waitForSelector(`#statusPart .antpart h1:text-is("${title}")`, { timeout: 5000 });
       if ((await page.textContent('#statusSide .finmenuitem.on')).trim() !== title) throw new Error('the sidebar marks ' + await page.textContent('#statusSide .finmenuitem.on'));
-      await page.waitForSelector('#antHeaviest .antrow', { timeout: 8000 });
+      await page.waitForSelector(title === 'Memory' ? '#antRunning tr[data-app]' : '#antHeaviest .antrow', { timeout: 8000 });
       for (const [w, h] of [[1280, 800], [1024, 720]]) { await page.setViewportSize({ width: w, height: h }); await assertCleanLayout(page); }
       await page.setViewportSize({ width: 1280, height: 800 });
     }

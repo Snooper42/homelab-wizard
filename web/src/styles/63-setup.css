@@ -16,3 +16,7 @@
 .tosave li button { flex:none; min-width:84px; justify-content:center; text-align:center; }
 .tosave .finactions { display:flex; align-items:center; justify-content:flex-end; gap:8px; }
 .tosave .finactions > .muted { margin-right:auto; }
+/* On a phone, what a folded stage holds had room for half a word: its count says enough. */
+@media (max-width: 700px) { .checklist > li.fold .names { display:none; } }
+/* The folders a restore waits for, under the backup folder. */
+#restoreForm .setgroup + .setgroup { margin-top:16px; }

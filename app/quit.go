@@ -5,6 +5,7 @@ import (
 	"fmt"
 	goruntime "runtime"
 	"strconv"
+	"time"
 
 	"github.com/Snooper42/homelab-wizard/internal/core"
 	"github.com/Snooper42/homelab-wizard/internal/host"
@@ -24,6 +25,24 @@ func (a *App) busy() bool {
 // held back, not inside it (DEV-22: on the PC, × and Quit did nothing, the
 // question never showing). A variable, so tests take either way.
 var askOffClose = goruntime.GOOS == "windows"
+
+// closing is what Wails asks before it closes the window. Once it may, a Mac is nudged until it has: Wails only marks its
+// loop as stopped, right after this answer, which nothing reads until an event comes, and with the window put away none
+// did (an update from a phone, Dec 29).
+func (a *App) closing(ctx context.Context) (prevent bool) {
+	if a.beforeClose(ctx) {
+		return true
+	}
+	go func() {
+		for range 50 {
+			time.Sleep(nudgeEvery)
+			nudge()
+		}
+	}()
+	return false
+}
+
+var nudgeEvery = 200 * time.Millisecond
 
 // beforeClose asks before quitting while something runs (an install would
 // stop halfway, and an open sign-up window would stay open until its

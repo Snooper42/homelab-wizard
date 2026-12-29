@@ -83,13 +83,15 @@ export function Sheet({ id, titleId, onClose, x, children }: { id: string; title
       if (panel.hidden) fromFront(panel); else toFront(panel);
       if (!panel.hidden) {
         const first = () => panel.querySelector<HTMLElement>(field) || panel.querySelector<HTMLElement>('button:not([disabled], .sheetx)') || panel;
+        // A sheet opens at its top: Close, under a long list (Keyboard shortcuts), took the focus and scrolled the list away.
+        const focus = () => { const f = first(); f.focus({ preventScroll: !f.matches(field) }); };
         if (!panel.contains(document.activeElement)) {
           before = document.activeElement;
           // Into the sheet at once, not a frame later: a key pressed in that frame (N, then typing straight away, on a
           // busy machine) went to what was focused behind it, and a space there pressed the row a sheet had closed
           // back to, opening that transaction over the new one (main's smoke, Dec 12).
           panel.scrollTop = 0;
-          first().focus();
+          focus();
           if (!panel.contains(document.activeElement)) panel.focus();
         }
         // Again a frame later, for a sheet whose controls are drawn after it shows.
@@ -97,7 +99,7 @@ export function Sheet({ id, titleId, onClose, x, children }: { id: string; title
           const now = document.activeElement;
           if (panel.hidden || (now && now !== panel && panel.contains(now))) return;
           panel.scrollTop = 0;
-          first().focus();
+          focus();
         });
       } else {
         if (before && document.contains(before)) (before as HTMLElement).focus();

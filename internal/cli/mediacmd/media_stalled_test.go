@@ -1,6 +1,7 @@
 package mediacmd
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"fmt"
@@ -8,11 +9,17 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
 	"time"
 
+	"github.com/Snooper42/homelab-wizard/internal/cli/clitest"
+	"github.com/Snooper42/homelab-wizard/internal/docker"
+	"github.com/Snooper42/homelab-wizard/internal/media"
+	"github.com/Snooper42/homelab-wizard/internal/stopped"
+	"github.com/Snooper42/homelab-wizard/internal/ui"
 	"github.com/Snooper42/homelab-wizard/internal/wiring"
 )
 
@@ -89,7 +96,7 @@ func TestRescueStalled(t *testing.T) {
 	}
 	env := map[string]string{"QBITTORRENT_PASSWORD": "pw"}
 
-	said := rescueStalledIn(context.Background(), apps, env, now)
+	said := rescueStalledIn(context.Background(), apps, env, now, false, true)
 	if strings.Join(deleted, ",") != "sonarr:1,radarr:7" {
 		t.Fatalf("removed %v", deleted)
 	}
@@ -97,25 +104,108 @@ func TestRescueStalled(t *testing.T) {
 		t.Fatalf("said %q", said)
 	}
 	// Again: nothing more (the app has dropped them from its queue).
-	if again := rescueStalledIn(context.Background(), apps, env, now); len(again) != 0 || len(deleted) != 2 {
+	if again := rescueStalledIn(context.Background(), apps, env, now, false, true); len(again) != 0 || len(deleted) != 2 {
 		t.Fatalf("second run: %q, removed %v", again, deleted)
 	}
 	// One that broke partway goes too, unless a finished one is in trouble as well: then it's the drive.
 	queues["sonarr"] = append(queues["sonarr"], map[string]any{"id": 9, "downloadId": "FFF", "title": "Show S01E09"})
 	torrents = append(torrents, map[string]any{"hash": "fff", "name": "Show S01E09", "state": "error", "progress": 0.4, "last_activity": ago(100), "added_on": ago(200)},
 		map[string]any{"hash": "111", "name": "Finished", "state": "missingFiles", "progress": 1, "last_activity": ago(100), "added_on": ago(200)})
-	if said := rescueStalledIn(context.Background(), apps, env, now); len(said) != 0 || len(deleted) != 2 {
+	if said := rescueStalledIn(context.Background(), apps, env, now, false, true); len(said) != 0 || len(deleted) != 2 {
 		t.Fatalf("with the drive away: %q, removed %v", said, deleted)
 	}
 	torrents = torrents[:len(torrents)-1]
-	if said := rescueStalledIn(context.Background(), apps, env, now); len(said) != 1 || !strings.Contains(said[0], "“Show S01E09” broke, so Sonarr is looking for another") || deleted[len(deleted)-1] != "sonarr:9" {
+	if said := rescueStalledIn(context.Background(), apps, env, now, false, true); len(said) != 1 || !strings.Contains(said[0], "“Show S01E09” broke, so Sonarr is looking for another") || deleted[len(deleted)-1] != "sonarr:9" {
 		t.Fatalf("broken: %q, removed %v", said, deleted)
 	}
 	deleted = deleted[:2]
 	// Turned off: nothing is touched.
 	queues["sonarr"] = append(queues["sonarr"], map[string]any{"id": 1, "downloadId": "AAA", "title": "Show S01E01"})
-	if said := rescueStalledIn(context.Background(), apps, map[string]string{"QBITTORRENT_PASSWORD": "pw", "STALL_RESCUE_HOURS": "0"}, now); len(said) != 0 || len(deleted) != 2 {
+	if said := rescueStalledIn(context.Background(), apps, map[string]string{"QBITTORRENT_PASSWORD": "pw", "STALL_RESCUE_HOURS": "0"}, now, false, true); len(said) != 0 || len(deleted) != 2 {
 		t.Fatalf("off: %q, removed %v", said, deleted)
+	}
+}
+
+// What Decypharr couldn't finish is handed back like a stuck torrent, and nothing else of Decypharr's is touched: taking
+// one out takes the folder it names after the download, so whatever else may live there keeps it where it is.
+func TestRescueWhatDecypharrGaveUpOn(t *testing.T) {
+	now := time.Date(2026, 12, 27, 12, 0, 0, 0, time.UTC)
+	entry := func(hash, name, category, state string, hours int) map[string]any {
+		return map[string]any{"hash": hash, "name": name, "category": category, "state": state, "progress": 1, "added_on": now.Add(-time.Duration(hours) * time.Hour).Unix()}
+	}
+	held := []map[string]any{
+		entry("a1", "Show.S01E01.720p", "sonarr", "error", 400),
+		entry("a2", "Show.S01E01.1080p", "sonarr", "pausedUP", 400), // another copy, in its own folder
+		entry("a3", "Show.S01E03", "sonarr", "error", 2),            // broke just now
+		entry("a4", "Show.S01E04", "sonarr", "downloading", 400),
+		entry("a5", "", "sonarr", "error", 400),     // its folder would be every episode's
+		entry("a6", ".mkv", "sonarr", "error", 400), // the same
+		entry("a7", "../music", "sonarr", "error", 400),
+		entry("b1", "Artist - Album.flac", "music", "error", 400),
+		entry("b2", "Artist - Album", "music", "pausedUP", 1), // a good copy in the same folder
+		entry("b3", "Artist - Other", "music", "error", 400),
+		entry("c1", "Nobody's", "sonarr", "error", 400), // no app lists it
+	}
+	queue := func(ids ...string) []map[string]any {
+		out := []map[string]any{}
+		for i, id := range ids {
+			out = append(out, map[string]any{"id": i + 1, "downloadId": strings.ToUpper(id), "title": "The one called " + id})
+		}
+		return out
+	}
+	run := func(t *testing.T, best, drive bool, token string) (said, deleted []string) {
+		var mu sync.Mutex
+		serve := func(app string, records []map[string]any) wiring.App {
+			dir := t.TempDir()
+			os.WriteFile(filepath.Join(dir, "config.xml"), []byte("<Config><ApiKey>"+app+"-key</ApiKey></Config>"), 0o644)
+			s := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				mu.Lock()
+				defer mu.Unlock()
+				switch {
+				case r.URL.Path == "/api/v2/torrents/info" && r.Header.Get("Authorization") == "Bearer dtoken":
+					json.NewEncoder(w).Encode(held)
+				case strings.HasSuffix(r.URL.Path, "/queue"):
+					json.NewEncoder(w).Encode(map[string]any{"records": records})
+				case r.Method == http.MethodDelete:
+					q := r.URL.Query()
+					if q.Get("removeFromClient") != "true" || q.Get("blocklist") != "true" {
+						t.Errorf("%s: %s", app, r.URL.RawQuery)
+					}
+					deleted = append(deleted, app+":"+filepath.Base(r.URL.Path)+":"+q.Get("skipRedownload"))
+				default:
+					http.Error(w, "no", http.StatusUnauthorized)
+				}
+			}))
+			t.Cleanup(s.Close)
+			return wiring.App{ID: app, Name: strings.ToUpper(app[:1]) + app[1:], URL: s.URL, ConfigDir: dir}
+		}
+		apps := map[string]wiring.App{"decypharr": serve("decypharr", nil), // no qBittorrent here at all
+			"sonarr": serve("sonarr", queue("a1", "a2", "a3", "a4", "a5", "a6", "a7")), "lidarr": serve("lidarr", queue("b1", "b2", "b3"))}
+		said = rescueStalledIn(context.Background(), apps, map[string]string{"DECYPHARR_API_TOKEN": token}, now, best, drive)
+		return said, deleted
+	}
+	said, deleted := run(t, false, true, "dtoken")
+	if got := strings.Join(deleted, " "); got != "sonarr:1:false lidarr:3:false" {
+		t.Errorf("removed %s", got)
+	}
+	if got := strings.Join(said, "\n"); got != "The download of “The one called a1” broke, so Sonarr is looking for another.\nThe download of “The one called b3” broke, so Lidarr is looking for another." {
+		t.Errorf("said %s", got)
+	}
+	// Best versions looks for films and episodes itself: Sonarr isn't to pick one first. Music is still Lidarr's.
+	said, deleted = run(t, true, true, "dtoken")
+	if got := strings.Join(deleted, " "); got != "sonarr:1:true lidarr:3:false" {
+		t.Errorf("with Best versions: removed %s", got)
+	}
+	if len(said) != 2 || said[0] != "The download of “The one called a1” broke, so another is being looked for." {
+		t.Errorf("with Best versions: said %q", said)
+	}
+	for name, got := range map[string]func() ([]string, []string){
+		"the drive away":    func() ([]string, []string) { return run(t, false, false, "dtoken") },
+		"Decypharr says no": func() ([]string, []string) { return run(t, false, true, "wrong") },
+	} {
+		if said, deleted := got(); len(said)+len(deleted) != 0 {
+			t.Errorf("%s: said %q, removed %v", name, said, deleted)
+		}
 	}
 }
 
@@ -124,5 +214,127 @@ func TestStallAfter(t *testing.T) {
 		if got := stallAfter(map[string]string{"STALL_RESCUE_HOURS": v}); got != want {
 			t.Errorf("%q: %v, want %v", v, got, want)
 		}
+	}
+}
+
+// A download that broke while Sonarr rests wakes it once, and is handed back when its queue has filled; one no app lists
+// is remembered, and wakes nothing (the owner's Mac, Dec 27: 25 of them waited for the next wake).
+func TestABrokenDownloadWakesTheApps(t *testing.T) {
+	now := time.Now()
+	hashes := []string{"a1", "c1"}
+	removed := 0
+	s := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch {
+		case r.URL.Path == "/api/v2/torrents/info":
+			held := []map[string]any{}
+			for _, h := range hashes {
+				held = append(held, map[string]any{"hash": h, "name": "Show " + h, "category": "sonarr", "state": "error", "added_on": now.Add(-90 * time.Hour).Unix()})
+			}
+			json.NewEncoder(w).Encode(held)
+		case r.Method == http.MethodDelete:
+			removed++
+			hashes = slices.DeleteFunc(hashes, func(h string) bool { return h == "a1" })
+		case strings.HasSuffix(r.URL.Path, "/queue"):
+			records := []map[string]any{}
+			if slices.Contains(hashes, "a1") {
+				records = append(records, map[string]any{"id": 1, "downloadId": "A1", "title": "Show"})
+			}
+			json.NewEncoder(w).Encode(map[string]any{"totalRecords": len(records), "records": records})
+		default:
+			w.WriteHeader(http.StatusNotFound)
+		}
+	}))
+	defer s.Close()
+	port := s.URL[strings.LastIndex(s.URL, ":")+1:]
+	drive := t.TempDir()
+	root, _ := clitest.RepoCopy(t, "DECYPHARR_PORT="+port, "SONARR_PORT="+port, "DECYPHARR_API_TOKEN=dtoken", "DOWNLOADS_ROOT="+drive)
+	conf := filepath.Join(root, "data", "appdata", "sonarr")
+	if err := os.MkdirAll(conf, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(conf, "config.xml"), []byte("<Config><ApiKey>k</ApiKey></Config>"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	h, err := newCmd(&ui.UI{Out: &bytes.Buffer{}}, root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	pass := func(sonarr bool, started, at time.Time) string {
+		t.Helper()
+		ctr := func(service string, running bool) docker.FakeContainer {
+			return docker.FakeContainer{Name: "homelab_media_automation-" + service + "-1", Image: "x", Running: running, StartedAt: started, Project: "homelab_media_automation", Service: service}
+		}
+		calls := clitest.FakeDocker(t, []docker.FakeContainer{ctr("decypharr", true), ctr("sonarr", sonarr)})
+		h.rescueStalled(context.Background(), h.EnvMap(), at)
+		return clitest.ReadCalls(t, calls)
+	}
+	rest := func(at time.Time) {
+		t.Helper()
+		if err := stopped.Update(stopped.Path(root), func(r stopped.Record) bool {
+			r["sonarr"] = stopped.Stop{Since: at.UTC(), Why: WhyTidy}
+			return true
+		}); err != nil {
+			t.Fatal(err)
+		}
+		rec := media.LoadRecord(root)
+		rec.ArrResting, rec.ArrStopped, rec.ArrRested = true, []string{"sonarr"}, at.UTC()
+		if err := rec.Save(root); err != nil {
+			t.Fatal(err)
+		}
+	}
+	rest(now)
+	if log := pass(false, now, now); !strings.Contains(log, "start sonarr") || removed != 0 {
+		t.Fatalf("not woken for it (%d removed):\n%s", removed, log)
+	}
+	if rec := media.LoadRecord(root); rec.ArrResting || rec.BrokenWoke.IsZero() {
+		t.Fatalf("after waking: %+v", rec)
+	}
+	// Its queue may not be whole yet: what it lists is handed back, and nothing is called nobody's.
+	at := now.Add(2 * time.Minute)
+	pass(true, now, at)
+	if rec := media.LoadRecord(root); removed != 1 || len(rec.NoAppLists) != 0 {
+		t.Fatalf("two minutes in: %d removed, nobody's %v", removed, rec.NoAppLists)
+	}
+	at = now.Add(6 * time.Minute)
+	pass(true, now, at)
+	if rec := media.LoadRecord(root); removed != 1 || !slices.Equal(rec.NoAppLists, []string{"c1"}) {
+		t.Fatalf("six minutes in: %d removed, nobody's %v", removed, rec.NoAppLists)
+	}
+	rest(at)
+	if log := pass(false, now, now.Add(48*time.Hour)); strings.Contains(log, "start") {
+		t.Fatalf("woken for one no app lists:\n%s", log)
+	}
+	// Another breaks: woken again, but not twice within six hours.
+	hashes = append(hashes, "d1")
+	if log := pass(false, now, now.Add(48*time.Hour)); !strings.Contains(log, "start sonarr") {
+		t.Fatalf("not woken for a new one:\n%s", log)
+	}
+	// Nothing was handed back, and the agent starts anew: still not before six hours.
+	rest(now.Add(49 * time.Hour))
+	if h, err = newCmd(&ui.UI{Out: &bytes.Buffer{}}, root); err != nil {
+		t.Fatal(err)
+	}
+	for m := 60; m < 6*60; m += 5 {
+		if log := pass(false, now, now.Add(48*time.Hour+time.Duration(m)*time.Minute)); strings.Contains(log, "start") {
+			t.Fatalf("woken again %d minutes later:\n%s", m, log)
+		}
+	}
+	// A person stopped it meanwhile: theirs to start.
+	stop := func(why string) {
+		t.Helper()
+		if err := stopped.Update(stopped.Path(root), func(r stopped.Record) bool {
+			r["sonarr"] = stopped.Stop{Since: now.UTC(), Why: why}
+			return true
+		}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	stop("")
+	if log := pass(false, now, now.Add(55*time.Hour)); strings.Contains(log, "start") {
+		t.Fatalf("started what a person stopped:\n%s", log)
+	}
+	stop(WhyTidy)
+	if log := pass(false, now, now.Add(55*time.Hour)); !strings.Contains(log, "start sonarr") {
+		t.Fatalf("not woken again after six hours:\n%s", log)
 	}
 }

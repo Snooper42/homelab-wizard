@@ -14,11 +14,13 @@ package docker
 
 import (
 	"os"
+	"path/filepath"
 	"regexp"
 	"slices"
 	"strings"
 
 	"github.com/Snooper42/homelab-wizard/internal/appdata"
+	"github.com/Snooper42/homelab-wizard/internal/lockedfile"
 )
 
 // HomeAssistantConfig is Home Assistant's configuration.yaml in the homelab
@@ -52,9 +54,10 @@ var (
 // the front addresses are on it, and reports whether it changed the file.
 // A file with no trusted_proxies list in block form is left alone.
 func TrustFront(path string) (bool, error) {
-	raw, err := os.ReadFile(path)
+	dir, name := filepath.Split(path)
+	raw, err := lockedfile.ReadIn(dir, name)
 	if err != nil {
-		if os.IsNotExist(err) {
+		if _, serr := os.Stat(path); os.IsNotExist(serr) { // or a link only the container can follow
 			return false, nil
 		}
 		return false, err
@@ -68,12 +71,7 @@ func TrustFront(path string) (bool, error) {
 	if err != nil {
 		return false, err
 	}
-	tmp := path + ".homelab-tmp"
-	if err := os.WriteFile(tmp, []byte(out), info.Mode().Perm()); err != nil {
-		return false, err
-	}
-	if err := os.Rename(tmp, path); err != nil {
-		_ = os.Remove(tmp)
+	if err := lockedfile.WriteIn(dir, name, []byte(out), info.Mode().Perm()); err != nil {
 		return false, err
 	}
 	return true, nil

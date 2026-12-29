@@ -16,17 +16,18 @@ import (
 	"github.com/Snooper42/homelab-wizard/internal/cli"
 	"github.com/Snooper42/homelab-wizard/internal/cli/homelabcmd"
 	"github.com/Snooper42/homelab-wizard/internal/core"
+	"github.com/Snooper42/homelab-wizard/internal/schedule"
 	"github.com/Snooper42/homelab-wizard/internal/ui"
 )
 
 // One Homelab Wizard on a Mac, its window open or closed. macOS starts the app's own program at login (the login item,
-// agent/com.homelab.agent.plist), and it stays: the background part (backups, the phone's link, keep awake), the menu
+// agent/com.homelab.agent.plist; a launchd job where macOS refuses that), and it stays: the background part (backups, the phone's link, keep awake), the menu
 // bar item, and the window, which starts put away. Closing the window puts it away again and ends its page, which gives
-// the page's memory back; opening the app loads it again. Where there is no login item (macOS 12, or one
-// switched off), and on Windows and Linux, the window and the background part stay two programs, as before.
+// the page's memory back; opening the app loads it again. Where there is no
+// background job, and on Windows and Linux, the window and the background part stay two programs, as before.
 
 // loginItemArg is what the login item's plist starts the program with.
-const loginItemArg = "--login-item"
+const loginItemArg = schedule.LoginItemArg
 
 // staysOpen is whether this process is the one that stays.
 func staysOpen(args []string) bool {
@@ -131,10 +132,16 @@ func askedOpen() (screen string, ok bool) {
 }
 
 // quitWhenEnded closes the app when macOS or homelab quit asked the process to end.
+// Should the window not close, the process ends all the same: one left open kept an update out, with no background part.
 func (r *row) quitWhenEnded(a *App) {
 	<-r.ctx.Done()
 	quitApp(a.ctx)
+	time.Sleep(quitWait)
+	r.end()
 }
+
+// quitWait is how long a window that was told to close has to.
+var quitWait = 5 * time.Second
 
 // menuBar shows the menu bar item in this process, when it is wanted (core.TrayGuard).
 func (r *row) menuBar(a *App) {
@@ -231,7 +238,7 @@ func (a *App) emptyWhileAway(next http.Handler) http.Handler {
 
 // handing is what an app opened by hand needs, to leave its window to the process that stays.
 type handing struct {
-	enabled func() bool         // the login item is on
+	enabled func() bool         // the login item is on, or its launchd job is there
 	current func() bool         // macOS runs this version's program for it
 	renew   func() error        // the login item made again, for this version
 	start   func() error        // started, where it was quit

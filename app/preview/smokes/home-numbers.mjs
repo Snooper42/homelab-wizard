@@ -133,6 +133,33 @@ export const homeNumbersSmokes = [
     const ran = await page.evaluate(() => window.__MOCK.homelabFor);
     if (JSON.stringify(ran) !== '[["links-unstick",""]]') throw new Error(JSON.stringify(ran));
   } },
+  // Nothing is found, rather than nothing arriving: with every search site out the row says so, and Fix tests them.
+  ...[[390, 844], [1024, 720], [1280, 800]].map(([width, height]) => ({ name: `The numbers: no search site answers is put right from the row (${width})`, screen: 'status', ...(width < 500 && { phone: ['companion', 'can-change'] }), mock: { status: proxied, watchdog: { ...needsWatchdog, failing: [{ name: 'requests arriving', problem: 'no search site answers' }] }, checkNow: { ...needsWatchdog, failing: [] }, homelabDelay: 700 }, run: async (page) => {
+    await page.setViewportSize({ width, height });
+    await needsList(page, '1');
+    const row = '#numbersSheet li:has-text("Requests")';
+    if (!/^Requests\s+No search site answers\s+Fix$/.test((await page.innerText(row)).trim())) throw new Error(await page.innerText(row));
+    await assertCleanLayout(page);
+    await picture(page, `sites-${width}`);
+    await page.click(`${row} button:text-is("Fix")`);
+    await page.waitForSelector(`${row} .fixdo:has-text("Testing the sites…")`, { timeout: 5000 });
+    if (/Decypharr/.test(await page.innerText(row))) throw new Error('it says Decypharr is restarted, which it is not');
+    await assertCleanLayout(page);
+    await page.waitForSelector(`${row} .ok:text-is("Answering again")`, { timeout: 8000 });
+    if (await page.locator(`${row}:has-text("Sent again")`).count()) throw new Error('it says something was sent');
+    const ran = await page.evaluate(() => window.__MOCK.homelabFor);
+    if (JSON.stringify(ran) !== '[["links-unstick",""]]') throw new Error(JSON.stringify(ran));
+  } })),
+  // Which sites are on is the owner's to choose: the row opens Prowlarr, and has no Fix that couldn't.
+  { name: 'The numbers: with no search site on, the row opens Prowlarr and offers no Fix', screen: 'status', mock: { status: proxied, watchdog: { ...needsWatchdog, failing: [{ name: 'requests arriving', problem: 'no search site is on in Prowlarr' }] } }, run: async (page) => {
+    await page.setViewportSize({ width: 1024, height: 720 });
+    await needsList(page, '1');
+    const row = '#numbersSheet li:has-text("Requests")';
+    if (!/^Requests\s+No search site is on\s+Open$/.test((await page.innerText(row)).trim())) throw new Error(await page.innerText(row));
+    if (await page.locator(`${row} button:text-is("Fix")`).count()) throw new Error('a Fix that cannot fix it');
+    await assertCleanLayout(page);
+    await picture(page, 'sites-off');
+  } },
   // The owner's Mac, Dec 27: Homelab Wizard was off in Login Items, so the old helper ran beside it, and only Settings said so.
   { name: 'The numbers: Homelab Wizard off in Login Items is turned on from the row, in amber, and stays put away', screen: 'status', mock: { status: well, watchdog: { ...watchdog, failing: [] }, checkNow: { ...watchdog, failing: [] }, loginItemOff: true }, run: async (page) => {
     await page.setViewportSize({ width: 1024, height: 720 });

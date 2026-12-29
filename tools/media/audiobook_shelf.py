@@ -41,10 +41,11 @@ ui = mc.ui
 
 STATE = "audiobook_shelf"
 FRESH = {"made": {}, "dropped": [], "faces": {}, "spelt": {}, "series": {}, "said": {}, "runs": {}}
-PARTS = ("pictures", "narrators", "series", "collections")
+PARTS = ("narrators", "pictures", "series", "collections")   # in Fix all's order: its rows go down the list as they're looked at
 ASK_AGAIN = 14 * 86400   # what the finder didn't know is asked for again after this
 KEEP_RUNS = 20
 ENOUGH = 3
+MISSES = 3              # lookups in a row without an answer: the rest wait for the next look, each is up to a minute
 MADE_BY = "Kept up by Homelab"
 NOBODY = {"", "unknown", "unknown author", "unknown narrator", "various", "various authors", "various narrators"}
 # Said of every audiobook, so not a genre of any.
@@ -57,7 +58,7 @@ class Shelf(audiobook_series.Series):
     """Audiobookshelf as it stands, and what there is to set right in it."""
 
     def __init__(self, api, url):
-        self.api, self.url = api, url
+        self.api, self.url, self.missed = api, url, 0
         self.st = dict(copy.deepcopy(FRESH), **mc.load_state(STATE, {}))
         try:
             found = [x for x in (api.call("GET", "/api/libraries") or {}).get("libraries") or [] if x.get("mediaType") == "book"]
@@ -138,20 +139,36 @@ class Shelf(audiobook_series.Series):
                     count[n] += 1
                     by.setdefault(n, []).append(b)
         names, out = sorted(count, key=lambda n: (-count[n], n)), {}
-        for i, a in enumerate(names):
-            for b in names[i + 1:]:
-                if a in out or b in out:
-                    continue
-                pa, pb = am.plain(a), am.plain(b)
-                if pa and pa == pb:
-                    out[b] = a
-                elif near(pa, pb):
-                    if self.audible_says(by[b], b, a):
+        plain = {n: am.plain(n) for n in names}
+        pairs = [(a, b) for i, a in enumerate(names) for b in names[i + 1:]
+                 if plain[a] and plain[a] == plain[b] or near(plain[a], plain[b])]
+        with ui.progress(len(pairs), "Narrator names") as bar:
+            for a, b in pairs:
+                if a not in out and b not in out:
+                    if plain[a] == plain[b] or self.audible_says(by[b], b, a):
                         out[b] = a
                     elif self.audible_says(by[a], a, b):
                         out[a] = b
-        # A name another was to become can be a slip itself: both go to the one that stays.
-        return [{"id": slip, "name": out.get(name, name)} for slip, name in sorted(out.items())]
+                bar.update(note=a)
+        # A name another was to become can be a slip itself, and that one's too: all go to the one that stays.
+        for slip in out:
+            seen = {slip}
+            while out[slip] in out and out[slip] not in seen:
+                seen.add(out[slip])
+                out[slip] = out[out[slip]]
+        return [{"id": slip, "name": name} for slip, name in sorted(out.items()) if slip != name]
+
+    def ask(self, *what):
+        """Audiobookshelf's finder; once it has given no answer a few times in a row, it isn't waited for again."""
+        if self.missed >= MISSES:
+            raise RuntimeError("its lookups aren't answering")
+        try:
+            found = self.api.find(*what)
+        except RuntimeError:
+            self.missed += 1
+            raise
+        self.missed = 0
+        return found
 
     def audible_says(self, books, slip, name):
         """Whether Audible has one of these books read by name, and none by slip."""
@@ -162,7 +179,7 @@ class Shelf(audiobook_series.Series):
         yes = False
         for b in books[:3]:
             try:
-                found = self.api.find(b["title"], ", ".join(b["author"]))
+                found = self.ask(b["title"], ", ".join(b["author"]))
             except RuntimeError as e:
                 ui.warn("%s: %s" % (b["title"], e))
                 return False

@@ -146,7 +146,7 @@
       <div class="toolbar"><button id="recoveryKit" class="btn">Recovery kit</button> <button id="openDuplicati" class="btn" hidden title="Browse the backups in Duplicati">Browse</button> <button id="backupNow" class="primary small">Back up now</button></div>
     </div>
     <div id="backupTiles" class="bkboard"></div>
-    <div id="backupPanel" class="panel" hidden><div class="row"><h2 id="backupTitle" aria-live="polite"></h2><button id="backupCopy" class="btn" hidden>Copy log</button><button id="backupDone" class="btn" hidden title="Takes the finished job off this screen">Done</button></div><div id="backupProgress" class="progress" hidden><div class="track"><span class="fill"></span></div><p class="step" aria-live="polite"></p></div><div id="backupApps" aria-live="polite"></div><details id="backupDetails" class="jobdetails"><summary>Show details</summary><pre id="backupLog" role="log"></pre></details></div>
+    <div id="backupPanel" class="panel" hidden><div class="row"><h2 id="backupTitle" aria-live="polite"></h2><button id="backupCopy" class="btn" hidden>Copy log</button><button id="backupDone" class="btn" hidden title="Takes the finished job off this screen">Done</button></div><div id="backupProgress" class="progress" hidden><div class="track"><span class="fill"></span></div><p class="step" aria-live="polite"></p></div><div id="backupApps" aria-live="polite"></div><div id="moveNotBack" class="boxes"></div><details id="backupDetails" class="jobdetails"><summary>Show details</summary><pre id="backupLog" role="log"></pre></details></div>
     <div id="dupCard" class="card alerts"></div>
     <div id="copiesCard" class="card">
       <div class="row"><h2>Each app</h2></div>
@@ -158,8 +158,9 @@
       <div id="vaultCard"></div>
       <details id="moveCard" class="morerow">
         <summary><span class="dot"></span><span class="grow"><strong>Moving to a new machine</strong></span><span class="chev" aria-hidden="true"></span></summary>
-        <p><strong>Move out</strong> packs everything into one file and stops the apps here. On the new machine, <strong>Move in</strong> with that file.</p>
-        <div class="actions"><button id="moveOut" class="btn" title="Stops every app here once the file is made; going back is Start the homelab">Move out…</button> <button id="moveIn" class="btn">Move in…</button></div>
+        <p id="moveHow"><strong>Move out</strong> packs everything into one file and stops the apps here. On the new machine, <strong>Move in</strong> with that file, then delete it: it holds every password.</p>
+        <div id="moveLeft" class="boxes" hidden></div>
+        <div class="actions" id="moveActions"><button id="moveOut" class="btn" title="Stops every app here once the file is made; going back is Start the homelab">Move out…</button> <button id="moveIn" class="btn">Move in…</button></div>
       </details>
     </div>
   </section>

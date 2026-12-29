@@ -63,6 +63,8 @@ var Checks = []Check{
 	{"0311", requestsArrive},
 	{"0312", nothingStuck},
 	{"0313", linksChecked},
+	{"0315", brokenHandedBack},
+	{"0318", linksProtected},
 }
 
 // day is how old something done every day may be: a day, and the hours a night's jobs can take.
@@ -383,27 +385,30 @@ func downloadAppsRest(_ context.Context, m *Machine) Result {
 }
 
 func unusedAppsSleep(ctx context.Context, m *Machine) Result {
-	may, err := asleep.On.Read(m.Root)
+	all, err := asleep.Sleeping(m.Root, nil)
 	if err != nil {
 		return cantTell("the list couldn't be read")
 	}
-	if len(may) == 0 {
-		return cantTell("no app may sleep: turn on Sleep when not used on one")
-	}
-	kept, asleepNow := stopped.Load(stopped.Path(m.Root)), 0
-	for _, id := range may {
-		if _, runs := m.App(id); !runs && kept[id].Why == asleep.Why {
+	kept, may, asleepNow := stopped.Load(stopped.Path(m.Root)), 0, 0
+	for _, id := range all {
+		if _, runs := m.App(id); runs {
+			may++
+		} else if kept[id].Why == asleep.Why {
+			may++
 			asleepNow++
 		}
+	}
+	if may == 0 {
+		return cantTell("no app here may sleep")
 	}
 	memory := "memory not read"
 	if b, read := m.Memory(ctx); read {
 		memory = strconv.FormatFloat(float64(b)/(1<<30), 'f', 1, 64) + " GB for the whole homelab"
 	}
 	if asleepNow == 0 {
-		return cantTell("%d may sleep, none asleep now; %s", len(may), memory)
+		return cantTell("%d may sleep, none asleep now; %s", may, memory)
 	}
-	return ok("%d of %d asleep; %s", asleepNow, len(may), memory)
+	return ok("%d of %d asleep; %s", asleepNow, may, memory)
 }
 
 func oneProgram(ctx context.Context, m *Machine) Result {
@@ -496,7 +501,7 @@ func offSiteBackups(ctx context.Context, m *Machine) Result {
 }
 
 func loginItem(ctx context.Context, m *Machine) Result {
-	l := schedule.Launchd{Dir: filepath.Join(m.Home, "Library", "LaunchAgents"), Domain: "gui/" + strconv.Itoa(m.UID), Run: func(args ...string) ([]byte, error) {
+	l := schedule.Launchd{Dir: filepath.Join(m.Home, "Library", "LaunchAgents"), Session: schedule.SessionDir(m.Home), Domain: "gui/" + strconv.Itoa(m.UID), Run: func(args ...string) ([]byte, error) {
 		return m.Run(ctx, "launchctl", args...)
 	}}
 	const label = "com.homelab.agent"
@@ -504,6 +509,10 @@ func loginItem(ctx context.Context, m *Machine) Result {
 	switch {
 	case !s.Loaded:
 		return no("nothing runs in the background")
+	case l.InSession(label) && l.Runs(label, "Contents/MacOS/homelab-wizard") && s.State == "running":
+		return ok("one Homelab Wizard, which opens at login")
+	case !l.FromApp(label) && l.Runs(label, "Contents/MacOS/homelab-wizard"):
+		return no("one Homelab Wizard runs, but Login Items doesn't list it as its own: %s", whyOld(m))
 	case !l.FromApp(label):
 		return no("it runs as the old homelab, not as Homelab Wizard: %s", whyOld(m))
 	case s.State != "running":
@@ -524,11 +533,13 @@ func whyOld(m *Machine) string {
 	switch {
 	case note.Result == "registered":
 		return "it was moved over, and came back"
-	case strings.Contains(note.Result, "waiting for approval"), strings.Contains(note.Result, "not permitted"):
+	case strings.Contains(note.Result, "waiting for approval"):
 		return "Homelab Wizard is off in Login Items"
+	case strings.Contains(note.Result, "not permitted"):
+		return "macOS refused it"
 	case strings.Contains(note.Result, "not enabled"):
 		return "macOS didn't turn Homelab Wizard on"
-	case strings.Contains(note.Result, "launchd job stays"):
+	case strings.Contains(note.Result, "stays"):
 		return "the old one couldn't be stopped"
 	}
 	return "moving it over failed"

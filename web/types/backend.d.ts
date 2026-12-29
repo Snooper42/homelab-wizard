@@ -50,6 +50,7 @@ declare namespace api {
     pinned?: boolean;
     maySleep?: boolean;
     sleeps?: boolean;
+    upFor?: string;
     oneSignIn?: string;
     asleep?: boolean;
     reach?: string;
@@ -59,6 +60,7 @@ declare namespace api {
     notAnswering?: string;
     settingsChanged?: boolean;
     repeating?: string;
+    repeatingSettles?: boolean;
   }
   interface Catalog {
     categories: api.Category[];
@@ -351,6 +353,11 @@ declare namespace app {
     hostOnly: string[];
     hostOnlyJobs: string[];
   }
+  interface MoveLeft {
+    from: string;
+    missing: move.Folder[];
+    notBack: string[];
+  }
   interface PendingUpdate {
     commit: string;
     version?: string;
@@ -369,6 +376,7 @@ declare namespace app {
   interface Restore {
     from: string;
     restored: boolean;
+    missing: move.Folder[];
   }
   interface SendTarget {
     id: string;
@@ -1503,6 +1511,7 @@ declare namespace library {
     done: number;
     of?: number;
     why?: string;
+    doing?: string;
   }
   interface FixStuck {
     part: string;
@@ -1958,6 +1967,14 @@ declare namespace media {
   }
 }
 
+declare namespace move {
+  interface Folder {
+    key: string;
+    what: string;
+    path: string;
+  }
+}
+
 declare namespace notes {
   interface Device {
     id: string;
@@ -2214,6 +2231,7 @@ declare namespace stopped {
     until?: string;
     why?: string;
     restarts?: number;
+    freed?: number;
   }
 }
 
@@ -2505,8 +2523,10 @@ interface Backend {
     MirrorForget(): Promise<void>;
     MirrorPair(arg1: string, arg2: string, arg3: string): Promise<app.MirrorInfo>;
     MirrorState(): Promise<app.MirrorInfo>;
+    MissingFolder(arg1: string): Promise<string>;
     Move(arg1: string): Promise<string>;
     MoveInPlan(): Promise<api.MoveInPlan>;
+    MoveLeft(): Promise<app.MoveLeft>;
     Notes(): Promise<companion.NotesView>;
     Open(arg1: string): Promise<void>;
     OpenNativeApp(arg1: string): Promise<void>;

@@ -14,6 +14,7 @@ import (
 	"github.com/Snooper42/homelab-wizard/internal/cli/domaincmd"
 	"github.com/Snooper42/homelab-wizard/internal/ports"
 	"github.com/Snooper42/homelab-wizard/internal/releases"
+	"github.com/Snooper42/homelab-wizard/internal/setup"
 	"github.com/Snooper42/homelab-wizard/internal/ui"
 )
 
@@ -25,7 +26,8 @@ func TestMain(m *testing.M) {
 	cli.Brew = func() string { return "" } // never a real install on the Mac running the tests
 	cli.DesktopNotify = func(context.Context, string, string) error { return nil }
 	carecmd.InstallJobs = func(context.Context, *carecmd.Cmd) error { return nil }
-	releases.API = "http://127.0.0.1:1" // never GitHub
+	releases.API = "http://127.0.0.1:1"                                                 // never GitHub
+	setup.HardcoverAPI, setup.ComicVineAPI = "http://127.0.0.1:1", "http://127.0.0.1:1" // nor who takes a saved key
 	// The internet's DNS, never 1.1.1.1: every name is unknown unless
 	// FAKE_PUBLIC_DNS says otherwise (host=ip,ip;host=ip), which commands
 	// this binary starts inherit.

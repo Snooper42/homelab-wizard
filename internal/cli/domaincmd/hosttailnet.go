@@ -7,9 +7,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"os"
 	"os/exec"
-	"path/filepath"
 	"strings"
 	"time"
 
@@ -17,6 +15,7 @@ import (
 	"github.com/Snooper42/homelab-wizard/internal/compose"
 	"github.com/Snooper42/homelab-wizard/internal/detect"
 	"github.com/Snooper42/homelab-wizard/internal/docker"
+	"github.com/Snooper42/homelab-wizard/internal/lockedfile"
 
 	"github.com/Snooper42/homelab-wizard/internal/domain"
 	"github.com/Snooper42/homelab-wizard/internal/procattr"
@@ -202,8 +201,8 @@ func (h *Cmd) tailnetOnHost(ctx context.Context, client *docker.Client, report *
 	routes := tailnet.Routes(running, compose.MapLookup(env))
 	forwards := tailnet.Forwards(running, compose.MapLookup(env))
 	cmds := tailnet.HostServeArgs(routes, forwards)
-	path := appdata.Path(h.Root, "tailscale", hostServeFile)
-	old, _ := os.ReadFile(path)
+	dir := appdata.Path(h.Root, "tailscale")
+	old, _ := lockedfile.ReadIn(dir, hostServeFile)
 	var before [][]string
 	_ = json.Unmarshal(old, &before)
 	now, err := json.Marshal(cmds)
@@ -217,10 +216,7 @@ func (h *Cmd) tailnetOnHost(ctx context.Context, client *docker.Client, report *
 				return fmt.Errorf("tailscale %s: %w", strings.Join(a, " "), err)
 			}
 		}
-		if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
-			return err
-		}
-		if err := os.WriteFile(path, now, 0o644); err != nil {
+		if err := lockedfile.WriteIn(dir, hostServeFile, now, 0o644); err != nil {
 			return err
 		}
 	}

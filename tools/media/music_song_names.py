@@ -34,8 +34,11 @@ def unsigned(text, sites=()):
     """The text without a site's name; "" where it was nothing else."""
     def gone(m):
         return "" if SITE.search(m.group(1)) or m.group(1).lower() in sites else m.group(0)
-    new = BARE.sub(gone, SIGNED.sub("", text or ""))
-    return text or "" if new == text else re.sub(r"\s{2,}", " ", new).strip(" -|~_\u2013\u2014")
+    while True:  # signed twice, one name is found only once the other is gone
+        new = BARE.sub(gone, SIGNED.sub("", text or ""))
+        if new == (text or ""):
+            return new
+        text = re.sub(r"\s{2,}", " ", new).strip(" -|~_\u2013\u2014")
 
 
 def nobody(text):

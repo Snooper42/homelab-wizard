@@ -13,12 +13,11 @@ import (
 	"io"
 	"net/http"
 	"net/url"
-	"os"
-	"path/filepath"
 	"regexp"
 	"strings"
 	"time"
 
+	"github.com/Snooper42/homelab-wizard/internal/lockedfile"
 	"github.com/Snooper42/homelab-wizard/internal/wiring"
 )
 
@@ -36,7 +35,7 @@ var keyRe = regexp.MustCompile(`<ApiKey>([^<]+)</ApiKey>`)
 // Key is an *arr app's API key, from its config.xml; "" when it has none
 // yet (not set up, so nothing is in its queue).
 func Key(dir string) string {
-	data, err := os.ReadFile(filepath.Join(dir, "config.xml"))
+	data, err := lockedfile.ReadIn(dir, "config.xml")
 	if err != nil {
 		return ""
 	}
@@ -46,9 +45,16 @@ func Key(dir string) string {
 	return ""
 }
 
+// keyElsewhere is whether an app's key file is a link out of its folder:
+// not one that isn't set up yet, but one that can't be asked.
+func keyElsewhere(dir, file string) bool {
+	_, err := lockedfile.ReadIn(dir, file)
+	return lockedfile.LeadsOut(err)
+}
+
 // SeerrKey is Seerr's API key, from its settings.json; "" when it has none.
 func SeerrKey(dir string) string {
-	data, err := os.ReadFile(filepath.Join(dir, "settings.json"))
+	data, err := lockedfile.ReadIn(dir, "settings.json")
 	if err != nil {
 		return ""
 	}

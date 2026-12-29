@@ -82,7 +82,7 @@ Every command that takes apps (`install`, `plan`, `start`, `stop`, `restart`, `u
 ./homelab updates days immich sun  # update Immich on Sundays only (sat+sun, weekend; every: each night)
 ./homelab updates notes <app>    # what updating it brings: its newer releases' notes
 ./homelab wire                   # connect running apps: Prowlarr, FlareSolverr, qBittorrent, root folders, Library, Bazarr, Seerr
-./homelab links unstick --apply    # nothing requested arrives: checks TorBox's key, then restarts Decypharr (not while something plays)
+./homelab links unstick --apply    # nothing requested arrives: tests the search sites, checks TorBox's key, then restarts Decypharr (not while something plays)
 ./homelab drives reconnect --apply # apps can't read a drive the Mac can: restarts OrbStack, every app with it (not while something plays or runs)
 ./homelab links space                      # TV on the drive that could be TorBox links, by show
 ./homelab links space --start 12,40        # swap those shows' episodes, each once a link as good plays (--start all; --stop)
@@ -251,7 +251,7 @@ The companion also serves Finances' calendar feed, `/finances.ics?key=…`: the 
 ./homelab restore-test --auto --engine kopia   # the same from Kopia's newest snapshot, when it is installed
 ./homelab restore-test recovery-staging/restore-test data/appdata
 ./homelab recovery-kit             # recovery-kit.html to print: where the backups and passphrases are, how to restore
-./homelab export                   # every app's data in open formats in export-<date>: tables as CSV, documents, albums; no passwords, tokens or keys
+./homelab export                   # the apps' data in open formats in export-<date>: tables as CSV, documents, albums; no passwords, tokens or keys
 ./homelab export --photos --to /Volumes/Drive/Export   # ...with the original photos, onto a drive with room
 ```
 

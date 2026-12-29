@@ -12,6 +12,7 @@ import (
 	"github.com/Snooper42/homelab-wizard/internal/cli/appscmd"
 	"github.com/Snooper42/homelab-wizard/internal/cli/backupcmd"
 	"github.com/Snooper42/homelab-wizard/internal/cli/clitest"
+	"github.com/Snooper42/homelab-wizard/internal/core"
 	"github.com/Snooper42/homelab-wizard/internal/docker"
 	"github.com/Snooper42/homelab-wizard/internal/host"
 	"github.com/Snooper42/homelab-wizard/internal/selfupdate"
@@ -24,6 +25,13 @@ func TestUninstall(t *testing.T) {
 	t.Setenv("HOME", home)
 	t.Setenv("USERPROFILE", home) // os.UserHomeDir on Windows
 	t.Setenv("XDG_CONFIG_HOME", filepath.Join(os.Getenv("HOME"), ".config"))
+	t.Setenv("AppData", filepath.Join(home, "AppData"))
+	if err := os.MkdirAll(core.TrayDir(), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(core.TrayAtLoginFile(), nil, 0o644); err != nil {
+		t.Fatal(err)
+	}
 	root, _ := clitest.RepoCopy(t)
 	appdata := filepath.Join(root, "data", "appdata", "ntfy")
 	if err := os.MkdirAll(appdata, 0o755); err != nil {
@@ -32,7 +40,13 @@ func TestUninstall(t *testing.T) {
 	if out, code := homelabCmd(t, root, "", "uninstall"); code == 0 && !strings.Contains(out, "Preview") {
 		t.Fatalf("without --apply it only shows the plan (exit %d):\n%s", code, out)
 	}
+	if !core.TrayAtLoginAsked() {
+		t.Error("only looking at the plan took the tray's start at sign-in away")
+	}
 	out, code := homelabCmd(t, root, "", "uninstall", "--apply")
+	if core.TrayAtLoginAsked() {
+		t.Error("the homelab is gone, and its tray would still start at sign-in")
+	}
 	log := clitest.ReadCalls(t, calls)
 	if !strings.Contains(log, "down --remove-orphans --rmi all") || strings.Contains(log, "--volumes") || !strings.Contains(log, "network rm homelab") {
 		t.Fatalf("exit %d:\n%s\n%s", code, out, log)

@@ -52,7 +52,8 @@ html .checklist > li > .more { grid-column:-2 / -1; }
   html.companion #settings #settingsForm:has(.group:not([hidden]) .setting:not([hidden]) .rowbtns > button) .setbox { --slot:84px; }
   html.companion .appslisttools { flex-wrap:wrap; gap:10px 16px; }
   html.companion .appslisttools .search.compact { flex-basis:100%; max-width:none; }
-  html.companion .appslistall { flex:1; justify-content:space-between; margin:0 14px; }
+  html.companion .appslisttools .seg { display:flex; width:100%; box-sizing:border-box; margin:0; }
+  html.companion .appslisttools .seg button { flex:1 1 auto; }
 }
 /* A name's ⓘ stays with its last word: it hangs in room kept for it, so it never goes on to a line by itself. */
 html #settings .setting .key:has(> .helptip:last-child) { padding-right:28px; }

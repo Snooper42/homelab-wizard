@@ -46,6 +46,26 @@ export function memoryByApp(stats: docker.Stat[], catalog: api.Catalog | null): 
   return out;
 }
 
+/** What each app homelab has put to rest held until then, its helpers with it: the memory its rest gives back. */
+export function givenBack(stops: Record<string, stopped.Stop> | undefined, catalog: api.Catalog | null): Record<string, number> {
+  const owners = helperOwners(catalog), out: Record<string, number> = {};
+  for (const [id, s] of Object.entries(stops || {})) {
+    if ((s.why === 'idle' || s.why === 'tidy') && s.freed) out[owners[id] || id] = (out[owners[id] || id] || 0) + s.freed;
+  }
+  return out;
+}
+
+/** What a download app is up for (Record.ArrWhy, internal/media), in a word or three. */
+export const upForWords: Record<string, string> = { night: 'Nightly look', request: 'For a request', download: 'Downloading', links: 'Fixing links', library: 'For Library', you: 'You started it' };
+
+/** What makes up each app's memory, biggest first: itself and its helpers. */
+export function partsOf(stats: docker.Stat[], catalog: api.Catalog | null): Record<string, { name: string; bytes: number }[]> {
+  const owners = helperOwners(catalog), out: Record<string, { name: string; bytes: number }[]> = {};
+  for (const s of stats) (out[owners[s.name] || s.name] ||= []).push({ name: catalog?.apps.find((a) => a.id === s.name)?.name || s.name, bytes: parseMem(s.mem) });
+  for (const l of Object.values(out)) l.sort((a, b) => b.bytes - a.bytes);
+  return out;
+}
+
 /** The homelab's own programs in memory, as the computer counts them (internal/host's Footprint); bytes. */
 export interface Footprint { engine?: HomelabPart; parts?: HomelabPart[]; unread?: string[] }
 export interface HomelabPart { kind: string; name: string; bytes: number }

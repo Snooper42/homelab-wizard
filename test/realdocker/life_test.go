@@ -83,6 +83,8 @@ var apps = []realApp{
 	{id: "nextcloud", page: "/status.php", seed: seedNextcloud, check: checkNextcloud},
 	{id: "kopia", page: "/", seed: seedKopia, check: checkKopia},
 	{id: "couchdb", page: "/", seed: seedCouchDB, check: checkCouchDB},
+	// Its database is in a Docker volume, which only the nightly copy holds.
+	{id: "droppedneedle", page: "/health", seed: seedNeedle, check: checkNeedle},
 }
 
 // chosen are the apps this run installs: all of them, or those named in
@@ -171,9 +173,57 @@ func (l *lab) try(args ...string) (string, error) {
 	c := exec.CommandContext(ctx, l.bin, append([]string{"--root", l.root, "--no-color"}, args...)...)
 	c.Dir = l.root
 	c.Env = append(os.Environ(), "HOMELAB_NO_BROWSER=1")
-	out, err := c.CombinedOutput()
-	l.t.Logf("$ homelab %s\n%s", strings.Join(args, " "), tail(string(out), 60))
-	return string(out), err
+	said := stepClock{start: time.Now()}
+	c.Stdout, c.Stderr = &said, &said // one writer, so one write at a time
+	err := c.Run()
+	out := said.out.String()
+	l.t.Logf("$ homelab %s\n%s", strings.Join(args, " "), tail(out, 60))
+	if len(said.steps) > 0 {
+		l.t.Logf("homelab %s took %s, its steps at:\n%s", args[0], time.Since(said.start).Round(time.Second), strings.Join(said.steps, "\n"))
+	}
+	return out, err
+}
+
+// stepClock keeps a command's output, and when each of its steps ("[2/7] …")
+// was said, so a slow run shows which step was.
+type stepClock struct {
+	start time.Time
+	out   bytes.Buffer
+	line  []byte
+	steps []string
+}
+
+var stepLine = regexp.MustCompile(`^\s*\[\d+/\d+\] `)
+
+// A step's line can come in pieces, and only steps are kept.
+func TestStepClockKeepsEachStep(t *testing.T) {
+	c := stepClock{start: time.Now()}
+	for _, p := range []string{"Restoring\n  [1/", "7] Settings\n  a file\n  [2/7] The apps' data\n[no", "te] end"} {
+		if n, err := c.Write([]byte(p)); n != len(p) || err != nil {
+			t.Fatal(n, err)
+		}
+	}
+	if len(c.steps) != 2 || !strings.HasSuffix(c.steps[0], " [1/7] Settings") || !strings.HasSuffix(c.steps[1], " [2/7] The apps' data") {
+		t.Errorf("%q", c.steps)
+	}
+	if !strings.HasSuffix(c.out.String(), "[note] end") {
+		t.Errorf("%q", c.out.String())
+	}
+}
+
+func (s *stepClock) Write(p []byte) (int, error) {
+	s.out.Write(p)
+	s.line = append(s.line, p...)
+	for {
+		i := bytes.IndexByte(s.line, '\n')
+		if i < 0 {
+			return len(p), nil
+		}
+		if stepLine.Match(s.line[:i]) {
+			s.steps = append(s.steps, fmt.Sprintf("%8s %s", time.Since(s.start).Round(100*time.Millisecond), bytes.TrimSpace(s.line[:i])))
+		}
+		s.line = s.line[i+1:]
+	}
 }
 
 // run is try, failing the test when the command fails.
@@ -655,10 +705,7 @@ func TestAHomelabsLife(t *testing.T) {
 		if slices.Contains(ids, "ntfy") {
 			ntfyRan = l.image("ntfy")
 		}
-		l.run("move", "out", "--to", pack, "--apply")
-		if _, err := os.Stat(pack); err != nil {
-			t.Fatal(err)
-		}
+		l.movedWhole(t, ids, pack, l.run("move", "out", "--to", pack, "--apply"))
 	})
 
 	step("wiped", func(t *testing.T) {

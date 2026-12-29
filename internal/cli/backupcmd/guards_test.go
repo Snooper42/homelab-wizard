@@ -30,18 +30,6 @@ func TestInsideFolder(t *testing.T) {
 	}
 }
 
-// Settings moved from another system: its folders are not this machine's.
-func TestAbsElsewhere(t *testing.T) {
-	for v, want := range map[string]bool{
-		"/Volumes/Media": true, `D:\Media`: true, "d:/Media": true,
-		"./backups": false, "~/Media": false, "": false, "D:": false, "ab:/x": false, "1:/x": false,
-	} {
-		if got := absElsewhere(v); got != want {
-			t.Errorf("absElsewhere(%q) = %v, want %v", v, got, want)
-		}
-	}
-}
-
 // Duplicati puts a restored file under its source's own folders, or not:
 // both are found, the plain place first, and none is an error, not empty.
 func TestFindRestored(t *testing.T) {

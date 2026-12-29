@@ -202,6 +202,7 @@ Open issues, risks, and items to verify on the Mac. Close an issue by moving it 
 | ISSUE-0112 | Update apps and Fix it while they run and once done, and Fix it's disk row, not yet seen on the real Mac | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0110 | The sidebar customized in place, and on the right, not yet tried in the real Mac app | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0105 | Update apps comparing each image with its registry not yet seen with the real Mac's apps | Medium | READY FOR MAC VERIFICATION; seen with ISSUE-0114 |
+| ISSUE-0330 | The nightly SQLite copies were made, and loaded by nothing: not yet rebuilt on a real Mac | High | MERGED |
 | ISSUE-0104 | Home's cards, one line each, and back by themselves after the apps couldn't be read, not yet seen on the real Mac | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0103 | The finished install's Ready card, and the sign-in sheet without Update apps' rows, not yet seen on the real Mac | Low | READY FOR MAC VERIFICATION; seen with ISSUE-0106 |
 | ISSUE-0102 | Update apps fetching first and touching only the apps with a new image, and Home's cards when a figure can't be read, not yet seen on the real Mac | Medium | READY FOR MAC VERIFICATION; seen with ISSUE-0114 |
@@ -214,10 +215,16 @@ Library and Finances from Dec 21, 2026 (Lane B, ISSUE-0200 to 0299); the table a
 | ISSUE-0350 | Install got no ffmpeg on a Mac without Homebrew | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0353 | The green button on a wide screen, not yet seen on the owner's | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0355 | Home's second column on a wide window, not yet seen on a real homelab | Low | READY FOR MAC VERIFICATION |
-| ISSUE-0369 | Testing the homelab took scripts pasted into Terminal | Medium | MERGED |
-| ISSUE-0368 | Fix all changed everything at once, and nothing showed that it took | Medium | MERGED |
+| ISSUE-0369 | Testing the homelab took scripts pasted into Terminal | Medium | READY FOR MAC VERIFICATION |
+| ISSUE-0368 | Fix all changed everything at once, and nothing showed that it took | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0367 | Updating Gluetun left Prowlarr, qBittorrent and slskd *Not answering* | High | READY FOR MAC VERIFICATION |
-| ISSUE-0366 | *Turn on…* opened Login Items with nothing there to switch on | Medium | READY FOR MAC VERIFICATION |
+| ISSUE-0366 | *Turn on…* opened Login Items with nothing there to switch on | Medium | READY FOR MAC VERIFICATION; seen with ISSUE-0370 |
+| ISSUE-0375 | An update started from a phone stopped with the app's window closed, and took the web page with it | High | READY FOR MAC VERIFICATION |
+| ISSUE-0374 | Library never ran out of things to tidy | High | READY FOR MAC VERIFICATION |
+| ISSUE-0373 | An app asleep didn't wake when opened by its own address | Medium | READY FOR MAC VERIFICATION |
+| ISSUE-0372 | The download apps start at night or for a request, not by day | Medium | READY FOR MAC VERIFICATION |
+| ISSUE-0371 | What each app holds, and stopping several at once, not yet seen on the owner's | Medium | READY FOR MAC VERIFICATION |
+| ISSUE-0370 | macOS never took Homelab Wizard as a background item, so two ran | High | READY FOR MAC VERIFICATION |
 | ISSUE-0365 | Giving qBittorrent 5.3 its password changed nothing | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0364 | An update behind a VPN that was down said only *Something went wrong* | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0363 | A removed app's database and cache kept running | Low | READY FOR MAC VERIFICATION |
@@ -243,6 +250,7 @@ Library and Finances from Dec 21, 2026 (Lane B, ISSUE-0200 to 0299); the table a
 | ISSUE-0309 | Film series collections in Jellyfin, not yet run on the real one or seen in Infuse | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0300 | Best versions: requests, the library's links and dropped links, not yet run on the real homelab | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0304 | Album names lose notes about the copy, not yet run on the real library | Low | READY FOR MAC VERIFICATION |
+| ISSUE-0318 | Decypharr's links are checked before they play, not yet seen on the real homelab | High | READY FOR MAC VERIFICATION |
 | ISSUE-0317 | Audiobook series set right in Audiobookshelf, not yet run on the real library | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0316 | Free up space: TV on the drive becomes TorBox links, not yet run on the real library | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0303 | Links TorBox dropped, found every day and renewed first, not yet seen on the real library | Medium | READY FOR MAC VERIFICATION; not needed for 1.0: can't be seen before Jan 21, 2027 |
@@ -409,6 +417,74 @@ The owner (Dec 27) wanted a button for it that can be trusted. Home › More… 
 
 **Receipt:** `ISSUE-0369: checks shown yes/no, … passed, the pasted lines yes/no`
 
+## ISSUE-0375: An update started from a phone stopped with the app's window closed
+
+Told to quit with its window closed, the app only marked itself as stopped and waited for something to happen before it looked. So the update gave up on it, its background part had already ended, and the web page answered with an error. Now the app is woken until it has closed, and ends anyway should its window not; the update waits longer than that takes, starts the background part again when the new version didn't go in, and the phone says why.
+
+The version that is running does the updating, so this counts from the update after the one that brings it.
+
+**Verify:** with the window on the Mac closed and an update waiting, press **Update** on your phone.
+
+**Expect:** the page says it is updating, then comes back on the new version within a few minutes, with nothing done at the Mac.
+
+**Receipt:** `ISSUE-0375: updated from the phone yes/no, from ___ to ___`
+
+## ISSUE-0374: Library never ran out of things to tidy
+
+The owner (Dec 28) wants one full tidy, then a list that ends at nothing, with new files right by themselves. Some fixes led to another at the next look: a book's title took up to three rounds, an unknown publisher was swapped for another for ever, and an audiobook joined its second series only after its neighbours had. Each is now followed to its end in one go, tried on thousands of made-up libraries. After a Fix all, what comes later is set right that night, where what came the first day used to wait for a second press. A cover nothing better exists for is looked for once a month, not at every check.
+
+On Dec 29 one series on the owner's shelf had its books named five ways: with the series and a number first, with *Book Four of …* after, or only the series and a number. Each now gets its own title, with the series and its place in their fields and one spelling of the series. A title that is only a number needs a Hardcover key in Settings. Tried on made-up books, not yet on the owner's.
+
+**Verify:** Library › **Try one** on two or three lines first. If they are right, **Fix all**, and look again the next morning.
+
+**Expect:** *Library is tidy*, or only what is under *Not fixed*, with why. The number doesn't grow back.
+
+**Receipt:** `ISSUE-0374: left after Fix all ___, left the next morning ___`
+
+## ISSUE-0373: An app asleep didn't wake when opened by its own address
+
+One asleep woke only from Homelab Wizard; a bookmark, or an app on a phone, found nothing there. Now the agent answers on a sleeping app's port, starts the app on the first real visit, and gives the port back to Docker first. A browser sees *Opening…* and then the app; a phone's app waits for its answer. Checks (Uptime Kuma, the watchdog) don't wake it. Sonarr, Radarr, Lidarr and Bazarr wake the same way while they rest. So does every address in Nginx Proxy Manager that goes to the app, typed in by hand too: the proxy goes to that port while the app is down. Where homelab can't set that up (no Nginx Proxy Manager sign-in in Settings, or Linux with Docker Engine), the app isn't put to sleep by itself. Starting a sleeping app from OrbStack or Docker itself, not Homelab Wizard, finds its port taken.
+
+**Verify:** wait until **Stirling PDF** says *Asleep* on Home (two hours unused). Then open its saved address in the browser; do the same with one from Nginx Proxy Manager.
+
+**Expect:** both show *Opening Stirling PDF…*, then Stirling PDF itself, with nothing pressed.
+
+**Receipt:** `ISSUE-0373: opened by itself yes/no, by its Nginx Proxy Manager address yes/no`
+
+## ISSUE-0372: The download apps start at night or for a request, not by day
+
+The owner (Dec 28) wants Sonarr, Radarr and the rest up only for a job. They rested already, but woke every 12 hours at any hour, every 6 for a request nobody had, and one opened by hand kept all of them up for up to 12. Now they look once a night, at 1:00, for an hour. A new request, or a download that broke, still wakes them by day. One opened by hand keeps them up for three hours. If the computer was off at night, they look the next evening.
+
+**Verify:** in the afternoon, with nothing downloading and nothing asked for that day, open Home › **Media automation**.
+
+**Expect:** Sonarr, Radarr and Prowlarr say *Resting*. Ask for a film in Seerr: within a minute or two they run, and rest again once it is there.
+
+**Receipt:** `ISSUE-0372: asleep by day yes/no, woke for a request yes/no, asleep after yes/no`
+
+## ISSUE-0371: What each app holds, and stopping several at once
+
+The owner (Dec 28) wanted every running app with its memory, sorted, and stopped alone or together. Home › Analytics › Memory now lists them under *Running now*, each with its own database and cache counted in. Stop takes those along too: before, an app you stopped left them running, and holding memory.
+
+**Verify:** Home › Analytics › **Memory**. Tick two apps you don't need now, press **Stop 2 apps** twice, wait until both are gone from the list, then press **Undo**.
+
+**Expect:** the total at the top goes down by about what the two held; after Undo both are back and open as before.
+
+*Resting now*, under the list, has the apps homelab put to rest and what each held before; a running download app says what it is up for.
+
+**Receipt:** `ISSUE-0371: before ___ GB, after ___ GB, both back after Undo yes/no, Resting now says ___ given back`
+
+## ISSUE-0370: macOS never took Homelab Wizard as a background item, so two ran
+
+**What was wrong:** the owner's Mac (Dec 27, 0.77.5) listed a black "homelab" in Login Items, no Homelab Wizard, and two of them in memory. macOS refuses an app's own background item without an Apple Developer ID (*Operation not permitted*), whatever is switched on in the list: a Mac on GitHub with the real download said the same (Dec 28). The app then went back to its old helper, a second program.
+
+**What changed:** the app itself opens at login, which macOS takes without a Developer ID, starts the one program that stays, and leaves. launchd still starts that one again after a crash. Its job is kept out of `~/Library/LaunchAgents`, so Login Items has the app alone; macOS keeps a record of the old helper, switched off. An update moves over by itself: its window blinks once as the one that stays takes it. Where the app isn't in the list, *Turn on…* now puts it there. `app/packaging/one-row-smoke.sh` checks it on each Mac build with the real download: from the old helper, after a crash, quit and opened again, and in a session with no job yet. It found that a startup still waiting for the media drive outlived a crash as a second homelab; one now ends with what started it. What it can't do is log in: that the app opens no window then is for a real Mac.
+
+**Verify:** update, open the app, and wait a minute. Look at System Settings › General › Login Items & Extensions, and at a memory list with the window closed. Then restart the Mac.
+
+**Expect:** Homelab Wizard once, with its icon, under *Open at Login*, and no black "homelab"; one Homelab Wizard in memory. After the restart no window opens, the menu bar icon is there, and the apps start.
+
+**Receipt:** `ISSUE-0370: in Login Items ___, homelab gone yes/no, in memory ___, after the restart: window opened yes/no, apps started yes/no`
+
 ## ISSUE-0368: Fix all changed everything at once, and nothing showed that it took
 
 The owner (Dec 27) couldn't trust one press that changes a whole library. An opened line now has *Try one*: the first of its list only, the library read again after, *Checked* or why not, and *Undo*. Fix all reads each library it changed again too, and says *checked* only of what is no longer found.
@@ -551,7 +627,15 @@ In a window wide enough, Home shows what needs you, what runs now and the last d
 
 ## ISSUE-0315: Requests put themselves right, not yet seen on the real homelab
 
-Best versions sends another copy when TorBox refuses one, tells Sonarr which show a release is for when it doesn't know the name, looks again within the hour when a search site rests, and looks every 6 hours for something better than what came out in the last two weeks. A download that broke partway is handed back to Sonarr or Radarr after 6 hours. All of it was tried with stand-ins only.
+Best versions sends another copy when TorBox refuses one, tells Sonarr which show a release is for when it doesn't know the name, looks again within the hour when a search site rests, and looks every 6 hours for something better than what came out in the last two weeks. A download that broke partway is handed back to Sonarr, Radarr or Lidarr after 6 hours; those in Decypharr only since #1452, before which nothing looked at them. On the owner's Mac (Dec 27, v0.77.5) 25 were still there, most likely as the three apps were asleep: a broken one now wakes them, at most every 6 hours. With every search site out, the sites are tested after half an hour and every 6 hours after; still out after 90 minutes, Home says *No search site answers*, with **Fix**. All of it was tried with stand-ins only.
+
+Many requests at once (Dec 28): *Best versions* looked for five, waited up to two and a half minutes for them to be filed, then took the next five; each episode was opened one by one first; and Jellyfin wasn't told of what was filed after that wait, or found by Sonarr or Radarr. Now the next five are looked for each minute meanwhile (still at most 50 sent an hour), four links are opened at a time, a download not ready is looked at again each minute at first, and Jellyfin is told of each.
+
+On the owner's Mac (Dec 28) 31 films and six shows were filed and told, and Jellyfin had seen none of the shows: it looks only after a minute with nothing new, and new files kept coming. Told for two minutes without such a minute, homelab now starts Jellyfin's library scan, unless one runs or a library folder is empty or away.
+
+Also on Dec 28, a show Jellyfin had taken for another of a like name, and a film it had under no name: homelab now compares Jellyfin's numbers for each title with Radarr's and Sonarr's every 10 minutes, and one still wrong at the next look is matched again, once. And seasons TorBox had ready only in a release of several seasons, which Sonarr turns down: such a release is now sent to Decypharr with the episodes it is for, once for all of a show's seasons looked for together. Where two shows share a name, Sonarr can take a download's links for the other one, and they were never filed: the episodes' titles now say which show they are.
+
+On Dec 28 nothing requested was filed for 8 hours: Decypharr held 111 albums, its list names every song of each, and homelab read only the first megabyte of it, so each round ended there. It reads up to 64 now.
 
 **On the Mac**, or on the iPhone where it says so:
 
@@ -559,8 +643,11 @@ Best versions sends another copy when TorBox refuses one, tells Sonarr which sho
 2. Press **Look now**. Within a minute or two titles move to *On the way*, or say when they're looked for again.
 3. A day later, Sonarr › Activity › Queue: none of the old downloads with *qBittorrent is reporting an error*.
 4. A new episode that came as *1080p TV*: a day or two later the sheet's *Arrived* has it better, if TorBox has one.
+5. Ask for eight or more films in Seerr, one after another: within about 15 minutes those out at home are in Infuse, with no scan started by hand.
+6. A film or show that Infuse has as something else: within about 20 minutes it has its own name and picture.
+7. A show with whole seasons missing, of which TorBox has a release of all seasons: the missing ones arrive, and the episodes already there stay as they are.
 
-**Receipt:** `ISSUE-0315: list on the iPhone yes/no; Look now: ___ arrived of ___; old errors left: ___; new episode better yes/no`
+**Receipt:** `ISSUE-0315: list on the iPhone yes/no; Look now: ___ arrived of ___; old errors left: ___; new episode better yes/no; asked for ___ at once, ___ in Infuse after 15 minutes; wrong name put right yes/no; seasons from a pack yes/no`
 
 ## ISSUE-0352: One Homelab Wizard with its window open too, not yet seen on the owner's Mac
 
@@ -1932,6 +2019,14 @@ The inbox took each folder directly in downloads for one download, the apps' own
 
 <!-- Lane A (the system side): add an issue just below this one. -->
 
+## ISSUE-0330: The nightly SQLite copies were made, and loaded by nothing
+
+**What was wrong** (found by reading the code, Dec 28, 2026): each night the homelab makes a checked copy of about 30 apps' SQLite databases, but `homelab rebuild` and `homelab move in` loaded only the PostgreSQL ones. DroppedNeedle's database is in a Docker volume, in no folder's backup, so it would come back empty. After a rebuild the others start on Duplicati's copy of their folder, made while they ran, which can be torn. Baikal and Open WebUI had no checked copy at all.
+
+**What changed:** before the apps start, each SQLite database is checked. Only a damaged or missing one is replaced, with the newest copy that is good; the damaged file is kept beside it as `<file>.damaged-<stamp>`. A good file, or one that couldn't be checked, is left alone. Baikal and Open WebUI are copied each night too. `homelab validate` refuses a SQLite copy that nothing could put back.
+
+**How it is tested:** against fakes, and each night against real Docker on Linux (`TestRebuildFromDuplicati`): Vaultwarden's database is cut in half before Duplicati copies it, DroppedNeedle's is in its volume, and both must sign in after the rebuild. Not run on a Mac: a rebuild there means a second, empty homelab folder.
+
 ## ISSUE-0354: An app that lost its drive for a moment kept running with its library gone
 
 **What was wrong:** an external drive dropped out and came back. The Mac read it again, but Navidrome, running through it, got "Bad file descriptor" and greyed out every album. *Tidy Navidrome* would then have removed those songs' entries, with their plays. And *Fix all* stood at 0% with its ring on the wrong row while it was still checking.
@@ -2067,9 +2162,9 @@ Paste back: `ISSUE-0141: the row says why and what to do: yes/no; gone after a g
 
 **What was wrong:** apps opened now and then (Stirling-PDF, Komga, Kavita, RomM, MoneyMatter) held about 1.1 GB on a 16 GB Mac all day.
 
-**What changed:** each can sleep while nobody uses it, off until you turn it on: Home › Analytics › Memory › *Sleep when not used*, or the app's own page. It is stopped after two or three hours without use (RomM twelve, for a game played in the browser), its database left up. Opening it from Homelab Wizard wakes it. Asleep, it is still backed up and updated at night, and nothing alerts. Its own address and phone apps don't answer until it is woken. An app resting for Library is now backed up too, and no longer says *Stopped by you*.
+**What changed:** each sleeps while nobody uses it, unless you turn that off: Home › Analytics › Memory › *Sleep when not used*, or the app's own page. (Where its Nginx Proxy Manager address couldn't wake it, only one you turn on: ISSUE-0373.) It is stopped after two or three hours without use (RomM twelve, for a game played in the browser), its database left up. Opening it from Homelab Wizard wakes it. Asleep, it is still backed up and updated at night, and nothing alerts. Its own address and phone apps wake it too (ISSUE-0373). An app resting for Library is now backed up too, and no longer says *Stopped by you*.
 
-**On the Mac:** turn on Stirling-PDF, leave it alone for three hours, then `./homelab status | grep -i stirling` says it is stopped and Home says *Asleep*. Press Open: a small sheet says *Waking Stirling-PDF…*, then its page opens.
+**On the Mac:** leave Stirling-PDF alone for three hours, then `./homelab status | grep -i stirling` says it is stopped and Home says *Asleep*. Press Open: a small sheet says *Waking Stirling-PDF…*, then its page opens.
 
 **Receipt:** ISSUE-0151: asleep after … hours: yes/no; Open woke it in about … seconds; memory before … GB, after … GB
 
@@ -2304,6 +2399,8 @@ Paste back: `ISSUE-0141: the row says why and what to do: yes/no; gone after a g
 **What was wrong:** On the owner's iPhone, unlocking never showed Face ID, then said *that wasn't this device's Face ID lock: try again* time after time, with an empty button. A password manager's Safari extension can answer in the phone's place, which fits what was seen but isn't proven.
 
 **What changed:** Where an extension stands in the way, the page asks the browser itself, so the pop-up is the phone's own. A passkey that isn't this device's ends the question with why, in place of asking the same again. The button says *Use Face ID* and keeps its words. Each passkey is named after its device. Proven with a browser's stand-in Face ID and a stand-in extension (`settings-people.mjs`, `lock_test.go`), not with Safari's.
+
+**Again, Dec 29:** the page opened by itself with no Face ID, and the button was empty while it waited. The computer opens only for the device's own passkey, saying it checked who it was; a password app that keeps the passkey can say so without asking. That fits what was seen but isn't proven. A new passkey now names its maker: one from a password app is refused by name (*Proton Pass took it. Pick Passwords in the pop-up.*), and on an iPhone or iPad only Apple's own is taken. A lock made before says *Turn off and on again* in Settings. The button keeps its words while it waits.
 
 **On the iPhone:** Settings › Devices, turn *Lock with Face ID* off and on again. If it won't turn off, remove the iPhone in Settings › Devices on the computer and pair it again. Expect the phone's own Face ID pop-up. Close the page, open it: *Homelab is locked*, then Face ID.
 
@@ -3821,6 +3918,19 @@ Found on a Windows PC (October 2026): updating went round in a loop (the app clo
 ---
 
 <!-- Lane B (Library, Finances): add an issue just below this one. -->
+
+## ISSUE-0318: Decypharr's links are checked before they play, not yet seen on the real homelab
+
+homelab turns this on by itself, on a homelab that already has links too. It first makes sure every link in the library, and Jellyfin's own copy of it, is ready, and waits while something plays, the drive is away or a link can't be read. It then plays a link to see that it works; if one doesn't, it turns it back, says so, and tries again the next day. A new install has it from the start. Tried with stand-ins only.
+
+**On the Mac**, a day after the update:
+
+1. `homelab mac-check`: the line *ISSUE-0318* says *protected: yes*. If it says no, it says why: paste that line. The library being on an external exFAT drive is the part no test here could try.
+2. A film and an episode play in Infuse as before.
+
+**Receipt:** `ISSUE-0318: protected yes/no, why: ___; the drive is exFAT yes/no; a film plays yes/no; an episode plays yes/no`
+
+---
 
 ---
 

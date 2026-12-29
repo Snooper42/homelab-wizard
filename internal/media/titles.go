@@ -16,12 +16,12 @@ import (
 	"io"
 	"net/http"
 	"net/url"
-	"os"
-	"path/filepath"
 	"regexp"
 	"strings"
 	"time"
 	"unicode/utf8"
+
+	"github.com/Snooper42/homelab-wizard/internal/lockedfile"
 )
 
 // Title is one film or show a lookup found.
@@ -167,7 +167,7 @@ func ArrKey(configDir string) string {
 	if configDir == "" {
 		return ""
 	}
-	data, err := os.ReadFile(filepath.Join(configDir, "config.xml"))
+	data, err := lockedfile.ReadIn(configDir, "config.xml")
 	if err != nil {
 		return ""
 	}

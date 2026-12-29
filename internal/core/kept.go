@@ -7,6 +7,7 @@ import (
 	"github.com/Snooper42/homelab-wizard/internal/api"
 	"github.com/Snooper42/homelab-wizard/internal/catalog"
 	"github.com/Snooper42/homelab-wizard/internal/kept"
+	"github.com/Snooper42/homelab-wizard/internal/lockedfile"
 	"github.com/Snooper42/homelab-wizard/internal/settings"
 	"github.com/Snooper42/homelab-wizard/internal/wiring"
 )
@@ -57,7 +58,7 @@ func Secrets(root string, c *catalog.Catalog, st *api.Status) []kept.Secret {
 		}
 		if f := a.Meta.KeyFile; f != "" {
 			dir := wiring.AppsFrom(c, func(id string) bool { return id == a.ID }, env, home)[a.ID].ConfigDir
-			if _, err := wiring.KeptKey(dir, f); err == nil {
+			if _, err := wiring.KeptKey(dir, f); err == nil || lockedfile.LeadsOut(err) { // copying one that leads out says why it can't be
 				out = append(out, kept.Secret{App: a.ID, Key: "app:" + a.ID, Label: name + ": its API key"})
 			}
 		}

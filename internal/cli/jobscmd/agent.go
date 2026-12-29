@@ -278,13 +278,14 @@ func (a *agentRun) always(name string, args ...string) {
 }
 
 func (a *agentRun) startAlwaysOn() {
-	a.wg.Add(4)
+	a.wg.Add(5)
 	go a.always("awake", "awake")
 	go a.always("serve", "serve")
 	// The DNS relay (homelab adguard relay on): off, it ends at once and is
 	// looked at again in 15 minutes.
 	go a.always("dnsrelay", "adguard", "relay")
 	go a.serveEngine()
+	go a.wakeByAddress()
 }
 
 // serveEngine serves the app and the menu bar item: status and changes, and

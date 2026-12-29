@@ -5,10 +5,8 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
-	"strings"
 	"time"
 
-	"github.com/Snooper42/homelab-wizard/internal/core"
 	"github.com/Snooper42/homelab-wizard/internal/host"
 	"github.com/Snooper42/homelab-wizard/internal/schedule"
 )
@@ -16,97 +14,58 @@ import (
 // agentLabel is the background agent's launchd label.
 const agentLabel = "com.homelab.agent"
 
-// The agent as the app's login item: on a Mac with macOS 13 or later, the
-// app registers it through SMAppService (its plist inside the app, in
-// Contents/Library/LaunchAgents), so System Settings › Login Items lists it
-// as Homelab Wizard instead of a bare "homelab", which an ad-hoc-signed
-// launchd job gets. Where that cannot be done, the launchd job stays.
+// Login Items lists Homelab Wizard once, by its name and with its icon: the app opens itself at login (SMAppService's
+// main app, macOS 13 and later) and starts the agent's launchd job, whose plist is kept out of LaunchAgents
+// (schedule.UseSession), then leaves. A job in LaunchAgents is listed as a black "homelab". A helper of the app's own
+// (agentServiceWithPlistName) macOS refuses without a Developer ID, "Operation not permitted", on every Mac (the
+// owner's, Dec 27; GitHub's, Dec 28): one it did take before stays.
 
 // agentJobs is what switching needs of launchd (schedule.Launchd).
 type agentJobs interface {
 	Status(label string) schedule.Status
-	Remove(label string) error
-	Enable(label string)
 	FromApp(label string) bool
+	InSession(label string) bool
+	UseSession(label string) error
 }
 
-// loginItem switches the agent from its launchd job to the login item.
+// loginItem makes Homelab Wizard what opens at login.
 type loginItem struct {
-	jobs     agentJobs
-	state    func() int          // SMAppService's state (loginItemState)
-	set      func(on bool) error // register or unregister (loginItemSet)
-	fallback func() error        // the launchd job again (homelab schedule install)
-	wait     func(time.Duration) // time passes
+	jobs  agentJobs
+	state func() int          // the app at login (openAtLoginState)
+	set   func(on bool) error // openAtLoginSet
+	// helper takes back an item of the kind macOS refuses, which would keep a row of its own.
+	helper func()
 }
 
-// use makes the agent the login item when its launchd job runs it now, and says what happened ("" when there was nothing
-// to do). A login item that does not end up enabled leaves the launchd job running, so the homelab is never without its
-// agent. One macOS wants approved stays registered: taken back, it would have no row to switch on (the owner's Mac, Dec 27).
+// on is whether Login Items has the app, and it starts the agent.
+func (li loginItem) on() bool {
+	return li.jobs.FromApp(agentLabel) || li.state() == itemEnabled && li.jobs.InSession(agentLabel)
+}
+
+// use has the app open at login in place of the job in LaunchAgents, and says what happened ("" when there was nothing
+// to do). The agent runs on through it, and where macOS says no its job stays where it is.
 func (li loginItem) use() string {
-	job := li.jobs.Status(agentLabel)
-	// macOS says "not found" for a login item it has never seen, until its first register, so that one is tried too
-	// (useLoginItem has checked this build carries its plist).
-	switch li.state() {
-	case itemNone:
-		return "" // macOS 12
-	case itemEnabled:
-		if !job.Loaded || li.jobs.FromApp(agentLabel) {
-			return "" // done already
-		}
-		// Switched on while the launchd job had its name: that one goes, and the login item is made again to start.
-		_ = li.set(false)
-	case itemRequiresApproval:
-		if !job.Loaded {
-			if err := li.fallback(); err != nil {
-				return "waiting for approval; the launchd job could not come back: " + err.Error()
-			}
-		}
-		return "waiting for approval: the launchd job runs"
-	default:
-		// Only once the jobs are installed (Setup does that) and the agent is not stopped by Quit.
-		if !job.Loaded {
-			return ""
-		}
+	if li.state() == itemNone || !li.jobs.Status(agentLabel).Loaded || li.on() {
+		return "" // macOS 12, before Setup installs the jobs, or done already
 	}
-	if err := li.jobs.Remove(agentLabel); err != nil {
-		return "the launchd job stays: " + err.Error()
-	}
-	li.jobs.Enable(agentLabel)
-	err := li.register()
-	if li.state() == itemEnabled {
-		return "registered"
-	}
-	why := "not enabled"
-	if err != nil {
-		why = err.Error()
-	}
-	if li.state() == itemRequiresApproval {
-		why = "waiting for approval"
-	} else {
-		_ = li.set(false)
-	}
-	if ferr := li.fallback(); ferr != nil {
-		return why + "; the launchd job could not come back: " + ferr.Error()
-	}
-	return why + ": the launchd job again"
-}
-
-// registerTries is how often register asks, half a second apart: the old job can take ten seconds to put its parts away.
-const registerTries = 30
-
-// register adds the login item. Right after another job of its name goes, macOS refuses it for a moment, so it asks again
-// until it's in, or waits only for a person.
-func (li loginItem) register() error {
 	var err error
-	for try := 0; try < registerTries; try++ {
-		if err = li.set(true); err == nil || li.state() == itemEnabled || li.state() == itemRequiresApproval {
-			return err
-		}
-		if li.wait != nil {
-			li.wait(500 * time.Millisecond)
-		}
+	if li.state() != itemEnabled { // switched on in the list since
+		err = li.set(true)
 	}
-	return err
+	switch s := li.state(); {
+	case s == itemEnabled:
+	case s == itemRequiresApproval:
+		return "waiting for approval"
+	case err != nil:
+		return err.Error()
+	default:
+		return "not enabled"
+	}
+	li.helper()
+	if err := li.jobs.UseSession(agentLabel); err != nil {
+		return "the job stays in LaunchAgents: " + err.Error()
+	}
+	return "registered"
 }
 
 // loginItemNote is what the app remembers of its last try, so it tries
@@ -141,7 +100,16 @@ func (a *App) useLoginItem() {
 	if li, ok := a.loginItem(); ok {
 		a.loginItemTurn.Lock()
 		defer a.loginItemTurn.Unlock()
+		li.dropAlone()
 		li.once(loginItemNotePath(), version)
+	}
+}
+
+// dropAlone takes the app out of Login Items where there is no agent to start (the jobs were removed): it would only
+// open its window at each login.
+func (li loginItem) dropAlone() {
+	if s := li.jobs.Status(agentLabel); li.state() == itemEnabled && !s.Installed && !s.Loaded {
+		_ = li.set(false)
 	}
 }
 
@@ -165,43 +133,30 @@ func (a *App) loginItem() (loginItem, bool) {
 	if !ok {
 		return loginItem{}, false
 	}
-	return loginItem{jobs: ld, state: loginItemState, set: loginItemSet, wait: time.Sleep,
-		fallback: func() error { return core.CLI(a.root, "schedule", "install", "--apply").Run() }}, true
+	return loginItem{jobs: ld, state: openAtLoginState, set: openAtLoginSet, helper: func() {
+		if s := loginItemState(); s == itemEnabled || s == itemRequiresApproval {
+			_ = loginItemSet(false)
+		}
+	}}, true
 }
 
-// first makes the agent the login item before the jobs are installed, on a
-// Mac that has none yet: macOS then lists Homelab Wizard with its icon from
-// the start, in place of a bare "homelab" until the app's next start. The
-// jobs' install then finds the agent loaded, and adds no launchd job of its
-// own. One that does not end up enabled leaves the install to go on with its
-// launchd job.
+// first has the app open at login before the jobs are installed, on a Mac that has none yet: their install then keeps
+// the agent's plist out of LaunchAgents, and macOS lists Homelab Wizard with its icon from the start.
 func (li loginItem) first() bool {
-	if s := li.state(); s != itemNotRegistered && s != itemNotFound {
-		return s == itemEnabled
-	}
-	if s := li.jobs.Status(agentLabel); s.Installed || s.Loaded {
+	if s := li.jobs.Status(agentLabel); li.state() == itemNone || s.Installed || s.Loaded {
 		return false // there already: use moves it
 	}
-	li.jobs.Enable(agentLabel)
-	_ = li.register()
-	switch li.state() {
-	case itemEnabled:
-		return true
-	case itemRequiresApproval:
-		return false // its row waits there to be switched on
-	}
-	_ = li.set(false)
-	return false
+	_ = li.set(true)
+	return li.state() == itemEnabled && li.jobs.UseSession(agentLabel) == nil
 }
 
-// LoginItemOff reports whether the agent runs as a bare launchd job, which
-// Login Items lists as a black "homelab", on a Mac whose app could run it as
-// Homelab Wizard: it is switched off in that list (the owner's Mac, Dec 26).
+// LoginItemOff reports whether Login Items lacks Homelab Wizard while its agent runs: a job in LaunchAgents, which that
+// list shows as a black "homelab", or the app taken out of the list, and then nothing starts after a restart.
 // Only once this build has tried: an update's first start moves it over by
 // itself, and Home would say it is off meanwhile.
 func (a *App) LoginItemOff() bool {
 	li, ok := a.loginItem()
-	return ok && triedLoginItem(loginItemNotePath(), version) && li.off()
+	return ok && (li.jobs.InSession(agentLabel) || triedLoginItem(loginItemNotePath(), version)) && li.off()
 }
 
 // triedLoginItem is whether this build has tried it, by its note.
@@ -216,8 +171,7 @@ func readLoginItemNote(path string) loginItemNote {
 }
 
 func (li loginItem) off() bool {
-	s := li.state()
-	return s != itemNone && (s != itemEnabled || !li.jobs.FromApp(agentLabel)) && li.jobs.Status(agentLabel).Loaded
+	return li.state() != itemNone && li.jobs.Status(agentLabel).Loaded && !li.on()
 }
 
 // UseLoginItem tries it now, not only once per version, and reports whether
@@ -237,7 +191,7 @@ func (a *App) UseLoginItem(show bool) (bool, error) {
 	if show && waits {
 		loginItemsOpen()
 	}
-	// Never left without its agent: the launchd job is back, or this says so.
+	// Nothing to list without the agent.
 	if !li.jobs.Status(agentLabel).Loaded {
 		return false, errors.New("the background helper isn't running: open Setup and start it")
 	}
@@ -249,25 +203,23 @@ func (a *App) UseLoginItem(show bool) (bool, error) {
 
 // loginItemWhy is what macOS said of a login item it didn't take, from the last try's note.
 func loginItemWhy(note string) string {
-	why, _, _ := strings.Cut(note, ": the launchd job again")
-	if why == "" || why == "not enabled" {
+	if note == "" || note == "not enabled" {
 		return "macOS didn't add Homelab Wizard to Login Items, and didn't say why"
 	}
-	return "macOS didn't add Homelab Wizard to Login Items: " + why
+	return "macOS didn't add Homelab Wizard to Login Items: " + note
 }
 
 // now moves the agent over if macOS allows it, and notes how it went.
 func (li loginItem) now(path, build string) bool {
 	li.try(path, build)
-	return li.state() == itemEnabled
+	return li.on()
 }
 
-// once tries the login item once per build, noting the result at path;
-// one waiting for approval, or switched on since beside the launchd job, is
-// seen to again at each start.
+// once tries the login item once per build, noting the result at path; one switched on in the list since is seen to at
+// the next start. One taken out of the list stays out, whatever the build, and Home says so.
 func (li loginItem) once(path, build string) string {
 	note := readLoginItemNote(path)
-	if note.Version == build && li.state() != itemRequiresApproval && !(li.state() == itemEnabled && li.off()) {
+	if li.state() != itemEnabled && (note.Version == build || li.jobs.InSession(agentLabel)) {
 		return ""
 	}
 	return li.try(path, build)

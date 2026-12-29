@@ -9,6 +9,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"strings"
+	"sync"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -32,8 +33,19 @@ func (l *lab) agentStreamsStatus(t *testing.T) {
 		t.Skip("ntfy is not running in this run")
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Minute)
-	defer cancel()
-	s := &engine.Server{Root: l.root, Now: func(ctx context.Context) (api.Status, error) { return core.StatusHere(ctx, l.root) }}
+	var readings struct {
+		sync.Mutex
+		took []time.Duration
+	}
+	s := &engine.Server{Root: l.root, Now: func(ctx context.Context) (api.Status, error) {
+		start := time.Now()
+		st, err := core.StatusHere(ctx, l.root)
+		took := time.Since(start).Round(10 * time.Millisecond)
+		readings.Lock()
+		readings.took = append(readings.took, took)
+		readings.Unlock()
+		return st, err
+	}}
 	var asked atomic.Int32
 	h := s.Handler()
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -43,6 +55,7 @@ func (l *lab) agentStreamsStatus(t *testing.T) {
 		h.ServeHTTP(w, r)
 	}))
 	defer srv.Close()
+	defer cancel() // before Close, which waits for the follower's stream to end
 	go s.Run(ctx)
 
 	changes := make(chan engine.Change, 16)
@@ -83,7 +96,9 @@ func (l *lab) agentStreamsStatus(t *testing.T) {
 			select {
 			case c := <-changes:
 				if state(c) == want {
-					if d := time.Since(since); d > 2*time.Second {
+					d := time.Since(since)
+					t.Logf("ntfy %s reached the stream after %v", want, d.Round(10*time.Millisecond))
+					if d > 2*time.Second {
 						t.Errorf("ntfy %s reached the stream %v after the runtime said so, over two seconds", want, d.Round(100*time.Millisecond))
 					}
 					return
@@ -97,6 +112,9 @@ func (l *lab) agentStreamsStatus(t *testing.T) {
 	wait("stopped", time.Now())
 	docker(t, "start", target)
 	wait("running", time.Now())
+	readings.Lock()
+	t.Logf("Status was read in %v, the first as the engine started", readings.took)
+	readings.Unlock()
 	if n := asked.Load(); n != 0 {
 		t.Errorf("Status was asked %d times; the stream should carry it", n)
 	}

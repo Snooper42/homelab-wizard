@@ -291,5 +291,7 @@ func ParseLibrary(out []byte) []LinkFile {
 // ReadLibraryScript prints each .strm file's path and first line, under
 // the folders given (the library's, mounted read-only in a throwaway
 // container: macOS keeps the homelab's own jobs off an external drive, not
-// Docker), passing over the ._ files macOS leaves.
-const ReadLibraryScript = `find "$@" -type f -name '*.strm' ! -name '._*' -exec awk 'FNR==1{print FILENAME "\t" $0}' {} +`
+// Docker), passing over the ._ files macOS leaves, and a path that would
+// read as more than one line.
+const ReadLibraryScript = `find "$@" -type f -name '*.strm' ! -name '._*' ! -path '*
+*' ! -path '*	*' -exec awk 'FNR==1{print FILENAME "\t" $0}' {} +`

@@ -9,7 +9,7 @@ import time
 import urllib.error
 import urllib.request
 
-from books_words import nk, same_book, strip_junk
+from books_words import nk, same_book, series_key, strip_junk
 
 URL = "https://api.hardcover.app/v1/graphql"
 SEARCH = "query Find($q: String!) { search(query: $q, query_type: \"Book\", per_page: 10, page: 1) { results } }"
@@ -18,6 +18,8 @@ TURN = threading.Lock()
 last = [0.0]
 SET = re.compile(r"\b(box(ed)? set|collection set|books? (set|collection|bundle)|omnibus)\b|\b\d+ books\b", re.I)
 refused = []  # why it stopped answering: said once, and not asked again in this run
+missed = [0]  # questions in a row that got no answer at all
+MISSES = 2    # after so many it isn't asked again in this run: each waits half a minute
 
 
 def key():
@@ -39,19 +41,32 @@ def ask(words):
             try:
                 with urllib.request.urlopen(req, timeout=30) as r:
                     hits = json.loads(r.read())["data"]["search"]["results"]["hits"]
+                missed[0] = 0
                 return [h["document"] for h in hits]
             except urllib.error.HTTPError as e:
                 if e.code in (401, 403):
                     refused.append("it refused the key")
                     return []
+                if e.code >= 500:
+                    return miss()
                 if e.code != 429:
                     return []
                 if not left:
                     refused.append("it is busy")  # not another wait for each book
                     return []
                 time.sleep(20)
-            except (OSError, ValueError, KeyError, TypeError):
+            except OSError:
+                return miss()
+            except (ValueError, KeyError, TypeError):
                 return []
+    return []
+
+
+def miss():
+    """No answer: once may be chance, and more than that is Hardcover or the internet down."""
+    missed[0] += 1
+    if missed[0] >= MISSES:
+        refused.append("it isn't answering")
     return []
 
 
@@ -82,6 +97,21 @@ def find(title, authors):
                 return doc
         found += new
     return next((d for d in found if same_book(d["title"], title)), None)
+
+
+def at(series, place, authors):
+    """The book at that place in that series by that author, for a title that is only "River Saga 12". Nothing when none
+    is, or two different ones are."""
+    names = {}
+    for words in ("%s %s %s" % (series, place, (authors or "").split(" & ")[0]), "%s %s" % (series, (authors or "").split(" & ")[0]), series):
+        for d in ask(words):
+            name, n = series_of(d)
+            if d.get("title") and name and n is not None and float(n) == float(place) and series_key(name) == series_key(series) \
+                    and by(d, authors) and not d.get("compilation") and not SET.search(d["title"]) and not foreign(d["title"]):
+                names.setdefault(nk(d["title"].split(":")[0]), d)
+        if names:
+            break
+    return next(iter(names.values())) if len(names) == 1 else None
 
 
 def series_of(doc):

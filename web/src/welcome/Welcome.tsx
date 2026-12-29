@@ -4,6 +4,8 @@ import { Card } from '../parts/Card';
 import { Starters } from '../choose/Choose';
 import { Runtime } from '../setup/Host';
 import { Icon } from '../Icon';
+import { MissingFolders } from '../backups/MissingFolders';
+import { NotBack } from '../backups/NotBack';
 import { Box, BoxRow } from '../settings/Box';
 import { ActionLink } from '../ActionLink';
 
@@ -15,6 +17,8 @@ export interface RestoreForm {
   passphrase: string;
   /** Every file is back already (one that stopped halfway): no passphrase. */
   restored: boolean;
+  /** The folders it waits for, which this computer doesn't have. */
+  missing: move.Folder[];
   /** The bar is its, not a first start's. */
   running?: boolean;
   /** One stopped halfway here, so the Welcome offers to carry on. */
@@ -46,7 +50,7 @@ export interface WelcomeProps {
   installRuntime?: () => Promise<void>;
   open: (url: string) => void;
   /** Restore from a backup; none where only the computer itself can (rule 6). */
-  restore: null | (RestoreForm & { show: () => void; back: () => void; choose: () => void; type: (passphrase: string) => void; run: () => void; settings: () => void });
+  restore: null | (RestoreForm & { show: () => void; back: () => void; choose: () => void; type: (passphrase: string) => void; run: () => void; folder: (key: string) => void });
   /** What this computer has to install itself (Jellyfin on a Mac without Homebrew), with its page. */
   byHand?: { name: string; url: string }[];
 }
@@ -74,9 +78,7 @@ export function Welcome({ presets, selected, toggle, host, phase, reason, uses, 
     return (
       <>
         <div class="header">{mark}<h1>Your homelab is back</h1></div>
-        {!!restore?.notBack.length && <div id="welcomeNotBack" class="boxes"><Box>
-          {restore.notBack.map((name) => <BoxRow key={name} name={<strong>{name}</strong>} sub="On its own drive: plug it in, or restore it in Duplicati" />)}
-        </Box></div>}
+        {!!restore?.notBack.length && <div id="welcomeNotBack" class="boxes"><NotBack names={restore.notBack} /></div>}
         <div class="actions"><button id="welcomeDone" class="primary" onClick={skip}>Go to Home</button></div>
       </>
     );
@@ -145,7 +147,8 @@ function Restoring({ r, reason }: { r: Restore; reason?: string }) {
           {!r.restored && <BoxRow name={<label for="restorePass"><strong>Secrets passphrase</strong></label>} sub="On your recovery kit, or in Vaultwarden"
             end={<input id="restorePass" type="password" autocomplete="off" value={r.passphrase} onInput={(e) => r.type(e.currentTarget.value)} />} />}
         </Box>
-        {reason && <p id="restoreReason" role="alert">{reason}{/Settings/.test(reason) && <> <ActionLink onClick={r.settings}>Open Settings</ActionLink></>}</p>}
+        <MissingFolders folders={r.missing} choose={r.folder} />
+        {reason && <p id="restoreReason" role="alert">{reason}</p>}
         <div class="actions">
           <button type="submit" id="restoreStart" class="primary" disabled={!ready}>{r.restored ? 'Carry on' : 'Restore'}</button>
           <ActionLink id="restoreBack" onClick={r.back}>Back</ActionLink>

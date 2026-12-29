@@ -45,6 +45,7 @@ jobs:
       # nothing the pull request's author wrote put into the step.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          persist-credentials: false
           fetch-depth: 2
       - name: Only the iPhone app changed?
         id: diff
@@ -78,6 +79,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version-file: go.mod
@@ -121,6 +124,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version-file: app/go.mod
@@ -133,6 +138,8 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version-file: app/go.mod
@@ -193,6 +200,8 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version-file: go.mod
@@ -206,6 +215,8 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version-file: go.mod
@@ -241,6 +252,8 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version-file: app/go.mod
@@ -282,6 +295,13 @@ jobs:
       - name: The tray started at login, turned on, started as at login (launchd on macOS, the Run value on Windows), and turned off, for real
         working-directory: app
         run: go test -tags forreal -run TrayAtLoginForReal -count=1 -v .
+      - name: One Homelab Wizard in Windows' Startup apps - the tray's entry folded into the background job's, and back, for real
+        if: runner.os == 'Windows'
+        working-directory: app
+        run: go test -tags forreal -run OneStartupEntryForReal -count=1 -v .
+      - name: The background job starts the tray icon, which outlives it, for real
+        if: runner.os == 'Windows'
+        run: go test -tags forreal -run AgentStartsTheTrayForReal -count=1 -v ./internal/cli/jobscmd
       # Read through System Events (the Accessibility API VoiceOver uses) on
       # macOS, and NotifyIconSettings on Windows.
       - name: The tray item started for real (macOS - its menu read through System Events, and Quit clicked; Windows - its icon in the notification area's own record)
@@ -304,6 +324,9 @@ jobs:
         run: go test -tags forreal -run DockBadgeForReal -count=1 -v ./dock
       - name: The scheduled jobs installed, run, and removed for real (launchd on macOS, the Run key on Windows)
         run: go test -tags forreal -run JobsInstalledForReal -count=1 -v ./cmd/homelab
+      - name: After an update the background job runs again, with no command prompt beside it
+        if: runner.os == 'Windows'
+        run: go test -tags forreal -run AgentStartsAfterAnUpdateForReal -count=1 -v ./internal/selfupdate
       - name: The free signing certificate for real - made by scripts/signing-cert.sh, two builds signed with it, and macOS takes the second for the same app
         if: runner.os == 'macOS'
         run: go test -tags forreal -run TheSigningCertificateLastsForReal -count=1 -v ./internal/selfupdate
@@ -361,6 +384,8 @@ jobs:
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version-file: go.mod

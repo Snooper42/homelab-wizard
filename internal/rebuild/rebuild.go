@@ -16,6 +16,9 @@ import (
 // State is what Mark holds.
 type State struct {
 	From string `json:"from"`
+	// Settings is set once .env is back: what is changed in it from then on
+	// (a folder this machine doesn't have) is never restored over.
+	Settings bool `json:"settings,omitempty"`
 	// Restored is zero until every file is back.
 	Restored time.Time `json:"restored"`
 }
@@ -86,6 +89,9 @@ var large = map[string]string{"photos": "Photos", "jellyfin": "Jellyfin's librar
 func NotBack(from, root string, env map[string]string) []string {
 	home, _ := os.UserHomeDir()
 	out := []string{}
+	if from == "" {
+		return out
+	}
 	for _, j := range duplicati.HomelabJobs {
 		if !j.Large || j.Host == nil || !duplicati.HasBackup(filepath.Join(from, j.Folder)) {
 			continue

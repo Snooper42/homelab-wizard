@@ -421,7 +421,7 @@ func TestNotInstalledOffersTheReleasePage(t *testing.T) {
 // stopped, and, as the new build opens, that it is in.
 func TestThePhoneFollowsAnUpdate(t *testing.T) {
 	config := t.TempDir()
-	for _, k := range []string{"HOME", "XDG_CONFIG_HOME", "AppData"} {
+	for _, k := range []string{"HOME", "XDG_CONFIG_HOME", "XDG_CACHE_HOME", "AppData", "LocalAppData"} {
 		t.Setenv(k, config)
 	}
 	was := version
@@ -451,6 +451,17 @@ func TestThePhoneFollowsAnUpdate(t *testing.T) {
 	updateIsIn()
 	if f = tray.LoadFound(); !f.Ready || f.Step != "app" {
 		t.Fatalf("said to be in on the old build: %+v", f)
+	}
+	// The helper said why: so does the page, at once.
+	if err := os.MkdirAll(filepath.Dir(selfupdate.LogPath()), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(selfupdate.LogPath(), []byte("2026 ERROR: the app was still open\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	updateIsIn()
+	if f = tray.LoadFound(); !f.Ready || f.Step != "" || f.Error != "the app was still open" {
+		t.Fatalf("not put in place: %+v", f)
 	}
 	noteStep("failed", 0, "no room")
 	if f = tray.LoadFound(); !f.Ready || f.Step != "" || f.Error != "no room" {

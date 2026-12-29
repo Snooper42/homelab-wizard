@@ -45,7 +45,7 @@ func main() {
 		}},
 		OnStartup:     app.startup,
 		OnDomReady:    app.domReady,
-		OnBeforeClose: app.beforeClose,
+		OnBeforeClose: app.closing,
 		OnShutdown:    app.shutdown,
 		Bind:          []interface{}{app},
 		// Files dropped on Library's drop zone (style.css: --wails-drop-target: drop) come as their paths, to be

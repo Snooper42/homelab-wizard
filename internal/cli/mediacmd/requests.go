@@ -7,8 +7,8 @@ package mediacmd
 //     (MediaRequestSubscriber.ts), which nothing read. Now they are woken, and it is handed over again.
 //   - They were woken from Library's own minute, which waits for its jobs: a long one kept them resting for hours.
 //     This runs beside it, and with Library turned off too.
-//   - One not found on the first look was looked for again only on the 12-hour wake. Now every lookAgainEvery, whether
-//     they are up or rest until then.
+//   - One not found on the first look was looked for again only on the 12-hour wake. Now every lookAgainEvery while they
+//     are up, and at night when they rest (nightLook).
 
 import (
 	"context"
@@ -74,7 +74,7 @@ func (r requestRecord) save(root string) error {
 		return err
 	}
 	b, _ := json.MarshalIndent(r, "", "  ")
-	return lockedfile.Write(requestsPath(root), append(b, '\n'), 0o644)
+	return lockedfile.Write(requestsPath(root), append(b, '\n'), 0o600)
 }
 
 type seerrAsked struct {
@@ -166,6 +166,7 @@ func (h *Cmd) tendRequests(ctx context.Context, now time.Time) error {
 			return keep()
 		}
 		h.wakeArr(ctx, func(string) {}, true)
+		h.arrWhy(media.UpRequest)
 		rec.Searched = now
 		if apps, _, err = h.arrRunning(ctx); err != nil {
 			return keep()

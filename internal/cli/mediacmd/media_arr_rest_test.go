@@ -8,6 +8,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -20,6 +21,7 @@ import (
 	"github.com/Snooper42/homelab-wizard/internal/media"
 	"github.com/Snooper42/homelab-wizard/internal/stopped"
 	"github.com/Snooper42/homelab-wizard/internal/ui"
+	"github.com/Snooper42/homelab-wizard/internal/usage"
 	"github.com/Snooper42/homelab-wizard/internal/wiring"
 )
 
@@ -124,7 +126,7 @@ func TestArrPendingReadsEachApp(t *testing.T) {
 }
 
 // TestArrRestsAndWakes: the owner, Nov 9: "All arr apps should rest unless
-// there is something actually pending", waking every 12 hours; seeding
+// there is something actually pending", waking once a night; seeding
 // keeps qBittorrent up; a person's start or stop is theirs.
 func TestArrRestsAndWakes(t *testing.T) {
 	root, _ := clitest.RepoCopy(t)
@@ -137,7 +139,7 @@ func TestArrRestsAndWakes(t *testing.T) {
 	arrPendingNow = func(context.Context, map[string]wiring.App, map[string]string) arrNow { return on }
 	t.Cleanup(func() { arrPendingNow = was })
 
-	now := time.Now()
+	now := time.Date(2026, 10, 6, 10, 0, 0, 0, time.Local)
 	ctr := func(service string, running bool) docker.FakeContainer {
 		return docker.FakeContainer{Name: "homelab_media_automation-" + service + "-1", Image: "x", Running: running, Health: "healthy", Project: "homelab_media_automation", Service: service}
 	}
@@ -146,6 +148,7 @@ func TestArrRestsAndWakes(t *testing.T) {
 	}
 	tick := func(ctrs []docker.FakeContainer, env map[string]string, at time.Time) string {
 		t.Helper()
+		setClock(t, at)
 		calls := clitest.FakeDocker(t, ctrs)
 		if env == nil {
 			env = h.EnvMap()
@@ -154,12 +157,22 @@ func TestArrRestsAndWakes(t *testing.T) {
 		return clitest.ReadCalls(t, calls)
 	}
 	path := stopped.Path(root)
+	upFor := func(want string) {
+		t.Helper()
+		if got := media.LoadRecord(root).ArrWhy; got != want {
+			t.Fatalf("up for %q, want %q", got, want)
+		}
+	}
+	if err := usage.Record(usage.Path(root), time.Now(), map[string]usage.Reading{"sonarr": {Mem: 250 << 20}}); err != nil {
+		t.Fatal(err)
+	}
 
 	// Something pending, or TIDY_ARR_REST=false: up.
-	on = arrNow{Pending: true, Why: "Sonarr has 1 in its queue"}
+	on = arrNow{Pending: true, Why: "Sonarr has 1 in its queue", Up: media.UpDownload}
 	if log := tick(all(true), nil, now); strings.Contains(log, "stop") {
 		t.Fatalf("rested with something pending:\n%s", log)
 	}
+	upFor(media.UpDownload)
 	on = arrNow{}
 	// 15 minutes after the last pending: still up.
 	if log := tick(all(true), nil, now.Add(5*time.Minute)); strings.Contains(log, "stop") {
@@ -171,6 +184,7 @@ func TestArrRestsAndWakes(t *testing.T) {
 	if log := tick(all(true), offEnv, later); strings.Contains(log, "stop") {
 		t.Fatalf("rested with TIDY_ARR_REST=false:\n%s", log)
 	}
+	upFor("")
 
 	// Library's Fix all, still going after an hour, asks them to its end; over, they rest.
 	fix := library.FixState{Now: &library.FixNow{PID: os.Getpid(), Start: time.Now().UTC(), ID: "movies-series"}}
@@ -198,15 +212,23 @@ func TestArrRestsAndWakes(t *testing.T) {
 	if rec := media.LoadRecord(root); !rec.ArrResting || len(rec.ArrStopped) != 2 {
 		t.Fatalf("record: %+v", rec)
 	}
+	if r := stopped.Load(path); r["sonarr"].Freed != 250<<20 || r["radarr"].Freed != 0 {
+		t.Fatalf("what they gave back: %+v", r)
+	}
 
-	// Twelve hours on: they wake, Gluetun's order kept, and leave stopped.json.
-	log = tick([]docker.FakeContainer{ctr("sonarr", false), ctr("radarr", false), ctr("qbittorrent", true), ctr("gluetun", true), ctr("seerr", true)}, nil, later.Add(13*time.Hour))
+	// Not by day, nor in the evening. At 1:00 they wake, Gluetun's order kept, and leave stopped.json.
+	resting := []docker.FakeContainer{ctr("sonarr", false), ctr("radarr", false), ctr("qbittorrent", true), ctr("gluetun", true), ctr("seerr", true)}
+	if log := tick(resting, nil, later.Add(13*time.Hour)); strings.Contains(log, "start") {
+		t.Fatalf("woken before the night, with nothing asked for:\n%s", log)
+	}
+	log = tick(resting, nil, later.Add(14*time.Hour))
 	if !strings.Contains(log, "start radarr") || !strings.Contains(log, "start sonarr") {
-		t.Fatalf("the 12-hour wake:\n%s", log)
+		t.Fatalf("the night's wake:\n%s", log)
 	}
 	if st := stopped.Load(path); st.Has("sonarr") || st.Has("radarr") {
 		t.Fatalf("still in stopped.json after waking: %+v", st)
 	}
+	upFor(media.UpNight)
 	rec := media.LoadRecord(root)
 	if rec.ArrResting || rec.ArrWoke.IsZero() {
 		t.Fatalf("after waking: %+v", rec)
@@ -221,6 +243,7 @@ func TestArrRestsAndWakes(t *testing.T) {
 	if q < 0 || g < 0 || g < q {
 		t.Fatalf("qBittorrent should stop before Gluetun:\n%s", log)
 	}
+	upFor("")
 	// Woken for a request: Gluetun starts before qBittorrent.
 	on = arrNow{Requests: true, Asked: later.Add(30 * time.Second)}
 	log = tick(append(all(false)[:4], ctr("seerr", true)), nil, later.Add(time.Minute))
@@ -228,8 +251,9 @@ func TestArrRestsAndWakes(t *testing.T) {
 	if gs < 0 || qs < 0 || qs < gs {
 		t.Fatalf("a request should wake them, Gluetun first:\n%s", log)
 	}
+	upFor(media.UpRequest)
 
-	// Someone starts one while they rest: up until the next 12-hour wake.
+	// Someone starts one while they rest: up for three hours.
 	on = arrNow{}
 	rec = media.LoadRecord(root)
 	rec.ArrWoke = later.Add(-time.Hour)
@@ -240,9 +264,14 @@ func TestArrRestsAndWakes(t *testing.T) {
 	if rec := media.LoadRecord(root); rec.ArrResting || !rec.ArrLeftUp {
 		t.Fatalf("someone's start not kept: %+v", rec)
 	}
+	upFor(media.UpPerson)
 	if log := tick(all(true), nil, later.Add(5*time.Hour)); strings.Contains(log, "stop") {
-		t.Fatalf("stopped what someone started, before the next wake:\n%s", log)
+		t.Fatalf("stopped what someone started, within three hours:\n%s", log)
 	}
+	if log := tick(all(true), nil, later.Add(6*time.Hour)); !strings.Contains(log, "stop sonarr") {
+		t.Fatalf("one someone started stays up for good:\n%s", log)
+	}
+	_ = stopped.Update(path, func(r stopped.Record) bool { clear(r); return true })
 
 	// A person's stop is never undone: theirs stays stopped through a wake.
 	_ = stopped.Update(path, func(r stopped.Record) bool {
@@ -250,6 +279,7 @@ func TestArrRestsAndWakes(t *testing.T) {
 		return true
 	})
 	rec = media.LoadRecord(root)
+	rec.ArrResting, rec.ArrStopped = false, nil
 	rec.ArrLeftUp, rec.ArrWoke, rec.ArrBusy = false, later.Add(-time.Hour), time.Time{}
 	_ = rec.Save(root)
 	log = tick([]docker.FakeContainer{ctr("sonarr", true), ctr("radarr", false), ctr("qbittorrent", true), ctr("gluetun", true), ctr("seerr", true)}, nil, later.Add(20*time.Hour))
@@ -263,7 +293,7 @@ func TestArrRestsAndWakes(t *testing.T) {
 
 // TestArrRestsWithOnlyWaiting: the owner's Mac, Dec 24: 1.9 GB in use for
 // good, for a request nothing was found for. A queue in which nothing moves
-// and a request not found by now let them rest; they look again every 6 hours.
+// and a request not found by now let them rest; they look again at night.
 func TestArrRestsWithOnlyWaiting(t *testing.T) {
 	root, _ := clitest.RepoCopy(t)
 	h, err := newCmd(&ui.UI{Out: &bytes.Buffer{}}, root)
@@ -283,7 +313,7 @@ func TestArrRestsWithOnlyWaiting(t *testing.T) {
 		h.restArr(context.Background(), h.EnvMap(), at)
 		return clitest.ReadCalls(t, calls)
 	}
-	asked := time.Now()
+	asked := time.Date(2026, 10, 6, 9, 0, 0, 0, time.Local)
 	stays := func(what string, at time.Time) {
 		t.Helper()
 		if log := tick(true, at); strings.Contains(log, "stop") {
@@ -306,17 +336,20 @@ func TestArrRestsWithOnlyWaiting(t *testing.T) {
 		t.Fatalf("a queue still for hours, and yesterday's request, keep them up:\n%s", log)
 	}
 
-	// The same request doesn't wake them at once; it does 6 hours on, and a new one right away.
+	// The same request doesn't wake them at once; it does at night, and a new one right away.
 	if log := tick(false, rested.Add(time.Minute)); strings.Contains(log, "start") {
 		t.Fatalf("woken by the request they rested with:\n%s", log)
 	}
-	if log := tick(false, rested.Add(6*time.Hour)); !strings.Contains(log, "start radarr") {
-		t.Fatalf("not looked for again after 6 hours:\n%s", log)
+	if log := tick(false, rested.Add(12*time.Hour)); strings.Contains(log, "start") {
+		t.Fatalf("looked for again by day:\n%s", log)
+	}
+	if log := tick(false, rested.Add(19*time.Hour)); !strings.Contains(log, "start radarr") {
+		t.Fatalf("not looked for again at night:\n%s", log)
 	}
 	rec := media.LoadRecord(root)
 	rec.ArrWoke = rested
 	_ = rec.Save(root)
-	again := rested.Add(7 * time.Hour)
+	again := rested.Add(20 * time.Hour)
 	if log := tick(true, again); !strings.Contains(log, "stop radarr") {
 		t.Fatalf("up for good after looking again:\n%s", log)
 	}
@@ -340,11 +373,12 @@ func TestArrStaysUpWhileLinksAreRenewed(t *testing.T) {
 	t.Cleanup(func() { arrPendingNow = was })
 	tick := func(up bool, at time.Time) string {
 		t.Helper()
+		setClock(t, at)
 		calls := clitest.FakeDocker(t, []docker.FakeContainer{{Name: "homelab_media_automation-radarr-1", Image: "x", Running: up, Health: "healthy", Project: "homelab_media_automation", Service: "radarr"}})
 		h.restArr(context.Background(), h.EnvMap(), at)
 		return clitest.ReadCalls(t, calls)
 	}
-	now := time.Now()
+	now := time.Date(2026, 10, 6, 10, 0, 0, 0, time.Local) // by day: at night they are up anyway
 	if log := tick(true, now); !strings.Contains(log, "stop radarr") {
 		t.Fatalf("not resting to begin with:\n%s", log)
 	}
@@ -483,5 +517,86 @@ func TestArrStartedWaitsForAStartingApp(t *testing.T) {
 	asked, arrStartWait = -1<<30, 30*time.Millisecond
 	if arrStarted(context.Background(), srv.Client(), srv.URL, "v3", "k") {
 		t.Fatal("said to answer, starting for ever")
+	}
+}
+
+// setClock is the clock the minute reads, for this test.
+func setClock(t *testing.T, at time.Time) {
+	t.Helper()
+	was := TickNow
+	TickNow = func() time.Time { return at }
+	t.Cleanup(func() { TickNow = was })
+}
+
+func TestTheNightsLook(t *testing.T) {
+	at := func(day, hour int) time.Time { return time.Date(2026, 10, day, hour, 30, 0, 0, time.Local) }
+	for _, c := range []struct {
+		what        string
+		rested, now time.Time
+		want        bool
+	}{
+		{"the evening", at(6, 9), at(6, 23), false},
+		{"past midnight, not yet 1:00", at(6, 9), at(7, 0), false},
+		{"the night", at(6, 9), at(7, 1), true},
+		{"later the same night, as a job held it up", at(6, 9), at(7, 5), true},
+		{"looked already this night", at(7, 2), at(7, 4), false},
+		{"the day after a night the computer slept through", at(6, 9), at(7, 12), false},
+		{"a second night missed", at(6, 9), at(7, 22), true},
+	} {
+		if got := nightLook(c.rested, c.now); got != c.want {
+			t.Errorf("%s: %v", c.what, got)
+		}
+	}
+}
+
+// It asks for work again 15 minutes after it last saw some, so here it stops at the look after that.
+//
+// The owner, Dec 28: "turn on maybe at night or if request is approved during the day it could wake it up, but then make
+// them turn back off once that job is done". Two days, looked at every ten minutes: when is Radarr up?
+func TestADayAndANightOfTheDownloadApps(t *testing.T) {
+	root, _ := clitest.RepoCopy(t)
+	h, err := newCmd(&ui.UI{Out: &bytes.Buffer{}}, root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	day := time.Date(2026, 10, 6, 0, 0, 0, 0, time.Local)
+	hour := func(d, h, m int) time.Time {
+		return day.AddDate(0, 0, d).Add(time.Duration(h)*time.Hour + time.Duration(m)*time.Minute)
+	}
+	asked, here := hour(1, 15, 0), hour(1, 15, 40) // a film asked for on the second afternoon, and there 40 minutes later
+	var now time.Time
+	was := arrPendingNow
+	arrPendingNow = func(context.Context, map[string]wiring.App, map[string]string) arrNow {
+		if now.Before(asked) || !now.Before(here) {
+			return arrNow{}
+		}
+		return arrNow{Pending: true, Waits: true, Requests: true, Asked: asked}
+	}
+	t.Cleanup(func() { arrPendingNow = was })
+	up := func() bool { return !stopped.Load(stopped.Path(root)).Has("radarr") }
+	var changes []string
+	last := true
+	for now = hour(0, 20, 0); now.Before(hour(2, 3, 0)); now = now.Add(10 * time.Minute) {
+		setClock(t, now)
+		clitest.FakeDocker(t, []docker.FakeContainer{
+			{Name: "homelab_media_automation-radarr-1", Image: "x", Running: up(), Health: "healthy", Project: "homelab_media_automation", Service: "radarr"},
+			{Name: "homelab_media_automation-seerr-1", Image: "x", Running: true, Health: "healthy", Project: "homelab_media_automation", Service: "seerr"},
+		})
+		h.restArr(context.Background(), h.EnvMap(), now)
+		if is := up(); is != last {
+			last = is
+			changes = append(changes, now.Format("2 15:04 ")+map[bool]string{true: "on", false: "off"}[is])
+		}
+	}
+	want := []string{"6 20:00 off", "7 01:00 on", "7 02:00 off", "7 15:00 on", "7 15:40 off", "8 01:00 on", "8 02:00 off"}
+	if strings.Join(changes, ", ") != strings.Join(want, ", ") {
+		t.Errorf("up and down at %v, want %v", changes, want)
+	}
+}
+
+// The page knows the download apps by media.ArrApps: the ones that rest here.
+func TestArrAppsAreTheOnesThatRest(t *testing.T) {
+	if got := slices.Concat(arrCore, arrTorrent); !slices.Equal(got, media.ArrApps) {
+		t.Errorf("rest %v, the page has %v", got, media.ArrApps)
 	}
 }

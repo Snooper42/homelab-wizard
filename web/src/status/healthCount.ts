@@ -11,7 +11,7 @@ export interface HealthTrouble {
 /** One of the watchdog's checks that fails, in its own words. */
 export interface Failing { name: string; problem?: string }
 /** What a row's button does: a new certificate, a backup job run again, a new backup, the sign-ups closed, a new token. */
-export interface Fix { label: string; does: 'renew' | 'addresses' | 'requests' | 'job' | 'backup' | 'signups' | 'token' | 'drive' | 'login'; jobs?: string[]; key?: 'comicvine' }
+export interface Fix { label: string; does: 'renew' | 'addresses' | 'requests' | 'job' | 'backup' | 'signups' | 'token' | 'drive' | 'login' | 'sites'; jobs?: string[]; key?: 'comicvine' }
 interface Named { name: string; why: string; tip?: string; how?: string; // what to do first, said under why
   app?: string; setting?: string; page?: 'backups' | 'storage' | 'general'; fix?: Fix }
 
@@ -115,6 +115,10 @@ function named(c: Failing): Named {
   if (dump) return { name: `${dump.name} backup`, why: 'Overdue', tip, page: 'backups', fix: { label: 'Back up now', does: 'backup' } };
   // Only where homelab can restart it (OrbStack, on a Mac): elsewhere the tip says what to do.
   if (c.name === "apps' drive" && /: quit OrbStack and open it again$/.test(tip || '')) return { ...others[c.name], tip, fix: { label: 'Restart OrbStack', does: 'drive' } };
+  // Nothing is found, rather than nothing arriving: the sites are tested again; which are on is the owner's to choose, in Prowlarr.
+  if (c.name === 'requests arriving' && /^no search site/.test(tip || '')) {
+    return { name: 'Requests', app: 'prowlarr', tip, ...(/ is on /.test(tip!) ? { why: 'No search site is on' } : { why: 'No search site answers', fix: { label: 'Fix', does: 'sites' } }) };
+  }
   return { ...(others[c.name] || { name: c.name, why: 'Needs a look' }), tip };
 }
 

@@ -45,6 +45,24 @@ type Filed struct {
 type FileTry struct {
 	Count int       `json:"count"`
 	Last  time.Time `json:"last"`
+	Early int       `json:"early,omitempty"` // looks that found nothing to file, one soon after the other
+}
+
+// wait is how long until the next look: a download just finished may not have its links written, or playing, for a
+// minute, and ten more would be felt.
+func (t FileTry) wait() time.Duration {
+	if t.Early > 0 && t.Early <= earlyLooks {
+		return fileSoon
+	}
+	return FileEvery
+}
+
+// nothingYet is the record after a look that found nothing to file.
+func (t FileTry) nothingYet(now time.Time) FileTry {
+	if t.Early < earlyLooks && t.Count <= 1 {
+		return FileTry{Count: 1, Last: now, Early: t.Early + 1}
+	}
+	return FileTry{Count: t.Count + 1, Last: now}
 }
 
 // FileTries is how many times a grab is asked to be filed; FileEvery is
@@ -53,6 +71,9 @@ type FileTry struct {
 const (
 	FileTries = 4
 	FileEvery = 10 * time.Minute
+
+	earlyLooks = 3
+	fileSoon   = 45 * time.Second // the next of the agent's rounds, a minute apart
 )
 
 // LoadFiled reads the record; none yet is an empty one.
@@ -291,6 +312,7 @@ func (w *Wirer) fileGrab(ctx context.Context, g finished, f *Filed, r *FileRepor
 		f.Done[id] = now
 		delete(f.Tries, id)
 		r.Filed++
+		w.moved(g)
 		return nil
 	}
 	try := f.Tries[id]
@@ -298,12 +320,12 @@ func (w *Wirer) fileGrab(ctx context.Context, g finished, f *Filed, r *FileRepor
 	case try.Count >= FileTries:
 		r.GaveUp++
 		return nil
-	case try.Count > 0 && now.Sub(try.Last) < FileEvery:
+	case try.Count > 0 && now.Sub(try.Last) < try.wait():
 		r.Waiting++
 		return nil
 	}
 	name := path.Base(strings.TrimRight(g.ContentPath, "/"))
-	if name == "" || name == "." || name == "/" {
+	if name == "" || name == "." || name == ".." || name == "/" {
 		return nil
 	}
 	folder := path.Join(decypharrconf.StrmDir, name)
@@ -321,12 +343,15 @@ func (w *Wirer) fileGrab(ctx context.Context, g finished, f *Filed, r *FileRepor
 			f.Done[id] = now
 			delete(f.Tries, id)
 			r.Filed++
+			w.moved(g)
 			return nil
 		}
-		f.Tries[id] = FileTry{Count: try.Count + 1, Last: now}
 		if state == asked {
+			f.Tries[id] = FileTry{Count: try.Count + 1, Last: now}
 			r.Asked++
+			w.moved(g)
 		} else {
+			f.Tries[id] = try.nothingYet(now)
 			r.Waiting++
 		}
 		return nil
@@ -342,7 +367,42 @@ func (w *Wirer) fileGrab(ctx context.Context, g finished, f *Filed, r *FileRepor
 	}
 	f.Tries[id] = FileTry{Count: try.Count + 1, Last: now}
 	r.Asked++
+	w.moved(g)
 	return nil
+}
+
+func (w *Wirer) moved(g finished) {
+	w.Moved = append(w.Moved, SentLink{App: g.Category, Hash: g.Hash})
+}
+
+// titleOf is the film or show a download is for, as what was sent says, or else the app's history; 0 when neither does.
+func (w *Wirer) titleOf(ctx context.Context, l SentLink) (int, error) {
+	if l.ID > 0 {
+		return l.ID, nil
+	}
+	if s, ok := w.Swaps[strings.ToLower(l.Hash)]; ok && s.ID > 0 && s.App == l.App {
+		return s.ID, nil
+	}
+	key, err := w.ready(ctx, l.App)
+	if err != nil {
+		return 0, err
+	}
+	var res struct {
+		Records []struct {
+			MovieID  int `json:"movieId"`
+			SeriesID int `json:"seriesId"`
+		} `json:"records"`
+	}
+	q := url.Values{"downloadId": {strings.ToUpper(l.Hash)}, "pageSize": {"50"}}
+	if err := w.call(ctx, l.App, key, http.MethodGet, "history?"+q.Encode(), nil, &res); err != nil {
+		return 0, err
+	}
+	for _, r := range res.Records {
+		if id := r.MovieID + r.SeriesID; id > 0 {
+			return id, nil
+		}
+	}
+	return 0, nil
 }
 
 // importedFrom is whether the app's history has a grab's download filed

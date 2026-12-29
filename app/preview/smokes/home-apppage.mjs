@@ -30,6 +30,17 @@ export const homeAppPageSmokes = [
     await page.waitForFunction(() => window.__MOCK.homelabFor?.[0]?.[0] === 'links-check', null, { timeout: 5000 });
     if (await page.locator('#appLinks li:has-text("Broken") button').count()) throw new Error('Fix on counts taken in an outage');
   } },
+  { name: 'The web page: Decypharr’s links, with Fix where changes are allowed', screen: 'app:decypharr', phone: ['companion', 'can-change'], mock: { status: linkApps, links: linksBroken }, run: async (page) => {
+    await page.click('#appLinks li:has-text("Broken") button:text-is("Fix")', { timeout: 5000 });
+    await page.waitForFunction(() => window.__MOCK.homelabFor?.[0]?.[0] === 'links-check', null, { timeout: 5000 });
+    await assertCleanLayout(page);
+  } },
+  { name: 'The web page: Decypharr’s links on a device that only looks, no Fix', screen: 'app:decypharr', phone: ['companion'], mock: { status: linkApps, links: linksBroken }, run: async (page) => {
+    await page.waitForSelector('#appLinks .linksword.warn', { timeout: 5000 });
+    if (await page.locator('#appLinks button').count()) throw new Error('a button on a device that only looks');
+    const [bar, first] = await page.$eval('.apppage .toolbar', (t) => [t, [...t.children].find((e) => e.checkVisibility())].map((e) => e.getBoundingClientRect().left));
+    if (first - bar > 1) throw new Error(`room kept for buttons that aren't there: ${first - bar}px`);
+  } },
   { name: 'Open an app on a phone, from its page', screen: 'app:vaultwarden', run: async (page) => {
     await page.click('#app button:has-text("Open on a phone")', { timeout: 5000 });
     await page.waitForSelector('#cliTitle:has-text("Open Vaultwarden on a phone")');
@@ -436,6 +447,15 @@ export const homeAppPageSmokes = [
     await page.waitForSelector('#statusPart .cattile:has-text("Navidrome"):has-text("Another app refused its key")', { timeout: 5000 });
     const said = await page.evaluate(() => document.querySelector('#statusCount')?.title || '');
     if (/Vikunja/.test(said)) throw new Error('it raised Home’s number: ' + said);
+  } },
+  // The owner (Dec 28): Sonarr, Radarr, Lidarr and Prowlarr each had an orange triangle for what puts itself right.
+  { name: "What puts itself right is no warning on an app's tile, and is still on its page", screen: 'status', mock: { logProblems: { vikunja: { app: 'vikunja', name: 'Vikunja', problems: [{ known: 'too-many', title: 'A site asked it to slow down', text: 'status code: 429', count: 40, repeating: true }], help: '' } }, status: { ...status, apps: status.apps.map((a) => (a.id === 'vikunja' ? { ...a, state: 'running', health: 'healthy', notAnswering: '', repeating: 'A site asked it to slow down', repeatingSettles: true } : a)) } }, run: async (page) => {
+    await toStatusPart(page, 'find');
+    const tile = page.locator('#statusPart .cattile[data-app="vikunja"]');
+    await tile.locator('.dot.ok').waitFor({ timeout: 5000 });
+    if (await tile.locator('.dot.warn, .dot.bad').count() || /slow down/.test(await tile.innerText())) throw new Error('still marked: ' + await tile.innerText());
+    await tile.locator('.catname').click();
+    await page.waitForSelector('#appLog .problems li:has-text("A site asked it to slow down")', { timeout: 5000 });
   } },
   { name: "An app's log with nothing in it has nothing to copy", screen: 'app:vikunja', mock: { logs: { vikunja: '' , default: '' } }, run: async (page) => {
     await page.click('#appLog a:text-is("Show log")', { timeout: 5000 });

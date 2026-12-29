@@ -376,6 +376,9 @@ func TestDuplicatiRunLooksAtTheFolderFirst(t *testing.T) {
 			if c.code != 0 && !strings.Contains(out, "Docker can't use the backup folder. Open ") {
 				t.Errorf("it doesn't say why, and what to do:\n%s", out)
 			}
+			if c.code != 0 && strings.Contains(out, "on the Mac") != (runtime.GOOS == "darwin") {
+				t.Errorf("it names the wrong computer:\n%s", out)
+			}
 		})
 	}
 }

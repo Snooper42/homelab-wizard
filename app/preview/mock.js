@@ -208,6 +208,8 @@ try { if ((window.__MOCK || {}).tidyTab) localStorage.setItem('homelab.tidyTab',
       // homelab restart does since Dec 1.
       (M.acted ||= []).push([id, action]);
       if (action === 'restart') M.status = { ...M.status, apps: M.status.apps.map((a) => (a.id === id ? { ...a, settingsChanged: false } : a)) };
+      // stops: Stop is kept as homelab stop keeps it; without, the app runs on (checks of the press alone).
+      if (action === 'stop' && M.stops) M.status = { ...M.status, stopped: { ...M.status.stopped, [id]: { since: new Date().toISOString() } }, apps: M.status.apps.map((a) => (a.id === id ? { ...a, state: 'stopped', health: '', since: undefined } : a)) };
       if (action === 'start' || action === 'wake') {
         const { [id]: _, ...stopped } = M.status.stopped || {};
         M.status = { ...M.status, stopped, apps: M.status.apps.map((a) => (a.id === id ? { ...a, state: 'running', health: 'healthy', asleep: false } : a)) };
@@ -805,6 +807,9 @@ try { if ((window.__MOCK || {}).tidyTab) localStorage.setItem('homelab.tidyTab',
       { name: 'Menu bar icon', what: 'Shows how the homelab is doing and opens this app.', when: 'at login', label: 'tray', installed: false }]),
     Weekly: () => later(M.weekly || { title: 'Homelab this week: 1 thing to look at', body: '\u2713 22 apps running\n\u2713 Backups: 12 copies, all fresh\n\u2022 No restore test yet (Backups \u203a Test a restore)\n\u2713 3 attacks blocked', problems: 1 }),
     RestoreLeft: () => later(M.restoreLeft || { from: '', restored: false }),
+    MoveLeft: () => later({ from: '', missing: [], notBack: M.moved && M.moved !== 'out' && !M.moveLeft ? M.moveNotBack || [] : [], ...M.moveLeft }),
+    // The folder a stopped move or restore waits for, chosen (M.picks; '' cancelled): no longer missing then.
+    MissingFolder: (key) => { const dir = M.picks?.[key] ?? '/Volumes/New'; if (dir) for (const l of [M.moveLeft, M.restoreLeft]) if (l?.missing) l.missing = l.missing.filter((f) => f.key !== key); (M.picked ||= []).push(key); return later(dir); },
     RestoreFolder: async () => { await later(null, 30); if (M.restorePick === null) throw new Error('No homelab backup in that folder. Choose the one your backups were saved to, on your backup drive or in your cloud drive.'); return { from: M.restorePick || '/Volumes/Backup/Homelab', restored: false }; },
     RestoreBackup: async (from, passphrase) => {
       (M.restores ||= []).push([from, passphrase]);
@@ -814,7 +819,7 @@ try { if ((window.__MOCK || {}).tidyTab) localStorage.setItem('homelab.tidyTab',
       if (M.restoredStatus) M.status = M.restoredStatus;
       return M.notBack || [];
     },
-    Move: (direction) => { M.moved = direction; emit('cli:log', `$ homelab move ${direction}`); return later(M.moveFile ?? '/Users/you/homelab-move.tar', 200); },
+    Move: async (direction) => { M.moved = direction; emit('cli:log', `$ homelab move ${direction}`); if (direction !== 'out' && M.moveStops) { M.moveLeft = M.moveStops; M.moveStops = null; await later(null, 100); throw new Error("the media drive (/Volumes/Old) isn't on this machine"); } if (direction !== 'out') M.moveLeft = null; for (const s of M.moveSteps || []) { emit('cli:step', s); await later(null, 150); } return later(M.moveFile ?? '/Users/you/homelab-move.tar', 200); },
     OpenWelcome: (u) => { M.opened = u; return later(null); },
     OpenSheet: (u) => { M.openedSheet = u; return later(null); },
     PairPhone: (name, canChange, finances) => { M.paired = { name, canChange, finances }; return later({ code: 'K7QX4MRA', links: M.pairLinks || ['https://homelab.example.com/#pair=K7QX4MRA', 'http://192.168.1.10:8099/#pair=K7QX4MRA'], qr: qrStandIn, wallQR: qrStandIn, off: false }); },
@@ -1082,7 +1087,8 @@ try { if ((window.__MOCK || {}).tidyTab) localStorage.setItem('homelab.tidyTab',
     app.Host = () => later(Object.fromEntries(['os', 'machine', 'runtime', 'scheduler', 'supported', 'rootOK', 'runtimeOK', 'version'].map((k) => [k, M.host[k]])));
     app.Disks = () => later(M.host.disks);
     app.SaveSettings = (values) => deskSave(values).then(phoneForm);
-    const mark = () => document.documentElement.classList.add(...M.phone);
+    // Marked as companion.Page marks it: the web page, and the system of the computer it shows, whatever it's opened on.
+    const mark = () => { const h = document.documentElement; h.classList.add(...M.phone); h.dataset.hostOs = M.host.os.startsWith('macOS') ? 'darwin' : M.host.os.startsWith('Windows') ? 'windows' : 'linux'; };
     if (document.documentElement) mark();
     else new MutationObserver((_, o) => { if (document.documentElement) { o.disconnect(); mark(); } }).observe(document, { childList: true });
     M.refused = [];

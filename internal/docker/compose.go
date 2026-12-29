@@ -7,10 +7,12 @@ import (
 	"fmt"
 	"maps"
 	"os"
+	"path/filepath"
 	"slices"
 	"strings"
 
 	"github.com/Snooper42/homelab-wizard/internal/calibre"
+	"github.com/Snooper42/homelab-wizard/internal/wake"
 )
 
 // Project identifies one compose project the CLI manages.
@@ -60,6 +62,10 @@ func (c *Client) Compose(ctx context.Context, p Project, profiles []string, args
 		if err != nil && !(errors.Is(err, calibre.ErrBusy) && slices.Contains(args, "--no-recreate")) {
 			return err
 		}
+	}
+	// The agent answers on a sleeping app's port, which Docker needs back.
+	if len(args) > 0 && slices.Contains([]string{"up", "create", "start", "restart", "run"}, args[0]) && p.EnvFile != "" {
+		defer wake.Hold(filepath.Dir(p.EnvFile))()
 	}
 	all := p.ComposeArgs(profiles)
 	if c.Progress != "" {

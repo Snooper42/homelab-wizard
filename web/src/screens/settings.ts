@@ -23,7 +23,7 @@ import { connections } from '../settings/connections';
 import { appActions, pageOpener, statusById } from './status';
 import { show } from '../app';
 import { logAsked } from '../page/Log';
-import { $, $1, compact, errorText, go, narrowScreen, onPhone, remote, showError, thisMachine } from '../core';
+import { $, $1, compact, errorText, go, mayChange, narrowScreen, onPhone, remote, showError, thisMachine } from '../core';
 import { mirrorHost, mirrored } from '../mirror';
 
 export const changed: Record<string, string> = {};
@@ -234,7 +234,7 @@ let navGroups: NavGroup[] = [];
 function renderSettingsNav(pages) {
   const installed = (name) => Object.values(statusById || {}).some((a) => a.name === name && a.state !== 'missing');
   // Appearance is the computer's own window: on the web page, People and Phones.
-  const general = [...pages.filter((p) => p.kind === 'general').map((p) => p.name), ...(onPhone() ? ['General', 'People', 'Devices', 'Connections', 'Storage'] : [...(setupListed || onSetup() ? [setupPage] : []), ...extraPages])].filter((n) => n !== 'Connections' || connections.may());
+  const general = [...pages.filter((p) => p.kind === 'general').map((p) => p.name), ...((setupListed && (!onPhone() || mayChange())) || onSetup() ? [setupPage] : []), ...(onPhone() ? ['General', 'People', 'Devices', 'Connections', 'Storage'] : extraPages)].filter((n) => n !== 'Connections' || connections.may());
   const apps = pages.filter((p) => p.kind === 'app');
   const known = Object.keys(statusById || {}).length > 0;
   const mine = known ? apps.filter((p) => installed(p.name) || p.name === 'Other apps') : apps;
@@ -253,8 +253,9 @@ function renderSettingsNav(pages) {
 // Setup is a page of Settings on the computer (the owner, Nov 28): its own screen still, with Settings lit in the
 // sidebar and Setup in Settings' list while it shows, as Backups is part of Home.
 const setupPage = 'Setup';
-// Setup listed in Settings while its first two stages have steps left, or while it shows (DEV-12).
-let setupListed = true;
+// Setup listed in Settings while its first two stages have steps left, or while it shows (DEV-12). On the web page
+// only once its steps are read, and only where they can be done.
+let setupListed = !onPhone();
 export function setSetupListed(on: boolean) { if (setupListed !== on) { setupListed = on; settingsNavChanged(); } }
 const onSetup = () => !!$('setup')?.classList.contains('active');
 function pickSettingsPage(name) {

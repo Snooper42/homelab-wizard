@@ -145,6 +145,19 @@ async function assertCleanLayout(page, opts = {}) {
         if (w > slack && h > slack) out.push(`${path(list[i])} ${box(a)} overlaps ${path(list[j])} ${box(b)}`);
       }
     }
+    // 2c. Buttons with edges of their own, touching: a few to choose from belong in one control (Segmented, Choices), and
+    // others need air between them (the owner's iPad, Dec 28). Joined on purpose, their facing corners are square.
+    const edged = (e) => { const c = getComputedStyle(e); return e.matches('button, .btn, [role=button]') && (parseFloat(c.borderTopWidth) > 0 && !/rgba?\([^)]*, 0\)|transparent/.test(c.borderTopColor) || (c.boxShadow !== 'none' && !/inset/.test(c.boxShadow))); };
+    for (const [, list] of byParent) {
+      const l = list.filter(edged);
+      for (let i = 0; i < l.length; i++) for (let j = 0; j < l.length; j++) {
+        if (i === j) continue;
+        const a = l[i].getBoundingClientRect(), b = l[j].getBoundingClientRect(), ca = getComputedStyle(l[i]), cb = getComputedStyle(l[j]);
+        const beside = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > slack && b.left - a.right > -slack && b.left - a.right < 4 && parseFloat(ca.borderTopRightRadius) > 2 && parseFloat(cb.borderTopLeftRadius) > 2;
+        const under = Math.min(a.right, b.right) - Math.max(a.left, b.left) > slack && b.top - a.bottom > -slack && b.top - a.bottom < 4 && parseFloat(ca.borderBottomLeftRadius) > 2 && parseFloat(cb.borderTopLeftRadius) > 2;
+        if (beside || under) out.push(`${path(l[i])} "${l[i].textContent.trim().slice(0, 20)}" ${box(a)} touches "${l[j].textContent.trim().slice(0, 20)}" ${box(b)}`);
+      }
+    }
     // 2b. Words printed over other words: a name too long for its box runs out of it and over its neighbour, which no
     // box shows. Each line of text, cut to what its scrolling or clipping parents show; pop-ups and stuck bars lie over
     // the page on purpose.
@@ -245,6 +258,8 @@ const layoutScreens = [
     await page.click('#welcomeStart', { timeout: 5000 });
     await page.waitForSelector('#welcomeRetry', { timeout: 8000 });
   }, { mock: { status: { ...status, apps: [] }, setup: firstSteps, runFails: { started: 'OrbStack stopped answering' } } }],
+  ['The Welcome, a restore that lacks folders', '', async (page) => { await page.waitForSelector('#restoreForm #missingFolders', { timeout: 5000 }); },
+    { mock: { status: { ...status, apps: [] }, setup: firstSteps, restoreLeft: { from: '/Volumes/Backup/Homelab', restored: true, missing: [{ key: 'MEDIA_ROOT', what: 'the media drive', path: '/Volumes/Media' }, { key: 'KIWIX_ZIM_ROOT', what: "Kiwix's library", path: '/Volumes/Archive/Offline library/Kiwix' }] } } }],
   // Pinned apps (the owner, Dec 4: "when i shrink the overview tab this pops up. It shouldn't show the pinned").
   ['Home › Overview, with pinned apps', 'status', async (page) => { await toStatusPart(page, 'overview'); await page.waitForSelector('#statusApps', { timeout: 8000 }); },
     { mock: { status: { ...status, pinned: ['navidrome', 'vaultwarden', 'immich-server'] } } }],
@@ -277,6 +292,9 @@ const layoutScreens = [
     { mock: { watchdog: numbersWatchdog } }],
   ['What a number is about, a new Cloudflare token asked for', 'status', async (page) => { await page.click('#statusCount', { timeout: 8000 }); await page.click('#numbersSheet button:text-is("Renew")', { timeout: 8000 }); await page.waitForSelector('#numbersSheet .needstoken', { timeout: 8000 }); },
     { mock: { status: proxied, watchdog: needsWatchdog, homelabFails: { 'domain-renew': 'the Cloudflare API token doesn’t work (code 9109)' } } }],
+  ['Install Sonarr, asking what you watch on', 'status', async (page) => { await pick(page, 'sonarr'); await page.waitForSelector('#inputs .choices', { timeout: 5000 }); }],
+  ['All apps, installed', 'status', async (page) => { await findApp(page, ''); await page.click('.catbar .seg button:text-is("Installed")', { timeout: 5000 }); }],
+  ['All apps, not installed', 'status', async (page) => { await findApp(page, ''); await page.click('.catbar .seg button:text-is("Not installed")', { timeout: 5000 }); }],
   ['Install slskd, asking for a Soulseek login', 'status', async (page) => { await pick(page, 'slskd'); await page.click('#inputs button.info', { timeout: 5000 }); await page.waitForSelector('#inputs .walk', { timeout: 5000 }); }],
   // A finished install (the owner, Dec 21): the card is the app ready, Open it and Done; several, a row each.
   ['Installed qBittorrent, ready to open', 'status', async (page) => { await pick(page, 'qbittorrent'); await page.fill('#inputs input', 'wg-key-test'); await page.waitForSelector('#installBtn:not([disabled])', { timeout: 5000 }); await page.click('#installBtn'); await page.waitForSelector('#started .readyhead', { timeout: 10000 }); }],
@@ -329,11 +347,11 @@ const layoutScreens = [
   ["The web page › Home, a card's mark open", 'status', async (page) => { await toStatusPart(page, 'overview'); await page.click('#statusMachine .statebtn', { timeout: 8000 }); await page.waitForSelector('.statepop', { timeout: 5000 }); }, { phone: ['companion', 'can-change'] }],
   ['Settings › Storage', 'settings', async (page) => { await page.click('#settingsNav .pagebtn[data-page="Storage"]', { timeout: 5000 }); await page.waitForSelector('#setting-DISK_CLEANUP', { state: 'visible', timeout: 5000 }); }],
   // Every page of Settings (the owner, Dec 2: said little, as System Settings does).
-  // Settings › Apps (the Settings handoff, PR 1): the installed apps, then every app with Show uninstalled.
+  // Settings › Apps (the Settings handoff, PR 1): the installed apps, then those not installed.
   ['Settings › Duplicati', 'settings', async (page) => { await settingsPage(page, 'Duplicati'); await page.waitForSelector('#setting-DUPLICATI_PORT', { state: 'visible', timeout: 5000 }); }],
   ['Settings › Duplicati, saved', 'settings', async (page) => { await settingsPage(page, 'Duplicati'); await page.fill('#setting-DUPLICATI_PORT input', '8201'); await page.click('#saveSettings'); await page.waitForSelector('#settingsRestart:not([hidden])', { timeout: 3000 }); }],
   ['Settings › Apps', 'settings', async (page) => { await settingsPage(page, 'Apps'); await page.waitForSelector('#appsListCard .boxrow.open', { timeout: 5000 }); }],
-  ['Settings › Apps, uninstalled shown', 'settings', async (page) => { await settingsPage(page, 'Apps'); await page.locator('#appsListCard .appslistall input').check(); }],
+  ['Settings › Apps, not installed', 'settings', async (page) => { await settingsPage(page, 'Apps'); await page.click('#appsListCard .seg button:text-is("Not installed")'); await page.waitForSelector('#appsListCard .boxname:text-is("Actual Budget")'); }],
   // The sidebar scrolled to its end in Settings: the search stays put over the list.
   ['Settings, the list scrolled', 'settings', async (page) => { await page.waitForSelector('#settingsNav .pagebtn', { timeout: 5000 }); await page.evaluate(() => { const b = document.querySelector('nav .navbody'); b.scrollTop = b.scrollHeight; }); }],
   // The sidebar's list part way down in a short window: a soft edge above and below, no row sliced.
@@ -607,6 +625,7 @@ const layoutScreens = [
   // The restore test's outcomes (the owner, Dec 20): Not ready yet and Failed, each with its card.
   ['Home › Backups › restore test not ready', 'backups', async (page) => { await page.click('#restoreTest', { timeout: 5000 }); await page.waitForSelector('#backupTitle:text-is("Not ready yet")', { timeout: 5000 }); }, { mock: { restoreSkip: 'Homelab Stack Data: too few settled files yet' } }],
   ['Home › Backups › restore test failed', 'backups', async (page) => { await page.click('#restoreTest', { timeout: 5000 }); await page.waitForSelector('#backupCopy:visible', { timeout: 5000 }); }, { mock: { homelabFails: { 'restore-test': 'Duplicati is not answering' } } }],
+  ['Home › Backups › a move in that lacks folders', 'backups', async (page) => { await page.waitForSelector('#moveLeft #moveOn', { timeout: 5000 }); await page.locator('#moveOn').scrollIntoViewIfNeeded(); }, { mock: { moveLeft: { from: 'the old Mac', missing: [{ key: 'MEDIA_ROOT', what: 'the media drive', path: '/Volumes/Media' }, { key: 'KIWIX_ZIM_ROOT', what: "Kiwix's library", path: '/Volumes/Archive/Offline library/Kiwix' }] } } }],
   // Test everything (the owner, Dec 27): what passed by kind, and what needs you.
   ['Home › More › Test everything', 'status', async (page) => { await page.click('#statusMore', { timeout: 5000 }); await page.click('#testAll'); await page.waitForSelector('#testSheet .testkind', { timeout: 5000 }); await page.click('#testSheet .testkind >> nth=0'); },
     { mock: { checkNow: { lastRun: new Date().toISOString(), checks: 4, names: ['vikunja', 'paperless', 'disk space (Hobbies)', 'website certificate'], failing: [{ name: 'website certificate', problem: 'it runs out in 5 days', since: new Date().toISOString(), found: true }], pending: 0, week: {} } } }],

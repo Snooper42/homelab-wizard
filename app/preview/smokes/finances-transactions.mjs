@@ -1326,6 +1326,8 @@ export const financesTransactionsSmokes = [
   { name: 'Finances: a transaction added on two devices is asked about, not counted twice', screen: 'finances', mock: { ledgerConflict: true, ledgerElsewhere: { id: 'mac1', date: new Date().toLocaleDateString('en-CA'), account: 'chk', amount: -7, payee: 'Bakery' } }, run: async (page) => {
     await finTab(page, 'Transactions', { timeout: 5000 });
     await finAdd(page, 'Add a transaction');
+    // The other device's day, not the clock's: a run past midnight made them two days, so two transactions.
+    await page.fill('#finSheet input[type="date"]', await page.evaluate(() => window.__MOCK.ledgerElsewhere.date));
     await page.fill('#finSheet label:has-text("Paid to") input', 'Bakery');
     await page.fill('#finSheet label:has-text("Amount") input', '7');
     await page.click('#finSheet button:text-is("Save")');

@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 
@@ -27,6 +28,7 @@ func TestFirstMakesLinkFilesOnly(t *testing.T) {
 		"download_folder":         "/downloads",
 		"port":                    "8282",
 		"use_auth":                true,
+		"enable_webdav_auth":      true,
 	}
 	for k, v := range want {
 		if got[k] != v {
@@ -135,5 +137,106 @@ func TestFirstAuthIsTheTokenAlone(t *testing.T) {
 	}
 	if len(a) != 2 || a["api_token"] != "tok" || a["token_only"] != true {
 		t.Fatalf("%v", a)
+	}
+}
+
+// Turning the check of links on or off leaves every other setting as it was.
+func TestCheckLinks(t *testing.T) {
+	dir := t.TempDir()
+	path := filepath.Join(dir, Path)
+	if _, err := ReadLinks(dir); err == nil {
+		t.Error("read settings that aren't there")
+	}
+	if err := CheckLinks(dir, true); err == nil {
+		t.Error("made settings where there were none")
+	}
+	for _, bad := range []string{"", "{", "null", "[]"} {
+		if err := os.WriteFile(path, []byte(bad), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		if err := CheckLinks(dir, true); err == nil {
+			t.Errorf("wrote over %q", bad)
+		}
+		if got, _ := os.ReadFile(path); string(got) != bad {
+			t.Errorf("%q became %q", bad, got)
+		}
+	}
+	if err := os.WriteFile(path, []byte(`{"n":12345678901234567890,"strm":{"secret":"made-up","x":[1]},"a":null}`), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	for _, on := range []bool{true, false} {
+		if err := CheckLinks(dir, on); err != nil {
+			t.Fatal(err)
+		}
+		if got, err := ReadLinks(dir); err != nil || got != (Links{"made-up", on}) {
+			t.Errorf("%t: %+v, %v", on, got, err)
+		}
+	}
+	got, _ := os.ReadFile(path)
+	for _, want := range []string{"12345678901234567890", `"x": [`, `"a": null`} {
+		if !strings.Contains(string(got), want) {
+			t.Errorf("lost %s:\n%s", want, got)
+		}
+	}
+	if fi, _ := os.Stat(path); runtime.GOOS != "windows" && fi.Mode().Perm() != 0o600 {
+		t.Errorf("mode %v", fi.Mode())
+	}
+}
+
+// The check is turned on in Decypharr's own settings only: ones that are a
+// link to a file elsewhere are not read or copied.
+func TestCheckLinksStaysInItsFolder(t *testing.T) {
+	dir, outside := t.TempDir(), filepath.Join(t.TempDir(), "theirs.json")
+	const theirs = `{"of": "theirs"}`
+	if err := os.WriteFile(outside, []byte(theirs), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	at := filepath.Join(dir, Path)
+	if err := os.MkdirAll(filepath.Dir(at), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink(outside, at); err != nil {
+		t.Skipf("no links here: %v", err)
+	}
+	if err := CheckLinks(dir, true); err == nil {
+		t.Error("taken as its settings")
+	}
+	if fi, err := os.Lstat(at); err != nil || fi.Mode()&os.ModeSymlink == 0 {
+		data, _ := os.ReadFile(at)
+		t.Errorf("a copy is in its folder: %s", data)
+	}
+	if data, _ := os.ReadFile(outside); string(data) != theirs {
+		t.Errorf("the file elsewhere holds %s", data)
+	}
+}
+
+// A sign-in file that is a link out of Decypharr's folder gives no token, not
+// the one in Settings, which it may not take; one that stays inside works.
+func TestOwnTokenStaysInItsFolder(t *testing.T) {
+	const holds = `{"api_token":"made-up"}`
+	dir, outside := t.TempDir(), filepath.Join(t.TempDir(), "theirs.json")
+	at := filepath.Join(dir, AuthFile)
+	for _, p := range []string{outside, filepath.Join(dir, "beside.json")} {
+		if err := os.WriteFile(p, []byte(holds), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := os.Symlink(outside, at); err != nil {
+		t.Skipf("no links here: %v", err)
+	}
+	if got, err := OwnToken(dir, "from-settings"); got != "" || err == nil || Token(dir, "from-settings") != "" {
+		t.Errorf("a link out: %q, %v", got, err)
+	}
+	if err := os.Remove(at); err != nil {
+		t.Fatal(err)
+	}
+	if got, err := OwnToken(dir, "from-settings"); got != "from-settings" || err != nil {
+		t.Errorf("none yet: %q, %v", got, err)
+	}
+	if err := os.Symlink("beside.json", at); err != nil {
+		t.Fatal(err)
+	}
+	if got, err := OwnToken(dir, "from-settings"); got != "made-up" || err != nil {
+		t.Errorf("a link inside: %q, %v", got, err)
 	}
 }

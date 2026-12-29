@@ -2,6 +2,7 @@
 // last; a pick shows that category's page (status/CategoryPage), Analytics, Subscriptions or All apps in place of the
 // overview. Its state shared with the rest of Home is status/state.ts's.
 import { $, go, mayChange, onPhone, remote, showError, thisMachine } from '../core';
+import { theHost } from '../mirror';
 import { inTurn } from '../job/queue';
 import { focusScreen, navigate } from '../app';
 import { suggested } from '../choose/Choose';
@@ -16,6 +17,7 @@ import { mountAnalytics } from './Analytics';
 import { partNames, type PartKey } from './AnalyticsPart';
 import { icons, wantIcons } from './appIcons';
 import { mountCategoryPage } from './CategoryPage';
+import { groupAct, pending } from './actions';
 import { runAppAction } from './commandSheet';
 import { machineNow } from './machine';
 import { state, statusById } from './state';
@@ -24,7 +26,7 @@ import { setFree, subscriptionsNow } from './subscriptionsData';
 
 /** A category's page (or All apps) drawn again with the apps' latest: an icon arrived, a button's action, memory. */
 export function redrawApps() {
-  if (state.statusHere === 'find' || state.statusParts.some((p) => p.id === state.statusHere)) drawStatusPart();
+  if (state.statusHere === 'find' || onAnalytics() || state.statusParts.some((p) => p.id === state.statusHere)) drawStatusPart();
   else if (state.statusHere === 'overview') drawPanel();
 }
 
@@ -81,6 +83,14 @@ function usePart(kind: typeof partKind) {
   }
   partKind = kind;
 }
+// Analytics' drives on a browser, split by what takes them as the app's are: read as it opens, then every 5 minutes.
+let disksAt = 0;
+function readDisks() {
+  if (!remote() || Date.now() - disksAt < 5 * 60e3) return;
+  disksAt = Date.now();
+  void Promise.resolve(go().Disks()).then((l) => { if (l?.length) { state.phoneDisks = l; if (onAnalytics()) drawStatusPart(); } }).catch(() => { /* over plain http: the one drive's total stays */ });
+}
+
 export function drawStatusPart() {
   const section = $('status');
   if (state.statusHere.startsWith('add:')) {
@@ -95,18 +105,21 @@ export function drawStatusPart() {
   if (onAnalytics()) {
     section.dataset.part = 'analytics';
     usePart('analytics');
-    const disk = remote() ? state.phoneMachine : machineNow()?.i.disks?.[0] || null;
+    readDisks();
+    const disks = (remote() ? state.phoneDisks : machineNow()?.i.disks) || undefined;
+    const disk = disks?.[0] || (remote() ? state.phoneMachine : null);
     mountAnalytics($('statusPart'), {
-      part: antParts[state.statusHere], open: (part) => pickStatusPart('analytics-' + part), disks: remote() ? undefined : machineNow()?.i.disks,
+      part: antParts[state.statusHere], open: (part) => pickStatusPart('analytics-' + part), disks,
       stats: state.lastStats, totals, // The homelab's own machine, on a browser too: never the phone's or iPad's cores.
       cores: state.phoneMachine?.cores || (remote() ? undefined : navigator.hardwareConcurrency) || undefined, ram: state.phoneMachine?.memory || undefined,
       memUsed: state.phoneMachine?.memoryUsed || undefined, homelab: state.phoneMachine?.homelab || undefined,
       cpuUsed: state.phoneMachine?.cpuUsed || undefined,
       disk: disk && disk.total ? { free: disk.free, total: disk.total, low: disk.low, filling: 'filling' in disk ? !!disk.filling : false, ...('parts' in disk ? { name: disk.name, parts: disk.parts } : {}) } : null, storage: state.lastStorage,
-      apps: state.lastStatus?.apps || [], catalog, icons, page: (a) => pageOpener.open(a.id),
+      apps: state.lastStatus?.apps || [], stopped: state.lastStatus?.stopped, catalog, icons, page: (a) => pageOpener.open(a.id),
       // Memory nearly full (the watchdog's): Stop on one of the biggest, as its row's Stop.
       pressure: state.lastWatch?.memory || null,
       sleep: mayChange() ? async (a, on) => { try { await inTurn(`${a.name}: sleep`, () => go().SetAppSetting(a.id, 'sleep', on)); } catch (e) { showError(e); } await loadStatus(); } : undefined,
+      pending: { ...pending }, stopApps: mayChange() ? (apps) => { void groupAct(apps, 'stop', () => {}); } : undefined,
       stop: (id) => { const a = state.lastStatus?.apps.find((x) => x.id === id); if (a) void runAppAction(a, 'stop'); },
     });
     return;
@@ -132,7 +145,7 @@ export function drawStatusPart() {
     mountCategoryPage($('statusPart'), {
       label: 'All apps', apps: here, add: (catalog?.apps || []).filter((x) => x.kind !== 'helper' && !installed.has(x.id)), list: state.appList,
       goes: catalog ? catalog.apps.filter((x) => x.kind !== 'helper' && suggested(x, { catalog, status: statusById }).length) : [],
-      here: state.appList.companion ? 'On the server' : 'On ' + thisMachine.replace(/^This/, 'this'), addLabel: 'Add apps', sets, find: findText,
+      here: state.appList.companion ? `On ${theHost}` : 'On ' + thisMachine.replace(/^This/, 'this'), addLabel: 'Add apps', sets, find: findText,
       install: (id) => openInstall([id]), installSet: (id) => { const p = catalog?.presets.find((x) => x.id === id); if (p) openInstall(p.apps, { set: id }); },
       newStack: () => openStack(),
     });
@@ -145,7 +158,7 @@ export function drawStatusPart() {
   usePart('category');
   mountCategoryPage($('statusPart'), {
     label: part.label, apps: part.apps, add: part.add, list: state.appList,
-    here: state.appList.companion ? 'On the server' : 'On ' + thisMachine.replace(/^This/, 'this'),
+    here: state.appList.companion ? `On ${theHost}` : 'On ' + thisMachine.replace(/^This/, 'this'),
     install: (id) => openInstall([id]),
     addOwn: part.id === 'own' ? openCustom : undefined,
     ...(part.id === 'own' ? { others: state.lastStatus?.others || [], watch: async (name: string, on: boolean) => { await go().WatchContainer(name, on); await loadStatus(); } } : {}),

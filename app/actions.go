@@ -18,6 +18,7 @@ import (
 	"github.com/Snooper42/homelab-wizard/internal/domain"
 	"github.com/Snooper42/homelab-wizard/internal/host"
 	"github.com/Snooper42/homelab-wizard/internal/install"
+	"github.com/Snooper42/homelab-wizard/internal/move"
 	"github.com/Snooper42/homelab-wizard/internal/ports"
 	"github.com/Snooper42/homelab-wizard/internal/progress"
 	"github.com/Snooper42/homelab-wizard/internal/releases"
@@ -268,8 +269,9 @@ func (a *App) Homelab(action, target string, apply bool) error {
 
 // Move moves the homelab to another machine, as homelab move does: "out"
 // asks where to save the move file and packs it (a backup first, then
-// every app stopped); "in" asks for the file and unpacks it here. It
-// returns "" when the dialog was cancelled, else the file.
+// every app stopped); "in" asks for the file and unpacks it here; "on"
+// carries on a move in that stopped (MoveLeft), with no file. It returns ""
+// when the dialog was cancelled, else the file, or where it came from.
 func (a *App) Move(direction string) (string, error) {
 	home, _ := os.UserHomeDir()
 	var file string
@@ -281,6 +283,10 @@ func (a *App) Move(direction string) (string, error) {
 	case "in":
 		file, err = fileDialog(a.ctx, runtime.OpenDialogOptions{Title: "Choose the move file from the old machine", DefaultDirectory: home,
 			Filters: []runtime.FileFilter{{DisplayName: "Homelab move file (*.tar)", Pattern: "*.tar"}}})
+	case "on":
+		if file = move.Left(a.root); file == "" {
+			return "", errors.New("no move in to carry on")
+		}
 	default:
 		return "", fmt.Errorf("unknown direction %q", direction)
 	}
@@ -290,6 +296,8 @@ func (a *App) Move(direction string) (string, error) {
 	args := []string{"move", direction, file, "--apply"}
 	if direction == "out" {
 		args = []string{"move", "out", "--to", file, "--apply"}
+	} else if direction == "on" {
+		args = []string{"move", "in", "--apply"}
 	}
 	if !a.install.TryLock() {
 		return "", errBusy

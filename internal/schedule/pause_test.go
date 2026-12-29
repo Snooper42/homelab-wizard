@@ -163,6 +163,19 @@ func TestTaskSchedulerPauseAndResume(t *testing.T) {
 	if err := ts.Resume(agent.Label); err != nil || len(started) != 0 {
 		t.Fatalf("Resume while it runs = %v: started %q", err, started)
 	}
+	// An accent in the folder's name, garbled by reg.exe: the script and the runner are still found.
+	runs, started = "0", nil
+	kept := values["homelab-agent"]
+	values["homelab-agent"] = `"C:\Users\Jos\x82\homelab-run.exe" "C:\Users\Jos\x82\homelab-agent.cmd"`
+	self, err := os.Executable()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := ts.Resume(agent.Label); err != nil || !slices.Equal(started, []string{filepath.Join(filepath.Dir(self), JobRunner) + " " + script}) {
+		t.Fatalf("Resume with garbled paths = %v: started %q", err, started)
+	}
+	values["homelab-agent"] = kept
+	started = nil
 	// Without the runner the job is the Startup folder's script.
 	runs = "0"
 	values = map[string]string{}

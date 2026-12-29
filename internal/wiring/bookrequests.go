@@ -16,10 +16,10 @@ import (
 	"fmt"
 	"maps"
 	"net/http"
-	"os"
-	"path/filepath"
 	"slices"
 	"strings"
+
+	"github.com/Snooper42/homelab-wizard/internal/lockedfile"
 )
 
 const (
@@ -196,7 +196,7 @@ func (w *Wirer) bookPageSetup(ctx context.Context) (string, string, error) {
 // bookPageKey is the key SeerrNG saved for one of its ChaptarrNG entries, from
 // its settings file; "" when it can't be read.
 func (w *Wirer) bookPageKey(id any) string {
-	data, err := os.ReadFile(filepath.Join(w.Apps[bookPage].ConfigDir, "settings.json"))
+	data, err := lockedfile.ReadIn(w.Apps[bookPage].ConfigDir, "settings.json")
 	if err != nil {
 		return ""
 	}
@@ -217,7 +217,10 @@ func (w *Wirer) bookPageKey(id any) string {
 
 // bookPageAsks has SeerrNG hand each kind of request to ChaptarrNG.
 func (w *Wirer) bookPageAsks(ctx context.Context) (string, string, error) {
-	skey, initialized := w.seerrKeyOf(bookPage)
+	skey, initialized, err := w.seerrKeyOf(bookPage)
+	if err != nil {
+		return "", "", err
+	}
 	if !initialized || skey == "" {
 		return "manual", w.signInByHand(bookPage), nil
 	}

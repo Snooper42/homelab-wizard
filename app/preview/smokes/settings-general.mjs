@@ -550,7 +550,7 @@ export const settingsGeneralSmokes = [
   // the search names it.
   { name: "Settings: plain names, the .env name only when searched by it, no true/false in a switch's help", screen: 'settings', run: async (page) => {
     await thisMachinePage(page);
-    await page.waitForSelector('#setting-KEEP_AWAKE .label:text-is("Keep this machine awake")', { timeout: 5000 });
+    await page.waitForSelector('#setting-KEEP_AWAKE .label:text-is("Keep this Mac awake")', { timeout: 5000 });
     if (await page.isVisible('#setting-KEEP_AWAKE .key code')) throw new Error('the .env name shows beside every setting');
     const titled = await page.$$eval('#settingsForm .setting [title]', (es) => es.map((e) => e.getAttribute('title')).filter((t) => /^[A-Z][A-Z0-9_]{1,}$/.test(t)));
     if (titled.length) throw new Error('an .env name on hover: ' + titled.slice(0, 3).join(', '));
@@ -612,8 +612,8 @@ export const settingsGeneralSmokes = [
     await assertCleanLayout(page);
   } },
   // Every app's own settings from one Apps row (the Settings handoff, PR 1): no categories or apps not installed in the
-  // list; its page a filter over the installed apps, the rest a switch away; Search settings still finds an app's.
-  { name: 'Settings: Apps, one row for every app, a filter and Show uninstalled', screen: 'settings', run: async (page) => {
+  // list; its page a filter over the installed apps, the rest a click away; Search settings still finds an app's.
+  { name: 'Settings: Apps, one row for every app, a filter, and All, Installed or Not installed', screen: 'settings', run: async (page) => {
     await page.waitForSelector('#settingsNav .pagebtn[data-page="Apps"]', { timeout: 5000 });
     for (const gone of ['.navfold', '.navhead:text-is("Advanced")', '.pagebtn[data-page="Immich"]', '.pagebtn[data-page="Other apps"]']) {
       if (await page.locator(`#settingsNav ${gone}`).count()) throw new Error(`the list still has ${gone}`);
@@ -625,15 +625,27 @@ export const settingsGeneralSmokes = [
     const names = async () => page.$$eval('#appsListCard .boxrow .boxname', (n) => n.map((x) => x.textContent));
     const installed = await names();
     if (!installed.includes('Immich')) throw new Error('Apps lists ' + installed.join(', '));
-    if (await page.locator('#appsListCard .boxend:has-text("Not installed")').count()) throw new Error('an app not installed shows before Show uninstalled');
+    if (await page.locator('#appsListCard .boxend:has-text("Not installed")').count()) throw new Error('an app not installed shows while only the installed are asked for');
     if (installed.at(-1) !== 'Other apps') throw new Error('Other apps is not last: ' + installed.join(', '));
     await page.fill('#appsListCard input[type=search]', 'imm');
     if ((await names()).join() !== 'Immich') throw new Error('the filter shows ' + (await names()).join(', '));
     await page.fill('#appsListCard input[type=search]', '');
-    await page.locator('#appsListCard .appslistall input').check();
-    await page.waitForSelector('#appsListCard .boxrow .boxend:has-text("Not installed")');
-    if ((await names()).length <= installed.length) throw new Error('Show uninstalled adds no app');
-    await page.locator('#appsListCard .appslistall input').uncheck();
+    // The same choice as All apps has; the switch that was here is gone.
+    if (await page.locator('#appsListCard input[type=checkbox], #appsListCard :text-is("Show uninstalled")').count()) throw new Error('the Show uninstalled switch is still there');
+    const show = (w) => page.click(`#appsListCard .seg button:text-is("${w}")`);
+    await show('Not installed');
+    await page.waitForSelector('#appsListCard .boxrow:has-text("Immich")', { state: 'detached' });
+    const absent = await names();
+    if (await page.locator('#appsListCard .boxend:has-text("Not installed")').count()) throw new Error('each row says again what was asked for');
+    if (!absent.length || absent.some((n) => installed.includes(n))) throw new Error('Not installed shows an installed app: ' + absent.join(', '));
+    // A name that isn't there offers the rest, not a dead end.
+    await page.fill('#appsListCard input[type=search]', 'imm');
+    await page.click('#appsListCard .boxrow button:text-is("Look in all")');
+    if (!(await names()).includes('Immich')) throw new Error('Look in all does not find Immich');
+    await page.fill('#appsListCard input[type=search]', '');
+    if ((await names()).length !== installed.length + absent.length) throw new Error('All shows ' + (await names()).length + ' apps');
+    if ((await page.locator('#appsListCard .boxend:has-text("Not installed")').count()) !== absent.length) throw new Error('All does not say which are not installed');
+    await show('Installed');
     await page.click('#appsListCard .boxrow:has(.boxname:text-is("Immich"))');
     await page.waitForSelector('#setting-IMMICH_PORT', { state: 'visible' });
     // The app's page: its name over its settings, the list gone.

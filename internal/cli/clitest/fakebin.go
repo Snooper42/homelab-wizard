@@ -2,6 +2,7 @@ package clitest
 
 import (
 	"archive/tar"
+	"bytes"
 	"compress/gzip"
 	"encoding/json"
 	"fmt"
@@ -201,6 +202,24 @@ func FakeDockerMain(d string, args []string) int {
 				break
 			}
 			fmt.Println("answers")
+		// Links written again from inside Sonarr or Radarr (links.ResignScript): FAKE_LIBRARY holds their tv and movies.
+		case has(".homelab-link.tmp"):
+			root, err := os.OpenRoot(os.Getenv("FAKE_LIBRARY"))
+			if err != nil {
+				return 1
+			}
+			defer root.Close()
+			sent, _ := io.ReadAll(os.Stdin)
+			lines := strings.Split(string(sent), "\n")
+			for i := 0; i+2 < len(lines); i += 3 {
+				p := strings.TrimPrefix(lines[i], "/")
+				if data, err := root.ReadFile(p); err == nil {
+					if rest, ok := strings.CutPrefix(string(data), lines[i+1]); ok {
+						_ = root.WriteFile(p, []byte(lines[i+2]+rest), 0o644)
+					}
+				}
+			}
+			fmt.Println(0)
 		// FAKE_DISK: what the TV folder holds (wiring.ReadDiskScript), \n for each line.
 		case has("stat -c 'f %h %n'"):
 			fmt.Println(strings.ReplaceAll(os.Getenv("FAKE_DISK"), `\n`, "\n"))
@@ -441,7 +460,25 @@ func FakeDockerMain(d string, args []string) int {
 				fmt.Fprintln(os.Stderr, err)
 				return 1
 			}
-			return 0
+			// As Duplicati 2.4 does: links that lead out of the restore folder
+			// are left out, with a warning (2), unless it is told to make them.
+			// <job>/ends is a run that says something else, and its exit code.
+			code := 0
+			for l, to := range leadOut(filepath.Join(from, job, "files")) {
+				if has("--allow-restore-outside-target-directory=true") {
+					_ = os.Symlink(to, filepath.Join(into, l))
+				} else {
+					fmt.Printf("Skipping creation of symlink /restore/%s -> %s because it points outside the restore target\n", l, to)
+					code = 2
+				}
+			}
+			if ends, err := os.ReadFile(filepath.Join(from, job, "ends")); err == nil {
+				first, said, _ := strings.Cut(string(ends), " ")
+				code, _ = strconv.Atoi(first)
+				fmt.Println(said)
+			}
+			fmt.Println("  0 files need to be restored (0 bytes)\nVerifying restored files ...\nCompleting restore on destination ...\nRestored 1 (4 bytes) files to /restore\nDuration of restore: 00:00:00")
+			return code
 		}
 		if has("du -sk") {
 			kb := os.Getenv("FAKE_DU_KB")
@@ -459,6 +496,37 @@ func FakeDockerMain(d string, args []string) int {
 			_, _ = io.WriteString(tw, body)
 			_ = tw.Close()
 			_ = gz.Close()
+		}
+		// A restored SQLite database's check: good, unless FAKE_SQLITE says
+		// otherwise for its path (path=missing;path=damaged).
+		if has(backup.SQLiteCheckScript) {
+			state := "good"
+			for _, kv := range strings.Split(os.Getenv("FAKE_SQLITE"), ";") {
+				if path, s, _ := strings.Cut(kv, "="); path != "" && path == args[len(args)-1] {
+					state = s
+				}
+			}
+			if state == "unreadable" {
+				fmt.Fprintln(os.Stderr, "cp: write error: No space left on device")
+				return 1
+			}
+			fmt.Println(state)
+			return 0
+		}
+		// Its checked copy put in its place; one that does not read, or
+		// holds what FAKE_BAD_COPY says, fails its check.
+		if has(backup.SQLitePutScript) {
+			data, _ := io.ReadAll(os.Stdin)
+			var holds []byte
+			if zr, err := gzip.NewReader(bytes.NewReader(data)); err == nil {
+				holds, _ = io.ReadAll(io.LimitReader(zr, 1<<20))
+			}
+			if bad := os.Getenv("FAKE_BAD_COPY"); len(holds) == 0 || bad != "" && string(holds) == bad {
+				fmt.Fprintln(os.Stderr, "the copy failed its integrity check")
+				return 3
+			}
+			_ = os.WriteFile(filepath.Join(d, "sqlite-stdin"), data, 0o644)
+			return 0
 		}
 		if has(backup.SQLiteImage) {
 			// A live SQLite database's copy, as sqlite3's .backup writes it.
@@ -560,4 +628,22 @@ func AsFakeCommand(otherwise func()) bool {
 		}
 	}
 	return false
+}
+
+// leadOut are the links in dir that lead out of it, by their names in it, and
+// where each leads.
+func leadOut(dir string) map[string]string {
+	out := map[string]string{}
+	_ = filepath.WalkDir(dir, func(p string, d os.DirEntry, err error) error {
+		if err != nil || d.Type()&os.ModeSymlink == 0 {
+			return nil
+		}
+		to, _ := os.Readlink(p)
+		rel, err := filepath.Rel(dir, filepath.Join(filepath.Dir(p), to))
+		if name, nerr := filepath.Rel(dir, p); nerr == nil && (filepath.IsAbs(to) || strings.HasPrefix(filepath.ToSlash(to), "/") || err != nil || !filepath.IsLocal(rel)) {
+			out[filepath.ToSlash(name)] = to
+		}
+		return nil
+	})
+	return out
 }

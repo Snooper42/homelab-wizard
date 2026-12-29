@@ -71,6 +71,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          persist-credentials: false
           fetch-depth: 0 # the tags, to number the build after the newest
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
@@ -97,6 +98,8 @@ jobs:
       NOTARIZED: ${{ secrets.MACOS_CERT_P12 != '' && secrets.APPLE_ID != '' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version-file: app/go.mod
@@ -195,7 +198,12 @@ jobs:
             stage="$(mktemp -d)"
             ditto "$1" "$stage/$(basename "$1")"
             ln -s /Applications "$stage/Applications"
-            hdiutil create -volname "Homelab Wizard" -srcfolder "$stage" -ov -format UDZO "dist/$2.dmg"
+            # Now and then the runner's disk image helper is still busy ("Resource busy"): a moment later it isn't.
+            for try in 1 2 3 4 5; do
+              hdiutil create -volname "Homelab Wizard" -srcfolder "$stage" -ov -format UDZO "dist/$2.dmg" && break
+              [ "$try" -lt 5 ] || return 1
+              sleep $((try * 5))
+            done
             rm -rf "$stage"
           }
           # The one for either processor is what older apps, which look for that name, update to.
@@ -227,6 +235,9 @@ jobs:
           app/packaging/dmg-smoke.sh dist/Homelab-Wizard-macOS.dmg build/dmg-smoke.png
           app/packaging/dmg-smoke.sh dist/Homelab-Wizard-macOS-Apple-Silicon.dmg build/dmg-smoke.png
           NO_OPEN=1 app/packaging/dmg-smoke.sh dist/Homelab-Wizard-macOS-Intel.dmg
+      - name: One Homelab Wizard, in macOS's own lists
+        timeout-minutes: 10
+        run: app/packaging/one-row-smoke.sh dist/Homelab-Wizard-macOS-Apple-Silicon.dmg
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
@@ -253,6 +264,8 @@ jobs:
         shell: bash
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version-file: app/go.mod
@@ -275,6 +288,12 @@ jobs:
           mkdir -p dist
           # The page's Finances projection, for a member's private Finances (make phone-finance-page).
           GOOS=js GOARCH=wasm go build -trimpath -ldflags "-s -w" -o web/dist/finance.wasm ./cmd/financewasm && cat "$(go env GOROOT)/lib/wasm/wasm_exec.js" > web/dist/wasm_exec.js
+          # Task Manager and Startup apps show the background part by its name
+          # and icon: Homelab Wizard's, not a bare homelab-run.exe.
+          for part in homelab:cli homelab-run:gui; do
+            go run github.com/tc-hib/go-winres@v0.3.3 simply --arch amd64,arm64 --out "cmd/${part%:*}/rsrc" --manifest "${part#*:}" --icon app/build/windows/icon.ico \
+              --file-description "Homelab Wizard" --product-name "Homelab Wizard" --product-version "${v%%-*}" --file-version "${v%%-*}"
+          done
           for arch in amd64 arm64; do
             GOOS=windows GOARCH=$arch go build -trimpath -ldflags "-s -w -X main.version=$v" -o dist/homelab-windows-$arch.exe ./cmd/homelab
             # The installer carries the CLI beside the app, for Setup's
@@ -362,6 +381,8 @@ jobs:
     runs-on: ubuntu-22.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version-file: app/go.mod
@@ -444,6 +465,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          persist-credentials: false
           fetch-depth: 0
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:

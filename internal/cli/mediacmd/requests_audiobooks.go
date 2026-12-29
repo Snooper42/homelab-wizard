@@ -58,6 +58,7 @@ func (h *Cmd) tendAudiobooks(ctx context.Context, now time.Time) error {
 			return rec.save(h.Root)
 		}
 		h.wakeArr(ctx, func(string) {}, true)
+		h.arrWhy(media.UpRequest)
 		rec.Audiobooks.Next = time.Time{} // it looks as soon as Prowlarr answers
 		if apps, _, err = h.arrRunning(ctx); err != nil {
 			return rec.save(h.Root)

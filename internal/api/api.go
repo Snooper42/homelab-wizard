@@ -346,6 +346,8 @@ type AppStatus struct {
 	// MaySleep is one that can sleep while nobody uses it, and Sleeps whether someone lets it (internal/asleep).
 	MaySleep bool `json:"maySleep,omitempty"`
 	Sleeps   bool `json:"sleeps,omitempty"`
+	// UpFor is what a running download app is up for (media.UpRequest and the rest); "" when nothing says.
+	UpFor string `json:"upFor,omitempty"`
 	// OneSignIn says whether a running app takes the household's Pocket ID passkeys: "on", or "off" for one that can and
 	// isn't connected yet (homelab sso setup); "" for the rest, and without Pocket ID running or a domain.
 	OneSignIn string `json:"oneSignIn,omitempty"`
@@ -374,6 +376,8 @@ type AppStatus struct {
 	// Repeating is what a running app's log keeps saying, in a few words ("Cloudflare refused the token", "Same error,
 	// 24 times"), as the watchdog last found it (internal/logwatch).
 	Repeating string `json:"repeating,omitempty"`
+	// RepeatingSettles is whether that puts itself right (a site that asked for a pause): no warning on the app's tile.
+	RepeatingSettles bool `json:"repeatingSettles,omitempty"`
 }
 
 func nonNil(s []string) []string {

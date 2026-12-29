@@ -54,6 +54,12 @@ func plainHealth(app, name, source, kind, message string) string {
 	case "IndexerRssCheck", "IndexerSearchCheck":
 		return name + " has no search sites to look in, so what you ask for waits. Add one in Prowlarr (Indexers › Add Indexer), then Connect apps."
 	case "IndexerStatusCheck", "IndexerLongTermStatusCheck":
+		if kind == "error" { // every site is out, not some ("warning")
+			return "No search site is answering " + name + ", so nothing new is found. It tries them again by itself; if it lasts, check them in Prowlarr."
+		}
+		if source == "IndexerStatusCheck" {
+			return "" // some rest after too many questions, and are back by themselves; out over 6 hours is the other check
+		}
 		return "Some search sites aren't answering " + name + ", so fewer places are searched. It tries them again by itself; if it lasts, check them in Prowlarr."
 	case "RootFolderCheck":
 		return name + " can't find its library folder: is the media drive plugged in?"
@@ -125,7 +131,11 @@ func mediaHealthIn(ctx context.Context, apps map[string]wiring.App, st *mediaHea
 			continue // resting or down: what was said stays said
 		}
 		found := map[string]string{}
+		_, prowlarr := apps["prowlarr"]
 		for _, c := range checks {
+			if prowlarr && ha.id != "lidarr" && strings.EqualFold(c.Type, "error") && (c.Source == "IndexerStatusCheck" || c.Source == "IndexerLongTermStatusCheck") {
+				continue // every search site is out: Home's Requests line says it, with its Fix (linkscmd's sitesCheck)
+			}
 			if line := plainHealth(ha.id, a.Name, c.Source, strings.ToLower(c.Type), c.Message); line != "" {
 				found[ha.id+":"+c.Source] = line
 			}

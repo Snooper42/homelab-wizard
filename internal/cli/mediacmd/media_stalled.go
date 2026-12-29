@@ -4,12 +4,16 @@ import (
 	"context"
 	"fmt"
 	"net/http"
+	"os"
+	"regexp"
 	"slices"
 	"strconv"
 	"strings"
 	"time"
 
+	"github.com/Snooper42/homelab-wizard/internal/downloads"
 	"github.com/Snooper42/homelab-wizard/internal/media"
+	"github.com/Snooper42/homelab-wizard/internal/stopped"
 	"github.com/Snooper42/homelab-wizard/internal/wiring"
 )
 
@@ -23,6 +27,9 @@ import (
 // as its page does: removeFromClient, blocklist, skipRedownload=false;
 // Sonarr's QueueController). A torrent that moves, one stuck a short while,
 // and one no app's queue lists (added by hand) are left alone.
+//
+// What Decypharr couldn't finish goes the same way (the owner's Mac, Dec 26, 2026: eight of Sonarr's sat there for
+// weeks as "qBittorrent is reporting an error", which is Decypharr's name to Sonarr): it never tries one again itself.
 
 // stallAfter is how long a stuck torrent waits before it is rescued; 0 off.
 func stallAfter(env map[string]string) time.Duration {
@@ -40,21 +47,16 @@ func stallAfter(env map[string]string) time.Duration {
 	return time.Duration(h * float64(time.Hour))
 }
 
-// rescueStalledIn hands each stuck torrent back to the app that asked for
-// it, saying in words what it did; nothing when it is off or qBittorrent
-// can't be read.
-func rescueStalledIn(ctx context.Context, apps map[string]wiring.App, env map[string]string, now time.Time) []string {
-	after := stallAfter(env)
+// stuckInQbit adds the torrents qBittorrent can't get anywhere with, by hash; none when it can't be read.
+func stuckInQbit(ctx context.Context, client *http.Client, apps map[string]wiring.App, env map[string]string, now time.Time, after time.Duration, stuck map[string]qbitTorrent) {
 	q, ok := apps["qbittorrent"]
-	if after == 0 || !ok {
-		return nil
+	if !ok {
+		return
 	}
-	client := &http.Client{Timeout: 20 * time.Second}
 	torrents, err := qbitList(ctx, client, qbitURL(q, env), env)
 	if err != nil {
-		return nil
+		return
 	}
-	stuck := map[string]qbitTorrent{}
 	// A finished one in trouble too means the drive is, not the downloads: those would only break again.
 	drive := slices.ContainsFunc(torrents, func(t qbitTorrent) bool {
 		return t.State == "missingFiles" || t.State == "error" && t.Progress >= 1
@@ -64,10 +66,69 @@ func rescueStalledIn(ctx context.Context, apps map[string]wiring.App, env map[st
 			stuck[strings.ToLower(t.Hash)] = t
 		}
 	}
-	if len(stuck) == 0 {
-		return nil
+}
+
+// decypharrEnding is what a download's folder leaves off its name (Decypharr's RemoveExtension): "Show.720p" keeps its end.
+var decypharrEnding = regexp.MustCompile(`(?i)\.(?:mkv|mp4|m4v|avi|mov|wmv|webm|mpe?g|ts|m2ts|iso|flv|flac|mp3|m4a|m4b|aac|ogg|opus|wav|wma|alac|aiff?|ape|dsf)$`)
+
+// stuckInDecypharr adds those Decypharr gave up on, by hash. Its queue is apart from what plays: taking one out leaves
+// every link in the library. But it takes the download's folder too, which it names after the download, so one is left
+// where that folder could be more than its own.
+func stuckInDecypharr(ctx context.Context, apps map[string]wiring.App, env map[string]string, now time.Time, after time.Duration, stuck map[string]qbitTorrent) {
+	a, ok := apps["decypharr"]
+	if !ok {
+		return
 	}
-	var said []string
+	all, err := decypharrList(ctx, a, env, "")
+	if err != nil {
+		return
+	}
+	folder := func(t qbitTorrent) string {
+		return strings.ToLower(t.Category + "/" + decypharrEnding.ReplaceAllString(t.Name, ""))
+	}
+	good := map[string]bool{}
+	for _, t := range all {
+		if t.State != "error" {
+			good[folder(t)] = true
+		}
+	}
+	for _, t := range all {
+		own := strings.Trim(decypharrEnding.ReplaceAllString(t.Name, ""), ". ") != "" && !strings.ContainsAny(t.Name, "/\\")
+		if t.State != "error" || t.Hash == "" || !own || good[folder(t)] || t.AddedOn <= 0 || now.Sub(time.Unix(t.AddedOn, 0)) < after {
+			continue
+		}
+		t.Progress = 0 // got to TorBox but not from there counts as broken too
+		stuck[strings.ToLower(t.Hash)] = t
+	}
+}
+
+// rescueStalledIn hands each stuck download back to the app that asked for it, saying in words what it did; nothing
+// when it is off, or for an app that can't be read. best: Best versions looks for films and episodes, so Radarr and
+// Sonarr don't pick a worse one first when a link broke. drive: the downloads folder is there; with it away, Decypharr can't finish any.
+func rescueStalledIn(ctx context.Context, apps map[string]wiring.App, env map[string]string, now time.Time, best, drive bool) []string {
+	said, _, _ := rescueFrom(ctx, apps, env, now, best, drive)
+	return said
+}
+
+// rescueFrom is rescueStalledIn, with those of Decypharr's that no app here lists; whole is whether every app was read
+// to its end, so that nobody's means nobody's.
+func rescueFrom(ctx context.Context, apps map[string]wiring.App, env map[string]string, now time.Time, best, drive bool) (said, nobodys []string, whole bool) {
+	after := stallAfter(env)
+	if after == 0 {
+		return nil, nil, false
+	}
+	client := &http.Client{Timeout: 20 * time.Second}
+	stuck := map[string]qbitTorrent{}
+	stuckInQbit(ctx, client, apps, env, now, after, stuck)
+	links := map[string]qbitTorrent{}
+	if drive {
+		stuckInDecypharr(ctx, apps, env, now, after, links)
+	}
+	if len(stuck)+len(links) == 0 {
+		return nil, nil, false
+	}
+	whole = drive
+	listed := map[string]bool{}
 	for _, aq := range arrQueues {
 		a, ok := apps[aq.ID]
 		if !ok {
@@ -75,9 +136,11 @@ func rescueStalledIn(ctx context.Context, apps map[string]wiring.App, env map[st
 		}
 		key := arrKey(a.ConfigDir)
 		if key == "" || a.URL == "" {
+			whole = false
 			continue
 		}
 		var page struct {
+			Total   int `json:"totalRecords"`
 			Records []struct {
 				ID         int    `json:"id"`
 				DownloadID string `json:"downloadId"`
@@ -85,21 +148,34 @@ func rescueStalledIn(ctx context.Context, apps map[string]wiring.App, env map[st
 			} `json:"records"`
 		}
 		if err := arrGet(ctx, client, a.URL, "/api/"+aq.API+"/queue?pageSize=500", key, &page); err != nil {
+			whole = false
 			continue
 		}
+		whole = whole && page.Total <= len(page.Records)
 		for _, r := range page.Records {
-			t, ok := stuck[strings.ToLower(r.DownloadID)]
-			if !ok {
+			id := strings.ToLower(r.DownloadID)
+			listed[id] = true
+			t, ok := stuck[id]
+			link, isLink := links[id]
+			if isLink {
+				t = link
+			} else if !ok {
 				continue
 			}
-			path := fmt.Sprintf("/api/%s/queue/%d?removeFromClient=true&blocklist=true&skipRedownload=false", aq.API, r.ID)
-			if err := arrDo(ctx, client, http.MethodDelete, a.URL, path, key); err != nil {
+			skip := isLink && best && (aq.ID == "radarr" || aq.ID == "sonarr")
+			to := fmt.Sprintf("/api/%s/queue/%d?removeFromClient=true&blocklist=true&skipRedownload=%t", aq.API, r.ID, skip)
+			if err := arrDo(ctx, client, http.MethodDelete, a.URL, to, key); err != nil {
 				continue
 			}
-			delete(stuck, strings.ToLower(r.DownloadID))
+			delete(stuck, id)
+			delete(links, id)
 			name := r.Title
 			if name == "" {
 				name = t.Name
+			}
+			if skip {
+				said = append(said, fmt.Sprintf("The download of “%s” broke, so another is being looked for.", name))
+				continue
 			}
 			if t.Broken() {
 				said = append(said, fmt.Sprintf("The download of “%s” broke, so %s is looking for another.", name, a.Name))
@@ -108,7 +184,13 @@ func rescueStalledIn(ctx context.Context, apps map[string]wiring.App, env map[st
 			said = append(said, fmt.Sprintf("Nobody was sharing “%s” for %s, so %s is looking for another.", name, plainHours(after), a.Name))
 		}
 	}
-	return said
+	for id := range links {
+		if !listed[id] {
+			nobodys = append(nobodys, id)
+		}
+	}
+	slices.Sort(nobodys)
+	return said, nobodys, whole
 }
 
 // plainHours is a duration as people say it: "6 hours", "an hour".
@@ -141,6 +223,40 @@ func arrDo(ctx context.Context, client *http.Client, method, base, path, key str
 	return nil
 }
 
+const (
+	// queueFills is how long after an app started its queue is whole: it asks Decypharr once a minute.
+	queueFills = 5 * time.Minute
+	// brokenWakes is how often broken downloads wake the resting apps, at most.
+	brokenWakes = 6 * time.Hour
+)
+
+// wakeForBroken starts the resting apps when Decypharr gave up on something they may have asked for, and whether it did:
+// handed back only as they next woke, it waited up to 12 hours more (the owner's Mac, Dec 27: 25 of them). One no app
+// listed when they were last asked wakes nothing, and an app a person stopped stays stopped.
+func (h *Cmd) wakeForBroken(ctx context.Context, apps map[string]wiring.App, env map[string]string, now time.Time, drive bool) bool {
+	rec := media.LoadRecord(h.Root)
+	held := stopped.Load(stopped.Path(h.Root))
+	if !drive || !rec.ArrResting || off(env["TIDY_ARR_REST"]) || h.JobRunning() || now.Sub(rec.BrokenWoke) < brokenWakes ||
+		!slices.ContainsFunc(arrQueues, func(q downloads.Queue) bool {
+			return slices.Contains(rec.ArrStopped, q.ID) && held[q.ID].Why == WhyTidy
+		}) {
+		return false
+	}
+	broken := map[string]qbitTorrent{}
+	stuckInDecypharr(ctx, apps, env, now, stallAfter(env), broken)
+	for _, id := range rec.NoAppLists {
+		delete(broken, id)
+	}
+	if len(broken) == 0 {
+		return false
+	}
+	rec.BrokenWoke = now.UTC()
+	_ = rec.Save(h.Root)
+	h.useArr(ctx, func(string) {})
+	h.UI.Info("Started the resting apps: %d downloads broke, and are handed back", len(broken))
+	return true
+}
+
 // rescueStalled is stall rescue in Tidy Up's pass (beside the *arr apps'
 // rest, which a stuck torrent would otherwise keep up for good): what it
 // does goes into Tidy Up's Recent activity.
@@ -148,15 +264,27 @@ func (h *Cmd) rescueStalled(ctx context.Context, env map[string]string, now time
 	if stallAfter(env) == 0 {
 		return
 	}
-	apps, _, err := h.arrRunning(ctx)
+	apps, started, err := h.arrRunning(ctx)
 	if err != nil {
 		return
 	}
-	said := rescueStalledIn(ctx, apps, env, now)
-	if len(said) == 0 {
+	home, _ := os.UserHomeDir()
+	st, err := os.Stat(downloadsRoot(env, h.Root, home))
+	drive := err == nil && st.IsDir()
+	if h.wakeForBroken(ctx, apps, env, now, drive) {
+		return // their queues fill within a minute or so of starting: the next passes hand them back
+	}
+	said, nobodys, whole := rescueFrom(ctx, apps, env, now, h.bestLooks(apps), drive)
+	rec := media.LoadRecord(h.Root)
+	for _, q := range arrQueues {
+		_, up := apps[q.ID]
+		whole = whole && !slices.Contains(rec.ArrStopped, q.ID) && (!up || now.Sub(started[q.ID]) >= queueFills)
+	}
+	if whole && !slices.Equal(nobodys, rec.NoAppLists) {
+		rec.NoAppLists = nobodys
+	} else if len(said) == 0 {
 		return
 	}
-	rec := media.LoadRecord(h.Root)
 	for _, s := range said {
 		rec.Did("downloads", s, "", now)
 	}

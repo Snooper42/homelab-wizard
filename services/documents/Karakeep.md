@@ -26,7 +26,7 @@ Saves links, articles, notes, and images with a full-page archive (so pages surv
 ## Setup
 
 1. `./homelab install karakeep` (it brings its headless Chrome and Meilisearch).
-2. Open it and create the first account, the admin. Then turn off sign-ups for others under Admin › Settings if you do not want more accounts.
+2. Open it and create the first account, the admin. Once everyone has an account, turn on *Karakeep sign-ups closed* in Settings (`KARAKEEP_DISABLE_SIGNUPS=true`) and `./homelab restart karakeep`; until then anyone who can open it can sign up.
 3. Install the Karakeep browser extension and phone app, with the server address you open it at (`https://<TAILSCALE_HOST>:3010` in Home mode, or `https://links.example.com` with a domain).
 
 ## How it works
@@ -68,7 +68,6 @@ Saves links, articles, notes, and images with a full-page archive (so pages surv
 
 - Local AI tags: add `OLLAMA_BASE_URL: http://host.docker.internal:11434` and `INFERENCE_TEXT_MODEL` / `INFERENCE_IMAGE_MODEL` (models you have pulled) to the `karakeep` service in `stacks/karakeep/compose.yaml`, then `./homelab compose karakeep up -d`.
 - Full-page archives for every link: add `CRAWLER_FULL_PAGE_ARCHIVE: "true"` the same way; it uses more disk in `appdata/karakeep/assets`.
-- Turn off sign-ups for good once everyone has an account: add `DISABLE_SIGNUPS: "true"` the same way. An update that brings a new copy of that file leaves your line out, which opens sign-ups again: [put it back](<../../docs/Docker.md#your-own-change-to-an-app>).
 - Rules: User Settings › Rule Engine can tag a bookmark or add it to a list automatically when it is saved.
 - RSS: User Settings › RSS Subscriptions saves new items from a feed into Karakeep on their own.
 - Webhooks: User Settings › Webhooks calls a URL when a bookmark is created or crawled, for example a Home Assistant webhook automation.

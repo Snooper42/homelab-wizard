@@ -14,4 +14,4 @@ The newest release only. The app updates itself, and the homelab files move forw
 
 ## What has been looked at
 
-[docs/Security.md](docs/Security.md) has the security posture: what is reachable from where by default (nothing from the internet unless you choose it), how secrets and backups are kept, and every finding from the reviews of the app's own code, each with its fix and the test that shows it. CI runs `govulncheck`, `gosec`, and `npm audit` on every change.
+[docs/Security.md](docs/Security.md) has the security posture: what is reachable from where by default (nothing from the internet unless you choose it), how secrets and backups are kept, and every finding from the reviews of the app's own code, each with its fix and the test that shows it. CI runs `govulncheck`, `gosec`, `npm audit`, and GitHub's code scanning on every change.

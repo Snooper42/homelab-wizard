@@ -3,6 +3,8 @@ package move
 import (
 	"archive/tar"
 	"bytes"
+	"io"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -40,7 +42,7 @@ func TestPackUnpack(t *testing.T) {
 	var b bytes.Buffer
 	m := Manifest{Made: now, From: "Mac mini", Version: "0.1.0-alpha", Apps: []string{"mealie"}}
 	r, err := Pack(src, m, &b)
-	if err != nil || len(r.Skipped) != 0 {
+	if err != nil || r.Files != 5 {
 		t.Fatalf("%+v %v", r, err)
 	}
 	bundle := filepath.Join(t.TempDir(), "move.tar")
@@ -50,7 +52,7 @@ func TestPackUnpack(t *testing.T) {
 	}
 
 	dst := t.TempDir()
-	got, n, err := Unpack(bundle, dst)
+	got, n, _, err := Unpack(bundle, dst)
 	if err != nil || n != 5 || got.Apps[0] != "mealie" {
 		t.Fatalf("n=%d %+v %v", n, got, err)
 	}
@@ -81,7 +83,7 @@ func TestUnpackRefusesEscapes(t *testing.T) {
 	_ = tw.Close()
 	bundle := filepath.Join(t.TempDir(), "bad.tar")
 	_ = os.WriteFile(bundle, b.Bytes(), 0o600)
-	if _, _, err := Unpack(bundle, filepath.Join(t.TempDir(), "root")); err == nil || !strings.Contains(err.Error(), "outside") {
+	if _, _, _, err := Unpack(bundle, filepath.Join(t.TempDir(), "root")); err == nil || !strings.Contains(err.Error(), "outside") {
 		t.Errorf("%v", err)
 	}
 	notOurs := filepath.Join(t.TempDir(), "other.tar")
@@ -106,11 +108,69 @@ func TestUnpackRefusesWritingThroughLinks(t *testing.T) {
 	_ = tw.Close()
 	bundle := filepath.Join(t.TempDir(), "bad.tar")
 	_ = os.WriteFile(bundle, b.Bytes(), 0o600)
-	if _, _, err := Unpack(bundle, filepath.Join(t.TempDir(), "root")); err == nil {
+	if _, _, _, err := Unpack(bundle, filepath.Join(t.TempDir(), "root")); err == nil {
 		t.Error("unpacked a file through a link to outside the homelab folder")
 	}
 	if _, err := os.Stat(filepath.Join(outside, "evil")); err == nil {
 		t.Error("wrote a file outside the homelab folder")
+	}
+}
+
+// A move file made by hand can hold what Pack never packs: a second name for
+// a file outside the folder, a device, a pipe, a program that runs as its
+// owner. None of them is made here, and a file keeps only its plain modes.
+func TestUnpackMakesOnlyPlainFiles(t *testing.T) {
+	outside := filepath.Join(t.TempDir(), "theirs")
+	if err := os.WriteFile(outside, []byte("theirs"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	var b bytes.Buffer
+	tw := tar.NewWriter(&b)
+	add := func(h *tar.Header, body string) {
+		t.Helper()
+		h.Size = int64(len(body))
+		if err := tw.WriteHeader(h); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := tw.Write([]byte(body)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	add(&tar.Header{Name: ManifestName, Mode: 0o600, Typeflag: tar.TypeReg}, `{"made":"2026-10-01T00:00:00Z","from":"x"}`)
+	add(&tar.Header{Name: "data/appdata/app/hard", Linkname: outside, Typeflag: tar.TypeLink}, "")
+	add(&tar.Header{Name: "data/appdata/app/hard", Mode: 0o644, Typeflag: tar.TypeReg}, "mine")
+	add(&tar.Header{Name: "data/appdata/app/disk", Mode: 0o666, Typeflag: tar.TypeBlock, Devmajor: 8}, "")
+	add(&tar.Header{Name: "data/appdata/app/null", Mode: 0o666, Typeflag: tar.TypeChar, Devmajor: 1, Devminor: 3}, "")
+	add(&tar.Header{Name: "data/appdata/app/pipe", Mode: 0o666, Typeflag: tar.TypeFifo}, "")
+	add(&tar.Header{Name: "data/appdata/app/run", Mode: 0o6755, Typeflag: tar.TypeReg}, "#!/bin/sh")
+	add(&tar.Header{Name: "data/appdata/app/dir/", Mode: 0o7755, Typeflag: tar.TypeDir}, "")
+	if err := tw.Close(); err != nil {
+		t.Fatal(err)
+	}
+	bundle, root := filepath.Join(t.TempDir(), "made.tar"), filepath.Join(t.TempDir(), "root")
+	if err := os.WriteFile(bundle, b.Bytes(), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if _, _, _, err := Unpack(bundle, root); err != nil {
+		t.Fatal(err)
+	}
+	app := filepath.Join(root, "data", "appdata", "app")
+	for _, n := range []string{"disk", "null", "pipe"} {
+		if _, err := os.Lstat(filepath.Join(app, n)); !os.IsNotExist(err) {
+			t.Errorf("%s was made (%v)", n, err)
+		}
+	}
+	for _, n := range []string{"run", "dir"} {
+		fi, err := os.Lstat(filepath.Join(app, n))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if odd := fi.Mode() & (os.ModeSetuid | os.ModeSetgid | os.ModeSticky); odd != 0 {
+			t.Errorf("%s kept %v", n, odd)
+		}
+	}
+	if got, _ := os.ReadFile(outside); string(got) != "theirs" {
+		t.Errorf("a file outside the homelab folder now holds %q", got)
 	}
 }
 
@@ -173,7 +233,7 @@ func TestUnpackLeavesOutAnotherMachinesJobs(t *testing.T) {
 	bundle := filepath.Join(t.TempDir(), "crafted.tar")
 	_ = os.WriteFile(bundle, b.Bytes(), 0o600)
 	root := filepath.Join(t.TempDir(), "root")
-	if _, _, err := Unpack(bundle, root); err != nil {
+	if _, _, _, err := Unpack(bundle, root); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := os.Stat(filepath.Join(root, "data", "stopped.json")); err != nil {
@@ -231,7 +291,7 @@ func TestTidyUpsRecordsStayOnTheirComputer(t *testing.T) {
 	bundle := filepath.Join(t.TempDir(), "crafted.tar")
 	_ = os.WriteFile(bundle, c.Bytes(), 0o600)
 	root := filepath.Join(t.TempDir(), "root")
-	if _, _, err := Unpack(bundle, root); err != nil {
+	if _, _, _, err := Unpack(bundle, root); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := os.Stat(filepath.Join(root, "data", "stopped.json")); err != nil {
@@ -241,5 +301,29 @@ func TestTidyUpsRecordsStayOnTheirComputer(t *testing.T) {
 		if _, err := os.Stat(filepath.Join(root, filepath.FromSlash(r))); !os.IsNotExist(err) {
 			t.Errorf("%s was unpacked: %v", r, err)
 		}
+	}
+}
+
+// A file this account may not read (one an app wrote as root for itself
+// alone) stops the packing and is named; one gone meanwhile doesn't.
+func TestPackLeavesNoFileOutSilently(t *testing.T) {
+	src, now := t.TempDir(), time.Now()
+	for _, rel := range []string{".env", "data/appdata/npm/keys.json", "data/appdata/npm/gone.log"} {
+		write(t, src, rel, "x", now)
+	}
+	answer := map[string]error{"gone.log": fs.ErrNotExist}
+	open = func(name string) (*os.File, error) {
+		if err := answer[filepath.Base(name)]; err != nil {
+			return nil, err
+		}
+		return os.Open(name)
+	}
+	t.Cleanup(func() { open = os.Open })
+	if r, err := Pack(src, Manifest{Made: now}, io.Discard); err != nil || r.Files != 2 {
+		t.Errorf("with a file gone meanwhile: %+v %v", r, err)
+	}
+	answer["keys.json"] = fs.ErrPermission
+	if _, err := Pack(src, Manifest{Made: now}, io.Discard); err == nil || !strings.Contains(err.Error(), "data/appdata/npm/keys.json") {
+		t.Errorf("with a file it may not read: %v", err)
 	}
 }

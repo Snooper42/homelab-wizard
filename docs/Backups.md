@@ -53,9 +53,10 @@ Job settings always use the container paths on the right. Sources are read-only,
 | Jellyfin settings and metadata | Homelab Jellyfin job (`/source/jellyfin`) |
 | Calibre library (`metadata.db` and books) | Homelab Calibre job (`/source/calibre`) |
 | The synced Files (Syncthing's folders, `SYNC_ROOT`) | Homelab Files job (`/source/sync`), made once the folder has something in it. Syncthing passes a deletion on to every device, so this is the copy a file deleted by mistake comes back from |
-| MoneyMatter attachments | `homelab backup` archives the `moneymatter-attachments` volume → Homelab Databases job (`/staging/volumes`) |
+| MoneyMatter's attachments and Firefly III's uploads | `homelab backup` archives their volumes → Homelab Databases job (`/staging/volumes`) |
 | Music, movies, TV, audiobooks, comics | **Not backed up** (re-obtainable, and too large for most cloud drives) |
 | The homelab's own records in `data/` (the household, paired phones, single sign-on settings, Finances with each balance's history, its receipts and the Collection's pictures, update history) | `homelab backup` copies them into `recovery-staging/secrets/data` → Homelab Secrets job |
+| What only an app may read in its own folder (on Linux, a key or a setting it wrote as root, up to 1 MB each) | Duplicati and Kopia run as you and can't open these, so `homelab backup` copies them into `recovery-staging/secrets/app-keys` with a temporary container that can't write and has no network → Homelab Secrets job. A rebuild puts back each one that is missing. A bigger file, or a folder closed to you, is named in the backup's output and not copied |
 
 Backups lists what no job copies under **Not in any backup**: a job's folder that has files but no job yet (the synced Files before their job is made, say), with **Add**, which makes the homelab's missing jobs; and the media library and the downloads, left out on purpose, each with why. A named volume no backup covers fails `homelab validate` (see [Storage](<Storage.md>)).
 
@@ -63,17 +64,19 @@ Backups lists what no job copies under **Not in any backup**: a job's folder tha
 
 `homelab backup` runs `pg_dumpall --clean --if-exists` inside each database container, using the container's own `POSTGRES_USER` (so no password leaves the container). It gzips the output and keeps the file only if it ends with Postgres's completion marker. Databases are marked in the compose files with `dump: postgres`; a new database with that line is included automatically.
 
-Apps that keep their data in SQLite (Vaultwarden, Nginx Proxy Manager, Uptime Kuma, ntfy's accounts, Navidrome, beets, Audiobookshelf, Calibre-Web, Komga, Kavita, Seerr, Mealie, Grocy, Homarr, Karakeep) are marked `dump: sqlite:/path/in/the/container`. Duplicati copies their files too, but a copy of a database file taken while the app writes can be torn. So `homelab backup` also:
+Most apps that keep their data in SQLite (Vaultwarden, Pocket ID, Nginx Proxy Manager, Mealie, and about 30 in all) are marked `dump: sqlite:/path/in/the/container`; an app's note has a *Database dump* line when it is one. Duplicati copies their files too, but a copy of a database file taken while the app writes can be torn. So `homelab backup` also:
 
 - takes a consistent copy with SQLite's online backup, through a small helper image it builds once (`dockerfiles/sqlite`), as the file's owner;
 - checks it with `PRAGMA integrity_check`;
 - keeps it gzipped as `<app>-<stamp>.sqlite.gz`.
 
+A rebuild or a move in checks each of these databases before its app starts. Where the file came back damaged or missing, the newest good copy goes in its place, and the damaged file stays beside it as `<file>.damaged-<stamp>`. A good file is left alone: it is newer than the copy. DroppedNeedle's database is in a Docker volume, so only its copy has it.
+
 An app with no database at that path yet (Uptime Kuma set up on MariaDB, say) is skipped.
 
 An app that is installed but stopped, or runs outside the homelab, makes the backup fail with an alert, rather than leaving last night's dump as the newest. Each dump has two hours to finish.
 
-Named volumes that hold files rather than a database (MoneyMatter's attachments) are listed under `archive:` in the owning service. `homelab backup` tars each one through a throwaway Alpine container and keeps the archive only if it reads back completely.
+Named volumes that hold files rather than a database (MoneyMatter's attachments, Firefly III's uploads) are listed under `archive:` in the owning service. `homelab backup` tars each one through a throwaway Alpine container and keeps the archive only if it reads back completely.
 
 Restore one into a fresh, empty database container:
 
@@ -82,12 +85,14 @@ gunzip -c recovery-staging/databases/paperless-db/paperless-db-<stamp>.sql.gz \
   | ./homelab compose paperless exec -T paperless-db psql -U paperless -d postgres
 ```
 
-Restore a SQLite copy with the app stopped, over its database file:
+Restore a SQLite copy with the app stopped, in place of its database file (the old one is kept, renamed):
 
 ```bash
 ./homelab stop vaultwarden
-gunzip -c recovery-staging/databases/vaultwarden/vaultwarden-<stamp>.sqlite.gz > data/appdata/vaultwarden/db.sqlite3
-rm -f data/appdata/vaultwarden/db.sqlite3-wal data/appdata/vaultwarden/db.sqlite3-shm
+cd data/appdata/vaultwarden
+for f in db.sqlite3*; do mv "$f" "before-$f"; done
+gunzip -c ../../../recovery-staging/databases/vaultwarden/vaultwarden-<stamp>.sqlite.gz > db.sqlite3
+cd ../../..
 ./homelab start vaultwarden
 ```
 
@@ -132,11 +137,12 @@ The nightly backup looks there: when the newest `bitwarden_encrypted_export_*.js
 
 When the old machine still works, nothing needs restoring from Duplicati: Backups › **Moving to a new machine** carries everything over.
 
-1. On the old machine, **Move out…** asks where to save one file, takes a fresh backup, stops the apps, and packs the settings, the apps' data, and the newest database dumps into it (click twice to confirm).
+1. On the old machine, **Move out…** asks where to save one file (not in a cloud drive's folder, nor the Desktop or Documents while iCloud Drive syncs them), takes a fresh backup, stops the apps, and packs the settings, the apps' data, and the newest database dumps into it (click twice to confirm). The few files only an app may read (a key it keeps for itself) are read by a temporary container, which can't write and has no network. If any file still can't be read, it is named, no move file is made, and the apps start again.
 2. On the new machine, install Homelab Wizard and choose **Set it up for me**.
 3. Plug in the drive with the photos and media, and **Move in…** with that file.
+4. Delete the file. It holds every password and key, and isn't encrypted; only your account can read it, but on a drive formatted exFAT or FAT anyone who plugs it in can.
 
-Moving between kinds of computer (a Mac, Windows, Linux) works too: **Move in** sets this machine's account and network settings itself, and stops for any folder from the old machine (`/Volumes/…`, `D:\…`) until you pick its place here in Settings › Storage, then carries on. In Terminal: `./homelab move out --to <file>` and `./homelab move in <file>`. [Disaster Recovery](<Disaster Recovery.md#scenario-moving-to-a-new-machine>) has the details.
+Moving between kinds of computer (a Mac, Windows, Linux) works too: **Move in** sets this machine's account and network settings itself, and stops for any folder from the old machine (`/Volumes/…`, `D:\…`) until you choose its place here, under *Not on this computer*, then **Carry on moving in**. At the end it names what lives on its own drive, is in the backups and isn't here yet: photos, Jellyfin's library, books or synced files. Between Intel and ARM (Apple Silicon, a Raspberry Pi) every app comes too: MoneyMatter and Dawarich's database are made for Intel only, and run slower on ARM. On an ARM computer with Linux, **Move in** may stop first and give the one command that lets it run them. An image you built yourself (MoneyMatter's, for ARM) doesn't come: build it again, or empty its settings. In Terminal: `./homelab move out --to <file>` and `./homelab move in <file>`. [Disaster Recovery](<Disaster Recovery.md#scenario-moving-to-a-new-machine>) has the details.
 
 ## Rebuilding a lost machine
 

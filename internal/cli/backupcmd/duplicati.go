@@ -124,14 +124,14 @@ func (h *Cmd) duplicatiRun(ctx context.Context, name string) error {
 				}
 			}
 			if !h.folderAnswers(ctx, j) {
-				return errors.New(strings.ReplaceAll(errFolder, "the backup folder's app", cmp.Or(h.cloudApp(), "the backup folder's app")))
+				return errors.New(duplicati.Here(errFolder, h.cloudApp(), h.Host.OS))
 			}
 		}
 		err := h.duplicatiRunJob(ctx, c, j, checks, nameOf, max(time.Until(until), time.Second))
 		if errors.Is(err, duplicati.ErrStuck) {
 			// The others would only wait behind it.
 			_ = os.WriteFile(h.stuckPath(), []byte(sum(c.Still(ctx))), 0o600)
-			err = errors.New(strings.ReplaceAll(err.Error(), "the backup folder's app", cmp.Or(h.cloudApp(), "the backup folder's app")))
+			err = errors.New(duplicati.Here(err.Error(), h.cloudApp(), h.Host.OS))
 			return err
 		}
 		if err != nil && first == nil {

@@ -12,7 +12,7 @@ import (
 // desktop app's methods is one of three: served (homelab serve answers it
 // for the mirror as for a phone), OnTheMirror (the mirror's own window does
 // it, on the computer it runs on), or OnlyOnHost (it needs someone at the
-// host: the mirror says "Only on the Mac" and the server refuses it).
+// host: the mirror says "Only on the Mac", or the PC, and the server refuses it).
 // cmd/homelab's TestEveryAppMethodIsServedOrHostOnly fails on a method that
 // is none of them.
 
@@ -39,7 +39,7 @@ var OnTheMirror = []string{
 // waits in that window to be organized.
 var OnlyOnHost = []string{
 	"MacCheck",
-	"ChooseFolder", "Move", "RestoreBackup", "RestoreFolder", "RestoreLeft", "Uninstall", "UninstallPlan",
+	"ChooseFolder", "MissingFolder", "Move", "MoveLeft", "RestoreBackup", "RestoreFolder", "RestoreLeft", "Uninstall", "UninstallPlan",
 	"InstallRuntime", "OpenNativeApp", "RevealReport", "EmailReport", "Background", "Health",
 	"UpgradeCheck",
 	"RunSetup", "RunSetupChoice",
@@ -52,8 +52,6 @@ var OnlyOnHost = []string{
 	// The Obsidian vaults: a device joins them, and one is made, at the host (rule 6's
 	// spirit). How each syncs (Notes) is to read anywhere.
 	"AcceptNotesDevice", "AddNotesVault",
-	// Decypharr's Links card (homelab links): read from the host's Decypharr, beside its page.
-	"Links",
 	// Pocket ID's No passkey?: a link that signs its admin in, so only at the host.
 	"WayIntoPocketID",
 	// Free up space (homelab links space): it takes files off the drive.
@@ -98,8 +96,18 @@ func IsHostOnlyJob(kind, action string, args ...string) bool {
 // mirror pairs: changes from another computer need it, as from a phone.
 const BonjourType = "_homelab-wizard._tcp"
 
-// HostOnly is what the server and the mirror say of a method in OnlyOnHost.
-const HostOnly = "Only on the Mac"
+// HostOnly is what the server and the mirror say of a method in OnlyOnHost, by the
+// host's system (a GOOS): a PC's homelab never says the Mac. The page says it the same
+// way (hostOnlyWords, web/src/mirror.ts).
+func HostOnly(hostOS string) string {
+	switch hostOS {
+	case "darwin":
+		return "Only on the Mac"
+	case "windows":
+		return "Only on the PC"
+	}
+	return "Only on the computer"
+}
 
 // IsHostOnly is whether a method needs someone at the host.
 func IsHostOnly(method string) bool { return slices.Contains(OnlyOnHost, method) }

@@ -48,8 +48,9 @@ func For(p host.Profile) (Scheduler, error) {
 	switch p.Scheduler {
 	case "launchd":
 		return Launchd{
-			Dir:    filepath.Join(home, "Library", "LaunchAgents"),
-			Domain: "gui/" + strconv.Itoa(os.Getuid()),
+			Dir:     filepath.Join(home, "Library", "LaunchAgents"),
+			Session: SessionDir(home),
+			Domain:  "gui/" + strconv.Itoa(os.Getuid()),
 			Run: func(args ...string) ([]byte, error) {
 				return procattr.Hide(exec.Command("launchctl", args...)).CombinedOutput()
 			},
@@ -103,4 +104,9 @@ func Lingering() bool {
 	}
 	_, err = os.Stat(filepath.Join("/var/lib/systemd/linger", u.Username))
 	return err == nil
+}
+
+// SessionDir is Launchd's Session on a Mac.
+func SessionDir(home string) string {
+	return filepath.Join(home, "Library", "Application Support", "Homelab Wizard")
 }

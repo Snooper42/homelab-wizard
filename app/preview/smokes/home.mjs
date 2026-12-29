@@ -6,6 +6,7 @@ import { homeReadingSmokes } from './home-reading.mjs';
 import { homePhoneSmokes } from './home-phone.mjs';
 import { homeAppsSmokes } from './home-apps.mjs';
 import { homeAppPageSmokes } from './home-apppage.mjs';
+import { homeTouchSmokes } from './home-touch.mjs';
 import { homeAddSmokes } from './home-add.mjs';
 import { homeDnsSmokes } from './home-dns.mjs';
 import { homeNotesSmokes } from './home-notes.mjs';
@@ -25,6 +26,7 @@ export const homeSmokes = [
   ...homePhoneSmokes,
   ...homeAppsSmokes,
   ...homeAppPageSmokes,
+  ...homeTouchSmokes,
   ...homeAddSmokes,
   ...homeDnsSmokes,
   ...homeNotesSmokes,

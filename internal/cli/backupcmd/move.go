@@ -5,9 +5,12 @@ import (
 	"errors"
 	"fmt"
 	"github.com/Snooper42/homelab-wizard/internal/appdata"
+	"github.com/Snooper42/homelab-wizard/internal/backup"
+	"io"
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime"
 	"slices"
 	"strings"
 	"time"
@@ -20,18 +23,9 @@ import (
 	"github.com/Snooper42/homelab-wizard/internal/envfile"
 	moving "github.com/Snooper42/homelab-wizard/internal/move"
 	"github.com/Snooper42/homelab-wizard/internal/procattr"
+	"github.com/Snooper42/homelab-wizard/internal/rebuild"
 	"github.com/Snooper42/homelab-wizard/internal/stopped"
 )
-
-// machinePaths are settings that name folders on this machine, which a
-// move to another machine may need changed.
-var machinePaths = []struct{ key, what string }{
-	{"MEDIA_ROOT", "the media drive"},
-	{"DOWNLOADS_ROOT", "downloads"},
-	{"IMMICH_UPLOAD_LOCATION", "the photos"},
-	{"SYNC_ROOT", "the synced folders"},
-	{"JELLYFIN_DATA_DIR", "Jellyfin's data"},
-}
 
 // MoveCmd moves the homelab to another machine: move out packs it on the
 // old one (a fresh backup first, then the apps stopped), move in unpacks it
@@ -70,6 +64,12 @@ func (h *Cmd) moveOut(ctx context.Context, args []string) error {
 	if rel, err := filepath.Rel(h.Root, out); err == nil && filepath.IsLocal(rel) {
 		return fmt.Errorf("put the move file outside the homelab folder (--to), or it would pack itself")
 	}
+	// Every password in it can be read by whoever opens it: a cloud drive's
+	// folder would send them off the moment it is written.
+	home, _ := os.UserHomeDir()
+	if app := backup.SyncedBy(runtime.GOOS, home, out); app != "" {
+		return fmt.Errorf("%s keeps that folder in the cloud, and the move file holds every password unencrypted: save it on a drive or in your home folder instead (--to)", app)
+	}
 	client, err := h.Docker(ctx)
 	if err != nil {
 		return err
@@ -89,14 +89,24 @@ func (h *Cmd) moveOut(ctx context.Context, args []string) error {
 	u.Info("back up now (fresh database dumps, as the nightly job)")
 	u.Info("stop every app, so nothing changes while it is packed")
 	u.Info("pack .env, the apps' data, and the newest dumps into %s", out)
+	u.Info("read what only the apps may (their keys) with a temporary container, which can't write and has no network")
 	u.Info("remove the scheduled jobs, so this machine stays stopped")
 	u.Info("%s", u.Dim(fmt.Sprintf("the photos and media stay on their drive (%s); %d apps start again on the new machine", h.EnvMap()["MEDIA_ROOT"], len(running))))
 	if err := h.GoAhead(*apply, "\nMove out?"); err != nil {
 		return err
 	}
-	if err := h.Backup(ctx, []string{"--apply"}); err != nil {
+	u.Step(1, 3, "Backing up")
+	h.within = func(n, total int) {
+		if u.JSON || u.Progress { // in a terminal, drawn over the backup's own lines
+			u.StepPercent(1, 3, 100*(n-1)/max(total, 1), "Backing up")
+		}
+	}
+	err = h.Backup(ctx, []string{"--apply"})
+	h.within = nil
+	if err != nil {
 		return fmt.Errorf("the backup before moving failed, so nothing was stopped: %w", err)
 	}
+	u.Step(2, 3, "Stopping your apps")
 	ran := ranIn(containers)
 	// Noted first: this machine going down while it packs doesn't leave every
 	// app off, or the next try a file that knows of none.
@@ -112,14 +122,16 @@ func (h *Cmd) moveOut(ctx context.Context, args []string) error {
 		return fmt.Errorf("%s did not stop, so nothing was packed and what ran is started again; stop it, then move out again", strings.Join(on, ", "))
 	}
 	u.OK("stopped the apps")
+	u.Step(3, 3, "Packing your apps' data")
 	m := moving.Manifest{Made: time.Now(), From: h.Host.Name, Version: h.RepoVersion(), Apps: running}
 	tmp := out + ".partial"
-	f, err := os.OpenFile(tmp, os.O_CREATE|os.O_TRUNC|os.O_WRONLY, 0o600)
+	_ = os.Remove(tmp) // one a move cut short left
+	f, err := os.OpenFile(tmp, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0o600)
 	if err != nil {
 		h.startAgain(ctx, client, ran)
 		return err
 	}
-	r, err := moving.Pack(h.Root, m, f)
+	r, err := moving.PackWith(h.Root, m, f, func(names []string, w io.Writer) error { return ReadAsRoot(ctx, client, h.Root, names, w) })
 	if cerr := f.Close(); err == nil {
 		err = cerr
 	}
@@ -133,16 +145,17 @@ func (h *Cmd) moveOut(ctx context.Context, args []string) error {
 	}
 	h.jobDone() // this machine stays stopped
 	u.OK("packed %d files (%s) into %s", r.Files, cli.Size(r.Size), out)
-	if len(r.Skipped) > 0 {
-		u.Warn("%d file(s) could not be read and were left out: %s", len(r.Skipped), strings.Join(first(r.Skipped, 5), ", "))
+	if r.AsRoot > 0 {
+		u.Info("%d of them, which only the apps may read, were read by a temporary container", r.AsRoot)
 	}
+	u.Warn("it holds every password and key, unencrypted: keep it to yourself, and delete it once you've moved in")
 	if err := h.Schedule(ctx, []string{"remove", "--apply"}); err != nil {
 		u.Warn("removing the scheduled jobs: %v", err)
 	}
 	u.Printf("\n  %s\n", u.Bold("On the new machine"))
 	for i, step := range []string{
 		"Install the container runtime (OrbStack on a Mac) and Homelab Wizard; on Setup choose Set it up for me (or git clone the homelab).",
-		"Move the drive with the photos and media over, and copy " + filepath.Base(out) + " there (a drive, AirDrop, or the cloud).",
+		"Move the drive with the photos and media over, and copy " + filepath.Base(out) + " there (a drive or AirDrop).",
 		"./homelab move in " + filepath.Base(out) + "   (from the new homelab folder, with the file's path)",
 	} {
 		u.Printf("  %d. %s\n", i+1, step)
@@ -210,12 +223,21 @@ func (h *Cmd) moveIn(ctx context.Context, args []string) error {
 	u := h.UI
 	kept := filepath.Join(h.Root, "data", moving.ManifestName)
 	var m moving.Manifest
-	bundle := ""
+	bundle, certs := "", false
 	if len(pos) > 0 {
 		bundle, _ = filepath.Abs(pos[0])
 		if m, err = moving.ReadManifest(bundle); err != nil {
 			return err
 		}
+		// The same file again, all of it here already: a folder was missing.
+		// Carried on, not unpacked over what is here.
+		if have, err := moving.LoadKept(kept); err == nil && !*force && have.From == m.From && have.Made.Equal(m.Made) {
+			if _, half := moving.Started(h.Root); !half {
+				bundle = ""
+			}
+		}
+	}
+	if bundle != "" {
 		// What this same file's move left here, cut short, is its to replace,
 		// until an app has started on it.
 		half, ok := moving.Started(h.Root)
@@ -247,8 +269,10 @@ func (h *Cmd) moveIn(ctx context.Context, args []string) error {
 	u.Info("start the homelab and the %d apps that ran there, and install the scheduled jobs", len(m.Apps))
 	// What keeps its reach here once moved in: from your own old machine
 	// that is the point, from a file someone else made it lets them in.
+	platforms := h.EnvMap()
 	if bundle != "" {
-		if r, err := moving.Brings(bundle); err == nil && r.Any() {
+		r, err := moving.Brings(bundle)
+		if platforms = r.Platforms; err == nil && r.Any() {
 			u.Info("it brings, and keeps working here:")
 			if len(r.Phones) > 0 {
 				u.Info("  the paired phones: %s (Settings › Devices removes one)", strings.Join(r.Phones, ", "))
@@ -265,16 +289,33 @@ func (h *Cmd) moveIn(ctx context.Context, args []string) error {
 			u.Warn("move in only a file you made yourself, with homelab move out on your old machine")
 		}
 	}
+	// Before anything is unpacked. Docker not there yet is said later, by
+	// what needs it.
+	if client, err := h.Docker(ctx); err == nil {
+		if err := h.otherProcessor(ctx, client, append(h.BaselineIDs(), m.Apps...), platforms); err != nil {
+			return err
+		}
+	}
 	if err := h.GoAhead(*apply, "\nMove in?"); err != nil {
 		return err
 	}
+	n, steps := 0, 3
 	if bundle != "" {
-		_, n, err := moving.Unpack(bundle, h.Root)
+		steps++
+	}
+	step := func(text string) { n++; u.Step(n, steps, "%s", text) }
+	if bundle != "" {
+		step("Unpacking your apps' data")
+		_, files, copied, err := moving.Unpack(bundle, h.Root)
 		if err != nil {
 			return fmt.Errorf("unpacking: %w", err)
 		}
 		h.jobDone() // the old machine's: they start here once their data is in
-		u.OK("unpacked %d files", n)
+		u.OK("unpacked %d files", files)
+		for _, name := range copied {
+			// Certbot renews only a certificate whose files here are links.
+			certs = certs || strings.Contains(name, "/letsencrypt/live/")
+		}
 		changes, err := envfile.Rehome(h.EnvFile, domain.HostIdentity())
 		if err != nil {
 			return fmt.Errorf("the settings for this machine: %w", err)
@@ -288,7 +329,10 @@ func (h *Cmd) moveIn(ctx context.Context, args []string) error {
 		}
 	}
 
-	pinned, err := h.bringBack(ctx, m.Apps, "homelab move in")
+	if certs {
+		u.Warn("Nginx Proxy Manager's certificates work here until they run out, but can't renew: Windows holds no links. Ask for them again in it")
+	}
+	pinned, err := h.bringBack(ctx, m.Apps, "homelab move in", step)
 	if err != nil {
 		return err
 	}
@@ -296,36 +340,26 @@ func (h *Cmd) moveIn(ctx context.Context, args []string) error {
 		u.Warn("%v", err)
 	}
 	u.OK("moved in from %s", m.From)
-	h.leftToDo(pinned, "Setup › Create the backup jobs, to check Duplicati sees the backup folder here.",
-		"On the old machine, once all is well here: ./homelab uninstall.")
+	var more []string
+	env := h.EnvMap()
+	for _, name := range rebuild.NotBack(env["BACKUP_DESTINATION"], h.Root, env) {
+		more = append(more, name+" did not come in the file: plug in the drive with it, or restore it in Duplicati.")
+	}
+	h.leftToDo(pinned, append(more, "Setup › Create the backup jobs, to check Duplicati sees the backup folder here.",
+		"On the old machine, once all is well here: ./homelab uninstall.")...)
 	return nil
 }
 
 // bringBack starts a homelab whose files are back on this machine (a move's
 // bundle, or a rebuild from the backups): it checks this machine's folders,
 // starts each app on the version that wrote its data, loads the volumes and
-// the databases, starts the baseline and apps, and installs the jobs. It
+// the databases (a SQLite one only where its file is damaged or missing), starts the baseline and apps, and installs the jobs. It
 // returns the apps on the backup's older versions. again is the command to
-// run once a missing folder is fixed.
-func (h *Cmd) bringBack(ctx context.Context, apps []string, again string) ([]string, error) {
+// run once a missing folder is fixed; step hears its three steps.
+func (h *Cmd) bringBack(ctx context.Context, apps []string, again string, step func(string)) ([]string, error) {
 	u := h.UI
-	env := h.EnvMap()
-	var missing, away []string
-	for _, p := range machinePaths {
-		v := env[p.key]
-		if v == "" || !filepath.IsAbs(v) && !absElsewhere(v) {
-			continue
-		}
-		if _, err := os.Stat(v); err != nil {
-			missing = append(missing, fmt.Sprintf("%s (%s) is %s, which is not on this machine", p.key, p.what, v))
-			away = append(away, fmt.Sprintf("%s (%s) isn't on this machine", p.what, v))
-		}
-	}
-	if len(missing) > 0 {
-		for _, m := range missing {
-			u.Fail("%s", m)
-		}
-		return nil, fmt.Errorf("%s. Plug in the drive, or set the folder in Settings, then try again: it carries on from here", strings.Join(away, "; "))
+	if err := h.foldersHere(); err != nil {
+		return nil, err
 	}
 	u.OK("this machine's folders are there")
 
@@ -333,6 +367,7 @@ func (h *Cmd) bringBack(ctx context.Context, apps []string, again string) ([]str
 	if err != nil {
 		return nil, err
 	}
+	step("Loading the databases")
 	pinned := h.PinImages(ctx, client)
 	if err := h.restoreVolumes(ctx, client); err != nil {
 		return nil, err
@@ -346,13 +381,35 @@ func (h *Cmd) bringBack(ctx context.Context, apps []string, again string) ([]str
 			ids = append(ids, id)
 		}
 	}
+	if err := h.restoreSQLite(ctx, client, ids); err != nil {
+		return nil, err
+	}
+	step("Starting your apps")
 	if err := h.InstallApply(ctx, ids, "Start the homelab"); err != nil {
 		return nil, fmt.Errorf("starting the apps: %w (%s again carries on)", err, again)
 	}
+	step("Turning the nightly jobs on")
 	if err := h.Schedule(ctx, []string{"install", "--apply"}); err != nil {
 		u.Warn("the scheduled jobs: %v", err)
 	}
 	return pinned, nil
+}
+
+// foldersHere stops for each folder the settings name that isn't on this
+// machine.
+func (h *Cmd) foldersHere() error { return h.stopFor(moving.Away(h.Root, h.EnvMap())) }
+
+// stopFor says each folder that isn't here, and how to go on.
+func (h *Cmd) stopFor(away []moving.Folder) error {
+	if len(away) == 0 {
+		return nil
+	}
+	var why []string
+	for _, f := range away {
+		h.UI.Fail("%s (%s) is %s, which is not on this machine", f.Key, f.What, f.Path)
+		why = append(why, fmt.Sprintf("%s (%s) isn't on this machine", f.What, f.Path))
+	}
+	return fmt.Errorf("%s. Plug in the drive, or put its folder here in .env, then try again: it carries on from here", strings.Join(why, "; "))
 }
 
 // leftToDo lists what a person does after a move or a rebuild: checking
@@ -385,9 +442,9 @@ func (h *Cmd) restoreVolumes(ctx context.Context, client *docker.Client) error {
 			if archive == "" {
 				continue
 			}
-			full := a.Project() + "_" + v
-			if _, err := client.Runner.Output(ctx, client.Bin, "volume", "create", "--label", "com.docker.compose.project="+a.Project(), "--label", "com.docker.compose.volume="+v, full); err != nil {
-				return fmt.Errorf("making the volume %s: %w", full, err)
+			full, err := h.appVolume(ctx, client, a, v)
+			if err != nil {
+				return err
 			}
 			if err := loadVolume(ctx, client, full, archive); err != nil {
 				return err
@@ -396,6 +453,16 @@ func (h *Cmd) restoreVolumes(ctx context.Context, client *docker.Client) error {
 		}
 	}
 	return nil
+}
+
+// appVolume makes an app's named volume as Compose would, unless it is there
+// already, and returns its whole name.
+func (h *Cmd) appVolume(ctx context.Context, client *docker.Client, a *catalog.App, v string) (string, error) {
+	full := a.Project() + "_" + v
+	if _, err := client.Runner.Output(ctx, client.Bin, "volume", "create", "--label", "com.docker.compose.project="+a.Project(), "--label", "com.docker.compose.volume="+v, full); err != nil {
+		return "", fmt.Errorf("making the volume %s: %w", full, err)
+	}
+	return full, nil
 }
 
 // LoadScript replaces the folder $1 with the gzipped tar on stdin, the
@@ -489,21 +556,4 @@ func NewestIn(dir string) string {
 func hasFiles(dir string) bool {
 	entries, err := os.ReadDir(dir)
 	return err == nil && len(entries) > 0
-}
-
-func first(list []string, n int) []string {
-	if len(list) > n {
-		return append(list[:n:n], "…")
-	}
-	return list
-}
-
-// absElsewhere reports whether a folder is absolute on another system: a
-// Mac or Linux path on Windows, or a Windows drive path elsewhere. Moved
-// from there, it is not a folder on this machine.
-func absElsewhere(v string) bool {
-	if strings.HasPrefix(v, "/") {
-		return true
-	}
-	return len(v) >= 3 && v[1] == ':' && (v[2] == '\\' || v[2] == '/') && ('A' <= v[0] && v[0] <= 'Z' || 'a' <= v[0] && v[0] <= 'z')
 }

@@ -15,7 +15,6 @@ import (
 	"fmt"
 	"io"
 	"net/http"
-	"os"
 	"path/filepath"
 	"regexp"
 	"sort"
@@ -29,6 +28,7 @@ import (
 	"github.com/Snooper42/homelab-wizard/internal/decypharrconf"
 	"github.com/Snooper42/homelab-wizard/internal/detect"
 	"github.com/Snooper42/homelab-wizard/internal/docker"
+	"github.com/Snooper42/homelab-wizard/internal/lockedfile"
 	"github.com/Snooper42/homelab-wizard/internal/ports"
 )
 
@@ -99,6 +99,8 @@ type Wirer struct {
 	// Filed is the record of filing, for whether what was sent ever came;
 	// nil takes it that it did.
 	Filed *Filed
+	// Moved are the grabs FileLinks asked to be filed, or found filed, for Jellyfin to look at.
+	Moved []SentLink
 	// Gone is the library's links TorBox no longer has, at the last check
 	// (GoneAt), for homelab links best to renew.
 	Gone   []string
@@ -425,16 +427,23 @@ func (w *Wirer) Apply(ctx context.Context, progress func(Link)) []Link {
 
 var apiKeyRe = regexp.MustCompile(`<ApiKey>([^<]+)</ApiKey>`)
 
-// apiKey reads an *arr app's key from its config.xml.
-func (w *Wirer) apiKey(id string) string {
-	data, err := os.ReadFile(filepath.Join(w.Apps[id].ConfigDir, "config.xml"))
-	if err != nil {
-		return ""
-	}
+// apiKey reads an *arr app's key from its config.xml: "" while it has none
+// yet, and an error only for one that is a link out of the app's folder.
+func (w *Wirer) apiKey(id string) (string, error) {
+	data, err := lockedfile.ReadIn(w.Apps[id].ConfigDir, "config.xml")
 	if m := apiKeyRe.FindSubmatch(data); m != nil {
-		return string(m[1])
+		return string(m[1]), nil
 	}
-	return ""
+	return "", w.elsewhere(id, err)
+}
+
+// elsewhere is err, in id's name, when it says that a file of the app's is a
+// link out of its folder: waiting for the app wouldn't help. Else nil.
+func (w *Wirer) elsewhere(id string, err error) error {
+	if !lockedfile.LeadsOut(err) {
+		return nil
+	}
+	return fmt.Errorf("%s's key can't be used: %w", w.name(id), err)
 }
 
 // ready waits until an *arr app has written its key and its API answers.
@@ -453,7 +462,11 @@ func (w *Wirer) ready(ctx context.Context, id string) (string, error) {
 	deadline := time.Now().Add(w.Wait)
 	last := fmt.Errorf("no API key in %s yet", filepath.Join(w.Apps[id].ConfigDir, "config.xml"))
 	for {
-		if key := w.apiKey(id); key != "" {
+		key, err := w.apiKey(id)
+		if err != nil {
+			return "", err
+		}
+		if key != "" {
 			err := w.call(ctx, id, key, http.MethodGet, "system/status", nil, nil)
 			if err == nil {
 				if w.keys != nil {

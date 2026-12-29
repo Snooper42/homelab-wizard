@@ -18,8 +18,19 @@ Notes are grouped as **New**, **Improved**, and **Fixed**, one line each, in pla
 - **Library on the iPhone and iPad:** a tab of its own with your music, films, shows, books and games: what came lately, how the drive is filled, a search across all of them, and a page for each with its cover, files and missing episodes. **Open** starts it in Jellyfin, Navidrome or its own app. It only looks; nothing there changes a file.
 - **Storage with logos and fewer words:** on the iPhone and iPad, Settings › Storage shows each app's logo beside its folder's size, and says when it was measured (*5 hours ago*) instead of *Each app's folder, as the nightly backup measured it… Photos and films on their own drive aren't counted.* An app whose logo ships under its part's name (Immich, MoneyMatter) shows it everywhere, as on the computer.
 <!-- Lane A (the system side): add a line just below this one. -->
+- **See what resting gives back:** Home › Analytics › Memory lists the apps at rest and the memory each gave back, and says what a running download app is up for (*For a request*, *Downloading*, *Nightly look*).
+- **All apps shows what you ask for:** *Installed*, *Stopped* or *Not installed*, sorted by name, memory or stopped first. Every category has it too, and Settings › Apps.
+- **One Homelab Wizard, also without a switch to turn on.** macOS refused the app's background item, so its old helper ran beside it as a black "homelab". The app now opens itself at login, under its own name and icon, and one program runs, its window open or closed.
+- **A rebuild or a move also brings back DroppedNeedle's database,** which neither loaded before. Any app's SQLite database that comes back damaged is replaced by the newest good nightly copy, and the damaged one is kept.
+- **See what each app holds, and stop it:** Home › Analytics › Memory lists every running app with its memory, its database counted in. Sort by either, show them by group, and stop one, several, a group or all at once, with Undo.
+- Baikal's calendars and contacts, and Open WebUI's chats, get a checked copy each night like the other apps.
+- **The nightly backup takes the apps' own keys too.** On Linux, a few apps keep files Duplicati couldn't open (Nginx Proxy Manager's keys, Paperless-AI's settings), so a rebuild came back without them. They now go in the encrypted Secrets backup, and a rebuild puts them back.
+- **Move out says its file holds every password,** and no longer saves it in a cloud drive's folder.
 - **Karakeep's sign-ups can be closed in Settings,** and stay closed after an update. If you closed them in its compose file, turn the setting on (docs/Upgrading.md).
 - `homelab upgrade` names the running apps it changed, for *Fix* to apply; before, it only promised to restart them.
+- **Dawarich asks for its database's Intel image by name,** the only one there is, which Docker on Apple Silicon and other ARM computers could refuse before. Move in and a rebuild name the apps made for the other kind of processor.
+- **Move out leaves nothing behind.** The keys some apps keep for themselves (Nginx Proxy Manager, Paperless-AI) come along, where they were left out with only a warning. If any file can't be read, it is named, no move file is made, and your apps start again.
+- **Move out and Move in show their steps** on a bar (*Starting your apps · 3 of 4*), the log a click away. When Move in ends, it names what lives on its own drive and isn't here yet, such as your photos or Jellyfin's library.
 - **Test everything**, in Home's More… and ⌘K: every check at once, what passed by name, and *Fix…* for what didn't. *Copy result* gives a result to paste to someone helping, with no name or address in it.
 - **Updating Gluetun no longer cuts off the apps behind it.** Prowlarr, qBittorrent, SABnzbd and slskd come back by themselves after it is updated or restarted; before, they said *Not answering* until each was restarted.
 - An update no longer says it couldn't reach GitHub when it did.
@@ -190,6 +201,16 @@ Notes are grouped as **New**, **Improved**, and **Fixed**, one line each, in pla
 - **Warned weeks before a disk fills:** the watchdog keeps each disk's free space once a day, and when one is filling fast enough to be full within two weeks, an alert says which, how fast, and about when, before a full disk can stop the apps or damage their databases.
 - **Gold Tier apps:** `homelab apps` marks the household's core apps (Immich, Vaultwarden, Paperless-ngx, Jellyfin, Navidrome, Seerr, Sonarr, Radarr, Prowlarr, AdGuard Home, Tailscale, Duplicati) as *gold* and every other as *experimental*, and `homelab apps --gold` lists only the core; `--json` gives each app's `tier`. Nothing is removed.
 <!-- Lane B (Library, Finances): add a line just below this one. -->
+- **Films and shows arrive again with a lot of music in Decypharr:** with about a hundred albums there, homelab couldn't read its list, and nothing requested was filed (ISSUE-0315).
+- **Decypharr's links are checked before they play:** homelab turns this on by itself, once every link in your library is ready for it. Nothing stops playing, and there is nothing to do (ISSUE-0318).
+- **A film or show under the wrong name puts itself right:** when Jellyfin (and so Infuse) takes a title for another with a like name, homelab gives it the one you asked for, within about 20 minutes. A match you pick or lock yourself stays (ISSUE-0315).
+- **Whole-series packs fill missing seasons:** Sonarr turns down a release of several seasons. When it's the best TorBox has ready, *Best versions* now takes it, and files only the episodes you're missing (ISSUE-0315).
+- **Two shows with one name:** episodes Sonarr took for the other show's are now filed under the right one, by their titles (ISSUE-0315).
+- **Many requests at once arrive faster:** the next ones are looked for while the last are still being filed. A season's episodes are opened four at a time, not one by one, and a download that isn't quite ready is looked at again after a minute, not ten. And whatever is filed shows in Jellyfin (and Infuse) right away, also when it took longer than one look or was found by Sonarr or Radarr. While so many arrive that Jellyfin never gets the quiet minute it waits for, its library scan is started (ISSUE-0315).
+- **A broken download is replaced sooner:** it now wakes Sonarr, Radarr and Lidarr while they rest. Before, it waited for their next wake, up to 12 hours (ISSUE-0315).
+- **When no search site answers, requests start again by themselves:** the sites are tested after half an hour, not left out for up to a day. If they still don't answer, Home says *Requests: No search site answers*, with *Fix* (ISSUE-0315).
+- **Broken downloads don't stay:** what TorBox couldn't finish is handed back after 6 hours and another copy is looked for. Before, it sat in Sonarr's list for good.
+- **No alert for a search site that is only resting** after too many questions; one out for over 6 hours, or all of them at once, is still said.
 - **Private Finances away from home:** a change the phone has no room to keep is said at once, not shown as waiting.
 - **Try one before you Fix all.** Open a line of what Library found and press *Try one*: it changes one thing, reads the library again to see it took, and has its own *Undo*. *Fix all* checks what it changed the same way.
 - **What a series is missing:** Audiobooks lists each series with a number missing (*Missing 3, 5*); **Find** opens it in ReadMeABook. Nothing is asked for by itself.
@@ -382,7 +403,15 @@ Finances: picking a kind of payment no longer moves the page, and the Dashboard,
 - **Remove old containers, as a list:** Home's *More… › Clean up old containers* shows a row per old container (its app's logo, name and old image) with *Remove N*, then *Removed ✓* on each; the command's words wait under *Show details*.
 - **Bills on the Homelab app shows a pay period as the computer does:** on the iPhone and iPad, each pay period starts with whose paycheck it is, says what checking holds on payday once its own payments are out and what the period itself comes to, lists every account after it with what changed, and says under each bill how it's paid: its kind, on a card, from another account, or from someone else.
 <!-- Lane A (the system side): add a line just below this one. -->
+- **Move out no longer saves its file on a Desktop or in Documents that iCloud Drive syncs:** it holds every password, so it asks for another folder.
+- **Apps you open now and then rest until you open them,** and give their memory back: Stirling PDF, Komga, Kavita, RomM and a few more. Keep one running with *Sleep when not used*, on its page. Music, films, photos, passwords and DNS always run.
+- **An app that sleeps wakes when you open its address,** from a bookmark, an app on your phone or your own domain in Nginx Proxy Manager. Where homelab can't set that up, the app is left running.
+- **The download apps start at night, or for a request.** Sonarr, Radarr, Prowlarr and the rest look for new things once a night and sleep all day. A new request still wakes them at once. One you open yourself keeps them up for three hours, not twelve.
+- **One Homelab Wizard on Windows too:** Startup apps lists it once, which also starts the tray icon, and Task Manager shows its background part by its name and logo, not as homelab-run.exe.
+- **Choices look like one control, not loose buttons:** what you mostly watch on is a list with each answer's size beside it, and Finances' forms match. On dark, the picked one stands out.
 - **The sidebar's last line** says only your free space, and *on battery* when it is; the button beside it lines up with the ones above.
+- **Stopping an app stops the database and cache only it uses,** and they come back with it. One you stopped yourself is still copied each night, its database started just for the copy.
+- **Open WebUI, Kiwix, Dozzle and Grocy can sleep** while nobody uses them, once you turn it on: Home › Analytics › Memory.
 - **Backups on a phone** keeps its three facts on one row.
 - **Every small warning is one clear, quiet mark:** a thin amber triangle or red octagon with its sign, the same on every page, in place of a rough shape.
 - **Home's cards show one mark each, and pressing it fixes what's wrong:** a green shield, an amber triangle or a red octagon. Press it to see what's wrong, with *Start*, *Back up now* or *Keep awake* right there.
@@ -471,6 +500,8 @@ Finances: picking a kind of payment no longer moves the page, and the Dashboard,
 - **Duplicati stays on the version the backups were proven with:** its image is pinned (`DUPLICATI_VERSION`, `v2.4.1.1_stable_2026-11-25-ls320`, what `:latest` is today), so the nightly update no longer moves it and a new machine or a rebuild runs the same one. A newer Duplicati is chosen by hand: change the version, `./homelab update duplicati`, then Backups › Test a restore.
 - **Finish setting up says how many are left:** on a phone's Status, the card reads *8 left* instead of *2 of 10 done · 8 left*, as the iPhone's *8 steps left*.
 <!-- Lane B (Library, Finances): add a line just below this one. -->
+- **A series' books are named alike:** *River Saga 05 - The Salt Road* and *The Glass Harbor Book Four of 'The River Saga'* become *The Salt Road* and *The Glass Harbor*, each with its series and number. One called only *River Saga 12* gets its real title when Hardcover knows it.
+- **Fix all gets to the end.** What one fix leads to is done with it, so a second look finds nothing left. After it, what arrives is put right the same night, with no second press.
 - **New episodes and films keep getting better:** for two weeks after one comes out, *Best versions* looks for a better copy every 6 hours, not once a month (ISSUE-0315).
 - Finances: in a narrow card, a figure's comparison (*+3.8% this month*) sits right under it on one line, and small headings such as *Recorded today* and *Paycheck* sit with their rows.
 - **Library on a phone:** the line saying what is being shrunk no longer breaks in the middle of its time.
@@ -517,7 +548,30 @@ Finances: picking a kind of payment no longer moves the page, and the Dashboard,
 - **Finances' cards in a narrow window:** cards picked a third wide go two across, then one, as the window narrows, instead of staying three across with each name a letter a line.
 - **This Month on the Homelab app's Transactions reads the computer's month:** it took the phone's own date where the rest of Finances takes the computer's, said *-$0* when nothing had gone out, and showed three zeros on a month with nothing in it yet. Now it follows the computer's today, nothing out is $0, and an empty month says *Nothing yet this month.* At the largest text its heading no longer fills the screen.
 <!-- Lane A (the system side): add a line just below this one. -->
+- **An app's key is read from its own folder only.** Where a key's file is a link to somewhere else, Connect apps, Downloads and Sign-in details say so instead of using it.
+- **A rebuild no longer stops at a link in an app's folder.** Every file had come back, but Duplicati's warning was taken for a failure. The link comes back too, and any other warning is said while the rebuild goes on.
+- **An export says what it leaves out before you make it:** passwords, sign-in tokens and keys, and the apps that hold only those.
+- **An app's settings stay in its own folder:** what is changed or copied for AdGuard Home, Home Assistant, Tailscale, qBittorrent, Decypharr, ROMarrNG and Calibre-Web, and an app's first files, is only ever a file in there.
+- **An update started from your phone goes in** when the app's window on the Mac is closed. The app could stay open, so the update stopped and the web page went off until someone was at the Mac. Should an update stop now, the page comes back and says why.
+- **Pressing *Update* while the new version is still downloading waits for it.** It started a second download, and both stopped with *no such file or directory*.
+- **The web page's lock no longer uses a password app's passkey.** Such an app can open the page without asking for Face ID. On an iPhone or iPad only Apple's own passkey is taken now. If yours says *Turn off and on again* in Settings › Devices, do that once. Its button no longer stands empty while it waits.
+- **Sized for a finger on an iPad and iPhone:** switches such as *Nightly · Sundays only · Off*, menus, table headings, Finances' accounts and the icons beside Settings each take a tap from their whole height.
+- **Analytics' Drives on the web page** splits the drive as the app does; on a PC or Linux the rest is no longer called *macOS and other*.
+- **Keyboard shortcuts opens at its top,** not scrolled down to *Close*.
+- A streamed link's private code is hidden from logs, reports and the phone, like other keys.
+- **No warning on an app for what sorts itself out:** Sonarr, Radarr, Lidarr and Prowlarr had an orange triangle when a site asked them to slow down, or a copy wasn't taken and another was tried. That is on the app's own page now, and its tile says how long it's been up.
+- **The settings and All apps name the homelab's computer:** *Keep this Mac awake*, and *On the Mac* on an iPhone, iPad or browser, where they said *this machine* and *the server*.
+- Windows: the background job starts when your user name has an accent in it, and no Windows command prompt stays running beside it.
+- Windows: after an update, too, no command prompt stays open beside Homelab Wizard.
+- **The web page names your homelab's own computer.** On an iPhone, *This Mac* read *This machine*, and in a browser on Windows, *This PC*. A homelab on a PC or on Linux no longer says *Only on the Mac*.
+- **Decypharr's links are on its page on an iPhone, iPad or browser too:** how many play, how many are broken, with **Fix** on a device allowed to make changes.
+- **Setup is in Settings on the web page too,** while a step is left, on a device allowed to make changes.
 - **Nothing is forgotten on a busy computer.** When many parts of the homelab saved the same small record at once, one could give up and lose its change; now it waits its turn.
+- **A move in that stops for a missing folder can go on in the app:** Backups lists each folder this computer doesn't have with **Choose…**, then **Carry on moving in**, without the move file again. Before, the app asked for the file and then refused it. *Restore from a backup* has the same list.
+- **Move in checks every name before it unpacks:** a name Windows can't hold, or two that differ only by upper and lower case, are listed in one go and nothing is unpacked. On Windows a link becomes a copy; it stopped the move before.
+- **No folder of the old computer's is made on the new one:** moving in also asks for the backup folder, Kopia's, Kiwix's library and Frigate's recordings when they aren't there, and a rebuild for the apps' data folder. Before, backups could go to a new folder on this computer's own disk. A rebuild that stopped for a folder keeps the one you choose.
+- **The first change after a start shows at once:** an app that stopped just after the homelab started could take over two seconds to show on Home.
+- **Backup messages name the right computer:** on Windows and Linux they no longer say *on the Mac*.
 - **An install goes on when Docker Hub refuses for a moment.** It now and then asks for a sign-in for an app that needs none; the download is tried again instead of the install stopping there.
 - **Home's number is put right from its own list, on the iPad too:** *Website certificate* has **Renew**, which asks for a new Cloudflare token only when the saved one is refused, and a backup that failed has **Back up now**. *Open* went to Home itself, to a page that said *Only on the Mac*, or to no place with the fix. The certificate, its proxy's log and its token are one row where they were up to three, and every other row opens the place that has its fix.
 - **Immich's errors in plain words:** its **Problems** say *A photo or video is missing*, *A photo is damaged* or *A video has no thumbnail*, each once, where they were lines of its log, each twice.
@@ -659,6 +713,7 @@ Finances: picking a kind of payment no longer moves the page, and the Dashboard,
 - **A restore from Proton Drive on a new Mac gets whole files:** `homelab rebuild` and the restore test first download each backup file Proton Drive (or any cloud drive) still keeps online only, and say how many, so Duplicati never reads a placeholder; a drive that doesn't hand one over stops it with what to do.
 - **Connect apps sends Seerr's requests to Sonarr and Radarr again:** a Seerr that already had them, set up by hand or by an older homelab, refused the correction (*request/body/id is read-only*), so both steps failed. A step an app turns down now says what the app said, in its own words, not the address it was sent to and its raw reply.
 <!-- Lane B (Library, Finances): add a line just below this one. -->
+- **Fix all no longer looks stuck on *Narrator names*:** each audiobook part shows its own progress, books say which step they're at, and a book service that doesn't answer isn't waited for again with every book. The daily tidy of new things says *Tidying what's new* and lists only those.
 - **One copy TorBox won't take no longer holds up a request:** another is sent in its place. When nothing goes through at all, requests wait minutes, not hours, and the best copy is still the one that comes (ISSUE-0315).
 - **Brand-new shows get the good copies too:** Sonarr knew no show by the name on them and passed them over (ISSUE-0315).
 - **Songs DroppedNeedle gave up on are tried again** once a day (ISSUE-0315).

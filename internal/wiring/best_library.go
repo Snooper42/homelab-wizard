@@ -21,7 +21,6 @@ import (
 	"time"
 
 	"github.com/Snooper42/homelab-wizard/internal/bestlinks"
-	"github.com/Snooper42/homelab-wizard/internal/links"
 )
 
 const (
@@ -50,6 +49,13 @@ type Swap struct {
 	IDs     []int           `json:"ids"`
 	Quality json.RawMessage `json:"quality,omitempty"` // as the search said it
 	At      time.Time       `json:"at"`
+}
+
+// alsoFor is whether a pack just sent for one of a show's seasons, and not
+// filed yet, can bring another of them too: it isn't sent twice.
+func (s Swap) alsoFor(t wanted, now time.Time) bool {
+	return s.App == t.app && s.ID == t.id && s.Season != t.season && s.Better == t.better && s.Drive == t.drive &&
+		!s.Said && now.Sub(s.At) < bestFiling
 }
 
 // Look is a library title's last look.
@@ -365,11 +371,9 @@ func (w *Wirer) fileSeason(ctx context.Context, key, download, folder string, s 
 			return nothing, err
 		}
 	}
-	want, byNumber := map[int]episode{}, map[int]int{}
+	want, byNumber := map[int]episode{}, map[[2]int]int{} // a pack is for more than one season
 	for _, e := range episodes {
-		if e.Season == s.Season {
-			byNumber[e.Number] = e.ID
-		}
+		byNumber[[2]int{e.Season, e.Number}] = e.ID
 		if f, ok := files[e.FileID]; slices.Contains(s.IDs, e.ID) && (!ok || isLink(f.Path) || s.mayReplace(f, 2160, drive)) {
 			want[e.ID] = e
 		}
@@ -384,17 +388,20 @@ func (w *Wirer) fileSeason(ctx context.Context, key, download, folder string, s 
 		ids  []int
 		as   string // the name to file it under, when its own has the wrong number
 	}
-	var good []found
-	taken := map[int]bool{}
-	opened := 0
+	type candidate struct {
+		found
+		minutes int
+	}
+	var maybe []candidate
+	var look []string
 	for _, it := range items {
 		p, _ := it["path"].(string)
-		if at[p] == "" || opened >= seasonLinks {
+		if at[p] == "" || len(maybe) >= seasonLinks {
 			continue
 		}
 		ids, as := episodesOf(it, s, byNumber), ""
-		if len(ids) < 2 && ofThisShow(it, s.ID) {
-			if e := byTitle(p, s.Season, episodes); e != nil {
+		if len(ids) < 2 && ofThisShow(it, s) {
+			if e := byTitle(p, episodes); e != nil {
 				if ids, as = []int{e.ID}, renumbered(p, e); as != "" && w.CopyLink == nil {
 					continue
 				}
@@ -403,27 +410,32 @@ func (w *Wirer) fileSeason(ctx context.Context, key, download, folder string, s 
 		minutes, ok := 0, len(ids) > 0
 		for _, id := range ids {
 			e, wants := want[id]
-			ok = ok && wants && !taken[id]
+			ok = ok && wants
 			if e.Runtime == 0 {
 				e.Runtime = show.Runtime
 			}
 			minutes += e.Runtime
 		}
-		if !ok {
+		if ok {
+			maybe, look = append(maybe, candidate{found{it, ids, as}, minutes}), append(look, at[p])
+		}
+	}
+	seen := w.probe(ctx, look)
+	if ctx.Err() != nil {
+		return nothing, ctx.Err()
+	}
+	var good []found
+	taken := map[int]bool{}
+	for i, c := range maybe {
+		v, plays := seen[look[i]]
+		if !plays || slices.ContainsFunc(c.ids, func(id int) bool { return taken[id] }) ||
+			judge(v, c.minutes) == notFilm || s.Drive && v.Minutes < 1 { // for a file on the drive its length must be read
 			continue
 		}
-		opened++
-		v, err := links.Probe(ctx, w.HTTP, w.Apps["decypharr"].URL, at[p])
-		if ctx.Err() != nil {
-			return nothing, ctx.Err()
-		}
-		if err != nil || judge(v, minutes) == notFilm || s.Drive && v.Minutes < 1 { // for a file on the drive its length must be read
-			continue
-		}
-		for _, id := range ids {
+		for _, id := range c.ids {
 			taken[id] = true
 		}
-		good = append(good, found{it, ids, as})
+		good = append(good, c.found)
 	}
 	// A file of two episodes goes only when both have another.
 	for n := -1; n != len(good); {
@@ -480,10 +492,13 @@ func (w *Wirer) fileSeason(ctx context.Context, key, download, folder string, s 
 	return asked, nil
 }
 
-// ofThisShow is whether Sonarr takes a link for this show, or can't tell.
-func ofThisShow(it resource, show int) bool {
-	s, ok := it["series"].(map[string]any)
-	return !ok || s["id"] == float64(show)
+// ofThisShow is whether Sonarr takes a link for this show, or can't tell:
+// of two shows with one name it may take the other, and then only an
+// episode's title says which it is (byTitle).
+func ofThisShow(it resource, s Swap) bool {
+	show, ok := it["series"].(map[string]any)
+	name, _ := show["title"].(string)
+	return !ok || show["id"] == float64(s.ID) || bestlinks.SameName(name, s.Name)
 }
 
 // untitled is a title that says nothing: Episode 5.
@@ -492,15 +507,13 @@ var untitled = regexp.MustCompile(`^(episode|part|chapter)\d`)
 // byTitle is the episode whose title a link's name gives after its number;
 // nil with none. Some releases count a season another way than Sonarr, and
 // only the title settles which episode it is (Robot Chicken's season 11).
-func byTitle(p string, season int, episodes []episode) *episode {
+func byTitle(p string, episodes []episode) *episode {
 	name := path.Base(p)
 	at := numbered.FindStringSubmatchIndex(name)
 	if at == nil {
 		return nil
 	}
-	if n, _ := strconv.Atoi(name[at[2]:at[3]]); n != season {
-		return nil
-	}
+	season, _ := strconv.Atoi(name[at[2]:at[3]])
 	rest := plainTitle(name[at[5]:])
 	var best *episode
 	longest, same := 0, false
@@ -551,7 +564,7 @@ func plainTitle(s string) string {
 
 // episodesOf is which of the show's episodes Sonarr takes a link for; when
 // it can't tell, the number in the link's name.
-func episodesOf(it resource, s Swap, byNumber map[int]int) []int {
+func episodesOf(it resource, s Swap, byNumber map[[2]int]int) []int {
 	if show, ok := it["series"].(map[string]any); ok && show["id"] != float64(s.ID) {
 		return nil
 	}
@@ -574,7 +587,7 @@ func episodesOf(it resource, s Swap, byNumber map[int]int) []int {
 	}
 	season, _ := strconv.Atoi(m[1])
 	number, _ := strconv.Atoi(m[2])
-	if id := byNumber[number]; season == s.Season && id != 0 {
+	if id := byNumber[[2]int{season, number}]; id != 0 {
 		return []int{id}
 	}
 	return nil

@@ -64,3 +64,35 @@ func TestAnItemThatEndedTheAgentIsLeftOut(t *testing.T) {
 		t.Error("never tried again")
 	}
 }
+
+// What the app leaves for the agent is what the agent looks for, in this account's own folder, and with no such folder
+// (no home) nothing is asked and nothing is written elsewhere.
+func TestTheTrayAtLoginMark(t *testing.T) {
+	home := t.TempDir()
+	for _, k := range []string{"HOME", "XDG_CONFIG_HOME", "AppData"} {
+		t.Setenv(k, home)
+	}
+	if TrayAtLoginAsked() {
+		t.Fatal("asked for before anyone did")
+	}
+	if err := os.MkdirAll(TrayDir(), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(TrayAtLoginFile(), nil, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if !TrayAtLoginAsked() {
+		t.Error("the mark is there and not seen")
+	}
+	ctx, stop := context.WithTimeout(context.Background(), 5*time.Second)
+	defer stop()
+	if !(TrayGuard{Dir: TrayDir()}).Wait(ctx, time.Millisecond) {
+		t.Error("the agent looks for another mark than the app leaves")
+	}
+	for _, k := range []string{"HOME", "XDG_CONFIG_HOME", "AppData"} {
+		t.Setenv(k, "")
+	}
+	if f := TrayAtLoginFile(); f != "" || TrayAtLoginAsked() {
+		t.Errorf("with no folder of this account's own, the mark is %q", f)
+	}
+}

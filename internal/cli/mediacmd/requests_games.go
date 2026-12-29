@@ -70,6 +70,7 @@ func (h *Cmd) tendGames(ctx context.Context, now time.Time) error {
 			return keep()
 		}
 		h.wakeArr(ctx, func(string) {}, true)
+		h.arrWhy(media.UpRequest)
 		if apps, _, err = h.arrRunning(ctx); err != nil {
 			return keep()
 		}

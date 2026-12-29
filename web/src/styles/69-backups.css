@@ -3,3 +3,11 @@
   html.companion .bkfacts { display:grid; grid-template-columns:repeat(3, auto); justify-content:space-between; gap:8px; }
   html.companion .bkfacts > div { display:block; }
 }
+/* A move in that waits for folders, in line with its row's words. */
+#moveLeft { max-width:none; margin:8px 18px 16px 38px; }
+#moveLeft[hidden], #moveHow[hidden], #moveActions[hidden] { display:none; }
+#moveLeft .setgroup { margin:0; }
+#moveLeft .boxfoot { margin-top:8px; }
+/* What a move left on its own drive, as wide as its bar. */
+#moveNotBack { max-width:none; }
+#moveNotBack .setgroup { margin:12px 0 0; }

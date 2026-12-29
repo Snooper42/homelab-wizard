@@ -37,11 +37,8 @@ func CopyRecords(dataDir, dst string) (int, error) {
 	if err := os.RemoveAll(tmp); err != nil {
 		return 0, err
 	}
-	// Cut off between the two renames below, the last copy is still aside.
-	if _, err := os.Stat(dst); os.IsNotExist(err) {
-		if err := os.Rename(dst+".old", dst); err != nil && !os.IsNotExist(err) {
-			return 0, err
-		}
+	if err := lastCopyBack(dst); err != nil {
+		return 0, err
 	}
 	count := 0
 	copyFile := func(src, rel string) error {
@@ -105,18 +102,33 @@ func CopyRecords(dataDir, dst string) (int, error) {
 		_ = os.RemoveAll(tmp)
 		return 0, os.RemoveAll(dst)
 	}
-	// The last copy steps aside until the new one is in its place, and comes
-	// back if that fails.
+	return count, replaceFolder(tmp, dst)
+}
+
+// lastCopyBack: cut off between replaceFolder's two renames, the last copy
+// is still aside.
+func lastCopyBack(dst string) error {
+	if _, err := os.Stat(dst); os.IsNotExist(err) {
+		if err := os.Rename(dst+".old", dst); err != nil && !os.IsNotExist(err) {
+			return err
+		}
+	}
+	return nil
+}
+
+// replaceFolder puts tmp in dst's place. The last copy steps aside until the
+// new one is there, and comes back if that fails.
+func replaceFolder(tmp, dst string) error {
 	old := dst + ".old"
 	if err := os.RemoveAll(old); err != nil {
-		return 0, err
+		return err
 	}
 	if err := os.Rename(dst, old); err != nil && !os.IsNotExist(err) {
-		return 0, fmt.Errorf("putting the records copy in place: %w", err)
+		return fmt.Errorf("putting the copy in place: %w", err)
 	}
 	if err := putInPlace(tmp, dst); err != nil {
 		_ = os.Rename(old, dst)
-		return 0, fmt.Errorf("putting the records copy in place: %w", err)
+		return fmt.Errorf("putting the copy in place: %w", err)
 	}
-	return count, os.RemoveAll(old)
+	return os.RemoveAll(old)
 }

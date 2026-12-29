@@ -4,8 +4,10 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"os"
 	"os/exec"
+	"runtime"
 	"slices"
 	"strings"
 	"time"
@@ -15,6 +17,7 @@ import (
 	"github.com/Snooper42/homelab-wizard/internal/core"
 	"github.com/Snooper42/homelab-wizard/internal/history"
 	"github.com/Snooper42/homelab-wizard/internal/library"
+	"github.com/Snooper42/homelab-wizard/internal/links"
 	"github.com/Snooper42/homelab-wizard/internal/media"
 	"github.com/Snooper42/homelab-wizard/internal/procattr"
 	"github.com/Snooper42/homelab-wizard/internal/settings"
@@ -177,6 +180,14 @@ func (h *Cmd) libraryMethods() map[string]companion.Method {
 			}
 			return library.BookState(root, file, since)
 		}),
+		// Decypharr's page's Links card (homelab links): counts only.
+		"Links": read(func(ctx context.Context, _ []json.RawMessage) (any, error) {
+			out, err := h.linksJSON(ctx)
+			if err != nil {
+				return nil, fmt.Errorf("the links: %w", err)
+			}
+			return links.ReadView(out)
+		}),
 		// Best versions (homelab links best), as the desktop app runs it.
 		"BestVersions": read(func(ctx context.Context, _ []json.RawMessage) (any, error) { return h.bestVersions(ctx, "--status") }),
 		"LookAgain":    change(func(ctx context.Context, _ []json.RawMessage) (any, error) { return h.bestVersions(ctx, "--again") }),
@@ -307,22 +318,26 @@ func (h *Cmd) libraryMethods() map[string]companion.Method {
 
 // bestVersions is homelab links best with one of its flags.
 func (h *Cmd) bestVersions(ctx context.Context, flag string) (wiring.BestData, error) {
+	return wiring.ReadBest(h.linksJSON(ctx, "best", flag))
+}
+
+// linksJSON is what homelab links … --json answers, run here for another device.
+func (h *Cmd) linksJSON(ctx context.Context, args ...string) ([]byte, error) {
 	exe, err := os.Executable()
 	if err != nil {
-		return wiring.BestData{}, err
+		return nil, err
 	}
-	c := procattr.Hide(exec.CommandContext(ctx, exe, "--root", h.Root, "--no-color", "--json", "links", "best", flag))
+	c := procattr.Hide(exec.CommandContext(ctx, exe, append([]string{"--root", h.Root, "--no-color", "--json", "links"}, args...)...))
 	c.Dir = h.Root
 	c.Env = append(os.Environ(), cli.ActorEnv+"="+cli.WhoAsked(ctx))
-	out, err := c.Output()
-	return wiring.ReadBest(out, err)
+	return c.Output()
 }
 
 // runLibraryJob runs one of Library's jobs here for another computer: homelab media …, as the
 // desktop app runs it, with who asked in the record of what was done.
 func (h *Cmd) runLibraryJob(ctx context.Context, kind, action string, args []string, yes bool, emit func(map[string]any)) error {
 	if companion.IsHostOnlyJob(kind, action, args...) {
-		return errors.New(companion.HostOnly)
+		return errors.New(companion.HostOnly(runtime.GOOS))
 	}
 	ctx, done, err := libraryJob.Start(ctx)
 	if err != nil {
@@ -330,7 +345,7 @@ func (h *Cmd) runLibraryJob(ctx context.Context, kind, action string, args []str
 	}
 	defer done()
 	// What waits to be organized is the host window's own: nothing waits here.
-	none := func([]string) ([]string, error) { return nil, errors.New(companion.HostOnly) }
+	none := func([]string) ([]string, error) { return nil, errors.New(companion.HostOnly(runtime.GOOS)) }
 	cliArgs, err := library.Prepare(h.Root, kind, action, args, yes, none)
 	if err != nil {
 		return err

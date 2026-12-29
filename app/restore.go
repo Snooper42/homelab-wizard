@@ -3,9 +3,12 @@ package main
 import (
 	"errors"
 	"os"
+	"path/filepath"
 
 	"github.com/Snooper42/homelab-wizard/internal/core"
 	"github.com/Snooper42/homelab-wizard/internal/duplicati"
+	"github.com/Snooper42/homelab-wizard/internal/history"
+	"github.com/Snooper42/homelab-wizard/internal/move"
 	"github.com/Snooper42/homelab-wizard/internal/rebuild"
 	"github.com/wailsapp/wails/v2/pkg/runtime"
 )
@@ -17,12 +20,61 @@ type Restore struct {
 	// Restored: one stopped halfway here with its files back already, so
 	// carrying on asks for no passphrase.
 	Restored bool `json:"restored"`
+	// Missing are the folders it waits for, which this computer doesn't have.
+	Missing []move.Folder `json:"missing"`
 }
 
 // RestoreLeft is a restore that stopped before its end in this homelab.
 func (a *App) RestoreLeft() Restore {
 	from, restored := rebuild.Left(a.root)
-	return Restore{From: from, Restored: restored}
+	r := Restore{From: from, Restored: restored, Missing: []move.Folder{}}
+	if from != "" {
+		r.Missing = move.Missing(a.root, core.Env(a.root))
+	}
+	return r
+}
+
+// MoveLeft is a move in that stopped with its files here, to carry on
+// without its file: From is the computer it came from, "" for none.
+// NotBack is, after one that ended, what its file doesn't hold (photos,
+// Jellyfin's library) where its place here is empty.
+type MoveLeft struct {
+	From    string        `json:"from"`
+	Missing []move.Folder `json:"missing"`
+	NotBack []string      `json:"notBack"`
+}
+
+// MoveLeft reads it.
+func (a *App) MoveLeft() MoveLeft {
+	l := MoveLeft{From: move.Left(a.root), Missing: []move.Folder{}, NotBack: []string{}}
+	env := core.Env(a.root)
+	if l.From != "" {
+		l.Missing = move.Missing(a.root, env)
+	} else if _, err := os.Stat(filepath.Join(a.root, "data", "homelab-move-done.json")); err == nil {
+		l.NotBack = rebuild.NotBack(env["BACKUP_DESTINATION"], a.root, env)
+	}
+	return l
+}
+
+// MissingFolder opens the folder picker for a folder a stopped move or
+// restore waits for, and puts the one chosen in the settings. It returns it,
+// "" when cancelled.
+func (a *App) MissingFolder(key string) (string, error) {
+	what := "folder"
+	for _, f := range move.Missing(a.root, core.Env(a.root)) {
+		if f.Key == key {
+			what = "folder for " + f.What
+		}
+	}
+	dir, err := directoryDialog(a.ctx, runtime.OpenDialogOptions{Title: "Choose the " + what, CanCreateDirectories: true})
+	if err != nil || dir == "" {
+		return "", err
+	}
+	if err := move.SetFolder(a.root, key, dir); err != nil {
+		return "", err
+	}
+	history.Record(a.root, history.Entry{Kind: "settings", Who: history.ThisComputer, Text: history.SettingsChanged(map[string]string{key: dir})})
+	return dir, nil
 }
 
 // RestoreFolder opens the folder picker for the backups, and finds them in

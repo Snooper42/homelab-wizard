@@ -4,6 +4,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"regexp"
 	"runtime"
 	"slices"
 	"strings"
@@ -171,6 +172,10 @@ services:
     image: v
     volumes: [forgotten:/data, index:/index, both:/both, ./bound:/bound, "${DATA_ROOT}/x:/x"]
     x-homelab: {name: Keeper, category: media, web: false, archive: [both], rebuilds: [index, both, ghostvol]}
+  covered:
+    image: cv
+    volumes: ["copied:/data", "near:/data/deep"]
+    x-homelab: {name: Covered, category: media, web: false, dump: "sqlite:/data/deep/a.db"}
   db:
     image: postgres
     volumes: [db-data:/var/lib/postgresql/data]
@@ -229,6 +234,10 @@ services:
 		// Quality-loop D2: a named volume nothing backs up or rebuilds is said; a bind, a dump's, an archived or a
 		// rebuilt one is not.
 		`keeper: named volume "forgotten" is in no backup`,
+		// A SQLite copy goes back into the closest mount above its file, so only that volume is covered; and one in no
+		// mount could not be put back.
+		`covered: named volume "copied" is in no backup`,
+		"cams: dump /config/cams.db is in none of its volumes, so its copy could not be put back",
 		`keeper: rebuilds lists "ghostvol", which is not a named volume of this service`,
 		`keeper: "both" is both archived and rebuilt`,
 		"hidden is kept to the tailnet (tailnet_only) and cannot also be public or local",
@@ -238,7 +247,7 @@ services:
 			t.Errorf("missing %q in:\n%s", want, all)
 		}
 	}
-	for _, not := range []string{`"index" is in no backup`, `"db-data" is in no backup`, `"./bound"`, `x" is in no backup`} {
+	for _, not := range []string{`"index" is in no backup`, `"near" is in no backup`, `"db-data" is in no backup`, `"./bound"`, `x" is in no backup`} {
 		if strings.Contains(all, not) {
 			t.Errorf("%s said, but it is backed up, rebuilt or a folder:\n%s", not, all)
 		}
@@ -504,4 +513,25 @@ func TestRommFetchesCoversWithoutAnAccount(t *testing.T) {
 		}
 	}
 	t.Fatal("LaunchBox's database is inside the container: gone at every update")
+}
+
+// intelOnly are the images made for Intel alone (asked of the registries in
+// December 2026). Each names its platform: Docker on ARM (Apple Silicon)
+// refuses to download it otherwise, and a move there names its app by it.
+var intelOnly = regexp.MustCompile(`postgis/postgis:|letehaha/budget-tracker-`)
+
+func TestIntelOnlyImagesNameTheirPlatform(t *testing.T) {
+	found := 0
+	for _, a := range load(t).Apps {
+		if !intelOnly.MatchString(a.Image) {
+			continue
+		}
+		found++
+		if !strings.Contains(a.Platform, "linux/amd64") {
+			t.Errorf("%s: %s is made for Intel only, with no platform: linux/amd64", a.ID, a.Image)
+		}
+	}
+	if found != 3 {
+		t.Errorf("%d Intel-only images, want 3: an image that changed may not be one any more", found)
+	}
 }

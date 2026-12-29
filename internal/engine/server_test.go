@@ -373,3 +373,61 @@ func TestTheSocketIsYoursAlone(t *testing.T) {
 		t.Fatalf("the socket's folder: %v, mode %v", err, dir.Mode().Perm())
 	}
 }
+
+// Status is read once as the engine starts. A request meanwhile shares that
+// reading and isn't kept waiting by it; a change is told with a reading begun
+// after it, and a reading that fails is not kept.
+func TestRunReadsStatusOnceAsItStarts(t *testing.T) {
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	var reads atomic.Int32
+	release := make(chan struct{})
+	s := &Server{
+		Now: func(context.Context) (api.Status, error) {
+			n := int(reads.Add(1))
+			if n == 1 {
+				<-release
+				return api.Status{}, errors.New("the runtime isn't up yet")
+			}
+			return api.Status{Missing: n}, nil
+		},
+		Watcher: Watcher{Quiet: time.Millisecond, Retry: time.Hour, Connect: func(context.Context) (*docker.Client, error) {
+			return &docker.Client{Runner: &docker.FakeRunner{Events: []string{event("stop", "ntfy")}, EventsErr: errors.New("EOF")}, Bin: "docker"}, nil
+		}},
+	}
+	changes, done := s.hub.Subscribe()
+	defer done()
+	go s.Run(ctx)
+	for reads.Load() == 0 {
+		time.Sleep(time.Millisecond)
+	}
+	srv := httptest.NewServer(s.Handler())
+	defer srv.Close()
+	if resp, err := http.Get(srv.URL + "/v1/hello"); err != nil || resp.StatusCode != http.StatusOK {
+		t.Errorf("held up while Status is read: %v", err)
+	}
+	select {
+	case c := <-changes:
+		t.Errorf("a change told while the reading from before it runs: %+v", c)
+	case <-time.After(50 * time.Millisecond):
+	}
+	s.lastMu.Lock()
+	if s.last != nil {
+		t.Errorf("kept before anyone read it: %+v", s.last)
+	}
+	s.lastMu.Unlock()
+	close(release)
+	select {
+	case c := <-changes:
+		if c.Status == nil || c.Status.Missing != 2 {
+			t.Errorf("not told with a reading of its own: %+v", c)
+		}
+	case <-time.After(10 * time.Second):
+		t.Fatal("the change was never told")
+	}
+	s.lastMu.Lock()
+	defer s.lastMu.Unlock()
+	if s.last == nil || s.last.Status.Missing < 2 { // the runtime going away reads once more
+		t.Errorf("the last reading kept: %+v", s.last)
+	}
+}

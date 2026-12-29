@@ -303,6 +303,49 @@ export const homeBackupsSmokes = [
     await page.waitForSelector('#vaultCard p:has-text("Tools › Export vault")');
     if (await page.isVisible('#moveOut')) throw new Error('Move out shows before its row is opened');
   } },
+  { name: 'Move in stops for folders this computer lacks: each chosen there, then Carry on, with no file asked for again', screen: 'backups', mock: { moveNotBack: ['Photos', "Jellyfin's library"], moveSteps: [{ n: 1, total: 3, text: 'Loading the databases' }, { n: 2, total: 3, text: 'Starting your apps' }], moveStops: { from: 'the old Mac', missing: [{ key: 'MEDIA_ROOT', what: 'the media drive', path: '/Volumes/Media' }, { key: 'KIWIX_ZIM_ROOT', what: "Kiwix's library", path: '/Volumes/Archive/Offline library/Kiwix' }] } }, run: async (page) => {
+    await page.click('#moveCard > summary', { timeout: 5000 });
+    if (await page.locator('#missingFolders, #moveOn').count()) throw new Error('something to carry on before any move');
+    await page.click('#moveIn');
+    await page.waitForSelector('#moveLeft #missingFolders:has-text("Kiwix\'s library")', { timeout: 5000 });
+    if (await page.isVisible('#moveIn') || await page.isVisible('#moveOut')) throw new Error('Move in or Move out beside the one to carry on');
+    if (await page.isVisible('#error')) throw new Error('the red bar says what the folders say');
+    if (await page.isVisible('#moveHow')) throw new Error('how moving works, said halfway through one');
+    if ((await page.locator('#moveOn').boundingBox()).width > 200) throw new Error('Carry on as wide as the card');
+    await assertCleanLayout(page);
+    await page.evaluate(() => { window.__MOCK.picks = { MEDIA_ROOT: '' }; });
+    await page.click('#missingFolders .boxrow:has-text("Media drive") button');
+    await page.waitForTimeout(100);
+    if (await page.locator('#missingFolders .boxrow').count() !== 2) throw new Error('a cancelled choice took the row away');
+    await page.evaluate(() => { window.__MOCK.picks = {}; });
+    await page.click('#missingFolders .boxrow:has-text("Media drive") button');
+    await page.waitForFunction(() => document.querySelectorAll('#missingFolders .boxrow').length === 1, null, { timeout: 5000 });
+    await page.click('#missingFolders button');
+    await page.waitForSelector('#missingFolders', { state: 'detached', timeout: 5000 });
+    if (await page.locator('#moveNotBack .boxrow').count()) throw new Error('what did not come, said before the end');
+    await page.click('#moveOn');
+    await page.waitForSelector('#backupProgress .step:has-text("Starting your apps · 2 of 3")', { timeout: 5000 });
+    await page.waitForSelector('#backupTitle:has-text("Moved in")', { timeout: 5000 });
+    if ((await page.locator('#moveNotBack strong').allTextContents()).join() !== "Photos,Jellyfin's library") throw new Error(await page.innerText('#moveNotBack'));
+    if (await page.$eval('#backupDetails', (d) => d.open)) throw new Error('the log is open');
+    await assertCleanLayout(page);
+    if (await page.evaluate(() => window.__MOCK.moved) !== 'on') throw new Error('it asked for the move file again');
+    if (await page.locator('#moveOn').count() || !(await page.isVisible('#moveIn'))) throw new Error('Carry on stays after the end');
+  } },
+  { name: 'Move out: its steps on one bar, the backup first, the log folded', screen: 'backups', mock: { moveSteps: [{ n: 1, total: 3, text: 'Backing up', percent: 60 }, { n: 3, total: 3, text: "Packing your apps' data" }] }, run: async (page) => {
+    await page.click('#moveCard > summary', { timeout: 5000 });
+    if (!/holds every password/.test(await page.innerText('#moveHow'))) throw new Error('it does not say what the move file holds');
+    await assertCleanLayout(page);
+    await page.click('#moveOut');
+    if (await page.isVisible('#backupPanel')) throw new Error('moved out on the first click');
+    await page.click('#moveOut');
+    await page.waitForSelector('#backupProgress .step:has-text("Backing up · 60% · 1 of 3")', { timeout: 5000 });
+    await page.waitForSelector("#backupProgress .step:has-text(\"Packing your apps' data · 3 of 3\")", { timeout: 5000 });
+    await assertCleanLayout(page);
+    await page.waitForSelector('#backupTitle:has-text("Packed")', { timeout: 5000 });
+    if (await page.$eval('#backupDetails', (d) => d.open)) throw new Error('the log is open');
+    if (await page.locator('#moveNotBack .boxrow').count()) throw new Error('what did not come, after moving out');
+  } },
   { name: 'Test a restore', screen: 'backups', run: async (page) => {
     await page.click('#restoreTest');
     await page.waitForSelector('#backupTitle:has-text("Restore test passed")', { timeout: 5000 });

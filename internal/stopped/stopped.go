@@ -29,6 +29,8 @@ type Stop struct {
 	// stays stopped until someone starts it, like one stopped by hand.
 	Why      string `json:"why,omitempty"`
 	Restarts int    `json:"restarts,omitempty"`
+	// Freed is the memory it held when homelab put it to rest, in bytes: what its rest gives back.
+	Freed int64 `json:"freed,omitempty"`
 }
 
 // KeptRestarting is the watchdog's stop of an app in a crash loop.
@@ -38,6 +40,10 @@ const KeptRestarting = "restarting"
 // copy before its update). The job starts it again itself; noted, one that
 // ended first (this machine restarted) doesn't leave the app down.
 const ForAJob = "job"
+
+// WithApp is a helper (a database, a cache) stopped with the only app that
+// needs it: it starts with that app again.
+const WithApp = "with"
 
 // Record is every app stopped on purpose, by app ID.
 type Record map[string]Stop

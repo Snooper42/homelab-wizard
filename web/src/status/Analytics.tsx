@@ -9,6 +9,7 @@ import { ago, bytes, diskBytes } from '../format';
 import { formatMem, helperOwners, homelabMemory, memoryByApp, type Footprint } from './memory';
 import { segments, StorageLegend, StorageParts } from '../parts/storage';
 import { AnalyticsPart, type PartKey } from './AnalyticsPart';
+import type { Pending } from './AppList';
 
 /** The whole machine's samples, oldest first: the apps' processor (percent of one core) and memory (bytes). */
 export interface Totals { at: number[]; cpu: number[]; mem: number[] }
@@ -37,6 +38,8 @@ export interface AnalyticsProps {
   storage: storage.Record | null;
   apps: api.AppStatus[];
   catalog: api.Catalog | null;
+  /** The apps stopped on purpose, homelab's own rests with what they gave back. */
+  stopped?: Record<string, stopped.Stop>;
   icons?: Record<string, string>;
   page: (a: api.AppStatus) => void;
   /** The watchdog's word that memory is nearly full, with the biggest apps; none while it isn't. */
@@ -49,6 +52,10 @@ export interface AnalyticsProps {
   cpuUsed?: number;
   /** Stops an app by its id: Stop beside each of the biggest. */
   stop?: (id: string) => void;
+  /** Stops these apps, one after another, with Undo after; none on a device that only looks. */
+  stopApps?: (apps: api.AppStatus[]) => void;
+  /** What an app is doing until Status confirms it: Stopping…, or that it didn't. */
+  pending?: Record<string, Pending>;
   /** Lets an app sleep while nobody uses it, or keeps it running; none on a device that only looks. */
   sleep?: (a: api.AppStatus, on: boolean) => Promise<void>;
   /** Every drive the homelab uses, for Drives' own screen; none in a browser until it asks. */

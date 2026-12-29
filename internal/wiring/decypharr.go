@@ -142,7 +142,10 @@ func (w *Wirer) keepWanted(ctx context.Context, id string) (string, string, erro
 
 // decypharrCall is one request to Decypharr's API with its sign-in token.
 func (w *Wirer) decypharrCall(ctx context.Context, method, path string, body, out any) error {
-	token := decypharrconf.Token(w.Apps["decypharr"].ConfigDir, w.Env["DECYPHARR_API_TOKEN"])
+	token, err := decypharrconf.OwnToken(w.Apps["decypharr"].ConfigDir, w.Env["DECYPHARR_API_TOKEN"])
+	if err != nil {
+		return w.elsewhere("decypharr", err)
+	}
 	if token == "" {
 		return errDecypharrNoSignIn
 	}

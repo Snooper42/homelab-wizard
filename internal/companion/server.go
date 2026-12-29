@@ -340,7 +340,7 @@ type Computer struct {
 	// (DEV-05), and pairing hands out no tunnel key, so nothing can use it.
 	Features []string `json:"features"`
 	// HostOnly are the desktop app's methods that need someone at this
-	// computer (OnlyOnHost): the mirror says "Only on the Mac" for them
+	// computer (OnlyOnHost): the mirror says so ("Only on the Mac") for them
 	// before anything is pressed. Absent from a computer older than the mirror.
 	HostOnly []string `json:"hostOnly,omitempty"`
 	// HostOnlyJobs are Library's jobs ("kind action") that need someone at this computer
@@ -498,7 +498,7 @@ func (s *Server) call(w http.ResponseWriter, r *http.Request) {
 	if IsHostOnly(name) {
 		// Someone at this computer does it (rule 6 for taking the homelab off or moving it):
 		// the mirror says so, never a failing call.
-		writeJSON(w, http.StatusForbidden, map[string]any{"error": HostOnly, "hostOnly": true})
+		writeJSON(w, http.StatusForbidden, map[string]any{"error": HostOnly(runtime.GOOS), "hostOnly": true})
 		return
 	}
 	m, ok := s.Methods[name]
@@ -529,7 +529,7 @@ func (s *Server) call(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if m.HostOnlyFor != nil && m.HostOnlyFor(args) {
-		writeJSON(w, http.StatusForbidden, map[string]any{"error": HostOnly, "hostOnly": true})
+		writeJSON(w, http.StatusForbidden, map[string]any{"error": HostOnly(runtime.GOOS), "hostOnly": true})
 		return
 	}
 	r = r.WithContext(WithCaller(r.Context(), d))
@@ -693,7 +693,7 @@ func (s *Server) files(w http.ResponseWriter, r *http.Request) {
 	}
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	w.Header().Set("Cache-Control", "no-cache")
-	_, _ = w.Write(s.freshIcons(Page(page)))
+	_, _ = w.Write(s.freshIcons(Page(page, runtime.GOOS)))
 }
 
 // freshIcons gives the page's icons an address that changes with their
@@ -712,8 +712,9 @@ func (s *Server) freshIcons(page []byte) []byte {
 	return page
 }
 
-// Page turns the desktop app's index.html into the phone's.
-func Page(index []byte) []byte {
+// Page turns the desktop app's index.html into the phone's, marked with this computer's
+// system (a GOOS): the page names the homelab's computer, never the device it's on.
+func Page(index []byte, hostOS string) []byte {
 	head := `<link rel="manifest" href="manifest.webmanifest">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -726,7 +727,7 @@ func Page(index []byte) []byte {
 <link rel="apple-touch-icon" sizes="180x180" href="icon-180.png">
 </head>`
 	out := bytes.Replace(index, []byte("</head>"), []byte(head), 1)
-	out = bytes.Replace(out, []byte(`<html lang="en">`), []byte(`<html lang="en" class="companion">`), 1)
+	out = bytes.Replace(out, []byte(`<html lang="en">`), []byte(`<html lang="en" class="companion" data-host-os="`+hostOS+`">`), 1)
 	return bytes.Replace(out, []byte(`<script src="app.js"></script>`), []byte(`<script src="companion.js"></script>
 <script src="app.js"></script>`), 1)
 }

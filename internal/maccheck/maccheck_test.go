@@ -19,6 +19,7 @@ import (
 	"time"
 
 	"github.com/Snooper42/homelab-wizard/internal/docker"
+	"github.com/Snooper42/homelab-wizard/internal/media"
 )
 
 var now = time.Date(2026, 12, 27, 9, 0, 0, 0, time.UTC)
@@ -129,6 +130,40 @@ func (f *fake) mac(vault, login, power string) {
 			return []byte("Now drawing from 'AC Power'\n"), nil
 		}
 		return []byte(power), nil
+	}
+}
+
+// broken is Decypharr holding two that broke long ago, one that just did and one that finished, and Sonarr listing these.
+func (f *fake) broken(listed ...string) {
+	f.file("sonarr/config.xml", "<Config><ApiKey>"+private+"</ApiKey></Config>", 0)
+	f.apps["decypharr"] = docker.Container{Ports: []docker.PublishedPort{{Port: 8282, HostPort: 8283}}}
+	f.apps["sonarr"] = docker.Container{Mounts: []docker.Mount{{Source: filepath.Join(f.Root, "sonarr"), Target: "/config"}}, Ports: []docker.PublishedPort{{Port: 8989, HostPort: 8989}}}
+	var rows []string
+	for _, id := range listed {
+		rows = append(rows, `{"title":"`+private+`","downloadId":"`+id+`"}`)
+	}
+	f.HTTP.Transport = web(func(r *http.Request) (int, string) {
+		switch {
+		case r.URL.Port() == "8283" && strings.HasPrefix(r.Header.Get("Authorization"), "Bearer"):
+			old, late := now.Add(-90*time.Hour).Unix(), now.Add(-time.Hour).Unix()
+			return 200, fmt.Sprintf(`[{"hash":"aa","name":"%s","state":"error","added_on":%d},{"hash":"bb","state":"error","added_on":%d},{"hash":"cc","state":"error","added_on":%d},{"hash":"dd","state":"pausedUP","added_on":%d}]`, private, old, old, late, old)
+		case r.URL.Port() == "8989" && r.Header.Get("X-Api-Key") == private:
+			return 200, `{"records":[` + strings.Join(rows, ",") + `]}`
+		}
+		return 401, ""
+	})
+}
+
+// checksLinks is Decypharr running with those settings.
+func (f *fake) checksLinks(settings string) {
+	f.file("decypharr/config.json", settings, 0)
+	f.apps["decypharr"] = docker.Container{Mounts: []docker.Mount{{Source: filepath.Join(f.Root, "decypharr"), Target: "/app"}}}
+}
+
+// tidy is what Library keeps of the resting apps.
+func (f *fake) tidy(r media.Record) {
+	if err := r.Save(f.Root); err != nil {
+		f.t.Fatal(err)
 	}
 }
 
@@ -297,12 +332,15 @@ func TestChecks(t *testing.T) {
 			f.file("data/stopped.json", `{"radarr":{"why":"tidy"},"sonarr":{"why":"tidy"},"lidarr":{}}`, 0)
 		}},
 
-		{"0151", CantTell, "no app may sleep", func(*fake) {}},
-		{"0151", CantTell, "couldn't be read", func(f *fake) { f.file("data/sleep.json", private, 0) }},
-		{"0151", CantTell, "2 may sleep, none", func(f *fake) { f.file("data/sleep.json", `{"apps":["komga","romm"]}`, 0); f.runs("komga") }},
+		{"0151", CantTell, "no app here may sleep", func(*fake) {}},
+		{"0151", CantTell, "couldn't be read", func(f *fake) { f.file("data/sleep-off.json", private, 0) }},
+		{"0151", CantTell, "2 may sleep, none", func(f *fake) {
+			f.file("data/sleep-off.json", `{"apps":["kavita"]}`, 0)
+			f.runs("komga", "romm", "kavita")
+		}},
 		{"0151", OK, "1 of 2 asleep; 3.5 GB", func(f *fake) {
-			f.file("data/sleep.json", `{"apps":["komga","romm"]}`, 0)
-			f.file("data/stopped.json", `{"komga":{"why":"idle"},"romm":{}}`, 0)
+			f.runs("romm")
+			f.file("data/stopped.json", `{"komga":{"why":"idle"},"kiwix":{}}`, 0)
 			f.Memory = func(context.Context) (uint64, bool) { return 7 << 29, true }
 		}},
 
@@ -337,9 +375,16 @@ func TestChecks(t *testing.T) {
 		{"0195", No, "old homelab", func(f *fake) {
 			f.prints("path = /Users/" + private + "/Library/LaunchAgents/com.homelab.agent.plist\n\tstate = running\n")
 		}},
+		{"0195", No, "one Homelab Wizard runs, but Login Items", func(f *fake) {
+			f.prints("path = /Users/" + private + "/Library/LaunchAgents/com.homelab.agent.plist\n\tstate = running\n\tprogram = /Applications/Homelab Wizard.app/Contents/MacOS/homelab-wizard\n")
+		}},
+		{"0195", OK, "opens at login", func(f *fake) {
+			f.file("home/Library/Application Support/Homelab Wizard/com.homelab.agent.plist", "job", 0)
+			f.prints("path = /Users/" + private + "/x\n\tstate = running\n\tprogram = /Applications/Homelab Wizard.app/Contents/MacOS/homelab-wizard\n")
+		}},
 		{"0195", No, "hasn't tried to move it over", func(f *fake) { f.old("") }},
 		{"0195", No, "Homelab Wizard is off in Login Items", func(f *fake) { f.old("waiting for approval: the launchd job again") }},
-		{"0195", No, "Homelab Wizard is off in Login Items", func(f *fake) { f.old("Operation not permitted " + private + ": the launchd job again") }},
+		{"0195", No, "macOS refused it", func(f *fake) { f.old("Operation not permitted " + private + ": the launchd job again") }},
 		{"0195", No, "macOS didn't turn", func(f *fake) { f.old("not enabled: the launchd job again") }},
 		{"0195", No, "couldn't be stopped", func(f *fake) { f.old("the launchd job stays: " + private) }},
 		{"0195", No, "came back", func(f *fake) { f.old("registered") }},
@@ -428,6 +473,65 @@ func TestChecks(t *testing.T) {
 			f.file("data/links-stuck.json", `{"restarted":"`+ago(4*time.Hour)+`"}`, 0)
 		}},
 		{"0312", OK, "no restart", func(f *fake) { f.file("data/links-best.json", `{"on":true}`, 0) }},
+
+		{"0318", CantTell, "isn't running", func(*fake) {}},
+		{"0318", CantTell, "can't be read", func(f *fake) { f.checksLinks("") }},
+		{"0318", No, "protected: no", func(f *fake) { f.checksLinks(`{"strm":{"secret":"` + private + `"}}`) }},
+		{"0318", OK, "protected: yes", func(f *fake) { f.checksLinks(`{"enable_webdav_auth":true,"strm":{"secret":"` + private + `"}}`) }},
+		{"0318", No, "no, 3 links are of an old kind", func(f *fake) {
+			f.checksLinks(`{"enable_webdav_auth":false}`)
+			f.file("data/links-signed.json", `{"wait":"kind","left":3}`, 0)
+		}},
+		{"0318", No, "no, 1 link is of an old kind", func(f *fake) {
+			f.checksLinks(`{"enable_webdav_auth":false}`)
+			f.file("data/links-signed.json", `{"wait":"kind","left":1}`, 0)
+		}},
+		{"0318", No, "no, waiting for Jellyfin, 2 left", func(f *fake) {
+			f.checksLinks(`{"enable_webdav_auth":false}`)
+			f.file("data/links-signed.json", `{"wait":"jellyfin","left":2}`, 0)
+		}},
+		{"0318", No, "no, waiting for the drive", func(f *fake) {
+			f.checksLinks(`{"enable_webdav_auth":false}`)
+			f.file("data/links-signed.json", `{"wait":"drive"}`, 0)
+		}},
+		{"0318", No, "no, waiting until nothing plays", func(f *fake) {
+			f.checksLinks(`{"enable_webdav_auth":false}`)
+			f.file("data/links-signed.json", `{"wait":"playing"}`, 0)
+		}},
+		{"0318", No, "a link didn't play", func(f *fake) {
+			f.checksLinks(`{"enable_webdav_auth":false}`)
+			f.file("data/links-signed.json", `{"wait":"tomorrow"}`, 0)
+		}},
+		{"0318", No, "yes, but 2 links can't be written", func(f *fake) {
+			f.checksLinks(`{"enable_webdav_auth":true}`)
+			f.file("data/links-signed.json", `{"wait":"write","left":2}`, 0)
+		}},
+		{"0318", OK, "protected: yes", func(f *fake) {
+			f.checksLinks(`{"enable_webdav_auth":true}`)
+			f.file("data/links-signed.json", `{"wait":"jellyfin"}`, 0)
+		}},
+
+		{"0315", CantTell, "isn't running", func(*fake) {}},
+		{"0315", CantTell, "Decypharr didn't say", func(f *fake) { f.runs("decypharr") }},
+		{"0315", No, "2 broken over a day, 1 still listed", func(f *fake) { f.broken("AA", "AA", "CC", "DD") }},
+		{"0315", OK, "2 broken over a day, none", func(f *fake) { f.broken("CC", "DD") }},
+		{"0315", CantTell, "2 broken over a day; Sonarr", func(f *fake) { f.broken(); delete(f.apps, "sonarr") }},
+		{"0315", CantTell, "2 broken over a day; asleep: Sonarr", func(f *fake) {
+			f.broken()
+			delete(f.apps, "sonarr")
+			f.tidy(media.Record{ArrResting: true, ArrStopped: []string{"sonarr"}})
+		}},
+		{"0315", CantTell, "1 broken over a day; asleep: Sonarr", func(f *fake) {
+			f.broken()
+			delete(f.apps, "sonarr")
+			f.tidy(media.Record{ArrResting: true, ArrStopped: []string{"sonarr"}, NoAppLists: []string{"aa"}})
+		}},
+		{"0315", OK, "2 broken over a day, none", func(f *fake) {
+			f.broken()
+			delete(f.apps, "sonarr")
+			f.tidy(media.Record{ArrResting: true, ArrStopped: []string{"sonarr"}, NoAppLists: []string{"aa", "bb"}})
+		}},
+		{"0315", CantTell, "no answer from Sonarr", func(f *fake) { f.broken(); f.file("sonarr/config.xml", "", 0) }},
 
 		{"0313", CantTell, "", func(*fake) {}},
 		{"0313", No, "72 hours", func(f *fake) { f.file("data/links-check.json", `{"checkedAt":"`+ago(72*time.Hour)+`","playing":9}`, 0) }},

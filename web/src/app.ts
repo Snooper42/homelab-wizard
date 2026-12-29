@@ -70,7 +70,7 @@ function freshen(name) {
   if (name === 'backups') { backupsData.fresh(minute); jobsData.fresh(minute); gapsData.fresh(minute).catch(() => {}); statusData.fresh(minute); }
   // Settings' list beside it in the sidebar, with Setup lit: read for it too.
   if (name === 'setup') { hostData.fresh(minute); stepsData.fresh(minute); healthData.fresh(minute); statusData.fresh(minute); if (!Object.keys(changed).length) settingsData.fresh(minute); }
-  if (name === 'settings') { hostData.fresh(minute); if (!Object.keys(changed).length) settingsData.fresh(minute); }
+  if (name === 'settings') { if (onPhone()) stepsData.fresh(minute); hostData.fresh(minute); if (!Object.keys(changed).length) settingsData.fresh(minute); }
   if (name === 'tidy') openTidy(minute);
   if (name === 'finances') { financesData.fresh(minute); ledgerData.fresh(minute); if (onPhone()) sharedData.fresh(5 * minute); }
   // The sidebar's Finances count shows on every screen (not on a phone): the

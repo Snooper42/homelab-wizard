@@ -216,17 +216,40 @@ func (s *shared) do(ctx context.Context, kind string, read func(context.Context)
 // ctx ends, with the Status read after it (the quick reading, shared with a
 // request that comes meanwhile), so no subscriber has to ask for it. When
 // that reading fails, the change goes without it and they ask.
+//
+// Status is read once as it starts: the first reading asks Compose about
+// every project, the later ones only about what changed, so the first change
+// would reach the window seconds late. A request meanwhile shares that
+// reading. A change waits for it and reads again: it began before the change.
+// Nobody asked for it, so it isn't kept as the last reading.
 func (s *Server) Run(ctx context.Context) {
-	s.Watcher.Run(ctx, func(c Change) { s.publish(ctx, c) })
+	first := make(chan struct{})
+	go func() {
+		defer close(first)
+		if read := s.quick(); read != nil {
+			_, _ = s.reading.do(ctx, "now", read)
+		}
+	}()
+	s.Watcher.Run(ctx, func(c Change) {
+		select {
+		case <-first:
+		case <-ctx.Done():
+		}
+		s.publish(ctx, c)
+	})
+}
+
+// quick is the reading /v1/status?now answers with; nil when there is none.
+func (s *Server) quick() func(context.Context) (api.Status, error) {
+	if s.Now != nil {
+		return s.Now
+	}
+	return s.Status
 }
 
 // publish passes c to the subscribers with the Status read after it.
 func (s *Server) publish(ctx context.Context, c Change) {
-	read := s.Now
-	if read == nil {
-		read = s.Status
-	}
-	if read != nil {
+	if read := s.quick(); read != nil {
 		if st, err := s.reading.do(ctx, "now", read); err == nil {
 			s.keep(st)
 			c.Status = &st

@@ -10,6 +10,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/Snooper42/homelab-wizard/internal/schedule"
 )
 
 // loginItemProgram stands in for Homelab Wizard asking macOS for its login item, with the app's own calls
@@ -18,8 +20,8 @@ const loginItemProgram = `#import <Foundation/Foundation.h>
 #import <ServiceManagement/ServiceManagement.h>
 int main(int argc, char **argv) {
 	@autoreleasepool {
-		if (argc > 1 && !strcmp(argv[1], "--login-item")) { sleep(600); return 0; }
-		SMAppService *s = [SMAppService agentServiceWithPlistName:@"com.snooper42.loginitem-test.plist"];
+		if (argc > 2) { sleep(600); return 0; }
+		SMAppService *s = SMAppService.mainAppService;
 		NSError *err = nil;
 		if (argc > 1 && !strcmp(argv[1], "on")) [s registerAndReturnError:&err];
 		if (argc > 1 && !strcmp(argv[1], "off")) [s unregisterAndReturnError:&err];
@@ -29,8 +31,9 @@ int main(int argc, char **argv) {
 }
 `
 
-// A new Mac, and one whose old helper has the same name, with macOS itself: the app without an Apple Team ID (as its
-// releases are) becomes the login item, or waits in Login Items with a row to switch on. It never ends up with neither.
+// With macOS itself, for an app without an Apple Team ID (as its releases are): it becomes what opens at login, on a new
+// Mac and beside an agent that runs already, whose job goes on through it, kept out of LaunchAgents, and starts again
+// from there as at a login.
 func TestLoginItemForReal(t *testing.T) {
 	home, err := os.UserHomeDir()
 	if err != nil {
@@ -40,8 +43,10 @@ func TestLoginItemForReal(t *testing.T) {
 	dir := t.TempDir()
 	bundle := filepath.Join(home, "Applications", "Login Item Test.app")
 	exe := filepath.Join(bundle, "Contents", "MacOS", "loginitem-test")
-	agents := filepath.Join(bundle, "Contents", "Library", "LaunchAgents")
-	for _, d := range []string{filepath.Dir(exe), agents} {
+	jobs := schedule.Launchd{Dir: filepath.Join(dir, "LaunchAgents"), Session: filepath.Join(dir, "Homelab Wizard"), Domain: "gui/" + strconv.Itoa(os.Getuid()), Run: func(args ...string) ([]byte, error) {
+		return exec.Command("launchctl", args...).CombinedOutput()
+	}}
+	for _, d := range []string{filepath.Dir(exe)} {
 		if err := os.MkdirAll(d, 0o755); err != nil {
 			t.Fatal(err)
 		}
@@ -60,22 +65,16 @@ func TestLoginItemForReal(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	const head = `<?xml version="1.0" encoding="UTF-8"?>
-<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-<plist version="1.0"><dict><key>Label</key><string>` + label + `</string><key>RunAtLoad</key><true/>`
 	src := filepath.Join(dir, "item.m")
 	write(src, loginItemProgram)
 	run("clang", "-fobjc-arc", "-mmacosx-version-min=13.0", "-framework", "Foundation", "-framework", "ServiceManagement", "-o", exe, src)
 	write(filepath.Join(bundle, "Contents", "Info.plist"), `<?xml version="1.0" encoding="UTF-8"?>
 <plist version="1.0"><dict><key>CFBundleExecutable</key><string>loginitem-test</string><key>CFBundleIdentifier</key><string>`+label+`</string>
 <key>CFBundleName</key><string>Login Item Test</string><key>CFBundlePackageType</key><string>APPL</string></dict></plist>`)
-	write(filepath.Join(agents, label+".plist"), head+`<key>BundleProgram</key><string>Contents/MacOS/loginitem-test</string>
-<key>ProgramArguments</key><array><string>loginitem-test</string><string>--login-item</string></array></dict></plist>`)
 	run("codesign", "--force", "--sign", "-", bundle)
-	domain := "gui/" + strconv.Itoa(os.Getuid())
 	t.Cleanup(func() {
 		_ = exec.Command(exe, "off").Run()
-		_ = exec.Command("launchctl", "bootout", domain+"/"+label).Run()
+		_ = exec.Command("launchctl", "bootout", jobs.Domain+"/"+label).Run()
 		_ = os.RemoveAll(bundle)
 	})
 	state := func(said string) int {
@@ -85,38 +84,35 @@ func TestLoginItemForReal(t *testing.T) {
 		}
 		return n
 	}
-	li := loginItem{wait: time.Sleep, state: func() int { return state(run(exe)) }, set: func(on bool) error {
-		said := run(exe, map[bool]string{true: "on", false: "off"}[on])
-		t.Logf("register %v: %s", on, said)
+	on := func() int { return state(run(exe)) }
+	set := func(to bool) error {
+		said := run(exe, map[bool]string{true: "on", false: "off"}[to])
+		t.Logf("at login %v: %s", to, said)
 		if strings.HasSuffix(said, " ok") {
 			return nil
 		}
 		return &os.PathError{Op: "register", Path: label, Err: os.ErrPermission}
-	}}
-	there := func(when string) {
-		t.Helper()
-		if got := li.state(); got != itemEnabled && got != itemRequiresApproval {
-			t.Errorf("%s: state %d, in Login Items under no name of its own", when, got)
-		}
 	}
-	_ = li.register()
-	there("a new Mac")
+	if err := set(true); err != nil || on() != itemEnabled {
+		t.Fatalf("a new Mac: %v, state %d", err, on())
+	}
+	_ = set(false)
 
-	// The old helper by the same name, as an update finds it.
-	_ = li.set(false)
-	job := filepath.Join(dir, label+".plist")
-	write(job, head+`<key>ProgramArguments</key><array><string>/bin/sleep</string><string>600</string></array></dict></plist>`)
-	for try := 0; ; try++ {
-		out, err := exec.Command("launchctl", "bootstrap", domain, job).CombinedOutput()
-		if err == nil {
-			break
-		}
-		if try == 10 {
-			t.Fatalf("the old helper: %v %s", err, out)
-		}
-		time.Sleep(time.Second)
+	job := schedule.Job{Label: label, Args: []string{"--login-item"}, RunAtLoad: true, KeepAlive: true}
+	if err := jobs.InstallJob(job, exe, dir, dir, "/usr/bin:/bin"); err != nil {
+		t.Fatal(err)
 	}
-	run("launchctl", "bootout", domain+"/"+label)
-	_ = li.register()
-	there("after the old helper went")
+	if err := set(true); err != nil || on() != itemEnabled {
+		t.Fatalf("beside its agent: %v, state %d", err, on())
+	}
+	if err := jobs.UseSession(label); err != nil || !jobs.Status(label).Loaded {
+		t.Fatalf("the agent went as its job moved: %v", err)
+	}
+	run("launchctl", "bootout", jobs.Domain+"/"+label) // the session ends
+	for try := 0; jobs.Status(label).Loaded && try < 20; try++ {
+		time.Sleep(500 * time.Millisecond)
+	}
+	if err := jobs.Resume(label); err != nil || !jobs.Status(label).Loaded {
+		t.Errorf("not started from there: %v, %+v", err, jobs.Status(label))
+	}
 }

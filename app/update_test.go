@@ -110,11 +110,7 @@ func TestInstallAppUpdate(t *testing.T) {
 	if len(sent) == 0 || sent[len(sent)-1].(Download).Percent != 100 {
 		t.Fatalf("the download's progress: %v", sent)
 	}
-	for end := time.Now().Add(5 * time.Second); !w.quitting() && time.Now().Before(end); time.Sleep(20 * time.Millisecond) {
-	}
-	if !w.quitting() {
-		t.Fatal("the app did not quit for the new one to open")
-	}
+	w.waitQuit(t)
 
 	// Nothing newer, and an installed copy that cannot replace itself, are
 	// both left alone in the background.
@@ -129,6 +125,66 @@ func TestInstallAppUpdate(t *testing.T) {
 	if b.PendingAppUpdate() != nil {
 		t.Fatal("a local build was offered one")
 	}
+}
+
+// Update pressed while the build is still coming in, downloaded ahead: it waits for that one and puts it in place. A second
+// download emptied the folder under the first ("no such file or directory", Dec 29).
+func TestUpdateWaitsForTheDownloadAhead(t *testing.T) {
+	a, w := testApp(t)
+	helpers := newerBuild(t)
+	vouch := selfupdate.Provenance
+	coming, on := make(chan bool, 5), make(chan bool)
+	selfupdate.Provenance = func(ctx context.Context, r, name, sha string) error {
+		coming <- true
+		<-on
+		return vouch(ctx, r, name, sha)
+	}
+	ahead, pressed := make(chan bool), make(chan error, 1)
+	go func() { a.checkAppUpdate(); close(ahead) }()
+	<-coming
+	go func() { pressed <- a.InstallAppUpdate() }()
+	select {
+	case <-coming:
+		t.Fatal("downloaded twice at once")
+	case err := <-pressed:
+		t.Fatalf("didn't wait: %v", err)
+	case <-time.After(500 * time.Millisecond):
+	}
+	close(on)
+	<-ahead
+	if err := <-pressed; err != nil {
+		t.Fatal(err)
+	}
+	if len(coming) != 0 || len(*helpers) != 1 {
+		t.Errorf("downloaded %d more times, put in place %d times", len(coming), len(*helpers))
+	}
+
+	w.waitQuit(t)
+
+	// One that never ends is given up, in words.
+	b := &App{}
+	b.update.staging = true
+	ctx, stop := context.WithCancel(context.Background())
+	stop()
+	if err := b.update.claim(ctx); err == nil || !strings.Contains(err.Error(), "try again") {
+		t.Errorf("given up: %v", err)
+	}
+}
+
+// A try that failed leaves the next one free to start.
+func TestAFailedUpdateCanBeTriedAgain(t *testing.T) {
+	a, w := testApp(t)
+	helpers := newerBuild(t)
+	vouch := selfupdate.Provenance
+	selfupdate.Provenance = func(context.Context, string, string, string) error { return errors.New("offline") }
+	if err := a.InstallAppUpdate(); err == nil {
+		t.Fatal("put in place unvouched")
+	}
+	selfupdate.Provenance = vouch
+	if err := a.InstallAppUpdate(); err != nil || len(*helpers) != 1 {
+		t.Fatalf("again: %v, put in place %d times", err, len(*helpers))
+	}
+	w.waitQuit(t)
 }
 
 // The homelab folder against GitHub, as Settings › Updates shows it.
@@ -168,5 +224,15 @@ func TestUpgradeCheckInACheckout(t *testing.T) {
 	}
 	if again, _ := a.UpgradeCheck(false); again.Checked != info.Checked {
 		t.Fatal("checked GitHub again within 10 minutes")
+	}
+}
+
+// waitQuit waits for the app to quit, for the new one to open.
+func (w *window) waitQuit(t *testing.T) {
+	t.Helper()
+	for end := time.Now().Add(5 * time.Second); !w.quitting(); time.Sleep(20 * time.Millisecond) {
+		if time.Now().After(end) {
+			t.Fatal("the app did not quit for the new one to open")
+		}
 	}
 }

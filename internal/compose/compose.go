@@ -93,6 +93,7 @@ type Service struct {
 	// file it includes (compose/media.yaml).
 	Source       string
 	Image        string
+	Platform     string // the processor its image is made for (linux/amd64), when it says
 	BuildContext string
 	Profiles     []string
 	DependsOn    []string
@@ -576,6 +577,8 @@ func (s *Service) parseField(key string, val *yaml.Node) error {
 	switch key {
 	case "image":
 		s.Image = val.Value
+	case "platform":
+		s.Platform = val.Value
 	case "build":
 		if val.Kind == yaml.ScalarNode {
 			s.BuildContext = val.Value
