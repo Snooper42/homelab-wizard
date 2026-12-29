@@ -15,6 +15,7 @@ import (
 	"time"
 
 	"github.com/Snooper42/homelab-wizard/internal/docker"
+	"github.com/Snooper42/homelab-wizard/internal/library"
 )
 
 // State is what a check found.
@@ -64,6 +65,14 @@ type Machine struct {
 	Files func(ctx context.Context) (behind int, unfinished bool, err error)
 	// Memory is what the whole homelab takes, in bytes; false where it can't be told.
 	Memory func(ctx context.Context) (uint64, bool)
+	// Python is the app's own, "" where it brings none.
+	Python func() string
+	// Drive is whether a container uses an external drive that is here, and whether it can no longer read it.
+	Drive func(ctx context.Context, c docker.Container) (uses, lost bool)
+	// Helpers are the databases and caches in here that nothing needs once these apps are gone.
+	Helpers func(gone, here []string) []string
+	// Tidy is Fix all as Library shows it, from what's on record, and when the libraries were last looked at.
+	Tidy func(ctx context.Context) (*library.FixAll, time.Time)
 }
 
 // Check is one item of docs/Known Issues.md.

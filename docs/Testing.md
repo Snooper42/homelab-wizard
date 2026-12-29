@@ -434,6 +434,26 @@ Or by hand:
 
 ✎ marks a step that changes something of yours. It says what, or how it goes back.
 
+### Before 1.0
+
+An evening's few actions, a night, and one paste the next morning. Update from the phone, not at the Mac. Restarting the Mac stops every app until you log in again, and Gluetun's restart stops downloads for about two minutes.
+
+| Step | Do | Right when | Item |
+|---|---|---|---|
+| 1 | ✎ Close Homelab Wizard's window on the Mac; on the iPhone, Settings › This Mac › **Update** | The page comes back on the new version within a few minutes | 0375, 0190 |
+| 2 | ✎ Restart the Mac and log in; look at System Settings › General › Login Items & Extensions | No window opens, the icon is in the menu bar, and the list has Homelab Wizard once and no black "homelab" | 0370 |
+| 3 | ✎ Ask for a film in Seerr, before midnight | Within two minutes Prowlarr says *Up* on Home | 0372 |
+| 4 | ✎ Then Gluetun's page › **Restart**, and wait two minutes | Prowlarr, qBittorrent and slskd are *Up* again, without touching them | 0367 |
+| 5 | Play a film and an episode in Infuse | Both play | 0318 |
+| 6 | ✎ Home › Analytics › **Memory**: tick two apps you don't need now, **Stop 2 apps** twice, then **Undo** | The total goes down; both are back after Undo | 0371 |
+| 7 | On the iPhone, Settings › Devices: *Lock with Face ID* off and on, close the page, open it | The phone's own Face ID asks, and the page opens after it | 0175 |
+| 8 | ✎ Open the app, press **N** at once on Finances and add a small transaction; close the eye; change a budget on the iPhone | It joins all the others; Budgets and Investments show only dots; the budget is changed on the Mac too. Delete the transaction and put the budget back | 0258, 0267, 0284 |
+| 9 | ✎ Library › **Fix all…**, press the number beside *Audiobook series* (or another), **Try one**, and look at it in its app. Only if it is right: **Fix all**, and leave it for the night | The one is right in its app | 0374 |
+| 10 | The next morning, open the saved address of an app that says *Asleep* on Home | *Opening…*, then the app itself | 0373 |
+| 11 | Then Home › More… › **Test everything**, and **Copy result** | Your drives are there by name; paste the lines | 0369 |
+
+Answer: the pasted lines, then `Before 1.0: all right but ___`
+
 ### Fix all
 
 Library is plugged in, and Radarr, Jellyfin and Audiobookshelf run. **Fix all renames films, songs and books, and makes collections.** Each kind has its own **Undo** in *History*, behind the clock beside Library's title.

@@ -19,6 +19,7 @@ import (
 	"time"
 
 	"github.com/Snooper42/homelab-wizard/internal/docker"
+	"github.com/Snooper42/homelab-wizard/internal/library"
 	"github.com/Snooper42/homelab-wizard/internal/media"
 )
 
@@ -53,13 +54,17 @@ func newFake(t *testing.T) *fake {
 	fails := errors.New(private)
 	f.Machine = &Machine{
 		Root: root, Home: filepath.Join(root, "home"), Staging: filepath.Join(root, "staging"), Now: now, Env: map[string]string{}, PID: 42, UID: 501, Up: true,
-		App:    func(id string) (docker.Container, bool) { c, ok := f.apps[id]; return c, ok },
-		Exec:   func(context.Context, string, ...string) ([]byte, error) { return []byte(private), fails },
-		Run:    func(context.Context, string, ...string) ([]byte, error) { return []byte(private), fails },
-		Self:   func(context.Context, ...string) (string, error) { return private, fails },
-		HTTP:   &http.Client{Transport: web(func(*http.Request) (int, string) { return 0, "" })},
-		Files:  func(context.Context) (int, bool, error) { return 0, false, fails },
-		Memory: func(context.Context) (uint64, bool) { return 0, false },
+		App:     func(id string) (docker.Container, bool) { c, ok := f.apps[id]; return c, ok },
+		Exec:    func(context.Context, string, ...string) ([]byte, error) { return []byte(private), fails },
+		Run:     func(context.Context, string, ...string) ([]byte, error) { return []byte(private), fails },
+		Self:    func(context.Context, ...string) (string, error) { return private, fails },
+		HTTP:    &http.Client{Transport: web(func(*http.Request) (int, string) { return 0, "" })},
+		Files:   func(context.Context) (int, bool, error) { return 0, false, fails },
+		Memory:  func(context.Context) (uint64, bool) { return 0, false },
+		Python:  func() string { return "" },
+		Drive:   func(context.Context, docker.Container) (bool, bool) { return false, false },
+		Helpers: func([]string, []string) []string { return nil },
+		Tidy:    func(context.Context) (*library.FixAll, time.Time) { return nil, time.Time{} },
 	}
 	return f
 }
@@ -208,6 +213,7 @@ func jobs(states ...string) string {
 
 // Each check says ok only for what its item asks to see, no for what the item was about, and can't tell for the rest.
 func TestChecks(t *testing.T) {
+	jobWait = 0
 	for _, c := range []struct {
 		issue string
 		want  State
@@ -344,11 +350,20 @@ func TestChecks(t *testing.T) {
 			f.Memory = func(context.Context) (uint64, bool) { return 7 << 29, true }
 		}},
 
-		{"0177", CantTell, "", func(*fake) {}},
-		{"0177", No, "none", func(f *fake) { f.prints("  1 /sbin/launchd\n 42 " + helper + "\n") }}, // its own
-		{"0177", OK, "1 program", func(f *fake) { f.prints("  7 " + helper + "\n 42 /x/bin/homelab\n 50 /bin/bash\n") }},
-		{"0177", CantTell, "2 programs with the app open", func(f *fake) { f.prints("7 " + helper + "\n8 " + window + "\n") }},
-		{"0177", No, "2 programs", func(f *fake) { f.prints("7 " + helper + "\n8 /x/bin/homelab\n") }},
+		{"0177", CantTell, "couldn't be read", func(*fake) {}},
+		{"0177", No, "none", func(f *fake) { f.prints("  1 0 /sbin/launchd\n 42 1 " + helper + "\n") }}, // its own
+		{"0177", OK, "1 program", func(f *fake) { f.prints("  7 1 " + helper + "\n 42 50 /x/bin/homelab\n 50 1 /bin/bash\n") }},
+		{"0177", OK, "1 program", func(f *fake) { f.prints("7 1 " + window + "\n42 7 /x/bin/homelab\n") }}, // its window open
+		{"0177", No, "2 programs", func(f *fake) { f.prints("7 1 " + helper + "\n8 1 " + window + "\n") }},
+		{"0177", No, "2 programs", func(f *fake) { f.prints("7 1 " + helper + "\n8 1 /x/bin/homelab\n") }},
+		{"0177", CantTell, "1 of its own jobs", func(f *fake) { f.prints("7 1 " + window + "\n8 7 /x/bin/homelab\n") }}, // one that stays
+		{"0177", OK, "1 program", func(f *fake) { // one that ends, and another that begins
+			asked := 0
+			f.Run = func(context.Context, string, ...string) ([]byte, error) {
+				asked++
+				return fmt.Appendf(nil, "7 1 %s\n%d 7 /x/bin/homelab\n", window, 100+asked), nil
+			}
+		}},
 
 		{"0180", CantTell, "didn't answer", func(*fake) {}},
 		{"0180", CantTell, "none", func(f *fake) { f.prints("\n") }},
@@ -371,26 +386,26 @@ func TestChecks(t *testing.T) {
 		{"0193", No, "0 of 1", func(f *fake) { f.runs("duplicati"); f.Now = now.Add(48 * time.Hour); f.says(jobs("ok")) }},
 		{"0193", OK, "2 of 2 finished, the oldest 5 hours", func(f *fake) { f.runs("duplicati"); f.says(jobs("ok", "ok")) }},
 
-		{"0195", No, "nothing runs", func(*fake) {}},
-		{"0195", No, "old homelab", func(f *fake) {
+		{"0370", No, "nothing runs", func(*fake) {}},
+		{"0370", No, "old homelab", func(f *fake) {
 			f.prints("path = /Users/" + private + "/Library/LaunchAgents/com.homelab.agent.plist\n\tstate = running\n")
 		}},
-		{"0195", No, "one Homelab Wizard runs, but Login Items", func(f *fake) {
+		{"0370", No, "one Homelab Wizard runs, but Login Items", func(f *fake) {
 			f.prints("path = /Users/" + private + "/Library/LaunchAgents/com.homelab.agent.plist\n\tstate = running\n\tprogram = /Applications/Homelab Wizard.app/Contents/MacOS/homelab-wizard\n")
 		}},
-		{"0195", OK, "opens at login", func(f *fake) {
+		{"0370", CantTell, "opens at login; when it moved", func(f *fake) {
 			f.file("home/Library/Application Support/Homelab Wizard/com.homelab.agent.plist", "job", 0)
 			f.prints("path = /Users/" + private + "/x\n\tstate = running\n\tprogram = /Applications/Homelab Wizard.app/Contents/MacOS/homelab-wizard\n")
 		}},
-		{"0195", No, "hasn't tried to move it over", func(f *fake) { f.old("") }},
-		{"0195", No, "Homelab Wizard is off in Login Items", func(f *fake) { f.old("waiting for approval: the launchd job again") }},
-		{"0195", No, "macOS refused it", func(f *fake) { f.old("Operation not permitted " + private + ": the launchd job again") }},
-		{"0195", No, "macOS didn't turn", func(f *fake) { f.old("not enabled: the launchd job again") }},
-		{"0195", No, "couldn't be stopped", func(f *fake) { f.old("the launchd job stays: " + private) }},
-		{"0195", No, "came back", func(f *fake) { f.old("registered") }},
-		{"0195", No, "failed", func(f *fake) { f.old(private) }},
-		{"0195", No, "doesn't run", func(f *fake) { f.prints(strings.Replace(fromIt, "running", "not running", 1)) }},
-		{"0195", OK, "", func(f *fake) { f.prints(fromIt) }},
+		{"0370", No, "hasn't tried to move it over", func(f *fake) { f.old("") }},
+		{"0370", No, "Homelab Wizard is off in Login Items", func(f *fake) { f.old("waiting for approval: the launchd job again") }},
+		{"0370", No, "macOS refused it", func(f *fake) { f.old("Operation not permitted " + private + ": the launchd job again") }},
+		{"0370", No, "macOS didn't turn", func(f *fake) { f.old("not enabled: the launchd job again") }},
+		{"0370", No, "couldn't be stopped", func(f *fake) { f.old("the launchd job stays: " + private) }},
+		{"0370", No, "came back", func(f *fake) { f.old("registered") }},
+		{"0370", No, "failed", func(f *fake) { f.old(private) }},
+		{"0370", No, "doesn't run", func(f *fake) { f.prints(strings.Replace(fromIt, "running", "not running", 1)) }},
+		{"0370", CantTell, "own; when it moved", func(f *fake) { f.prints(fromIt) }},
 
 		{"0196", No, "", func(*fake) {}},
 		{"0196", CantTell, "", func(f *fake) { f.says("nothing to check") }},

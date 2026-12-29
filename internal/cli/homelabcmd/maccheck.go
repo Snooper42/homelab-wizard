@@ -9,14 +9,18 @@ import (
 	"os"
 	"os/exec"
 	"runtime"
+	"slices"
 	"strings"
 	"time"
 
 	"github.com/Snooper42/homelab-wizard/internal/cli"
+	"github.com/Snooper42/homelab-wizard/internal/cli/jobscmd"
 	"github.com/Snooper42/homelab-wizard/internal/detect"
 	"github.com/Snooper42/homelab-wizard/internal/docker"
 	"github.com/Snooper42/homelab-wizard/internal/host"
+	"github.com/Snooper42/homelab-wizard/internal/library"
 	"github.com/Snooper42/homelab-wizard/internal/maccheck"
+	"github.com/Snooper42/homelab-wizard/internal/media"
 	"github.com/Snooper42/homelab-wizard/internal/procattr"
 	"github.com/Snooper42/homelab-wizard/internal/ui"
 	"github.com/Snooper42/homelab-wizard/internal/upgrade"
@@ -69,6 +73,22 @@ func (h *Homelab) macMachine(ctx context.Context) *maccheck.Machine {
 		Memory: func(ctx context.Context) (uint64, bool) {
 			return maccheck.WholeMemory(ctx, host.HomelabMemory, MemoryWait)
 		},
+		Python: media.BundledPython,
+		Drive:  func(context.Context, docker.Container) (bool, bool) { return false, false },
+		Helpers: func(gone, here []string) []string {
+			var ids []string
+			for _, a := range h.Catalog.HelpersLeft(gone, here) {
+				ids = append(ids, a.ID)
+			}
+			return ids
+		},
+		Tidy: func(ctx context.Context) (*library.FixAll, time.Time) {
+			d, err := library.Read(ctx, h.Root)
+			if err != nil {
+				return nil, time.Time{}
+			}
+			return d.Fix, library.LoadFix(h.Root).Looked
+		},
 	}
 	client, err := h.Docker(ctx)
 	if err != nil {
@@ -81,6 +101,12 @@ func (h *Homelab) macMachine(ctx context.Context) *maccheck.Machine {
 	report := detect.Analyze(h.Catalog, containers)
 	m.Up, m.Containers, m.Exec = true, containers, client.Exec
 	m.App = func(id string) (docker.Container, bool) { return cli.RunningContainer(report, id) }
+	m.Drive = func(ctx context.Context, c docker.Container) (bool, bool) {
+		uses := c.Running && strings.HasPrefix(c.Project(), "homelab") && slices.ContainsFunc(c.Mounts, func(mt docker.Mount) bool {
+			return mt.Type == "bind" && jobscmd.ExternalDrive(mt.Source) != "" && jobscmd.HasFiles(mt.Source)
+		})
+		return uses, uses && jobscmd.LostDrive(ctx, client, c, jobscmd.HasFiles) != ""
+	}
 	return m
 }
 
