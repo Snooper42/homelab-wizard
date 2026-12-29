@@ -14,7 +14,6 @@ import (
 	"io"
 	"net/http"
 	"net/url"
-	"os"
 	"path/filepath"
 	"sort"
 	"strconv"
@@ -22,6 +21,8 @@ import (
 	"time"
 
 	"gopkg.in/yaml.v3"
+
+	"github.com/Snooper42/homelab-wizard/internal/lockedfile"
 )
 
 // libraries is the folder each app keeps its library in: the media drive's
@@ -186,11 +187,12 @@ func (e *statusError) Error() string { return e.msg }
 
 // --- Bazarr ---
 
-// bazarrKey reads Bazarr's API key from its config.yaml (in /config/config).
-func (w *Wirer) bazarrKey() string {
-	data, err := os.ReadFile(filepath.Join(w.Apps["bazarr"].ConfigDir, "config", "config.yaml"))
+// bazarrKey reads Bazarr's API key from its config.yaml (in /config/config),
+// as apiKey does.
+func (w *Wirer) bazarrKey() (string, error) {
+	data, err := lockedfile.ReadIn(w.Apps["bazarr"].ConfigDir, filepath.Join("config", "config.yaml"))
 	if err != nil {
-		return ""
+		return "", w.elsewhere("bazarr", err)
 	}
 	var c struct {
 		Auth struct {
@@ -198,9 +200,9 @@ func (w *Wirer) bazarrKey() string {
 		} `yaml:"auth"`
 	}
 	if yaml.Unmarshal(data, &c) != nil {
-		return ""
+		return "", nil
 	}
-	return c.Auth.APIKey
+	return c.Auth.APIKey, nil
 }
 
 // bazarrSettings waits for Bazarr's key and reads its settings.
@@ -208,7 +210,11 @@ func (w *Wirer) bazarrSettings(ctx context.Context) (string, map[string]map[stri
 	deadline := time.Now().Add(w.Wait)
 	last := fmt.Errorf("no API key in %s yet", filepath.Join(w.Apps["bazarr"].ConfigDir, "config", "config.yaml"))
 	for {
-		if key := w.bazarrKey(); key != "" {
+		key, err := w.bazarrKey()
+		if err != nil {
+			return "", nil, err
+		}
+		if key != "" {
 			var s map[string]map[string]any
 			err := w.send(ctx, "bazarr", http.MethodGet, "/api/system/settings", map[string]string{"X-API-KEY": key}, nil, &s)
 			if err == nil {
@@ -281,15 +287,15 @@ const seerrByHand = " and sign in with Jellyfin (server host.docker.internal, po
 
 // seerrKey reads Seerr's API key from settings.json, and whether its
 // first-run setup (the Jellyfin sign-in) is done.
-func (w *Wirer) seerrKey() (string, bool) { return w.seerrKeyOf("seerr") }
+func (w *Wirer) seerrKey() (string, bool, error) { return w.seerrKeyOf("seerr") }
 
 // signInByHand is what to do in Seerr, or SeerrNG, when Connect apps can't.
 func (w *Wirer) signInByHand(app string) string { return "open " + w.name(app) + seerrByHand }
 
-func (w *Wirer) seerrKeyOf(app string) (string, bool) {
-	data, err := os.ReadFile(filepath.Join(w.Apps[app].ConfigDir, "settings.json"))
+func (w *Wirer) seerrKeyOf(app string) (string, bool, error) {
+	data, err := lockedfile.ReadIn(w.Apps[app].ConfigDir, "settings.json")
 	if err != nil {
-		return "", false
+		return "", false, w.elsewhere(app, err)
 	}
 	var s struct {
 		Main struct {
@@ -300,9 +306,9 @@ func (w *Wirer) seerrKeyOf(app string) (string, bool) {
 		} `json:"public"`
 	}
 	if json.Unmarshal(data, &s) != nil {
-		return "", false
+		return "", false, nil
 	}
-	return s.Main.APIKey, s.Public.Initialized
+	return s.Main.APIKey, s.Public.Initialized, nil
 }
 
 // profile is the quality profile Seerr asks for: Connect apps' own
@@ -332,7 +338,10 @@ func (w *Wirer) profile(ctx context.Context, id, key string) (int, string, error
 // seerr sends Seerr's requests to Sonarr or Radarr: the app's address, key,
 // a quality profile, and its library folder, as the default server.
 func (w *Wirer) seerr(ctx context.Context, arr, folder string) (string, string, error) {
-	skey, initialized := w.seerrKey()
+	skey, initialized, err := w.seerrKey()
+	if err != nil {
+		return "", "", err
+	}
 	if !initialized || skey == "" {
 		return "manual", seerrSignIn, nil
 	}

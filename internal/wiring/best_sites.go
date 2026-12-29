@@ -33,8 +33,8 @@ func (w *Wirer) Sites(ctx context.Context) (s Sites) {
 // noSites is whether an app says none of its search sites is available: its check is an error then, and a warning with
 // only some out.
 func (w *Wirer) noSites(ctx context.Context, app string) bool {
-	key := w.apiKey(app)
-	if !w.has(app) || key == "" {
+	key, err := w.apiKey(app)
+	if !w.has(app) || err != nil || key == "" {
 		return false
 	}
 	ctx, cancel := context.WithTimeout(ctx, 10*time.Second)
@@ -61,7 +61,9 @@ func (w *Wirer) TestSites(ctx context.Context) {
 	ctx, cancel := context.WithTimeout(ctx, 3*time.Minute)
 	defer cancel()
 	test := func(app string) {
-		_ = w.call(ctx, app, w.apiKey(app), http.MethodPost, "indexer/testall", nil, nil) // refused while one still fails: Sites says how it went
+		if key, err := w.apiKey(app); err == nil {
+			_ = w.call(ctx, app, key, http.MethodPost, "indexer/testall", nil, nil) // refused while one still fails: Sites says how it went
+		}
 	}
 	p := w.SearchSites(ctx)
 	if p.On > 0 && p.Working == 0 {

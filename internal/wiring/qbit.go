@@ -8,13 +8,12 @@ import (
 	"io"
 	"net/http"
 	"net/url"
-	"os"
-	"path/filepath"
 	"sort"
 	"strconv"
 	"strings"
 	"time"
 
+	"github.com/Snooper42/homelab-wizard/internal/lockedfile"
 	"github.com/Snooper42/homelab-wizard/internal/qbitconf"
 )
 
@@ -58,7 +57,7 @@ func (w *Wirer) qbitWhyRefused(status int) error {
 	if user == "" {
 		user = "admin"
 	}
-	if conf, err := os.ReadFile(filepath.Join(w.Apps["qbittorrent"].ConfigDir, qbitconf.Path)); err == nil {
+	if conf, err := lockedfile.ReadIn(w.Apps["qbittorrent"].ConfigDir, qbitconf.Path); err == nil {
 		if qbitconf.User(conf) != user || !qbitconf.Verify(conf, w.Env["QBITTORRENT_PASSWORD"]) {
 			return &qbitRefused{"qBittorrent keeps its own password, set before the homelab made one, so the one in Settings doesn't open it. Give it the one in Settings: qBittorrent stops for a moment, then connect again.", FixQbitPassword}
 		}
@@ -147,7 +146,7 @@ func (w *Wirer) forwardedPort() int {
 	if dir == "" {
 		return 0
 	}
-	data, err := os.ReadFile(filepath.Join(dir, gluetunPortFile))
+	data, err := lockedfile.ReadIn(dir, gluetunPortFile)
 	if err != nil {
 		return 0
 	}

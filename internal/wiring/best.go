@@ -711,7 +711,10 @@ func (w *Wirer) SeerrWaits(ctx context.Context, b *Best, wait bool) error {
 	if !wait && !b.Seerr {
 		return nil
 	}
-	key, initialized := w.seerrKey()
+	key, initialized, err := w.seerrKey()
+	if err != nil {
+		return err
+	}
 	if !w.has("seerr") || !initialized || key == "" {
 		return nil
 	}

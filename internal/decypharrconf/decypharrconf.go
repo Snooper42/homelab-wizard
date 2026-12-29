@@ -11,8 +11,6 @@ import (
 	"encoding/json"
 	"errors"
 	"net/url"
-	"os"
-	"path/filepath"
 	"strconv"
 
 	"github.com/Snooper42/homelab-wizard/internal/catalog"
@@ -133,7 +131,7 @@ func ReadLinks(appDir string) (Links, error) {
 			Secret string `json:"secret"`
 		} `json:"strm"`
 	}
-	data, err := os.ReadFile(filepath.Join(appDir, Path))
+	data, err := lockedfile.ReadIn(appDir, Path)
 	if err != nil || json.Unmarshal(data, &f) != nil {
 		return Links{}, errors.New("Decypharr's settings can't be read")
 	}
@@ -166,18 +164,30 @@ const AuthFile = "auth.json"
 // v2.7 sets DECYPHARR_API_TOKEN on a copy of its sign-in and drops it
 // (config.applyEnvOverrides, GetAuth), so .env's value works only when it
 // is that same token; it is the fallback while there is no auth.json yet.
+// "" when auth.json is a link out of the folder: OwnToken says so.
 func Token(appDir, fromEnv string) string {
+	token, _ := OwnToken(appDir, fromEnv)
+	return token
+}
+
+// OwnToken is Token, with an error for an auth.json that is a link out of
+// Decypharr's folder: .env's token may not be the one it takes.
+func OwnToken(appDir, fromEnv string) (string, error) {
 	if appDir != "" {
-		if data, err := os.ReadFile(filepath.Join(appDir, AuthFile)); err == nil {
+		data, err := lockedfile.ReadIn(appDir, AuthFile)
+		if lockedfile.LeadsOut(err) {
+			return "", err
+		}
+		if err == nil {
 			var a struct {
 				APIToken string `json:"api_token"`
 			}
 			if json.Unmarshal(data, &a) == nil && a.APIToken != "" {
-				return a.APIToken
+				return a.APIToken, nil
 			}
 		}
 	}
-	return fromEnv
+	return fromEnv, nil
 }
 
 // FirstAuth is the sign-in for a Decypharr that has never started: the

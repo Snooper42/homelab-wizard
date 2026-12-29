@@ -15,6 +15,8 @@ import (
 	"sort"
 	"strings"
 	"time"
+
+	"github.com/Snooper42/homelab-wizard/internal/lockedfile"
 )
 
 // Syncthing is Syncthing's REST API, reached from this Mac.
@@ -31,7 +33,7 @@ var guiAPIKeyRe = regexp.MustCompile(`(?s)<gui\b.*?<apikey>([^<]+)</apikey>`)
 // SyncthingAPIKey is the API key in Syncthing's config.xml (in its /config
 // folder). Syncthing writes it in lowercase, unlike the *arr apps' <ApiKey>.
 func SyncthingAPIKey(configDir string) (string, error) {
-	data, err := os.ReadFile(filepath.Join(configDir, "config.xml"))
+	data, err := lockedfile.ReadIn(configDir, "config.xml")
 	if err != nil {
 		return "", fmt.Errorf("Syncthing's settings: %w", err)
 	}

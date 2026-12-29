@@ -113,6 +113,10 @@ func Read(ctx context.Context, apps map[string]wiring.App, env map[string]string
 			continue
 		}
 		key := Key(a.ConfigDir)
+		if key == "" && keyElsewhere(a.ConfigDir, "config.xml") {
+			r.Unread = append(r.Unread, a.Name)
+			continue
+		}
 		if key == "" || a.URL == "" {
 			continue // not set up yet: nothing in its queue
 		}
@@ -145,7 +149,9 @@ func Read(ctx context.Context, apps map[string]wiring.App, env map[string]string
 		if !ok {
 			continue
 		}
-		if key := SeerrKey(a.ConfigDir); key != "" && a.URL != "" {
+		if keyElsewhere(a.ConfigDir, "settings.json") {
+			r.Unread = append(r.Unread, a.Name)
+		} else if key := SeerrKey(a.ConfigDir); key != "" && a.URL != "" {
 			var page struct {
 				Results []seerrRequest `json:"results"`
 			}
@@ -277,6 +283,9 @@ func Games(ctx context.Context, a wiring.App) ([]Game, error) {
 // still on its way, or that can't be read.
 func BookWaits(ctx context.Context, a wiring.App, now time.Time) bool {
 	key := SeerrKey(a.ConfigDir)
+	if key == "" && keyElsewhere(a.ConfigDir, "settings.json") {
+		return true
+	}
 	if key == "" || a.URL == "" {
 		return false // not set up yet: nothing asked
 	}

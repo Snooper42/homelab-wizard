@@ -8,12 +8,12 @@ import (
 	"io"
 	"net/http"
 	"net/url"
-	"os"
-	"path/filepath"
 	"slices"
 	"strconv"
 	"strings"
 	"time"
+
+	"github.com/Snooper42/homelab-wizard/internal/lockedfile"
 )
 
 // SABnzbd (arr-loop item 2d, the owner, Nov 20): Usenet, tried before
@@ -53,6 +53,9 @@ func (w *Wirer) sabReady(ctx context.Context) (string, error) {
 	var last error
 	for {
 		key, err := KeptKey(w.Apps[id].ConfigDir, sabKeyFile)
+		if lockedfile.LeadsOut(err) {
+			return "", w.elsewhere(id, err)
+		}
 		if err == nil {
 			if _, err = w.sabConfig(ctx, key, "misc"); err == nil {
 				if w.keys != nil {
@@ -150,7 +153,7 @@ func (w *Wirer) sabSet(ctx context.Context, key string, params url.Values) error
 // sabKept is a password as sabnzbd.ini keeps it (decoded as SABnzbd's
 // decode_password does), in section ("misc", or "servers/<name>").
 func (w *Wirer) sabKept(section string) string {
-	data, err := os.ReadFile(filepath.Join(w.Apps["sabnzbd"].ConfigDir, sabKeyFile))
+	data, err := lockedfile.ReadIn(w.Apps["sabnzbd"].ConfigDir, sabKeyFile)
 	if err != nil {
 		return ""
 	}
