@@ -24,6 +24,7 @@ func (h *Cmd) sampleUsage(ctx context.Context, now time.Time) error {
 		return err
 	}
 	h.SleepIdle(ctx, stats, now)
+	h.StopLeft(ctx)
 	return appusage.Record(appusage.Path(h.Root), now, appusage.FromStats(stats))
 }
 

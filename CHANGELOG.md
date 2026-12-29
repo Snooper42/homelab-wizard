@@ -21,6 +21,7 @@ Notes are grouped as **New**, **Improved**, and **Fixed**, one line each, in pla
 - **All apps shows what you ask for:** *Installed*, *Stopped* or *Not installed*, sorted by name, memory or stopped first. Every category has it too, and Settings › Apps.
 - **One Homelab Wizard, also without a switch to turn on.** macOS refused the app's background item, so its old helper ran beside it as a black "homelab". The app now opens itself at login, under its own name and icon, and one program runs, its window open or closed.
 - **A rebuild or a move also brings back DroppedNeedle's database,** which neither loaded before. Any app's SQLite database that comes back damaged is replaced by the newest good nightly copy, and the damaged one is kept.
+- **See what each app holds, and stop it:** Home › Analytics › Memory lists every running app with its memory, its database counted in. Sort by either, show them by group, and stop one, several, a group or all at once, with Undo.
 - Baikal's calendars and contacts, and Open WebUI's chats, get a checked copy each night like the other apps.
 - **Karakeep's sign-ups can be closed in Settings,** and stay closed after an update. If you closed them in its compose file, turn the setting on (docs/Upgrading.md).
 - `homelab upgrade` names the running apps it changed, for *Fix* to apply; before, it only promised to restart them.
@@ -401,6 +402,8 @@ Finances: picking a kind of payment no longer moves the page, and the Dashboard,
 - **One Homelab Wizard on Windows too:** Startup apps lists it once, which also starts the tray icon, and Task Manager shows its background part by its name and logo, not as homelab-run.exe.
 - **Choices look like one control, not loose buttons:** what you mostly watch on is a list with each answer's size beside it, and Finances' forms match. On dark, the picked one stands out.
 - **The sidebar's last line** says only your free space, and *on battery* when it is; the button beside it lines up with the ones above.
+- **Stopping an app stops the database and cache only it uses,** and they come back with it. One you stopped yourself is still copied each night, its database started just for the copy.
+- **Open WebUI, Kiwix, Dozzle and Grocy can sleep** while nobody uses them, once you turn it on: Home › Analytics › Memory.
 - **Backups on a phone** keeps its three facts on one row.
 - **Every small warning is one clear, quiet mark:** a thin amber triangle or red octagon with its sign, the same on every page, in place of a rough shape.
 - **Home's cards show one mark each, and pressing it fixes what's wrong:** a green shield, an amber triangle or a red octagon. Press it to see what's wrong, with *Start*, *Back up now* or *Keep awake* right there.
@@ -538,6 +541,7 @@ Finances: picking a kind of payment no longer moves the page, and the Dashboard,
 - **Sized for a finger on an iPad and iPhone:** switches such as *Nightly · Sundays only · Off*, menus, table headings, Finances' accounts and the icons beside Settings each take a tap from their whole height.
 - **Analytics' Drives on the web page** splits the drive as the app does; on a PC or Linux the rest is no longer called *macOS and other*.
 - **Keyboard shortcuts opens at its top,** not scrolled down to *Close*.
+- A streamed link's private code is hidden from logs, reports and the phone, like other keys.
 - **No warning on an app for what sorts itself out:** Sonarr, Radarr, Lidarr and Prowlarr had an orange triangle when a site asked them to slow down, or a copy wasn't taken and another was tried. That is on the app's own page now, and its tile says how long it's been up.
 - **The settings and All apps name the homelab's computer:** *Keep this Mac awake*, and *On the Mac* on an iPhone, iPad or browser, where they said *this machine* and *the server*.
 - Windows: the background job starts when your user name has an accent in it, and no Windows command prompt stays running beside it.

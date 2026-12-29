@@ -17,6 +17,8 @@ const kavita = { id: 'kavita', name: 'Kavita', category: 'media', state: 'runnin
 const napping = { status: { ...status, stopped: { komga: { since: new Date(Date.now() - 36e5).toISOString(), why: 'idle' } }, apps: [...status.apps.filter((a) => a.id !== 'komga' && a.id !== 'kavita'), komga, kavita] } };
 const sheetSays = (page, title) => page.waitForFunction((t) => !document.getElementById('wakePanel').hidden && document.getElementById('wakeTitle').textContent === t, title, { timeout: 5000 });
 
+// Five apps and what they hold, Immich's database and machine learning with it.
+const heldSeries = Array.from({ length: 4 }, () => [['immich-server', '480MiB'], ['immich-machine-learning', '1.1GiB'], ['immich-database', '210MiB'], ['paperless', '610MiB'], ['navidrome', '95MiB'], ['adguard-home', '70MiB'], ['vaultwarden', '38MiB']].map(([name, mem]) => ({ name, cpu: 0.4, mem })));
 export const homeAnalyticsSmokes = [
   // The owner (Dec 24, a 16 GB Mac): apps nobody uses sleep, and opening one wakes it.
   { name: 'The phone: a subscription whose name fits beside its price is on one line', screen: 'status', phone: ['companion', 'can-change'], run: async (page) => {
@@ -31,6 +33,75 @@ export const homeAnalyticsSmokes = [
       return at.left + n.getBoundingClientRect().width + 10 < r.querySelector('.subprice').getBoundingClientRect().left;
     }).map((r) => r.querySelector('strong').textContent));
     if (early.length) throw new Error(`wrapped with room to spare: ${early.join(', ')}`);
+  } },
+  // The owner, Dec 28: what runs and exactly what it holds, sorted, and stopped one, several or a group at a time.
+  { name: 'Memory: every running app, sorted, and stopped alone, together or by group', screen: 'status', mock: { usageSeries: heldSeries, actionDelay: 500, stops: true }, run: async (page) => {
+    await toStatusPart(page, 'analytics');
+    await page.click('#antMem .antopen', { timeout: 8000 });
+    await page.waitForSelector('#antRunning tr[data-app]', { timeout: 5000 });
+    if (await page.locator('#antHeaviest').count()) throw new Error('Biggest apps still under it');
+    const apps = () => page.$$eval('#antRunning tr[data-app]', (r) => r.map((x) => x.dataset.app));
+    const said = async (want) => { const t = (await page.textContent('#antPicked')).trim(); if (!want.test(t)) throw new Error(`says ${t}, not ${want}`); };
+    if ((await apps())[0] !== 'immich-server') throw new Error('not the heaviest first: ' + await apps());
+    if (!/PostgreSQL|database/i.test(await page.getAttribute('#antRunning tr[data-app="immich-server"] .num', 'title') || '')) throw new Error("Immich's helpers aren't on hover");
+    if (await page.locator('#antRunning tr[data-app="immich-database"]').count()) throw new Error('a database as an app of its own');
+    await said(/^5 apps · /);
+    for (const [w, h] of [[1280, 800], [1024, 720]]) { await page.setViewportSize({ width: w, height: h }); await assertCleanLayout(page); }
+    await page.click('#antRunning thead button:has-text("App")');
+    const names = await page.$$eval('#antRunning .antappname', (n) => n.map((x) => x.textContent));
+    if (names.join() !== [...names].sort((a, b) => a.localeCompare(b)).join()) throw new Error('by name: ' + names);
+    // One: nothing happens at the first press.
+    const row = page.locator('#antRunning tr[data-app="paperless"]');
+    await row.locator('.antstop').click();
+    if ((await row.locator('.antstop').textContent()) !== 'Really stop?') throw new Error('stopped at one press');
+    await row.locator('.antstop').click();
+    await row.locator('text=Stopping…').waitFor({ timeout: 3000 });
+    await page.waitForSelector('#antRunning tr[data-app="paperless"]', { state: 'detached', timeout: 8000 });
+    await page.waitForSelector('#undoNote button:has-text("Undo")', { timeout: 5000 });
+    // Two at once.
+    await page.check('#antRunning input[aria-label="Select Navidrome"]');
+    await page.check('#antRunning input[aria-label="Select AdGuard Home"]');
+    await said(/^2 selected · /);
+    if (!await page.locator(".antpickedacts :text(\"The house's internet needs AdGuard Home\")").count()) throw new Error("not said what AdGuard Home's stop does");
+    await assertCleanLayout(page);
+    await page.uncheck('#antRunning input[aria-label="Select AdGuard Home"]');
+    if (await page.locator('.antpickedacts .warn').count()) throw new Error('still said once it is left out');
+    await page.check('#antRunning input[aria-label="Select every app"]');
+    await said(/^4 selected · /);
+    await page.click('.antpickedacts button:text-is("Clear")');
+    await said(/^4 apps · /);
+    // By group, a whole group with one button.
+    await page.click('#antRunning .seg button:text-is("Groups")');
+    await page.waitForSelector('#antRunning .antgroup', { timeout: 3000 });
+    await assertCleanLayout(page);
+    const group = page.locator('#antRunning tbody', { has: page.locator('tr[data-app="navidrome"]') });
+    const inIt = await group.locator('tr[data-app]').count();
+    await group.locator('.antgroup .antstop').click();
+    await group.locator('.antgroup .antstop').click();
+    await page.waitForSelector('#antRunning tr[data-app="navidrome"]', { state: 'detached', timeout: 9000 });
+    await said(new RegExp(`^${4 - inIt} apps? · `));
+  } },
+  { name: 'Memory on a phone: Running now fits, and one that only looks has no Stop', screen: 'status', phone: ['companion', 'can-change'], mock: { usageSeries: heldSeries }, run: async (page) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.click('#statusChips .sidedropbtn');
+    await page.click('#statusChips .sideunder');
+    await page.click('#statusChips [data-key="analytics-mem"]');
+    await page.waitForSelector('#antRunning input', { timeout: 8000 });
+    if (await page.locator('#antRunning .antstop').first().isVisible()) throw new Error("a button in each row, and no room for the names");
+    const cut = await page.$$eval('#antRunning .antappname', (n) => n.filter((x) => x.scrollWidth > x.clientWidth).map((x) => x.textContent));
+    if (cut.length) throw new Error('cut short: ' + cut);
+    await page.check('#antRunning input[aria-label="Select Navidrome"]');
+    await assertCleanLayout(page);
+    await page.evaluate(() => document.documentElement.classList.remove('can-change'));
+    await page.click('#antRunning .seg button:text-is("Groups")');
+    await page.click('#statusChips .sidedropbtn');
+    await page.click('#statusChips [data-key="analytics-cpu"]');
+    await page.waitForSelector('.antpart.cpu', { timeout: 5000 });
+    await page.click('#statusChips .sidedropbtn');
+    await page.click('#statusChips [data-key="analytics-mem"]');
+    await page.waitForSelector('#antRunning tr[data-app]', { timeout: 5000 });
+    if (await page.locator('#antRunning :is(.antstop, input)').count()) throw new Error('Stop on a phone that only looks');
+    await assertCleanLayout(page);
   } },
   { name: 'Memory: the apps that may sleep, each with its switch', screen: 'status', mock: napping, run: async (page) => {
     await toStatusPart(page, 'analytics');
@@ -916,7 +987,7 @@ export const homeAnalyticsSmokes = [
       await page.locator(card).click({ position: { x: 90, y: 130 } });
       await page.waitForSelector(`#statusPart .antpart h1:text-is("${title}")`, { timeout: 5000 });
       if ((await page.textContent('#statusSide .finmenuitem.on')).trim() !== title) throw new Error('the sidebar marks ' + await page.textContent('#statusSide .finmenuitem.on'));
-      await page.waitForSelector('#antHeaviest .antrow', { timeout: 8000 });
+      await page.waitForSelector(title === 'Memory' ? '#antRunning tr[data-app]' : '#antHeaviest .antrow', { timeout: 8000 });
       for (const [w, h] of [[1280, 800], [1024, 720]]) { await page.setViewportSize({ width: w, height: h }); await assertCleanLayout(page); }
       await page.setViewportSize({ width: 1280, height: 800 });
     }

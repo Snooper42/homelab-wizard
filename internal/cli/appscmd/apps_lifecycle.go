@@ -12,6 +12,7 @@ import (
 	"github.com/Snooper42/homelab-wizard/internal/asleep"
 	"github.com/Snooper42/homelab-wizard/internal/catalog"
 	"github.com/Snooper42/homelab-wizard/internal/cli"
+	"github.com/Snooper42/homelab-wizard/internal/cli/backupcmd"
 	"github.com/Snooper42/homelab-wizard/internal/detect"
 	"github.com/Snooper42/homelab-wizard/internal/docker"
 	"github.com/Snooper42/homelab-wizard/internal/health"
@@ -89,8 +90,15 @@ func (h *Cmd) Lifecycle(action string) func(context.Context, []string) error {
 			return err
 		}
 		asked := apps
-		if action == "remove" {
-			apps = append(slices.Clone(apps), h.helpersLeft(ctx, client, apps)...)
+		var with []string // the helpers that go, or come back, with them
+		switch action {
+		case "remove":
+			apps = append(slices.Clone(apps), h.helpersLeft(ctx, client, apps, false)...)
+		case "stop":
+			left := h.helpersLeft(ctx, client, apps, true)
+			apps, with = append(slices.Clone(apps), left...), backupcmd.IDs(left)
+		case "start", "restart":
+			apps = append(slices.Clone(apps), h.Jobs().StoppedWith(apps)...)
 		}
 		// What each runs now, to say afterwards what changed (SayUpdated).
 		var ranBefore map[string]RanImage
@@ -147,7 +155,7 @@ func (h *Cmd) Lifecycle(action string) func(context.Context, []string) error {
 			updated = append(updated, ups...)
 			if err != nil {
 				if !o.all {
-					h.markStopped(action, done, end)
+					h.markStopped(action, done, with, end)
 					h.noteLifecycle(action, o.nightly, done, updated, asked)
 					return err
 				}
@@ -159,7 +167,7 @@ func (h *Cmd) Lifecycle(action string) func(context.Context, []string) error {
 				done = append(done, pa.IDs...)
 			}
 		}
-		h.markStopped(action, append(done, updated...), end)
+		h.markStopped(action, append(done, updated...), with, end)
 		h.noteLifecycle(action, o.nightly, done, updated, asked)
 		// Those that go online through one of these come back with it.
 		if through := append(slices.Clone(done), updated...); len(through) > 0 && action != "remove" && action != "stop" {
@@ -473,11 +481,11 @@ func (h *Cmd) newImage(ctx context.Context, client *docker.Client, containers []
 	return true
 }
 
-// helpersLeft are the removed apps' own databases and the like that nothing
-// else here needs, which go with them: left running, they took memory for
-// nothing. Their data stays, as the app's does. With the containers unread,
-// none.
-func (h *Cmd) helpersLeft(ctx context.Context, client *docker.Client, apps []*catalog.App) []*catalog.App {
+// helpersLeft are the removed or stopped apps' own databases and the like that
+// nothing else here (or, with up, nothing else running) needs, which go with
+// them: left running, they took memory for nothing. Their data stays, as the
+// app's does. With the containers unread, none.
+func (h *Cmd) helpersLeft(ctx context.Context, client *docker.Client, apps []*catalog.App, up bool) []*catalog.App {
 	containers, err := client.Containers(ctx)
 	if err != nil {
 		return nil
@@ -487,7 +495,7 @@ func (h *Cmd) helpersLeft(ctx context.Context, client *docker.Client, apps []*ca
 		ids = append(ids, a.ID)
 	}
 	for _, c := range containers {
-		if a, ok := h.Catalog.Get(c.Service()); ok && a.Native() == nil && a.Project() == c.Project() {
+		if a, ok := h.Catalog.Get(c.Service()); ok && a.Native() == nil && a.Project() == c.Project() && (!up || c.Running) {
 			here = append(here, a.ID)
 		}
 	}
@@ -539,8 +547,9 @@ func (h *Cmd) markRemoved(action string, ids []string) {
 // markStopped keeps which apps were stopped on purpose (data/stopped.json):
 // stopped ones go in, until end when it is set, so nothing that starts apps
 // by itself starts them; started, restarted, updated, or removed ones come
-// out, as they are no longer stopped by anyone.
-func (h *Cmd) markStopped(action string, ids []string, end time.Time) {
+// out, as they are no longer stopped by anyone. with are the helpers among
+// them that went with their app.
+func (h *Cmd) markStopped(action string, ids, with []string, end time.Time) {
 	if len(ids) == 0 {
 		return
 	}
@@ -549,7 +558,11 @@ func (h *Cmd) markStopped(action string, ids []string, end time.Time) {
 		for _, id := range ids {
 			switch action {
 			case "stop":
-				r[id] = stopped.Stop{Since: time.Now().Truncate(time.Second), Until: end}
+				s := stopped.Stop{Since: time.Now().Truncate(time.Second), Until: end}
+				if slices.Contains(with, id) {
+					s.Why = stopped.WithApp
+				}
+				r[id] = s
 			case "start", "restart", "update", "remove":
 				delete(r, id)
 			}

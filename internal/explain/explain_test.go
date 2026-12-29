@@ -181,3 +181,15 @@ func TestRedactAPrintedPassword(t *testing.T) {
 		t.Errorf("the line lost its words:\n%s", got)
 	}
 }
+
+// A streamed link plays for whoever holds its signature.
+func TestRedactALinksSignature(t *testing.T) {
+	sig := strings.Repeat("ab12", 16)
+	got := Redact("GET http://decypharr:8282/stream/aaaa/1/Film.mkv?s=" + sig + "&n=/Film.mkv 200\nGET /list?page=2&s=" + sig)
+	if strings.Contains(got, sig[:32]) {
+		t.Errorf("the signature left in:\n%s", got)
+	}
+	if !strings.Contains(got, "/stream/aaaa/1/Film.mkv?s=") || !strings.Contains(got, "&n=/Film.mkv 200") {
+		t.Errorf("the line lost what it says:\n%s", got)
+	}
+}

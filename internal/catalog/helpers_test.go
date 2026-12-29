@@ -1,6 +1,7 @@
 package catalog
 
 import (
+	"path/filepath"
 	"testing"
 
 	"github.com/Snooper42/homelab-wizard/internal/compose"
@@ -35,5 +36,25 @@ func TestHelpersLeftAreOnlyTheOnesNobodyNeeds(t *testing.T) {
 	}
 	if got := ids("notes", all...); got != "" {
 		t.Errorf("photos still needs the cache: %q", got)
+	}
+}
+
+// Immich's machine learning, which no app lists, goes with the stack's last app, and not before.
+func TestAStacksUnlistedHelperGoesWithItsLastApp(t *testing.T) {
+	dir := filepath.Join("r", "stacks", "photos")
+	f := &compose.File{Name: "photos", Dir: dir, Path: filepath.Join(dir, "compose.yaml")}
+	c := &Catalog{byID: map[string]*App{}}
+	for id, needs := range map[string][]string{"server": {"db"}, "maps": nil, "db": nil, "learning": nil, "cron": {"db"}} {
+		c.byID[id] = &App{Service: &compose.Service{ID: id, File: f, DependsOn: needs, Meta: compose.Meta{Internal: id != "server" && id != "maps"}}}
+	}
+	here := []string{"server", "maps", "db", "learning", "cron"}
+	if got := c.HelpersLeft([]string{"server"}, here); len(got) != 0 {
+		t.Errorf("maps still runs, and the cron job reads the database: %v", got)
+	}
+	if got := c.HelpersLeft([]string{"server", "maps"}, here); len(got) != 3 {
+		t.Errorf("left up for nobody: %v", got)
+	}
+	if !c.Helps("learning", "server") || !c.Helps("db", "server") || c.Helps("db", "maps") || c.Helps("maps", "server") {
+		t.Error("which helpers come back with which app")
 	}
 }

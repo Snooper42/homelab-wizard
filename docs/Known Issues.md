@@ -219,6 +219,7 @@ Library and Finances from Dec 21, 2026 (Lane B, ISSUE-0200 to 0299); the table a
 | ISSUE-0368 | Fix all changed everything at once, and nothing showed that it took | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0367 | Updating Gluetun left Prowlarr, qBittorrent and slskd *Not answering* | High | READY FOR MAC VERIFICATION |
 | ISSUE-0366 | *Turn on…* opened Login Items with nothing there to switch on | Medium | READY FOR MAC VERIFICATION; seen with ISSUE-0370 |
+| ISSUE-0371 | What each app holds, and stopping several at once, not yet seen on the owner's | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0370 | macOS never took Homelab Wizard as a background item, so two ran | High | READY FOR MAC VERIFICATION |
 | ISSUE-0365 | Giving qBittorrent 5.3 its password changed nothing | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0364 | An update behind a VPN that was down said only *Something went wrong* | Low | READY FOR MAC VERIFICATION |
@@ -411,6 +412,16 @@ The owner (Dec 27) wanted a button for it that can be trusted. Home › More… 
 **Expect:** your drives by name under *Drives*; the pasted text is `mac-check`'s lines, with no name or address.
 
 **Receipt:** `ISSUE-0369: checks shown yes/no, … passed, the pasted lines yes/no`
+
+## ISSUE-0371: What each app holds, and stopping several at once
+
+The owner (Dec 28) wanted every running app with its memory, sorted, and stopped alone or together. Home › Analytics › Memory now lists them under *Running now*, each with its own database and cache counted in. Stop takes those along too: before, an app you stopped left them running, and holding memory.
+
+**Verify:** Home › Analytics › **Memory**. Tick two apps you don't need now, press **Stop 2 apps** twice, wait until both are gone from the list, then press **Undo**.
+
+**Expect:** the total at the top goes down by about what the two held; after Undo both are back and open as before.
+
+**Receipt:** `ISSUE-0371: before ___ GB, after ___ GB, both back after Undo yes/no`
 
 ## ISSUE-0370: macOS never took Homelab Wizard as a background item, so two ran
 

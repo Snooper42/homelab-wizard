@@ -19,6 +19,8 @@ var tokenPatterns = []*regexp.Regexp{
 	regexp.MustCompile(`(?i)(hc-ping\.com/)[A-Za-z0-9-]{8,}`), // healthchecks.io ping URLs
 	regexp.MustCompile(`(://)[^/\s:@]+:[^/\s@]+@`),            // passwords in URLs
 	regexp.MustCompile(`(?i)(auth=)[A-Za-z0-9_-]{12,}`),       // ntfy's auth query parameter
+	// What lets a streamed link play.
+	regexp.MustCompile(`(?i)([?&](?:s|sig|signature)=)[0-9a-f]{32,}`),
 	// An app's own secrets, which .env does not hold: a password it made
 	// and prints (qBittorrent's "A temporary password is provided for this
 	// session: …"), and key=value or JSON forms (Jellyfin's ?api_key=…).

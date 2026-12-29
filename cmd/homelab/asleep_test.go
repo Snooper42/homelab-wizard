@@ -126,6 +126,18 @@ func TestOnlySomeAppsMaySleep(t *testing.T) {
 	if out, code := homelabCmd(t, root, "", "sleep", "on", "vaultwarden"); code == 0 || !strings.Contains(out, "can't sleep") {
 		t.Errorf("%d %s", code, out)
 	}
+	// Music, films, photos, DNS, web addresses, notices and what works unseen are never offered.
+	out, _ := homelabCmd(t, root, "", "sleep")
+	for _, id := range []string{"navidrome", "jellyfin", "immich", "adguard-home", "nginx-proxy-manager", "ntfy", "tailscale", "changedetection", "actual-budget", "wallos"} {
+		if strings.Contains(out, id) {
+			t.Errorf("%s may sleep:\n%s", id, out)
+		}
+	}
+	for _, id := range []string{"open-webui", "kiwix", "dozzle", "grocy"} {
+		if !strings.Contains(out, id) {
+			t.Errorf("%s can't sleep:\n%s", id, out)
+		}
+	}
 	if out, code := homelabCmd(t, root, "", "sleep", "on", "nope"); code == 0 {
 		t.Error(out)
 	}
@@ -155,8 +167,20 @@ func TestAnAppAsleepIsBackedUpAndTurnedOff(t *testing.T) {
 	if err := setStopped(stopped.Path(root), stopped.Record{"komga": {Since: time.Now()}}); err != nil {
 		t.Fatal(err)
 	}
-	if out := backUp(); strings.Contains(out, "komga") && !strings.Contains(out, "komga is not running") {
-		t.Errorf("one a person stopped is no longer said: %s", out)
+	if out := backUp(); strings.Contains(out, "komga is not running") || !strings.Contains(out, "komga") {
+		t.Errorf("one a person stopped keeps its files as they are, so they are copied: %s", out)
+	}
+	if err := setStopped(stopped.Path(root), stopped.Record{"komga": {Since: time.Now(), Why: stopped.KeptRestarting}}); err != nil {
+		t.Fatal(err)
+	}
+	if out := backUp(); !strings.Contains(out, "komga is not running") {
+		t.Errorf("one that kept crashing is no longer said: %s", out)
+	}
+	if err := setStopped(stopped.Path(root), stopped.Record{}); err != nil {
+		t.Fatal(err)
+	}
+	if out := backUp(); !strings.Contains(out, "komga is not running") {
+		t.Errorf("one nobody stopped is no longer said: %s", out)
 	}
 	if err := setStopped(stopped.Path(root), stopped.Record{"komga": {Since: time.Now(), Why: asleep.Why}}); err != nil {
 		t.Fatal(err)

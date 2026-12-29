@@ -208,6 +208,8 @@ try { if ((window.__MOCK || {}).tidyTab) localStorage.setItem('homelab.tidyTab',
       // homelab restart does since Dec 1.
       (M.acted ||= []).push([id, action]);
       if (action === 'restart') M.status = { ...M.status, apps: M.status.apps.map((a) => (a.id === id ? { ...a, settingsChanged: false } : a)) };
+      // stops: Stop is kept as homelab stop keeps it; without, the app runs on (checks of the press alone).
+      if (action === 'stop' && M.stops) M.status = { ...M.status, stopped: { ...M.status.stopped, [id]: { since: new Date().toISOString() } }, apps: M.status.apps.map((a) => (a.id === id ? { ...a, state: 'stopped', health: '', since: undefined } : a)) };
       if (action === 'start' || action === 'wake') {
         const { [id]: _, ...stopped } = M.status.stopped || {};
         M.status = { ...M.status, stopped, apps: M.status.apps.map((a) => (a.id === id ? { ...a, state: 'running', health: 'healthy', asleep: false } : a)) };

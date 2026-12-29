@@ -11,6 +11,7 @@ import { diskTone, diskWord } from '../parts/diskState';
 import { segments, StorageLegend, StorageParts } from '../parts/storage';
 import { Chart, cpuText, formatDisk, Pressure, ramText, readings, spanOf, usedText, type AnalyticsProps } from './Analytics';
 import { formatMem } from './memory';
+import { Running } from './Running';
 
 export type PartKey = 'cpu' | 'mem' | 'disk';
 export const partNames: Record<PartKey, string> = { cpu: 'Processor', mem: 'Memory', disk: 'Drives' };
@@ -86,7 +87,7 @@ function Memory(p: AnalyticsProps) {
         {r.mine.unread.length > 0 && <p class="antsub muted" id="antUnread">Not read: {r.mine.unread.join(', ')}</p>}
       </Card>}
       {totals.mem.length > 2 && <Card kind="antweek" id="antTime"><Chart values={totals.mem} at={totals.at} kind="mem" unit={1e9} label={`Your apps, ${spanOf(totals).toLowerCase()}`} mark={(v) => formatMem(v)} /></Card>}
-      <Heaviest p={p} title="Biggest apps" use={r.mem} text={formatMem} />
+      <Running p={p} />
       <Sleep p={p} />
     </Page>
   );

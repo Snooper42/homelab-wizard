@@ -35,6 +35,10 @@ type App struct {
 // then saves.
 var Apps = []App{
 	{ID: "stirling-pdf", After: 2 * time.Hour},
+	{ID: "open-webui", After: 2 * time.Hour},
+	{ID: "kiwix", After: 2 * time.Hour},
+	{ID: "dozzle", After: 2 * time.Hour},
+	{ID: "grocy", After: 3 * time.Hour},
 	{ID: "komga", After: 3 * time.Hour},
 	{ID: "kavita", After: 3 * time.Hour},
 	{ID: "romm", After: 12 * time.Hour},
