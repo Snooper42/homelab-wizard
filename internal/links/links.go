@@ -103,7 +103,7 @@ func get(ctx context.Context, client *http.Client, base, token, path string, out
 		return errors.New("Decypharr isn't answering")
 	}
 	defer resp.Body.Close()
-	data, _ := io.ReadAll(io.LimitReader(resp.Body, 1<<20))
+	data, _ := io.ReadAll(io.LimitReader(resp.Body, 32<<20))
 	switch {
 	case resp.StatusCode == http.StatusUnauthorized:
 		return errors.New("Decypharr turned down the sign-in token in Sign-in details")

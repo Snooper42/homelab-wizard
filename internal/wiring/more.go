@@ -94,6 +94,9 @@ func hostPort(internal string) (string, int) {
 	return u.Hostname(), port
 }
 
+// answerMost is the most of an app's answer that is read.
+const answerMost = 64 << 20
+
 // send is one request to an app that is not an *arr (Bazarr, Seerr), its
 // path after the app's address, decoding the reply into out.
 func (w *Wirer) send(ctx context.Context, id, method, path string, header map[string]string, body []byte, out any) error {
@@ -113,12 +116,16 @@ func (w *Wirer) send(ctx context.Context, id, method, path string, header map[st
 		return err
 	}
 	defer resp.Body.Close()
-	data, _ := io.ReadAll(io.LimitReader(resp.Body, 1<<20))
+	// Decypharr's list has every song of each album it holds: a hundred albums are more than a megabyte.
+	data, rerr := io.ReadAll(io.LimitReader(resp.Body, answerMost))
 	if resp.StatusCode/100 != 2 {
 		return &statusError{refusal(w.name(id), resp.Status, data), resp.StatusCode}
 	}
-	if out != nil {
-		return json.Unmarshal(data, out)
+	if out == nil {
+		return nil
+	}
+	if rerr != nil || json.Unmarshal(data, out) != nil {
+		return fmt.Errorf("%s's answer couldn't be read", w.name(id))
 	}
 	return nil
 }
