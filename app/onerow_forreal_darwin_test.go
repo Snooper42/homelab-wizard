@@ -221,3 +221,57 @@ func TestOneRowForReal(t *testing.T) {
 		t.Errorf("after a crash: %s from %d", what, pid)
 	}
 }
+
+// stoppedProgram is the app with its window put away, told to stop as Wails does it: from a thread of its own.
+const stoppedProgram = `#include ROWQUIT
+int main(int argc, char **argv) {
+	@autoreleasepool {
+		[NSApplication sharedApplication];
+		[NSApp setActivationPolicy:NSApplicationActivationPolicyAccessory];
+		dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 3 * NSEC_PER_SEC), dispatch_get_global_queue(0, 0), ^{
+			[NSApp stop:nil];
+			if (argc > 1) rowNudge();
+		});
+		[NSApp run];
+	}
+	return 0;
+}
+`
+
+// An app whose window is put away ends when told to: macOS leaves one that is only told to stop running until something
+// happens to it, which kept an update started from a phone out (Dec 29).
+func TestOneRowForRealEndsWhenTold(t *testing.T) {
+	dir := t.TempDir()
+	src, exe := filepath.Join(dir, "stop.m"), filepath.Join(dir, "stop")
+	header, err := filepath.Abs("rowquit_darwin.h")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(src, []byte(stoppedProgram), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if out, err := exec.Command("clang", "-fobjc-arc", "-framework", "Cocoa", fmt.Sprintf("-DROWQUIT=%q", header), "-o", exe, src).CombinedOutput(); err != nil {
+		t.Fatalf("%v\n%s", err, out)
+	}
+	ends := func(args ...string) bool {
+		t.Helper()
+		c := exec.Command(exe, args...)
+		if err := c.Start(); err != nil {
+			t.Fatal(err)
+		}
+		done := make(chan struct{})
+		go func() { _ = c.Wait(); close(done) }()
+		select {
+		case <-done:
+			return true
+		case <-time.After(15 * time.Second):
+			_ = c.Process.Kill()
+			<-done
+			return false
+		}
+	}
+	t.Logf("only told to stop, it ends by itself: %v", ends())
+	if !ends("nudge") {
+		t.Error("told to stop and nudged, it still runs")
+	}
+}

@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"os"
 	"path/filepath"
 	"sync"
@@ -28,6 +29,26 @@ type pending struct {
 	staging  bool
 	swapping bool // an update is already being put in place
 }
+
+// claim waits until no build is being downloaded, and keeps others from starting until staging is false again.
+func (p *pending) claim(ctx context.Context) error {
+	for {
+		p.mu.Lock()
+		if !p.staging {
+			p.staging = true
+			p.mu.Unlock()
+			return nil
+		}
+		p.mu.Unlock()
+		select {
+		case <-ctx.Done():
+			return errors.New("the download took too long: try again")
+		case <-time.After(claimEvery):
+		}
+	}
+}
+
+var claimEvery = 200 * time.Millisecond
 
 // prefs is what the app remembers about updating, beside config.json.
 // InstallOnQuit is on unless it was turned off (nil: never chosen).
@@ -115,7 +136,7 @@ func (a *App) stageUpdate() {
 	p := &a.update
 	p.mu.Lock()
 	r := p.release
-	if r == nil || p.staging || p.stagedAt == r.Commit {
+	if r == nil || p.staging || p.swapping || p.stagedAt == r.Commit {
 		p.mu.Unlock()
 		return
 	}
