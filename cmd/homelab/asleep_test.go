@@ -28,8 +28,8 @@ func moneymatter(up bool) []docker.FakeContainer {
 	return cs
 }
 
-// The owner (Dec 24): MoneyMatter sleeps when nobody uses it, whole but for its small database, only once it was let,
-// and never what a person stopped; opening it wakes all of it.
+// The owner (Dec 24): MoneyMatter sleeps when nobody uses it, whole but for its small database, unless it is kept
+// running, and never what a person stopped; opening it wakes all of it.
 func TestAnAppNobodyUsesSleepsAndWakesWhole(t *testing.T) {
 	root, _ := clitest.RepoCopy(t)
 	h, err := newHomelab(&ui.UI{Out: &bytes.Buffer{}}, root)
@@ -50,9 +50,27 @@ func TestAnAppNobodyUsesSleepsAndWakesWhole(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
+	if out, code := homelabCmd(t, root, "", "sleep", "off", "moneymatter-frontend"); code != 0 {
+		t.Fatal(out)
+	}
 	idle()
 	if log := look(moneymatter(true), 150); strings.Contains(log, "stop") {
-		t.Fatalf("asleep though nobody let it:\n%s", log)
+		t.Fatalf("asleep though it is kept running:\n%s", log)
+	}
+	// A list that can't be read puts nothing to sleep: it may be the one that keeps it running.
+	kept := filepath.Join(root, "data", "sleep-off.json")
+	was, err := os.ReadFile(kept)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(kept, []byte("{"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if log := look(moneymatter(true), 150); strings.Contains(log, "stop") {
+		t.Fatalf("asleep by a list that can't be read:\n%s", log)
+	}
+	if err := os.WriteFile(kept, was, 0o600); err != nil {
+		t.Fatal(err)
 	}
 	if out, code := homelabCmd(t, root, "", "sleep", "on", "moneymatter-frontend"); code != 0 {
 		t.Fatal(out)
@@ -95,6 +113,37 @@ func TestAnAppNobodyUsesSleepsAndWakesWhole(t *testing.T) {
 	}
 }
 
+// The owner (Dec 29) opens apps by their addresses in Nginx Proxy Manager: one homelab can't have wake its app keeps it
+// running, unless someone chose that it sleeps.
+func TestNothingSleepsBehindAnAddressThatCantWakeIt(t *testing.T) {
+	root, _ := clitest.RepoCopy(t)
+	h, err := newHomelab(&ui.UI{Out: &bytes.Buffer{}}, root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	cs := append(moneymatter(true), docker.FakeContainer{Name: "homelab_network-nginx-proxy-manager-1", Image: "nginx-proxy-manager", Running: true, Project: "homelab_network", Service: "nginx-proxy-manager"})
+	now := time.Now()
+	look := func() string {
+		t.Helper()
+		old := now.Add(-4 * time.Hour)
+		if err := (asleep.State{"moneymatter-frontend": {Net: 100, Quiet: 50, Used: old, Seen: old}}).Save(root); err != nil {
+			t.Fatal(err)
+		}
+		calls := clitest.FakeDocker(t, cs)
+		h.JobsCmd().SleepIdle(context.Background(), []docker.Stat{{Name: "moneymatter-frontend", Net: 150}}, now)
+		return clitest.ReadCalls(t, calls)
+	}
+	if log := look(); strings.Contains(log, "stop") || len(stopped.Load(stopped.Path(root))) != 0 {
+		t.Fatalf("asleep behind an address that stays shut:\n%s", log)
+	}
+	if err := asleep.Set(root, "moneymatter-frontend", true); err != nil {
+		t.Fatal(err)
+	}
+	if log := look(); !strings.Contains(log, "stop moneymatter-frontend") {
+		t.Errorf("chosen to sleep, and didn't:\n%s", log)
+	}
+}
+
 // Started by someone alone, in Docker say: what slept with it comes back.
 func TestAnAppStartedAloneGetsItsPartsBack(t *testing.T) {
 	root, _ := clitest.RepoCopy(t)
@@ -102,7 +151,7 @@ func TestAnAppStartedAloneGetsItsPartsBack(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := asleep.On.Set(root, "moneymatter-frontend", true); err != nil {
+	if err := asleep.Set(root, "moneymatter-frontend", true); err != nil {
 		t.Fatal(err)
 	}
 	idle := stopped.Stop{Since: time.Now(), Why: asleep.Why}
@@ -144,7 +193,10 @@ func TestOnlySomeAppsMaySleep(t *testing.T) {
 	if out, code := homelabCmd(t, root, "", "sleep", "komga"); code == 0 {
 		t.Error(out)
 	}
-	if out, _ := homelabCmd(t, root, "", "sleep", "on", "komga"); !strings.Contains(out, "sleeps") {
+	if out, _ := homelabCmd(t, root, "", "sleep"); strings.Contains(out, "always running") {
+		t.Errorf("not all sleep by themselves:\n%s", out)
+	}
+	if out, _ := homelabCmd(t, root, "", "sleep", "off", "kavita"); !strings.Contains(out, "keeps running") {
 		t.Error(out)
 	}
 	if out, _ := homelabCmd(t, root, "", "sleep"); !strings.Contains(out, "komga                  sleeps") || !strings.Contains(out, "kavita                 always running") {
@@ -155,7 +207,7 @@ func TestOnlySomeAppsMaySleep(t *testing.T) {
 // Asleep, Komga is still copied at night, and turning its sleep off wakes it.
 func TestAnAppAsleepIsBackedUpAndTurnedOff(t *testing.T) {
 	root, _ := clitest.RepoCopy(t)
-	if err := asleep.On.Set(root, "komga", true); err != nil {
+	if err := asleep.Set(root, "komga", true); err != nil {
 		t.Fatal(err)
 	}
 	komga := []docker.FakeContainer{{Name: "homelab_media-komga-1", Image: "gotson/komga", Project: "homelab_media", Service: "komga"}}
@@ -252,7 +304,7 @@ func TestTheBookPageStaysUpForABookOnItsWay(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(dir, "settings.json"), []byte(`{"main":{"apiKey":"k"}}`), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	if err := asleep.On.Set(root, "seerrng", true); err != nil {
+	if err := asleep.Set(root, "seerrng", true); err != nil {
 		t.Fatal(err)
 	}
 	look := func() string {

@@ -400,6 +400,9 @@ Finances: picking a kind of payment no longer moves the page, and the Dashboard,
 - **Remove old containers, as a list:** Home's *More… › Clean up old containers* shows a row per old container (its app's logo, name and old image) with *Remove N*, then *Removed ✓* on each; the command's words wait under *Show details*.
 - **Bills on the Homelab app shows a pay period as the computer does:** on the iPhone and iPad, each pay period starts with whose paycheck it is, says what checking holds on payday once its own payments are out and what the period itself comes to, lists every account after it with what changed, and says under each bill how it's paid: its kind, on a card, from another account, or from someone else.
 <!-- Lane A (the system side): add a line just below this one. -->
+- **Apps you open now and then rest until you open them,** and give their memory back: Stirling PDF, Komga, Kavita, RomM and a few more. Keep one running with *Sleep when not used*, on its page. Music, films, photos, passwords and DNS always run.
+- **An app that sleeps wakes when you open its address,** from a bookmark, an app on your phone or your own domain in Nginx Proxy Manager. Where homelab can't set that up, the app is left running.
+- **The download apps start at night, or for a request.** Sonarr, Radarr, Prowlarr and the rest look for new things once a night and sleep all day. A new request still wakes them at once. One you open yourself keeps them up for three hours, not twelve.
 - **One Homelab Wizard on Windows too:** Startup apps lists it once, which also starts the tray icon, and Task Manager shows its background part by its name and logo, not as homelab-run.exe.
 - **Choices look like one control, not loose buttons:** what you mostly watch on is a list with each answer's size beside it, and Finances' forms match. On dark, the picked one stands out.
 - **The sidebar's last line** says only your free space, and *on battery* when it is; the button beside it lines up with the ones above.
@@ -539,6 +542,7 @@ Finances: picking a kind of payment no longer moves the page, and the Dashboard,
 - **Finances' cards in a narrow window:** cards picked a third wide go two across, then one, as the window narrows, instead of staying three across with each name a letter a line.
 - **This Month on the Homelab app's Transactions reads the computer's month:** it took the phone's own date where the rest of Finances takes the computer's, said *-$0* when nothing had gone out, and showed three zeros on a month with nothing in it yet. Now it follows the computer's today, nothing out is $0, and an empty month says *Nothing yet this month.* At the largest text its heading no longer fills the screen.
 <!-- Lane A (the system side): add a line just below this one. -->
+- **The web page's lock no longer uses a password app's passkey.** Such an app can open the page without asking for Face ID. On an iPhone or iPad only Apple's own passkey is taken now. If yours says *Turn off and on again* in Settings › Devices, do that once. Its button no longer stands empty while it waits.
 - **Sized for a finger on an iPad and iPhone:** switches such as *Nightly · Sundays only · Off*, menus, table headings, Finances' accounts and the icons beside Settings each take a tap from their whole height.
 - **Analytics' Drives on the web page** splits the drive as the app does; on a PC or Linux the rest is no longer called *macOS and other*.
 - **Keyboard shortcuts opens at its top,** not scrolled down to *Close*.

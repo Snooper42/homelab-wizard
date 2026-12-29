@@ -219,6 +219,8 @@ Library and Finances from Dec 21, 2026 (Lane B, ISSUE-0200 to 0299); the table a
 | ISSUE-0368 | Fix all changed everything at once, and nothing showed that it took | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0367 | Updating Gluetun left Prowlarr, qBittorrent and slskd *Not answering* | High | READY FOR MAC VERIFICATION |
 | ISSUE-0366 | *Turn on…* opened Login Items with nothing there to switch on | Medium | READY FOR MAC VERIFICATION; seen with ISSUE-0370 |
+| ISSUE-0373 | An app asleep didn't wake when opened by its own address | Medium | READY FOR MAC VERIFICATION |
+| ISSUE-0372 | The download apps start at night or for a request, not by day | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0371 | What each app holds, and stopping several at once, not yet seen on the owner's | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0370 | macOS never took Homelab Wizard as a background item, so two ran | High | READY FOR MAC VERIFICATION |
 | ISSUE-0365 | Giving qBittorrent 5.3 its password changed nothing | Medium | READY FOR MAC VERIFICATION |
@@ -412,6 +414,26 @@ The owner (Dec 27) wanted a button for it that can be trusted. Home › More… 
 **Expect:** your drives by name under *Drives*; the pasted text is `mac-check`'s lines, with no name or address.
 
 **Receipt:** `ISSUE-0369: checks shown yes/no, … passed, the pasted lines yes/no`
+
+## ISSUE-0373: An app asleep didn't wake when opened by its own address
+
+One asleep woke only from Homelab Wizard; a bookmark, or an app on a phone, found nothing there. Now the agent answers on a sleeping app's port, starts the app on the first real visit, and gives the port back to Docker first. A browser sees *Opening…* and then the app; a phone's app waits for its answer. Checks (Uptime Kuma, the watchdog) don't wake it. Sonarr, Radarr, Lidarr and Bazarr wake the same way while they rest. So does every address in Nginx Proxy Manager that goes to the app, typed in by hand too: the proxy goes to that port while the app is down. Where homelab can't set that up (no Nginx Proxy Manager sign-in in Settings, or Linux with Docker Engine), the app isn't put to sleep by itself. Starting a sleeping app from OrbStack or Docker itself, not Homelab Wizard, finds its port taken.
+
+**Verify:** wait until **Stirling PDF** says *Asleep* on Home (two hours unused). Then open its saved address in the browser; do the same with one from Nginx Proxy Manager.
+
+**Expect:** both show *Opening Stirling PDF…*, then Stirling PDF itself, with nothing pressed.
+
+**Receipt:** `ISSUE-0373: opened by itself yes/no, by its Nginx Proxy Manager address yes/no`
+
+## ISSUE-0372: The download apps start at night or for a request, not by day
+
+The owner (Dec 28) wants Sonarr, Radarr and the rest up only for a job. They rested already, but woke every 12 hours at any hour, every 6 for a request nobody had, and one opened by hand kept all of them up for up to 12. Now they look once a night, at 1:00, for an hour. A new request, or a download that broke, still wakes them by day. One opened by hand keeps them up for three hours. If the computer was off at night, they look the next evening.
+
+**Verify:** in the afternoon, with nothing downloading and nothing asked for that day, open Home › **Media automation**.
+
+**Expect:** Sonarr, Radarr and Prowlarr say *Resting*. Ask for a film in Seerr: within a minute or two they run, and rest again once it is there.
+
+**Receipt:** `ISSUE-0372: asleep by day yes/no, woke for a request yes/no, asleep after yes/no`
 
 ## ISSUE-0371: What each app holds, and stopping several at once
 
@@ -2112,9 +2134,9 @@ Paste back: `ISSUE-0141: the row says why and what to do: yes/no; gone after a g
 
 **What was wrong:** apps opened now and then (Stirling-PDF, Komga, Kavita, RomM, MoneyMatter) held about 1.1 GB on a 16 GB Mac all day.
 
-**What changed:** each can sleep while nobody uses it, off until you turn it on: Home › Analytics › Memory › *Sleep when not used*, or the app's own page. It is stopped after two or three hours without use (RomM twelve, for a game played in the browser), its database left up. Opening it from Homelab Wizard wakes it. Asleep, it is still backed up and updated at night, and nothing alerts. Its own address and phone apps don't answer until it is woken. An app resting for Library is now backed up too, and no longer says *Stopped by you*.
+**What changed:** each sleeps while nobody uses it, unless you turn that off: Home › Analytics › Memory › *Sleep when not used*, or the app's own page. (Where its Nginx Proxy Manager address couldn't wake it, only one you turn on: ISSUE-0373.) It is stopped after two or three hours without use (RomM twelve, for a game played in the browser), its database left up. Opening it from Homelab Wizard wakes it. Asleep, it is still backed up and updated at night, and nothing alerts. Its own address and phone apps wake it too (ISSUE-0373). An app resting for Library is now backed up too, and no longer says *Stopped by you*.
 
-**On the Mac:** turn on Stirling-PDF, leave it alone for three hours, then `./homelab status | grep -i stirling` says it is stopped and Home says *Asleep*. Press Open: a small sheet says *Waking Stirling-PDF…*, then its page opens.
+**On the Mac:** leave Stirling-PDF alone for three hours, then `./homelab status | grep -i stirling` says it is stopped and Home says *Asleep*. Press Open: a small sheet says *Waking Stirling-PDF…*, then its page opens.
 
 **Receipt:** ISSUE-0151: asleep after … hours: yes/no; Open woke it in about … seconds; memory before … GB, after … GB
 
@@ -2349,6 +2371,8 @@ Paste back: `ISSUE-0141: the row says why and what to do: yes/no; gone after a g
 **What was wrong:** On the owner's iPhone, unlocking never showed Face ID, then said *that wasn't this device's Face ID lock: try again* time after time, with an empty button. A password manager's Safari extension can answer in the phone's place, which fits what was seen but isn't proven.
 
 **What changed:** Where an extension stands in the way, the page asks the browser itself, so the pop-up is the phone's own. A passkey that isn't this device's ends the question with why, in place of asking the same again. The button says *Use Face ID* and keeps its words. Each passkey is named after its device. Proven with a browser's stand-in Face ID and a stand-in extension (`settings-people.mjs`, `lock_test.go`), not with Safari's.
+
+**Again, Dec 29:** the page opened by itself with no Face ID, and the button was empty while it waited. The computer opens only for the device's own passkey, saying it checked who it was; a password app that keeps the passkey can say so without asking. That fits what was seen but isn't proven. A new passkey now names its maker: one from a password app is refused by name (*Proton Pass took it. Pick Passwords in the pop-up.*), and on an iPhone or iPad only Apple's own is taken. A lock made before says *Turn off and on again* in Settings. The button keeps its words while it waits.
 
 **On the iPhone:** Settings › Devices, turn *Lock with Face ID* off and on again. If it won't turn off, remove the iPhone in Settings › Devices on the computer and pair it again. Expect the phone's own Face ID pop-up. Close the page, open it: *Homelab is locked*, then Face ID.
 

@@ -7,7 +7,7 @@ import { Box, BoxRow } from './Box';
 declare global {
   interface Window {
     /** companion.js: this device's own lock, which the homelab holds it to. */
-    phoneLock?: { on(): boolean; problem(): Promise<string>; turnOn(): Promise<void>; turnOff(): Promise<void> };
+    phoneLock?: { on(): boolean; sure(): boolean; problem(): Promise<string>; turnOn(): Promise<void>; turnOff(): Promise<void> };
   }
 }
 
@@ -31,7 +31,7 @@ export function Lock() {
   };
   return (
     <Box head={'On ' + thisDevice()}>
-      <BoxRow name={<>{name[thisDevice()] || 'Lock this page'}<Hover label="i" cls="helptip" tip={tip} /></>} sub={problem && !on ? problem : bad ? <span class="bad">{bad}</span> : undefined}
+      <BoxRow name={<>{name[thisDevice()] || 'Lock this page'}<Hover label="i" cls="helptip" tip={tip} /></>} sub={problem && !on ? problem : bad ? <span class="bad">{bad}</span> : on && !lock.sure() ? 'Turn off and on again' : undefined}
         end={<input type="checkbox" class="switch" role="switch" aria-label={'Lock ' + thisDevice()} checked={on} disabled={busy || problem === null || (!!problem && !on)}
           onChange={(e) => { void flip(e.currentTarget.checked); }} />} />
     </Box>

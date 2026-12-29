@@ -332,12 +332,15 @@ func TestChecks(t *testing.T) {
 			f.file("data/stopped.json", `{"radarr":{"why":"tidy"},"sonarr":{"why":"tidy"},"lidarr":{}}`, 0)
 		}},
 
-		{"0151", CantTell, "no app may sleep", func(*fake) {}},
-		{"0151", CantTell, "couldn't be read", func(f *fake) { f.file("data/sleep.json", private, 0) }},
-		{"0151", CantTell, "2 may sleep, none", func(f *fake) { f.file("data/sleep.json", `{"apps":["komga","romm"]}`, 0); f.runs("komga") }},
+		{"0151", CantTell, "no app here may sleep", func(*fake) {}},
+		{"0151", CantTell, "couldn't be read", func(f *fake) { f.file("data/sleep-off.json", private, 0) }},
+		{"0151", CantTell, "2 may sleep, none", func(f *fake) {
+			f.file("data/sleep-off.json", `{"apps":["kavita"]}`, 0)
+			f.runs("komga", "romm", "kavita")
+		}},
 		{"0151", OK, "1 of 2 asleep; 3.5 GB", func(f *fake) {
-			f.file("data/sleep.json", `{"apps":["komga","romm"]}`, 0)
-			f.file("data/stopped.json", `{"komga":{"why":"idle"},"romm":{}}`, 0)
+			f.runs("romm")
+			f.file("data/stopped.json", `{"komga":{"why":"idle"},"kiwix":{}}`, 0)
 			f.Memory = func(context.Context) (uint64, bool) { return 7 << 29, true }
 		}},
 

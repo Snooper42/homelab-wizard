@@ -136,3 +136,23 @@ func TestReservedPortsAreNeverHandedOut(t *testing.T) {
 		t.Fatalf("change %+v", ch)
 	}
 }
+
+// qBittorrent runs in Gluetun's network and has no port of its own: its page is the one Gluetun publishes for it.
+func TestAppWebURLReadsThePortsOfTheAppItRunsBehind(t *testing.T) {
+	c, _ := setup(t, nil)
+	lookup := compose.MapLookup(nil)
+	for id, want := range map[string]string{"qbittorrent": "http://localhost:8082", "sonarr": "http://localhost:8989"} {
+		a, ok := c.Get(id)
+		if !ok {
+			t.Fatalf("no %s", id)
+		}
+		if got := AppWebURL(c, a, lookup); got != want {
+			t.Errorf("%s opens at %q, want %q", id, got, want)
+		}
+	}
+	// Without the catalog its host can't be looked up: no address, rather than a wrong one.
+	qb, _ := c.Get("qbittorrent")
+	if got := AppWebURL(nil, qb, lookup); got != "" {
+		t.Errorf("with no catalog it opens at %q", got)
+	}
+}

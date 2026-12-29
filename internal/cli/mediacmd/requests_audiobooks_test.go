@@ -148,16 +148,19 @@ func TestAnAudiobookAskedForWhileProwlarrRestsIsLookedForAgain(t *testing.T) {
 	}
 }
 
-// One nobody has doesn't keep them up, nor start them every few minutes: only as often as Seerr's.
+// One nobody has doesn't keep them up, nor start them every few minutes: only at night, as Seerr's.
 func TestAnAudiobookNobodyHasLetsProwlarrRest(t *testing.T) {
-	now := time.Now()
+	now := time.Date(2026, 10, 6, 9, 0, 0, 0, time.Local)
 	s := &shelfAsks{asked: []time.Time{now.Add(-48 * time.Hour)}}
 	h, tick := shelfHome(t, s)
 	rests(t, h, now)
 	if log := tick(now.Add(time.Minute)); strings.Contains(log, "start") {
 		t.Fatalf("started for one asked for two days ago:\n%s", log)
 	}
-	if log := tick(now.Add(7 * time.Hour)); !strings.Contains(log, "start prowlarr") {
+	if log := tick(now.Add(7 * time.Hour)); strings.Contains(log, "start") {
+		t.Errorf("looked for again by day:\n%s", log)
+	}
+	if log := tick(now.Add(16 * time.Hour)); !strings.Contains(log, "start prowlarr") {
 		t.Errorf("never looked for again:\n%s", log)
 	}
 }

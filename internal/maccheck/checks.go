@@ -385,27 +385,30 @@ func downloadAppsRest(_ context.Context, m *Machine) Result {
 }
 
 func unusedAppsSleep(ctx context.Context, m *Machine) Result {
-	may, err := asleep.On.Read(m.Root)
+	all, err := asleep.Sleeping(m.Root, nil)
 	if err != nil {
 		return cantTell("the list couldn't be read")
 	}
-	if len(may) == 0 {
-		return cantTell("no app may sleep: turn on Sleep when not used on one")
-	}
-	kept, asleepNow := stopped.Load(stopped.Path(m.Root)), 0
-	for _, id := range may {
-		if _, runs := m.App(id); !runs && kept[id].Why == asleep.Why {
+	kept, may, asleepNow := stopped.Load(stopped.Path(m.Root)), 0, 0
+	for _, id := range all {
+		if _, runs := m.App(id); runs {
+			may++
+		} else if kept[id].Why == asleep.Why {
+			may++
 			asleepNow++
 		}
+	}
+	if may == 0 {
+		return cantTell("no app here may sleep")
 	}
 	memory := "memory not read"
 	if b, read := m.Memory(ctx); read {
 		memory = strconv.FormatFloat(float64(b)/(1<<30), 'f', 1, 64) + " GB for the whole homelab"
 	}
 	if asleepNow == 0 {
-		return cantTell("%d may sleep, none asleep now; %s", len(may), memory)
+		return cantTell("%d may sleep, none asleep now; %s", may, memory)
 	}
-	return ok("%d of %d asleep; %s", asleepNow, len(may), memory)
+	return ok("%d of %d asleep; %s", asleepNow, may, memory)
 }
 
 func oneProgram(ctx context.Context, m *Machine) Result {
