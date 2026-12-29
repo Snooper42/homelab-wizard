@@ -760,7 +760,12 @@ func TestSwapScriptWaitsForTheAppToQuit(t *testing.T) {
 	t.Setenv("HOME", home)
 	t.Setenv("XDG_CACHE_HOME", filepath.Join(home, ".cache"))
 	t.Setenv("HW_SWAP_WAIT", "1")
-	stubs(t, "pgrep", "pkill", "xattr", "open", "launchctl")
+	t.Setenv("HW_SWAP_STOP", "10")
+	stubs(t, "pgrep", "pkill", "xattr", "open")
+	bin := t.TempDir()
+	calls := filepath.Join(bin, "calls")
+	os.WriteFile(filepath.Join(bin, "launchctl"), []byte("#!/bin/sh\necho \"$*\" >>'"+calls+"'\n"), 0o755)
+	t.Setenv("PATH", bin+string(os.PathListSeparator)+os.Getenv("PATH"))
 	mk := func() (string, string) {
 		dir := t.TempDir()
 		app, staged := filepath.Join(dir, "Homelab Wizard.app"), filepath.Join(dir, "update", "Homelab Wizard.app")
@@ -798,6 +803,11 @@ func TestSwapScriptWaitsForTheAppToQuit(t *testing.T) {
 		if c.want == "old" && !strings.Contains(why, "still open") {
 			t.Errorf("%s: the log says %q", c.name, why)
 		}
+		// Either way the background part runs again: asked to stop, the old one had ended it.
+		if got, want := strings.TrimSpace(read(calls)), "kickstart -k gui/"+strconv.Itoa(os.Getuid())+"/"+AgentJob; got != want {
+			t.Errorf("%s: launchctl ran %q, want %q", c.name, got, want)
+		}
+		os.Remove(calls)
 		if c.want == "new" && why != "" {
 			t.Errorf("%s: an error after it went in place: %q", c.name, why)
 		}
@@ -840,10 +850,10 @@ func TestSwapScriptRestartsTheAgent(t *testing.T) {
 		t.Errorf("AgentJob %q isn't the agent's job %q", AgentJob, schedule.Jobs()[0].Label)
 	}
 
-	// Nothing to put in place: the agent keeps running.
+	// Nothing to put in place: an agent that runs keeps running (no -k), and one that ended with the app starts again.
 	os.Remove(calls)
 	exec.Command("/bin/sh", "-c", swapScript, "sh", gone(t), filepath.Join(dir, "Missing.app"), filepath.Join(dir, "New.app"), "0", log).Run()
-	if _, err := os.Stat(calls); err == nil {
-		t.Errorf("restarted the agent with no new app in place: %q", read(calls))
+	if got, want := strings.TrimSpace(read(calls)), strings.Replace(want, " -k", "", 1); got != want {
+		t.Errorf("with no new app in place launchctl ran %q, want %q", got, want)
 	}
 }

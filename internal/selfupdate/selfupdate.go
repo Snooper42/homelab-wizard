@@ -424,8 +424,8 @@ const AgentJob = "com.homelab.agent"
 // instead, the desktop app's too.
 var StartHelper = (*exec.Cmd).Start
 
-// swapScript waits for the app to quit (a minute, then it asks it to stop,
-// as Windows' helper does; one still open is left alone, with an ERROR,
+// swapScript waits for the app to quit (a minute, then it asks it to stop
+// and gives it half a minute, more than its background part takes; one still open is left alone, with an ERROR,
 // rather than moved under the running app, whose open would only bring it
 // forward), stops its menu bar helper, puts
 // the new app in place (keeping the old one until that worked), restarts
@@ -433,15 +433,17 @@ var StartHelper = (*exec.Cmd).Start
 // the phones, and left running it answered them with the old build's code
 // until the next login, so a phone's Finances read ahead differently from
 // the window's, the owner's Bills, Nov 20), and opens it or restarts the
-// menu bar helper. $1 is the app's process, $2 the
+// menu bar helper. When the new one didn't go in, the background part is
+// started again: on a Mac it is the app that was asked to quit, and without
+// it the web page answered nobody (Dec 29). $1 is the app's process, $2 the
 // bundle, $3 the new one, $4 1 to open it, $5 the log (LogPath), whose
 // ERROR line says why the new app did not go in place.
-const swapScript = `pid="$1"; app="$2"; new="$3"; reopen="$4"; log="$5"; placed=0
+const swapScript = `pid="$1"; app="$2"; new="$3"; reopen="$4"; log="$5"; placed=0; job="gui/$(id -u)/` + AgentJob + `"
 note() { [ -n "$log" ] && echo "$(date +%Y-%m-%dT%H:%M:%S) $*" >>"$log"; }
 [ -n "$log" ] && mkdir -p "$(dirname "$log")" && echo "$(date +%Y-%m-%dT%H:%M:%S) update: $new into $app" >"$log"
 i=0; while kill -0 "$pid" 2>/dev/null && [ $i -lt "${HW_SWAP_WAIT:-300}" ]; do sleep 0.2; i=$((i+1)); done
-if kill -0 "$pid" 2>/dev/null; then kill "$pid" 2>/dev/null; i=0; while kill -0 "$pid" 2>/dev/null && [ $i -lt 25 ]; do sleep 0.2; i=$((i+1)); done; fi
-if kill -0 "$pid" 2>/dev/null; then note "ERROR: the app was still open after it was asked to quit, so the new build was not put in place: quit it, then update again"; exit 0; fi
+if kill -0 "$pid" 2>/dev/null; then kill "$pid" 2>/dev/null; i=0; while kill -0 "$pid" 2>/dev/null && [ $i -lt "${HW_SWAP_STOP:-150}" ]; do sleep 0.2; i=$((i+1)); done; fi
+if kill -0 "$pid" 2>/dev/null; then note "ERROR: the app was still open after it was asked to quit, so the new build was not put in place: quit it, then update again"; launchctl kickstart -k "$job" >/dev/null 2>&1 && note "restarted the agent"; exit 0; fi
 tray=0; pgrep -f "$app/Contents/Helpers/" >/dev/null 2>&1 && tray=1
 pkill -f "$app/Contents/Helpers/" 2>/dev/null
 rm -rf "$app.old"
@@ -451,7 +453,8 @@ else
   note "ERROR: $app could not be moved aside (is it in a folder this account cannot change?)"
 fi
 xattr -dr com.apple.quarantine "$app" 2>/dev/null
-if [ "$placed" = 1 ]; then launchctl kickstart -k "gui/$(id -u)/` + AgentJob + `" >/dev/null 2>&1 && note "restarted the agent"; fi
+if [ "$placed" = 1 ]; then launchctl kickstart -k "$job" >/dev/null 2>&1 && note "restarted the agent"
+else launchctl kickstart "$job" >/dev/null 2>&1; fi
 if [ "$reopen" = 1 ]; then open "$app"
 elif [ "$tray" = 1 ]; then nohup "$app/Contents/Helpers/homelab-tray" >/dev/null 2>&1 &
 fi`

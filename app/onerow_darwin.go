@@ -7,6 +7,7 @@ package main
 #import <objc/runtime.h>
 #include <stdlib.h>
 #include "rowpage_darwin.h"
+#include "rowquit_darwin.h"
 
 extern void rowClosed(void);
 extern void rowReopened(void);
@@ -175,6 +176,9 @@ var dockIcon = func(show bool) {
 	}
 	C.rowDock(n)
 }
+
+// nudge has the main thread notice that it was asked to stop; a variable so tests see it.
+var nudge = func() { C.rowNudge() }
 
 // endPage ends the process of a page put away, and pageBack loads it again; each unless the window's state changed by the
 // time the main thread gets to it. Variables so tests see them.

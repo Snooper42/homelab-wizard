@@ -25,9 +25,15 @@ func noteStep(step string, percent int, why string) {
 }
 
 // updateIsIn takes the update this app was opened by off the list, so a phone
-// that waits for it hears so now, not at the first look a minute later.
+// that waits for it hears so now, not at the first look a minute later. Opened on the old build, it says why.
 func updateIsIn() {
 	f := selfupdate.LoadFound()
+	if f.Step == "app" && !versionAtLeast(version, f.Version) {
+		if why := selfupdate.Failure(); why != "" {
+			noteStep("failed", 0, why)
+		}
+		return
+	}
 	if f.Step != "" && versionAtLeast(version, f.Version) {
 		noteStep("done", 100, "")
 	}

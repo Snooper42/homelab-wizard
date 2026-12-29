@@ -132,10 +132,16 @@ func askedOpen() (screen string, ok bool) {
 }
 
 // quitWhenEnded closes the app when macOS or homelab quit asked the process to end.
+// Should the window not close, the process ends all the same: one left open kept an update out, with no background part.
 func (r *row) quitWhenEnded(a *App) {
 	<-r.ctx.Done()
 	quitApp(a.ctx)
+	time.Sleep(quitWait)
+	r.end()
 }
+
+// quitWait is how long a window that was told to close has to.
+var quitWait = 5 * time.Second
 
 // menuBar shows the menu bar item in this process, when it is wanted (core.TrayGuard).
 func (r *row) menuBar(a *App) {
