@@ -193,7 +193,7 @@ Maintenance:
   homelab docs                         refresh the generated facts in docs/ and services/
   homelab validate                     compose metadata and docs (CI runs this)
   homelab export [--photos] [--to <folder>]
-                                       every app's data in open formats in one folder: tables as
+                                       the apps' data in open formats in one folder: tables as
                                        CSV, documents with tags, albums, vault exports
   homelab move out [--to <file>]       move to another machine: back up, stop, and pack it in one file
   homelab move in <file>               on the new machine: unpack, load the databases, start what ran

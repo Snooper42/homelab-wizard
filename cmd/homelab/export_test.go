@@ -25,6 +25,9 @@ func TestExport(t *testing.T) {
 		t.Fatal(err)
 	}
 	out := filepath.Join(t.TempDir(), "export")
+	if o, _ := homelabCmd(t, root, "", "export", "--to", out); !strings.Contains(o, "left out: passwords, sign-in tokens and keys") || !strings.Contains(o, "vaultwarden") {
+		t.Errorf("the preview doesn't say what is left out:\n%s", o)
+	}
 	if o, code := homelabCmd(t, root, "", "export", "--to", out); code == 0 && !strings.Contains(o, "Preview") {
 		t.Fatalf("without --apply it only shows the plan (exit %d):\n%s", code, o)
 	}

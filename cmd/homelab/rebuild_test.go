@@ -148,6 +148,20 @@ func TestRebuild(t *testing.T) {
 	if !strings.Contains(log, "duplicati-cli") || !strings.Contains(log, "-e PASSPHRASE") {
 		t.Errorf("not restored with Duplicati's command line:\n%s", log)
 	}
+	// Each restore can write to its own folder only, and only the apps' own
+	// folders may have links that lead out of them.
+	for _, l := range strings.Split(log, "\n") {
+		if !strings.Contains(l, "duplicati-cli") {
+			continue
+		}
+		mounts, apps := strings.Count(l, " -v "), strings.Contains(l, "/destination/appdata") || strings.Contains(l, "/destination/stack-data")
+		if mounts != 2 || !strings.Contains(l, ":/destination:ro ") || !strings.Contains(l, ":/restore ") {
+			t.Errorf("a restore that can write elsewhere: %s", l)
+		}
+		if strings.Contains(l, "allow-restore-outside") != apps {
+			t.Errorf("links that lead out, for the apps' own folders only: %s", l)
+		}
+	}
 	if _, err := os.Stat(filepath.Join(fresh, "data", "homelab-rebuild-done.json")); err != nil {
 		t.Error("the rebuild is not marked done")
 	}
@@ -166,6 +180,58 @@ func TestRebuild(t *testing.T) {
 	_ = os.Remove(filepath.Join(again, ".env"))
 	if out, code := homelabCmd(t, again, "", "rebuild", empty, "--apply"); code == 0 || !strings.Contains(out, "holds no files") {
 		t.Errorf("a Secrets backup of an empty folder (exit %d):\n%s", code, out)
+	}
+}
+
+// An app's folder can hold a link that names a place inside its container.
+// It comes back as it was, and what Duplicati warns of is said without
+// stopping the rebuild; a file that can't be restored does stop it.
+func TestRebuildGoesOnPastWarnings(t *testing.T) {
+	for _, c := range []struct {
+		name, ends, said string
+		whole            bool
+	}{
+		{"a link", "", "Homelab AppData restored", true},
+		{"a warning", "2 Failed to apply metadata to file: \"/restore/mealie/\", message: made up", "Homelab AppData: mealie/ came back, but not its date or who may open it", true},
+		{"a file left out", "3 Failed to restore file /restore/mealie/mealie.db: made up", "Failed to restore file mealie/mealie.db: made up", false},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			clitest.FakeDocker(t, nil)
+			fakeSystemctl(t)
+			old, media := clitest.RepoCopy(t)
+			for _, d := range []string{"photos", "downloads"} {
+				_ = os.MkdirAll(filepath.Join(media, d), 0o755)
+			}
+			env, err := os.ReadFile(filepath.Join(old, ".env"))
+			if err != nil {
+				t.Fatal(err)
+			}
+			folder := t.TempDir()
+			backupJob(t, folder, "secrets", "sesame", map[string]string{"homelab.env": string(env) + "\nDUPLICATI_PASSPHRASE=open-the-rest\nDUPLICATI_PORT=1\n"})
+			backupJob(t, folder, "appdata", "open-the-rest", map[string]string{"mealie/mealie.db": "recipes"})
+			const to = "/config/lib/b"
+			if err := os.Symlink(to, filepath.Join(folder, "appdata", "files", "mealie", "latest")); err != nil {
+				t.Skipf("no links here: %v", err)
+			}
+			if c.ends != "" {
+				if err := os.WriteFile(filepath.Join(folder, "appdata", "ends"), []byte(c.ends), 0o644); err != nil {
+					t.Fatal(err)
+				}
+			}
+			fresh, _ := clitest.RepoCopy(t)
+			_ = os.Remove(filepath.Join(fresh, ".env"))
+			t.Setenv("DUPLICATI_SECRETS_PASSPHRASE", "sesame")
+			out, code := homelabCmd(t, fresh, "", "rebuild", folder, "--apply")
+			if (code == 0) != c.whole || !strings.Contains(out, c.said) || strings.Contains(out, "Duration of restore") && c.whole {
+				t.Errorf("exit %d, want %q said:\n%s", code, c.said, out)
+			}
+			if got, err := os.Readlink(filepath.Join(fresh, "data", "appdata", "mealie", "latest")); err != nil || filepath.ToSlash(got) != to {
+				t.Errorf("the link came back as %q (%v)", got, err)
+			}
+			if data, _ := os.ReadFile(filepath.Join(fresh, "data", "appdata", "mealie", "mealie.db")); string(data) != "recipes" {
+				t.Errorf("mealie.db: %q", data)
+			}
+		})
 	}
 }
 

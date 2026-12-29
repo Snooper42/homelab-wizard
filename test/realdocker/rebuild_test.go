@@ -77,6 +77,11 @@ func TestRebuildFromDuplicati(t *testing.T) {
 		t.Fatal("this account reads root's files: run it as an ordinary one")
 	}
 
+	// A link to a place inside an app's container leads out of the folder here:
+	// it comes back as it was, and stops nothing.
+	const link, inside = "vaultwarden/made-up-link", "/data/attachments"
+	docker(t, "run", "--rm", "--network", "none", "-v", filepath.Join(l.root, "data", "appdata")+":/apps", "alpine:3", "ln", "-s", inside, "/apps/"+link)
+
 	// The night: the backup's copies, then every Duplicati job.
 	l.run("backup", "--apply")
 	tornVault(t, l)
@@ -115,6 +120,9 @@ func TestRebuildFromDuplicati(t *testing.T) {
 	}
 	if got, err := os.ReadFile(filepath.Join(l.root, "data", "appdata", key)); err != nil || string(got) != "only-the-app\n" {
 		t.Errorf("the key only its app may read did not come back whole: %d bytes, %v", len(got), err)
+	}
+	if to, err := os.Readlink(filepath.Join(l.root, "data", "appdata", link)); err != nil || to != inside {
+		t.Errorf("the link came back as %q (%v)", to, err)
 	}
 	l.up(as)
 	for _, a := range as {

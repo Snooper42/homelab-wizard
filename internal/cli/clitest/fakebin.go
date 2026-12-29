@@ -460,7 +460,25 @@ func FakeDockerMain(d string, args []string) int {
 				fmt.Fprintln(os.Stderr, err)
 				return 1
 			}
-			return 0
+			// As Duplicati 2.4 does: links that lead out of the restore folder
+			// are left out, with a warning (2), unless it is told to make them.
+			// <job>/ends is a run that says something else, and its exit code.
+			code := 0
+			for l, to := range leadOut(filepath.Join(from, job, "files")) {
+				if has("--allow-restore-outside-target-directory=true") {
+					_ = os.Symlink(to, filepath.Join(into, l))
+				} else {
+					fmt.Printf("Skipping creation of symlink /restore/%s -> %s because it points outside the restore target\n", l, to)
+					code = 2
+				}
+			}
+			if ends, err := os.ReadFile(filepath.Join(from, job, "ends")); err == nil {
+				first, said, _ := strings.Cut(string(ends), " ")
+				code, _ = strconv.Atoi(first)
+				fmt.Println(said)
+			}
+			fmt.Println("  0 files need to be restored (0 bytes)\nVerifying restored files ...\nCompleting restore on destination ...\nRestored 1 (4 bytes) files to /restore\nDuration of restore: 00:00:00")
+			return code
 		}
 		if has("du -sk") {
 			kb := os.Getenv("FAKE_DU_KB")
@@ -610,4 +628,22 @@ func AsFakeCommand(otherwise func()) bool {
 		}
 	}
 	return false
+}
+
+// leadOut are the links in dir that lead out of it, by their names in it, and
+// where each leads.
+func leadOut(dir string) map[string]string {
+	out := map[string]string{}
+	_ = filepath.WalkDir(dir, func(p string, d os.DirEntry, err error) error {
+		if err != nil || d.Type()&os.ModeSymlink == 0 {
+			return nil
+		}
+		to, _ := os.Readlink(p)
+		rel, err := filepath.Rel(dir, filepath.Join(filepath.Dir(p), to))
+		if name, nerr := filepath.Rel(dir, p); nerr == nil && (filepath.IsAbs(to) || strings.HasPrefix(filepath.ToSlash(to), "/") || err != nil || !filepath.IsLocal(rel)) {
+			out[filepath.ToSlash(name)] = to
+		}
+		return nil
+	})
+	return out
 }
