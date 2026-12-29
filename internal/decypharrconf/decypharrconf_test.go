@@ -209,3 +209,34 @@ func TestCheckLinksStaysInItsFolder(t *testing.T) {
 		t.Errorf("the file elsewhere holds %s", data)
 	}
 }
+
+// A sign-in file that is a link out of Decypharr's folder gives no token, not
+// the one in Settings, which it may not take; one that stays inside works.
+func TestOwnTokenStaysInItsFolder(t *testing.T) {
+	const holds = `{"api_token":"made-up"}`
+	dir, outside := t.TempDir(), filepath.Join(t.TempDir(), "theirs.json")
+	at := filepath.Join(dir, AuthFile)
+	for _, p := range []string{outside, filepath.Join(dir, "beside.json")} {
+		if err := os.WriteFile(p, []byte(holds), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := os.Symlink(outside, at); err != nil {
+		t.Skipf("no links here: %v", err)
+	}
+	if got, err := OwnToken(dir, "from-settings"); got != "" || err == nil || Token(dir, "from-settings") != "" {
+		t.Errorf("a link out: %q, %v", got, err)
+	}
+	if err := os.Remove(at); err != nil {
+		t.Fatal(err)
+	}
+	if got, err := OwnToken(dir, "from-settings"); got != "from-settings" || err != nil {
+		t.Errorf("none yet: %q, %v", got, err)
+	}
+	if err := os.Symlink("beside.json", at); err != nil {
+		t.Fatal(err)
+	}
+	if got, err := OwnToken(dir, "from-settings"); got != "made-up" || err != nil {
+		t.Errorf("a link inside: %q, %v", got, err)
+	}
+}

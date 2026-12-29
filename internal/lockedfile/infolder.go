@@ -2,6 +2,7 @@ package lockedfile
 
 import (
 	"crypto/rand"
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -56,7 +57,17 @@ func Leaves(dir, name string, err error) error {
 	if err == nil || !strings.Contains(err.Error(), "path escapes from parent") { // os.Root's; it has no name to compare with
 		return err
 	}
-	return fmt.Errorf("%s in %s is a link that leads out of that folder, so it was left alone", filepath.ToSlash(name), dir)
+	return leadsOut(fmt.Sprintf("%s in %s is a link that leads out of that folder, so it was left alone", filepath.ToSlash(name), dir))
+}
+
+type leadsOut string
+
+func (e leadsOut) Error() string { return string(e) }
+
+// LeadsOut is whether err is Leaves' refusal, of a link out of its folder.
+func LeadsOut(err error) bool {
+	var out leadsOut
+	return errors.As(err, &out)
 }
 
 // WriteIn saves data as name in dir, whole, as Write does, making the folders

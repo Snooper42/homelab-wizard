@@ -61,7 +61,10 @@ func (w *Wirer) seerrSetup(ctx context.Context) (string, string, error) {
 // what else is set just before it opens. The run forgets the password once
 // every app that wants it has had it (Apply).
 func (w *Wirer) seerrFirst(ctx context.Context, app string, before func(key string) error) (string, string, error) {
-	key, initialized := w.seerrKeyOf(app)
+	key, initialized, err := w.seerrKeyOf(app)
+	if err != nil {
+		return "", "", err
+	}
 	name, byHand := w.name(app), w.signInByHand(app)
 	if initialized {
 		return "already", "", nil

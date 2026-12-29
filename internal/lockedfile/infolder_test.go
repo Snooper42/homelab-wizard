@@ -2,6 +2,7 @@ package lockedfile
 
 import (
 	"errors"
+	"fmt"
 	"io/fs"
 	"os"
 	"path/filepath"
@@ -124,6 +125,12 @@ func TestCreateIn(t *testing.T) {
 		if err == nil || !strings.Contains(err.Error(), filepath.ToSlash(n)+" in "+dir+" is a link that leads out of that folder") {
 			t.Errorf("%s: %v", n, err)
 		}
+	}
+	// Whoever asks can tell that refusal, also wrapped, from any other error.
+	_, refused := ReadIn(dir, "out")
+	_, gone := ReadIn(dir, "not there")
+	if !LeadsOut(fmt.Errorf("its key: %w", refused)) || gone == nil || LeadsOut(gone) || LeadsOut(nil) {
+		t.Errorf("refused %v; not there %v", refused, gone)
 	}
 	if all, _ := os.ReadDir(outside); len(all) != 0 {
 		t.Errorf("%s was made elsewhere", all[0].Name())

@@ -5,12 +5,13 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
-	"os"
 	"path"
 	"path/filepath"
 	"strings"
 
 	"gopkg.in/yaml.v3"
+
+	"github.com/Snooper42/homelab-wizard/internal/lockedfile"
 )
 
 // KeptKey is the API key an app keeps itself, read from file in its config
@@ -26,7 +27,7 @@ func KeptKey(dir, file string) (string, error) {
 		return "", fmt.Errorf("%q is not a file in its settings folder", file)
 	}
 	p := filepath.Join(dir, filepath.FromSlash(clean))
-	data, err := os.ReadFile(p)
+	data, err := lockedfile.ReadIn(dir, filepath.FromSlash(clean))
 	switch {
 	case errors.Is(err, fs.ErrNotExist):
 		return "", errors.New("it hasn't made its API key yet: open it once, then try again")
@@ -34,6 +35,8 @@ func KeptKey(dir, file string) (string, error) {
 		// The container wrote it as another account (root, under Docker
 		// Engine): opening the app again would never make it readable.
 		return "", fmt.Errorf("its %s can't be read by this account (the app wrote it as another one): give it back with sudo chown \"$USER\" %q, then try again", clean, p)
+	case lockedfile.LeadsOut(err):
+		return "", err
 	case err != nil:
 		return "", fmt.Errorf("reading its %s: %w", clean, err)
 	}

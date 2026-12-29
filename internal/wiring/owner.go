@@ -4,10 +4,10 @@ import (
 	"context"
 	"fmt"
 	"net/http"
-	"os"
 	"path"
-	"path/filepath"
 	"strings"
+
+	"github.com/Snooper42/homelab-wizard/internal/lockedfile"
 )
 
 // Tidy Up owns the media libraries: the *arr apps find and download, and
@@ -85,7 +85,7 @@ func (w *Wirer) lazyLeavesDownloads() bool {
 	if dir == "" {
 		return false
 	}
-	data, err := os.ReadFile(filepath.Join(dir, "config.ini"))
+	data, err := lockedfile.ReadIn(dir, "config.ini")
 	if err != nil {
 		return false
 	}

@@ -6,8 +6,7 @@ import (
 	"errors"
 	"github.com/Snooper42/homelab-wizard/internal/catalog"
 	"github.com/Snooper42/homelab-wizard/internal/compose"
-	"os"
-	"path/filepath"
+	"github.com/Snooper42/homelab-wizard/internal/lockedfile"
 	"strings"
 	"time"
 )
@@ -114,7 +113,7 @@ func (w *Wirer) vpnConnected() bool {
 	if dir == "" {
 		return false
 	}
-	data, err := os.ReadFile(filepath.Join(dir, gluetunIPFile))
+	data, err := lockedfile.ReadIn(dir, gluetunIPFile)
 	return err == nil && strings.TrimSpace(string(data)) != ""
 }
 

@@ -35,7 +35,11 @@ func (w *Wirer) SearchSites(ctx context.Context) SearchSites {
 		return SearchSites{}
 	}
 	out := SearchSites{Open: strings.TrimRight(p.URL, "/") + "/"}
-	key := w.apiKey("prowlarr")
+	key, err := w.apiKey("prowlarr")
+	if err != nil {
+		out.Said = "Can't ask Prowlarr about search sites: " + err.Error() + "."
+		return out
+	}
 	if key == "" {
 		out.Said = "Can't ask Prowlarr about search sites yet: it hasn't finished starting. " + sitesWhat
 		return out
@@ -50,7 +54,7 @@ func (w *Wirer) SearchSites(ctx context.Context) SearchSites {
 		IndexerID    int        `json:"indexerId"`
 		DisabledTill *time.Time `json:"disabledTill"`
 	}
-	err := w.call(ctx, "prowlarr", key, http.MethodGet, "indexer", nil, &indexers)
+	err = w.call(ctx, "prowlarr", key, http.MethodGet, "indexer", nil, &indexers)
 	if err == nil {
 		err = w.call(ctx, "prowlarr", key, http.MethodGet, "indexerstatus", nil, &blocked)
 	}

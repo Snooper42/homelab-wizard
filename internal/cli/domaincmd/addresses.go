@@ -21,6 +21,7 @@ import (
 	"github.com/Snooper42/homelab-wizard/internal/detect"
 	"github.com/Snooper42/homelab-wizard/internal/domain"
 	"github.com/Snooper42/homelab-wizard/internal/health"
+	"github.com/Snooper42/homelab-wizard/internal/lockedfile"
 	"github.com/Snooper42/homelab-wizard/internal/npm"
 	"github.com/Snooper42/homelab-wizard/internal/tailnet"
 	"github.com/Snooper42/homelab-wizard/internal/turn"
@@ -280,10 +281,10 @@ func hostOf(hosts []npm.ProxyHost, name string) (npm.ProxyHost, bool) {
 // tailnetMissing: Home mode's addresses are set up, and a running app isn't among them.
 func (h *Cmd) tailnetMissing(ctx context.Context, report *detect.Report, env map[string]string) bool {
 	folder := filepath.Dir(appdata.Path(h.Root, "tailscale", "serve.json"))
-	served, err := os.ReadFile(filepath.Join(folder, "serve.json"))
+	served, err := lockedfile.ReadIn(folder, "serve.json")
 	port := func(n int) string { return fmt.Sprintf(`}:%d"`, n) }
 	if env[tailnet.ServeKey] == "host" {
-		served, err = os.ReadFile(filepath.Join(folder, hostServeFile))
+		served, err = lockedfile.ReadIn(folder, hostServeFile)
 		port = func(n int) string { return fmt.Sprintf(`"--https=%d"`, n) }
 	}
 	if err != nil {

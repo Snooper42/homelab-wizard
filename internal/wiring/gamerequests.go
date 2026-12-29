@@ -15,10 +15,10 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
-	"os"
-	"path/filepath"
 	"strings"
 	"time"
+
+	"github.com/Snooper42/homelab-wizard/internal/lockedfile"
 )
 
 const (
@@ -199,7 +199,7 @@ func (w *Wirer) romarrQbit(ctx context.Context) (string, string, error) {
 
 // gamePageKey is the key SeerrNG saved for ROMarrNG, from its settings file.
 func (w *Wirer) gamePageKey() string {
-	data, err := os.ReadFile(filepath.Join(w.Apps[bookPage].ConfigDir, "settings.json"))
+	data, err := lockedfile.ReadIn(w.Apps[bookPage].ConfigDir, "settings.json")
 	if err != nil {
 		return ""
 	}
@@ -217,7 +217,10 @@ func (w *Wirer) gamePageKey() string {
 // gamePageAsks has SeerrNG hand game requests to ROMarrNG, and shows games on
 // its page the first time: what the household turns off after that stays off.
 func (w *Wirer) gamePageAsks(ctx context.Context) (string, string, error) {
-	skey, initialized := w.seerrKeyOf(bookPage)
+	skey, initialized, err := w.seerrKeyOf(bookPage)
+	if err != nil {
+		return "", "", err
+	}
 	if !initialized || skey == "" {
 		return "manual", w.signInByHand(bookPage), nil
 	}

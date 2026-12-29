@@ -60,7 +60,10 @@ func decypharrHolds(ctx context.Context, a *wiring.App, env map[string]string, r
 // decypharrList is Decypharr's own queue, one app's part of it or ("") all, read as qBittorrent's
 // is (its API speaks qBittorrent's), signed in with its token.
 func decypharrList(ctx context.Context, a wiring.App, env map[string]string, category string) ([]qbitTorrent, error) {
-	token := decypharrconf.Token(a.ConfigDir, env["DECYPHARR_API_TOKEN"])
+	token, err := decypharrconf.OwnToken(a.ConfigDir, env["DECYPHARR_API_TOKEN"])
+	if err != nil {
+		return nil, err
+	}
 	if token == "" {
 		return nil, fmt.Errorf("no sign-in token")
 	}
