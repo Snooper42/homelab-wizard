@@ -44,14 +44,14 @@ VENDORED = {
     "music_ui.py": "602de37a0a97e9e63c907e2f9af164f0899e42be0dca86ac4b14ce0cb115433a",
     "books_organizer.py": "62f50c2b41c09dd6d3245e929088c1d011a8c3c614d38ca27900f6a41ad7793e",
     "books_apply.py": "d677cb51a31a79369a4ee3a435fab8b6f9f03ae68ef0cfafdbd11bee35375a6c",
-    "books_calibre.py": "90e7581194d21e471ce1c183bc2eb84530ac168b82c1af394cb91ab13b408e87",
+    "books_calibre.py": "886018aaff1fc07ea439fd788dceb87f12d477910a125ce1e460ced234995934",
     "books_config.py": "fbe7abb0993ba95c984fefceffc76815a6116e6b2ca7628847ca535a60ab1137",
-    "books_covers.py": "adb28575869942e05c77476129b9b72a364f1e6c394c8f3b6389c7ae8447ffc5",
+    "books_covers.py": "355e41d06058b44548cff3ca351ef650ad1af530f2fa6ce0e86f67e6b1df7217",
     "books_docker.py": "08da5d23c1b97c4699d1a410fb8450ce87fc297c26887246b395f29bc751def0",
-    "books_plan.py": "e4a04a0b1cde9735610483855946152c877b32f0b6934f77a2102e33c5e40758",
+    "books_plan.py": "7b8099bf78cb2c329c40c1385ba774cf7deb4d8a9be19efed66a1070de1627e0",
     "books_review.py": "529ced7bad96ea409ee4660c4ccf2461d2abe267f59b42ebf2c26c2d6290780d",
     "books_ui.py": "7edc0451aa58eb0e406e17c529107819ce2ee28e5e7c810340096f9f85fb04ca",
-    "books_words.py": "e8f1ffd74bb635c2709460f0e7b3857d347b28ce94eb6bbf2f20aafa5c8d8a88",
+    "books_words.py": "b4326bd83e8d7ef72bd92fbf2f7364f20af2567b577b35e04a44a48ec69fdaa8",
 }
 
 

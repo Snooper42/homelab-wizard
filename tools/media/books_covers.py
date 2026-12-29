@@ -1,10 +1,12 @@
 """Covers: reading a picture's size and look, finding a sharper one, and where each is kept.
 """
 
+import json
 import os
 import re
 import shutil
 import subprocess
+import time
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
 
@@ -17,6 +19,8 @@ from books_calibre import find_bin, NO_BROWSER
 # ---------------------------------------------------------------- covers & misfiled books
 COVERS = "calibre_covers"          # folder in Downloads: current/ (backups), new/ (proposed), applied/
 REVIEW_PAGE = "calibre_review.html"
+NONE_BETTER = "none-better.json"   # covers nothing better was found for, so each review doesn't look for them all again
+LOOK_AGAIN = 30 * 86400
 
 
 def image_size(path):
@@ -167,6 +171,33 @@ def cover_file(folder, bid):
     return hits[0] if hits else None
 
 
+def cover_mark(b, new_titles):
+    """What the look for a better cover was about: the picture as it is, and the title it was looked for by."""
+    try:
+        st = os.stat(b.get("cover") or "")
+        size = [st.st_size, int(st.st_mtime)]
+    except OSError:
+        size = []
+    return [size, new_titles.get(b["id"], b["title"]), b["authors"], bool(books_hardcover.key()), (b.get("identifiers") or {}).get("isbn") if isinstance(b.get("identifiers"), dict) else None]
+
+
+def none_better(covers):
+    try:
+        known = json.loads((covers / NONE_BETTER).read_text(encoding="utf-8"))
+        return {k: v for k, v in known.items() if 0 <= time.time() - v["at"] < LOOK_AGAIN}
+    except (OSError, ValueError, TypeError, KeyError, AttributeError):
+        return {}
+
+
+def keep_none_better(covers, known):
+    try:
+        tmp = covers / (NONE_BETTER + ".new")
+        tmp.write_text(json.dumps(known), encoding="utf-8")
+        os.replace(str(tmp), str(covers / NONE_BETTER))
+    except OSError:
+        pass  # looked for again next time
+
+
 def propose_covers(args, books, covers, hold, new_titles):
     """Check every cover; download better ones for those that look off."""
     forced = [nk(x) for x in re.split(r"[;\n]", args.covers_for or "") if x.strip()]
@@ -198,6 +229,16 @@ def propose_covers(args, books, covers, hold, new_titles):
     swaps, no_better = [], []
     if not flagged:
         return swaps, no_better
+    known, came = none_better(covers), []
+    todo = []
+    for b, probs in flagged:
+        if known.get(str(b["id"]), {}).get("of") == cover_mark(b, new_titles) and "you asked for a new cover" not in probs:
+            no_better.append((b, probs))
+        else:
+            todo.append((b, probs))
+    if not todo:
+        return swaps, no_better
+    flagged = todo
     fetch_bin = find_bin("fetch-ebook-metadata", args.calibre_dir)
 
     def get(b, probs):
@@ -221,7 +262,10 @@ def propose_covers(args, books, covers, hold, new_titles):
                                    capture_output=True, timeout=180)
             except Exception:
                 continue
-            if not (os.path.exists(dest) and os.path.getsize(dest) > 0) or cover_problems(dest):
+            if not (os.path.exists(dest) and os.path.getsize(dest) > 0):
+                continue
+            came.append(b["id"])
+            if cover_problems(dest):
                 continue
             if sharpen_only:
                 ow, oh = image_size(old) or (0, 0)
@@ -251,4 +295,12 @@ def propose_covers(args, books, covers, hold, new_titles):
             ex.shutdown(wait=False)
         raise
     ex.shutdown()
+    for b, _, _ in swaps:
+        known.pop(str(b["id"]), None)
+    got = {b["id"] for b, _, _ in swaps}
+    for b, _ in flagged:
+        # Offline nothing comes for any book, which says nothing of this one.
+        if came and b["id"] not in got:
+            known[str(b["id"])] = {"of": cover_mark(b, new_titles), "at": time.time()}
+    keep_none_better(covers, known)
     return swaps, no_better
