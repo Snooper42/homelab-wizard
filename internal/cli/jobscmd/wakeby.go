@@ -2,6 +2,7 @@ package jobscmd
 
 import (
 	"context"
+	"maps"
 	"net"
 	"os"
 	"slices"
@@ -24,8 +25,46 @@ func (a *agentRun) wakeByAddress() {
 	defer a.wg.Done()
 	s := &wake.Server{Root: a.h.Root, Asleep: a.h.Sleepers(), Say: a.h.UI.Info,
 		Start: func(_ context.Context, id string) error { return a.here("wake", "start", "--ready", id) }}
+	a.wg.Add(1)
+	go a.wakeByDomain(a.h.Sleepers())
 	if err := s.Run(a.ctx); err != nil {
 		a.h.UI.Warn("agent: opening apps by their address: %v", err)
+	}
+}
+
+// wakeByDomain has each app asleep wake from its address on the household's own domain too: there the proxy goes to the
+// app itself, not the port answered on here (domaincmd.WakeRoutes). Once for each app and port while the agent runs.
+func (a *agentRun) wakeByDomain(asleep func() []wake.App) {
+	defer a.wg.Done()
+	done := map[string]int{}
+	failed := false
+	for {
+		ports := map[string]int{}
+		for _, s := range asleep() {
+			_, port, _ := net.SplitHostPort(s.Addr)
+			if n, _ := strconv.Atoi(port); n > 0 && done[s.ID] != n {
+				ports[s.ID] = n
+			}
+		}
+		wait := 15 * time.Second
+		if len(ports) > 0 {
+			switch err := a.h.Domain().WakeRoutes(a.ctx, ports); {
+			case err == nil:
+				maps.Copy(done, ports)
+				failed = false
+			case !failed && a.ctx.Err() == nil:
+				a.h.UI.Warn("agent: a sleeping app doesn't open by its own domain yet: %v", err)
+				failed = true
+				fallthrough
+			default:
+				wait = 5 * time.Minute
+			}
+		}
+		select {
+		case <-a.ctx.Done():
+			return
+		case <-time.After(wait):
+		}
 	}
 }
 

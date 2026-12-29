@@ -417,7 +417,7 @@ The owner (Dec 27) wanted a button for it that can be trusted. Home › More… 
 
 ## ISSUE-0373: An app asleep didn't wake when opened by its own address
 
-One asleep woke only from Homelab Wizard; a bookmark, or an app on a phone, found nothing there. Now the agent answers on a sleeping app's port, starts the app on the first real visit, and gives the port back to Docker first. A browser sees *Opening…* and then the app; a phone's app waits for its answer. Checks (Uptime Kuma, the watchdog) don't wake it. Sonarr, Radarr, Lidarr and Bazarr wake the same way while they rest. An address on your own domain goes from the proxy straight to the app, so it doesn't wake one yet. Starting a sleeping app from OrbStack or Docker itself, not Homelab Wizard, finds its port taken.
+One asleep woke only from Homelab Wizard; a bookmark, or an app on a phone, found nothing there. Now the agent answers on a sleeping app's port, starts the app on the first real visit, and gives the port back to Docker first. A browser sees *Opening…* and then the app; a phone's app waits for its answer. Checks (Uptime Kuma, the watchdog) don't wake it. Sonarr, Radarr, Lidarr and Bazarr wake the same way while they rest. So does its address on your own domain: Nginx Proxy Manager goes to that port while the app is down (not yet on Linux with Docker Engine, where the proxy can't reach a port kept to the computer). Starting a sleeping app from OrbStack or Docker itself, not Homelab Wizard, finds its port taken.
 
 **Verify:** Home › Analytics › Memory, let **Stirling PDF** sleep, and wait until it says *Asleep* (two hours unused). Then open its saved address in the browser.
 

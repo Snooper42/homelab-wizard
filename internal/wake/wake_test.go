@@ -152,6 +152,7 @@ func TestAChecksOwnVisitWakesNothing(t *testing.T) {
 	}{
 		"Uptime Kuma":         {"GET", "/", map[string]string{"User-Agent": "Uptime-Kuma/2.0", "Accept": "text/html,*/*"}},
 		"homelab's own":       {"GET", "/", map[string]string{"User-Agent": "Go-http-client/1.1"}},
+		"a search engine":     {"GET", "/", map[string]string{"User-Agent": "Mozilla/5.0 (compatible; Googlebot/2.1)", "Accept": "text/html"}},
 		"only its head":       {"HEAD", "/", nil},
 		"a tab's icon":        {"GET", "/favicon.ico", nil},
 		"another site's page": {"GET", "/", map[string]string{"Sec-Fetch-Site": "cross-site", "Sec-Fetch-Mode": "no-cors", "Sec-Fetch-Dest": "image"}},

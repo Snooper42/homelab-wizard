@@ -141,7 +141,7 @@ func wakes(r *http.Request) bool {
 		return false
 	}
 	agent := strings.ToLower(r.UserAgent())
-	for _, check := range []string{"uptime-kuma", "go-http-client", "curl/", "healthcheck", "homepage"} {
+	for _, check := range []string{"uptime-kuma", "go-http-client", "curl/", "healthcheck", "homepage", "bot", "spider", "crawl"} {
 		if strings.Contains(agent, check) {
 			return false
 		}
