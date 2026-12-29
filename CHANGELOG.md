@@ -23,6 +23,8 @@ Notes are grouped as **New**, **Improved**, and **Fixed**, one line each, in pla
 - **A rebuild or a move also brings back DroppedNeedle's database,** which neither loaded before. Any app's SQLite database that comes back damaged is replaced by the newest good nightly copy, and the damaged one is kept.
 - **See what each app holds, and stop it:** Home › Analytics › Memory lists every running app with its memory, its database counted in. Sort by either, show them by group, and stop one, several, a group or all at once, with Undo.
 - Baikal's calendars and contacts, and Open WebUI's chats, get a checked copy each night like the other apps.
+- **The nightly backup takes the apps' own keys too.** On Linux, a few apps keep files Duplicati couldn't open (Nginx Proxy Manager's keys, Paperless-AI's settings), so a rebuild came back without them. They now go in the encrypted Secrets backup, and a rebuild puts them back.
+- **Move out says its file holds every password,** and no longer saves it in a cloud drive's folder.
 - **Karakeep's sign-ups can be closed in Settings,** and stay closed after an update. If you closed them in its compose file, turn the setting on (docs/Upgrading.md).
 - `homelab upgrade` names the running apps it changed, for *Fix* to apply; before, it only promised to restart them.
 - **Dawarich asks for its database's Intel image by name,** the only one there is, which Docker on Apple Silicon and other ARM computers could refuse before. Move in and a rebuild name the apps made for the other kind of processor.

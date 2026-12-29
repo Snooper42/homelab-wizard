@@ -68,6 +68,15 @@ func TestRebuildFromDuplicati(t *testing.T) {
 		}
 	}
 
+	// A key only its app may read, as an app that runs as root writes it: this
+	// account and Duplicati can't open it, and it has to come back too.
+	const key = "vaultwarden/made-up-key"
+	docker(t, "run", "--rm", "--network", "none", "-v", filepath.Join(l.root, "data", "appdata")+":/apps", "alpine:3",
+		"sh", "-c", "umask 077; echo only-the-app >/apps/"+key)
+	if _, err := os.ReadFile(filepath.Join(l.root, "data", "appdata", key)); err == nil {
+		t.Fatal("this account reads root's files: run it as an ordinary one")
+	}
+
 	// The night: the backup's copies, then every Duplicati job.
 	l.run("backup", "--apply")
 	tornVault(t, l)
@@ -103,6 +112,9 @@ func TestRebuildFromDuplicati(t *testing.T) {
 		if !strings.Contains(said, want) {
 			t.Errorf("the rebuild did not say %q", want)
 		}
+	}
+	if got, err := os.ReadFile(filepath.Join(l.root, "data", "appdata", key)); err != nil || string(got) != "only-the-app\n" {
+		t.Errorf("the key only its app may read did not come back whole: %d bytes, %v", len(got), err)
 	}
 	l.up(as)
 	for _, a := range as {

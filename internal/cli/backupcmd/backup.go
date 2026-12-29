@@ -5,6 +5,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io"
 	"os"
 	"path/filepath"
 	"slices"
@@ -76,7 +77,7 @@ func (h *Cmd) Backup(ctx context.Context, args []string) error {
 	}
 	// The steps of a whole backup; the dump before an update (--apps)
 	// is a part of that update's step, so it reports none.
-	b.steps = len(b.jobs) + len(b.volumes) + 3
+	b.steps = len(b.jobs) + len(b.volumes) + 4
 	b.dumps(ctx)
 	b.archives(ctx)
 	b.copies(ctx)
@@ -204,6 +205,7 @@ func (b *backupRun) plan() {
 	u.Info("copy .env → %s", h.Rel(h.StagingDir("secrets", "homelab.env")))
 	if b.whole() {
 		u.Info("copy the homelab's own records (data/*.json, people, sso, finance receipts and card pictures, members' Finances) → %s", h.Rel(h.StagingDir("secrets", backup.RecordsFolder)))
+		u.Info("copy what only the apps may read (their keys), if any, with a temporary container that can't write and has no network → %s", h.Rel(h.StagingDir("secrets", backup.AppKeysFolder)))
 	}
 	u.Info("keep the newest %d dumps of each database", b.keep)
 }
@@ -339,10 +341,40 @@ func (b *backupRun) copies(ctx context.Context) {
 	} else {
 		u.OK("%d of the homelab's own records copied", count)
 	}
+	b.step("Copying what only the apps may read")
+	b.appKeys(ctx)
 	// The copies made before updates, once their rollback window closed.
 	if gone := backup.ExpireCopies(h.StagingDir(), b.now, updates.Keep); len(gone) > 0 {
 		u.Info("removed %d copies made before updates, past the week a rollback can use them", len(gone))
 	}
+}
+
+// appKeys copies the files only an app may read, which Duplicati, running as
+// this account, can't: on Linux, those an app wrote as root for itself.
+func (b *backupRun) appKeys(ctx context.Context) {
+	h, u := b.h, b.u
+	ctx, cancel := context.WithTimeout(ctx, 10*time.Minute)
+	defer cancel()
+	count, left, err := backup.CopyAppKeys(h.appsFolders(), h.StagingDir("secrets", backup.AppKeysFolder), func(dir string, names []string, w io.Writer) error {
+		return ReadAsRoot(ctx, b.client, dir, names, w)
+	})
+	if len(left) > 0 {
+		u.Info("not in the backups, as only the app may read them: %s", strings.Join(left, ", "))
+	}
+	if err != nil {
+		b.failures = append(b.failures, "copying what only the apps may read: "+err.Error())
+		u.Fail("copying what only the apps may read: %v", err)
+		return
+	}
+	if count > 0 {
+		u.OK("%d files only the apps may read copied, by a temporary container", count)
+	}
+}
+
+// appsFolders are the folders the apps keep their data in, as Duplicati's
+// sources name them.
+func (h *Cmd) appsFolders() []backup.AppsFolder {
+	return []backup.AppsFolder{{Name: "appdata", Dir: appdata.Dir(h.Root)}, {Name: "homelab-appdata", Dir: filepath.Join(h.Root, "appdata")}}
 }
 
 // nightly: what the nightly run keeps and does besides the copies: tonight's
