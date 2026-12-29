@@ -550,6 +550,7 @@ Finances: picking a kind of payment no longer moves the page, and the Dashboard,
 - **This Month on the Homelab app's Transactions reads the computer's month:** it took the phone's own date where the rest of Finances takes the computer's, said *-$0* when nothing had gone out, and showed three zeros on a month with nothing in it yet. Now it follows the computer's today, nothing out is $0, and an empty month says *Nothing yet this month.* At the largest text its heading no longer fills the screen.
 <!-- Lane A (the system side): add a line just below this one. -->
 - **Memory counts all of Homelab Wizard.** Its open window was left out, so *The app itself* said less than Activity Monitor.
+- **Analytics moves twice as often:** its figures are read every 5 seconds while you look at them, not every 10.
 - **Memory in finer numbers:** *277 MB* and *4.12 GB*, as Activity Monitor writes them. The list adds up too: a stopped app whose database is still up is in it, as *Helpers only*.
 - **A removed app leaves nothing running.** Its database could stay up when the part between the two was already gone.
 - **An app's key is read from its own folder only.** Where a key's file is a link to somewhere else, Connect apps, Downloads and Sign-in details say so instead of using it.

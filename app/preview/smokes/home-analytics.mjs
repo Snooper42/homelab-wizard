@@ -876,7 +876,7 @@ export const homeAnalyticsSmokes = [
     }
   } },
   { name: 'Status: Analytics has its three cards before and after a read, and each app heaviest first', screen: 'status', mock: { usageSeries }, run: async (page) => {
-    // The page's clock, from a fresh load: Status samples every 10 seconds.
+    // The page's clock, from a fresh load: Status samples by it.
     await page.clock.install();
     await page.reload();
     await page.waitForSelector('#statusSide button[data-key="analytics"]', { timeout: 5000 });
@@ -889,7 +889,10 @@ export const homeAnalyticsSmokes = [
     if (await page.locator('#antTime').count()) throw new Error('a timeline card before any samples');
     const tops = await page.$$eval('.anttiles > .card', (cs) => cs.map((c) => [Math.round(c.getBoundingClientRect().top), Math.round(c.getBoundingClientRect().height)]));
     if (new Set(tops.map((t) => t.join())).size !== 1) throw new Error('the three cards differ in place or height: ' + JSON.stringify(tops));
-    await page.clock.runFor(65000);
+    // Looked at, the figures move as a monitor's do (the owner, Dec 29); on Home, half as often.
+    const asked = async (ms) => { const n = () => page.evaluate(() => window.__MOCK.usageAt ?? -1), was = await n(); for (let t = 0; t < ms; t += 5000) await page.clock.runFor(5000); return await n() - was; };
+    const looked = await asked(65000);
+    if (looked < 11 || looked > 14) throw new Error(`read ${looked} times in 65 seconds, not every 5`);
     await page.waitForSelector('#statusPart .antimeline.cpu svg', { timeout: 5000 });
     // A minute since it opened: that minute once, then Now, not the same time over and over.
     const ticks = await page.$$eval('.antimeline.cpu .antticks span', (ss) => ss.map((s) => s.textContent));
@@ -900,10 +903,12 @@ export const homeAnalyticsSmokes = [
     if (!/\d/.test(await page.textContent('#antCpu .antfig'))) throw new Error('no processor figure after a read');
     await page.click('#statusSide button[data-key="overview"]');
     await page.waitForSelector(homeRows, { state: 'visible', timeout: 5000 });
+    const home = await asked(60000);
+    if (home < 5 || home > 7) throw new Error(`Home read ${home} times in a minute, not every 10 seconds`);
   } },
   // Analytics on the web page (the owner, Nov 26: it "breaks on the web page"): Usage is a phone call, so the figures
-  // and each app's use come every 10 seconds as on the computer, not a dash between Status' minutely reads.
-  { name: "The web page's Analytics: the processor and each app's use, read every 10 seconds", screen: 'status', phone: ['companion', 'can-change'], mock: { usageSeries }, run: async (page) => {
+  // and each app's use come every 5 seconds as on the computer, not a dash between Status' minutely reads.
+  { name: "The web page's Analytics: the processor and each app's use, read while it is looked at", screen: 'status', phone: ['companion', 'can-change'], mock: { usageSeries }, run: async (page) => {
     await page.setViewportSize({ width: 1100, height: 760 });
     await page.clock.install();
     await page.reload();

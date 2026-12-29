@@ -40,7 +40,7 @@ type process struct {
 }
 
 const (
-	footprintFresh = 8 * time.Second // read again after this
+	footprintFresh = 4 * time.Second // read again after this: Analytics asks every 5
 	footprintKept  = 2 * time.Minute // and not shown once older than this
 )
 
