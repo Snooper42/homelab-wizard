@@ -1,6 +1,7 @@
 package asleep
 
 import (
+	"runtime"
 	"slices"
 	"testing"
 	"time"
@@ -76,5 +77,24 @@ func TestStateIsKept(t *testing.T) {
 	}
 	if u := Load(root)["komga"]; u.Net != 7 || !u.Used.Equal(now) {
 		t.Errorf("%+v", u)
+	}
+}
+
+// An app isn't put to sleep where its own address couldn't wake it, but for one someone picked.
+func TestWhereAppsSleepByThemselves(t *testing.T) {
+	own := map[string]string{"HOMELAB_DOMAIN": "example.com"}
+	if !byItself("darwin", own) || !byItself("windows", own) || !byItself("linux", nil) || byItself("linux", own) {
+		t.Error("the wrong ones")
+	}
+	root := t.TempDir()
+	if err := Set(root, "komga", true); err != nil {
+		t.Fatal(err)
+	}
+	if err := Set(root, "kavita", false); err != nil {
+		t.Fatal(err)
+	}
+	got, err := Sleeping(root, own)
+	if err != nil || !slices.Contains(got, "komga") || slices.Contains(got, "kavita") || slices.Contains(got, "grocy") != byItself(runtime.GOOS, own) {
+		t.Errorf("%v %v", got, err)
 	}
 }

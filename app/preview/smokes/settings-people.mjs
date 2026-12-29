@@ -84,7 +84,7 @@ export const settingsPeopleSmokes = [
   // The owner, Dec 23 ("Lock with Face ID"): on Settings › Devices, for this very device.
   { name: 'The web page: Settings › Devices locks this device, off again, and why not', screen: 'settings', phone: ['companion', 'can-change'], run: async (page) => {
     await page.setViewportSize({ width: 1180, height: 820 });
-    await page.evaluate(() => { let on = false; window.__say = ''; window.__fails = ''; window.phoneLock = { on: () => on, problem: async () => window.__say, turnOn: async () => { if (window.__fails) throw new Error(window.__fails); on = true; }, turnOff: async () => { on = false; } }; });
+    await page.evaluate(() => { let on = false; window.__say = ''; window.__fails = ''; window.phoneLock = { on: () => on, sure: () => !window.__older, problem: async () => window.__say, turnOn: async () => { if (window.__fails) throw new Error(window.__fails); on = true; }, turnOff: async () => { on = false; } }; });
     await settingsPage(page, 'Devices');
     const sw = page.locator('#ownCard .switch'), settled = (want) => page.waitForFunction((w) => { const b = document.querySelector('#ownCard .switch'); return b && b.checked === w && !b.disabled; }, want, { timeout: 5000 });
     await settled(false);
@@ -92,7 +92,15 @@ export const settingsPeopleSmokes = [
     const top = await page.evaluate(() => document.querySelector('#ownCard').getBoundingClientRect().top < document.querySelector('#phonesCard').getBoundingClientRect().top);
     if (!top) throw new Error('it comes after the other devices');
     await sw.click(); await settled(true);
+    if (await page.locator('#ownCard .boxsub').count()) throw new Error('a lock just made has something to say');
+    // One made before its maker was looked at (a password app may keep it) asks to be made again; off, it says nothing.
+    await page.evaluate(() => { window.__older = true; });
+    await settingsPage(page, 'General'); await settingsPage(page, 'Devices');
+    await page.locator('#ownCard .boxsub:text-is("Turn off and on again")').waitFor({ timeout: 5000 });
+    if (process.env.SMOKE_SHOTS) await page.locator('#ownCard').screenshot({ path: `${process.env.SMOKE_SHOTS}/lock-${await page.evaluate(() => (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'))}-older.png` });
     await sw.click(); await settled(false);
+    if (await page.locator('#ownCard .boxsub:text-is("Turn off and on again")').count()) throw new Error('off, it still asks to be turned off');
+    await page.evaluate(() => { window.__older = false; });
     await page.evaluate(() => { window.__fails = 'the homelab did not take it'; });
     await sw.click();
     await page.locator('#ownCard .boxsub .bad:has-text("did not take it")').waitFor({ timeout: 5000 });
@@ -175,11 +183,12 @@ export const settingsPeopleSmokes = [
     await p.evaluate(() => window.phoneLock.turnOn());
     if (!id || !(await p.evaluate(() => window.phoneLock.on()))) throw new Error('it is not on');
     if (await p.evaluate(() => localStorage.getItem('homelab.companion.lastStatus'))) throw new Error('a locked device keeps the last Status');
+    if (!(await p.evaluate(() => window.phoneLock.sure()))) throw new Error('a lock just made is said to need making again');
     // Opened anew by someone else: covered, Escape does nothing, and nothing is answered. Then by its owner.
     await itIsYou(false);
     unlock = '';
     await p.reload();
-    await p.waitForSelector('#lockBox .lockgo:not([disabled])', { timeout: 5000 });
+    await p.waitForSelector('#lockBox .lockgo:not([aria-busy])', { timeout: 5000 });
     await p.keyboard.press('Escape');
     if (!(await covered())) throw new Error('the page shows while it is locked');
     // An error or a pop-up that comes up behind the lock, in the browser's own top layer, would be drawn over it.
@@ -194,7 +203,7 @@ export const settingsPeopleSmokes = [
     // Refused time after time, as with the passkey deleted: the way back in is said, and not before.
     const note = () => p.textContent('#lockBox .locknote');
     if (await note()) throw new Error('the first refusal already says more: ' + (await note()));
-    for (let i = 0; i < 2; i++) { await p.click('#lockBox .lockgo'); await p.waitForSelector('#lockBox .lockgo:not([disabled])', { timeout: 5000 }); }
+    for (let i = 0; i < 2; i++) { await p.click('#lockBox .lockgo'); await p.waitForSelector('#lockBox .lockgo:not([aria-busy])', { timeout: 5000 }); }
     if (!/remove this device in Settings › Devices/.test(await note())) throw new Error('locked for good, and no way back in: ' + (await note()));
     if (process.env.SMOKE_SHOTS) await p.screenshot({ path: `${process.env.SMOKE_SHOTS}/lock-${scheme}-stuck.png` });
     const waits = call('Settings');
@@ -208,7 +217,7 @@ export const settingsPeopleSmokes = [
     await itIsYou(false);
     const change = call('AppAction');
     await p.waitForSelector('#lockBox.again .lockno', { timeout: 5000 });
-    await p.waitForSelector('#lockBox.again .lockgo:not([disabled])', { timeout: 5000 });
+    await p.waitForSelector('#lockBox.again .lockgo:not([aria-busy])', { timeout: 5000 });
     const row = await p.evaluate(() => [...document.querySelectorAll('#lockBox button')].map((b) => { const c = b.getBoundingClientRect(); const r = document.createRange(); r.selectNodeContents(b); const t = r.getBoundingClientRect(); if (Math.abs(t.left + t.right - c.left - c.right) > 2) throw new Error(b.textContent + ' is off its button\'s middle'); return [c.top, c.height, getComputedStyle(b).borderRadius].join(); }));
     if (row[0] !== row[1]) throw new Error('its two buttons differ: ' + row.join(' | '));
     if (process.env.SMOKE_SHOTS) await p.screenshot({ path: `${process.env.SMOKE_SHOTS}/lock-${scheme}-again.png` });
@@ -223,7 +232,7 @@ export const settingsPeopleSmokes = [
     if (await p.locator('#lockBox').count()) throw new Error('locked after half a minute');
     await away(61000);
     await p.waitForSelector('#lockBox.locked[open]', { timeout: 5000 });
-    await p.waitForSelector('#lockBox .lockgo:not([disabled])', { timeout: 5000 });
+    await p.waitForSelector('#lockBox .lockgo:not([aria-busy])', { timeout: 5000 });
     if (!calls.includes('close') || !(await covered())) throw new Error('left for a minute, it is open: ' + calls);
     await itIsYou(true);
     await p.click('#lockBox .lockgo');
@@ -235,6 +244,38 @@ export const settingsPeopleSmokes = [
     wrong = '';
     await p.evaluate(() => window.phoneLock.turnOff());
     if (id || (await p.evaluate(() => window.phoneLock.on() || localStorage.getItem('homelab.companion.lock')))) throw new Error('it is still on');
+    // A password app that keeps the passkey can open the page with no Face ID: it is never the lock, and is named. On an
+    // iPhone neither is one nobody knows; Apple's own is.
+    const madeBy = (maker) => p.evaluate((hex) => {
+      const P = AuthenticatorAttestationResponse.prototype;
+      window.__data ||= P.getAuthenticatorData;
+      P.getAuthenticatorData = function () { const d = new Uint8Array(window.__data.call(this).slice(0)); d.set(hex.match(/../g).map((b) => parseInt(b, 16)), 37); return d.buffer; };
+      return window.phoneLock.turnOn().then(() => 'on', (e) => e.message);
+    }, maker);
+    const proton = await madeBy('50726f746f6e5061737350726f746f6e');
+    if (!/^Proton Pass took it\./.test(proton) || id || (await p.evaluate(() => window.phoneLock.on()))) throw new Error('a lock Proton Pass keeps: ' + proton);
+    await p.addInitScript(() => { if (sessionStorage.getItem('iPhone')) Object.defineProperty(Navigator.prototype, 'userAgent', { get: () => 'Mozilla/5.0 (iPhone; CPU iPhone OS 26_0 like Mac OS X)' }); });
+    await p.evaluate(() => sessionStorage.setItem('iPhone', '1'));
+    await p.reload();
+    const unknown = await madeBy('11'.repeat(16));
+    if (unknown !== 'Another app took it. Pick Passwords in the pop-up.' || id) throw new Error('an unknown app on an iPhone: ' + unknown);
+    await p.reload();
+    const apple = await madeBy('fbfc3007154e4ecc8c0b6e020557d7bd');
+    if (apple !== 'on' || !id) throw new Error("Apple's own on an iPhone: " + apple);
+    // One made before that was looked at says so in Settings.
+    await p.evaluate(() => localStorage.removeItem('homelab.companion.lockSure'));
+    if (await p.evaluate(() => window.phoneLock.sure())) throw new Error('an older lock is taken for a checked one');
+    // While Face ID's pop-up is up the button keeps its words (the owner's iPhone, Dec 29: it was empty).
+    unlock = '';
+    await p.evaluate(() => sessionStorage.setItem('waits', '1'));
+    await p.addInitScript(() => { if (sessionStorage.getItem('waits')) CredentialsContainer.prototype.get = function get() { return new Promise(() => {}); }; });
+    await p.reload();
+    await p.waitForSelector('#lockBox .lockgo[aria-busy]', { timeout: 5000 });
+    if ((await word()) !== 'Use Face ID') throw new Error('waiting, the button reads ' + JSON.stringify(await word()));
+    if (process.env.SMOKE_SHOTS) await p.screenshot({ path: `${process.env.SMOKE_SHOTS}/lock-${scheme}-waiting.png` });
+    await p.evaluate(() => { document.getElementById('lockBox').remove(); });
+    id = '';
+    await p.evaluate(() => { localStorage.removeItem('homelab.companion.lock'); sessionStorage.clear(); });
     // A password manager's add-on that answers in the browser's place: the device's own is asked all the same, to turn
     // the lock on, to open the page, and to turn it off.
     await p.addInitScript(() => { if (window !== top) return; window.__addOn = 0; for (const k of ['get', 'create']) navigator.credentials[k] = async () => { window.__addOn++; throw new Error('the add-on answered'); }; });

@@ -86,6 +86,7 @@
   // The page is covered from its first moment, and again a minute after it was left.
   const LOCK = 'homelab.companion.lock';
   const OWN = 'homelab.companion.lockOwn'; // the passkey was made by the device itself, past a browser add-on
+  const SURE = 'homelab.companion.lockSure'; // who made the passkey was looked at, and it isn't a password app
   const AWAY = 60000;
   let lockId = ''; // the passkey's id, '' with no lock
   let unlock = ''; // what the last unlock gave this page, never kept
@@ -94,7 +95,7 @@
   if (lockId) root.add('locked');
   function lockIs(id) {
     lockId = id;
-    try { if (id) { localStorage.setItem(LOCK, id); localStorage.removeItem(LAST); } else { localStorage.removeItem(LOCK); localStorage.removeItem(OWN); } } catch (e) { /* this visit only */ }
+    try { if (id) { localStorage.setItem(LOCK, id); localStorage.removeItem(LAST); } else { for (const k of [LOCK, OWN, SURE]) localStorage.removeItem(k); } } catch (e) { /* this visit only */ }
     if (!id) { unlock = ''; root.remove('locked'); }
   }
   const text64 = (buf) => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
@@ -115,7 +116,29 @@
   // A password manager's browser add-on puts its own pop-up in place of the device's, and Face ID may never be asked for
   // (the owner's iPhone, Dec 25: no Face ID, then "that wasn't this device's lock" over and over). An empty frame of this
   // same page has the browser's own, untouched. Only where an add-on is in the way; elsewhere it is the page's as before.
-  const addOn = () => { try { return ![navigator.credentials.get, navigator.credentials.create].every((f) => /\[native code\]/.test(Function.prototype.toString.call(f))); } catch (e) { return false; } };
+  const addOn = () => {
+    try {
+      const c = navigator.credentials;
+      return Object.hasOwn(navigator, 'credentials') || ['get', 'create'].some((k) => Object.hasOwn(c, k) || c[k].name !== k || !/\[native code\]/.test(Function.prototype.toString.call(c[k])));
+    } catch (e) { return false; }
+  };
+  // A password app can say it checked it's you without asking for Face ID: the page then opened by itself (the owner's
+  // iPhone, Dec 29). A new passkey names its maker (its AAGUID), so one of theirs is never the lock. On an iPhone or iPad
+  // only Apple's own is; elsewhere the browsers' and Windows Hello's are too many to list, so the password apps are.
+  const PASSWORD_APPS = {
+    '50726f746f6e5061737350726f746f6e': 'Proton Pass', bada5566a7aa401fbd9645619a55120d: '1Password', d548826e79b4db40a3d811116f7e8349: 'Bitwarden',
+    '531126d6e717415c93203d9aa6981239': 'Dashlane', b84e404815dc4dd08640f4f60813c8af: 'NordPass', '0ea242b443c44a1b8b17dd6d0b6baec6': 'Keeper',
+    f38095407f1449c1a8b38f813b225541: 'Enpass', b78a0a556ef8d246a042ba0f6d55050c: 'LastPass', fdb141b25d84443e8a354698c205a502: 'KeePassXC',
+    b35a26b28f6e4697ab1dd44db4da28c6: 'Zoho Vault', fa37f553f9b64adbac538bbb57ebdf0d: 'Norton',
+  };
+  const APPLE = ['fbfc3007154e4ecc8c0b6e020557d7bd', 'dd4ec289e01d41c9bb8970fa845d4bf2', '0'.repeat(32)]; // none said, as older iOS does
+  function takenBy(c) {
+    const data = c.response.getAuthenticatorData && new Uint8Array(c.response.getAuthenticatorData());
+    if (!data || data.length < 53) return '';
+    const maker = Array.from(data.slice(37, 53), (b) => b.toString(16).padStart(2, '0')).join('');
+    return PASSWORD_APPS[maker] || (/^iP/.test(thisOne) && !APPLE.includes(maker) ? 'Another app' : '');
+  }
+  let pastIt = false; // a password app took it though no add-on could be seen: the next try goes past it
   async function withOwn(run) {
     const frame = document.createElement('iframe');
     frame.title = '';
@@ -128,7 +151,7 @@
     const want = { publicKey: { challenge: bytes64(challenge), allowCredentials: [{ type: 'public-key', id: bytes64(id) }], userVerification: 'required', timeout: 60000 } };
     let mine = own;
     try { mine ||= !!localStorage.getItem(OWN); } catch (e) { /* the page's */ }
-    const c = await (mine && addOn() ? withOwn((k) => k.get(want)) : navigator.credentials.get(want));
+    const c = await (mine ? withOwn((k) => k.get(want)) : navigator.credentials.get(want));
     if (text64(c.rawId) !== id) throw new Error('Another saved passkey answered, not this device’s.');
     return { clientData: text64(c.response.clientDataJSON), authData: text64(c.response.authenticatorData), signature: text64(c.response.signature) };
   }
@@ -148,17 +171,16 @@
         + '<button type="button" class="primary small lockgo"></button></div></div>';
       const go = box.querySelector('.lockgo');
       const note = box.querySelector('.locknote');
-      // Its word is set anew each time it changes: on an iPhone the button came back from waiting with none on it (Dec 25).
       const use = (/^your/.test(faceName) ? 'Unlock' : 'Use ' + faceName);
-      const say = (word, wait) => { go.disabled = wait; go.textContent = word; };
-      say(use, false);
+      // It keeps its word while it waits, and is never off: on an iPhone it stood empty under Face ID's pop-up (Dec 25 and 29).
+      go.textContent = use;
       const end = (then, v) => { document.removeEventListener('visibilitychange', seen); dropAgain = null; box.remove(); then(v); };
       let trying = false;
       let refusals = 0;
       const attempt = async () => {
         if (trying || document.visibilityState === 'hidden') return;
         trying = true;
-        say('Waiting…', true);
+        go.setAttribute('aria-busy', 'true');
         note.textContent = '';
         try {
           end(ok, await act());
@@ -172,7 +194,7 @@
           const why = refused ? '' : String((e && e.message) || e);
           const out = refusals < 3 ? '' : how === 'locked' ? 'Can’t unlock? On the computer, remove this device in Settings › Devices. Then pair it again here.' : 'Nothing was changed. Cancel to go back.';
           note.textContent = [why, out].filter(Boolean).join(' ');
-          say(use, false);
+          go.removeAttribute('aria-busy');
           open();
         }
         trying = false;
@@ -224,6 +246,8 @@
   // Settings › Devices turns it on and off (settings/Lock.tsx).
   window.phoneLock = {
     on: () => !!lockId,
+    // false for a lock made before its maker was looked at: a password app may be keeping it.
+    sure: () => { try { return !lockId || !!localStorage.getItem(SURE); } catch (e) { return true; } },
     // '' when this browser can hold one, else why not in a few words.
     async problem() {
       if (!window.isSecureContext) return 'Needs the https address';
@@ -232,7 +256,7 @@
     },
     async turnOn() {
       // Refused is "NotAllowedError", whether it was cancelled or the password app couldn't save it: Lock.tsx says so.
-      const own = addOn();
+      const own = pastIt || addOn();
       const want = { publicKey: {
         rp: { name: 'Homelab' }, challenge: crypto.getRandomValues(new Uint8Array(32)),
         user: { id: crypto.getRandomValues(new Uint8Array(16)), name: 'Homelab lock, ' + thisOne, displayName: 'Homelab lock, ' + thisOne },
@@ -240,13 +264,15 @@
         authenticatorSelection: { authenticatorAttachment: 'platform', residentKey: 'discouraged', userVerification: 'required' },
       } };
       const c = await (own ? withOwn((k) => k.create(want)) : navigator.credentials.create(want));
+      const by = takenBy(c);
+      if (by) { pastIt = true; throw new Error(by + ' took it. ' + (/^iP/.test(thisOne) ? 'Pick Passwords in the pop-up.' : 'Pick this device’s own.')); }
       const key = c.response.getPublicKey && c.response.getPublicKey();
       if (!key) throw new Error("This browser's passkey can't lock the page.");
       const lock = { credential: text64(c.rawId), key: text64(key), origin: location.origin };
       // Tried before it's on, so a passkey that can't unlock never locks the device.
       const got = await face('again', async () => lockCall({ do: 'on', lock, ...await signed(lock.credential, own) }));
       lockIs(lock.credential);
-      try { if (own) localStorage.setItem(OWN, '1'); } catch (e) { /* this visit only */ }
+      try { localStorage.setItem(SURE, '1'); if (own) localStorage.setItem(OWN, '1'); } catch (e) { /* this visit only */ }
       unlock = got.unlock;
     },
     async turnOff() {

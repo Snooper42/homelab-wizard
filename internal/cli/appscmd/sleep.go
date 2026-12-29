@@ -18,7 +18,10 @@ import (
 // turned off is woken. With no app it lists them.
 func (h *Cmd) Sleep(ctx context.Context, args []string) error {
 	if len(args) == 0 {
-		on := asleep.On.Load(h.Root, nil)
+		on, err := asleep.Sleeping(h.Root, h.EnvMap())
+		if err != nil {
+			return err
+		}
 		for _, a := range asleep.Apps {
 			said := "always running"
 			for _, id := range on {
@@ -40,7 +43,7 @@ func (h *Cmd) Sleep(ctx context.Context, args []string) error {
 	if _, ok := asleep.Get(a.ID); !ok {
 		return fmt.Errorf("%s can't sleep: it may be needed while nobody has it open", a.Name())
 	}
-	if err := asleep.On.Set(h.Root, a.ID, args[0] == "on"); err != nil {
+	if err := asleep.Set(h.Root, a.ID, args[0] == "on"); err != nil {
 		return err
 	}
 	if args[0] == "on" {

@@ -34,7 +34,7 @@ import (
 //   - Something that only waits doesn't: a queue in which nothing has moved
 //     for two hours, or a request not found an hour and a half after it was
 //     made. One film nobody has kept 1.9 GB in use for good (the owner's
-//     Mac, Dec 24). It is looked for again every 6 hours, as they wake.
+//     Mac, Dec 24). It is looked for again at night, as they wake.
 //   - A torrent seeding keeps qBittorrent and Gluetun up (the owner: yes),
 //     not the rest.
 //   - slskd running keeps Gluetun up: it has no network but Gluetun's, and
@@ -42,13 +42,13 @@ import (
 //   - What can't be read counts as pending: they stay up rather than stop
 //     with something on the way. qBittorrent without its Web UI password
 //     (QBITTORRENT_PASSWORD) can't be read, so it and Gluetun stay up.
-//   - They wake every 12 hours (the owner: "I'm not adding files that
-//     often") and ask for an RSS sync and a search of what's missing; at
-//     once when Seerr or ReadMeABook has a request; and for Tidy Up's job that hands them
+//   - They wake once a night, at 1:00 (nightLook; the owner, Dec 28: "turn
+//     on maybe at night or if request is approved"), ask for an RSS sync and
+//     a search of what's missing, and stay up an hour for it; at once when Seerr or ReadMeABook has a request; and for Tidy Up's job that hands them
 //     the libraries (media arr). Then they rest again once nothing is
 //     pending.
-//   - Someone who starts one while they rest keeps them up until the next
-//     12-hour wake; a stop made by a person is never undone here.
+//   - Someone who starts one while they rest keeps them up for three hours;
+//     a stop made by a person is never undone here.
 //     TIDY_ARR_REST=false keeps them up.
 //
 // Seerr, SeerrNG, Jellyfin and Navidrome stay up: the household opens them.
@@ -63,7 +63,11 @@ var arrTorrent = []string{"sabnzbd", "qbittorrent", "gluetun"}
 
 var (
 	arrRestAfter = 15 * time.Minute
-	arrWakeEvery = 12 * time.Hour
+	// arrNightStay is how long they stay up for a wake at night: nobody needs the memory then, and better copies are
+	// found while they are up.
+	arrNightStay = time.Hour
+	// arrLeftFor is how long one someone started keeps them up.
+	arrLeftFor   = 3 * time.Hour
 	arrStartWait = 2 * time.Minute
 	arrAsk       = 2 * time.Second // how often a starting one is asked
 	// arrStillAfter is how long a queue in which nothing moves keeps them up.
@@ -226,11 +230,29 @@ func (now arrNow) standsStill(rec *media.Record, at time.Time) bool {
 		(!now.Requests || at.Sub(now.Asked) >= askedFresh)
 }
 
+// The night's look starts at nightStart, done before Library's cleaning at 3:00 and the backup at 4:00, and may start
+// until nightEnd. A computer that sleeps or is off every night gets it by day, nightMissed after they last rested.
+const (
+	nightStart  = 1
+	nightEnd    = 6
+	nightMissed = 36 * time.Hour
+)
+
+// atNight is whether at is within the night's hours, on this computer's clock.
+func atNight(at time.Time) bool { h := at.Local().Hour(); return h >= nightStart && h < nightEnd }
+
+// nightLook is whether apps resting since rested are due their look of the night.
+func nightLook(rested, at time.Time) bool {
+	l := at.Local()
+	start := time.Date(l.Year(), l.Month(), l.Day(), nightStart, 0, 0, 0, l.Location())
+	return atNight(at) && rested.Before(start) || at.Sub(rested) >= nightMissed
+}
+
 // requestsWake is whether requests on the way start the apps Library
 // rested: one made or approved since they rested, or, for those not found
-// by then, every lookAgainEvery.
+// by then, the night's look.
 func requestsWake(asked, rested, at time.Time) bool {
-	return asked.After(rested) || at.Sub(rested) >= lookAgainEvery
+	return asked.After(rested) || nightLook(rested, at)
 }
 
 // qbitTorrents counts qBittorrent's torrents still downloading (or waiting
@@ -277,7 +299,7 @@ func (h *Cmd) arrRunning(ctx context.Context) (map[string]wiring.App, map[string
 var arrPendingNow = arrPending
 
 // restArr, from the agent's minute, rests the *arr apps when nothing is
-// pending, and wakes them every 12 hours or for a Seerr request.
+// pending, and wakes them once a night or for a Seerr request.
 func (h *Cmd) restArr(ctx context.Context, env map[string]string, now time.Time) {
 	if off(env["TIDY_ARR_REST"]) || h.JobRunning() {
 		return
@@ -295,7 +317,7 @@ func (h *Cmd) restArr(ctx context.Context, env map[string]string, now time.Time)
 		for _, id := range rec.ArrStopped {
 			if s, ok := rest[id]; !ok || s.Why != WhyTidy {
 				// Someone started one, or said it's no longer stopped: up
-				// is theirs until the next 12-hour wake.
+				// is theirs for a while (arrLeftFor).
 				h.wakeArr(ctx, func(string) {}, false)
 				rec = media.LoadRecord(h.Root)
 				rec.ArrLeftUp = true
@@ -304,7 +326,7 @@ func (h *Cmd) restArr(ctx context.Context, env map[string]string, now time.Time)
 			}
 		}
 		switch {
-		case now.Sub(rec.ArrRested) >= arrWakeEvery:
+		case nightLook(rec.ArrRested, now):
 			h.wakeArr(ctx, func(string) {}, true)
 		case renewing:
 			h.wakeArr(ctx, func(string) {}, false)
@@ -320,7 +342,7 @@ func (h *Cmd) restArr(ctx context.Context, env map[string]string, now time.Time)
 		return
 	}
 	if rec.ArrLeftUp {
-		if now.Sub(rec.ArrWoke) < arrWakeEvery {
+		if now.Sub(rec.ArrWoke) < arrLeftFor {
 			return
 		}
 		rec.ArrLeftUp = false
@@ -342,7 +364,11 @@ func (h *Cmd) restArr(ctx context.Context, env map[string]string, now time.Time)
 			return
 		}
 	}
-	if now.Sub(rec.ArrWoke) < arrRestAfter || now.Sub(rec.ArrBusy) < arrRestAfter {
+	stay := arrRestAfter
+	if atNight(rec.ArrWoke) {
+		stay = arrNightStay
+	}
+	if now.Sub(rec.ArrWoke) < stay || now.Sub(rec.ArrBusy) < arrRestAfter {
 		return
 	}
 	if renewing {
@@ -382,7 +408,7 @@ func (h *Cmd) restArr(ctx context.Context, env map[string]string, now time.Time)
 	rec = media.LoadRecord(h.Root)
 	rec.ArrResting, rec.ArrStopped, rec.ArrRested, rec.ArrBusy = true, resting, now.UTC(), time.Time{}
 	_ = rec.Save(h.Root)
-	h.UI.Info("Resting: %s. Library starts them again every 12 hours, for a request, or for a job", strings.Join(resting, ", "))
+	h.UI.Info("Resting: %s. Library starts them again at night, for a request, or for a job", strings.Join(resting, ", "))
 }
 
 // onlySeerr is apps with only the request pages in it (Seerr, SeerrNG): what's asked while the rest rest.
@@ -494,9 +520,9 @@ func (h *Cmd) wakeArr(ctx context.Context, say func(string), search bool) {
 		woke = append(woke, id)
 	}
 	rec = media.LoadRecord(h.Root)
-	rec.ArrStopped, rec.ArrResting, rec.ArrWoke = still, len(still) > 0, time.Now().UTC()
+	rec.ArrStopped, rec.ArrResting, rec.ArrWoke = still, len(still) > 0, TickNow().UTC()
 	if len(still) > 0 {
-		rec.ArrRested = time.Now().UTC() // the rest of it waits for power, or the next wake
+		rec.ArrRested = TickNow().UTC() // the rest of it waits for power, or the next wake
 	}
 	_ = rec.Save(h.Root)
 	if search && len(woke) > 0 {
@@ -515,7 +541,7 @@ func (h *Cmd) UseArr(ctx context.Context, say func(string)) { h.useArr(ctx, say)
 func (h *Cmd) useArr(ctx context.Context, say func(string)) {
 	h.wakeArr(ctx, say, false)
 	rec := media.LoadRecord(h.Root)
-	rec.ArrBusy, rec.ArrLeftUp = time.Now().UTC(), false
+	rec.ArrBusy, rec.ArrLeftUp = TickNow().UTC(), false
 	_ = rec.Save(h.Root)
 }
 

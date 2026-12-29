@@ -115,7 +115,7 @@ func statusOf(ctx context.Context, c *catalog.Catalog, containers []docker.Conta
 	for _, id := range applist.HomeOnly.Load(c.Root, nil) {
 		homeOnly[id] = true
 	}
-	sleeps := asleep.On.Load(c.Root, nil)
+	sleeps, _ := asleep.Sleeping(c.Root, env)
 	tunnel := domainName != "" && env["TUNNEL_TOKEN"] != ""
 	// The apps' containers reach Pocket ID by its name on the domain, so without one none can use it.
 	pocketState, _ := report.State("pocket-id")
