@@ -29,8 +29,8 @@ const resting = { usageSeries: heldSeries.map((l) => [...l, { name: 'radarr', cp
 const saysResting = async (page) => {
   await page.waitForSelector('#antResting li', { timeout: 5000 });
   const rows = await page.$$eval('#antResting li', (l) => l.map((x) => x.querySelector('.antappname').textContent + ' ' + x.querySelector('.antuse').textContent));
-  if (rows.join() !== 'MoneyMatter 430 MB,Sonarr 260 MB,Prowlarr 190 MB') throw new Error('at rest: ' + rows);
-  if (!/880 MB given back/.test(await page.textContent('#antResting .anthead'))) throw new Error('says ' + await page.textContent('#antResting .anthead'));
+  if (rows.join() !== 'MoneyMatter 410 MB,Sonarr 248 MB,Prowlarr 181 MB') throw new Error('at rest: ' + rows);
+  if (!/839 MB given back/.test(await page.textContent('#antResting .anthead'))) throw new Error('says ' + await page.textContent('#antResting .anthead'));
   const why = await page.$$eval('#antRunning .antwhy', (l) => l.map((x) => x.closest('tr').dataset.app + ': ' + x.textContent));
   if (why.join() !== 'radarr: For a request') throw new Error('why each is up: ' + why);
   const cut = await page.$$eval('#antRunning .antappname, #antResting .antappname', (n) => n.filter((x) => x.scrollWidth > x.clientWidth).map((x) => x.textContent));
@@ -115,6 +115,21 @@ export const homeAnalyticsSmokes = [
     await group.locator('.antgroup .antstop').click();
     await page.waitForSelector('#antRunning tr[data-app="navidrome"]', { state: 'detached', timeout: 9000 });
     await said(new RegExp(`^${4 - inIt} apps? · `));
+  } },
+  // The list adds up to the figure above it: 2.3 GB stood under 2.7 (the owner's Mac, Dec 29).
+  { name: "Memory: a stopped app's helpers still up are in the list, with no Stop", screen: 'status', mock: { usageSeries: heldSeries.map((l) => l.filter((x) => x.name !== 'immich-server')), status: { ...status, apps: status.apps.map((a) => (a.id === 'immich-server' ? { ...a, state: 'stopped', health: '' } : a)) } }, run: async (page) => {
+    await toStatusPart(page, 'analytics');
+    await page.click('#antMem .antopen', { timeout: 8000 });
+    const row = page.locator('#antRunning tr[data-app="immich-server"]');
+    await row.waitFor({ timeout: 5000 });
+    if ((await row.locator('.antwhy').textContent()) !== 'Helpers only') throw new Error('not said why it is there');
+    if (await row.locator('.antstop, input').count()) throw new Error('Stop on an app that is stopped');
+    // 1.1 GiB + 210 + 610 + 95 + 70 + 38 MiB.
+    const said = (await page.textContent('#antPicked')).trim();
+    if (said !== '4 apps · 2.10 GB') throw new Error('says ' + said);
+    await page.check('#antRunning input[aria-label="Select every app"]');
+    if (!/^4 selected/.test((await page.textContent('#antPicked')).trim())) throw new Error('picked with the running ones');
+    for (const [w, h] of [[1280, 800], [1024, 720]]) { await page.setViewportSize({ width: w, height: h }); await assertCleanLayout(page); }
   } },
   { name: 'Memory on a phone: Running now fits, and one that only looks has no Stop', screen: 'status', phone: ['companion', 'can-change'], mock: { usageSeries: heldSeries }, run: async (page) => {
     await page.setViewportSize({ width: 390, height: 844 });
@@ -974,7 +989,10 @@ export const homeAnalyticsSmokes = [
     if (!/^Your whole homelab · 11\.7 GB$/.test(await page.getAttribute('#antMem .antmeter > .mem', 'title') || '')) throw new Error('its bar');
     await page.click('#antMem .antopen');
     await page.waitForSelector('#antMineParts .antrow', { timeout: 5000 });
-    const rows = await page.$$eval('#antMineParts .antrow', (l) => l.map((x) => [x.querySelector('.antappname').textContent, parseFloat(x.querySelector('.antuse').textContent)]));
+    const rows = await page.$$eval('#antMineParts .antrow', (l) => l.map((x) => [x.querySelector('.antappname').textContent, parseFloat(x.querySelector('.antuse').textContent) / (/ MB$/.test(x.querySelector('.antuse').textContent) ? 1024 : 1)]));
+    // As the computer's own monitor says it (the owner, Dec 29: 277 MB read as 0.1 GB).
+    const self = await page.textContent('#antMineParts li:has(.antappname:text-is("The app itself")) .antuse');
+    if (!/^\d{3} MB$/.test(self)) throw new Error('the app itself: ' + self);
     const names = rows.map((r) => r[0]);
     for (const n of ['Your apps', 'OrbStack', 'Jellyfin', 'The app itself', 'Jobs running now']) if (!names.includes(n)) throw new Error('missing ' + n + ' of ' + names);
     const sum = rows.reduce((s, r) => s + r[1], 0);
@@ -982,7 +1000,7 @@ export const homeAnalyticsSmokes = [
     await wholeNames(page);
     if (await page.$('#antUnread')) throw new Error('says something was not read');
     const split = (await page.textContent('#antNow .antkeys')).replace(/\s+/g, ' ');
-    if (!/^Your whole homelab11\.7 GBEverything else/.test(split)) throw new Error('the split: ' + split);
+    if (!/^Your whole homelab11\.70 GBEverything else/.test(split)) throw new Error('the split: ' + split);
     for (const [w, h] of [[1280, 800], [1024, 720]]) { await page.setViewportSize({ width: w, height: h }); await assertCleanLayout(page); }
   } },
   { name: "Analytics: a part of the homelab's memory that can't be read is said, never a 0", screen: 'status', phone: ['companion', 'can-change'], mock: { usageSeries, machine: { ...homelabMachine, homelab: { parts: homelabMachine.homelab.parts, unread: ['OrbStack'] } } }, run: async (page) => {
