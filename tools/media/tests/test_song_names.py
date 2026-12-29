@@ -34,7 +34,7 @@ def recording(title, artist, seconds, *releases):
 class Words(unittest.TestCase):
     def test_a_sites_name_goes_and_a_name_that_looks_like_one_stays(self):
         for was, now in (("The Weeknd [mp3xa.fm]", "The Weeknd"), ("Blinding Lights (www.Some-Site.ru)", "Blinding Lights"), ("mp3xa.fm", ""),
-                         ("Hello - mp3clan.com", "Hello"), ("Hello [Downloaded from tubidy.mobi]", "Hello")):
+                         ("Hello - mp3clan.com", "Hello"), ("Hello [Downloaded from tubidy.mobi]", "Hello"), ("Hello mp3xa.fm mp3xa.fm", "Hello")):
             self.assertEqual(sn.unsigned(was), now)
         for stays in ("will.i.am", "Dot.com", "Scream & Shout (feat. will.i.am)", "Mr. Morale", "S.T.A.Y", "Love.com", "Song 2", "", "OK Computer [Live]"):
             self.assertEqual(sn.unsigned(stays), stays)

@@ -186,6 +186,20 @@ class SeriesTest(base.ShelfBase):
         self.assertEqual([self.now(i) for i in ids + [odd]], [[("River Saga", str(i))] for i in (1, 2, 3)])
         self.assertEqual([self.now(i) for i in others], [[("Hill Songs", str(i))] for i in (1, 2, 3)])
 
+    def test_what_one_book_leads_to_is_done_in_the_same_go(self):
+        """Another book goes in the world, so the first is in it too: found with it, not at the next look."""
+        for i in range(2):
+            self.book("Rain %d" % i, [("River Saga", str(i + 1))], [("River Saga", str(i + 1))])
+        both = self.book("Low Water", [("River Saga", "3")], [("River Saga", "3"), ("World of Rain", "5")])
+        other = self.book("High Water", [], [("World of Rain", "1")])
+        self.assertEqual(self.fix(), 2)
+        self.assertEqual((self.now(both), self.now(other)), ([("River Saga", "3"), ("World of Rain", "5")], [("World of Rain", "1")]))
+
+    def test_one_series_said_twice_is_the_first(self):
+        a = self.book("Low Water", [], [("River Saga", "2"), ("The River Saga", "4")])
+        self.assertEqual(self.fix(), 1)
+        self.assertEqual(self.now(a), [("River Saga", "2")])
+
     def test_a_book_in_the_world_alone_joins_its_series(self):
         both = [("River Saga", "1"), ("The Wide World", "4")]
         self.book("Tide 1", both, both)

@@ -262,6 +262,95 @@ class AudiobooksAlreadyWhole(Base):
         self.assertEqual((r["books"], r["whole"]), (1, 3))
 
 
+class OneApplyIsEnough(Base):
+    """The owner, Dec 28: the list of fixes "will become smaller and smaller and eventually there'll be no more files
+    left". Looked at again as Calibre has them after one apply, the books need nothing."""
+
+    HEADS = ["River Saga", "the quiet coast", "GLASS HARBOR", "Low Water", "Stars_ North", "Catch-22", "Winter",
+             "The Making Of Things", "Harbor (A Novel)", "Anna Bell - Night Trains"]
+    TAILS = ["", ": A Novel", " A Memoir", ": A Brief History of the Long Coast", " (Kindle Edition)", " [Unabridged]",
+             ": Low Tide", ": How the World Was Won: And Lost", " [07]: The Glass Harbor", ", Book 9 - Low Water",
+             " (River Saga Series)", " #3: Deep: A Novel", " - An Edition [epub] (novel)", "_ A History Of Rain and Snow",
+             " A Short Guide to Remove Distractions and Get Your Brain Back", " 05 - The Salt Road", " - 09 - Cold Harbor",
+             " 12 - Low Tide", " 12", " Book Four of 'The River Saga'", ": Book Six of the River Saga", " (The River Saga, #4)"]
+
+    def look(self, books, cache):
+        import argparse
+        import books_plan
+        return books_plan.plan_details(books, cache, argparse.Namespace(no_online=False, keep_subtitles=False), set())[0]
+
+    def test_a_second_look_finds_nothing(self):
+        import books_plan
+        import random
+        r = random.Random(4)
+        for _ in range(400):
+            books, cache = [], {}
+            for i in range(6):
+                t = r.choice(self.HEADS) + r.choice(self.TAILS)
+                books.append({"id": i, "title": t, "authors": r.choice(["Anna Bell", "Unknown", "Ben Ode & Cy Dee"]),
+                              "tags": r.choice([[], ["Fiction & Literary"], ["Romance", "beach"]]), "series_index": 1.0,
+                              "series": r.choice([None, "S"]), "publisher": r.choice([None, "unknown", "Tor"])})
+                short = t.split(":")[0]
+                cache[str(i)] = r.choice([None, {
+                    "title": r.choice([t, t + ": A Novel", short + ": A Short Guide to X", short]),
+                    "publisher": r.choice([None, "unknown", "Tor  Books", "libgen x"]),
+                    "subjects": r.choice([[], ["Fiction"], ["History / Rome"]]),
+                    "series": r.choice([None, "River Saga", "Winter Series"]), "series_index": r.choice([None, "3", "x"])}])
+            plan = self.look(books, cache)
+            after = [books_plan.with_changes(b, plan.get(b["id"], {})) for b in books]
+            self.assertEqual(self.look(after, cache), {}, [b["title"] for b in books])
+
+    def test_one_junk_publisher_is_never_swapped_for_another(self):
+        book = {"id": 1, "title": "Low Water", "authors": "Anna Bell", "tags": ["x"], "publisher": "Unknown"}
+        for found in ("unknown", "Z-Library", " "):
+            self.assertEqual(self.look([book], {"1": {"title": "Low Water", "publisher": found}}), {})
+        self.assertEqual(self.look([book], {"1": {"title": "Low Water", "publisher": "Tor"}})[1]["publisher"][:2],
+                         ("Unknown", "Tor"))
+
+
+class OneSeriesReadsAsOne(Base):
+    """The owner's shelf, Dec 29: one series had its books named five ways ("Saga 05 - Name", "Name Book Four of 'Saga'",
+    "Saga - 09 - Name", plain, and only "Saga 12")."""
+
+    def look(self, titles, author="Anna Bell", **more):
+        import argparse
+        import books_plan
+        books = [dict({"id": i, "title": t, "authors": author, "tags": ["x"], "series_index": 1.0}, **more) for i, t in enumerate(titles)]
+        plan = books_plan.plan_details(books, {}, argparse.Namespace(no_online=False, keep_subtitles=False), set())[0]
+        after = [books_plan.with_changes(b, plan.get(b["id"], {})) for b in books]
+        return [(b["title"], b.get("series"), b["series_index"]) for b in after]
+
+    def test_each_has_its_own_name_and_its_place(self):
+        saga = "The River Saga"
+        self.assertEqual(
+            self.look(["River Saga 05 - The Salt Road", "The Glass Harbor Book Four of 'The River Saga'", "River Saga - 09 - Cold Harbor",
+                       "Low Tide: Book Six of \u2018The River Saga\u2019", "Night Ferry (The River Saga, #2)", "River Saga 11 - The Long Bridge",
+                       "Anna Bell - River Saga 07 - Dry Dock", "First Light (Book One of the River Saga)", "High Water"]),
+            [("The Salt Road", saga, 5), ("The Glass Harbor", saga, 4), ("Cold Harbor", saga, 9), ("Low Tide", saga, 6),
+             ("Night Ferry", saga, 2), ("The Long Bridge", saga, 11), ("Dry Dock", saga, 7), ("First Light", saga, 1),
+             ("High Water", None, 1.0)])
+
+    def test_a_number_that_is_the_title_stays(self):
+        for t in ("Apollo 13 - The Long Way Home", "Fahrenheit 451", "Catch 22", "Ocean 11: A Heist", "1984", "Blade Runner 2049 - The Art",
+                  "The Book of Two Rivers", "A Book in Seven Days", "Highway 61 (Live)"):
+            title, series, _ = self.look([t])[0]
+            self.assertIsNone(series, t)
+            self.assertIn(title.split(":")[0].split(" - ")[0], t)
+            self.assertTrue(title.startswith(t.split(":")[0].split(" - ")[0]), (t, title))
+
+    def test_another_authors_series_proves_nothing(self):
+        import argparse
+        import books_plan
+        books = [{"id": 1, "title": "Harbor 05 - Dawn", "authors": "Anna Bell", "tags": ["x"]},
+                 {"id": 2, "title": "Harbor 12 - A Life", "authors": "Ben Ode", "tags": ["x"]}]
+        plan = books_plan.plan_details(books, {}, argparse.Namespace(no_online=False, keep_subtitles=False), set())[0]
+        self.assertEqual((plan[1]["title"][1], 2 in plan), ("Dawn", False))
+
+    def test_a_place_someone_gave_is_kept(self):
+        self.assertEqual(self.look(["River Saga 05 - The Salt Road"], series="River Saga"), [("The Salt Road", "River Saga", 5)])
+        self.assertEqual(self.look(["River Saga 05 - The Salt Road"], series="River Saga", series_index=4.0), [("The Salt Road", "River Saga", 4.0)])
+
+
 class TitlesKeepWhatTellsThemApart(Base):
     """The owner's books, Dec 24: "Star Wars_ The Thrawn Trilogy III_ The Last Command" gets its colons back, and is
     never cut to "Star Wars", as two of them would have been."""

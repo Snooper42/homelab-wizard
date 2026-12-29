@@ -10,7 +10,7 @@ import xml.etree.ElementTree as ET
 
 import books_hardcover
 from books_ui import die
-from books_words import strip_junk
+from books_words import nameless, same_book, strip_junk
 
 
 # ---------------------------------------------------------------- calibre I/O
@@ -88,7 +88,16 @@ NO_BROWSER = ["--allowed-plugin", "Google", "--allowed-plugin", "Open Library"]
 
 
 def fetch_online(fetch_bin, title, authors, series=""):
-    """What the online sources say of a book, with its series from Hardcover when the book has none of its own."""
+    """What the online sources say of a book, with its series from Hardcover when the book has none of its own.
+    A title that is only a series and a number ("River Saga 12") is looked for by its place: "named" says so."""
+    place = nameless(title)
+    book = place and books_hardcover.at(*place, authors)
+    if book:
+        found = fetch_online(fetch_bin, book["title"], authors, "known") or {}
+        if not found.get("title") or not same_book(found["title"], book["title"]):
+            found = {}
+        name, at = books_hardcover.series_of(book)
+        return dict(found, title=book["title"], series=name, series_index=str(at), named=title)
     cmd = [fetch_bin, "--opf", "--timeout", "30"] + NO_BROWSER + ["--title", strip_junk(title)]
     if authors and authors.lower() != "unknown":
         cmd += ["--authors", authors.split(" & ")[0]]

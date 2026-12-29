@@ -414,6 +414,7 @@ func (x *fixer) apply(ctx context.Context) error {
 	st = library.LoadFix(x.h.Root)
 	st.Last, st.Open = run, false
 	st.Stuck = x.stuck(run, tried, stuck)
+	x.settled(&st, tried)
 	for i, d := range run.Parts {
 		run.Parts[i].Checked = d.Checked && !slices.ContainsFunc(st.Stuck, func(k library.FixStuck) bool { return k.Part == d.ID && k.Why == cameBack })
 	}
@@ -540,6 +541,27 @@ func (x *fixer) try(ctx context.Context, id string) error {
 	x.say(fixEvent{ID: p.ID, Kind: p.Kind, State: map[bool]string{true: "done", false: "failed"}[d.Checked], Done: d.Done, Why: d.Why})
 	x.result(true, map[string]any{"tried": row.Name, "checked": d.Checked, "why": d.Why})
 	return nil
+}
+
+// settled makes this Fix all where the library starts from: all but what it tried is new from now on, so what arrives
+// before the first night, and what one fix brought to light, isn't left for another press. What it tried and is found
+// again couldn't be set right, or was put back by hand. A part that couldn't run keeps waiting for a press.
+func (x *fixer) settled(st *library.FixState, tried map[string][]string) {
+	for _, p := range library.FixHere(x.libs) {
+		if _, looked := library.FixCount(x.h.Root, p, x.last(p.Kind)); !p.New || !looked ||
+			slices.ContainsFunc(st.Last.Parts, func(d library.FixDone) bool { return d.ID == p.ID && d.Why != "" }) {
+			continue
+		}
+		if st.Known == nil {
+			st.Known = map[string][]string{}
+		}
+		st.Known[p.ID] = append([]string{}, tried[p.ID]...)
+		for _, k := range st.Stuck {
+			if k.Part == p.ID && !slices.Contains(st.Known[p.ID], k.ID) {
+				st.Known[p.ID] = append(st.Known[p.ID], k.ID)
+			}
+		}
+	}
 }
 
 // cut ends a Fix all between two parts, to be carried on when the system ended it.

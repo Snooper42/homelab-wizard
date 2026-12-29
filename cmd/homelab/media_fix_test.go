@@ -240,6 +240,38 @@ func TestWhatArrivesIsSetRightAndWhatWasThereWaits(t *testing.T) {
 	}
 }
 
+// The first Fix all is where the library starts from (the owner, Dec 28): what comes the same day is set right that night,
+// with no second press. What it couldn't set right isn't tried again every night.
+func TestAfterAFixAllTheFirstNightSetsRightWhatCame(t *testing.T) {
+	names := func(more string, ids ...string) string {
+		var rows []string
+		for _, id := range ids {
+			rows = append(rows, `{"id":"`+id+`","name":"`+id+`.mkv"}`)
+		}
+		return fmt.Sprintf(`{"type":"result","action":"names","ok":true%s,"count":%d,"rows":[%s]}`, more, len(ids), strings.Join(rows, ","))
+	}
+	taken := `,"done":%d,"failed":1,"stuck":[{"id":"b","name":"b.mkv","why":"another file has that name"}]`
+	root, calls, _ := fixHomelab(t, map[string][]string{
+		"movies_organizer.py scan": {`{"type":"result","action":"scan","ok":true,"duplicates":0}`},
+		"movies_organizer.py names": {names("", "a", "b"), names(fmt.Sprintf(taken, 1), "b"), names(fmt.Sprintf(taken, 0), "b"), names(fmt.Sprintf(taken, 0), "b"), names("", "b"),
+			names("", "b", "new"), names(`,"done":1`, "b")},
+		"music_tidy.py cleanup": {`{"type":"result","action":"cleanup","ok":true,"counts":{"albums":0},"names":[],"albums":[]}`},
+	})
+	if out, code := homelabCmd(t, root, "", "media", "fix", "--apply"); code != 0 {
+		t.Fatalf("%d\n%s", code, out)
+	}
+	before := len(ran(t, calls))
+	for range 2 {
+		if out, code := homelabCmd(t, root, "", "media", "fix", "--new"); code != 0 {
+			t.Fatalf("%d\n%s", code, out)
+		}
+	}
+	got := strings.Join(ran(t, calls)[before:], "; ")
+	if strings.Count(got, "names --apply") != 1 || !strings.Contains(got, "movies_organizer names --apply new") {
+		t.Errorf("only what came is set right, once: %s", got)
+	}
+}
+
 // Audiobookshelf's pictures, names and collections are three parts of one look; Undo is Audiobookshelf's own, by the run.
 func TestFixAllFillsInAudiobookshelf(t *testing.T) {
 	shelf := func(more string, pictures, collections string) string {
