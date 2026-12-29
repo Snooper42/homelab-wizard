@@ -548,8 +548,12 @@ func (r *LiveRun) duplicatiRound(ctx context.Context, dest, name string) error {
 	if err := r.H.hydrateBackup(ctx, filepath.Join(dest, "verify")); err != nil {
 		return err
 	}
-	if err := restoreJob(ctx, r.client, image, dest, "verify", into, pass); err != nil {
+	warned, err := restoreJob(ctx, r.client, image, dest, "verify", into, pass, false)
+	if err != nil {
 		return fmt.Errorf("the blind restore: %w", err)
+	}
+	if len(warned) > 0 { // these few plain files leave nothing to warn of
+		return fmt.Errorf("the blind restore: %s", strings.Join(warned, "; "))
 	}
 	for rel, body := range files {
 		got, err := findRestored(into, filepath.FromSlash(rel))

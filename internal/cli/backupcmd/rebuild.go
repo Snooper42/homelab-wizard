@@ -10,9 +10,11 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"regexp"
 	"runtime"
 	"sort"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/Snooper42/homelab-wizard/internal/backup"
@@ -143,9 +145,11 @@ func (h *Cmd) Rebuild(ctx context.Context, args []string) error {
 			if err := h.hydrateBackup(ctx, filepath.Join(folder, j.job.Folder)); err != nil {
 				return fmt.Errorf("%s: %w", j.job.Name, err)
 			}
-			if err := restoreJob(ctx, client, image, folder, j.job.Folder, j.dir(h), pass); err != nil {
+			warned, err := restoreJob(ctx, client, image, folder, j.job.Folder, j.dir(h), pass, j.apps)
+			if err != nil {
 				return fmt.Errorf("%s: %w", j.job.Name, err)
 			}
+			h.sayWarned(j.job.Name, warned)
 			if j.job.Folder == "infrastructure" {
 				if err := h.takeCustomApps(j.dir(h)); err != nil {
 					return err
@@ -208,9 +212,11 @@ func (h *Cmd) restoreSettings(ctx context.Context, client *docker.Client, image,
 	if err := h.hydrateBackup(ctx, filepath.Join(folder, "secrets")); err != nil {
 		return fmt.Errorf("Homelab Secrets: %w", err)
 	}
-	if err := restoreJob(ctx, client, image, folder, "secrets", staging, secret); err != nil {
+	warned, err := restoreJob(ctx, client, image, folder, "secrets", staging, secret, false)
+	if err != nil {
 		return fmt.Errorf("Homelab Secrets: %w", err)
 	}
+	h.sayWarned("Homelab Secrets", warned)
 	if err := h.TakeSecrets(staging); err != nil {
 		return err
 	}
@@ -261,6 +267,7 @@ type rebuildJob struct {
 	job  duplicati.HomelabJob
 	into string // as said to the person
 	path []string
+	apps bool // the apps' own folders, with whatever links they made
 }
 
 func (j rebuildJob) dir(h *Cmd) string {
@@ -277,8 +284,8 @@ func (j rebuildJob) dir(h *Cmd) string {
 func rebuildJobs(folder string) []rebuildJob {
 	where := map[string]rebuildJob{
 		"databases":      {into: "recovery-staging (the database copies, the volumes, the apps' versions)", path: []string{"recovery-staging"}},
-		"appdata":        {into: "the apps' data folder (APPDATA_ROOT, else data/appdata)", path: []string{"data", "appdata"}},
-		"stack-data":     {into: "appdata", path: []string{"appdata"}},
+		"appdata":        {into: "the apps' data folder (APPDATA_ROOT, else data/appdata)", path: []string{"data", "appdata"}, apps: true},
+		"stack-data":     {into: "appdata", path: []string{"appdata"}, apps: true},
 		"infrastructure": {into: "stacks/custom (your own apps)", path: []string{"recovery-staging", "rebuild", "stacks"}},
 	}
 	var out []rebuildJob
@@ -317,14 +324,21 @@ func (h *Cmd) hydrateBackup(ctx context.Context, dir string) error {
 // container of image: no Duplicati jobs or database are needed, as on a new
 // machine. It runs as this account, so the files are its own; the
 // passphrase goes in the container's environment, never on a command line.
-func restoreJob(ctx context.Context, client *docker.Client, image, folder, job, dir, passphrase string) error {
+//
+// apps is for the apps' own folders: a link an app made to a place inside its
+// container (/config/lib) leads out of dir, and Duplicati leaves such links
+// out unless told to make them. The container can write only to dir, so
+// nothing lands anywhere else either way.
+//
+// It returns what Duplicati warned of, in a restore that is otherwise whole.
+func restoreJob(ctx context.Context, client *docker.Client, image, folder, job, dir, passphrase string, apps bool) ([]string, error) {
 	if err := os.MkdirAll(dir, 0o755); err != nil {
-		return err
+		return nil, err
 	}
 	// Pulled first, waiting out a busy registry: docker run would pull it
 	// once and give up.
 	if err := client.EnsureImage(ctx, image); err != nil {
-		return err
+		return nil, err
 	}
 	args := []string{"run", "--rm", "-e", "PASSPHRASE",
 		// Duplicati keeps its own files in a folder of its own; the image's
@@ -336,19 +350,75 @@ func restoreJob(ctx context.Context, client *docker.Client, image, folder, job, 
 	}
 	args = append(args, "--entrypoint", "/app/duplicati/duplicati-cli", image,
 		"restore", "file:///destination/"+job, "*", "--restore-path=/restore", "--no-local-db=true")
+	if apps {
+		args = append(args, "--allow-restore-outside-target-directory=true")
+	}
 	cmd := procattr.Hide(exec.CommandContext(ctx, client.Bin, args...))
 	cmd.Env = append(os.Environ(), "PASSPHRASE="+passphrase)
 	out, err := cmd.CombinedOutput()
 	if err == nil {
-		return nil
+		return nil, nil
 	}
 	if bytes.Contains(out, []byte("invalid passphrase")) {
-		return errors.New("the passphrase does not open it")
+		return nil, errors.New("the passphrase does not open it")
 	}
 	if bytes.Contains(out, []byte("no files or folders were restored")) {
-		return errors.New("its newest backup holds no files (the nightly backup had not made its copies when it ran)")
+		return nil, errors.New("its newest backup holds no files (the nightly backup had not made its copies when it ran)")
 	}
-	return fmt.Errorf("%w\n%s", err, lastLines(withoutTrace(out), 4))
+	// 2 is done, with warnings; a file that could not be restored is 3.
+	var exit *exec.ExitError
+	if errors.As(err, &exit) && exit.ExitCode() == 2 {
+		return warnings(out), nil
+	}
+	return nil, fmt.Errorf("%w\n%s", err, strings.ReplaceAll(lastLines(warningLines(out), 4), "/restore/", ""))
+}
+
+// warningLines are what Duplicati said besides how far it got.
+func warningLines(out []byte) []byte {
+	var keep [][]byte
+	for _, l := range bytes.Split(withoutTrace(out), []byte("\n")) {
+		if !progressRe.Match(l) {
+			keep = append(keep, l)
+		}
+	}
+	return bytes.Join(keep, []byte("\n"))
+}
+
+// progressRe is a line on how far a restore got: indented, or one of these.
+var progressRe = regexp.MustCompile(`^(  |Restore started at |Verifying restored files|Completing restore on |Restored \d+ |Duration of restore)`)
+
+var (
+	leftOutLinkRe = regexp.MustCompile(`^Skipping creation of symlink /restore/(.+) -> .+ because it points outside the restore target`)
+	metadataRe    = regexp.MustCompile(`^Failed to apply metadata to file: "/restore/([^"]*)"`)
+)
+
+// warnings are Duplicati's, in plain words where it is a known one.
+func warnings(out []byte) []string {
+	var said []string
+	for _, l := range strings.Split(string(warningLines(out)), "\n") {
+		l = strings.TrimSpace(l)
+		if m := leftOutLinkRe.FindStringSubmatch(l); m != nil {
+			l = m[1] + " is a link to a place outside its folder, so it was left out"
+		} else if m := metadataRe.FindStringSubmatch(l); m != nil {
+			l = m[1] + " came back, but not its date or who may open it"
+		}
+		if l != "" {
+			said = append(said, strings.ReplaceAll(l, "/restore/", ""))
+		}
+	}
+	return said
+}
+
+// sayWarned says what Duplicati warned of in a restore: the first few.
+func (h *Cmd) sayWarned(job string, warned []string) {
+	const most = 5
+	for i, w := range warned {
+		if i == most {
+			h.UI.Warn("%s: and %d more like these", job, len(warned)-most)
+			return
+		}
+		h.UI.Warn("%s: %s", job, w)
+	}
 }
 
 // withoutTrace drops a .NET stack trace's lines from Duplicati's output.
@@ -382,14 +452,13 @@ const duplicatiPinned = "lscr.io/linuxserver/duplicati:v2.4.1.1_stable_2026-11-2
 // .env (only this account may read it), and the household's records
 // (the people, the paired phones, the sign-in settings) into data.
 func (h *Cmd) TakeSecrets(staging string) error {
-	copied := filepath.Join(staging, "homelab.env")
-	env, err := os.ReadFile(copied)
+	env, err := lockedfile.ReadIn(staging, "homelab.env")
 	if err != nil {
 		return fmt.Errorf("the Secrets backup has no homelab.env: %w", err)
 	}
 	// Restored as Duplicati found it; only this account may read it, as
 	// the nightly backup's copy.
-	if err := os.Chmod(copied, 0o600); err != nil {
+	if err := lockedfile.WriteIn(staging, "homelab.env", env, 0o600); err != nil {
 		return err
 	}
 	// Replaced whole, never rewritten in place: the agent and the app may

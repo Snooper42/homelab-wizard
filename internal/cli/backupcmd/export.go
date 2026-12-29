@@ -25,7 +25,7 @@ import (
 // container: /data since 1.133, /usr/src/app/upload before.
 var immichPaths = []string{"/data/", "/usr/src/app/upload/"}
 
-// ExportCmd writes every app's data in open formats into one folder:
+// ExportCmd writes the apps' data in open formats into one folder:
 // database tables as CSV, Paperless's documents with their tags, Immich's
 // albums (and with --photos the originals), and encrypted vault exports.
 func (h *Cmd) ExportCmd(ctx context.Context, args []string) error {
@@ -120,6 +120,7 @@ func (e *exportRun) plan() {
 	for _, d := range e.dbs {
 		e.u.Info("%s: every table as CSV", owner(e.h.Catalog, d.app).Name())
 	}
+	e.u.Info("%s", e.u.Dim("left out: passwords, sign-in tokens and keys, and the apps that hold only those ("+strings.Join(export.Locks, ", ")+")"))
 	if e.hasPaperless {
 		e.u.Info("Paperless-ngx: every document with its tags (its own exporter)")
 	}
@@ -175,7 +176,7 @@ func (e *exportRun) tables() {
 		}
 	}
 	if tables > 0 {
-		e.sum.Parts = append(e.sum.Parts, export.Part{Folder: "tables/", Title: "Every app's data as tables",
+		e.sum.Parts = append(e.sum.Parts, export.Part{Folder: "tables/", Title: "The apps' data as tables",
 			What:      fmt.Sprintf("%d CSV files, one per table, in a folder per app and database: budgets and transactions, holdings, recipes, bookmarks, tasks, and the rest. Passwords, sign-in tokens and keys are left out.", tables),
 			Elsewhere: "Each opens in Numbers, Excel, or Google Sheets. Most services import CSV with a column mapping."})
 	}

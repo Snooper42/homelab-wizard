@@ -547,6 +547,8 @@ Finances: picking a kind of payment no longer moves the page, and the Dashboard,
 - **Finances' cards in a narrow window:** cards picked a third wide go two across, then one, as the window narrows, instead of staying three across with each name a letter a line.
 - **This Month on the Homelab app's Transactions reads the computer's month:** it took the phone's own date where the rest of Finances takes the computer's, said *-$0* when nothing had gone out, and showed three zeros on a month with nothing in it yet. Now it follows the computer's today, nothing out is $0, and an empty month says *Nothing yet this month.* At the largest text its heading no longer fills the screen.
 <!-- Lane A (the system side): add a line just below this one. -->
+- **A rebuild no longer stops at a link in an app's folder.** Every file had come back, but Duplicati's warning was taken for a failure. The link comes back too, and any other warning is said while the rebuild goes on.
+- **An export says what it leaves out before you make it:** passwords, sign-in tokens and keys, and the apps that hold only those.
 - **An app's settings stay in its own folder:** what is changed or copied for AdGuard Home, Home Assistant, Tailscale, qBittorrent, Decypharr, ROMarrNG and Calibre-Web, and an app's first files, is only ever a file in there.
 - **An update started from your phone goes in** when the app's window on the Mac is closed. The app could stay open, so the update stopped and the web page went off until someone was at the Mac. Should an update stop now, the page comes back and says why.
 - **Pressing *Update* while the new version is still downloading waits for it.** It started a second download, and both stopped with *no such file or directory*.
