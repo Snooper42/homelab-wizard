@@ -83,7 +83,7 @@ More: [Getting Started](<Getting Started.md#2-work-down-the-setup-screen>).
 
 ## Backups
 
-In Home's menu. Each app's newest copy, the encrypted off-site jobs, and the last restore test: once a month the app restores a sample and checks it against the live files, so a backup is proven, not assumed. **Back up now**, **Test a restore**, the printable **Recovery kit** (where the backups and passphrases are), and **Move out…** / **Move in…** for a new computer.
+In Home's menu. Each app's newest copy, the encrypted off-site jobs, and the last restore test: once a month the app reminds you to run it, and it restores a sample and checks it against the live files, so a backup is proven, not assumed. **Back up now**, **Test a restore**, the printable **Recovery kit** (where the backups and passphrases are), and **Move out…** / **Move in…** for a new computer.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="images/app-backups-dark.png">
