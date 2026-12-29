@@ -399,6 +399,7 @@ Finances: picking a kind of payment no longer moves the page, and the Dashboard,
 - **Remove old containers, as a list:** Home's *More… › Clean up old containers* shows a row per old container (its app's logo, name and old image) with *Remove N*, then *Removed ✓* on each; the command's words wait under *Show details*.
 - **Bills on the Homelab app shows a pay period as the computer does:** on the iPhone and iPad, each pay period starts with whose paycheck it is, says what checking holds on payday once its own payments are out and what the period itself comes to, lists every account after it with what changed, and says under each bill how it's paid: its kind, on a card, from another account, or from someone else.
 <!-- Lane A (the system side): add a line just below this one. -->
+- **An app that sleeps wakes when you open its address,** from a bookmark or an app on your phone too, not only from Homelab Wizard.
 - **The download apps start at night, or for a request.** Sonarr, Radarr, Prowlarr and the rest look for new things once a night and sleep all day. A new request still wakes them at once. One you open yourself keeps them up for three hours, not twelve.
 - **One Homelab Wizard on Windows too:** Startup apps lists it once, which also starts the tray icon, and Task Manager shows its background part by its name and logo, not as homelab-run.exe.
 - **Choices look like one control, not loose buttons:** what you mostly watch on is a list with each answer's size beside it, and Finances' forms match. On dark, the picked one stands out.

@@ -219,6 +219,7 @@ Library and Finances from Dec 21, 2026 (Lane B, ISSUE-0200 to 0299); the table a
 | ISSUE-0368 | Fix all changed everything at once, and nothing showed that it took | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0367 | Updating Gluetun left Prowlarr, qBittorrent and slskd *Not answering* | High | READY FOR MAC VERIFICATION |
 | ISSUE-0366 | *Turn on…* opened Login Items with nothing there to switch on | Medium | READY FOR MAC VERIFICATION; seen with ISSUE-0370 |
+| ISSUE-0373 | An app asleep didn't wake when opened by its own address | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0372 | The download apps start at night or for a request, not by day | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0371 | What each app holds, and stopping several at once, not yet seen on the owner's | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0370 | macOS never took Homelab Wizard as a background item, so two ran | High | READY FOR MAC VERIFICATION |
@@ -413,6 +414,16 @@ The owner (Dec 27) wanted a button for it that can be trusted. Home › More… 
 **Expect:** your drives by name under *Drives*; the pasted text is `mac-check`'s lines, with no name or address.
 
 **Receipt:** `ISSUE-0369: checks shown yes/no, … passed, the pasted lines yes/no`
+
+## ISSUE-0373: An app asleep didn't wake when opened by its own address
+
+One asleep woke only from Homelab Wizard; a bookmark, or an app on a phone, found nothing there. Now the agent answers on a sleeping app's port, starts the app on the first real visit, and gives the port back to Docker first. A browser sees *Opening…* and then the app; a phone's app waits for its answer. Checks (Uptime Kuma, the watchdog) don't wake it. Sonarr, Radarr, Lidarr and Bazarr wake the same way while they rest. An address on your own domain goes from the proxy straight to the app, so it doesn't wake one yet. Starting a sleeping app from OrbStack or Docker itself, not Homelab Wizard, finds its port taken.
+
+**Verify:** Home › Analytics › Memory, let **Stirling PDF** sleep, and wait until it says *Asleep* (two hours unused). Then open its saved address in the browser.
+
+**Expect:** *Opening Stirling PDF…*, then Stirling PDF itself, with nothing pressed.
+
+**Receipt:** `ISSUE-0373: opened by itself yes/no, after ___ seconds`
 
 ## ISSUE-0372: The download apps start at night or for a request, not by day
 
