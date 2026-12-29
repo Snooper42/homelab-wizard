@@ -7,6 +7,7 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"runtime"
 	"slices"
 	"strings"
 	"testing"
@@ -39,7 +40,11 @@ func appKeysHere(t *testing.T) (folders []AppsFolder, put func(rel, body string,
 		}
 		return os.Open(name)
 	}
-	t.Cleanup(func() { openFile = os.Open })
+	mode := anyoneMayRead
+	if runtime.GOOS == "windows" { // no modes there: each is opened, as one that is not everyone's
+		anyoneMayRead = func(fs.FileInfo) bool { return false }
+	}
+	t.Cleanup(func() { openFile, anyoneMayRead = os.Open, mode })
 	return []AppsFolder{{"appdata", filepath.Join(root, "data", "appdata")}, {"homelab-appdata", filepath.Join(root, "appdata")}}, func(rel, body string, mode fs.FileMode) {
 		t.Helper()
 		p := filepath.Join(root, rel)

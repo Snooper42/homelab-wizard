@@ -29,6 +29,11 @@ type AppsFolder struct{ Name, Dir string }
 // openFile is os.Open; tests replace it with one that may not read a file.
 var openFile = os.Open
 
+// anyoneMayRead is whether a file's mode lets every account read it, so it
+// needs no look. Windows has no such mode and Go says yes to every file there:
+// an app's files are the person's own on it, and none is copied so.
+var anyoneMayRead = func(info fs.FileInfo) bool { return info.Mode().Perm()&0o004 != 0 }
+
 // ReadFor writes a tar of names, relative to dir, to w, read by one that may
 // read what this account may not.
 type ReadFor func(dir string, names []string, w io.Writer) error
@@ -54,8 +59,8 @@ func onlyTheApp(dir string) (files, left []string, err error) {
 			return nil
 		}
 		info, err := d.Info()
-		if err != nil || info.Mode().Perm()&0o004 != 0 {
-			return nil // gone, or anyone may read it: no need to open every file
+		if err != nil || anyoneMayRead(info) {
+			return nil // gone, or no need to open it
 		}
 		f, err := openFile(p)
 		if err == nil {
