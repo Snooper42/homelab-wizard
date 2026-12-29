@@ -3,6 +3,7 @@ package wiring
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"path/filepath"
@@ -311,5 +312,40 @@ func TestFileLinksFindsWhatLeftTheQueue(t *testing.T) {
 	browsed = 0
 	if _, err := w.FileLinks(context.Background(), &f, now.Add(time.Minute)); err != nil || browsed != 0 || len(asked) != 0 {
 		t.Fatalf("%v, read %d times, asked %v", err, browsed, asked)
+	}
+}
+
+// Decypharr's list has every song of each album it holds, so a hundred albums make it large. What was asked for is
+// filed all the same; and a list that ends too soon is said to be Decypharr's.
+func TestFileLinksWithManyAlbums(t *testing.T) {
+	sonarr := &fakeArrFiling{imported: map[string]bool{}}
+	songs := map[string]string{}
+	for i := range 150 {
+		songs[fmt.Sprintf("%03d %s.flac", i, strings.Repeat("song ", 20))] = "x"
+	}
+	list := []any{map[string]any{"info_hash": "ffff", "category": "sonarr", "is_complete": true, "content_path": "/downloads/sonarr/Show.S01E02.1080p"}}
+	for i := range 99 {
+		list = append(list, map[string]any{"info_hash": fmt.Sprintf("%04d", i), "category": "music", "is_complete": true, "files": songs})
+	}
+	answer, err := json.Marshal(map[string]any{"torrents": list, "total": len(list)})
+	if err != nil || len(answer) < 3<<19 {
+		t.Fatalf("%d bytes, %v: not as large as the real one", len(answer), err)
+	}
+	dx := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { w.Write(answer) }))
+	t.Cleanup(dx.Close)
+	w := &Wirer{
+		Apps: map[string]App{
+			"sonarr":    {ID: "sonarr", Name: "Sonarr", URL: sonarr.serve(t, "skey"), ConfigDir: configDir(t, "skey")},
+			"decypharr": {ID: "decypharr", Name: "Decypharr", URL: dx.URL},
+		},
+		Env: map[string]string{"DECYPHARR_API_TOKEN": "dtoken"},
+	}
+	f := LoadFiled(filepath.Join(t.TempDir(), "filed.json"))
+	if r, err := w.FileLinks(context.Background(), &f, time.Now()); err != nil || r.Asked != 1 || len(sonarr.commands) != 1 {
+		t.Fatalf("%+v, %v, %d commands", r, err, len(sonarr.commands))
+	}
+	answer = answer[:len(answer)/2]
+	if _, err := w.FileLinks(context.Background(), &f, time.Now()); err == nil || !strings.Contains(err.Error(), "Decypharr's answer") {
+		t.Errorf("a list cut short: %v", err)
 	}
 }
