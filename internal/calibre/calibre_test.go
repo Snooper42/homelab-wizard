@@ -225,3 +225,37 @@ func TestSetMail(t *testing.T) {
 		t.Errorf("a changed password must be given again: %v %v", has, err)
 	}
 }
+
+// Its settings are changed in its own folder only: an app.db or .key that is
+// a link to a file elsewhere is left alone.
+func TestSetMailStaysInItsFolder(t *testing.T) {
+	m := Mail{Host: "smtp.example.test", Port: 587, User: "books@example.test", From: "books@example.test", Password: "app password"}
+	for _, linked := range []string{"app.db", ".key"} {
+		dir, outside := t.TempDir(), t.TempDir()
+		at := func(name string) string {
+			if name == linked {
+				return filepath.Join(outside, name)
+			}
+			return filepath.Join(dir, name)
+		}
+		write(t, at(".key"), "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8=")
+		run(t, at("app.db"), "CREATE TABLE settings (mail_server TEXT, mail_port INTEGER, mail_use_ssl SMALLINT, mail_login TEXT, mail_from TEXT, mail_server_type SMALLINT, mail_password_e TEXT, mail_password TEXT)")
+		run(t, at("app.db"), "INSERT INTO settings (mail_server, mail_port) VALUES ('mail.example.org', 25)")
+		if err := os.Symlink(at(linked), filepath.Join(dir, linked)); err != nil {
+			t.Skipf("no links here: %v", err)
+		}
+		before, err := os.ReadFile(at("app.db"))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, err := HasMail(dir, m); err == nil {
+			t.Errorf("%s: read through a link", linked)
+		}
+		if err := SetMail(dir, m); err == nil {
+			t.Errorf("%s: set through a link", linked)
+		}
+		if after, _ := os.ReadFile(at("app.db")); !bytes.Equal(before, after) {
+			t.Errorf("%s: the database changed", linked)
+		}
+	}
+}

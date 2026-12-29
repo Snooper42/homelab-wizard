@@ -20,6 +20,8 @@ import (
 	"slices"
 	"strings"
 	"time"
+
+	"github.com/Snooper42/homelab-wizard/internal/lockedfile"
 )
 
 // gameListsURL is where the lists are; a test points it at its own.
@@ -127,17 +129,23 @@ func slimGameList(data string) (string, int) {
 	return b.String(), len(best)
 }
 
-// gameListsIn fetches what's missing or old into dir. A list that can't be
+// gameListsIn fetches what's missing or old into dats in dir, ROMarrNG's own
+// folder, each whole, so it never reads half. A list that can't be
 // fetched keeps its last copy. fetched says how many are new.
 func (w *Wirer) gameListsIn(ctx context.Context, dir string) (fetched int, err error) {
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		return 0, err
 	}
+	in, err := os.OpenRoot(dir)
+	if err != nil {
+		return 0, err
+	}
+	defer in.Close()
 	have := 0
 	var failed error
 	for _, l := range gameLists {
-		path := filepath.Join(dir, l.name+".dat")
-		fi, statErr := os.Stat(path)
+		path := filepath.Join("dats", l.name+".dat")
+		fi, statErr := in.Stat(path)
 		if statErr == nil {
 			have++
 			if time.Since(fi.ModTime()) < gameListsAge {
@@ -149,7 +157,7 @@ func (w *Wirer) gameListsIn(ctx context.Context, dir string) (fetched int, err e
 		}
 		data, err := w.gameList(ctx, l.from, l.name)
 		if err == nil {
-			err = writeWhole(path, data)
+			err = lockedfile.WriteIn(dir, path, []byte(data), 0o644)
 		}
 		if err != nil {
 			failed = err
@@ -191,17 +199,4 @@ func (w *Wirer) gameList(ctx context.Context, from, name string) (string, error)
 		return "", errors.New(name + ": no games in its list")
 	}
 	return slim, nil
-}
-
-// writeWhole puts a file in place in one step, so ROMarrNG never reads half.
-func writeWhole(path, data string) error {
-	part := path + ".part"
-	if err := os.WriteFile(part, []byte(data), 0o644); err != nil {
-		return err
-	}
-	if err := os.Rename(part, path); err != nil {
-		os.Remove(part)
-		return err
-	}
-	return nil
 }

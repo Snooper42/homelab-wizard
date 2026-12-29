@@ -5,10 +5,10 @@ import (
 	"context"
 	"fmt"
 	"github.com/Snooper42/homelab-wizard/internal/appdata"
+	"github.com/Snooper42/homelab-wizard/internal/lockedfile"
 	"net/url"
 	"os"
 	"os/exec"
-	"path/filepath"
 	"runtime"
 	"strings"
 	"time"
@@ -89,13 +89,10 @@ func (h *Cmd) tailnetSetup(ctx context.Context, auto bool) error {
 	routes := tailnet.Routes(running, compose.MapLookup(env))
 	forwards := tailnet.Forwards(running, compose.MapLookup(env))
 	cfg := tailnet.ServeConfig(routes, forwards...)
-	path := appdata.Path(h.Root, "tailscale", "serve.json")
-	old, _ := os.ReadFile(path)
+	dir := appdata.Path(h.Root, "tailscale")
+	old, _ := lockedfile.ReadIn(dir, "serve.json")
 	if !bytes.Equal(old, cfg) {
-		if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
-			return err
-		}
-		if err := os.WriteFile(path, cfg, 0o644); err != nil {
+		if err := lockedfile.WriteIn(dir, "serve.json", cfg, 0o644); err != nil {
 			return err
 		}
 	}

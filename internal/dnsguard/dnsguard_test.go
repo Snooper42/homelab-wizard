@@ -366,3 +366,75 @@ func TestBoundAndHereAddr(t *testing.T) {
 		}
 	}
 }
+
+// What it reads and keeps stays in AdGuard Home's own folder: a link in there
+// to a file elsewhere is not read, copied, or cleared away.
+func TestCopiesStayInTheirFolder(t *testing.T) {
+	outside := t.TempDir()
+	theirs := filepath.Join(outside, "theirs.yaml")
+	if err := os.WriteFile(theirs, []byte(yamlV107), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	link := func(to, at string) {
+		t.Helper()
+		if err := os.Symlink(to, at); err != nil {
+			t.Skipf("no links here: %v", err)
+		}
+	}
+	dir := t.TempDir()
+	link(theirs, ConfigFile(dir))
+	if _, err := ReadSettings(ConfigFile(dir)); err == nil {
+		t.Error("read the settings of a file elsewhere")
+	}
+	if _, err := Keep(dir, time.Now()); err == nil {
+		t.Error("kept a copy of a file elsewhere")
+	}
+	if err := KeepBefore(dir); err == nil {
+		t.Error("kept a file elsewhere from before")
+	}
+	if kept, _ := filepath.Glob(filepath.Join(CopiesDir(dir), "*")); len(kept) != 0 {
+		t.Errorf("kept %v", kept)
+	}
+
+	// The copies' folder is a link to one elsewhere, full of files of that name.
+	dir = t.TempDir()
+	writeConf(t, dir, yamlV107)
+	var names []string
+	for i := range KeepCopies + 2 {
+		n := filepath.Join(outside, "AdGuardHome-"+time.Date(2020, 1, 1, i, 0, 0, 0, time.UTC).Format(copyStamp)+".yaml")
+		if err := os.WriteFile(n, []byte("theirs"), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		names = append(names, n)
+	}
+	link(outside, CopiesDir(dir))
+	if _, err := Keep(dir, time.Now()); err == nil {
+		t.Error("kept a copy elsewhere")
+	}
+	if err := KeepBefore(dir); err == nil {
+		t.Error("kept the one from before elsewhere")
+	}
+	for _, n := range names {
+		if data, _ := os.ReadFile(n); string(data) != "theirs" {
+			t.Errorf("%s is gone or changed", filepath.Base(n))
+		}
+	}
+	if all, _ := os.ReadDir(outside); len(all) != len(names)+1 {
+		t.Errorf("%d files elsewhere, not %d", len(all), len(names)+1)
+	}
+
+	// One copy is a link elsewhere: not what a restore puts back.
+	dir = t.TempDir()
+	writeConf(t, dir, strings.Replace(yamlV107, "https://dns10.quad9.net/dns-query", "127.0.0.1:5335", 1))
+	if err := os.Mkdir(CopiesDir(dir), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	link(theirs, filepath.Join(CopiesDir(dir), "AdGuardHome-2026-11-01T03-00-00.yaml"))
+	now, err := ReadSettings(ConfigFile(dir))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if from, _ := Before(dir, now); from != "" {
+		t.Errorf("a restore would put back %s", from)
+	}
+}
