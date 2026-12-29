@@ -219,6 +219,7 @@ Library and Finances from Dec 21, 2026 (Lane B, ISSUE-0200 to 0299); the table a
 | ISSUE-0368 | Fix all changed everything at once, and nothing showed that it took | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0367 | Updating Gluetun left Prowlarr, qBittorrent and slskd *Not answering* | High | READY FOR MAC VERIFICATION |
 | ISSUE-0366 | *Turn on…* opened Login Items with nothing there to switch on | Medium | READY FOR MAC VERIFICATION; seen with ISSUE-0370 |
+| ISSUE-0375 | An update started from a phone stopped with the app's window closed, and took the web page with it | High | READY FOR MAC VERIFICATION |
 | ISSUE-0373 | An app asleep didn't wake when opened by its own address | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0372 | The download apps start at night or for a request, not by day | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0371 | What each app holds, and stopping several at once, not yet seen on the owner's | Medium | READY FOR MAC VERIFICATION |
@@ -414,6 +415,18 @@ The owner (Dec 27) wanted a button for it that can be trusted. Home › More… 
 **Expect:** your drives by name under *Drives*; the pasted text is `mac-check`'s lines, with no name or address.
 
 **Receipt:** `ISSUE-0369: checks shown yes/no, … passed, the pasted lines yes/no`
+
+## ISSUE-0375: An update started from a phone stopped with the app's window closed
+
+Told to quit with its window closed, the app only marked itself as stopped and waited for something to happen before it looked. So the update gave up on it, its background part had already ended, and the web page answered with an error. Now the app is woken until it has closed, and ends anyway should its window not; the update waits longer than that takes, starts the background part again when the new version didn't go in, and the phone says why.
+
+The version that is running does the updating, so this counts from the update after the one that brings it.
+
+**Verify:** with the window on the Mac closed and an update waiting, press **Update** on your phone.
+
+**Expect:** the page says it is updating, then comes back on the new version within a few minutes, with nothing done at the Mac.
+
+**Receipt:** `ISSUE-0375: updated from the phone yes/no, from ___ to ___`
 
 ## ISSUE-0373: An app asleep didn't wake when opened by its own address
 
