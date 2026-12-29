@@ -220,6 +220,7 @@ Library and Finances from Dec 21, 2026 (Lane B, ISSUE-0200 to 0299); the table a
 | ISSUE-0367 | Updating Gluetun left Prowlarr, qBittorrent and slskd *Not answering* | High | READY FOR MAC VERIFICATION |
 | ISSUE-0366 | *Turn on…* opened Login Items with nothing there to switch on | Medium | READY FOR MAC VERIFICATION; seen with ISSUE-0370 |
 | ISSUE-0375 | An update started from a phone stopped with the app's window closed, and took the web page with it | High | READY FOR MAC VERIFICATION |
+| ISSUE-0374 | Library never ran out of things to tidy | High | READY FOR MAC VERIFICATION |
 | ISSUE-0373 | An app asleep didn't wake when opened by its own address | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0372 | The download apps start at night or for a request, not by day | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0371 | What each app holds, and stopping several at once, not yet seen on the owner's | Medium | READY FOR MAC VERIFICATION |
@@ -427,6 +428,18 @@ The version that is running does the updating, so this counts from the update af
 **Expect:** the page says it is updating, then comes back on the new version within a few minutes, with nothing done at the Mac.
 
 **Receipt:** `ISSUE-0375: updated from the phone yes/no, from ___ to ___`
+
+## ISSUE-0374: Library never ran out of things to tidy
+
+The owner (Dec 28) wants one full tidy, then a list that ends at nothing, with new files right by themselves. Some fixes led to another at the next look: a book's title took up to three rounds, an unknown publisher was swapped for another for ever, and an audiobook joined its second series only after its neighbours had. Each is now followed to its end in one go, tried on thousands of made-up libraries. After a Fix all, what comes later is set right that night, where what came the first day used to wait for a second press. A cover nothing better exists for is looked for once a month, not at every check.
+
+On Dec 29 one series on the owner's shelf had its books named five ways: with the series and a number first, with *Book Four of …* after, or only the series and a number. Each now gets its own title, with the series and its place in their fields and one spelling of the series. A title that is only a number needs a Hardcover key in Settings. Tried on made-up books, not yet on the owner's.
+
+**Verify:** Library › **Try one** on two or three lines first. If they are right, **Fix all**, and look again the next morning.
+
+**Expect:** *Library is tidy*, or only what is under *Not fixed*, with why. The number doesn't grow back.
+
+**Receipt:** `ISSUE-0374: left after Fix all ___, left the next morning ___`
 
 ## ISSUE-0373: An app asleep didn't wake when opened by its own address
 

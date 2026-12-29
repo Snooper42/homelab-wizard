@@ -199,6 +199,15 @@ class Fill(ShelfBase):
         sh.shelf_undo(["r1"])
         self.assertEqual(a.books["n2"]["narrators"], ["Andrew Macmillian"])
 
+    def test_a_slip_of_a_slip_goes_straight_to_the_name(self):
+        a, names = self.abs, ["Nora Readman", "Nora Readmen", "Nora Readmenn", "Nora Reedmenn"]
+        for i, n in enumerate(names):
+            t = "Book %s" % "ABCD"[i]
+            a.add("n%d" % i, t, ["Ann Author"], (), [n])
+            a.audible[t] = [{"title": t, "author": "Ann Author", "narrator": names[min(i + 1, 3)]}]
+        self.assertEqual({r["id"]: r["name"] for r in self.look()["rows"]["narrators"]}, {n: names[3] for n in names[:3]})
+        self.assertEqual(self.apply("narrators")["counts"]["narrators"], 0)
+
     def test_undo_leaves_a_narrator_changed_since(self):
         self.abs.add("n1", "One", ["Ann Author"], (), ["R.C. Bray"])
         self.abs.add("n2", "Two", ["Ann Author"], (), ["RC Bray"])

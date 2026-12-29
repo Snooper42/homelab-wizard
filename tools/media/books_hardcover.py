@@ -9,7 +9,7 @@ import time
 import urllib.error
 import urllib.request
 
-from books_words import nk, same_book, strip_junk
+from books_words import nk, same_book, series_key, strip_junk
 
 URL = "https://api.hardcover.app/v1/graphql"
 SEARCH = "query Find($q: String!) { search(query: $q, query_type: \"Book\", per_page: 10, page: 1) { results } }"
@@ -97,6 +97,21 @@ def find(title, authors):
                 return doc
         found += new
     return next((d for d in found if same_book(d["title"], title)), None)
+
+
+def at(series, place, authors):
+    """The book at that place in that series by that author, for a title that is only "River Saga 12". Nothing when none
+    is, or two different ones are."""
+    names = {}
+    for words in ("%s %s %s" % (series, place, (authors or "").split(" & ")[0]), "%s %s" % (series, (authors or "").split(" & ")[0]), series):
+        for d in ask(words):
+            name, n = series_of(d)
+            if d.get("title") and name and n is not None and float(n) == float(place) and series_key(name) == series_key(series) \
+                    and by(d, authors) and not d.get("compilation") and not SET.search(d["title"]) and not foreign(d["title"]):
+                names.setdefault(nk(d["title"].split(":")[0]), d)
+        if names:
+            break
+    return next(iter(names.values())) if len(names) == 1 else None
 
 
 def series_of(doc):

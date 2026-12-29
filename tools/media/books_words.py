@@ -206,13 +206,49 @@ NUMBERED = re.compile(r"^(?P<series>\D.*?)[\s,]*(?:\[\s*#?(?P<a>\d{1,3}(?:\.\d)?
                       r"(?:#|\b(?:book|vol\.?|volume)\s+)(?P<c>\d{1,3}(?:\.\d)?))\s*(?::|\s[-\u2013\u2014]\s)\s*(?P<title>\S.*)$", re.I)
 
 
-def numbered(title):
-    """The series, its number and the book's own name in a title that has all three, or None."""
-    m = NUMBERED.match(with_colons(norm(title)))
-    if not m or len(nk(m["series"])) < 3 or not nk(m["title"]):
-        return None
-    n = float(m["a"] or m["b"] or m["c"])
-    return m["series"].strip(" ,-:"), int(n) if n.is_integer() else n, m["title"].strip()
+# "River Saga 05 - The Glass Harbor", "River Saga - 05 - The Glass Harbor": a zero before it, or a dash on each side, marks
+# it as well. A plain "River Saga 12 - Low Tide" could be a title ("Apollo 13 - …"): only where the author has that series.
+PADDED = re.compile(r"^(?P<series>\D.*?)(?:\s+(?P<a>0\d)|\s+[-\u2013\u2014]\s+#?(?P<b>\d{1,2}(?:\.\d)?))\s+[-\u2013\u2014]\s+(?P<title>\S.*)$")
+PLAIN = re.compile(r"^(?P<series>\D.*?)\s+(?P<a>\d{1,2}(?:\.\d)?)\s*(?::|\s[-\u2013\u2014])\s+(?P<title>\S.*)$")
+COUNT = ["one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve", "thirteen",
+         "fourteen", "fifteen", "sixteen", "seventeen", "eighteen", "nineteen", "twenty"]
+# "The Glass Harbor: Book Four of 'The River Saga'", "The Glass Harbor (River Saga, #4)": the name first, then its series.
+AFTER = [re.compile(r"^(?P<title>.+?)[\s:,(\[\u2013\u2014-]+(?:book|volume|vol\.?)\s+(?P<a>\d{1,2}(?:\.\d)?|" + "|".join(sorted(COUNT, key=len, reverse=True)) +
+                    r")\s+(?:of|in)\s+['\"\u201c]?(?P<series>[^'\"\u201c\u201d()\[\]].*?)['\"\u201d)\]]*$", re.I),
+         re.compile(r"^(?P<title>.+?)\s*[(\[](?P<series>\D[^()\[\]]*?)[\s,]*(?:#|\b(?:book|vol\.?|volume)\s+)(?P<a>\d{1,3}(?:\.\d)?)\s*[)\]]$", re.I)]
+# "River Saga 12", "River Saga, Book 12": the series and the number, and no name at all.
+NAMELESS = re.compile(r"^(?P<series>\D.*?)(?:[\s,]+(?:#|book\s+|vol\.?\s+|volume\s+)|\s+)(?P<a>\d{1,2}(?:\.\d)?)$", re.I)
+
+
+def series_key(name):
+    """What "The River Saga" and "River Saga Series" have in common."""
+    return re.sub(r"^the\s+|\s+series$", "", nk(name))
+
+
+def count(said):
+    n = float(COUNT.index(said.lower()) + 1 if said.lower() in COUNT else said)
+    return int(n) if n.is_integer() else n
+
+
+def numbered(title, serials=()):
+    """The series, its number and the book's own name in a title that has all three, or None. serials is the series
+    (series_key) its author is known to have."""
+    t = with_colons(norm(title))
+    for form in (NUMBERED, PADDED, *AFTER, PLAIN):
+        m = form.match(t)
+        if not m or len(nk(m["series"])) < 3 or not nk(m["title"]) or form is PLAIN and series_key(m["series"]) not in serials:
+            continue
+        g = m.groupdict()
+        series = re.sub(r"\s+series$", "", m["series"].strip(" ,-:"), flags=re.I)
+        return series[:1].upper() + series[1:] if form in AFTER else series, count(g["a"] or g.get("b") or g.get("c")), m["title"].strip()
+    return None
+
+
+def nameless(title):
+    """The series and the number in a title that is only those, or None. "Catch 22" looks like one too: only a book
+    found at that place in that series says so (books_hardcover.at)."""
+    m = NAMELESS.match(norm(title))
+    return (m["series"].strip(" ,-:"), count(m["a"])) if m and len(nk(m["series"])) >= 3 else None
 
 
 def without_author(title, authors):
@@ -227,10 +263,10 @@ def without_author(title, authors):
     return title
 
 
-def clean_title(local, online_title, keep_subtitles, shared=()):
+def clean_title(local, online_title, keep_subtitles, shared=(), serials=()):
     """A tidier title. shared is the parts before a colon more than one book has: a series', so nothing is
     dropped after one ("Star Wars: …" would leave each of them "Star Wars")."""
-    n = numbered(local)  # its series is kept in the series field (books_plan)
+    n = numbered(local, serials)  # its series is kept in the series field (books_plan)
     t = strip_junk(n[2] if n else local)
     if not keep_subtitles:
         head, _, sub = t.partition(":")

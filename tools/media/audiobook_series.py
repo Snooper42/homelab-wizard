@@ -20,6 +20,7 @@ ui = mc.ui
 
 KNOW = 60 * 86400      # what Audible said is asked for again after this
 ASK_AGAIN = 3 * 86400  # and what it had no answer to, after this
+LOOKS = 5              # how far what one change leads to is followed
 
 # A name made of these words alone is about the recording or the kind of book.
 EDITION = set("""abridged unabridged audio audiobook audiobooks audible original originals exclusive dramatized dramatised
@@ -168,13 +169,23 @@ class Series:
                 except RuntimeError as e:
                     ui.warn("%s: %s" % (b["title"], e))   # asked for again at the next look
                     got, b["failed"] = None, True
-                b["said"] = None if got is None else [x for x in got["in"] if not no_series(x[0], b)]
+                # One series said twice, under two spellings, is the first: with two numbers it would go from one to the other.
+                b["said"] = None if got is None else list({key(x[0]): x for x in reversed(got["in"]) if not no_series(x[0], b)}.values())[::-1]
                 b["sure"] = bool(got and got["sure"])
-                b["good"] = [x for x in b["in"] if b["id"] in mine or not no_series(x[0], b)]
                 self.save()
                 bar.update(note=b["title"], done=i // 2)
-            self.settle(books, mine, bar)
-        self.one_name(books, mine)
+            was = [b["in"] for b in books]
+            for again in range(LOOKS):
+                for b in books:
+                    b["good"] = [x for x in b["in"] if b["id"] in mine or not no_series(x[0], b)]
+                self.settle(books, mine, None if again else bar)
+                self.one_name(books, mine)
+                if all(same(b["in"], b["to"]) for b in books):
+                    break
+                for b in books:   # one book put right can say more of another: looked at again as they'd be
+                    b["in"] = b["to"]
+            for b, x in zip(books, was):
+                b["in"] = x
         return [{"id": b["id"], "name": b["title"], "was": b["in"], "to": b["to"], "lib": b["lib"],
                  "words": {"author": ", ".join(b["author"]), "was": said(b["in"]), "to": said(b["to"])}}
                 for b in books if not same(b["in"], b["to"])]
@@ -197,7 +208,8 @@ class Series:
             if b["to"] and b["said"] and b["id"] not in mine and {key(n) for n, _ in b["to"]} & {key(n) for n, _ in b["said"]}:
                 has = {key(n) for n, _ in b["to"]}
                 b["to"] = b["to"] + [x for x in b["said"] if key(x[0]) not in has and there.get((b["lib"], key(x[0])), set()) - {b["id"]}]
-            bar.update(note=b["title"], done=(len(books) + i) // 2)
+            if bar:
+                bar.update(note=b["title"], done=(len(books) + i) // 2)
 
     def goes_in(self, b, votes, taken):
         heard, good = b["said"], b["good"]
