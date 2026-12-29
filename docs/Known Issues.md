@@ -417,13 +417,13 @@ The owner (Dec 27) wanted a button for it that can be trusted. Home › More… 
 
 ## ISSUE-0373: An app asleep didn't wake when opened by its own address
 
-One asleep woke only from Homelab Wizard; a bookmark, or an app on a phone, found nothing there. Now the agent answers on a sleeping app's port, starts the app on the first real visit, and gives the port back to Docker first. A browser sees *Opening…* and then the app; a phone's app waits for its answer. Checks (Uptime Kuma, the watchdog) don't wake it. Sonarr, Radarr, Lidarr and Bazarr wake the same way while they rest. So does its address on your own domain: Nginx Proxy Manager goes to that port while the app is down (not yet on Linux with Docker Engine, where the proxy can't reach a port kept to the computer). Starting a sleeping app from OrbStack or Docker itself, not Homelab Wizard, finds its port taken.
+One asleep woke only from Homelab Wizard; a bookmark, or an app on a phone, found nothing there. Now the agent answers on a sleeping app's port, starts the app on the first real visit, and gives the port back to Docker first. A browser sees *Opening…* and then the app; a phone's app waits for its answer. Checks (Uptime Kuma, the watchdog) don't wake it. Sonarr, Radarr, Lidarr and Bazarr wake the same way while they rest. So does every address in Nginx Proxy Manager that goes to the app, typed in by hand too: the proxy goes to that port while the app is down. Where homelab can't set that up (no Nginx Proxy Manager sign-in in Settings, or Linux with Docker Engine), the app isn't put to sleep by itself. Starting a sleeping app from OrbStack or Docker itself, not Homelab Wizard, finds its port taken.
 
-**Verify:** wait until **Stirling PDF** says *Asleep* on Home (two hours unused). Then open its saved address in the browser.
+**Verify:** wait until **Stirling PDF** says *Asleep* on Home (two hours unused). Then open its saved address in the browser; do the same with one from Nginx Proxy Manager.
 
-**Expect:** *Opening Stirling PDF…*, then Stirling PDF itself, with nothing pressed.
+**Expect:** both show *Opening Stirling PDF…*, then Stirling PDF itself, with nothing pressed.
 
-**Receipt:** `ISSUE-0373: opened by itself yes/no, after ___ seconds`
+**Receipt:** `ISSUE-0373: opened by itself yes/no, by its Nginx Proxy Manager address yes/no`
 
 ## ISSUE-0372: The download apps start at night or for a request, not by day
 
@@ -2132,7 +2132,7 @@ Paste back: `ISSUE-0141: the row says why and what to do: yes/no; gone after a g
 
 **What was wrong:** apps opened now and then (Stirling-PDF, Komga, Kavita, RomM, MoneyMatter) held about 1.1 GB on a 16 GB Mac all day.
 
-**What changed:** each sleeps while nobody uses it, unless you turn that off: Home › Analytics › Memory › *Sleep when not used*, or the app's own page. (On Linux with a domain of your own, only one you turn on: ISSUE-0373.) It is stopped after two or three hours without use (RomM twelve, for a game played in the browser), its database left up. Opening it from Homelab Wizard wakes it. Asleep, it is still backed up and updated at night, and nothing alerts. Its own address and phone apps wake it too (ISSUE-0373). An app resting for Library is now backed up too, and no longer says *Stopped by you*.
+**What changed:** each sleeps while nobody uses it, unless you turn that off: Home › Analytics › Memory › *Sleep when not used*, or the app's own page. (Where its Nginx Proxy Manager address couldn't wake it, only one you turn on: ISSUE-0373.) It is stopped after two or three hours without use (RomM twelve, for a game played in the browser), its database left up. Opening it from Homelab Wizard wakes it. Asleep, it is still backed up and updated at night, and nothing alerts. Its own address and phone apps wake it too (ISSUE-0373). An app resting for Library is now backed up too, and no longer says *Stopped by you*.
 
 **On the Mac:** leave Stirling-PDF alone for three hours, then `./homelab status | grep -i stirling` says it is stopped and Home says *Asleep*. Press Open: a small sheet says *Waking Stirling-PDF…*, then its page opens.
 

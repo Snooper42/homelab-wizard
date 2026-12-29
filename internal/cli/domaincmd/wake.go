@@ -2,8 +2,9 @@ package domaincmd
 
 import (
 	"context"
+	"errors"
+	"runtime"
 
-	"github.com/Snooper42/homelab-wizard/internal/catalog"
 	"github.com/Snooper42/homelab-wizard/internal/cli"
 	"github.com/Snooper42/homelab-wizard/internal/compose"
 	"github.com/Snooper42/homelab-wizard/internal/detect"
@@ -11,14 +12,15 @@ import (
 	"github.com/Snooper42/homelab-wizard/internal/npm"
 )
 
-// WakeRoutes has the addresses on the household's own domain wake the apps of ports, asleep now, each by its port on
-// this computer. Without a domain, or with the proxy not running, there is nothing to do.
+// ProxyWakes is whether the proxy's container can reach the agent, which wakes the app: not on Docker Engine (Linux),
+// where it has no name for this computer. Tests set it.
+var ProxyWakes = runtime.GOOS != "linux"
+
+// WakeRoutes has every address in Nginx Proxy Manager that goes to an app of ports wake it, each by its port on this
+// computer. With the proxy not running there is none to do. An error is an address that may stay shut while its app
+// sleeps, so nothing is put to sleep by itself over one (jobscmd.SleepIdle).
 func (h *Cmd) WakeRoutes(ctx context.Context, ports map[string]int) error {
 	env := h.EnvMap()
-	dom := env["HOMELAB_DOMAIN"]
-	if dom == "" || env["NPM_API_EMAIL"] == "" || env["NPM_API_PASSWORD"] == "" {
-		return nil
-	}
 	client, err := h.Docker(ctx)
 	if err != nil {
 		return err
@@ -30,11 +32,19 @@ func (h *Cmd) WakeRoutes(ctx context.Context, ports map[string]int) error {
 	if _, ok := cli.RunningContainer(detect.Analyze(h.Catalog, containers), cli.NpmID); !ok {
 		return nil
 	}
-	names := map[string]int{}
+	if !ProxyWakes {
+		return errors.New("on Linux, Nginx Proxy Manager can't wake an app")
+	}
+	if env["NPM_API_EMAIL"] == "" || env["NPM_API_PASSWORD"] == "" {
+		return errors.New("homelab has no Nginx Proxy Manager sign-in (Settings)")
+	}
+	lookup := compose.MapLookup(env)
+	targets := map[string]int{}
 	for id, port := range ports {
 		if a, ok := h.Catalog.Get(id); ok {
-			for _, r := range domain.Routes([]*catalog.App{a}, dom, compose.MapLookup(env)) {
-				names[r.Host] = port
+			web := a.WebContainerPort(lookup)
+			for _, name := range []string{a.ID, a.ProxyTargetFor(lookup), a.Project() + "-" + a.ID + "-1"} {
+				targets[domain.Target(name, web)] = port
 			}
 		}
 	}
@@ -42,5 +52,5 @@ func (h *Cmd) WakeRoutes(ctx context.Context, ports map[string]int) error {
 	if err := api.Login(ctx, env["NPM_API_EMAIL"], env["NPM_API_PASSWORD"]); err != nil {
 		return err
 	}
-	return domain.WakeHosts(ctx, api, names)
+	return domain.WakeHosts(ctx, api, targets)
 }

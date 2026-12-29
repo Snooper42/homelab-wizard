@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"slices"
+	"strconv"
 	"strings"
 
 	"github.com/Snooper42/homelab-wizard/internal/npm"
@@ -53,8 +54,13 @@ func withWake(settings string, port int) string {
 	return strings.TrimSpace(rest + "\n" + wakeBlock(port))
 }
 
-// WakeHosts has the proxy hosts among names wake their app, each by the port it has on this computer. A name without
-// a host, and one switched off by hand, is left alone.
+// Target is where a proxy host sends its visits, as WakeHosts compares it.
+func Target(host string, port int) string {
+	return strings.ToLower(strings.TrimSpace(host)) + ":" + strconv.Itoa(port)
+}
+
+// WakeHosts has every proxy host that goes to an app of ports wake it, whatever its address and whoever made it: ports
+// is each app's Target, and the port it has on this computer. One switched off by hand is left alone.
 func WakeHosts(ctx context.Context, c *npm.Client, ports map[string]int) error {
 	hosts, err := c.ProxyHosts(ctx)
 	if err != nil {
@@ -62,18 +68,15 @@ func WakeHosts(ctx context.Context, c *npm.Client, ports map[string]int) error {
 	}
 	var failed []error
 	for _, h := range hosts {
-		for _, name := range h.DomainNames {
-			port, ok := ports[strings.ToLower(name)]
-			if !ok || h.Off() {
-				continue
+		port, ok := ports[Target(h.ForwardHost, h.ForwardPort)]
+		if !ok || h.Off() {
+			continue
+		}
+		if want := withWake(h.AdvancedConfig, port); want != h.AdvancedConfig {
+			h.AdvancedConfig = want
+			if err := c.UpdateProxyHost(ctx, h.ID, h); err != nil {
+				failed = append(failed, fmt.Errorf("%s: %w", strings.Join(h.DomainNames, ", "), err))
 			}
-			if want := withWake(h.AdvancedConfig, port); want != h.AdvancedConfig {
-				h.AdvancedConfig = want
-				if err := c.UpdateProxyHost(ctx, h.ID, h); err != nil {
-					failed = append(failed, fmt.Errorf("%s: %w", name, err))
-				}
-			}
-			break
 		}
 	}
 	return errors.Join(failed...)

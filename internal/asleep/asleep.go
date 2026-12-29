@@ -81,6 +81,12 @@ func Sleeping(root string, env map[string]string) ([]string, error) {
 	return out, nil
 }
 
+// Picked is whether someone chose that id sleeps, rather than it doing so by itself.
+func Picked(root, id string) bool {
+	on, err := picked.Read(root)
+	return err == nil && slices.Contains(on, id)
+}
+
 // Set lets id sleep, or keeps it running.
 func Set(root, id string, on bool) error {
 	return errors.Join(picked.Set(root, id, on), kept.Set(root, id, !on))

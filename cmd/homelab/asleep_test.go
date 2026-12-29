@@ -113,6 +113,37 @@ func TestAnAppNobodyUsesSleepsAndWakesWhole(t *testing.T) {
 	}
 }
 
+// The owner (Dec 29) opens apps by their addresses in Nginx Proxy Manager: one homelab can't have wake its app keeps it
+// running, unless someone chose that it sleeps.
+func TestNothingSleepsBehindAnAddressThatCantWakeIt(t *testing.T) {
+	root, _ := clitest.RepoCopy(t)
+	h, err := newHomelab(&ui.UI{Out: &bytes.Buffer{}}, root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	cs := append(moneymatter(true), docker.FakeContainer{Name: "homelab_network-nginx-proxy-manager-1", Image: "nginx-proxy-manager", Running: true, Project: "homelab_network", Service: "nginx-proxy-manager"})
+	now := time.Now()
+	look := func() string {
+		t.Helper()
+		old := now.Add(-4 * time.Hour)
+		if err := (asleep.State{"moneymatter-frontend": {Net: 100, Quiet: 50, Used: old, Seen: old}}).Save(root); err != nil {
+			t.Fatal(err)
+		}
+		calls := clitest.FakeDocker(t, cs)
+		h.JobsCmd().SleepIdle(context.Background(), []docker.Stat{{Name: "moneymatter-frontend", Net: 150}}, now)
+		return clitest.ReadCalls(t, calls)
+	}
+	if log := look(); strings.Contains(log, "stop") || len(stopped.Load(stopped.Path(root))) != 0 {
+		t.Fatalf("asleep behind an address that stays shut:\n%s", log)
+	}
+	if err := asleep.Set(root, "moneymatter-frontend", true); err != nil {
+		t.Fatal(err)
+	}
+	if log := look(); !strings.Contains(log, "stop moneymatter-frontend") {
+		t.Errorf("chosen to sleep, and didn't:\n%s", log)
+	}
+}
+
 // Started by someone alone, in Docker say: what slept with it comes back.
 func TestAnAppStartedAloneGetsItsPartsBack(t *testing.T) {
 	root, _ := clitest.RepoCopy(t)

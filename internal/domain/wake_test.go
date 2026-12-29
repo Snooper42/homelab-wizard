@@ -50,7 +50,8 @@ func TestWakeHostsKeepsWhatIsThere(t *testing.T) {
 	}
 	pdf, comics := routes[0].Host, routes[1].Host
 	set(pdf, "client_max_body_size 525M;")
-	ports := map[string]int{pdf: 18095, "gone.example.com": 1}
+	to := Target(routes[0].ForwardHost, routes[0].ForwardPort)
+	ports := map[string]int{to: 18095, "gone:80": 1}
 	if err := WakeHosts(ctx, c, ports); err != nil {
 		t.Fatal(err)
 	}
@@ -67,7 +68,7 @@ func TestWakeHostsKeepsWhatIsThere(t *testing.T) {
 	if err := WakeHosts(ctx, c, ports); err != nil || len(srv.Requests) != asked+1 {
 		t.Errorf("written again: %v %v", err, srv.Requests[asked:])
 	}
-	ports[pdf] = 18096
+	ports[to] = 18096
 	if err := WakeHosts(ctx, c, ports); err != nil || strings.Contains(get(pdf), "18095") || strings.Count(get(pdf), "error_page") != 1 {
 		t.Errorf("%v\n%s", err, get(pdf))
 	}
@@ -78,7 +79,7 @@ func TestWakeHostsKeepsWhatIsThere(t *testing.T) {
 
 	// Someone's own page for an app that is down stays theirs.
 	set(comics, "error_page 500 502 /down.html;")
-	if err := WakeHosts(ctx, c, map[string]int{comics: 25600}); err != nil || get(comics) != "error_page 500 502 /down.html;" {
+	if err := WakeHosts(ctx, c, map[string]int{Target(routes[1].ForwardHost, routes[1].ForwardPort): 25600}); err != nil || get(comics) != "error_page 500 502 /down.html;" {
 		t.Errorf("%v %s", err, get(comics))
 	}
 }
