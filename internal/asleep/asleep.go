@@ -1,7 +1,7 @@
 // Package asleep is the apps that sleep while nobody uses them: stopped, to give their memory back, and started again
 // as someone opens them from Homelab Wizard (the owner, Dec 24, a 16 GB Mac: "we need to be better memory management").
-// Only the apps someone picked do (homelab sleep on <app>), and only from Apps: one that works unseen, such as a
-// password manager, backups, or photos arriving from a phone, is never offered.
+// All of Apps do, but one kept running (homelab sleep off <app>): by day only what is needed runs (the owner, Dec 28).
+// One that works unseen, such as a password manager, backups, or photos arriving from a phone, is never among them.
 //
 // An app is used while its page moves data or it is working (Look). A stop is noted in data/stopped.json as Why, so
 // nothing that starts apps by itself starts it, and nothing alerts.
@@ -9,8 +9,10 @@ package asleep
 
 import (
 	"encoding/json"
+	"errors"
 	"os"
 	"path/filepath"
+	"runtime"
 	"slices"
 	"time"
 
@@ -46,8 +48,43 @@ var Apps = []App{
 	{ID: "moneymatter-frontend", With: []string{"moneymatter-backend", "moneymatter-rates"}, After: 3 * time.Hour},
 }
 
-// On are the apps someone lets sleep (homelab sleep on|off <app>, an app's page).
-var On = applist.List{File: "sleep.json"}
+// picked are the apps someone let sleep (homelab sleep on <app>, an app's page), from before all did, and kept those
+// to keep running.
+var (
+	picked = applist.List{File: "sleep.json"}
+	kept   = applist.List{File: "sleep-off.json"}
+)
+
+// byItself is whether apps sleep without being asked to: not where one would then stay shut to someone at its address on
+// the household's own domain, which on Docker Engine (Linux) can't wake it (domaincmd.WakeRoutes).
+func byItself(goos string, env map[string]string) bool {
+	return goos != "linux" || env["HOMELAB_DOMAIN"] == ""
+}
+
+// Sleeping are the apps that sleep while nobody uses them. None with an error: a list that can't be read must not put
+// to sleep what someone keeps running.
+func Sleeping(root string, env map[string]string) ([]string, error) {
+	on, err := picked.Read(root)
+	if err != nil {
+		return nil, err
+	}
+	off, err := kept.Read(root)
+	if err != nil {
+		return nil, err
+	}
+	var out []string
+	for _, a := range Apps {
+		if !slices.Contains(off, a.ID) && (byItself(runtime.GOOS, env) || slices.Contains(on, a.ID)) {
+			out = append(out, a.ID)
+		}
+	}
+	return out, nil
+}
+
+// Set lets id sleep, or keeps it running.
+func Set(root, id string, on bool) error {
+	return errors.Join(picked.Set(root, id, on), kept.Set(root, id, !on))
+}
 
 // Get is id's, when it may sleep.
 func Get(id string) (App, bool) {

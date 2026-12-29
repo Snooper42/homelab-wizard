@@ -17,12 +17,16 @@ import (
 	"github.com/Snooper42/homelab-wizard/internal/wiring"
 )
 
-// SleepIdle stops the apps someone lets sleep that nobody has used for a while (internal/asleep), from the agent's
+// SleepIdle stops the apps that may sleep and nobody has used for a while (internal/asleep), from the agent's
 // sample of what each uses. One a person stopped, the battery saver has, or that just started is left as it is; none
 // sleeps while a job runs, or while Library moves files.
 func (h *Cmd) SleepIdle(ctx context.Context, stats []docker.Stat, now time.Time) {
 	home, _ := os.UserHomeDir()
-	on := asleep.On.Load(h.Root, nil)
+	on, err := asleep.Sleeping(h.Root, h.EnvMap())
+	if err != nil {
+		h.UI.Warn("which apps may sleep can't be read, so none does: %v", err)
+		return
+	}
 	if len(on) == 0 {
 		return
 	}
