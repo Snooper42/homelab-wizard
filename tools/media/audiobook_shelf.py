@@ -150,8 +150,13 @@ class Shelf(audiobook_series.Series):
                     elif self.audible_says(by[a], a, b):
                         out[a] = b
                 bar.update(note=a)
-        # A name another was to become can be a slip itself: both go to the one that stays.
-        return [{"id": slip, "name": out.get(name, name)} for slip, name in sorted(out.items())]
+        # A name another was to become can be a slip itself, and that one's too: all go to the one that stays.
+        for slip in out:
+            seen = {slip}
+            while out[slip] in out and out[slip] not in seen:
+                seen.add(out[slip])
+                out[slip] = out[out[slip]]
+        return [{"id": slip, "name": name} for slip, name in sorted(out.items()) if slip != name]
 
     def ask(self, *what):
         """Audiobookshelf's finder; once it has given no answer a few times in a row, it isn't waited for again."""
