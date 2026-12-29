@@ -63,6 +63,40 @@ class Hardcover(Base):
         # Known to Hardcover alone, it still counts as found.
         self.assertEqual(self.look()["series"], "The Mistborn Saga")
 
+    def test_a_title_that_is_only_a_number_is_found_by_its_place(self):
+        book = lambda title, place, who="Anna Bell", **more: dict({"title": title, "author_names": [who],  # noqa: E731
+                                                                   "featured_series": {"position": place, "series": {"name": "The River Saga"}}}, **more)
+        self.docs = [book("Salt Road", 11.0), book("Low Tide", 12.0), book("Low Tide: A River Saga Novel", 12.0),
+                     book("River Saga Box Set", 12.0), book("Twelve", 12.0, "Ben Ode"), book("All of It", 12.0, compilation=True)]
+        got = self.look("River Saga 12", "Anna Bell", opf=OPF % ("Low Tide", "<publisher>Tor</publisher>"))
+        self.assertEqual((got["title"], got["series"], got["series_index"], got["publisher"], got["named"]),
+                         ("Low Tide", "The River Saga", "12.0", "Tor", "River Saga 12"))
+        import argparse
+        import books_plan
+        shelf = [{"id": 1, "title": "River Saga 12", "authors": "Anna Bell", "tags": ["x"], "series_index": 1.0}]
+        args = argparse.Namespace(no_online=False, keep_subtitles=False)
+        plan = books_plan.plan_details(shelf, {"1": got}, args, set())[0]
+        self.assertEqual({f: c[1] for f, c in plan[1].items()}, {"title": "Low Tide", "series": "The River Saga", "series_index": 12, "publisher": "Tor"})
+        self.assertEqual(books_plan.plan_details([books_plan.with_changes(shelf[0], plan[1])], {"1": got}, args, set())[0], {})
+        # Two different books at that place, or none: it keeps the title it has.
+        self.docs.append(book("Another Tide", 12.0))
+        self.assertNotIn("named", self.look("River Saga 12", "Anna Bell", opf=OPF % ("Something Else", "")))
+        self.docs = [book("Catch-22", 1.0, "Joseph Heller")]
+        self.assertNotIn("named", self.look("Catch 22", "Joseph Heller", opf=OPF % ("Catch-22", "")))
+
+    def test_what_was_looked_up_by_the_wrong_name_is_asked_again_once(self):
+        import argparse
+        import books_plan
+        cache = self.tmp / "cache.json"
+        cache.write_text(json.dumps({"1": None, "2": {"title": "Night Ferry"}, "3": None}))
+        shelf = [{"id": 1, "title": "River Saga 05 - The Salt Road", "authors": "Anna Bell"}, {"id": 2, "title": "Night Ferry", "authors": "Anna Bell"},
+                 {"id": 3, "title": "River Saga 12", "authors": "Anna Bell"}]
+        args = argparse.Namespace(refetch=False, calibre_dir=None, workers=1)
+        for want in (["River Saga 12", "The Salt Road"], []):
+            with mock.patch.object(books_plan, "find_bin", return_value="fetch"), mock.patch.object(books_plan, "fetch_online", return_value=None) as fetch:
+                books_plan.online_lookups(args, shelf, cache)
+            self.assertEqual(sorted(c.args[1] for c in fetch.call_args_list), want)
+
     def test_a_book_that_has_its_series_is_not_asked_for(self):
         self.look(series="Mistborn", opf=OPF % ("The Final Empire", ""))
         self.look(opf=OPF % ("The Final Empire", '<meta name="calibre:series" content="Mistborn"/>'))

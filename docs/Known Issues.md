@@ -418,6 +418,8 @@ The owner (Dec 27) wanted a button for it that can be trusted. Home › More… 
 
 The owner (Dec 28) wants one full tidy, then a list that ends at nothing, with new files right by themselves. Some fixes led to another at the next look: a book's title took up to three rounds, an unknown publisher was swapped for another for ever, and an audiobook joined its second series only after its neighbours had. Each is now followed to its end in one go, tried on thousands of made-up libraries. After a Fix all, what comes later is set right that night, where what came the first day used to wait for a second press. A cover nothing better exists for is looked for once a month, not at every check.
 
+On Dec 29 one series on the owner's shelf had its books named five ways: with the series and a number first, with *Book Four of …* after, or only the series and a number. Each now gets its own title, with the series and its place in their fields and one spelling of the series. A title that is only a number needs a Hardcover key in Settings. Tried on made-up books, not yet on the owner's.
+
 **Verify:** Library › **Try one** on two or three lines first. If they are right, **Fix all**, and look again the next morning.
 
 **Expect:** *Library is tidy*, or only what is under *Not fixed*, with why. The number doesn't grow back.
