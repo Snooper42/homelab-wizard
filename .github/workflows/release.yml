@@ -198,7 +198,12 @@ jobs:
             stage="$(mktemp -d)"
             ditto "$1" "$stage/$(basename "$1")"
             ln -s /Applications "$stage/Applications"
-            hdiutil create -volname "Homelab Wizard" -srcfolder "$stage" -ov -format UDZO "dist/$2.dmg"
+            # Now and then the runner's disk image helper is still busy ("Resource busy"): a moment later it isn't.
+            for try in 1 2 3 4 5; do
+              hdiutil create -volname "Homelab Wizard" -srcfolder "$stage" -ov -format UDZO "dist/$2.dmg" && break
+              [ "$try" -lt 5 ] || return 1
+              sleep $((try * 5))
+            done
             rm -rf "$stage"
           }
           # The one for either processor is what older apps, which look for that name, update to.
