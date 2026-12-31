@@ -47,8 +47,9 @@ jobs:
 
       - name: Build the site
         run: |
+          set -o pipefail
           python3 -m venv "$RUNNER_TEMP/mkdocs"
-          "$RUNNER_TEMP/mkdocs/bin/pip" install -q -r tools/site/requirements.txt
+          "$RUNNER_TEMP/mkdocs/bin/pip" install -q --require-hashes --only-binary :all: -r tools/site/requirements.txt
           python3 tools/site/assemble.py
           "$RUNNER_TEMP/mkdocs/bin/mkdocs" build -f tools/site/mkdocs.yml 2>&1 | tee "$RUNNER_TEMP/build.log"
           if grep -E "^WARNING" "$RUNNER_TEMP/build.log"; then echo "::error::the docs site has warnings (above)"; exit 1; fi
