@@ -114,7 +114,7 @@ func TestFinancesFromWallos(t *testing.T) {
 	want := []AppSubscription{
 		{Name: "Netflix", Amount: 15.49, Every: "month", Cycle: "every month", Next: "2026-11-12", Category: "Entertainment"},
 		{Name: "Proton Mail", Amount: 119.88, Every: "year", Cycle: "every year", Next: "2027-03-02"},
-		{Name: "Car insurance", Amount: 540, Every: "", Cycle: "every 6 months", Next: "2027-01-15"},
+		{Name: "Car insurance", Amount: 540, Every: "6 months", Cycle: "every 6 months", Next: "2027-01-15"},
 		{Name: "Hulu", Amount: 7.99, Every: "month", Cycle: "every month", Off: true},
 		{Name: "Gym", Amount: 12, Every: "2 weeks", Cycle: "every 2 weeks", Next: "2026-11-03"},
 		{Name: "Odd", Amount: 0, Every: "", Cycle: "an unknown rhythm"},
@@ -150,7 +150,9 @@ func TestWallosEvery(t *testing.T) {
 	}{
 		{2, 1, "week", "every week"}, {2, 2, "2 weeks", "every 2 weeks"}, {3, 1, "month", "every month"}, {3, 0, "month", "every month"},
 		{3, 3, "3 months", "every 3 months"}, {3, 12, "year", "every 12 months"}, {4, 1, "year", "every year"},
-		{1, 1, "", "every day"}, {3, 6, "", "every 6 months"}, {4, 2, "", "every 2 years"}, {9, 1, "", "an unknown rhythm"},
+		{3, 2, "2 months", "every 2 months"}, {3, 4, "4 months", "every 4 months"}, {3, 6, "6 months", "every 6 months"},
+		{4, 2, "2 years", "every 2 years"}, {3, 24, "2 years", "every 24 months"}, {1, 7, "week", "every 7 days"}, {1, 14, "2 weeks", "every 14 days"},
+		{1, 1, "", "every day"}, {3, 5, "", "every 5 months"}, {4, 3, "", "every 3 years"}, {9, 1, "", "an unknown rhythm"},
 	} {
 		if got, words := wallosEvery(c.cycle, c.every); got != c.want || words != c.words {
 			t.Errorf("%d×%d: %q %q", c.cycle, c.every, got, words)

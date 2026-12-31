@@ -181,18 +181,26 @@ function scheduleBase(s: finance.Schedule, L?: Lookup): string {
     case '2 weeks': return 'Every other ' + weekday;
     case 'twice a month': return `The ${ordinal(d.getDate())} and ${ordinal(s.day2 || 15)}`;
     case 'month': return 'Monthly on the ' + ordinal(d.getDate());
-    case '3 months': return 'Every 3 months on the ' + ordinal(d.getDate());
+    case '2 months': case '3 months': case '4 months': case '6 months': return `Every ${s.every} on the ${ordinal(d.getDate())}`;
     case 'year': return 'Yearly on ' + dayShort(s.start);
+    case '2 years': return 'Every 2 years on ' + dayShort(s.start);
   }
   return s.every;
 }
+
+/** The rhythms that come less often than monthly. */
+export const seldom = (every?: string) => ['2 months', '3 months', '4 months', '6 months', 'year', '2 years'].includes(every || '');
+
+/** A rhythm in words: "monthly", "every 6 months". */
+export const rhythmWords = (every: string): string =>
+  ({ week: 'weekly', '2 weeks': 'every other week', 'twice a month': 'twice a month', month: 'monthly', year: 'yearly', paycheck: 'with each paycheck', once: 'once' } as Record<string, string>)[every] || (every && 'every ' + every);
 
 export function perMonth(s: finance.Schedule, people?: finance.Earner[], checking?: string): number {
   // One that has ended comes no more: nothing a month.
   if (s?.until && s.until < todayISO()) return 0;
   if (s?.every === 'paycheck' && !s.person) return (people || []).filter((e) => !e.account || e.account === checking).reduce((t, e) => t + perMonth(e.schedule), 0);
   if (s?.every === 'paycheck') return perMonth((people || []).find((e) => e.id === s.person)?.schedule);
-  return ({ week: 52 / 12, '2 weeks': 26 / 12, 'twice a month': 2, month: 1, '3 months': 1 / 3, year: 1 / 12 })[s?.every] || 0;
+  return ({ week: 52 / 12, '2 weeks': 26 / 12, 'twice a month': 2, month: 1, '2 months': 1 / 2, '3 months': 1 / 3, '4 months': 1 / 4, '6 months': 1 / 6, year: 1 / 12, '2 years': 1 / 24 })[s?.every] || 0;
 }
 
 /** The plan's people, accounts, and payments by ID. */
