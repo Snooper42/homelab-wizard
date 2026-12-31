@@ -5,12 +5,16 @@ enum LibraryPlace: Hashable {
     /// One library's list, opened with words to find when a search leads there.
     case list(LibraryKind, finding: String)
     case item(LibraryKind, LibraryItem)
+    case requests
+    case request(RequestKey)
 }
 
 /// Library, as the computer's front page: the libraries, what came lately, the drive, and what was filed today.
-/// To look only; what changes files stays on the computer.
+/// To look only, but for Requests; what changes files stays on the computer.
 struct LibraryView: View {
     @State private var library: LibraryViewModel
+    @State private var requests: RequestsViewModel
+    @Environment(AppCoordinator.self) private var coordinator
     @State private var path: [LibraryPlace] = []
     @State private var search = ""
     /// Whether the window is on this screen, to read again as it comes back.
@@ -18,6 +22,7 @@ struct LibraryView: View {
 
     init(api: APIClient) {
         _library = State(initialValue: LibraryViewModel(api: api))
+        _requests = State(initialValue: RequestsViewModel(api: api))
     }
 
     private var isSearching: Bool { !search.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
@@ -41,28 +46,43 @@ struct LibraryView: View {
                     LibraryListPage(model: library.page(of: kind, finding: words), covers: library.covers)
                 case .item(let kind, let item):
                     LibraryItemPage(library: library, kind: kind, item: item)
+                case .requests:
+                    RequestsPage(model: requests)
+                case .request(let key):
+                    RequestPage(model: requests, key: key)
                 }
             }
-            .refreshable { await library.load() }
+            .refreshable { await load() }
             .toolbar {
                 ToolbarItem(placement: .primaryAction) { DeviceMenu() }
             }
         }
-        .task { await library.load() }
+        .task { await load() }
         .task(id: search) { await library.find(search) }
         .onChange(of: scenePhase) { _, phase in
-            if phase == .active, library.overview != nil { Task { await library.load() } }
+            if phase == .active, library.overview != nil { Task { await load() } }
         }
         #if SCREENSHOTS
         .onChange(of: library.newest.count) {
             guard path.isEmpty else { return }
             switch ScreenshotMode.shot {
+            case "library-requests": path = [.requests]
             case "library-movies": path = [.list(.movies, finding: "")]
             case "library-item": path = library.newest.first { $0.new.kind == .tv }.map { [.item(.tv, $0.new.item)] } ?? []
             default: break
             }
         }
         #endif
+    }
+
+    /// A computer older than Requests doesn't answer it.
+    private var hasRequests: Bool { coordinator.device?.computer?.answers("Requests") == true }
+
+    private func load() async {
+        let library = library
+        async let front: Void = library.load()
+        if hasRequests { await requests.read() }
+        await front
     }
 
     /// Over the empty list: reading, why it couldn't, or nothing found.
@@ -89,6 +109,18 @@ struct LibraryView: View {
 
     @ViewBuilder
     private func front(_ overview: LibraryOverview) -> some View {
+        // With no Seerr and nothing asked for there is nothing to open.
+        if hasRequests, let list = requests.list, list.trouble != .missing || !list.rows.isEmpty {
+            Section {
+                NavigationLink(value: LibraryPlace.requests) {
+                    IconTileLabel(title: "Requests", systemImage: "film.stack", tint: TileColour.blue) {
+                        if requests.comingCount > 0 {
+                            Text(verbatim: "\(requests.comingCount.formatted()) on the way").font(.subheadline)
+                        }
+                    }
+                }
+            }
+        }
         if let s = overview.shrinking {
             Section {
                 VStack(alignment: .leading, spacing: 6) {
