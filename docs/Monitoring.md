@@ -161,7 +161,7 @@ And it creates `phone`, the account the phone subscribes with: read-only on the 
 
 When bans are not enforced (the bouncer is missing, revoked, or stale, often after CrowdSec restarted), Protection's **Fix** button, **Fix it**, or `./homelab fix` removes the proxy's old bouncer entries (the `@<address>` ones too), restarts CrowdSec (which registers it again), and restarts the proxy.
 
-The proxy's bouncer also asks CrowdSec's AppSec component about each request. It loads only the virtual-patching rules (exploits of known vulnerabilities in common apps; `config/crowdsec/appsec.yaml`), and lets requests through when AppSec is down.
+The proxy's bouncer also asks CrowdSec's AppSec component about each request. It loads only the virtual-patching rules (exploits of known vulnerabilities in common apps; `config/crowdsec/appsec.yaml`), and lets requests through when AppSec is down. A proxy built before the homelab had AppSec needs one rebuild to use it: `./homelab update nginx-proxy-manager`.
 
 `cscli metrics` should show lines read from `/var/log/npm/*.log` and parsed by the nginx-proxy-manager parser. If it reads nothing, check the `npm-logs` volume and `config/crowdsec/acquis.yaml`.
 

@@ -903,4 +903,4 @@ The owner ran the homelab on Windows for a while in autumn 2026, before the Mac 
 
 ## After testing
 
-Tick what worked in [Known Issues](<Known Issues.md>) (the "To verify" items) and in the [To-do](<To-do.md>), and make a report for anything that did not.
+Tick what worked in [Known Issues](<Known Issues.md>) (the "To verify" items), and make a report for anything that did not.

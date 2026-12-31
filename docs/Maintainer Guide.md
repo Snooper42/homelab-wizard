@@ -25,6 +25,38 @@ The facts, code layout, and rules for anyone changing this repository.
 | Repository and module | Public as `Snooper42/homelab-wizard`; the Go module is `github.com/Snooper42/homelab-wizard`. Use placeholders in docs and tests: `example.com`, `192.168.1.10`, `/Volumes/Media`. |
 | `--json` is a contract | Every line carries `"schema": 1`. The recorded fields are in `internal/api/testdata/contract.json`, and `TestJSONContract` fails when one disappears or is renamed. A new field is fine (`UPDATE_CONTRACT=1 go test ./internal/api` records it); removing or renaming one, or changing what it means, needs a new schema number and a note in [Commands](<Commands.md>). |
 
+## What it must never do
+
+- No change without a backup and a rollback plan.
+- No secret in git, a note, a chat, a command line, or a log.
+- No public hostname without authentication in the app and CrowdSec in front of it.
+- No container gets the raw Docker socket to change the engine: read-only users go through the socket proxy, and the nightly updates run outside any container. The one exception is the optional Beszel agent, which runs on the host's network and reads the socket mounted read-only.
+- No app is added without a note, a backup decision, and a monitor ([Contributing](<Contributing.md>)).
+- The baseline holds only what the household needs every day. Everything else is optional.
+
+When two of these pull apart, photos, documents, and passwords come first, then safety, then the simpler solution.
+
+## Constraints that shape every decision
+
+| Constraint | Consequence |
+|---|---|
+| One machine as the only host | Single point of failure; backups must leave the Mac (Proton Drive or another synced folder) |
+| Containers run in a Linux VM | No hardware video encoding in containers (Jellyfin runs as a native app for it); paths must be shared with OrbStack |
+| FileVault | Nothing starts after a reboot until someone logs in |
+| A consumer cloud drive as the off-site target | Large media is not backed up; photos, documents, and settings are |
+| Family uses native apps | No login gateway (Cloudflare Access) in front of public apps |
+| Many internet providers' routers can't hand out a custom DNS server | Each device points at the Mac by hand, or Tailscale's DNS setting does it for every Tailscale device |
+| One administrator | Prefer boring, documented, automated solutions over clever ones |
+
+## Definition of healthy
+
+- `./homelab status` shows every baseline app running and healthy.
+- `./homelab watchdog` passes.
+- Last night's backup jobs succeeded, and a restore test passed this month.
+- No unread alerts in ntfy.
+
+Uptime matters for passwords, photos, and documents; everything else can wait a day.
+
 ## Code layout
 
 | Where | What |
@@ -104,7 +136,6 @@ The facts, code layout, and rules for anyone changing this repository.
 - Anything that changes state previews first. Run without `--apply`, read the plan, then apply.
 - Verify the result, not the exit code: open the page, check the dump ends cleanly, compare hashes after a restore.
 - Never bind a port to a specific LAN address. Use `BIND_IP` (127.0.0.1) for apps and `LAN_BIND_IP` (0.0.0.0) for the proxy and DNS.
-- Secrets never go in chat, docs, command lines, or logs.
 
 ## Documentation rules
 

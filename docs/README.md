@@ -38,7 +38,6 @@
 | [Architecture](<Architecture.md>) | Diagrams of the traffic paths and the engine, the Compose projects, a night of jobs |
 | [Networking](<Networking.md>) | The LAN, DNS, the Docker network, and Cloudflare |
 | [Security](<Security.md>) | The security posture, its standards, and the review of what is reachable from outside |
-| [Usability](<Usability.md>) | The household's tasks, tried end to end, and whether each is getting easier |
 | [Redesign](<Redesign.md>) | What every screen is being rebuilt toward, on the computer and the iPhone: the mocks, the pattern, and the new work behind them |
 | [Storage](<Storage.md>) | Folders, volumes, and the paths Duplicati sees |
 | [Docker](<Docker.md>) | The container runtime, Compose projects, and container standards |
@@ -63,7 +62,6 @@
 | [Where things stand](<Where Things Stand.md>) | What works today, what has been tried on a real machine, and what has only passed tests |
 | [Known Issues](<Known Issues.md>) | Open problems and what is still to verify |
 | [Testing](<Testing.md>) | The script for each test session on a real machine, with what every step should show |
-| [To-do](<To-do.md>) | The next things only a person can do, in order |
 | [Roadmap](<Roadmap.md>) | What comes next, version by version |
 | [Feature Roadmap](<Feature Roadmap.md>) | Features to build, by area: usability, memory, security, backups, and more |
 | [Decisions](<Decisions.md>) | Architecture decisions and why they were made |
@@ -71,8 +69,7 @@
 | [Standards](<Standards.md>) | Engineering standards |
 | [SRE audit, November 2026](<SRE-Audit-2026-11.md>) | The review of backups, rollbacks and secrets, each finding with its fix |
 | [Releasing](<Releasing.md>) | Building and publishing the desktop app, numbered releases and their patch notes, and self-update |
-| [Homelab Context](<Homelab Context.md>) | What the project is for, the rules it keeps, and the household, host and network it is designed around |
-| [Maintainer Guide](<Maintainer Guide.md>) | Critical facts, the code layout, and rules for changing the repository |
+| [Maintainer Guide](<Maintainer Guide.md>) | Critical facts, the rules the project keeps, what constrains it, and the code layout |
 
 ## Quick reference
 
