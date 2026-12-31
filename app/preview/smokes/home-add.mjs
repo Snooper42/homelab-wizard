@@ -834,22 +834,19 @@ export const homeAddSmokes = [
     const done = await page.textContent('#started');
     if (!/Gluetun/.test(done)) throw new Error(`Done leaves out the tunnel: ${done}`);
     // The finished install is the card (the owner, Dec 21): ready, the tunnel a line of names, Open and Done; the plan,
-    // the greyed Install, the bar, the rows and the settings gone, Show details folded under it.
+    // the greyed Install, the bar, the rows and the settings gone, and no log.
     const card = await page.evaluate(() => {
       const seen = (sel) => { const e = document.querySelector(sel); return !!e && e.checkVisibility(); };
-      const r = (sel) => document.querySelector(sel)?.getBoundingClientRect();
       return {
         head: document.querySelector('#started .readyhead')?.textContent, also: document.querySelector('#alsoStarted')?.textContent,
         buttons: [...document.querySelectorAll('#started .readyacts button')].map((b) => b.textContent),
         plan: seen('#plan'), install: seen('#installBtn'), bar: seen('#installProgress'), rows: seen('#installApps li'), inputs: seen('#inputs .field'),
         nothing: [...document.querySelectorAll('aside.plan *')].some((e) => e.checkVisibility() && /Nothing selected yet/.test(e.textContent)),
-        detailsUnder: !seen('#installDetails') || (r('#installDetails')?.top || 0) >= (r('#started')?.bottom || 1), detailsOpen: document.querySelector('#installDetails').open,
         gluetunWords: /tunnel that|traffic is forced/.test(document.querySelector('#started').textContent),
       };
     });
     if (card.head !== '✓qBittorrent is ready' || card.also !== 'With Gluetun · Running' || card.buttons.at(-1) !== 'Done') throw new Error('the card: ' + JSON.stringify(card));
     if (card.plan || card.install || card.bar || card.rows || card.inputs || card.nothing || card.gluetunWords) throw new Error('left in the card: ' + JSON.stringify(card));
-    if (!card.detailsUnder || card.detailsOpen) throw new Error('Show details is not folded under the card: ' + JSON.stringify(card));
   } },
   // Usability task 3, item 18: picking Frigate, the plan says where its recordings go and the room there; once it's
   // installed, Done says what to do next (add a camera).
@@ -981,11 +978,10 @@ export const homeAddSmokes = [
     const left = await page.evaluate(() => ({
       bar: !document.getElementById('installProgress').hidden,
       rows: document.querySelectorAll('#installApps li').length,
-      details: !document.getElementById('installDetails').hidden,
       started: !!document.querySelector('#started h2'),
       installed: document.querySelector('aside.plan').classList.contains('installed'),
     }));
-    if (left.bar || left.rows || left.details || left.started || left.installed) throw new Error(`left behind: ${JSON.stringify(left)}`);
+    if (left.bar || left.rows || left.started || left.installed) throw new Error(`left behind: ${JSON.stringify(left)}`);
   } },
   // DEV-21: Update all apps now, running: a step naming many apps says how many ("Updating 13 apps", never the groups' "2 of 2" after it, their
   // names on hover), each row has its app's logo, and each row's bar is a thin bar, never the empty white pill Library's
@@ -1026,8 +1022,6 @@ export const homeAddSmokes = [
     const got = await at();
     if (got.step !== 'Getting updates' || got.tip || got.bar > 50) throw new Error('getting them: ' + JSON.stringify(got));
     if (got.rows.length !== 4 || got.rows.some((r) => r.turning !== (r.name === 'Ghostfolio') || r.here === r.turning || r.tip)) throw new Error('its rows: ' + JSON.stringify(got.rows));
-    const after = await page.evaluate(() => getComputedStyle(document.querySelector('#cliDetails > summary'), '::after').content);
-    if (/as it ran/.test(after)) throw new Error('Show details still explains itself: ' + after);
     await row('ghostfolio', 'Ghostfolio', 'downloaded', 'Downloaded', 100);
     // One group left to update (a step of 1): still said, in the bar's second half, with only the app that moves.
     await say('cli:step', { n: 1, total: 1, text: 'Updating sonarr' });

@@ -471,6 +471,12 @@ func Prepare(envPath, examplePath string, id Identity) (*File, []Change, error) 
 		}
 	}
 	if isNew {
+		// The example says true for a homelab that had no such setting: it
+		// goes on as it was. A new one starts with links only.
+		if _, ok := env.Get("WHOLE_FILES"); ok {
+			env.Set("WHOLE_FILES", "false")
+			changes = append(changes, Change{Key: "WHOLE_FILES", Reason: "films and TV as links only, on a new homelab:", Value: "false"})
+		}
 		if uid, gid, ok := id.ids(); ok {
 			env.Set("PUID", uid)
 			env.Set("PGID", gid)

@@ -76,6 +76,9 @@ func (h *Cmd) best(ctx context.Context, args []string) error {
 			b.WaitUntil(night)
 		}
 		b.SeeSpace(bestPath, time.Now())
+		if h.media().WholeLow() {
+			b.DriveLow()
+		}
 		d := b.Status(env["TORBOX_API_KEY"] != "")
 		if h.UI.JSON {
 			cli.Emit(h.UI, "links-best", d)

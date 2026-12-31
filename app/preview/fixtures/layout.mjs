@@ -71,14 +71,14 @@ const popupsWhole = async () => {
     document.body.dispatchEvent(new MouseEvent('mousedown', { bubbles: true })); await sleep(80);
     if (btn.getAttribute('aria-expanded') === 'true') { btn.click(); await sleep(80); }
   }
-  // Hover cards.
+  // The cards an ⓘ or a badge opens. A button that goes somewhere instead has none.
   for (const t of [...document.querySelectorAll('[aria-describedby]')].filter(vis)) {
     const card = document.getElementById(t.getAttribute('aria-describedby'));
     if (!card || !card.classList.contains('hovercard')) continue;
     t.scrollIntoView({ block: 'center' });
-    t.dispatchEvent(new FocusEvent('focus')); t.focus(); await sleep(80);
+    t.click(); await sleep(80);
     if (vis(card)) checkBox(`hover card of "${name(t)}"`, card, [card], t);
-    t.blur(); await sleep(30);
+    document.body.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); await sleep(30);
   }
   // Right-click menus on rows and tiles.
   for (const row of [...document.querySelectorAll('#statusRows tr, .cattile, .tile')].filter(vis).slice(0, 3)) {
@@ -207,13 +207,6 @@ const household = { status: { ...status, apps: [...status.apps.map((a) => (a.id 
   people: [{ username: 'anna', name: 'Anna Smith', email: 'anna@example.com', apps: ['immich-server', 'vikunja'], shares: ['bills'], lockFinances: true }, { username: 'sam', name: 'Sam Smith' }],
   phones: [{ id: 'p9', name: 'Anna’s phone', person: 'anna', personName: 'Anna Smith', paired: hoursAgo(300), lastSeen: hoursAgo(3) }], privateFinances: { anna: hoursAgo(28) } };
 const layoutScreens = [
-  ['Home, a bubble open', 'status', async (page) => {
-    // Scrolled to first, in a short window: a scroll under the resting mouse sends the bubble away, as it should.
-    await page.locator('.ovrow[data-key="network"]').scrollIntoViewIfNeeded({ timeout: 5000 });
-    await page.waitForTimeout(150);
-    await page.hover('.ovrow[data-key="network"]', { timeout: 5000, position: { x: 90, y: 20 } });
-    await page.waitForSelector('.tip:not([hidden])', { timeout: 3000 });
-  }],
   // What's new: an update that waits, one long plain list, and the last one from Settings.
   ["What's new, an update waiting", 'status', async (page) => { await page.click('#updateWhatsNew', { timeout: 5000 }); await page.waitForSelector('#whatsNewSheet .newsgroup.fixed', { timeout: 3000 }); }, { mock: { update } }],
   ["What's new, twenty plain notes", 'status', async (page) => { await page.click('#updateWhatsNew', { timeout: 5000 }); await page.waitForSelector('#whatsNewSheet li:nth-child(20)', { timeout: 3000 }); },
@@ -440,7 +433,7 @@ const layoutScreens = [
   ['Library › a show with episodes missing, opened', 'tidy', async (page) => { await tidyTab(page, 'TV'); await page.locator('#tidy .tidytvtable .tidyopen').first().click({ timeout: 5000 }); await page.locator('#tidyItem .tidyseasons summary:has(.warn)').first().click({ timeout: 5000 }); await page.waitForSelector('#tidyItem .tidyseasons details[open] li.gone', { timeout: 5000 }); }],
   ['Library › an album, opened', 'tidy', async (page) => { await tidyTab(page, 'Music'); await page.locator('#tidy .tidymusictable .tidyopen').first().click({ timeout: 5000 }); await page.waitForSelector('#tidyItem .tidyitemfiles li', { timeout: 5000 }); }],
   // A TV scan done (the owner, Dec 21): one line, the figures behind ⓘ (open), no log.
-  ['Library › TV, a scan done, its figures open', 'tidy', async (page) => { await tidyTab(page, 'TV'); await page.click('#tidy .tidymore > button', { timeout: 5000 }); await page.click('[role=menuitem]:text-is("Scan again")', { timeout: 3000 }); await page.waitForSelector('#tidyJob .jobicon.ok', { timeout: 8000 }); await page.hover('#tidyJob .jobmore'); await page.waitForSelector('#tidyJob .jobfigs li', { timeout: 3000 }); }, { mock: { folded: true, tidyEvents: { 'tv scan': [{ type: 'ok', text: 'Reading: 495 done' }, { type: 'result', action: 'scan', ok: true, media: 'tv', files: 495, bytes: 87.2e9, bloated: 18, saving: 41.3e9, unreadable: 0, reasons: { 'video is H264': 18 }, duplicates: 2, missing: 670, missing_shows: 10, missing_list: [] }] } } }],
+  ['Library › TV, a scan done, its figures open', 'tidy', async (page) => { await tidyTab(page, 'TV'); await page.click('#tidy .tidymore > button', { timeout: 5000 }); await page.click('[role=menuitem]:text-is("Scan again")', { timeout: 3000 }); await page.waitForSelector('#tidyJob .jobicon.ok', { timeout: 8000 }); await page.click('#tidyJob .jobmore'); await page.waitForSelector('#tidyJob .jobfigs li', { timeout: 3000 }); }, { mock: { folded: true, tidyEvents: { 'tv scan': [{ type: 'ok', text: 'Reading: 495 done' }, { type: 'result', action: 'scan', ok: true, media: 'tv', files: 495, bytes: 87.2e9, bloated: 18, saving: 41.3e9, unreadable: 0, reasons: { 'video is H264': 18 }, duplicates: 2, missing: 670, missing_shows: 10, missing_list: [] }] } } }],
   ['Library › TV, shrinks cut short', 'tidy', async (page) => { await tidyTab(page, 'TV'); await page.waitForSelector('#tidy .tidyneeds li:has-text("unfinished shrink")', { timeout: 5000 }); }, { mock: { folded: false, tidy: { ...tidy, libraries: tidy.libraries.map((l) => (l.kind === 'tv' ? { ...l, last: { ...l.last, scan: { at: Date.now() / 1000 - 3600, ok: true, result: { action: 'scan', ok: true, media: 'tv', files: 495, bloated: 0, leftovers: 18, leftover_bytes: 21e9, leftovers_alone: 1, leftover_list: [{ copy: '/Volumes/Hobbies/tv/South Park/Season 20/South Park S20E10.tidy-new.mkv', original: '/Volumes/Hobbies/tv/South Park/Season 20/South Park S20E10.mp4', bytes: 1.2e9 }] } } } } : l)) } } }],
   ['Library › TV, folded', 'tidy', async (page) => { await tidyTab(page, 'TV'); await page.waitForSelector('#tidy .tidytvtable .tidytr[title]', { timeout: 5000 }); }, { mock: { folded: true } }],
   ['Library › Audiobooks, folded', 'tidy', async (page) => { await tidyTab(page, 'Audiobooks'); await page.waitForSelector('#tidy .tidyaudiobooktable .tidytr[title]', { timeout: 5000 }); }, { mock: { folded: true, tidy: absMatched } }],
@@ -524,7 +517,6 @@ const layoutScreens = [
   ['Home › Overview, a yellow warning', 'status', async (page) => { await page.evaluate(() => localStorage.removeItem('homelab.dismissed')); await toStatusPart(page, 'overview'); await page.waitForSelector('#statusPanelCard .ovfix .pillx', { timeout: 5000 }); },
     { mock: { statusOpen: '', status: { ...status, missing: 0, apps: status.apps.filter((a) => a.state === 'running' && !['unhealthy', 'restarting'].includes(a.health) && !a.notAnswering).map((a, i) => (i < 3 ? { ...a, settingsChanged: true } : a)) } } }],
   ["An app's page, its problems", 'app:nginx-proxy-manager', async (page) => { await page.waitForSelector('#appLog .problems li', { timeout: 5000 }); await page.locator('#appLog').scrollIntoViewIfNeeded(); }, { mock: { logProblems: { 'nginx-proxy-manager': logTrouble } } }],
-  ["An app's log", 'app:vikunja', async (page) => { await page.click('#appLog a:text-is("Show log")', { timeout: 5000 }); await page.waitForSelector('#logSheet .applog .line', { timeout: 5000 }); }],
   ["An app's page, new settings", 'app:vikunja', async (page) => { await page.evaluate(() => localStorage.removeItem('homelab.dismissed')); await page.waitForSelector('.pagehead .pillact', { timeout: 5000 }); },
     { mock: { status: { ...status, apps: status.apps.map((a) => (a.id === 'vikunja' ? { ...a, state: 'running', health: 'healthy', notAnswering: '', settingsChanged: true } : a)) } } }],
   // The owner, Dec 1, "way less words": Set up your devices… is the way; the per-device list and the router line went.
@@ -626,7 +618,7 @@ const layoutScreens = [
   }, { mock: { status: runningToo('syncthing', 'couchdb'), notes: notesView } }],
   // The restore test's outcomes (the owner, Dec 20): Not ready yet and Failed, each with its card.
   ['Home › Backups › restore test not ready', 'backups', async (page) => { await page.click('#restoreTest', { timeout: 5000 }); await page.waitForSelector('#backupTitle:text-is("Not ready yet")', { timeout: 5000 }); }, { mock: { restoreSkip: 'Homelab Stack Data: too few settled files yet' } }],
-  ['Home › Backups › restore test failed', 'backups', async (page) => { await page.click('#restoreTest', { timeout: 5000 }); await page.waitForSelector('#backupCopy:visible', { timeout: 5000 }); }, { mock: { homelabFails: { 'restore-test': 'Duplicati is not answering' } } }],
+  ['Home › Backups › restore test failed', 'backups', async (page) => { await page.click('#restoreTest', { timeout: 5000 }); await page.waitForSelector('#restoreTile .value.bad', { timeout: 5000 }); }, { mock: { homelabFails: { 'restore-test': 'Duplicati is not answering' } } }],
   ['Home › Backups › a move in that lacks folders', 'backups', async (page) => { await page.waitForSelector('#moveLeft #moveOn', { timeout: 5000 }); await page.locator('#moveOn').scrollIntoViewIfNeeded(); }, { mock: { moveLeft: { from: 'the old Mac', missing: [{ key: 'MEDIA_ROOT', what: 'the media drive', path: '/Volumes/Media' }, { key: 'KIWIX_ZIM_ROOT', what: "Kiwix's library", path: '/Volumes/Archive/Offline library/Kiwix' }] } } }],
   // Test everything (the owner, Dec 27): what passed by kind, and what needs you.
   ['Home › More › Test everything', 'status', async (page) => { await page.click('#statusMore', { timeout: 5000 }); await page.click('#testAll'); await page.waitForSelector('#testSheet .testkind', { timeout: 5000 }); await page.click('#testSheet .testkind >> nth=0'); },
@@ -682,7 +674,6 @@ const webLayoutScreens = [
     { mock: { homeDNS: dnsUnreached, watchdog: { ...watchdog, failing: [{ name: 'home dns', since: hoursAgo(0.3), problem: dnsUnreached.problem + '.' }] } } }],
   ...['analytics', 'subscriptions', 'backups', 'network'].map((part) => [`Home › ${part}`, 'status', async (page) => { await toStatusPart(page, part); await page.waitForTimeout(500); }]),
   ["An app's page", 'app:vikunja', async (page) => { await page.waitForSelector('.pagehead', { timeout: 5000 }); }],
-  ["An app's log", 'app:vikunja', async (page) => { await page.click('#appLog a:text-is("Show log")', { timeout: 5000 }); await page.waitForSelector('#logSheet .applog .line', { timeout: 5000 }); }],
   ["Settings › People, a person's sheet", 'settings', async (page) => { await webSettingsPage(page, 'People'); await page.click('#household .boxrow:has-text("Anna")', { timeout: 5000 }); await page.waitForSelector('#personSheet'); }, { mock: household }],
   ...['General', 'This Mac', 'Storage', 'Devices', 'Alerts'].map((name) => [`Settings › ${name}`, 'settings', async (page) => { await webSettingsPage(page, name); }]),
   ...['Overview', 'Music', 'Inbox'].map((t) => [`Library › ${t}`, 'tidy', async (page) => { if (t !== 'Overview') await tidyTab(page, t); await page.waitForSelector('#tidy.active :is(.card, .setgroup)', { timeout: 5000 }); await page.waitForTimeout(300); }]),

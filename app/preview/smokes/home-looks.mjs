@@ -604,8 +604,8 @@ export const homeLooksSmokes = [
     if (pane !== (dark ? 'rgb(46, 46, 50)' : 'rgb(235, 235, 237)')) throw new Error(`pane ${pane}`);
   } },
   { name: 'Buttons show the arrow, labels do not select', screen: 'status', run: async (page) => {
-    const [cursor, select, field] = await page.evaluate(() => [getComputedStyle(document.querySelector('nav button')).cursor, getComputedStyle(document.querySelector('h1')).userSelect, getComputedStyle(document.querySelector('pre') || document.body).userSelect]);
-    if (cursor !== 'default' || select !== 'none' || field !== 'text') throw new Error(`cursor ${cursor}, h1 ${select}, pre ${field}`);
+    const [cursor, select, field] = await page.evaluate(() => [getComputedStyle(document.querySelector('nav button')).cursor, getComputedStyle(document.querySelector('h1')).userSelect, getComputedStyle(document.querySelector('input')).userSelect]);
+    if (cursor !== 'default' || select !== 'none' || field !== 'text') throw new Error(`cursor ${cursor}, h1 ${select}, field ${field}`);
   } },
   // The owner, Dec 3: "The back and forth is still not fully native feeling. It breaks quite a bit. Especially when
   // trying to swipe to the right on the trackpad." A swipe as a Mac sends it (growing deltas, then momentum after the
@@ -678,45 +678,26 @@ export const homeLooksSmokes = [
   } },
   // One stroke is one step however long the page takes over it: a page slow to draw (held here past swipePause at its
   // third event, where Back goes) read the rest of the stroke as a second swipe, and went back twice.
-  // The owner, Dec 22: Network's apps stayed in a bubble over Home's heading, its row long gone from under the pointer. The
-  // app draws a title's bubble itself: beside the pointer, whole in the window, gone with its row, a scroll, a key or a
-  // click, and the title back on its row each time.
-  { name: 'A bubble goes with what it is about', screen: 'status', run: async (page) => {
-    const row = page.locator('.ovrow[data-key="network"]'), tip = page.locator('.tip');
-    const said = await row.getAttribute('title');
-    if (!said || !said.includes(', ')) throw new Error(`the Network row's title: ${said}`);
-    const open = async () => {
-      await page.mouse.move(4, 4);
-      await row.scrollIntoViewIfNeeded();
-      await row.hover({ position: { x: 90, y: 20 } });
-      await tip.waitFor({ state: 'visible', timeout: 3000 });
-    };
-    await open();
-    if ((await tip.textContent()) !== said) throw new Error(`the bubble says ${await tip.textContent()}`);
-    if ((await row.getAttribute('title')) !== null) throw new Error("the system's own bubble would show too");
-    const r = await row.boundingBox(), t = await tip.boundingBox(), win = page.viewportSize();
-    if (t.y > r.y + r.height + 30 || t.y + t.height < r.y - 30) throw new Error(`the bubble is at ${t.y}, its row at ${r.y}`);
-    if (t.x < 0 || t.y < 0 || t.x + t.width > win.width || t.y + t.height > win.height) throw new Error('the bubble is cut off');
-    const gone = async (what) => {
-      await tip.waitFor({ state: 'hidden', timeout: 2000 }).catch(() => { throw new Error(`the bubble stayed after ${what}`); });
-      const back = await row.getAttribute('title');
-      if (back !== said) throw new Error(`after ${what} the row's title is ${back}`);
-    };
-    await page.mouse.move(4, 4);
-    await gone('the pointer left');
-    await open();
-    await page.mouse.wheel(0, 200);
-    await gone('a scroll');
-    await open();
-    await page.keyboard.press('Escape');
-    await gone('a key');
-    await open();
-    await row.evaluate((el) => { el.style.visibility = 'hidden'; });
-    await gone('its row was hidden');
-    await row.evaluate((el) => { el.style.visibility = ''; });
-    await open();
-    await row.evaluate((el) => el.remove());
-    await tip.waitFor({ state: 'hidden', timeout: 2000 }).catch(() => { throw new Error('the bubble outlived its row'); });
+  // The owner, Dec 31: nothing of the app's own pops up by pointing at it. An ⓘ opens on a press, and goes on the next.
+  { name: 'Nothing pops up by resting the mouse on a row or an ⓘ; an ⓘ opens on a press', screen: 'settings', run: async (page) => {
+    const tips = '.tip, #tips, .hovercard:not([hidden])', i = page.locator('#settings .screenpart:visible .helptip, #settings .helptip:visible').first();
+    await i.waitFor({ state: 'visible', timeout: 5000 });
+    await i.hover();
+    await page.waitForTimeout(700);
+    if (await page.locator(tips).count()) throw new Error('something popped up under a resting mouse');
+    await i.click();
+    await i.locator('.hovercard').waitFor({ state: 'visible', timeout: 2000 });
+    await i.click();
+    await i.locator('.hovercard').waitFor({ state: 'hidden', timeout: 2000 });
+    await i.press('Enter');
+    await i.locator('.hovercard').waitFor({ state: 'visible', timeout: 2000 });
+    await page.mouse.click(4, 4);
+    await i.locator('.hovercard').waitFor({ state: 'hidden', timeout: 2000 });
+    await page.click('nav button[data-screen="status"]');
+    const row = page.locator('.ovrow[data-key="network"]');
+    await row.hover();
+    await page.waitForTimeout(700);
+    if (await row.getAttribute('title') || await page.locator(tips).count()) throw new Error('a row still names its apps in a bubble');
   } },
   { name: 'One long swipe goes back once while the page is busy', screen: 'status', run: async (page) => {
     await toBackups(page);

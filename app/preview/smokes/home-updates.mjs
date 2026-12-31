@@ -35,7 +35,7 @@ const moveMock = {
 
 export const homeUpdatesSmokes = [
   // Remove old containers (the owner's yes to the mock-up, Dec 19): a row per old container, not the command's words.
-  { name: 'Remove old containers: a row per container, Remove 1, then Removed; the log only under Show details', screen: 'status', run: async (page) => {
+  { name: 'Remove old containers: a row per container, Remove 1, then Removed; no log', screen: 'status', run: async (page) => {
     await page.click('#statusMore', { timeout: 5000 });
     await page.click('#cleanup');
     const row = page.locator('#cliApps .cleanrows li[data-key="decypharr"]');
@@ -44,9 +44,9 @@ export const homeUpdatesSmokes = [
     const words = await row.innerText();
     if (!/Decypharr/.test(words) || !/cy01\/blackhole:latest/.test(words) || !/Stopped/.test(words)) throw new Error('its row: ' + words);
     if (!(await page.isVisible('#cliApps .cleanrows .updheld:has-text("Volumes and folders stay")'))) throw new Error('no word that volumes and folders stay');
-    // The command's words are gone from the sheet's face: no $ homelab cleanup, no --volumes advice, Show details folded.
+    // The command's words are gone from the sheet's face: no $ homelab cleanup, no --volumes advice.
     if (await page.locator('#cliPanel :text("--volumes")').evaluateAll((es) => es.some((e) => e.checkVisibility()))) throw new Error('the --volumes advice still shows');
-    if (await page.evaluate(() => document.getElementById('cliDetails').open)) throw new Error('the log is open');
+    if (await page.locator('#cliPanel :is(pre, details, [role=log])').count()) throw new Error('a log in the sheet');
     if (await page.locator('#cliActions button:text-is("Remove them")').count()) throw new Error('the old Remove them button');
     const buttons = await page.$$eval('#cliActions button', (bs) => bs.map((b) => b.textContent + (b.classList.contains('primary') ? '*' : '')));
     if (buttons.join(',') !== 'Cancel,Remove 1*') throw new Error('buttons: ' + buttons.join(','));
@@ -64,14 +64,13 @@ export const homeUpdatesSmokes = [
     if ((await page.textContent('#cliTitle')) !== 'Nothing to remove') throw new Error('empty title: ' + await page.textContent('#cliTitle'));
     if ((await page.$$eval('#cliActions button', (bs) => bs.map((b) => b.textContent))).join(',') !== 'Close') throw new Error('an empty sheet offers more than Close');
   } },
-  { name: 'Remove old containers: a removal that fails says Not removed, its log a click away', screen: 'status', mock: { cleanupFails: 'Error response from daemon: conflict', cleanupAfter: undefined }, run: async (page) => {
+  { name: 'Remove old containers: a removal that fails says Not removed, and why', screen: 'status', mock: { cleanupFails: 'Error response from daemon: conflict', cleanupAfter: undefined }, run: async (page) => {
     await page.click('#statusMore', { timeout: 5000 });
     await page.click('#cleanup');
     await page.click('#cliActions button:text-is("Remove 1")', { timeout: 5000 });
     await page.waitForSelector('#cliApps .cleanrows li .fixdo:has-text("Not removed")', { timeout: 8000 });
     if ((await page.textContent('#cliTitle')) !== 'Nothing removed') throw new Error('title: ' + await page.textContent('#cliTitle'));
-    await page.click('#cliApps .cleanrows li button:text-is("Details")');
-    if (!(await page.evaluate(() => document.getElementById('cliDetails').open))) throw new Error('Details did not open the log');
+    if (!/^Didn't finish: .*conflict/.test(await page.textContent('#cliProgress .step'))) throw new Error('it says ' + await page.textContent('#cliProgress .step'));
   } },
   // Someone with a server of their own already running (the owner's friend, Dec 24): every app in one list, one button.
   { name: 'Move apps in: every app found in one list, one button, then each Moved in or Put back', screen: 'status', mock: { ...moveMock, homelabPace: 250 }, run: async (page) => {
@@ -143,7 +142,7 @@ export const homeUpdatesSmokes = [
     const during = await rows();
     if (JSON.stringify(during) !== JSON.stringify(before)) throw new Error(`Home moved while apps updated:\n${during.join('\n')}\nwas\n${before.join('\n')}`);
     // Navidrome's tile in its category says Updating, not Stopped.
-    await page.click('#statusPanelCard .ovrow[title*="Navidrome"]', { timeout: 5000 });
+    await page.click('#statusPanelCard .ovrow[data-key="media"]', { timeout: 5000 });
     const line = page.locator('#statusPart .cattile:has(.catname:text-is("Navidrome")) .catline');
     await line.waitFor({ timeout: 5000 });
     if (!/Updating/.test(await line.textContent()) || /Stopped/.test(await line.textContent())) throw new Error(`Navidrome's tile: ${await line.textContent()}`);
@@ -161,7 +160,7 @@ export const homeUpdatesSmokes = [
   // says an app is done, its tile says how it is, at once, with no new status from Docker to draw it again.
   { name: 'Updating goes from an app once the job is done with it', screen: 'status', run: async (page) => {
     await page.waitForSelector('#statusPanelCard .ovrow', { timeout: 8000 });
-    await page.click('#statusPanelCard .ovrow[title*="Navidrome"]', { timeout: 5000 });
+    await page.click('#statusPanelCard .ovrow[data-key="media"]', { timeout: 5000 });
     const line = page.locator('#statusPart .cattile:has(.catname:text-is("Navidrome")) .catline');
     await line.waitFor({ timeout: 5000 });
     const was = (await line.textContent()).trim();
@@ -183,7 +182,6 @@ export const homeUpdatesSmokes = [
     await page.waitForSelector('#updateLine .head:text-is("Updating to 0.15.0…")', { timeout: 2000 });
     await page.waitForSelector('#updateLine.done .head:text-is("Updated to 0.15.0")', { timeout: 5000 });
     if (!(await page.isVisible('#backups.screen.active'))) throw new Error('the update took the window to another screen');
-    if (await page.isVisible('#setupLog')) throw new Error('the update showed a log');
     await page.click('#updateWhatsNew');
     await page.waitForSelector('#whatsNewSheet .newsgroup.improved li:has(strong:text-is("Settings, organized by category"))');
     if (!/^Version 0\.15\.0 · /.test(await page.textContent('#whatsNewSheet .newshead p'))) throw new Error('not the version and its day: ' + await page.textContent('#whatsNewSheet .newshead p'));
@@ -308,12 +306,11 @@ export const homeUpdatesSmokes = [
     await page.waitForFunction(() => Number(document.querySelector('#updateLine [role="progressbar"]')?.getAttribute('aria-valuenow')) >= 88, null, { timeout: 5000 });
     await page.waitForFunction(() => window.__MOCK.appInstalled === true);
   } },
-  { name: 'An update that stops says why, with Details and Try again', screen: 'status', mock: { update: { ...update, app: false }, updateFails: 'the homelab folder has local changes to compose/media.yaml' }, run: async (page) => {
+  { name: 'An update that stops says why, with Try again and no log', screen: 'status', mock: { update: { ...update, app: false }, updateFails: 'the homelab folder has local changes to compose/media.yaml' }, run: async (page) => {
     await page.click('#updateNow', { timeout: 5000 });
     await page.waitForSelector('#updateLine.failed .sub:has-text("local changes to compose/media.yaml")', { timeout: 5000 });
-    await page.click('#updateDetails');
-    await page.waitForSelector('#updateLog:has-text("homelab upgrade --apply")');
     await page.waitForSelector('#updateRetry');
+    if (await page.locator('#updateLine :is(pre, :text-is("Details"))').count()) throw new Error('its log is offered');
   } },
   // A relative's Mac, Dec 25: two copies of the app, each with its own files for the folder, so there was always one to finish.
   { name: 'An update that is never finished is finished by itself once, then is a button', screen: 'status', mock: { update: { ...update, app: false, finish: true }, updateNeverEnds: true }, run: async (page) => {
@@ -393,10 +390,10 @@ export const homeUpdatesSmokes = [
     await page.click('.updrest summary');
     if (await page.isVisible('.updrest li')) throw new Error('the up-to-date apps are listed before the fold is opened');
     if ((await page.textContent('.updheld')).trim() !== 'Updates off: Sonarr') throw new Error(`held: ${await page.textContent('.updheld')}`);
-    // Neither the command's words nor the old sheet's (negative): no version numbers, Held or Can't check, no Show details.
+    // Neither the command's words nor the old sheet's (negative): no version numbers, Held or Can't check.
     const shown = await page.$eval('#cliPanel', (p) => p.innerText);
     for (const old of ['is the newest release', 'These ', '$ homelab', 'Update ready', 'Held', 'an’t check', '0.53.3', 'not known']) if (shown.includes(old)) throw new Error(`the sheet still says "${old}"`);
-    if (await page.isVisible('#cliDetails') || await page.isVisible('#cliPlan')) throw new Error('Show details or the plan text shows before anything ran');
+    if (await page.isVisible('#cliPlan')) throw new Error('the plan text shows before anything ran');
     // What's new opens here, with the versions; the project's page only when asked for (negative).
     await page.click('#cliApps li[data-key="navidrome"] button:text-is("What’s new")');
     await page.waitForSelector('#cliApps .updnews pre:text-is("Plays faster on phones")', { timeout: 3000 });
@@ -430,8 +427,6 @@ export const homeUpdatesSmokes = [
     if (await page.isVisible('.updsay') || await sheetButtons(page) !== 'Done*') throw new Error('it still offers to update');
     if ((await page.evaluate(() => window.__MOCK.homelabRan || [])).join() !== 'update-all') throw new Error('Update all did not run once');
     if (await page.isVisible('#cliProgress')) throw new Error('the bar stayed once done');
-    if (await page.$eval('#cliDetails', (d) => d.open)) throw new Error('Show details stayed open under the rows');
-    if (!(await page.textContent('#cliLog')).includes('Updated: Navidrome 0.53.3 → 0.54.0')) throw new Error('the log is not under Show details');
   } },
   // One app alone: only it runs, its row says so, and the other can still be updated.
   { name: 'Update apps: one app updated alone, the other still ready', screen: 'status', mock: { updatePlan: twoUpdates, actionLog: { update: ['Updated: Navidrome 0.53.3 → 0.54.0.'] } }, run: async (page) => {
@@ -501,7 +496,6 @@ export const homeUpdatesSmokes = [
     await page.waitForSelector('#cliApps .updrows > .fixrows li[data-key="navidrome"] .fixdo:has-text("Updated ✓")', { timeout: 10000 });
     if ((await updateRows(page)).join(' | ') !== 'Tdarr / Already up to date | Komga / Already up to date | Navidrome / Updated ✓') throw new Error(`rows: ${(await updateRows(page)).join(' | ')}`);
     if (await page.locator('#cliApps .updrest li[data-key="navidrome"]').count()) throw new Error('Navidrome is in the fold too');
-    if (!(await page.isVisible('#cliDetails'))) throw new Error('no Show details once it ran');
   } },
   // Only apps that couldn't be checked besides the up to date: no tick claiming everything is (negative), and Check again.
   { name: 'Update apps with nothing newer known', screen: 'status', mock: { updatePlan: { apps: [{ id: 'vikunja', name: 'Vikunja', news: 'current' }, { id: 'tailscale', name: 'Tailscale', news: 'newer', newest: 'v1.106.7' }], held: [] } }, run: async (page) => {

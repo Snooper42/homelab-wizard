@@ -64,7 +64,7 @@ export const homeOverviewSmokes = [
     if (await page.isVisible('#crashNote')) throw new Error('a note without a crash');
   } },
   // Fix it (the owner's mock-up, Dec 19): a row per app from what Fix it would do (homelab fix --json), why and what;
-  // Fix N apps runs it and each row says Fixed. No raw log on show (it's under Show details, closed), no "Fix these".
+  // Fix N apps runs it and each row says Fixed. No raw log, no "Fix these".
   // The owner (Dec 20, a picture of Fix 1 app): the sheet's buttons sat 2px under its rows. Fix it, Update apps and
   // Remove old containers leave the same clear gap between their rows and their buttons as at the sheet's sides.
   { name: 'Fix it, Update apps and Remove old containers keep a clear gap, then a line, above their buttons', screen: 'status', mock: { status: { ...status, apps: status.apps.map((a) => (a.id === 'navidrome' ? { ...a, health: 'restarting', restarts: 7 } : a)) },
@@ -94,7 +94,7 @@ export const homeOverviewSmokes = [
     const rows = await page.$$eval('#cliPanel .fixrows li', (ls) => ls.map((l) => l.textContent.trim()));
     if (!/Navidrome.*Not answering.*Restart$/.test(rows[0]) || !/Prowlarr.*Settings changed.*Restart with new settings$/.test(rows[1])) throw new Error('rows: ' + JSON.stringify(rows));
     if (await page.locator('#cliActions button:has-text("Fix these")').count()) throw new Error('the old Fix these button');
-    if (await page.isVisible('#cliLog')) throw new Error('the raw log on show before anything ran');
+    if (await page.locator('#cliPanel :is(pre, details)').count()) throw new Error('a raw log in the sheet');
     const buttons = await page.$$eval('#cliActions button', (bs) => bs.map((b) => b.textContent.trim()));
     if (buttons.join('|') !== 'Cancel|Fix 2 apps') throw new Error('buttons: ' + buttons.join(', '));
     await page.click('#cliActions button:has-text("Fix 2 apps")');
@@ -104,8 +104,8 @@ export const homeOverviewSmokes = [
     await page.click('#cliActions button:has-text("Done")');
     await page.waitForSelector('#cliPanel', { state: 'hidden', timeout: 3000 });
   } },
-  // A fix that didn't take: still in the plan read after, its row says Didn't work, with its app's Logs; Try again.
-  { name: 'Fix it says which app it couldn\'t fix, with its logs', screen: 'status', mock: { status: { ...status, apps: status.apps.map((a) => (a.id === 'navidrome' ? { ...a, health: 'restarting', restarts: 7 } : a)) },
+  // A fix that didn't take: still in the plan read after, its row says Didn't work, with the way to its app's page; Try again.
+  { name: 'Fix it says which app it couldn\'t fix, and opens its page', screen: 'status', mock: { status: { ...status, apps: status.apps.map((a) => (a.id === 'navidrome' ? { ...a, health: 'restarting', restarts: 7 } : a)) },
     fixPlan: { runtime: true, items: [{ kind: 'unwell', apps: [{ id: 'navidrome', name: 'Navidrome' }] }, { kind: 'changed', apps: [{ id: 'prowlarr', name: 'Prowlarr' }] }] },
     fixPlanAfter: { runtime: true, items: [{ kind: 'unwell', apps: [{ id: 'navidrome', name: 'Navidrome' }] }] } }, run: async (page) => {
     await page.click('#fixIt');
@@ -113,9 +113,9 @@ export const homeOverviewSmokes = [
     await page.waitForSelector('#cliPanel .fixrows li[data-key="unwell:navidrome"] .bad:has-text("Didn’t work")', { timeout: 8000 });
     await page.waitForSelector('#cliPanel .fixrows li[data-key="changed:prowlarr"] .ok', { timeout: 3000 });
     if ((await page.$$eval('#cliActions button', (bs) => bs.map((b) => b.textContent.trim()))).join('|') !== 'Try again|Done') throw new Error('no Try again');
-    await page.click('#cliPanel .fixrows li[data-key="unwell:navidrome"] button:has-text("Logs")');
+    await page.click('#cliPanel .fixrows li[data-key="unwell:navidrome"] button:text-is("Open its page")');
     await page.waitForSelector('#cliPanel', { state: 'hidden', timeout: 3000 });
-    await page.waitForSelector('#logSheet .applog .line', { timeout: 5000 });
+    await page.waitForSelector('#app.active h1:text-is("Navidrome")', { timeout: 5000 });
   } },
   // A relative's Mac, Dec 25: Duplicati couldn't be installed for want of the media drive, and Fix it said only Didn't
   // work, with Logs of an app that has none.
@@ -126,7 +126,7 @@ export const homeOverviewSmokes = [
     await page.click('#cliActions button:has-text("Fix 1 app")', { timeout: 5000 });
     const row = '#cliPanel .fixrows li[data-key="down:navidrome"]';
     await page.waitForSelector(`${row} .fixname .muted:has-text("Its folders are on a drive that isn’t here")`, { timeout: 8000 });
-    if (await page.locator(`${row} button:has-text("Logs")`).count()) throw new Error('Logs of an app with none');
+    if (await page.locator(`${row} button:has-text("Open its page")`).count()) throw new Error('two ways on');
     await page.click(`${row} button:text-is("Choose folder…")`);
     await page.waitForSelector('#tidy.active .tidyplaces', { timeout: 5000 });
     if (await page.isVisible('#cliPanel')) throw new Error('the sheet stays over it');
@@ -262,11 +262,10 @@ export const homeOverviewSmokes = [
     const rows = await page.$$eval('#statusPanel .ovrow', (rs) => rs.map((r) => r.dataset.key).filter((k) => k !== 'own'));
     if (rows[rows.length - 1] !== 'media-automation') throw new Error('panel rows: ' + rows.join(', '));
     // The owner, Dec 1, "way less words": a category's row is its name; the line under it went (arr item 8's
-    // "Finds and downloads what you ask for in Seerr" with it). Its apps stay named on hover.
+    // "Finds and downloads what you ask for in Seerr" with it). Its apps are inside, a click away.
     if (await page.locator('#statusPanel .ovrow[data-key="media-automation"] .ovname .muted').count()) throw new Error('a line still sits under Media automation');
-    if (!/Prowlarr/.test(await page.getAttribute('#statusPanel .ovrow[data-key="media-automation"]', 'title'))) throw new Error('its apps are not named on hover');
-    // Its row names two and counts the rest; every one of them is in its tooltip.
-    if (!/Seerr/.test(await page.getAttribute('#statusPanel .ovrow[data-key="media"]', 'title'))) throw new Error('Seerr is not in Media');
+    await page.click('#statusPanel .ovrow[data-key="media"]');
+    await page.waitForSelector('#statusPart .cattile .catname:text-is("Seerr")', { timeout: 5000 });
   } },
   { name: 'Status: media automation sits last, Seerr beside Jellyfin', screen: 'status',
     mock: { statusOpen: '', status: { ...status, apps: [...status.apps,

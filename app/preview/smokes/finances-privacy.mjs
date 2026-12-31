@@ -197,15 +197,6 @@ export const financesPrivacySmokes = [
     await page.waitForTimeout(300);
     if (await page.evaluate(() => (window.__MOCK.financesSaved || []).length)) throw new Error('the shortcut saved from a phone that may only look');
   } },
-  { name: 'With amounts hidden, a balance’s hover hides them too', screen: 'finances', mock: { finances: { ...finances, plan: { ...finances.plan, hideAmounts: true } } }, run: async (page) => {
-    const cash = '#finNav .fx-balance:has-text("Cash")';
-    await page.waitForSelector(cash, { state: 'visible', timeout: 5000 });
-    await page.hover(cash);
-    const id = await page.$eval(cash, (b) => b.getAttribute('aria-describedby'));
-    await page.waitForSelector(`#${id}`, { state: 'visible', timeout: 3000 });
-    const shown = await page.$$eval(`#${id} .fx-amount`, (a) => a.map((e) => [e.classList.contains('fx-masked'), e.textContent]));
-    if (!shown.length || shown.some(([m, t]) => !m || /\d/.test(t))) throw new Error('amounts show: ' + JSON.stringify(shown));
-  } },
   // The sweep: every page, on the computer and a phone, in everything a person or a screen reader meets (words, labels,
   // hovers, a chart's axis and its tooltip under the pointer, what a field holds): no amount, with its sign or without.
   ...[['the computer', undefined], ['a phone', ['companion', 'finances', 'can-change']]].map(([where, phone]) => ({

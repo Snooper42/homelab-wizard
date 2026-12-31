@@ -280,7 +280,7 @@ function drawAll() {
       useMediaRoot: onHost ? undefined : (root, name) => {
         Promise.resolve(go().TidySetMediaRoot(root)).then((d) => {
           placing = false; tidyData.set(d); draw();
-          cliFlow(`Use ${name}`, 'fix', '', 'Restart them');
+          cliFlow(`Use ${name}`, 'The apps that read your media start again, on the new folder.', 'fix', '', 'Restart them');
         }).catch(showError);
       },
     },

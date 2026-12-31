@@ -18,7 +18,7 @@ Films, shows, and music from TorBox.
 
 ## Purpose
 
-Films, shows, and music from TorBox. Films and shows don't fill the drive: Sonarr and Radarr send a grab to Decypharr as if it were qBittorrent; TorBox fetches it, and Decypharr leaves a small `.strm` link file where the download would have been. Sonarr and Radarr file the link into the library, and [Jellyfin](<../media/Jellyfin.md>) plays it straight from TorBox.
+Films, shows, and music from TorBox. Films and shows come as links, which take no room: Sonarr and Radarr send a grab to Decypharr as if it were qBittorrent; TorBox fetches it, and Decypharr leaves a small `.strm` link file where the download would have been. Sonarr and Radarr file the link into the library, and [Jellyfin](<../media/Jellyfin.md>) plays it straight from TorBox.
 
 Music arrives as real songs, in `${DOWNLOADS_ROOT}/music`: [Lidarr](<Lidarr.md>) sends Decypharr its albums, and Library files them into Music, with Undo, like any download. [Navidrome](<../media/Navidrome.md>) can't play a link.
 
@@ -30,7 +30,7 @@ It needs a paid TorBox plan.
 2. Install writes Decypharr's first settings file: link files on, written to `/downloads/strm`, nothing copied to the drive, and TorBox allowed to fetch releases it doesn't have ready yet.
 3. Sign in at its page with `DECYPHARR_API_TOKEN` as the password (⚙ Sign-in details shows it).
 4. Connect apps (`./homelab wire`) does the rest:
-   - Sonarr, Radarr, and Lidarr get Decypharr as their first download client, ahead of qBittorrent, which only takes a torrent Decypharr can't.
+   - Sonarr, Radarr, and Lidarr get Decypharr as their first download client, ahead of qBittorrent, which takes a torrent only when Decypharr can't, as a whole file; films and shows, only while the drive has room (*Whole files when there's no link* in Settings).
    - Decypharr learns each app's address and key, which it signs them in with.
    - Lidarr's client has *Sequential Order* on, which Decypharr takes, for Lidarr's grabs alone, to mean download the songs instead of writing links. Leave it on.
    - Sonarr and Radarr file the links themselves, and never remove a finished grab from Decypharr.

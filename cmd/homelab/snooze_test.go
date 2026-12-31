@@ -69,7 +69,7 @@ func TestSnoozeAnAlert(t *testing.T) {
 // TestDownAlertHasButtons: apps down reach the phone with a button into
 // the iPhone app (homelab://, which changes nothing by itself: the app asks
 // for a tap, then Face ID). This homelab has two selected apps not running,
-// so the button is Open Home; one app gets Restart and Show Logs
+// so the button is Open Home; one app gets Restart and See why
 // (internal/notify's TestButtonsForApps).
 func TestDownAlertHasButtons(t *testing.T) {
 	var mu sync.Mutex

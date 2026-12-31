@@ -138,7 +138,7 @@ Every new homelab starts in Home mode: `HOMELAB_DOMAIN` is empty, and a domain i
 | `TIDY_TDARR_REST`, `TIDY_ARR_REST` | `true` | Tdarr, and the download apps (Sonarr, Radarr, Lidarr, Prowlarr, Bazarr, FlareSolverr, qBittorrent, Gluetun), rest stopped while they have nothing to do, freeing their memory; `false` keeps them running |
 | `TIDY_KEEP_LANGUAGES` | `eng` | The audio and subtitle languages films and episodes keep (`eng`, `jpn`; names and short codes are read too); Tdarr removes the rest when it shrinks them |
 | `TIDY_VIDEO_CODEC` | `hevc` | What Tdarr shrinks video to: `hevc` (plays everywhere) or `av1` (smaller, newer players) |
-| `TIDY_SHRINK_LOSSLESS` | `true` | New lossless music (FLAC, WAV) is stored as 256k AAC, about a fifth of the size; `false` keeps it lossless |
+| `TIDY_SHRINK_LOSSLESS` | `true` | New lossless music (FLAC, WAV) is stored as 256k AAC, about a fifth of the size, and the original goes to the Trash (on a Mac's other drives, `.tidy-trash`, kept a week at most); `false` keeps it lossless |
 | `TIDY_LYRICS` | `embed` | Lyrics inside each song file (`embed`) or in a `.lrc` file beside it (`lrc`) |
 | `TIDY_MUSIC_ENGINE` | empty | Where beets runs: `local` (this computer, fastest) or `container`; empty picks `local` when Python can make its own environment here |
 | `PLEX_URL`, `PLEX_TOKEN`, `PLEX_PATH_MAP` | empty | A Plex server to tell about each new or changed file, its token, and how its folders map to this computer's (`/Volumes/Media=/data`) |
@@ -204,6 +204,7 @@ Each app's port on this machine is a variable named `<APP>_PORT` (for example `V
 | `PROTONVPN_SERVER_COUNTRIES` | Optional, for example `Netherlands,Switzerland`. Gluetun won't start when it knows none of them |
 | `TORBOX_API_KEY` | Secret, from TorBox (Settings, API Key). Decypharr stays off until it is set |
 | `DECYPHARR_API_TOKEN` | Secret. Decypharr's sign-in, and how Sonarr and Radarr reach it |
+| `WHOLE_FILES` | `true`: with Decypharr, films and TV that have no link may come as whole files onto your drive, while it has 100 GB free beyond `IMPORT_MIN_FREE_GB` and what is still coming. `false`: links only. A new homelab starts with `false`. Without Decypharr, whole files always come |
 | `SOULSEEK_USER`, `SOULSEEK_PASSWORD` | Secret password. slskd's Soulseek login: any name and password, made on its first sign-in. slskd stays off until they are set |
 | `SLSKD_USER`, `SLSKD_PASSWORD` | `admin`, made at install. slskd's page sign-in |
 | `SLSKD_API_KEY` | Secret, made at install. The key DroppedNeedle asks slskd with |

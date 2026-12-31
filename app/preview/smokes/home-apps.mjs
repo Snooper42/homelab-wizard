@@ -201,7 +201,7 @@ export const homeAppsSmokes = [
     const menu = page.locator('.rowmenu');
     await menu.waitFor({ timeout: 2000 });
     const labels = (await menu.locator('[role^=menuitem]').allTextContents()).map((t) => t.replace('✓', '').trim());
-    const want = ['Open', 'Open on a phone', 'Copy address', 'Send to my phone ›', 'Restart', 'Stop', 'Stop for a while ›', 'Logs', 'Back up now', 'Tell me if it stops', 'Pin'];
+    const want = ['Open', 'Open on a phone', 'Copy address', 'Send to my phone ›', 'Restart', 'Stop', 'Stop for a while ›', 'Back up now', 'Tell me if it stops', 'Pin'];
     if (labels.join('|') !== want.join('|')) throw new Error(`items: ${labels.join(', ')}`);
     const m = await menu.boundingBox();
     if (Math.abs(m.x - (box.x + 20)) > 2 || Math.abs(m.y - (box.y + box.height / 2)) > 2) throw new Error(`the menu opened at ${m.x},${m.y}, not at the pointer`);
@@ -420,7 +420,8 @@ export const homeAppsSmokes = [
     if (!(await options()).includes('Back up now')) throw new Error('with nothing typed it offers: ' + (await options()).join(', '));
     await page.keyboard.type('navid');
     const nav = await options();
-    for (const want of ['Open Navidrome', 'Navidrome’s page', 'Restart Navidrome', 'Stop Navidrome', 'Navidrome’s logs']) if (!nav.includes(want)) throw new Error(`"navid" offers no ${want}: ${nav.join(', ')}`);
+    for (const want of ['Open Navidrome', 'Navidrome’s page', 'Restart Navidrome', 'Stop Navidrome']) if (!nav.includes(want)) throw new Error(`"navid" offers no ${want}: ${nav.join(', ')}`);
+    if (nav.some((o) => /logs?$/i.test(o))) throw new Error('it still offers the log: ' + nav.join(', '));
     if (nav.some((o) => !/Navidrome/.test(o))) throw new Error('"navid" offers others too: ' + nav.join(', '));
     if (nav[0] !== 'Open Navidrome') throw new Error('Open is not first: ' + nav.join(', '));
     if ((await picked()) !== nav[0]) throw new Error('the first is not picked: ' + (await picked()));
@@ -522,13 +523,11 @@ export const homeAppsSmokes = [
       await page.click(`${row}`, { button: 'right' });
       await page.click('.rowmenu [role=menuitem]:text-is("Restart")');
     });
-    // A failure: the tile says so in red; its page says why, with Details for what Docker said.
+    // A failure: the tile says so in red; its page says why, and offers no log.
     await page.waitForSelector(`${row} .catline.bad:has-text("Could not restart")`, { timeout: 5000 });
     await page.click(`${row} .catname`);
     await page.waitForSelector('#app .rowerr:has-text("Could not restart: port 9925 is taken by another program")', { timeout: 5000 });
-    await page.click('#app .rowerr button:text-is("Details")');
-    await page.waitForSelector('#cliPanel:not([hidden]) #cliTitle:text-is("Mealie: what happened")', { timeout: 3000 });
-    if (!(await page.textContent('#cliLog')).includes('$ homelab restart mealie')) throw new Error('Details: ' + (await page.textContent('#cliLog')));
+    if (await page.locator('#app .rowerr button').count()) throw new Error('Details is still offered');
   } },
   // Usability task 3, item 21, now on a category's tiles: Tab from a tile's ⋯ reaches its own button (Open, Start).
   { name: 'A category’s tiles: Tab reaches each app’s ⋯ and its button', screen: 'status', run: async (page) => {

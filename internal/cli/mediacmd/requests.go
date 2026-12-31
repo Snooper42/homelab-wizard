@@ -49,6 +49,8 @@ type requestRecord struct {
 	Audiobooks audiobookRecord `json:"audiobooks"` // ReadMeABook's (requests_audiobooks.go)
 	// MusicNext is when DroppedNeedle is next told to try again (requests_music.go).
 	MusicNext time.Time `json:"music_next,omitzero"`
+	// Whole is why films and TV don't come as whole files now (requests_whole.go); empty when they may.
+	Whole string `json:"whole,omitempty"`
 }
 
 type requestTry struct {

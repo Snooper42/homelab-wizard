@@ -19,9 +19,9 @@ export const homeNotesSmokes = [
     await page.waitForSelector('#appNotes .notesvaults', { timeout: 5000 });
     const before = await page.locator('#appNotes').innerText();
     if (/sync-conflict|last seen|homelab notes/.test(before)) throw new Error('details on the card: ' + before);
-    await page.hover('#appNotes .notesvaults li:has-text("Recipes") .hovers');
+    await page.click('#appNotes .notesvaults li:has-text("Recipes") .hovers');
     await page.waitForSelector('#appNotes :text("sync-conflict")', { state: 'visible', timeout: 3000 });
-    await page.hover('#appNotes .notesvaults li:has-text("Work") .hovers');
+    await page.click('#appNotes .notesvaults li:has-text("Work") .hovers');
     await page.waitForSelector('#appNotes :text("last seen")', { state: 'visible', timeout: 3000 });
   } },
   // Add a vault on Syncthing's page: homelab notes add --via syncthing; its row shows, the form closes, no Terminal step.

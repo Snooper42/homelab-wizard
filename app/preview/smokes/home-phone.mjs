@@ -584,12 +584,13 @@ export const homePhoneSmokes = [
     const [name, more] = await Promise.all(['#status > .row.header h1', '#statusMore'].map((s) => page.locator(s).boundingBox()));
     if (Math.abs(name.y + name.height / 2 - more.y - more.height / 2) > 6) throw new Error('More… is on a row of its own');
   } },
-  // An alert's button (internal/notify/actions.go) opens this page: Show Logs shows the log, Restart waits for a tap.
-  { name: 'The web page: an alert’s Show Logs opens the app’s log, and its Restart asks first', screen: 'status', phone: ['companion', 'can-change'], run: async (page) => {
+  // An alert's button (internal/notify/actions.go) opens the app's page; Restart waits for a tap. An older alert's Show Logs does too.
+  { name: 'The web page: an alert opens the app’s page, never a log, and its Restart asks first', screen: 'status', phone: ['companion', 'can-change'], run: async (page) => {
     const open = (link) => page.goto(page.url().split('#')[0] + '#open=' + encodeURIComponent(link)).then(() => page.reload());
     await open('homelab://app/vikunja?do=logs');
     await page.waitForSelector('#app.active h1:has-text("Vikunja")', { timeout: 8000 });
-    await page.waitForSelector('#logSheet:not([hidden])', { timeout: 5000 });
+    await page.waitForSelector('#appLog .problems', { timeout: 5000 });
+    if (await page.locator('[role=log], #logSheet').count()) throw new Error('a log opened');
     await open('homelab://app/vikunja?do=restart');
     await page.waitForSelector('.undonote:has-text("Restart Vikunja?")', { timeout: 8000 });
     const acted = () => page.evaluate(() => window.__MOCK.calls.AppAction || 0);

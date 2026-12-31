@@ -275,6 +275,23 @@ func (w *Wirer) bazarr(ctx context.Context, arr string) (string, string, error) 
 	return "done", "corrected " + strings.Join(wrong, ", "), nil
 }
 
+// bazarrQuiet turns off Bazarr's usage reports to Google Analytics, on
+// unless told not to. The compose file can't: Bazarr reads no variable for it.
+func (w *Wirer) bazarrQuiet(ctx context.Context) (string, string, error) {
+	bkey, s, err := w.bazarrSettings(ctx)
+	if err != nil {
+		return "", "", err
+	}
+	if s["analytics"]["enabled"] == false {
+		return "already", "", nil
+	}
+	header := map[string]string{"X-API-KEY": bkey, "Content-Type": "application/x-www-form-urlencoded"}
+	if err := w.send(ctx, "bazarr", http.MethodPost, "/api/system/settings", header, []byte("settings-analytics-enabled=false"), nil); err != nil {
+		return "", "", err
+	}
+	return "done", "", nil
+}
+
 // --- Seerr ---
 
 // errSeerrNotSetUp: Seerr has no administrator until someone signs in to it

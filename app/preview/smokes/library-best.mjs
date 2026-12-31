@@ -27,6 +27,14 @@ export const libraryBestSmokes = [
     await page.waitForSelector('#bestSheet', { state: 'hidden', timeout: 5000 });
     if ((await said(page)).length) throw new Error('looking changed something');
   } },
+  { name: 'Library: Best versions says the drive is low, not that TorBox lacks it', screen: 'tidy',
+    mock: bestMock({ ...best, status: { ...best.status, waiting: best.status.waiting.map((w) => (w.why === 'not-ready' ? { ...w, why: 'drive-low' } : w)) } }), run: async (page) => {
+      await tidyTab(page, 'TV');
+      await page.click('#tidyBest button', { timeout: 5000 });
+      await page.click('#bestLooking button', { timeout: 5000 });
+      const why = await page.textContent('#bestLooking + ul');
+      if (!why.includes('Specials · No link, drive low') || why.includes('Not on TorBox yet')) throw new Error('why: ' + why);
+    } },
   { name: 'Library: Best versions turns on from its sheet, and off again', screen: 'tidy', mock: bestMock({ ...best, on: false }), run: async (page) => {
     await tidyTab(page, 'Movies');
     await page.click('#tidyBest button:text-is("Turn on…")', { timeout: 5000 });
