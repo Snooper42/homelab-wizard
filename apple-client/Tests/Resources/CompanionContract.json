@@ -7,6 +7,7 @@
     "computer": {
       "version": "1.2.3",
       "methods": [
+        "AdBlocking",
         "AddCustom",
         "AddKey",
         "AddOff",
@@ -104,6 +105,7 @@
         "OpenWelcome",
         "PairPerson",
         "PairPhone",
+        "PauseAdBlocking",
         "People",
         "PersonAction",
         "Phones",
