@@ -139,6 +139,15 @@ export const settingsGeneralSmokes = [
     await page.click('#settingsNav .pagebtn[data-page="Alerts"]', { timeout: 5000 });
     await page.locator('#alertHistoryCard').getByText('No alerts yet', { exact: true }).waitFor({ timeout: 5000 });
   } },
+  { name: 'Appearance: purple first, then the system’s accent, each kept as picked', screen: 'settings', mock: { host: { ...host, accent: { light: '#ff2d55', dark: '#ff375f' } } }, run: async (page) => {
+    await page.click('#settingsNav .pagebtn[data-page="Appearance"]', { timeout: 5000 });
+    await page.waitForSelector('#lookBox .swatch.on[title="Purple"]', { timeout: 5000 });
+    await page.click('#lookBox .swatch[title="The system’s accent"]');
+    await page.waitForSelector('html.sys-accent #lookBox .swatch.on[title="The system’s accent"]', { timeout: 5000 });
+    if (await page.evaluate(() => window.__MOCK.look.accent) !== 'system') throw new Error('not kept');
+    await page.click('#lookBox .swatch[title="Purple"]');
+    await page.waitForSelector('html:not(.sys-accent, .user-accent) #lookBox .swatch.on[title="Purple"]', { timeout: 5000 });
+  } },
   { name: 'Appearance on Linux with no system accent says why', screen: 'settings', mock: { platform: 'Linux x86_64', host: { ...host, os: 'Ubuntu 22.04', machine: 'this machine', desktop: 'gnome', accent: undefined } }, run: async (page) => {
     await page.click('#settingsNav .pagebtn[data-page="Appearance"]', { timeout: 5000 });
     // Why, in Accent's ⓘ rather than a line under it.

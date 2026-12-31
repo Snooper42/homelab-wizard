@@ -19,6 +19,7 @@ Notes are grouped as **New**, **Improved**, and **Fixed**, one line each, in pla
 - **Storage with logos and fewer words:** on the iPhone and iPad, Settings › Storage shows each app's logo beside its folder's size, and says when it was measured (*5 hours ago*) instead of *Each app's folder, as the nightly backup measured it… Photos and films on their own drive aren't counted.* An app whose logo ships under its part's name (Immich, MoneyMatter) shows it everywhere, as on the computer.
 <!-- Lane A (the system side): add a line just below this one. -->
 - **A warning before your domain runs out:** an alert from 30 days before, with the date, and Settings › Access says until when it's yours. Only the name you bought is sent, to its own registry, once a week.
+- **Quit and Stop says what it would cut short:** with a backup or an update running, the question names it.
 - **Pause ad blocking:** AdGuard Home's page pauses it for 5 minutes, 30 minutes or 1 hour, says when it's back, and has **Turn back on now**. It comes back by itself, even with the app closed.
 - **Bazarr no longer reports to Google Analytics:** *Connect apps* turns it off, and leaves its other settings alone.
 - **Eleven more apps no longer report to their makers:** Changedetection.io, Docmost, Duplicati, Lidarr, Navidrome, Pocket ID, Prowlarr, Radarr, Sonarr, Stirling PDF and Tailscale. Each restarts once with this update; if Tailscale is your only way in to the computer, have another ready first. The Privacy page names the few that still do, and where to turn it off.
@@ -511,6 +512,7 @@ Finances: picking a kind of payment no longer moves the page, and the Dashboard,
 - **Duplicati stays on the version the backups were proven with:** its image is pinned (`DUPLICATI_VERSION`, `v2.4.1.1_stable_2026-11-25-ls320`, what `:latest` is today), so the nightly update no longer moves it and a new machine or a rebuild runs the same one. A newer Duplicati is chosen by hand: change the version, `./homelab update duplicati`, then Backups › Test a restore.
 - **Finish setting up says how many are left:** on a phone's Status, the card reads *8 left* instead of *2 of 10 done · 8 left*, as the iPhone's *8 steps left*.
 <!-- Lane B (Library, Finances): add a line just below this one. -->
+- **Purple again, on every screen:** Homelab Wizard's own color is purple once more, with a soft glow behind the page, Library and Finances included. Another color, or your system's own, is in Settings › Appearance.
 - **Waiting for books is lighter:** each minute, ChaptarrNG handed over its last 1,000 lines of history, each with its book. Now it is asked only whether a book came, and gives the rest when one did, and once an hour.
 - **A series' books are named alike:** *River Saga 05 - The Salt Road* and *The Glass Harbor Book Four of 'The River Saga'* become *The Salt Road* and *The Glass Harbor*, each with its series and number. One called only *River Saga 12* gets its real title when Hardcover knows it.
 - **Fix all gets to the end.** What one fix leads to is done with it, so a second look finds nothing left. After it, what arrives is put right the same night, with no second press.
@@ -563,6 +565,7 @@ Finances: picking a kind of payment no longer moves the page, and the Dashboard,
 - **An update waits for a running job.** Updating Homelab Wizard during the nightly backup, or another job, ended that job halfway. It now waits, says *Update waiting*, and goes on by itself.
 - **Three quiet gaps in the backups closed.** A night without the settings file (`.env`) is said to have failed, a copy cut short leaves the one before it whole, and the weekly check waits for Duplicati when it isn't running, where it skipped that week.
 - **Requests on the iPhone, iPad and Mac app.** Library › Requests searches for a film or a show, asks for it, and shows where each stands. It's read again every few seconds while it's open.
+- **A film or episode keeps its name when its smaller copy can't take its place:** if the last step fails, the original comes back from the Trash and the copy waits for the next try. Before, only the copy was left, under a temporary name.
 - **No logs on the iPhone, iPad and Mac app either.** An app's page has *Problems* in plain words, with *Copy for Help* and *Explain This*. A job says what happened instead of printing its output.
 - **What your apps have saved so far,** on Subscriptions: the sum since the first night recorded, a year at most. With your own media left out it starts once a week of nights has kept it apart.
 - **One accent, one look.** The accent picked in Settings › Appearance now colours Library, Finances and the sidebar too, which stayed purple. Glows and tints are gone, and buttons share one shape.

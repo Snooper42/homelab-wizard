@@ -3,7 +3,7 @@
 import { AppMark } from '../../parts/AppMark';
 import { Segmented } from '../../parts/Segmented';
 import { Sheet } from '../../parts/Sheet';
-import { swatches } from '../../settings/Appearance';
+import { ownPurple, swatches } from '../../settings/Appearance';
 import { Box, BoxRow } from '../../settings/Box';
 import { Lock } from '../../settings/Lock';
 import { Push } from '../../settings/Push';
@@ -31,7 +31,7 @@ export function Edit({ me, apps, finances, set, close }: { me: Mine; apps: api.A
       <Box head="Look">
         <BoxRow name="Theme" end={<Segmented label="Theme" value={h.look || ''} options={[['', 'System'], ['light', 'Light'], ['dark', 'Dark']]} pick={(look) => set({ ...h, look })} />} />
         <BoxRow name="Color" end={<div class="swatches" role="radiogroup" aria-label="Color">
-          <button type="button" role="radio" aria-checked={!h.colour} title="The usual" class={'swatch system' + (!h.colour ? ' on' : '')} onClick={() => set({ ...h, colour: '' })}><span class="sr">The usual</span></button>
+          <button type="button" role="radio" aria-checked={!h.colour} title="Purple" style={{ '--c': ownPurple }} class={'swatch system' + (!h.colour ? ' on' : '')} onClick={() => set({ ...h, colour: '' })}><span class="sr">Purple</span></button>
           {swatches.map(([n, c]) => <button key={c} type="button" role="radio" aria-checked={h.colour === c} title={n} class={'swatch' + (h.colour === c ? ' on' : '')} style={{ '--c': c }} onClick={() => set({ ...h, colour: c })}><span class="sr">{n}</span></button>)}
         </div>} />
         <BoxRow name="Opens on" end={<Segmented label="Opens on" value={h.start || ''} options={pages} pick={(start) => set({ ...h, start })} />} />

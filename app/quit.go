@@ -5,10 +5,12 @@ import (
 	"fmt"
 	goruntime "runtime"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/Snooper42/homelab-wizard/internal/core"
 	"github.com/Snooper42/homelab-wizard/internal/host"
+	"github.com/Snooper42/homelab-wizard/internal/turn"
 	"github.com/wailsapp/wails/v2/pkg/runtime"
 )
 
@@ -145,7 +147,7 @@ func (a *App) askQuit(ctx context.Context) bool {
 	choice, err := messageDialog(ctx, runtime.MessageDialogOptions{
 		Type:          runtime.QuestionDialog,
 		Title:         "Quit Homelab Wizard and stop the homelab?",
-		Message:       fmt.Sprintf("Your %s offline, on %s and on your phones, and nothing is backed up or updated until you open Homelab Wizard again (or %s).", apps, p.Machine, again),
+		Message:       jobRunning(a.root) + fmt.Sprintf("Your %s offline, on %s and on your phones, and nothing is backed up or updated until you open Homelab Wizard again (or %s).", apps, p.Machine, again),
 		Buttons:       []string{"Quit and Stop", "Cancel"},
 		DefaultButton: "Quit and Stop",
 		CancelButton:  "Cancel",
@@ -158,6 +160,21 @@ func (a *App) askQuit(ctx context.Context) bool {
 		go c.Wait()
 	}
 	return true
+}
+
+// jobRunning says which job the homelab is in the middle of (internal/turn:
+// the agent's nightly backup, an update from a phone), as quitting ends it;
+// "" when there is none.
+func jobRunning(root string) string {
+	t, busy := turn.First(root)
+	if !busy || t.What == "" {
+		return ""
+	}
+	what := "“" + t.What + "”" // Updating Immich
+	if strings.HasPrefix(t.What, "a ") || strings.HasPrefix(t.What, "the ") {
+		what = strings.ToUpper(t.What[:1]) + t.What[1:]
+	}
+	return what + " is still running and would be left half done.\n\n"
 }
 
 // quitIfAsked asks, from the tray's Quit Homelab Wizard…, whether to quit

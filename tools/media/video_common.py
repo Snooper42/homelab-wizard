@@ -1,5 +1,7 @@
 """What the video engine's files share: where Tdarr writes, how long it is given, and the helpers that name and size a video."""
+import os
 import re
+from pathlib import Path
 
 import media_common as mc
 
@@ -28,6 +30,21 @@ RETRY_COPY_AFTER = 20 * 60
 # last few kept, for roughly when all are done.
 TOOK_FROM = 5
 TOOK_KEPT = 20
+
+
+def take_place(incoming, final, went):
+    """The new copy gets its name, once what had it went to the Trash ([(where it was, where it is)]). If the rename
+    fails (the drive unplugged, or the file held by another program), those come back under their names first."""
+    try:
+        os.replace(str(incoming), str(final))
+    except OSError:
+        for was, to in went:
+            if to and Path(to).is_file() and not Path(was).exists():  # not the Recycle Bin, which doesn't say where
+                try:
+                    mc.move_file(to, was)
+                except OSError as e:
+                    mc.ui.warn("Couldn't put %s back from the Trash: %s" % (Path(was).name, e))
+        raise
 
 
 def estimate_saving(facts, size, target):

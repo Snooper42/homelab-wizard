@@ -4,7 +4,7 @@ import time
 from pathlib import Path
 
 import media_common as mc
-from video_common import OUTPUT_DIR, STAGING_DIR, REHAND_AFTER, HAND_TRIES, TAKE_WAIT, RETRY_COPY_AFTER, TOOK_FROM, TOOK_KEPT, eta_seconds, human
+from video_common import OUTPUT_DIR, STAGING_DIR, REHAND_AFTER, HAND_TRIES, TAKE_WAIT, RETRY_COPY_AFTER, TOOK_FROM, TOOK_KEPT, eta_seconds, human, take_place
 
 ui = mc.ui
 
@@ -338,8 +338,12 @@ class VideoRun:
             final = mc.unique_path(final)
         incoming = final.with_name(final.stem + ".tidy-new" + final.suffix)
         mc.move_file(out, incoming)
-        mc.trash_original(original)
-        os.replace(str(incoming), str(final))
+        try:
+            take_place(incoming, final, [(original, mc.trash_original(original))])
+        except OSError:
+            if original.exists() and incoming.exists() and not out.exists():
+                mc.move_file(incoming, out)  # where the next Collect finds it
+            raise
         synced = mc.sync_subtitles(final)
         servers.ping(final, self.kind)
         gained = old["size"] - new["size"]

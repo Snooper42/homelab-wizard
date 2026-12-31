@@ -86,29 +86,31 @@ export function applyAppearance(look: tray.Appearance, sys?: app.Accent) {
   force(look.theme, look.contrast);
   applyMotion(look);
   root.classList.toggle('islands', look.layout === 'islands');
-  root.classList.toggle('user-accent', !!look.accent);
-  root.classList.toggle('sys-accent', !!sys && !look.accent);
-  if (sys && !look.accent) {
-    root.style.setProperty('--sys-accent-light', sys.light);
-    root.style.setProperty('--sys-accent-dark', sys.dark);
-    root.style.setProperty('--sys-link-light', linkOn(sys.light, false));
-    root.style.setProperty('--sys-link-dark', linkOn(sys.dark, true));
-    setPrimary(root, 'sys-primary-light', sys.light, sys.text);
-    setPrimary(root, 'sys-primary-dark', sys.dark, sys.text);
+  // Purple is the app's own (style.css); a picked colour, or the system's when that is picked, takes its place.
+  const own = look.accent.startsWith('#') ? look.accent : '', theirs = look.accent === 'system' ? sys : undefined;
+  root.classList.toggle('user-accent', !!own);
+  root.classList.toggle('sys-accent', !!theirs);
+  if (theirs) {
+    root.style.setProperty('--sys-accent-light', theirs.light);
+    root.style.setProperty('--sys-accent-dark', theirs.dark);
+    // Text on it, where white would not read (the Mac's yellow).
+    root.style.setProperty('--sys-accent-text-light', theirs.text || textOn(theirs.light));
+    root.style.setProperty('--sys-accent-text-dark', theirs.text || textOn(theirs.dark));
+    root.style.setProperty('--sys-link-light', linkOn(theirs.light, false));
+    root.style.setProperty('--sys-link-dark', linkOn(theirs.dark, true));
+    setPrimary(root, 'sys-primary-light', theirs.light, theirs.text);
+    setPrimary(root, 'sys-primary-dark', theirs.dark, theirs.text);
   }
-  // Text on the accent, where white would not read (the Mac's yellow).
-  if (sys?.text && !look.accent) root.style.setProperty('--accent-text', sys.text);
-  else root.style.removeProperty('--accent-text');
-  if (look.accent) {
+  if (own) {
     // On dark, a lighter shade of it, as the systems' own accents are.
-    const dark = mix(look.accent, '#ffffff', 0.3);
-    root.style.setProperty('--user-accent-light', look.accent);
+    const dark = mix(own, '#ffffff', 0.3);
+    root.style.setProperty('--user-accent-light', own);
     root.style.setProperty('--user-accent-dark', dark);
-    root.style.setProperty('--user-accent-text-light', textOn(look.accent));
+    root.style.setProperty('--user-accent-text-light', textOn(own));
     root.style.setProperty('--user-accent-text-dark', textOn(dark));
-    root.style.setProperty('--user-link-light', linkOn(look.accent, false));
+    root.style.setProperty('--user-link-light', linkOn(own, false));
     root.style.setProperty('--user-link-dark', linkOn(dark, true));
-    setPrimary(root, 'user-primary-light', look.accent);
+    setPrimary(root, 'user-primary-light', own);
     setPrimary(root, 'user-primary-dark', dark);
   }
 }
