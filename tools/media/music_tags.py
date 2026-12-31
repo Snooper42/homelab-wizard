@@ -3,6 +3,7 @@
 
 import os
 import re
+import unicodedata
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -195,13 +196,38 @@ RIP_TAG_RE = re.compile(r"(?i)[\[{(][^\])}]*(?:flac|mp3|m4a|aac|alac|\bwav\b|\b3
 STAMP_RE = re.compile("(?<=[\\w)!?.'\"])\\s*[\u2600-\u27bf\u2b50\ufe0f\U0001f300-\U0001faff]+$")  # not the album called \u2605: a dash is before it
 
 
+# The words a rip adds after the album with no brackets round them, and a year with them or after a dash:
+# "Nine Track Mind 2016 flac 16-44", "The Colour Of My Love - 1993". A bare year at the end may be the album's own.
+RIP_WORDS_RE = re.compile(r"(?i)\s+-?\s*(?:(?:19|20)\d\d\s+(?:\S+\s+){0,3}?)?(?:flac|eac|alac|wavpack)(?![^\W_]).*$")
+END_YEAR_RE = re.compile(r"\s+-\s+(?:19|20)\d\d$")
+
+
 def parse_download_name(name):
     """A download's name as (artist, album, whether it reads like a rip's): 'Paper Lanterns - Low Tide - FLAC' ->
     ('Paper Lanterns', 'Low Tide', True). With no dash between the two, the artist is "" and the album is both."""
-    plain = STAMP_RE.sub("", re.sub(r"\s+", " ", re.sub(r"\[[^\]]*\]|\{[^}]*\}", " ", name)).strip())
+    tag = RIP_TAG_RE.search(name)
+    # What comes after the rip's own brackets is who made it: "Low Tide (1991) [EAC - FLAC] (oan)".
+    said = name[:tag.start()] if tag and re.search(r"\w\W*\s-\s\W*\w", name[:tag.start()]) else name
+    plain = STAMP_RE.sub("", re.sub(r"\s+", " ", re.sub(r"\[[^\]]*\]|\{[^}]*\}", " ", said)).strip())
     cut = RIP_END_RE.sub("", plain).strip()
+    # Only after an artist and an album: nothing else says where the album's name ends.
+    short = RIP_WORDS_RE.sub("", cut).strip()
+    if short != cut and parse_folder_name(short)[0]:
+        cut = short
+    dated = END_YEAR_RE.sub("", cut).strip()
+    rip = bool(tag) or bool(cut) and cut != plain
+    if parse_folder_name(dated)[0]:
+        cut = dated
     artist, album = parse_folder_name(cut or plain)
-    return artist, album, bool(RIP_TAG_RE.search(name)) or bool(cut) and cut != plain
+    return artist, album, rip
+
+
+def plain_key(s):
+    """A name to compare by, without its accents or what stands in brackets after it: "Céline Dion" is Celine Dion,
+    and "Low Tide (Deluxe Edition)" is Low Tide. Only where something else tells the editions apart."""
+    base = re.sub(r"\s*[\[(][^\])]*[\])]\s*$", "", s or "").strip() or (s or "")
+    flat = "".join(c for c in unicodedata.normalize("NFKD", base) if not unicodedata.combining(c))
+    return akey(album_key(flat))
 
 
 # ============================================================== reading

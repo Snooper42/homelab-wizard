@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/Snooper42/homelab-wizard/internal/cli"
+	"github.com/Snooper42/homelab-wizard/internal/cli/mediacmd"
 	"github.com/Snooper42/homelab-wizard/internal/detect"
 	"github.com/Snooper42/homelab-wizard/internal/history"
 	"github.com/Snooper42/homelab-wizard/internal/links"
@@ -71,6 +72,9 @@ func (h *Cmd) best(ctx context.Context, args []string) error {
 		if wiring.Asked(bestPath) { // shown as it is about to be; the round does it
 			b.LookNow()
 		}
+		if night, resting := h.media().NightLook(time.Now()); resting {
+			b.WaitUntil(night)
+		}
 		b.SeeSpace(bestPath, time.Now())
 		d := b.Status(env["TORBOX_API_KEY"] != "")
 		if h.UI.JSON {
@@ -90,6 +94,9 @@ func (h *Cmd) best(ctx context.Context, args []string) error {
 	}
 	if *on && env["TORBOX_API_KEY"] == "" {
 		return errors.New("no TorBox key in Sign-in details")
+	}
+	if !*on && !*off && env["TORBOX_API_KEY"] != "" && wiring.Asked(bestPath) { // someone wants it now: the resting apps are started for it
+		h.media().UseArr(ctx, func(s string) { h.warn("%s", s) })
 	}
 	w, err := h.wirer(ctx)
 	if err != nil {
@@ -242,6 +249,8 @@ func (h *Cmd) best(ctx context.Context, args []string) error {
 	}
 	return nil
 }
+
+func (h *Cmd) media() *mediacmd.Cmd { return &mediacmd.Cmd{Homelab: h.Homelab} }
 
 // warn keeps a warning out of the --json answer.
 func (h *Cmd) warn(format string, args ...any) {

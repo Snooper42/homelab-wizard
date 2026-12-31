@@ -154,7 +154,8 @@ def album_by_name(item, files):
     words = " ".join(re.findall(r"\w+", album.casefold()))
     if not artist and not words:
         return ""
-    ask = 'release:"%s" AND artist:"%s"' % (quote(album), quote(artist)) if artist else "release:(%s) AND artist:(%s)" % (words, words)
+    title = re.sub(r"\s*\([^)]*\)\s*$", "", album) or album  # MusicBrainz keeps an edition's name apart
+    ask = 'release:"%s" AND artist:"%s"' % (quote(title), quote(artist)) if artist else "release:(%s) AND artist:(%s)" % (words, words)
     q = urllib.parse.urlencode({"query": ask, "fmt": "json", "limit": "25"})
     try:
         found = mc.http_json("GET", MUSICBRAINZ + "/release/?" + q, headers={"User-Agent": USER_AGENT}, timeout=30)
@@ -163,11 +164,12 @@ def album_by_name(item, files):
         return ""
     def named(by, title):
         if artist:
-            return music_tags.album_key(title) == music_tags.album_key(album) and music_tags.akey(by) == music_tags.akey(artist)
+            # Its accents and its edition aside: how many songs it has, and how long each is, tell the editions apart.
+            return music_tags.plain_key(title) == music_tags.plain_key(album) and music_tags.plain_key(by) == music_tags.plain_key(artist)
         return bool(by and title) and music_tags.akey(by + title) == music_tags.akey(album)
     alike = [r for r in (found or {}).get("releases") or [] if MBID_RE.match(r.get("id") or "") and r.get("track-count") == len(files)
              and named(credit(r.get("artist-credit")), r.get("title") or "")]
-    for r in alike[:3]:
+    for r in alike[:6]:
         time.sleep(1.1)  # MusicBrainz allows one question a second
         try:
             pairs = match_tracks(in_order(files, item), album_tracks(mb_release(r["id"])), item, lengths.get)

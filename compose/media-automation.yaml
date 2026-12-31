@@ -28,10 +28,13 @@ services:
     <<: *service
     image: lscr.io/linuxserver/prowlarr:latest
     profiles: [optional]
-    environment: &linuxserver
-      PUID: ${PUID:-501}
-      PGID: ${PGID:-20}
-      TZ: ${TZ:-UTC}
+    environment:
+      <<: &linuxserver
+        PUID: ${PUID:-501}
+        PGID: ${PGID:-20}
+        TZ: ${TZ:-UTC}
+      # No usage or error reports to its maker; the same for the *arr apps below.
+      PROWLARR__LOG__ANALYTICSENABLED: "false"
     ports:
       - ${BIND_IP:-127.0.0.1}:${PROWLARR_PORT:-9696}:9696
     volumes:
@@ -53,7 +56,9 @@ services:
     <<: *service
     image: lscr.io/linuxserver/sonarr:latest
     profiles: [optional]
-    environment: *linuxserver
+    environment:
+      <<: *linuxserver
+      SONARR__LOG__ANALYTICSENABLED: "false"
     ports:
       - ${BIND_IP:-127.0.0.1}:${SONARR_PORT:-8989}:8989
     volumes:
@@ -82,7 +87,9 @@ services:
     <<: *service
     image: lscr.io/linuxserver/radarr:latest
     profiles: [optional]
-    environment: *linuxserver
+    environment:
+      <<: *linuxserver
+      RADARR__LOG__ANALYTICSENABLED: "false"
     ports:
       - ${BIND_IP:-127.0.0.1}:${RADARR_PORT:-7878}:7878
     volumes:
@@ -111,7 +118,9 @@ services:
     <<: *service
     image: lscr.io/linuxserver/lidarr:latest
     profiles: [optional]
-    environment: *linuxserver
+    environment:
+      <<: *linuxserver
+      LIDARR__LOG__ANALYTICSENABLED: "false"
     ports:
       - ${BIND_IP:-127.0.0.1}:${LIDARR_PORT:-8686}:8686
     volumes:

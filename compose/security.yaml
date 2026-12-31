@@ -155,6 +155,7 @@ services:
       ENCRYPTION_KEY: ${POCKET_ID_ENCRYPTION_KEY}
       # homelab sso setup makes the apps' sign-in clients with it.
       STATIC_API_KEY: ${POCKET_ID_API_KEY}
+      ANALYTICS_DISABLED: "true"
       TZ: ${TZ:-UTC}
     ports:
       - ${BIND_IP:-127.0.0.1}:${POCKET_ID_PORT:-1411}:1411

@@ -290,3 +290,20 @@ func (h *Cmd) rescueStalled(ctx context.Context, env map[string]string, now time
 	}
 	_ = rec.Save(h.Root)
 }
+
+// NightLook is when the resting apps next wake by themselves, and whether they rest.
+func (h *Cmd) NightLook(now time.Time) (time.Time, bool) {
+	rec := media.LoadRecord(h.Root)
+	if !rec.ArrResting {
+		return time.Time{}, false
+	}
+	if nightLook(rec.ArrRested, now) {
+		return now, true
+	}
+	l := now.Local()
+	at := time.Date(l.Year(), l.Month(), l.Day(), nightStart, 0, 0, 0, l.Location())
+	if !at.After(now) {
+		at = at.AddDate(0, 0, 1)
+	}
+	return at, true
+}

@@ -44,6 +44,8 @@ services:
       TZ: ${TZ:-UTC}
       SETTINGS_ENCRYPTION_KEY: ${DUPLICATI_SETTINGS_KEY}
       DUPLICATI__WEBSERVICE_PASSWORD: ${DUPLICATI_PASSWORD}
+      # No usage figures or error reports to its maker.
+      USAGEREPORTER_Duplicati_LEVEL: none
     ports:
       - ${BIND_IP:-127.0.0.1}:${DUPLICATI_PORT:-8200}:8200
     volumes:

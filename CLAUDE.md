@@ -22,7 +22,8 @@ At most four sessions work at once (the owner, Dec 26, 2026), each in its own pa
 Every screen, banner, label, alert and empty state:
 
 - **A few words, not sentences.** A label names the thing (*Weekly cleanup*); a status is two or three words (*Getting full*).
-- **Details on demand.** Numbers, reasons and what grew go on hover, in the ⓘ help, or a click away, never as a paragraph under the thing.
+- **Details on demand.** Numbers, reasons and what grew open on a press of the ⓘ, or a click away, never by pointing at something and never as a paragraph under it.
+- **No logs.** No screen shows a command's or an app's log. What went wrong is said in a sentence.
 - **Quiet by default.** A warning sits where the thing is shown (a word in its card, in yellow or red), not a banner across the top, unless the whole homelab is stopped or something needs a decision now.
 - **No commentary.** No history of why, no restating what the control already says. Code comments keep the why; the page doesn't.
 

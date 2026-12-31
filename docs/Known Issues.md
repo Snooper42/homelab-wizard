@@ -253,6 +253,7 @@ Library and Finances from Dec 21, 2026 (Lane B, ISSUE-0200 to 0299); the table a
 | ISSUE-0300 | Best versions: requests, the library's links and dropped links, not yet run on the real homelab | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0304 | Album names lose notes about the copy, not yet run on the real library | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0318 | Decypharr's links are checked before they play, not yet seen on the real homelab | High | READY FOR MAC VERIFICATION |
+| ISSUE-0319 | The download apps rested with episodes still missing, and forgot what was tried | High | MERGED |
 | ISSUE-0317 | Audiobook series set right in Audiobookshelf, not yet run on the real library | Medium | READY FOR MAC VERIFICATION; seen with ISSUE-0374 |
 | ISSUE-0316 | Free up space: TV on the drive becomes TorBox links, not yet run on the real library | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0303 | Links TorBox dropped, found every day and renewed first, not yet seen on the real library | Medium | READY FOR MAC VERIFICATION; not needed for 1.0: can't be seen before Jan 21, 2027 |
@@ -3927,6 +3928,21 @@ Found on a Windows PC (October 2026): updating went round in a loop (the app clo
 ---
 
 <!-- Lane B (Library, Finances): add an issue just below this one. -->
+
+## ISSUE-0319: The download apps rested with episodes still missing, and forgot what was tried
+
+Seen on the owner's Mac on 0.80. Sonarr and Radarr went to rest 90 minutes after the last request, whatever was still missing, and each rest cleared Best versions' record of it, so every wake began again from the first look. A title whose best three copies TorBox refused never got to the others.
+
+They now stay up while something missing can still be found, for about an hour of looks at a title nobody has, and the record is kept through a rest (`data/links-best.json`). Tried with stand-ins only.
+
+**On the Mac**, the morning after the update:
+
+1. Library › TV › Best versions › Show… lists what is missing also while the apps rest, each with when it is looked for again.
+2. Home › Analytics › Memory: the download apps are at rest once nothing new was found for an hour or two, even with something in that list.
+
+**Receipt:** `ISSUE-0319: listed while they rest yes/no; at rest in the morning yes/no; arrived overnight: ___`
+
+---
 
 ## ISSUE-0318: Decypharr's links are checked before they play, not yet seen on the real homelab
 

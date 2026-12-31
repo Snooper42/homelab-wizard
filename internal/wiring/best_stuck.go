@@ -9,7 +9,10 @@ func (b *Best) NotArriving(f Filed, now time.Time) int {
 		return 0
 	}
 	n := 0
-	for _, t := range b.Titles {
+	for k, t := range b.Titles {
+		if at, ok := b.Read[appOf(k)]; ok && now.Sub(at) > seekFor {
+			continue // its app rests: nothing could come
+		}
 		if len(t.Sent) > 0 && t.Never >= neverMax || t.Turned >= neverMax {
 			n++
 		}
