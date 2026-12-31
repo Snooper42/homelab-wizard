@@ -55,3 +55,13 @@
 html.companion main .addrline { gap:0; }
 html.companion main .addrline > .copyicon { width:28px; height:24px; }
 html.companion main .addrline > .copyicon::after { content:''; position:absolute; inset:-17px -1px -5px -17px; }
+/* Problems: the errors without a name in one row; pressed, each one's own times under its words. */
+.problems > li.problemfold { display:block; }
+.problemfold summary { display:flex; align-items:center; gap:12px; list-style:none; cursor:default; border-radius:8px; }
+.problemfold summary::-webkit-details-marker { display:none; }
+.problemfold summary:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+.problemfold summary > .icon { flex:none; margin-left:auto; color:var(--muted); transition:transform .15s; }
+.problemfold details[open] summary > .icon { transform:rotate(90deg); }
+.problems .problemfold ul { list-style:none; margin:6px 0 0; padding:0 0 0 44px; }
+.problems .problemfold ul > li { display:block; min-height:0; padding:3px 0; border:0; font-size:12px; }
+@media (prefers-reduced-motion: reduce) { .problemfold summary > .icon { transition:none; } }

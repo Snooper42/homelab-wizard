@@ -2,7 +2,7 @@ import { AppMark } from '../parts/AppMark';
 import { Crumbs } from '../parts/Crumbs';
 import { type ComponentChildren } from 'preact';
 import { render } from '../parts/guard';
-import { useEffect, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useState } from 'preact/hooks';
 import { ActionLink } from '../ActionLink';
 import { ago, dayText, never } from '../format';
 import { Icon } from '../Icon';
@@ -24,7 +24,7 @@ import { Notes } from './Notes';
 import { Private, Stopped } from './Guards';
 import { Problems } from './Problems';
 import { AppPageActions, AppPageProps, Day } from './types';
-import { dayTone, doneSub, memory, uptime, versionOf, weekShare, weekWords, weekdaysText, when } from './words';
+import { dayTone, doneRows, doneSub, memory, uptime, versionOf, weekShare, weekWords, weekdaysText, when } from './words';
 import { CopyIcon, Switch } from './controls';
 import { thisMachine } from '../core';
 import { onlyThere, openAt } from '../status/openAt';
@@ -185,9 +185,9 @@ function Updates({ p }: { p: AppPageProps }) {
   );
 }
 
-/** What was done to this app (internal/history): its newest few, and
+/** What was done to this app (internal/history): its newest few, in as few rows as say it, and
  * everything that was done, searchable, in a sheet. */
-function Done({ on }: { on: AppPageActions }) {
+function Done({ app, on }: { app: string; on: AppPageActions }) {
   const [rows, setRows] = useState<history.Entry[] | null>(null);
   const [problem, setProblem] = useState('');
   const [all, setAll] = useState<history.Entry[] | null>(null);
@@ -205,7 +205,7 @@ function Done({ on }: { on: AppPageActions }) {
     if (s) s.hidden = false;
   };
   const close = () => { const s = document.getElementById('doneSheet'); if (s) s.hidden = true; };
-  const shown = (rows || []).slice(0, 6);
+  const shown = doneRows(rows || [], app).slice(0, 6);
   return (
     <Card kind="alerts pagecard" id="appDone">
       <CardHead title="Activity">
@@ -213,7 +213,7 @@ function Done({ on }: { on: AppPageActions }) {
       </CardHead>
       {problem ? <Empty>{problem}</Empty>
         : rows === null ? <Empty>Reading…</Empty>
-          : shown.length ? <Rows>{shown.map((e) => <Row key={e.id} title={e.text} sub={doneSub(e)} />)}</Rows>
+          : shown.length ? <Rows>{shown.map((e) => <Row key={e.id} title={e.text} sub={e.sub} />)}</Rows>
             : <Empty>Nothing yet.</Empty>}
       <Sheet id="doneSheet" titleId="doneTitle">
         <h2 id="doneTitle">All activity</h2>
@@ -276,7 +276,25 @@ function More({ p }: { p: AppPageProps }) {
   );
 }
 
+/** Whether the page has two columns: #app is over 824px (.pagecols, 11-shared.css). */
+function useTwoColumns() {
+  const el = document.getElementById('app');
+  const [two, setTwo] = useState(true);
+  useLayoutEffect(() => {
+    if (!el) return;
+    const read = (width: number) => { if (width) setTwo(width > 824); };
+    const own = getComputedStyle(el);
+    read(el.clientWidth - parseFloat(own.paddingLeft) - parseFloat(own.paddingRight));
+    const watch = new ResizeObserver(([e]) => read(e.contentRect.width));
+    watch.observe(el);
+    return () => watch.disconnect();
+  }, []);
+  return two;
+}
+
 export function AppPage(p: AppPageProps) {
+  // Beside each other, Updates is under Settings, so that neither side stands empty; in one column it keeps its place.
+  const two = useTwoColumns();
   return (
     <div class="apppage">
       <Crumbs trail={p.on.from ? [{ label: 'Home', go: p.on.overview || p.on.back }, p.on.from] : [{ label: 'Home', go: p.on.back }]} here={p.a.name} />
@@ -291,11 +309,12 @@ export function AppPage(p: AppPageProps) {
           {p.entry?.kind !== 'native' && p.a.state !== 'missing' && p.a.state !== 'elsewhere' && <Problems explainer={p.explainer} machine={p.machine} on={p.on} />}
           {p.stopped !== undefined && <Stopped stopped={p.stopped} clear={p.on.clearStopped} />}
           {p.privacy !== undefined && <Private privacy={p.privacy} connect={p.on.connect} givePassword={p.on.givePassword} busy={p.busy} />}
-          <Updates p={p} />
-          <Done on={p.on} />
+          {!two && <Updates p={p} />}
+          <Done app={p.a.name} on={p.on} />
         </div>
         <div class="pagecol">
           <Settings p={p} />
+          {two && <Updates p={p} />}
           <People p={p} />
           <More p={p} />
         </div>
