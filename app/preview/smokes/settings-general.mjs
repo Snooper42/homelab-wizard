@@ -435,7 +435,7 @@ export const settingsGeneralSmokes = [
     const heads = await page.$$eval('#settingsForm .group:not([hidden]) .setgroup:not([hidden]) .boxhead', (h) => h.filter((x) => x.offsetParent).map((x) => x.textContent));
     if (heads.join('|') !== 'Filing|Video|Downloads|Music|Send to Kindle') throw new Error(`boxes: ${heads.join('|')}`);
     const rows = await page.$$eval('#settingsForm .setting:not([hidden])', (r) => r.filter((x) => x.offsetParent).map((x) => x.querySelector('.label').textContent));
-    if (rows.length !== 16) throw new Error(`rows up front: ${rows.join(', ')}`);
+    if (rows.length !== 17 || !rows.some((t) => t.includes('Whole files when there’s no link'))) throw new Error(`rows up front: ${rows.join(', ')}`);
     if (rows.some((t) => /[A-Z]{2,}_/.test(t))) throw new Error(`a .env name as a label: ${rows.join(', ')}`);
     for (const key of ['PLEX_URL', 'PLEX_TOKEN', 'TIDY_MUSIC_ENGINE', 'TIDY_INBOX_FOLDERS', 'TDARR_API_KEY', 'COMICVINE_API_KEY']) {
       if (await page.isVisible(`#setting-${key}`)) throw new Error(`${key} up front`);
@@ -447,6 +447,7 @@ export const settingsGeneralSmokes = [
       const v = await page.locator(`#setting-${key} select`).inputValue();
       if (v !== want) throw new Error(`${key} reads ${v}`);
     }
+    if (!(await page.locator('#setting-WHOLE_FILES input').isChecked())) throw new Error('Whole files off');
     if (await page.evaluate(() => window.__MOCK.saved)) throw new Error('something saved by opening Library');
     await page.locator('#setting-TIDY_INBOX_WHEN select').selectOption('daily');
     await page.click('#saveSettings:text-is("Save 1 change")', { timeout: 3000 });
