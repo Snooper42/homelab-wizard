@@ -9,6 +9,7 @@ Notes are grouped as **New**, **Improved**, and **Fixed**, one line each, in pla
 ### New
 
 <!-- The iPhone and iPad app (lane 4): add a line just below this one. -->
+- **Requests on the iPhone, iPad and Mac app.** Library › Requests searches for a film or a show, asks for it, and shows where each stands. It's read again every few seconds while it's open.
 - **From what was spent** on the iPhone and iPad: *Add a Budget* lists a typical month for each group without one; tap it and its category and amount are filled in.
 - **Look around before you pair:** the iPhone and iPad app opens a sample homelab from its first screen, every page filled with made-up data. Nothing is sent, and **Pair Yours** leaves it.
 - **Finances on the iPhone and iPad, level with the Mac's:** Budgets has *Everything Else*, this month's spending no budget covers. What a bank's file brought in waits in *Review* there too, and reviewed on one is reviewed on all, with Undo.
@@ -22,6 +23,8 @@ Notes are grouped as **New**, **Improved**, and **Fixed**, one line each, in pla
 - **A warning before your domain runs out:** an alert from 30 days before, with the date, and Settings › Access says until when it's yours. Only the name you bought is sent, to its own registry, once a week.
 - **Quit and Stop says what it would cut short:** with a backup or an update running, the question names it.
 - **Pause ad blocking:** AdGuard Home's page pauses it for 5 minutes, 30 minutes or 1 hour, says when it's back, and has **Turn back on now**. It comes back by itself, even with the app closed.
+- **Watch any address,** on Home › Your own apps: a site, a port, your router or a NAS. It says how fast it answers, and alerts you when it stops, as for an app.
+- **What your apps have saved so far,** on Subscriptions: the sum since the first night recorded, a year at most. With your own media left out it starts once a week of nights has kept it apart.
 - **Bazarr no longer reports to Google Analytics:** *Connect apps* turns it off, and leaves its other settings alone.
 - **Eleven more apps no longer report to their makers:** Changedetection.io, Docmost, Duplicati, Lidarr, Navidrome, Pocket ID, Prowlarr, Radarr, Sonarr, Stirling PDF and Tailscale. Each restarts once with this update; if Tailscale is your only way in to the computer, have another ready first. The Privacy page names the few that still do, and where to turn it off.
 - **Test everything answers more by itself.** Copy result also says whether every app still reads its drive, the apps behind the VPN came back, Homelab Wizard opened by itself after a restart, and Library stayed tidy, in fixed words with no name in them.
@@ -217,6 +220,7 @@ Notes are grouped as **New**, **Improved**, and **Fixed**, one line each, in pla
 - **What you'll have, added up like a spreadsheet.** Finances › Paychecks: pick how many paychecks ahead, and it lists checking now, the paychecks, the bills, what goes to savings, what your cards owe, and what is left. Tap a line for what it is made of. **Compare** takes your own number and names the line that differs. A card nothing pays off is pointed out, and *This paycheck* shows what is left after each payment.
 - **Missing episodes, in Requests:** every show with episodes that have aired and aren't in your library, whoever asked for it: how many, why, and when it's looked for next. Press one for each season, and *Look now*. *Look for all* goes through them a season every two minutes, with *Pause* and *Stop…*. With Best versions off, it says so there, with *Turn on…*.
 - **Add a list, in Requests:** the best films or shows by years and genre, with what you have or asked for already left out. Untick any you don't want and press *Request*. They are asked for one at a time, a film every two minutes and a show every ten, also with the page closed or after a restart. A list waits by itself while the drive is short of room or TorBox takes no more, and says so. *Pause* and *Stop…* are on it.
+- **Bills every 2, 4 or 6 months, and every 2 years.** Pick them for a payment on any device. They count in what to set aside and what subscriptions cost, come over from Wallos, and are found in your transactions (every 2 years excepted).
 - **Requests, in Library:** find a film or a show and ask for it from your Mac or your iPhone, then see where it stands: on the way, arrived, waiting for a copy, or not out yet. It is written down before it says *Requested*, so it's there when you open the page again, on any device. *Look now* and *Remove request* are a press away.
 - **Films and shows arrive again with a lot of music in Decypharr:** with about a hundred albums there, homelab couldn't read its list, and nothing requested was filed (ISSUE-0315).
 - **Decypharr's links are checked before they play:** homelab turns this on by itself, once every link in your library is ready for it. Nothing stops playing, and there is nothing to do (ISSUE-0318).
@@ -578,12 +582,8 @@ Finances: picking a kind of payment no longer moves the page, and the Dashboard,
 - **A Roll back that fails halfway puts today's data back,** and the app runs again; it was left stopped. One cut short by a crash or the power says how to undo it: `homelab rollback <app> --undo`, or *Undo the roll back* on the app's page. Until then nothing starts it.
 - **An update waits for a running job.** Updating Homelab Wizard during the nightly backup, or another job, ended that job halfway. It now waits, says *Update waiting*, and goes on by itself.
 - **Three quiet gaps in the backups closed.** A night without the settings file (`.env`) is said to have failed, a copy cut short leaves the one before it whole, and the weekly check waits for Duplicati when it isn't running, where it skipped that week.
-- **Requests on the iPhone, iPad and Mac app.** Library › Requests searches for a film or a show, asks for it, and shows where each stands. It's read again every few seconds while it's open.
-- **Watch any address,** on Home › Your own apps: a site, a port, your router or a NAS. It says how fast it answers, and alerts you when it stops, as for an app.
-- **Bills every 2, 4 or 6 months, and every 2 years.** Pick them for a payment on any device. They count in what to set aside and what subscriptions cost, come over from Wallos, and are found in your transactions (every 2 years excepted).
 - **A film or episode keeps its name when its smaller copy can't take its place:** if the last step fails, the original comes back from the Trash and the copy waits for the next try. Before, only the copy was left, under a temporary name.
 - **No logs on the iPhone, iPad and Mac app either.** An app's page has *Problems* in plain words, with *Copy for Help* and *Explain This*. A job says what happened instead of printing its output.
-- **What your apps have saved so far,** on Subscriptions: the sum since the first night recorded, a year at most. With your own media left out it starts once a week of nights has kept it apart.
 - **One accent, one look.** The accent picked in Settings › Appearance now colours Library, Finances and the sidebar too, which stayed purple. Glows and tints are gone, and buttons share one shape.
 - **No logs in the app.** *Show log*, *Show details* and *Copy log* are gone from every screen: a job shows its bar and its apps, and says in a sentence why it stopped. An app's page still lists what goes wrong in plain words. An alert's *Show Logs* is now *See why*, and opens that page.
 - **Nothing pops up under the mouse.** The app's own bubbles are gone; an ⓘ opens when you press it.
