@@ -49,6 +49,9 @@ func (h *Cmd) Links(ctx context.Context, args []string) error {
 	if len(args) > 0 && args[0] == "space" {
 		return h.space(ctx, args[1:])
 	}
+	if len(args) > 0 && args[0] == "play" {
+		return h.play(ctx, args[1:])
+	}
 	if len(args) > 0 && args[0] == "unstick" {
 		return h.unstick(ctx, args[1:])
 	}

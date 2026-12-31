@@ -809,6 +809,7 @@ Each stops something or takes a while; the steps are in the item.
 | Remove an app you no longer use, such as MoneyMatter | Its database and cache stop with it; its data stays | 0363 |
 | Log out and in, then restart the Mac once | Every app stops until you log in again | 0352 |
 | One sign-in with a passkey | Changes how the apps listed sign in | 0170 |
+| `./homelab links play "part of a title"` with a film that plays now: open the address in VLC, jump about, pause two minutes, go on; Control-C ends it. Again with `--on` and the Mac's Tailscale address, for Infuse on the iPhone. Paste back only the line it prints at the end, without the title or the address | Nothing is changed or kept; it plays from TorBox while it runs | 0326 |
 
 ### On another Mac
 
