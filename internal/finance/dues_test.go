@@ -84,6 +84,10 @@ func TestDuesBeforeTheBillWasPlanned(t *testing.T) {
 		{Schedule{Every: Biweekly, Start: "2026-11-06"}, "2026-10-20", "2026-10-09"},
 		{Schedule{Every: Once, Start: "2026-11-06"}, "2026-10-01", "2026-11-06"},
 		{Schedule{Every: Monthly, Start: "2026-01-12"}, "2026-07-10", "2026-01-12"},
+		{Schedule{Every: HalfYearly, Start: "2026-11-02"}, "2026-07-10", "2025-11-02"},
+		// Every two years: back by an even number of them, or it would be due in the years between.
+		{Schedule{Every: TwoYears, Start: "2026-11-02"}, "2026-07-10", "2024-11-02"},
+		{Schedule{Every: TwoYears, Start: "2027-02-01"}, "2026-07-10", "2025-02-01"},
 	} {
 		if got := c.s.Back(date(c.from)).Start; got != c.want {
 			t.Errorf("%s from %s back from %s: %s, want %s", c.s.Every, c.s.Start, c.from, got, c.want)

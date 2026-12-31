@@ -1306,7 +1306,7 @@ struct FinanceSchedule: Decodable, Sendable, Equatable {
         case "2 weeks": "Every 2 weeks"
         case "twice a month": "Twice a month"
         case "month": "Monthly"
-        case "3 months": "Every 3 months"
+        case "2 months", "3 months", "4 months", "6 months", "2 years": "Every \(every)"
         case "year": "Yearly"
         case "paycheck": "Each paycheck"
         case "once": "Once"
@@ -1322,8 +1322,12 @@ struct FinanceSchedule: Decodable, Sendable, Equatable {
         case "2 weeks": 26.0 / 12
         case "twice a month": 2
         case "month": 1
+        case "2 months": 1.0 / 2
         case "3 months": 1.0 / 3
+        case "4 months": 1.0 / 4
+        case "6 months": 1.0 / 6
         case "year": 1.0 / 12
+        case "2 years": 1.0 / 24
         default: nil
         }
     }

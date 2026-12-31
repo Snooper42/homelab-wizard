@@ -484,6 +484,11 @@ type Payment struct {
 	// Trial is a free trial: its first payment, on Schedule.Start, is the
 	// first one charged, and there is time to cancel until then.
 	Trial bool `json:"trial,omitempty"`
+	// Notice is how many days before it renews it must be cancelled (a gym, an insurance): 0, it can be cancelled up to
+	// the day. Only one that comes every 2 months or more seldom has it.
+	Notice int `json:"notice,omitempty"`
+	// Kept is the renewal (YYYY-MM-DD) the household has decided to keep it past, so nothing asks about that one again.
+	Kept string `json:"kept,omitempty"`
 }
 
 // Dates are the days a schedule comes from from through to: its own, or

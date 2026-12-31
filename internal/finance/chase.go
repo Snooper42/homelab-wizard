@@ -68,6 +68,37 @@ func samePlace(a, b string) bool {
 	return true
 }
 
+// maxNotice is the longest notice to cancel, in days.
+const maxNotice = 180
+
+// cancelAhead are the days before the last day to cancel that a reminder comes: a week, to decide, and the day before.
+var cancelAhead = []int{7, 1}
+
+// CancelBy is a payment that renews by itself unless it is cancelled in time.
+type CancelBy struct {
+	Payment string `json:"payment"`
+	// By is the last day to cancel, and Renews the day it is charged again (both YYYY-MM-DD).
+	By     string `json:"by"`
+	Renews string `json:"renews"`
+}
+
+// cancelBy is each payment with a notice that can still be cancelled before it next renews, the soonest first. One the
+// household keeps past that renewal, one that ends before it, and one whose last day is gone are left out.
+func cancelBy(p Plan, next map[string]string, today time.Time) []CancelBy {
+	var out []CancelBy
+	for _, x := range p.Payments {
+		renews, err := day(next[x.ID], today.Location())
+		if x.Notice == 0 || err != nil || x.Kept == next[x.ID] {
+			continue
+		}
+		if by := dateOf(renews.AddDate(0, 0, -x.Notice)); by >= dateOf(today) {
+			out = append(out, CancelBy{Payment: x.ID, By: by, Renews: next[x.ID]})
+		}
+	}
+	sort.SliceStable(out, func(i, j int) bool { return out[i].By < out[j].By })
+	return out
+}
+
 // chaseAhead is how many days before a free trial's first charge its reminder comes: time to cancel.
 const chaseAhead = 2
 
@@ -78,6 +109,23 @@ func chase(v View, day0 time.Time, money func(float64) string) []Reminder {
 	for _, x := range v.Plan.Payments {
 		if x.Trial && x.Schedule.Start == dateOf(day0.AddDate(0, 0, chaseAhead)) {
 			out = append(out, Reminder{RemindChase, x.Name + "'s free trial ends in 2 days", "Then it is " + money(x.Amount) + ". Cancel before " + day0.AddDate(0, 0, chaseAhead).Format("Mon, Jan 2") + " if you don't want it."})
+		}
+	}
+	names := map[string]Payment{}
+	for _, x := range v.Plan.Payments {
+		names[x.ID] = x
+	}
+	for _, c := range v.CancelBy {
+		for _, n := range cancelAhead {
+			if c.By != dateOf(day0.AddDate(0, 0, n)) {
+				continue
+			}
+			x, when := names[c.Payment], "in a week"
+			if n == 1 {
+				when = "tomorrow"
+			}
+			renews, _ := day(c.Renews, day0.Location())
+			out = append(out, Reminder{RemindChase, "Last day to cancel " + x.Name + " is " + when, "Cancel by " + day0.AddDate(0, 0, n).Format("Mon, Jan 2") + ", or it renews on " + renews.Format("Mon, Jan 2") + " for " + money(x.Amount) + "."})
 		}
 	}
 	for _, o := range v.Back {
