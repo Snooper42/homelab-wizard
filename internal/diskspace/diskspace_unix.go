@@ -33,3 +33,9 @@ func volumeID(path string) string {
 	}
 	return path
 }
+
+// ReadOnly is whether the disk the folder is on can't be written to now.
+func ReadOnly(path string) bool {
+	var st syscall.Statfs_t
+	return syscall.Statfs(path, &st) == nil && uint64(st.Flags)&1 != 0 // #nosec G115 -- a bit; MNT_RDONLY and ST_RDONLY are both 1
+}

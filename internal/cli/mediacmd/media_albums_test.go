@@ -232,3 +232,12 @@ func TestAnAlbumFetchedIsNotFetchedAgain(t *testing.T) {
 		t.Errorf("asked for %v, want 4 and 2", got)
 	}
 }
+
+func TestRoomOnADriveThatIsAway(t *testing.T) {
+	if free, ok := roomOn(t.TempDir()); !ok || free == 0 {
+		t.Errorf("a folder that's there: %d, %v", free, ok)
+	}
+	if free, ok := roomOn("/Volumes/NoSuchDriveHere/downloads"); ok || free != 0 {
+		t.Errorf("a drive that is away: %d, %v", free, ok)
+	}
+}
