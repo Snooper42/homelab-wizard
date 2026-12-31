@@ -17,7 +17,7 @@ import (
 // reads Icon from it.
 type Appearance struct {
 	Theme    string `json:"theme"`    // "system", "light", or "dark"
-	Accent   string `json:"accent"`   // "" for the system's, else #rrggbb
+	Accent   string `json:"accent"`   // "" for the app's own purple, "system" for the system's, else #rrggbb
 	Contrast string `json:"contrast"` // "system" or "more"
 	Layout   string `json:"layout"`   // "classic", or "islands": the sidebar and the page as panels of their own
 	Icon     string `json:"icon"`     // "" for the usual, "accent" for the accent, else #rrggbb
@@ -28,6 +28,9 @@ type Appearance struct {
 	// or "off" (no blur or see-through panels).
 	Transparency string `json:"transparency"`
 }
+
+// ownPurple is the app's own accent (web/src/styles, --accent).
+const ownPurple = "#6d4ae0"
 
 var hexColor = regexp.MustCompile(`^#[0-9a-fA-F]{6}$`)
 
@@ -46,7 +49,7 @@ func (a Appearance) Clean() Appearance {
 	a.Layout = pick(a.Layout, "classic", "classic", "islands")
 	a.Motion = pick(a.Motion, "system", "system", "less", "none")
 	a.Transparency = pick(a.Transparency, "system", "system", "off")
-	if !hexColor.MatchString(a.Accent) {
+	if a.Accent != "system" && !hexColor.MatchString(a.Accent) {
 		a.Accent = ""
 	}
 	if a.Icon != "accent" && !hexColor.MatchString(a.Icon) {
@@ -90,6 +93,9 @@ func (a Appearance) IconInk() (color.NRGBA, bool) {
 	c := a.Icon
 	if c == "accent" {
 		c = a.Accent // the system's accent is the usual icon
+		if c == "" {
+			c = ownPurple
+		}
 	}
 	if !hexColor.MatchString(c) {
 		return color.NRGBA{}, false
