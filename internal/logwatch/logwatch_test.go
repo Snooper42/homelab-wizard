@@ -146,3 +146,20 @@ func TestReadImmichsNight(t *testing.T) {
 		t.Errorf("%+v", got)
 	}
 }
+
+// While Sonarr and Radarr rest, Decypharr can't reach them and says so every 10 seconds (the owner's Mac, Dec 2026):
+// no problem of its own, nor of AdGuard Home's. One that is up and says no still is one.
+func TestDecypharrAskingRestingAppsIsNoProblem(t *testing.T) {
+	for said, harmless := range map[string]bool{
+		`[arr] Failed to clean up arr queue error="Get \"http://sonarr:8989/api/v3/queue\": dial tcp: lookup sonarr on 127.0.0.11:53: no such host" arr=sonarr`:                                true,
+		`[arr] Failed to clean up arr queue error="Get \"http://radarr:7878/api/v3/queue\": dial tcp 172.18.0.9:7878: connect: connection refused" arr=radarr`:                                 true,
+		`[arr-indexer] Arr index reconciliation failed error="list radarr movies: Get \"http://radarr:7878/api/v3/movie\": dial tcp: lookup radarr on 127.0.0.11:53: no such host" arr=radarr`: true,
+		`[arr] Failed to clean up arr queue error="arr returned 401 Unauthorized" arr=sonarr`:                                                                                                  false,
+		`[debrid] Failed to reach TorBox error="dial tcp: lookup api.torbox.app: no such host"`:                                                                                                false,
+	} {
+		got := Read(strings.Repeat("2026-12-24T04:21:06.1Z 2026-12-23 23:21:06 | ERROR | "+said+"\n", 50))
+		if (len(got) == 0) != harmless {
+			t.Errorf("%s: %+v", said, got)
+		}
+	}
+}

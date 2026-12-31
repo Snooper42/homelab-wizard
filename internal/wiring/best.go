@@ -83,6 +83,10 @@ type Best struct {
 	DriveAt time.Time   `json:"driveAt,omitzero"`
 	Bin     *SpaceBin   `json:"bin,omitempty"`
 	Space   *Space      `json:"space,omitempty"`
+	// Read is when Radarr and Sonarr last said what's missing: while they rest, what is known of it is kept (unread).
+	Read map[string]time.Time `json:"read,omitempty"`
+	// Seeking is the last round that left something a look soon can still find (Seeks); zero when none did.
+	Seeking time.Time `json:"seeking,omitzero"`
 }
 
 // BestDone is a title that got its best version.
@@ -147,6 +151,7 @@ type BestTry struct {
 	Never  int       `json:"never,omitempty"`  // looks in a row whose releases never came
 	Turned int       `json:"turned,omitempty"` // looks in a row whose releases Decypharr didn't take
 	Why    string    `json:"why,omitempty"`    // what kept the last look from sending one (Why…)
+	More   bool      `json:"more,omitempty"`   // it was refused, and TorBox has another copy not tried yet
 }
 
 // Why a look sent nothing, as BestWaiting says it (a versioned contract).
@@ -189,6 +194,9 @@ func LoadBest(p string) Best {
 	}
 	if b.Refused == nil {
 		b.Refused = map[string]time.Time{}
+	}
+	if b.Read == nil {
+		b.Read = map[string]time.Time{}
 	}
 	return b
 }
@@ -251,6 +259,7 @@ func (w *Wirer) BestLinks(ctx context.Context, b *Best, ready func(context.Conte
 		return r, nil
 	}
 	client := map[string]int{}
+	defer func() { b.seek(want, client, now) }()
 	for _, t := range want {
 		try := b.Titles[t.key]
 		if now.Before(try.Next) {
@@ -298,7 +307,7 @@ func (w *Wirer) BestLinks(ctx context.Context, b *Best, ready func(context.Conte
 		}
 		try.App, try.Name, try.Season = t.app, t.name, t.season
 		try.Next, try.Sent = now.Add(bestWaits[min(try.Looks, len(bestWaits))-1]), sent
-		try.Why = ""
+		try.Why, try.More = "", false
 		if len(sent) > 0 {
 			try.Next = now.Add(bestFiling)
 			if try.Never >= neverMax { // nothing comes at all: not the best one's fault, so no worse one is sent
@@ -307,8 +316,11 @@ func (w *Wirer) BestLinks(ctx context.Context, b *Best, ready func(context.Conte
 		} else if err != nil {
 			if try.Why = WhyNoAnswer; errors.Is(err, errRefused) {
 				try.Why = WhyRefused
+				try.More = errors.Is(err, errMore) && w.filedLately(now) // nothing comes at all: no copy is to blame
 			}
-			if soon := now.Add(bestWaits[failedLooks-1]); try.Next.After(soon) {
+			if try.More {
+				try.Next = now.Add(min(restAfter, try.Next.Sub(now)))
+			} else if soon := now.Add(bestWaits[failedLooks-1]); try.Next.After(soon) {
 				try.Next = soon
 			}
 		} else {
@@ -369,7 +381,7 @@ func (b *Best) tidy(want []wanted, now time.Time) {
 		here[t.key] = true
 	}
 	for k := range b.Titles {
-		if !here[k] {
+		if !here[k] && !b.unread(appOf(k), now) {
 			delete(b.Titles, k)
 		}
 	}
@@ -420,6 +432,7 @@ func (w *Wirer) wanted(ctx context.Context, b *Best, now time.Time) ([]wanted, e
 		if err := w.call(ctx, "radarr", key, http.MethodGet, "movie", nil, &movies); err != nil {
 			return nil, err
 		}
+		b.Read["radarr"] = now
 		for _, m := range movies {
 			if m.Monitored && !m.HasFile && m.IsAvailable {
 				out = append(out, wanted{app: "radarr", key: "film-" + strconv.Itoa(m.ID), name: m.Title, id: m.ID, ids: map[int]int{m.ID: 0}})
@@ -477,6 +490,12 @@ func (w *Wirer) wanted(ctx context.Context, b *Best, now time.Time) ([]wanted, e
 			if got += len(res.Records); len(res.Records) == 0 || got >= res.Total {
 				break
 			}
+		}
+		b.Read["sonarr"] = now
+	}
+	for _, u := range b.Unreleased {
+		if b.unread(u.App, now) {
+			unreleased = append(unreleased, u)
 		}
 	}
 	sort.SliceStable(unreleased, func(i, j int) bool { // the soonest first, those with no date last
@@ -611,9 +630,15 @@ func (w *Wirer) sendBest(ctx context.Context, t wanted, b *Best, client int, rea
 				b.Rest = now.Add(restAfter)
 			}
 			if !before || len(refused) >= refusedMost {
+				if len(bestlinks.Choose(rels, b.untried(have), left, top)) > 0 {
+					err = fmt.Errorf("%w: %w", errMore, err)
+				}
 				return sent, there, fmt.Errorf("%w: %w", errRefused, err)
 			}
 			delete(have, p.Hash)
+			if new := b.untried(have); len(bestlinks.Choose(rels, new, left, top)) > 0 {
+				have = new // or the same few would be tried for good, and those after them never
+			}
 			next = true
 			break
 		}
@@ -626,6 +651,20 @@ func (w *Wirer) sendBest(ctx context.Context, t wanted, b *Best, client int, rea
 
 // errRefused is a release Decypharr, or TorBox behind it, didn't take.
 var errRefused = errors.New("Decypharr didn't take it")
+
+// errMore is with it when there is another copy to try.
+var errMore = errors.New("another is tried next")
+
+// untried is have without what was refused lately.
+func (b *Best) untried(have map[string]bool) map[string]bool {
+	out := map[string]bool{}
+	for h, ok := range have {
+		if _, was := b.Refused[h]; ok && !was {
+			out[h] = true
+		}
+	}
+	return out
+}
 
 // grabOf is what sends a release: to Decypharr, never where the app would
 // choose, and for a claimed one (bestlinks.Claim) what it holds.
