@@ -64,7 +64,7 @@ func (h *Cmd) BackupCheck(ctx context.Context, args []string) error {
 		if !*quiet {
 			h.UI.Info("Duplicati is not running, so its backups were not checked")
 		}
-		return done()
+		return nil // still due: the agent asks again in a few hours
 	}
 	port := env["DUPLICATI_PORT"]
 	if port == "" {
