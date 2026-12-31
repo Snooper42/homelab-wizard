@@ -75,7 +75,7 @@ function LinksWidget({ v, L, ledger, save }: { v: finance.View; L: Lookup; ledge
       <Rows kind="fx-rows">
         {list.map((t) => {
           const g = found.get(t.id)!, x = L.payment[g.payment];
-          return <Row key={t.id} lead={<TxMark t={t} categories={v.categories} />} title={txTitle(t, L)}
+          return <Row key={t.id} lead={<TxMark t={t} categories={v.categories} to={L.account[t.to || '']} />} title={txTitle(t, L)}
             sub={sentence(() => `${dayLong(t.date)} · looks like ${x?.name || g.payment}, planned ${money(x?.amount || 0)} for ${dayShort(g.due)}`)}
             when={<Amount value={t.amount} sign={t.amount > 0} tone={t.amount > 0 ? 'in' : ''} form="full" />} whenPlain
             end={<span class="fx-linkbtns">
@@ -100,7 +100,8 @@ export function iconOf(categories: finance.Category[] | undefined, name: string 
   return c?.icon || (c?.parent ? iconOf(categories, c.parent) : undefined);
 }
 
-export function TxMark({ t, size, categories }: { t: finance.Transaction; size?: 'sm' | 'lg'; categories?: finance.Category[] }) {
+export function TxMark({ t, size, categories, to }: { t: finance.Transaction; size?: 'sm' | 'lg'; categories?: finance.Category[]; /** The account a transfer went into: a card's payment has the card's logo. */ to?: finance.Account }) {
+  if (t.to && to) return <AcctMark a={to} size={size} />;
   const brand = t.to ? undefined : payeeBrand(t.institution, t.payee);
   const cat = t.splits?.length ? t.splits[0].category : t.category;
   const icon = t.to ? 'savings' : iconOf(categories, cat);
@@ -453,7 +454,7 @@ export function Transactions({ unread, v, L, ledger, edit, readReceipt, saveLedg
     const on = picking && picked.has(t.id);
     const opens = picking ? (e: MouseEvent) => toggle(t.id, e.shiftKey) : edit ? () => edit('transaction', t.id) : t.receipt && readReceipt ? () => look(t) : undefined;
     const open = !picking && seen?.id === t.id ? seen : null;
-    return <Fragment key={t.id}><Row lead={<span class="fx-txlead">{picking && <span class={'fx-check' + (on ? ' on' : '')} aria-hidden="true"><svg viewBox="0 0 16 16"><path d="M3.5 8.5l3 3 6-7" /></svg></span>}<TxMark t={t} categories={v.categories} /></span>} title={txTitle(t, L)}
+    return <Fragment key={t.id}><Row lead={<span class="fx-txlead">{picking && <span class={'fx-check' + (on ? ' on' : '')} aria-hidden="true"><svg viewBox="0 0 16 16"><path d="M3.5 8.5l3 3 6-7" /></svg></span>}<TxMark t={t} categories={v.categories} to={L.account[t.to || '']} /></span>} title={txTitle(t, L)}
       sub={<>{dated && <span class="fx-txdate">{dayShort(t.date)}<span class="fx-txsep"> · </span></span>}<span class={'fx-txcat' + (t.to && what === 'Transfer' ? ' fx-txmoved' : '')} title={what}><span class={'fx-cattag' + (moved(t) || !catHue ? ' plain' : ' ' + hue(catHue))}>{!moved(t) && !!catHue && <span class="fx-cattagdot" aria-hidden="true" />}<span class="fx-cut">{what}</span></span></span><span class="fx-txsep"> · </span><span class="fx-txacct" title={where}>{a ? <AcctMark a={a} size="sm" /> : <span class="fmark sm none" aria-hidden="true" />}<span class="fx-txacctname">{where}</span></span><span class="fx-txlinked">{t.payment && L.payment[t.payment] ? <><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.66 0l3-3a4 4 0 0 0-5.66-5.66l-1 1M14 10a4 4 0 0 0-5.66 0l-3 3a4 4 0 0 0 5.66 5.66l1-1" /></svg><span class="fx-cut">{L.payment[t.payment].name}</span></> : <span class="fx-hidden">Not linked</span>}</span><span class="fx-txextra">{t.payment && L.payment[t.payment] && L.payment[t.payment].name !== t.payee && <span class="fx-txpays"><span class="fx-txsep"> · </span>pays {L.payment[t.payment].name}</span>}{t.receipt && <span class="fx-txreceipt"><span class="fx-txsep"> · </span>Receipt</span>}{shownNote(t.note, t.payee) && <span class="fx-txnote"><span class="fx-txsep"> · </span>{shownNote(t.note, t.payee)}</span>}{!!t.tags?.length && <span class="fx-txtags">{t.tags.map((x) => <span key={x} class="fx-tag">{x}</span>)}</span>}</span></>}
       when={<Amount value={t.amount} sign={t.amount > 0} tone={t.amount > 0 && !t.to ? 'in' : ''} form="full" currency={a?.currency} />} whenPlain
       onOpen={opens} pressed={picking ? on : undefined} openLabel={picking ? undefined : edit ? 'edit' : opens ? (open ? 'hide the receipt' : 'see the receipt') : undefined} />

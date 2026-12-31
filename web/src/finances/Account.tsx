@@ -191,7 +191,7 @@ function Register({ v, L, a, all, mine, toTx, editTx }: { v: finance.View; L: Lo
         {!found.length && <Empty>Nothing found.</Empty>}
         <Rows kind="fx-rows">{found.slice(0, shown).map(({ t, after }) => {
           const what = t.splits?.length ? t.splits.map((sp) => sp.category).join(', ') : t.category || (t.to ? 'Transfer' : '');
-          return <Row key={t.id} lead={<TxMark t={t} categories={v.categories} />} title={t.to === a.id ? `From ${L.account[t.account]?.name || 'another account'}` : txTitle(t, L)}
+          return <Row key={t.id} lead={<TxMark t={t} categories={v.categories} to={L.account[t.to === a.id ? t.account : t.to || '']} />} title={t.to === a.id ? `From ${L.account[t.account]?.name || 'another account'}` : txTitle(t, L)}
             sub={[t.date === v.today ? 'Today' : dayShort(t.date), what].filter(Boolean).join(' · ')}
             when={<span class="fx-whenstack"><Amount value={into(t)} sign={into(t) > 0} tone={into(t) > 0 && !t.to ? 'in' : ''} form="full" currency={a.currency} />
               {after !== undefined && <span class="fx-sub fx-runbal" title={owed(a.kind) ? 'Owed after it' : 'Balance after it'}><Amount value={after} form="full" currency={a.currency} /></span>}</span>} whenPlain

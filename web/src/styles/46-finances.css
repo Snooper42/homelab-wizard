@@ -410,6 +410,9 @@ html.companion .finform input[type=date]::-webkit-date-and-time-value { text-ali
 .balwhy .grow { flex:1; min-width:0; }
 .balwhy .fx-amount { font-weight:600; }
 .balwhy button { flex:none; }
+.balwhy .balpaid { flex:none; width:auto; min-height:32px; padding:0 8px; border:1px solid var(--line); border-radius:8px; background:var(--card); color:inherit; font:inherit; font-size:13px; }
+.balancelist small > span { white-space:nowrap; }
+@media (max-width: 700px) { .balancelist .balwhy li { flex-wrap:wrap; } .balancelist .balwhy li .grow { flex:1 1 100%; } #finSheet .balwhy .balpaid { min-height:44px; font-size:16px; } }
 /* Safe to spend: one line, its working on a tap. */
 #finRoot .card.fx-widget.fx-safe { padding:0; }
 #finRoot .fx-safebtn { all:unset; box-sizing:border-box; display:flex; align-items:center; justify-content:space-between; gap:16px; width:100%; padding:14px 22px; border-radius:inherit; cursor:pointer; }

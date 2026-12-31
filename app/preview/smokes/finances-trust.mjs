@@ -63,32 +63,37 @@ export const financesTrustSmokes = [
     for (let k = 0; k < 3; k++) {
       const s = await sum(page), said = await card.locator('.fx-periodname').innerText();
       left = s['Left in checking'];
-      const by = Object.entries(s).filter(([name]) => !/^Left in|^Other spending|^Likely/.test(name)).reduce((t, [, n]) => t + n, 0);
+      const by = Object.entries(s).filter(([name]) => !/^Left in/.test(name)).reduce((t, [, n]) => t + n, 0);
       if (by !== left) throw new Error(`${said}: the lines come to ${by / 100}, it says ${left / 100}: ${JSON.stringify(s)}`);
       const last = cents(await page.locator('.fx-paycheck li:has-text("Left on") .when').innerText());
       if (last !== left) throw new Error(`${said}: ${left / 100}, but the paycheck's own lines end at ${last / 100}`);
-      if (!s['Cards, what they owe now']) throw new Error(`${said}: what the cards owe is not taken off: ${JSON.stringify(s)}`);
+      if (!s['Credit cards']) throw new Error(`${said}: what the cards owe is not taken off: ${JSON.stringify(s)}`);
       await page.click('.fx-addup button[aria-label="One paycheck more"]');
     }
     const s = await sum(page);
     left = s['Left in checking'];
     // About $5 a day on the debit card that no bill plans; the $900 sofa is not a habit.
-    if (!/About \$5 a day no bill plans, by the last 10 weeks/.test(await card.innerText())) throw new Error('the usual other spending is not said, or not right: ' + (await card.innerText()).match(/About[^\n]*/)?.[0]);
+    if (!/About −?\$[\d,]+ if other spending goes as usual, \$5 a day/.test(await card.innerText())) throw new Error('the usual other spending is not said, or not right: ' + (await card.innerText()).match(/About[^\n]*/)?.[0]);
     // A line opened says what it is made of, and that comes to the line.
     await card.locator('.rowopen:has-text("Bills")').click();
     const parts = (await card.locator('.fx-addparts .when').allInnerTexts()).reduce((t, x) => t + cents(x), 0);
     if (parts !== s.Bills) throw new Error(`the bills come to ${parts / 100}, not ${s.Bills / 100}`);
     const ends = await card.evaluate((c) => [c.querySelector('.fx-addparts .when'), c.querySelector('.fx-rows > li:first-child .when')].map((e) => Math.round(e.getBoundingClientRect().right)));
     if (ends[0] !== ends[1]) throw new Error(`the parts end at ${ends[0]}, the lines at ${ends[1]}`);
+    // The cards on one line; opened, what each owes now by itself, which comes with what is still to go on them to the line.
+    await card.locator('.rowopen:has-text("Bills")').click();
+    await card.locator('.rowopen:has-text("Credit cards")').click();
+    const owed = (await card.locator('.fx-addparts li:has-text("Owes now") .when').allInnerTexts()).reduce((t, x) => t + cents(x), 0), all = (await card.locator('.fx-addparts .when').allInnerTexts()).reduce((t, x) => t + cents(x), 0);
+    if (all !== s['Credit cards'] || !owed) throw new Error(`the cards come to ${all / 100}, not ${s['Credit cards'] / 100}, ${owed / 100} of it owed now`);
     await page.setViewportSize({ width: phone ? 390 : 1280, height: 1600 });
     await card.locator('button:text-is("Compare")').click();
     const own = card.locator('.fx-comparemine input'), says = async (n) => { await own.fill((n / 100).toFixed(2)); return card.locator('.fx-comparemine [role=status]').innerText(); };
     if (!/The same, to the cent/.test(await says(left))) throw new Error('the same number is not the same');
-    const cards = await says(left - s['Cards, what they owe now']);
+    const cards = await says(left - owed);
     if (!/What the cards owe now comes to that: yours may not have it/.test(cards)) throw new Error('the cards left out are not found: ' + cards);
     if (!/The bills come to that: yours may have it twice/.test(await says(left + s.Bills))) throw new Error('the bills counted twice are not found');
     if (!/No line here is that amount/.test(await says(left + 1234567))) throw new Error('nothing to go on, and it does not say so');
-    await says(left - s['Cards, what they owe now']);
+    await says(left - owed);
     await shot(page, phone ? 'phone' : 'mac', '.fx-addup');
   } })),
   { name: 'Finances: how close the forecast came, each paycheck behind', screen: 'finances', mock, run: async (page) => {

@@ -209,6 +209,8 @@ Notes are grouped as **New**, **Improved**, and **Fixed**, one line each, in pla
 - **Gold Tier apps:** `homelab apps` marks the household's core apps (Immich, Vaultwarden, Paperless-ngx, Jellyfin, Navidrome, Seerr, Sonarr, Radarr, Prowlarr, AdGuard Home, Tailscale, Duplicati) as *gold* and every other as *experimental*, and `homelab apps --gold` lists only the core; `--json` gives each app's `tier`. Nothing is removed.
 <!-- Lane B (Library, Finances): add a line just below this one. -->
 - **Ready to watch:** an alert when a film or show you asked for can be played, once Jellyfin has it. What *Add a list* brought comes as one alert in the evening. Settings › Alerts turns it off.
+- **Fill the gaps**, while arranging the Dashboard, closes the holes between your cards.
+- **A card's payment in one click:** in *Update balances*, a card that owes less than expected offers **Add a payment**: out of checking, into that card, with the card's logo. One already in checking is linked instead of added twice.
 - **Play a title without Decypharr, to try it:** `homelab links play "part of a title"` plays one of the library's links from TorBox by itself while it runs. Nothing else changes: it is the first step to needing one app fewer.
 - **The last day to cancel:** a yearly bill or contract can say how many days' notice it needs. Finances reminds you a week and a day before the last day, and the Dashboard asks: Keep, or Cancelled.
 - **How close the forecast came.** Each time a paycheck passes, Finances › Paychecks shows what it said checking would hold beside what it did.
@@ -519,6 +521,8 @@ Finances: picking a kind of payment no longer moves the page, and the Dashboard,
 - **The Tidy up window is calmer:** one line for each thing fixed, *Undo all* and *Try again* beside what they are about, and *Done* on its own.
 - **The big originals of shrunk music go sooner on a drive with little room:** under 10% free, the same day's too (it was 5%). The smaller copies stay in your library.
 - **Lidarr's daily limit counts every album:** it also took what its search sites had new, with no limit, over 50 in a day. That is off now, a new album has its turn in the day's ten, and Settings › Library › Downloads has the number.
+- **Transfers have the logo of the account they went to,** on the iPhone and iPad too.
+- **What you'll have is shorter:** your cards are one line, opened into what each owes now and what is still to go on it, and *Left in checking* says what usual spending would leave.
 - **Purple again, on every screen:** Homelab Wizard's own color is purple once more, with a soft glow behind the page, Library and Finances included. Another color, or your system's own, is in Settings › Appearance.
 - **Waiting for books is lighter:** each minute, ChaptarrNG handed over its last 1,000 lines of history, each with its book. Now it is asked only whether a book came, and gives the rest when one did, and once an hour.
 - **A series' books are named alike:** *River Saga 05 - The Salt Road* and *The Glass Harbor Book Four of 'The River Saga'* become *The Salt Road* and *The Glass Harbor*, each with its series and number. One called only *River Saga 12* gets its real title when Hardcover knows it.
@@ -766,6 +770,8 @@ Finances: picking a kind of payment no longer moves the page, and the Dashboard,
 - **Connect apps sends Seerr's requests to Sonarr and Radarr again:** a Seerr that already had them, set up by hand or by an older homelab, refused the correction (*request/body/id is read-only*), so both steps failed. A step an app turns down now says what the app said, in its own words, not the address it was sent to and its raw reply.
 <!-- Lane B (Library, Finances): add a line just below this one. -->
 - **A song really called *[untitled]* is left alone:** Library took it for one with no name, and said *Fixed, but it came back*.
+- **A card's pending charge that went through is no longer taken for a difference** in *Update balances*.
+- **Hidden amounts line up:** an account's amount is level with its name, a budget's *of* has no gap before it, and a credit score's line no longer ends in a dot.
 - **Requests knows its films and shows by name at once.** With many requests, rows said *A film* or *A show* for minutes. Names now come from Radarr and Sonarr, are looked up before you open the page, and one still on its way is a grey bar, on the computer and the iPhone.
 - **Hiding amounts no longer moves anything.** Finances' cards keep their size and place with amounts hidden, on every page, and nothing left in the page says how an amount stands. A quick second click on the eye counts too.
 - **Books aren't downloaded twice.** Each time the download apps woke, ChaptarrNG looked for every book it lacked, some of which Library had already filed. It's now ten a day at most, fewer when space is short, and none fetched in the last 30 days unless that failed. A day with the computer off no longer leaves it looking for a book you have (ISSUE-0322).

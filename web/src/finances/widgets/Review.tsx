@@ -98,7 +98,7 @@ export function ReviewWidget({ v, L, ledger, save, keep, few, all, open }: Revie
           const plain = !!t.to || !!t.splits?.length, waits = !!t.review;
           const when = `${t.date === v.today ? 'Today' : dayShort(t.date)} · ${t.to ? `${a?.name || t.account} → ${L.account[t.to]?.name || t.to}` : a?.name || t.account}`;
           const usual = large.get(t.id);
-          return <Row key={t.id} lead={<TxMark t={t} categories={v.categories} />} title={txTitle(t, L)} sub={usual === undefined ? when : <>{when} · <span class="warn">{usual ? `Usually ${money(usual)}` : 'Large'}</span></>}
+          return <Row key={t.id} lead={<TxMark t={t} categories={v.categories} to={L.account[t.to || '']} />} title={txTitle(t, L)} sub={usual === undefined ? when : <>{when} · <span class="warn">{usual ? `Usually ${money(usual)}` : 'Large'}</span></>}
             when={<Amount value={t.amount} sign={t.amount > 0} tone={t.amount > 0 && !t.to ? 'in' : ''} form="full" currency={a?.currency} />} whenPlain
             end={<span class={'fx-reviewbtns' + (plain ? ' plain' : '')}>
               {open && waits && !t.to && <button type="button" class="small" disabled={busy} aria-label={`Edit ${txTitle(t, L)} on ${dayShort(t.date)}`} title="Split it, or change it" onClick={() => open(t.id)}>Edit</button>}

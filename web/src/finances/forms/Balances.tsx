@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { Amount } from '../ui/Amount';
-import { correction, offBy, type Why, whyOff } from '../check';
+import { cardPayment, correction, offBy, paidFrom, type Why, whyOff } from '../check';
 import { AcctMark } from '../Mark';
 import { currencyCode, currencySign, money, moneyIn, owed, signOf, todayISO } from '../money';
 import { groups, rateOf } from '../model';
@@ -15,8 +15,18 @@ export function BalancesForm(props: EditProps) {
   // What each is expected to hold (what a card or loan owes, less a card's pending), and its pending: in
   // its own currency, as it is typed (the view's figures are the plan's, at the account's rate).
   const now = (a: finance.Account) => (start?.[a.id] !== undefined ? Math.round((start[a.id] / rateOf(plan, a)) * 100) / 100 : undefined);
-  const est = (a: finance.Account) => (owed(a.kind) ? Math.max(0, Math.round(((now(a) ?? a.balance + (a.pending || 0)) - (a.pending || 0)) * 100) / 100) : now(a) ?? a.balance);
-  const [typed, setTyped] = useState<Record<string, string>>(() => ({ cushion: String(plan.cushion || 0), ...Object.fromEntries(accounts.flatMap((a) => [[a.id, cents(est(a))], ...(a.kind === 'card' ? [[a.id + ':p', cents(a.pending || 0)]] : [])])) }));
+  const read = (key: string, was: number, from = typed) => { const n = typedAmount(from[key] ?? ''); return from[key]?.trim() && !isNaN(n) ? n : was; };
+  // A card's payment picked below comes out of the account that pays it too, unless its balance was typed in that day or later.
+  const [picked, setPicked] = useState<Record<string, string>>({});
+  const [paidOn, setPaidOn] = useState<Record<string, string>>({});
+  const plain = (a: finance.Account) => (owed(a.kind) ? Math.max(0, Math.round(((now(a) ?? a.balance + (a.pending || 0)) - (a.pending || 0)) * 100) / 100) : now(a) ?? a.balance);
+  const payerOf = (a: finance.Account) => paidFrom(a, plan, props.checking);
+  /** What is owed less than expected, its pending counted: a charge that went from one to the other changes nothing. */
+  const cardOff = (a: finance.Account, t: Record<string, string>) => offBy(a, read(a.id, plain(a), t) + read(a.id + ':p', a.pending || 0, t), plain(a) + (a.pending || 0));
+  const estAs = (a: finance.Account, t: Record<string, string>, p: Record<string, string>, on: Record<string, string>) => Math.round((plain(a)
+    - accounts.filter((c) => p[c.id] === 'pay' && payerOf(c)?.id === a.id && (on[c.id] || todayISO()) > (a.updated || plan.updated || todayISO())).reduce((s, c) => s + cardOff(c, t), 0)) * 100) / 100;
+  const [typed, setTyped] = useState<Record<string, string>>(() => ({ cushion: String(plan.cushion || 0), ...Object.fromEntries(accounts.flatMap((a) => [[a.id, cents(plain(a))], ...(a.kind === 'card' ? [[a.id + ':p', cents(a.pending || 0)]] : [])])) }));
+  const est = (a: finance.Account) => estAs(a, typed, picked, paidOn);
   const { busy, keep, touched, watch } = useSaving(props);
   const [problem, setProblem] = useState('');
   const [keeping, setKeeping] = useState(false);
@@ -26,13 +36,17 @@ export function BalancesForm(props: EditProps) {
   // A loan read from its papers is worked out, not typed: no box for it.
   const papered = (a: finance.Account) => a.kind === 'loan' && !!a.firstDue && (a.original || 0) > 0;
   const firstShown = groups.flatMap((g) => accounts.filter((a) => g.kinds.includes(a.kind) && !papered(a)))[0]?.id;
-  const read = (key: string, was: number) => { const n = typedAmount(typed[key] ?? ''); return typed[key]?.trim() && !isNaN(n) ? n : was; };
   // One that is off: why, from Transactions, once the typing rests; and what was picked to put it right, by account.
   const [rested, setRested] = useState(typed);
   useEffect(() => { const h = setTimeout(() => setRested(typed), 450); return () => clearTimeout(h); }, [typed]);
-  const [picked, setPicked] = useState<Record<string, string>>({});
+  /** What is typed and picked, as it becomes: a box nobody typed in goes on saying what is expected. */
+  const change = (t: Record<string, string>, p = picked, on = paidOn) => {
+    const next = { ...t };
+    for (const a of accounts) if (t[a.id] === typed[a.id] && typed[a.id] === cents(est(a))) next[a.id] = cents(estAs(a, t, p, on));
+    setTyped(next); setPicked(p); setPaidOn(on);
+  };
   const known = { today: props.today || todayISO(), checking: props.checking, since: props.since, dues: props.dues, categories: props.categories };
-  const offOf = (a: finance.Account) => (papered(a) || held(a.kind) ? 0 : offBy(a, read(a.id, est(a)), est(a)));
+  const offOf = (a: finance.Account) => (papered(a) || held(a.kind) ? 0 : a.kind === 'card' ? cardOff(a, typed) : offBy(a, read(a.id, est(a)), est(a)));
   const reasons = (a: finance.Account): Why[] => (props.saveLedger && offOf(a) ? whyOff(a, offOf(a), plan, props.ledger, known) : []);
   const submit = async (e: Event) => {
     e.preventDefault();
@@ -47,6 +61,9 @@ export function BalancesForm(props: EditProps) {
     const more: Record<string, number> = {};
     for (const a of accounts) {
       if (!picked[a.id]) continue;
+      const from = picked[a.id] === 'pay' && payerOf(a);
+      if (from) { list = [...list, cardPayment(a, from, offOf(a), paidOn[a.id] || today)]; continue; }
+      if (picked[a.id] === 'refund') { list = [...list, correction(a, offOf(a), today, 'Refund')]; continue; }
       if (picked[a.id] === 'add') { list = [...list, correction(a, offOf(a), today)]; continue; }
       const w = reasons(a).find((r) => r.key === picked[a.id]);
       if (w?.ledger) list = w.ledger(list);
@@ -65,7 +82,7 @@ export function BalancesForm(props: EditProps) {
     if (one) { keep({ ...next, accounts: (next.accounts || []).map((a) => (a.id === one.id ? typedIn(a) : a)) }); return; }
     keep({ ...next, updated: today, cushion: Math.max(0, read('cushion', plan.cushion || 0)), accounts: accounts.map(typedIn) });
   };
-  const type = (key: string) => (e: Event) => { setTyped({ ...typed, [key]: (e.target as HTMLInputElement).value }); if (picked[key]) setPicked(({ [key]: _, ...rest }) => rest); };
+  const type = (key: string) => (e: Event) => { const { [key.replace(/:p$/, '')]: _, ...rest } = picked; change({ ...typed, [key]: (e.target as HTMLInputElement).value }, rest); };
   // From an app on the homelab (Firefly III, Ghostfolio): each account found by its name (the same, or one in the other) and its currency, its box filled.
   const [pulled, setPulled] = useState<{ busy?: string; said?: string; problem?: string }>({});
   const fromApp = async (app: { name: string; read: () => Promise<{ name: string; balance: number; currency?: string }[]> }) => {
@@ -100,7 +117,7 @@ export function BalancesForm(props: EditProps) {
       <h3 id={'balg-' + g.key} class="balgrouphead"><Dot color={g.color} />{g.name}</h3>
       <ul class={'balancelist' + (accounts.some((a) => a.kind === 'card') ? ' cards' : '')}>
         {list.map((a) => {
-          const d = read(a.id, est(a)) - est(a);
+          const d = read(a.id, est(a)) - est(a) + (a.kind === 'card' ? read(a.id + ':p', a.pending || 0) - (a.pending || 0) : 0);
           const i = a.id === firstShown ? 0 : 1;
           return (
             <li key={a.id}>
@@ -111,7 +128,9 @@ export function BalancesForm(props: EditProps) {
               {papered(a) ? <span class="balpapers muted">From its papers</span>
                 : <span class="moneyfield"><span aria-hidden="true">{signOf(a.currency)}</span><input id={'bal-' + a.id} ref={i === 0 ? first : undefined} inputmode="decimal" value={typed[a.id]} onInput={type(a.id)} /></span>}
               {a.kind === 'card' && <label class="pendingfield"><span class="moneyfield"><span aria-hidden="true">{signOf(a.currency)}</span><input aria-label={`${a.name} pending`} inputmode="decimal" value={typed[a.id + ':p']} onInput={type(a.id + ':p')} /></span><small aria-hidden="true">pending</small></label>}
-              {rested[a.id] === typed[a.id] && !!offOf(a) && <Off a={a} off={offOf(a)} why={reasons(a)} picked={picked[a.id]} add={!!props.saveLedger} pick={(k) => { setPicked({ ...picked, [a.id]: picked[a.id] === k ? '' : k }); }} />}
+              {rested[a.id] === typed[a.id] && rested[a.id + ':p'] === typed[a.id + ':p'] && !!offOf(a) && <Off a={a} off={offOf(a)} why={reasons(a)} picked={picked[a.id]} add={!!props.saveLedger} from={a.kind === 'card' && offOf(a) > 0 ? payerOf(a) : undefined}
+                on={paidOn[a.id] || known.today} setOn={(d) => change(typed, picked, { ...paidOn, [a.id]: d })} today={known.today}
+                pick={(k) => { change(typed, { ...picked, [a.id]: picked[a.id] === k ? '' : k }); }} />}
             </li>
           );
         })}
@@ -136,13 +155,16 @@ export function BalancesForm(props: EditProps) {
 }
 
 /** Why one is off, the likeliest first, each put right with a click (again, not); with nothing found, one line and a way to keep the difference. */
-function Off({ a, off, why, picked, add, pick }: { a: finance.Account; off: number; why: Why[]; picked?: string; add: boolean; pick: (key: string) => void }) {
+function Off({ a, off, why, picked, add, pick, from, on, setOn, today }: { /** What pays the card, when it owes less than expected. */ from?: finance.Account; on: string; setOn: (day: string) => void; today: string; a: finance.Account; off: number; why: Why[]; picked?: string; add: boolean; pick: (key: string) => void }) {
   if (!add) return null;
   const button = (key: string, name: string, about: string) => <button type="button" class={'small' + (picked === key ? ' on' : '')} aria-pressed={picked === key} aria-label={`${name}: ${about}`} onClick={() => pick(key)}>{picked === key ? '✓ ' : ''}{name}</button>;
   return (
     <ul class="balwhy" aria-label={`Why ${a.name} is off`}>
       {why.map((w) => <li key={w.key}><span class="grow">{w.says} <Amount value={w.amount} sign form="full" currency={a.currency} /></span>{w.fix && button(w.key, w.fix, w.says)}</li>)}
-      {!why.length && <li><span class="grow muted">Nothing in Transactions explains it</span>{button('add', `Add ${moneyIn(Math.abs(off), a.currency)} ${off < 0 ? 'out' : 'in'}`, 'a transaction for the difference')}</li>}
+      {!why.length && from && <li><span class="grow">{picked === 'pay' ? `Paid from ${from.name} on` : `${moneyIn(off, a.currency)} less than expected`}</span>
+        {picked === 'pay' && <input type="date" class="balpaid" aria-label={`The day ${a.name} was paid`} max={today} value={on} onChange={(e) => { const d = (e.target as HTMLInputElement).value; if (d) setOn(d > today ? today : d); }} />}
+        {picked !== 'refund' && button('pay', picked === 'pay' ? 'Payment' : 'Add a payment', `${moneyIn(off, a.currency)} from ${from.name} to ${a.name}`)}{picked !== 'pay' && button('refund', picked === 'refund' ? 'Refund' : 'Add a refund', `${moneyIn(off, a.currency)} back on ${a.name}`)}</li>}
+      {!why.length && !from && <li><span class="grow muted">Nothing in Transactions explains it</span>{button('add', `Add ${moneyIn(Math.abs(off), a.currency)} ${off < 0 ? 'out' : 'in'}`, 'a transaction for the difference')}</li>}
     </ul>
   );
 }
