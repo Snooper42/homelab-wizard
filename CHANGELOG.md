@@ -20,6 +20,7 @@ Notes are grouped as **New**, **Improved**, and **Fixed**, one line each, in pla
 <!-- Lane A (the system side): add a line just below this one. -->
 - **An update waits for a running job.** Updating Homelab Wizard during the nightly backup, or another job, ended that job halfway. It now waits, says *Update waiting*, and goes on by itself.
 - **Pause ad blocking:** AdGuard Home's page pauses it for 5 minutes, 30 minutes or 1 hour, says when it's back, and has **Turn back on now**. It comes back by itself, even with the app closed.
+- **Three quiet gaps in the backups closed.** A night without the settings file (`.env`) is said to have failed, a copy cut short leaves the one before it whole, and the weekly check waits for Duplicati when it isn't running, where it skipped that week.
 - **Bazarr no longer reports to Google Analytics:** *Connect apps* turns it off, and leaves its other settings alone.
 - **Eleven more apps no longer report to their makers:** Changedetection.io, Docmost, Duplicati, Lidarr, Navidrome, Pocket ID, Prowlarr, Radarr, Sonarr, Stirling PDF and Tailscale. Each restarts once with this update; if Tailscale is your only way in to the computer, have another ready first. The Privacy page names the few that still do, and where to turn it off.
 - **Test everything answers more by itself.** Copy result also says whether every app still reads its drive, the apps behind the VPN came back, Homelab Wizard opened by itself after a restart, and Library stayed tidy, in fixed words with no name in them.
