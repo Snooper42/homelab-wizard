@@ -143,7 +143,7 @@ func (h *Cmd) libraryMethods() map[string]companion.Method {
 			if err := requests.Ask(root, t, cli.WhoAsked(ctx), time.Now()); err != nil {
 				return nil, err
 			}
-			return requests.Read(ctx, root, ""), nil
+			return requests.Kept(root), nil
 		}),
 		"RequestsRemove": change(func(ctx context.Context, args []json.RawMessage) (any, error) {
 			var kind string
@@ -154,7 +154,7 @@ func (h *Cmd) libraryMethods() map[string]companion.Method {
 			if err := requests.Remove(root, kind, id, time.Now()); err != nil {
 				return nil, err
 			}
-			return requests.Read(ctx, root, ""), nil
+			return requests.Kept(root), nil
 		}),
 		"RequestsLook": change(func(ctx context.Context, args []json.RawMessage) (any, error) {
 			var kind string
@@ -165,7 +165,7 @@ func (h *Cmd) libraryMethods() map[string]companion.Method {
 			if err := requests.Look(root, kind, id, time.Now()); err != nil {
 				return nil, err
 			}
-			return requests.Read(ctx, root, ""), nil
+			return requests.Kept(root), nil
 		}),
 		"TidyLetGo": read(func(context.Context, []json.RawMessage) (any, error) { return library.LetGo(root), nil }),
 		// Only a mark: what is let go moves on the host alone (companion.OnlyOnHostJobs).

@@ -284,15 +284,23 @@ func Look(root, kind string, id int, now time.Time) error {
 
 // Read is the page as it stands; since is the version the asker has.
 func Read(ctx context.Context, root, since string) List {
-	trouble := refresh(ctx, root)
 	k := load(root)
-	l := List{Rows: rows(k, wiring.LoadBest(wiring.BestPath(root)), time.Now()), Trouble: trouble}
-	b, _ := json.Marshal(l)
-	sum := sha256.Sum256(b)
-	l.Version = hex.EncodeToString(sum[:8])
+	trouble := refresh(ctx, root, len(k.Seen)+len(k.Items) == 0)
+	l := list(root, trouble)
 	if since == l.Version {
 		return List{Version: l.Version, Same: true, Rows: []Row{}}
 	}
+	return l
+}
+
+// Kept is the page from what is kept alone: the answer to a change, which waits for no app.
+func Kept(root string) List { return list(root, troubleOf(root)) }
+
+func list(root, trouble string) List {
+	l := List{Rows: rows(load(root), wiring.LoadBest(wiring.BestPath(root)), time.Now()), Trouble: trouble}
+	b, _ := json.Marshal(l)
+	sum := sha256.Sum256(b)
+	l.Version = hex.EncodeToString(sum[:8])
 	return l
 }
 
@@ -435,7 +443,7 @@ func LooksWait(root string) bool {
 	return false
 }
 
-// handing is what Ask and Remove began and left to go on by itself.
+// handing is what Ask, Remove and a reading of Seerr left to go on by itself.
 var handing sync.WaitGroup
 
 // Wait is until all of that has ended, for a test whose folder goes.

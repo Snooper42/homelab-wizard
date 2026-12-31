@@ -220,7 +220,7 @@ func (a *App) requested(err error) (requests.List, error) {
 	if err != nil {
 		return requests.List{Rows: []requests.Row{}}, err
 	}
-	return requests.Read(context.Background(), a.root, ""), nil
+	return requests.Kept(a.root), nil
 }
 
 // TidyLetGo is the unwatched films and shows to go through, and those let go so far.

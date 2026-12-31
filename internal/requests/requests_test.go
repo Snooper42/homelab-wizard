@@ -35,6 +35,7 @@ type home struct {
 	eps     []map[string]any
 	calls   []string
 	deleted []string
+	hangs   chan struct{} // Seerr doesn't answer until it's closed
 }
 
 func newHome(t *testing.T) *home {
@@ -42,10 +43,20 @@ func newHome(t *testing.T) *home {
 	srv := httptest.NewServer(h)
 	t.Cleanup(srv.Close)
 	Wait() // a test with several homes: the last one's is still reading these
-	wasFind, wasSoon := findApps, carrySoon
-	t.Cleanup(func() { Wait(); findApps, carrySoon = wasFind, wasSoon })
+	wasFind, wasSoon, wasPatience := findApps, carrySoon, patience
+	t.Cleanup(func() { Wait(); findApps, carrySoon, patience = wasFind, wasSoon, wasPatience })
+	patience = time.Minute // what Seerr says is in each reading, however slow the machine
 	carrySoon = func(string) {}
-	findApps = func(context.Context, string) (a apps) {
+	findApps = func(ctx context.Context, _ string) (a apps) {
+		h.mu.Lock()
+		hangs := h.hangs
+		h.mu.Unlock()
+		if hangs != nil {
+			select {
+			case <-hangs:
+			case <-ctx.Done():
+			}
+		}
 		h.mu.Lock()
 		defer h.mu.Unlock()
 		at := func(id string) app {
@@ -230,6 +241,118 @@ func TestAnAskIsNeverLostOrDoubled(t *testing.T) {
 }
 
 // Handed on, and the answer lost on the way: Seerr says it has it, and that is enough.
+// hang has Seerr not answer, until what it returns is called.
+func (h *home) hang() (answer func()) {
+	c := make(chan struct{})
+	h.mu.Lock()
+	h.hangs = c
+	h.mu.Unlock()
+	return sync.OnceFunc(func() {
+		h.mu.Lock()
+		h.hangs = nil
+		h.mu.Unlock()
+		close(c)
+	})
+}
+
+func (h *home) quick(what string, do func()) {
+	h.Helper()
+	began := time.Now()
+	do()
+	if took := time.Since(began); took > time.Second {
+		h.Errorf("%s took %s", what, took)
+	}
+}
+
+// Seerr, or Docker, hangs: a page and a change answer at once from what is kept, and what comes later is in a later
+// reading.
+func TestASeerrThatHangsHoldsUpNothing(t *testing.T) {
+	h := newHome(t)
+	h.ask("movie", 5, 2, 3, 50)
+	h.want("movies-5 looking")
+
+	patience = 20 * time.Millisecond
+	answer := h.hang()
+	defer answer()
+	h.ask("movie", 6, 2, 3, 60)
+	h.quick("a reading", func() { h.want("movies-5 looking") })
+	h.quick("an ask", func() {
+		if err := Ask(h.root, fargo, "iPhone", time.Now()); err != nil {
+			t.Fatal(err)
+		}
+		if l := Kept(h.root); len(l.Rows) != 2 || l.Trouble != "" {
+			t.Errorf("right after asking: %+v", l)
+		}
+	})
+	h.quick("the page opened again", func() { h.want("movies-275 sending, movies-5 looking") })
+	h.quick("taking it back", func() {
+		if err := Remove(h.root, Film, 275, time.Now()); err != nil {
+			t.Fatal(err)
+		}
+		if l := Kept(h.root); len(l.Rows) != 1 {
+			t.Errorf("right after removing: %+v", l)
+		}
+	})
+	answer()
+	Wait()
+	if l := Kept(h.root); len(l.Rows) != 2 {
+		t.Errorf("what Seerr said late isn't kept: %+v", l)
+	}
+}
+
+// Silent last time: it is asked again, and nobody waits for it.
+func TestASilentSeerrIsNotWaitedFor(t *testing.T) {
+	h := newHome(t)
+	h.ask("movie", 5, 2, 3, 50)
+	h.want("movies-5 looking")
+	r := readingOf(h.root)
+	r.mu.Lock()
+	r.trouble = SeerrSilent
+	r.mu.Unlock()
+	answer := h.hang()
+	defer answer()
+	h.quick("a reading", func() { // patience is a minute here
+		if l := h.open(); l.Trouble != SeerrSilent || len(l.Rows) != 1 {
+			t.Errorf("%+v", l)
+		}
+	})
+	answer()
+	Wait()
+	if l := Kept(h.root); l.Trouble != "" {
+		t.Errorf("it answers again, and the page says %q", l.Trouble)
+	}
+}
+
+// The first reading ever, with nothing kept: it waits, rather than say that nothing was asked for.
+func TestTheFirstReadingWaits(t *testing.T) {
+	h := newHome(t)
+	patience = 0
+	h.ask("movie", 5, 2, 3, 50)
+	answer := h.hang()
+	time.AfterFunc(100*time.Millisecond, answer)
+	if l := Read(t.Context(), h.root, ""); len(l.Rows) != 1 {
+		t.Errorf("%+v", l)
+	}
+}
+
+// What was asked while a reading was under way isn't in it: the next one asks Seerr again.
+func TestAReadingThatBeganBeforeIsNotTheLast(t *testing.T) {
+	h := newHome(t)
+	h.want("")
+	patience = 0
+	answer := h.hang()
+	defer answer()
+	h.open()
+	stale(h.root)
+	answer()
+	Wait()
+	h.ask("movie", 5, 2, 3, 50)
+	patience = time.Minute
+	if l := Read(t.Context(), h.root, ""); len(l.Rows) != 1 {
+		t.Errorf("Seerr isn't asked again: %+v", l)
+	}
+}
+
 func TestAskedAlreadyIsTaken(t *testing.T) {
 	h := newHome(t)
 	h.ask("movie", 275, 2, 3, 0)

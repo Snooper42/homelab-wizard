@@ -204,6 +204,9 @@ type reading struct {
 	mu      sync.Mutex
 	at      time.Time
 	trouble string
+	ever    bool          // one has ended
+	done    chan struct{} // one is under way, until it's closed
+	staled  int           // how often stale was called: one that began before leaves the next to be read afresh
 }
 
 const seenFor = 10 * time.Second
@@ -222,33 +225,77 @@ func readingOf(root string) *reading {
 	return readings[root]
 }
 
-// stale has the next Read ask Seerr again.
+// stale has the next Read ask Seerr again, also when a reading that began before is still under way.
 func stale(root string) {
 	r := readingOf(root)
 	r.mu.Lock()
 	r.at = time.Time{}
+	r.staled++
 	r.mu.Unlock()
 }
 
-// refresh keeps what Seerr says now, and is why it can't be asked.
-func refresh(ctx context.Context, root string) string {
+// patience is how long a page waits for what Seerr says now, before it shows what is kept. A test sets its own.
+var patience = 700 * time.Millisecond
+
+// refresh has what Seerr says now kept, by itself: an app that hangs never holds up a page. It waits for it a moment,
+// and not at all when Seerr didn't answer last time. The next reading, a few seconds on, has what came later. Only
+// the first ever, with nothing kept to show, is waited for: "Nothing requested yet" could be wrong.
+func refresh(ctx context.Context, root string, nothing bool) (trouble string) {
+	r := readingOf(root)
+	r.mu.Lock()
+	if r.done == nil && time.Since(r.at) >= seenFor {
+		done, staled := make(chan struct{}), r.staled
+		r.done = done
+		handing.Go(func() {
+			trouble := askSeerr(root)
+			r.mu.Lock()
+			r.trouble, r.ever, r.done = trouble, true, nil
+			if r.staled == staled {
+				r.at = time.Now()
+			}
+			r.mu.Unlock()
+			close(done)
+		})
+	}
+	done, wait := r.done, patience
+	switch {
+	case !r.ever && nothing:
+		wait = readFor + time.Second
+	case r.trouble == SeerrSilent:
+		wait = 0
+	}
+	r.mu.Unlock()
+	if done != nil && wait > 0 {
+		t := time.NewTimer(wait)
+		defer t.Stop()
+		select {
+		case <-done:
+		case <-t.C:
+		case <-ctx.Done():
+		}
+	}
+	return troubleOf(root)
+}
+
+// troubleOf is why Seerr couldn't be asked last time.
+func troubleOf(root string) string {
 	r := readingOf(root)
 	r.mu.Lock()
 	defer r.mu.Unlock()
-	if time.Since(r.at) < seenFor {
-		return r.trouble
-	}
-	ctx, cancel := context.WithTimeout(ctx, 20*time.Second)
+	return r.trouble
+}
+
+// readFor is how long Seerr has to answer.
+const readFor = 20 * time.Second
+
+func askSeerr(root string) (trouble string) {
+	ctx, cancel := context.WithTimeout(context.Background(), readFor)
 	defer cancel()
 	a := findApps(ctx, root)
-	r.trouble = a.trouble
-	if a.trouble == "" {
-		if err := keep(ctx, root, a.seerr); err != nil {
-			r.trouble = SeerrSilent
-		}
+	if a.trouble == "" && keep(ctx, root, a.seerr) != nil {
+		return SeerrSilent
 	}
-	r.at = time.Now()
-	return r.trouble
+	return a.trouble
 }
 
 // letGo is how long one Seerr took may be missing from its list before it counts as removed there.
