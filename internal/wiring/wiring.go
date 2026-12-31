@@ -351,6 +351,9 @@ func (w *Wirer) steps() []step {
 			}})
 		}
 	}
+	if w.has("bazarr") {
+		out = append(out, step{"Bazarr doesn't report to its maker", w.bazarrQuiet})
+	}
 	if w.has("seerr") {
 		out = append(out, step{w.name("seerr") + " signs in to Jellyfin", w.seerrSetup})
 	}

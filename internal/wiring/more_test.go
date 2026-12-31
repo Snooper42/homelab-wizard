@@ -45,9 +45,10 @@ func TestLidarrRootFolderCarriesItsProfiles(t *testing.T) {
 func fakeBazarr(t *testing.T, key string) (string, *url.Values, map[string]map[string]any) {
 	t.Helper()
 	settings := map[string]map[string]any{
-		"general": {"use_sonarr": false, "use_radarr": false},
-		"sonarr":  {"ip": "127.0.0.1", "port": 8989, "apikey": ""},
-		"radarr":  {"ip": "127.0.0.1", "port": 7878, "apikey": ""},
+		"general":   {"use_sonarr": false, "use_radarr": false},
+		"sonarr":    {"ip": "127.0.0.1", "port": 8989, "apikey": ""},
+		"radarr":    {"ip": "127.0.0.1", "port": 7878, "apikey": ""},
+		"analytics": {"enabled": true},
 	}
 	var posted url.Values
 	var mu sync.Mutex
@@ -110,6 +111,36 @@ func TestBazarrFetchesSubtitlesForSonarrAndRadarr(t *testing.T) {
 	got = linkStates(w.Apply(context.Background(), nil))
 	if l := got["Bazarr fetches subtitles for Sonarr"]; l.State != "done" || l.Detail != "corrected apikey" || settings["sonarr"]["apikey"] != "skey" {
 		t.Fatalf("key not corrected: %+v %+v", l, settings["sonarr"])
+	}
+}
+
+// Bazarr's reports to its maker go off, once, and nothing else it keeps
+// is sent or changed.
+func TestBazarrDoesNotReportToItsMaker(t *testing.T) {
+	bazarrURL, posted, settings := fakeBazarr(t, "bkey")
+	settings["general"]["minimum_score"] = "80"
+	bdir := t.TempDir()
+	os.MkdirAll(filepath.Join(bdir, "config"), 0o755)
+	os.WriteFile(filepath.Join(bdir, "config", "config.yaml"), []byte("auth:\n  apikey: bkey\n"), 0o644)
+	w := &Wirer{Apps: map[string]App{
+		"bazarr": {ID: "bazarr", Name: "Bazarr", URL: bazarrURL, ConfigDir: bdir},
+	}, Wait: time.Second}
+	const text = "Bazarr doesn't report to its maker"
+	if l := linkStates(w.Apply(context.Background(), nil))[text]; l.State != "done" {
+		t.Fatalf("first run: %+v", l)
+	}
+	if settings["analytics"]["enabled"] != false {
+		t.Fatalf("analytics: %+v", settings["analytics"])
+	}
+	if len(*posted) != 1 || posted.Get("settings-analytics-enabled") != "false" {
+		t.Fatalf("posted %v: only the one setting may be sent", *posted)
+	}
+	if settings["general"]["minimum_score"] != "80" || settings["general"]["use_sonarr"] != false {
+		t.Fatalf("other settings changed: %+v", settings["general"])
+	}
+	*posted = nil
+	if l := linkStates(w.Apply(context.Background(), nil))[text]; l.State != "already" || *posted != nil {
+		t.Fatalf("second run: %+v, posted %v", l, *posted)
 	}
 }
 
