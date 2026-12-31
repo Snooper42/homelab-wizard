@@ -90,7 +90,7 @@ What a phone may do also depends on how it was paired, on every phone (the phone
 | What's wrong, its actions, about it, another app that does the same job | yes | yes | yes | yes | |
 | Its week (uptime and outages) | yes | yes | yes | yes | |
 | Its backup (last run, the copy, restore test, Back up now) | yes | yes; Back up now with allowed changes | yes | yes | |
-| Its log | on purpose: no screen shows one (the owner, Dec 31); `homelab logs` does in a terminal | on purpose | on purpose | on purpose | |
+| Its log | on purpose: no screen shows one (the owner, Dec 31); `homelab logs` does in a terminal | on purpose | on purpose; a companion app older than this change still asks for it, and is answered | on purpose, as the iPhone | `Logs` |
 | What goes wrong in an app's log, by name, with the way to the fix, and Copy for help | yes | yes | yes: **Problems** on its page; the fix is named, and done on the computer; not on a wall screen or a member's phone | yes, as the iPhone | `LogProblems` |
 | Explain this (the local AI) | yes, on the Problems card | yes: the same button | yes: **Explain This** under Problems, the last 200 lines redacted on the computer and read by its own Ollama; not on a wall screen or a member's phone | yes, as the iPhone | `ExplainLogs` |
 | **Ask** about your money (beside the calculator; ⌘K **Ask about your money**): one paste adds a Claude, OpenAI or Google key, or this machine's Ollama answers without one; the page adds up the answer itself | yes | yes, where Finances shows; adding a key, its limit and removing it from a device that may make changes, over https; a member's phone asks about their own money and sees neither the key's cost nor its limit; not on a wall screen | not yet | not yet | `AskState` `Ask` `SetAsk` |
