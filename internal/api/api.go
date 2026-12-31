@@ -282,6 +282,8 @@ type Status struct {
 	// Savings is what the running apps replace in subscriptions a year,
 	// from docs/Savings.md.
 	Savings float64 `json:"savings"`
+	// SavingsLibrary is how much of it is your own media in a paid service's place.
+	SavingsLibrary float64 `json:"savingsLibrary,omitempty"`
 	// Pinned are the apps pinned to the top, in the order they were
 	// pinned (only those in the catalog).
 	Pinned []string `json:"pinned,omitempty"`

@@ -179,6 +179,7 @@ declare namespace api {
     unmatched: number;
     others?: outside.Other[];
     savings: number;
+    savingsLibrary?: number;
     pinned?: string[];
     updates: updates.State;
     batteryPaused?: string[];
@@ -2116,6 +2117,7 @@ declare namespace savings {
   interface Point {
     date: string;
     annual: number;
+    library?: number | null;
   }
 }
 
