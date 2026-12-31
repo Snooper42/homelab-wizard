@@ -113,7 +113,7 @@ export const homeBackupsSmokes = [
     if (await row('Vikunja').locator('td.size .was').count()) throw new Error('a copy within a tenth of the night before\'s says was');
     if ((await row('Vikunja').locator('td.size').getAttribute('title')) !== 'The night before: 396 KB') throw new Error(`Vikunja's hover: ${await row('Vikunja').locator('td.size').getAttribute('title')}`);
   } },
-  { name: 'Backups: hover a job’s time for its last run, what it holds, and how long it took', screen: 'backups', run: async (page) => {
+  { name: 'Backups: press a job’s time for its last run, what it holds, and how long it took', screen: 'backups', run: async (page) => {
     const when = '#dupCard li:has-text("Photos") .when .hovers';
     await openJobs(page);
     await page.waitForSelector(when, { timeout: 5000 });
@@ -125,11 +125,12 @@ export const homeBackupsSmokes = [
     }
     const inside = await card.evaluate((c) => { const r = c.getBoundingClientRect(); const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return r.left >= 0 && r.right <= innerWidth && r.bottom <= innerHeight && c.contains(hit); });
     if (!inside) throw new Error('the card is cut off or covered');
-    await page.mouse.move(5, 5);
+    await page.keyboard.press('Escape');
     await page.waitForSelector(`${when} [role=tooltip]`, { state: 'hidden', timeout: 2000 });
     // Tab reaches another; one Duplicati says little about says only what it knows.
     const secrets = '#dupCard li:has-text("Secrets") .when .hovers';
     await page.focus(secrets);
+    await page.keyboard.press('Enter');
     const small = (await (await page.waitForSelector(`${secrets} [role=tooltip]`, { state: 'visible', timeout: 2000 })).innerText()).replace(/\s+/g, ' ');
     if (!/^Last ran /.test(small) || /, in |Holds|versions|Copies/.test(small)) throw new Error('Secrets says: ' + small);
   } },

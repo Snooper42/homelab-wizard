@@ -244,7 +244,7 @@ export const homeAnalyticsSmokes = [
   // amber, its ⋯ menu offering Restart and Stop; one at a few hundred MB, or under 1 GB, is never called heavy.
   { name: 'Home: an app using well over its usual memory says Using 2.8 GB on its tile; a modest one says nothing', screen: 'status',
     mock: { usage: [{ name: 'paperless', cpu: 3.1, mem: '2.6GiB' }, { name: 'vaultwarden', cpu: 0.2, mem: '900MiB' }, { name: 'vikunja', cpu: 0.4, mem: '182MiB' }] }, run: async (page) => {
-    await page.click('#statusPanelCard .ovrow[title*="Paperless"]', { timeout: 8000 });
+    await page.click('#statusPanelCard .ovrow[data-key="documents"]', { timeout: 8000 });
     const line = page.locator('#statusPart .cattile:has(.catname:text-is("Paperless-ngx")) .catline');
     await page.waitForFunction(() => /Using 2\.8 GB/.test(document.querySelector('#statusPart .cattile .catline')?.textContent || '') || [...document.querySelectorAll('#statusPart .cattile .catline')].some((l) => /Using 2\.8 GB/.test(l.textContent)), null, { timeout: 15000 });
     if (!/Using 2\.8 GB/.test(await line.textContent())) throw new Error("Paperless's tile: " + await line.textContent());
@@ -741,11 +741,11 @@ export const homeAnalyticsSmokes = [
     await page.click(cd + ' .subrowbtn');
     await page.waitForSelector('#status[data-part="add"] #storeHead h1', { timeout: 5000 });
   } },
-  { name: 'Subscriptions: each kind of pill says what it means on hover', screen: 'status', run: async (page) => {
+  { name: 'Subscriptions: each kind of pill says what it means when pressed', screen: 'status', run: async (page) => {
     await page.click('#statusSide button[data-key="subscriptions"]', { timeout: 5000 });
     for (const [word, want] of [['Direct', 'replaces the service outright'], ['Equivalent', 'Does the same job its own way'], ['Your own media', 'Your own files']]) {
       const pill = page.locator(`.subpills .pill:has-text("${word}")`).first();
-      await pill.focus();
+      await pill.click();
       const id = await pill.getAttribute('aria-describedby');
       await page.waitForSelector(`#${id}:visible:has-text("${want}")`, { timeout: 3000 });
       await pill.blur();

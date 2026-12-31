@@ -909,17 +909,9 @@ export const financesAccountsSmokes = [
     if (await page.locator('#finNav .fx-balacct').count()) throw new Error('reopened, a group is open again');
     const sent = await page.evaluate(() => JSON.stringify(window.__MOCK.saved || {}));
     if (/folded|Expand|Collapse/.test(sent)) throw new Error('the fold went into Settings: ' + sent);
-    // Each button's words: under it, at its right, inside the sidebar, not over the header.
-    for (const b of ['.fx-balall']) {
-      await page.hover('#finNav ' + b);
-      const id = await page.getAttribute('#finNav ' + b, 'aria-describedby');
-      await page.waitForSelector(`#${id}:visible`, { timeout: 3000 });
-      const [t, btn, nav] = await Promise.all([page.locator('#' + id).boundingBox(), page.locator('#finNav ' + b).boundingBox(), page.locator('nav[aria-label="Screens"]').boundingBox()]);
-      if (t.y < btn.y + btn.height) throw new Error(`${b}'s words cover its header`);
-      if (t.x < nav.x || t.x + t.width > nav.x + nav.width + 1) throw new Error(`${b}'s words run out of the sidebar: ${JSON.stringify([t, nav])}`);
-      if (await page.getAttribute('#finNav ' + b, 'title')) throw new Error(`${b} has the system's tooltip too`);
-      await page.mouse.move(600, 400);
-    }
+    // The system's own label names it; nothing of the app's pops up under the pointer.
+    await page.hover('#finNav .fx-balall');
+    if (await page.getAttribute('#finNav .fx-balall', 'title') !== 'Expand all' || await page.locator('#finNav .hovercard').count()) throw new Error('its label');
     await page.click('#finNav .fx-balall');
     // Net worth: under a hairline, its name where the groups' names start, its figure in even digits.
     const line = await page.$eval('#finNav .fx-baltotal', (e) => getComputedStyle(e).borderTopWidth);
