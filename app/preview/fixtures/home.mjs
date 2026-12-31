@@ -201,6 +201,7 @@ const protection = {
 const savingsHistory = Array.from({ length: 60 }, (_, i) => ({
   date: new Date(Date.now() - (59 - i) * 864e5).toISOString().slice(0, 10),
   annual: i < 12 ? 2991 : i < 30 ? 3112 : i < 47 ? 3232 : 3292,
+  library: 1200,
 }));
 // The loans at their rates, and a card carrying a balance (its payment into it), each read to zero as the Go side
 // would (the paths drawn straight): for Pay more's figures, worked out in web/src/finances/payoffPlan.ts.

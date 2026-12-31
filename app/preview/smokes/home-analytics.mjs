@@ -1,3 +1,4 @@
+import { join } from 'node:path';
 import { assertCleanLayout } from '../fixtures/layout.mjs';
 // Home's smokes: Analytics, Subscriptions and the machine: memory, processor, free space.
 // Each is { name, screen, mock?, phone?, run }: shoot.mjs opens the screen with the mock and runs it, in light and dark.
@@ -344,6 +345,18 @@ export const homeAnalyticsSmokes = [
     const kept = await page.evaluate(() => localStorage.getItem('homelab.subscriptions.period'));
     if (kept !== 'month') throw new Error('the period not kept: ' + kept);
     await page.click('#subPeriod button:has-text("Yearly")');
+  } },
+  { name: 'Subscriptions: what the apps have saved so far, and since when', screen: 'status', phone: ['companion', 'can-change'], run: async (page) => {
+    await toStatusPart(page, 'subscriptions');
+    const said = await page.textContent('#subHero .subsofar', { timeout: 5000 });
+    // 60 nights at about $3,150 a year, $1,200 of it your own media, which counts once it is ticked.
+    const sum = (t) => Number(/^\$([\d,]+) since [A-Z][a-z]{2} \d/.exec(t)?.[1].replace(',', ''));
+    if (!(sum(said) > 290 && sum(said) < 350)) throw new Error('said ' + said);
+    await page.click('#subHero .subown input');
+    const all = await page.textContent('#subHero .subsofar');
+    if (Math.abs(sum(all) - sum(said) - 197) > 2) throw new Error('with media: ' + all + ', without: ' + said);
+    await page.click('#subHero .subown input');
+    if (process.env.SMOKE_SHOTS) await page.screenshot({ path: join(process.env.SMOKE_SHOTS, `subs-sofar-${await page.evaluate(() => (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'))}.png`) });
   } },
   // The web page on an iPad upright, where the page is narrower than the computer's window ever is (860px): each list
   // whole, none broken across lines (the owner, Dec 3: "Lists break apart").
