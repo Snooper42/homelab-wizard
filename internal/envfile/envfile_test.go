@@ -517,3 +517,24 @@ func TestSaveWaitsForAReaderOnWindows(t *testing.T) {
 		t.Errorf("elsewhere: %v after %d tries", err, tries)
 	}
 }
+
+// Films and TV as whole files: a homelab that had no such setting goes on as it was, a new one starts with links only,
+// and what someone chose stays.
+func TestPrepareWholeFiles(t *testing.T) {
+	for name, c := range map[string]struct{ env, want string }{
+		"new": {"", "false"}, "existing": {"PUID=501\n", "true"}, "chosen": {"WHOLE_FILES=false\n", "false"},
+	} {
+		dir := t.TempDir()
+		example, path := write(t, dir, ".env.example", "PUID=501\nWHOLE_FILES=true\n"), filepath.Join(dir, ".env")
+		if c.env != "" {
+			path = write(t, dir, ".env", c.env)
+		}
+		env, _, err := Prepare(path, example, Identity{UID: 501, GID: 20})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got := env.Map()["WHOLE_FILES"]; got != c.want {
+			t.Errorf("%s: %q, want %q", name, got, c.want)
+		}
+	}
+}
