@@ -235,33 +235,35 @@ struct DecodingTests {
     }
 }
 
-@Suite("Logs")
-struct LogsTests {
-    @Test func readsProblemLines() {
-        #expect(LogsViewModel.level(of: "2026-11-05 ERROR could not connect") == .error)
-        #expect(LogsViewModel.level(of: "panic: runtime error") == .error)
-        #expect(LogsViewModel.level(of: "time=... level=error msg=boom") == .error)
-        #expect(LogsViewModel.level(of: "Traceback (most recent call last):") == .error)
-        #expect(LogsViewModel.level(of: "[WARN] disk 91% full") == .warning)
-        #expect(LogsViewModel.level(of: "Listening on :8080") == .plain)
-        let lines = LogsViewModel.split("ok\nWARNING low\nFATAL gone\n")
-        #expect(lines.map(\.level) == [.plain, .warning, .error])
+@Suite("Problems")
+struct ProblemsTests {
+    private func report(_ json: String) throws -> ProblemReport {
+        try JSONDecoder.homelab().decode(ProblemReport.self, from: Data(json.utf8))
     }
 
-    @Test func splitsCleansAndCaps() {
-        let lines = LogsViewModel.split("one\n\u{1B}[31mtwo\u{7}\n\nthree\t3\n" + String(repeating: "z", count: 3000) + "\n\n")
-        #expect(lines.map(\.text) == ["one", "[31mtwo", "", "three\t3", String(repeating: "z", count: 2000)])
-        #expect(lines.map(\.id) == [0, 1, 2, 3, 4])
+    @Test func knownOnesFirstThenRepeatingThenTheOddOnesTogether() throws {
+        let r = try report(#"""
+        {"app":"immich","name":"Immich","help":"Immich 2.1, running","problems":[
+          {"text":"timeout 10.0.0.4","count":1},
+          {"text":"boom","count":9,"repeating":true},
+          {"text":"password authentication failed","title":"Its database refuses its password","known":"database-password","count":24,"fix":{"label":"Open its settings","go":"setting:X"}},
+          {"text":"eof","count":1}]}
+        """#)
+        #expect(r.rows.map(\.title) == ["Its database refuses its password", "A Repeating Error", "2 Other Errors"])
+        #expect(r.rows[0].says == "24 times" && r.rows[0].fix == "Open its settings")
+        #expect(r.help == "Immich 2.1, running")
+        // Never the log's own words.
+        #expect(!r.rows.contains { ($0.title + $0.says + $0.fix).contains("boom") || $0.title.contains("10.0.0.4") })
     }
 
-    @Test func emptyLogHasNoLines() {
-        #expect(LogsViewModel.split("").isEmpty)
-        #expect(LogsViewModel.split("\n\n").isEmpty)
+    @Test func noneIsNoRows() throws {
+        #expect(try report(#"{"app":"immich","name":"Immich","problems":null,"help":""}"#).rows.isEmpty)
+        #expect(try report(#"{"problems":[{"text":"x","count":1,"last":"2026-12-30T10:00:00Z"}]}"#).rows.first?.title == "One Other Error")
     }
 
-    @Test func nativeAppsHaveNoLogs() throws {
+    @Test func nativeAppsAreNotAsked() throws {
         let native = try JSONDecoder.homelab().decode(AppStatus.self, from: Data(#"{"id":"jellyfin","name":"Jellyfin","state":"running","health":"native"}"#.utf8))
-        #expect(!native.hasLogs)
+        #expect(!native.isContainerApp)
     }
 }
 

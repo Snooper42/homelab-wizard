@@ -64,9 +64,9 @@ struct DeepLinkTests {
     @Test @MainActor func aLinkOnlyAsksAndIsMarkedAsALink() {
         let inbox = IntentInbox()
         inbox.open(.app(id: "radarr", then: .restart))
-        #expect(inbox.pending == IntentInbox.Request(app: "radarr", action: .restart, fromLink: true, logs: false))
+        #expect(inbox.pending == IntentInbox.Request(app: "radarr", action: .restart, fromLink: true))
         inbox.open(.app(id: "radarr", then: .logs))
-        #expect(inbox.pending == IntentInbox.Request(app: "radarr", action: nil, fromLink: true, logs: true))
+        #expect(inbox.pending == IntentInbox.Request(app: "radarr", action: nil, fromLink: true))
         inbox.open(.backups)
         #expect(inbox.screen == .backups)
         inbox.open(.finances(page: .budgets))
@@ -101,9 +101,9 @@ struct DeepLinkTests {
             == .open("radarr", then: nil))
         #expect(IntentInbox.outcome(of: R(app: "radarr", action: .start), in: apps, available: all)
             == .open("radarr", then: nil))
-        // Logs, even look-only.
-        #expect(IntentInbox.outcome(of: R(app: "radarr", action: nil, fromLink: true, logs: true), in: apps, available: none)
-            == .open("radarr", then: .logs))
+        // An older alert's logs link opens the page.
+        #expect(IntentInbox.outcome(of: R(app: "radarr", action: nil, fromLink: true), in: apps, available: none)
+            == .open("radarr", then: nil))
         // A link names an app by its exact id, not its name; Siri by its name.
         #expect(IntentInbox.outcome(of: R(app: "Immich", action: nil, fromLink: true), in: apps, available: all)
             == .search("Immich"))

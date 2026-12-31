@@ -1,5 +1,6 @@
 // Settings' smokes: This Mac (this machine): disks, updates, going back, the tray, background jobs, taking the homelab off.
 // Each is { name, screen, mock?, phone?, run }: shoot.mjs opens the screen with the mock and runs it, in light and dark.
+import { join } from 'node:path';
 import { assertCleanLayout } from '../fixtures/layout.mjs';
 import { hoursAgo } from '../fixtures/base.mjs';
 import { host, lastUpdate, status, update, upgrade, watchdog } from '../fixtures/home.mjs';
@@ -161,7 +162,8 @@ export const settingsMachineSmokes = [
     await thisMachinePage(page);
     await page.waitForSelector('#thisMacCard #hostInfo:has-text("Homelab folder")', { timeout: 5000 });
     await page.click('#report');
-    await page.waitForSelector('#reportLog:not([hidden])', { timeout: 5000 });
+    await page.waitForSelector('#reportActions button', { timeout: 5000 });
+    if (await page.locator('#thisMacCard pre').count()) throw new Error('its log is on the page');
   } },
   { name: 'Remove homelab: the plan, typed out, then the run', screen: 'settings', run: async (page) => {
     await thisMachinePage(page);
@@ -181,13 +183,20 @@ export const settingsMachineSmokes = [
     await page.check('#uninstall-backups');
     await page.click('#uninstallReview');
     await page.waitForSelector('#uninstallPlan:has-text("it is in Proton Drive")', { timeout: 5000 });
+    // A row for each thing, what goes for good in red.
+    const goes = await page.$$eval('#uninstallPlan li.bad', (l) => l.map((x) => x.textContent));
+    if (goes.length !== 2 || !goes[0].startsWith('Delete the homelab folder')) throw new Error(JSON.stringify(goes));
+    await assertCleanLayout(page);
+    if (process.env.SMOKE_SHOTS) await page.screenshot({ path: join(process.env.SMOKE_SHOTS, `uninstall-plan-${process.env.THEME || ''}.png`) });
     if (!(await page.isDisabled('#uninstallGo'))) throw new Error('Uninstall goes ahead before the word is typed');
     await page.fill('#uninstallTyped', 'uninstall');
     await page.click('#uninstallGo');
     await page.waitForSelector('#uninstallDone', { timeout: 5000 });
     const o = await page.evaluate(() => window.__MOCK.uninstalled);
     if (!o?.folder || !o.data || !o.backups || o.app || o.everythingElse) throw new Error(`ran with ${JSON.stringify(o)}`);
-    if (!(await page.textContent('#uninstallLog')).includes('removed the scheduled jobs')) throw new Error('no log');
+    // What is left for a person is said, the command's own lines are not.
+    if (!/^Left for you: OrbStack itself \(drag it to the Trash\), and anything outside/.test(await page.textContent('#uninstallLeft'))) throw new Error(await page.textContent('#uninstallLeft'));
+    if (await page.locator('#uninstall :is(pre, details, [role=log])').count() || /removed homelab_core|\$ homelab/.test(await page.innerText('#uninstall'))) throw new Error('its log is on the sheet');
   } },
   { name: 'Everything else in the runtime asks for delete everything', screen: 'settings', run: async (page) => {
     await thisMachinePage(page);
@@ -211,8 +220,6 @@ export const settingsMachineSmokes = [
     await thisMachinePage(page);
     await page.click('#upgradeBack', { timeout: 5000 });
     await page.click('#upgradeBack:text-is("Roll back to 0.13.0")');
-    // The rows fold Show details away: the log is there, not shown.
-    await page.waitForSelector('#setupLog:has-text("Going back")', { state: 'attached', timeout: 8000 });
     // The owner's report (28 Oct): after a job the apps' rows stayed on
     // Setup with nothing to take them off.
     await page.waitForSelector('#setupApps li:has-text("Vikunja")', { timeout: 5000 });
@@ -220,10 +227,9 @@ export const settingsMachineSmokes = [
     const left = await page.evaluate(() => ({
       rows: document.querySelectorAll('#setupApps li').length,
       bar: !document.querySelector('#setupProgress').hidden,
-      log: !document.querySelector('#setupLog').hidden || document.querySelector('#setupLog').textContent !== '',
       clear: !document.querySelector('#setupClear').hidden,
     }));
-    if (left.rows || left.bar || left.log || left.clear) throw new Error(`Clear left ${JSON.stringify(left)}`);
+    if (left.rows || left.bar || left.clear) throw new Error(`Clear left ${JSON.stringify(left)}`);
   } },
   { name: 'Update now for a newer app build alone', screen: 'settings', mock: { update: { ...update, files: 0 } }, run: async (page) => {
     await page.click('#updateNow', { timeout: 5000 });
@@ -347,7 +353,7 @@ export const settingsMachineSmokes = [
     const [backInk, redInk] = await page.evaluate(() => { const probe = document.createElement('span'); probe.style.color = 'var(--bad)'; document.body.append(probe); const bad = getComputedStyle(probe).color; probe.remove(); return [getComputedStyle(document.getElementById('upgradeBack')).color, bad]; });
     if (backInk !== redInk) throw new Error(`Roll back to 0.13.0 is not in red: ${backInk}, red is ${redInk}`);
     await page.click('#upgradeBack');
-    await page.waitForSelector('#setupLog:not([hidden])', { state: 'attached' });
+    await page.waitForSelector('#setupProgress:not([hidden])', { state: 'attached' });
   } },
   ...[[undefined, { update: { last: lastUpdate } }], [['companion'], { wizard: { ready: false, last: lastUpdate } }]].map(([phone, mock]) => (
     { name: `What’s new of the last update, from Settings › This Mac${phone ? ', on the web page' : ''}`, screen: 'settings', ...(phone ? { phone } : {}), mock, run: async (page) => {

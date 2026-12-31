@@ -604,8 +604,8 @@ export const homeLooksSmokes = [
     if (pane !== (dark ? 'rgb(46, 46, 50)' : 'rgb(235, 235, 237)')) throw new Error(`pane ${pane}`);
   } },
   { name: 'Buttons show the arrow, labels do not select', screen: 'status', run: async (page) => {
-    const [cursor, select, field] = await page.evaluate(() => [getComputedStyle(document.querySelector('nav button')).cursor, getComputedStyle(document.querySelector('h1')).userSelect, getComputedStyle(document.querySelector('pre') || document.body).userSelect]);
-    if (cursor !== 'default' || select !== 'none' || field !== 'text') throw new Error(`cursor ${cursor}, h1 ${select}, pre ${field}`);
+    const [cursor, select, field] = await page.evaluate(() => [getComputedStyle(document.querySelector('nav button')).cursor, getComputedStyle(document.querySelector('h1')).userSelect, getComputedStyle(document.querySelector('input')).userSelect]);
+    if (cursor !== 'default' || select !== 'none' || field !== 'text') throw new Error(`cursor ${cursor}, h1 ${select}, field ${field}`);
   } },
   // The owner, Dec 3: "The back and forth is still not fully native feeling. It breaks quite a bit. Especially when
   // trying to swipe to the right on the trackpad." A swipe as a Mac sends it (growing deltas, then momentum after the

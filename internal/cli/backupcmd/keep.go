@@ -237,8 +237,8 @@ func (h *Cmd) jobDone(ids ...string) {
 
 // putBack restores a copy: it stops the app, sets today's data aside in
 // recovery-staging/rolled-back/<app>/<time>/ (the rollback never deletes
-// it), puts each folder and volume back from the copy, and loads its
-// PostgreSQL dumps into their databases. The caller starts the app.
+// it), its databases' too, puts each folder and volume back from the copy,
+// and loads its PostgreSQL dumps. The caller starts the app.
 func (h *Cmd) putBack(ctx context.Context, client *docker.Client, a *catalog.App, cp backup.UpdateCopy) (aside string, err error) {
 	base := h.StagingDir(backup.RolledBackFolder, a.ID, time.Now().Format(backup.CopyStamp))
 	if err := os.MkdirAll(filepath.Dir(base), 0o700); err != nil {
@@ -254,48 +254,62 @@ func (h *Cmd) putBack(ctx context.Context, client *docker.Client, a *catalog.App
 		}
 		aside = fmt.Sprintf("%s-%d", base, n)
 	}
+	// With nothing put back, today's copy is of what is still there: it goes,
+	// as a full drive may be why.
+	defer func() {
+		if err != nil && !errors.Is(err, errPartlyPutBack) {
+			_ = os.RemoveAll(aside)
+			aside = ""
+		}
+	}()
 	if err := stopped.NoteForAJob(stopped.Path(h.Root), time.Now(), a.ID); err != nil {
-		return "", err
+		return aside, err
 	}
 	if err := client.Compose(ctx, h.Project(a.File), a.Profiles, "stop", a.ID); err != nil {
-		return "", err
+		return aside, err
 	}
 	for _, m := range cp.Mounts {
 		if err := archiveMount(ctx, client, m.Source, filepath.Join(aside, m.Archive)); err != nil {
-			return aside, fmt.Errorf("setting today's %s aside, so nothing was put back: %w", m.Source, err)
+			return aside, fmt.Errorf("setting today's %s aside: %w", m.Source, err)
 		}
+	}
+	// Today's databases too, before anything is put back: one that can't be
+	// dumped after the folders were would leave the app on a mix of both days.
+	type load struct{ app, ctr, dump string }
+	var loads []load
+	for _, d := range cp.Dumps {
+		db, ok := h.Catalog.Get(d.App)
+		if !ok || db.Meta.Dump != "postgres" {
+			continue // SQLite files came back with their folder
+		}
+		if err := h.Backup(ctx, []string{"--apply", "--apps", d.App}); err != nil {
+			return aside, fmt.Errorf("dumping today's %s: %w", d.App, err)
+		}
+		if today := NewestIn(h.StagingDir("databases", d.App)); today != "" {
+			if err := copyFile(today, filepath.Join(aside, d.App+"-"+filepath.Base(today))); err != nil {
+				return aside, fmt.Errorf("setting today's %s aside: %w", d.App, err)
+			}
+		}
+		ctr, err := h.containerOf(ctx, client, db)
+		if err != nil {
+			return aside, err
+		}
+		loads = append(loads, load{d.App, ctr, filepath.Join(cp.Dir, d.File)})
 	}
 	// From here on, what fails has changed the app's data: the caller must
 	// not start it on what is half put back (errPartlyPutBack), and nor may
 	// the awake job, should this end here.
 	if err := stopped.JobDone(stopped.Path(h.Root), a.ID); err != nil {
-		return aside, fmt.Errorf("so nothing was put back: %w", err)
+		return aside, err
 	}
 	for _, m := range cp.Mounts {
 		if err := loadVolume(ctx, client, m.Source, filepath.Join(cp.Dir, m.Archive)); err != nil {
 			return aside, partly(fmt.Errorf("putting back %s (today's is in %s): %w", m.Source, h.Rel(aside), err))
 		}
 	}
-	for _, d := range cp.Dumps {
-		db, ok := h.Catalog.Get(d.App)
-		if !ok || db.Meta.Dump != "postgres" {
-			continue // SQLite files came back with their folder
-		}
-		// Today's database first, beside today's folders.
-		if err := h.Backup(ctx, []string{"--apply", "--apps", d.App}); err != nil {
-			return aside, partlyIf(len(cp.Mounts) > 0, fmt.Errorf("dumping today's %s, so its dump was not loaded: %w", d.App, err))
-		}
-		if today := NewestIn(h.StagingDir("databases", d.App)); today != "" {
-			if err := copyFile(today, filepath.Join(aside, d.App+"-"+filepath.Base(today))); err != nil {
-				return aside, partlyIf(len(cp.Mounts) > 0, err)
-			}
-		}
-		ctr, err := h.containerOf(ctx, client, db)
-		if err != nil {
-			return aside, partlyIf(len(cp.Mounts) > 0, err)
-		}
-		if out, err := RestoreDump(ctx, client, ctr, filepath.Join(cp.Dir, d.File)); err != nil {
-			return aside, partly(fmt.Errorf("loading %s's dump (today's is in %s): %w\n%s", d.App, h.Rel(aside), err, lastLines(out, 5)))
+	for _, l := range loads {
+		if out, err := RestoreDump(ctx, client, l.ctr, l.dump); err != nil {
+			return aside, partly(fmt.Errorf("loading %s's dump (today's is in %s): %w\n%s", l.app, h.Rel(aside), err, lastLines(out, 5)))
 		}
 	}
 	return aside, nil
@@ -309,13 +323,6 @@ func (h *Cmd) putBack(ctx context.Context, client *docker.Client, a *catalog.App
 var errPartlyPutBack = errors.New("its data was only partly put back")
 
 func partly(err error) error { return fmt.Errorf("%w: %w", errPartlyPutBack, err) }
-
-func partlyIf(changed bool, err error) error {
-	if changed {
-		return partly(err)
-	}
-	return err
-}
 
 // CopyUpdating copies the data of each app whose image the pull just
 // changed, and returns the apps to start on their new images. An app whose
@@ -364,6 +371,15 @@ func (h *Cmd) CopyUpdating(ctx context.Context, client *docker.Client, ids []str
 	return update, notCopied, copied
 }
 
+// ranOn says whether an app's container on another image than old ever started,
+// even for a moment, and yes when Docker can't say.
+func ranOn(ctx context.Context, client *docker.Client, a *catalog.App, old string) bool {
+	containers, err := client.Containers(ctx)
+	return err != nil || slices.ContainsFunc(containers, func(c docker.Container) bool {
+		return c.Service() == a.ID && c.Project() == a.Project() && c.ImageID != old && (c.Running || !c.StartedAt.IsZero())
+	})
+}
+
 // BackAfterFailedUp puts each app that was stopped for its copy, and whose
 // new image then did not start (Compose's up failed: a port taken, a
 // dependency unwell, a new image that cannot run here), back on the image
@@ -399,11 +415,18 @@ func (h *Cmd) BackAfterFailedUp(ctx context.Context, client *docker.Client, copi
 			r = &updates.Record{}
 			hist.Apps[id] = r
 		}
-		r.Ref, r.Previous, r.Updated, r.HealthyAfter = ctr.Image, ctr.ImageID, time.Now(), time.Time{}
+		r.Ref, r.Previous, r.Updated, r.HealthyAfter, r.GaveUp = ctr.Image, ctr.ImageID, time.Now(), time.Time{}, time.Time{}
 		if now, err := client.ImageID(ctx, h.ImageRef(a, ctr)); err == nil {
 			r.Current = now
 		}
-		if _, err := h.doRollback(ctx, client, a, ctr, &hist, &cp); err != nil {
+		ctr.Running = false // its new image is not to be tried again
+		_, err := h.doRollback(ctx, client, a, ctr, &hist, &cp)
+		if errors.Is(err, errUnchanged) && !ranOn(ctx, client, a, ctr.ImageID) {
+			// Its data is as the update found it, so the earlier image alone
+			// is safe; one that ran, however briefly, may have converted it.
+			_, err = h.doRollback(ctx, client, a, ctr, &hist, nil)
+		}
+		if err != nil {
 			h.UI.Warn("%s: its new image did not start, and going back failed too: %v", a.Name(), err)
 			continue
 		}

@@ -25,7 +25,7 @@ enum DeepLink: Equatable, Sendable {
     enum Then: String, Sendable, CaseIterable {
         case restart, start, stop, logs
 
-        /// The change it waits on a tap for; Logs is only a look.
+        /// The change it waits on a tap for. `logs` only opens the page: alerts sent before the log screen went still say it.
         var change: AppAction? {
             switch self {
             case .restart: .restart

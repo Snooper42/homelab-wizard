@@ -551,9 +551,12 @@ Finances: picking a kind of payment no longer moves the page, and the Dashboard,
 - **Finances' cards in a narrow window:** cards picked a third wide go two across, then one, as the window narrows, instead of staying three across with each name a letter a line.
 - **This Month on the Homelab app's Transactions reads the computer's month:** it took the phone's own date where the rest of Finances takes the computer's, said *-$0* when nothing had gone out, and showed three zeros on a month with nothing in it yet. Now it follows the computer's today, nothing out is $0, and an empty month says *Nothing yet this month.* At the largest text its heading no longer fills the screen.
 <!-- Lane A (the system side): add a line just below this one. -->
+- **No logs on the iPhone, iPad and Mac app either.** An app's page has *Problems* in plain words, with *Copy for Help* and *Explain This*. A job says what happened instead of printing its output.
+- **No logs in the app.** *Show log*, *Show details* and *Copy log* are gone from every screen: a job shows its bar and its apps, and says in a sentence why it stopped. An app's page still lists what goes wrong in plain words. An alert's *Show Logs* is now *See why*, and opens that page.
 - **Nothing pops up under the mouse.** The app's own bubbles are gone; an ⓘ opens when you press it.
 - **An app update shows the app's logo on Home,** and the *Lately* list is gone.
 - **Upgrading a database no longer loses what was written meanwhile.** Its apps now stop before their data is copied, not after, and if a step fails before anything has changed they start again by themselves.
+- **Roll back changes nothing when the data can't go back.** Today's database was copied only after the folders had gone back, so one that couldn't be copied left the app stopped on a mix of both days. Now everything of today's is set aside first; if that fails, the app starts again as it was, and the automatic rollback tries once, not on every check.
 - **Fewer downloads wait for you in Library.** An album's music video is filed beside its songs instead of being asked about as a film, and an album is recognised through accents, years and rip words in its folder's name. What was already waiting for one of those reasons is tried once more.
 - **Needs a look, tidier.** A row keeps the button that names the download; *Show*, *Leave it* and *Trash it* are under *More*.
 - **Missing albums come a few a day.** Lidarr was asked for every one on each wake, each a full download, which could fill a drive. Now it is ten a day at most, fewer when space is short, and none that would leave less than *Keep free for downloads*. One it already fetched isn't fetched again for 30 days, unless that download failed.
@@ -568,6 +571,7 @@ Finances: picking a kind of payment no longer moves the page, and the Dashboard,
 - **Memory in finer numbers:** *277 MB* and *4.12 GB*, as Activity Monitor writes them. The list adds up too: a stopped app whose database is still up is in it, as *Helpers only*.
 - **A removed app leaves nothing running.** Its database could stay up when the part between the two was already gone.
 - **A restore test passes only when its files came back.** One that got back 1 of the 12 files it asked for was called *Passed*. It now fails and names the missing ones.
+- **A start that hangs no longer silences the alerts.** With the apps' start held up after a restart, nothing was checked until it ended. The checks now run beside it after two hours, as they do for a backup.
 - **An app's key is read from its own folder only.** Where a key's file is a link to somewhere else, Connect apps, Downloads and Sign-in details say so instead of using it.
 - **A rebuild no longer stops at a link in an app's folder.** Every file had come back, but Duplicati's warning was taken for a failure. The link comes back too, and any other warning is said while the rebuild goes on.
 - **An export says what it leaves out before you make it:** passwords, sign-in tokens and keys, and the apps that hold only those.

@@ -13,7 +13,7 @@ import { settingsData, showSettings } from './settings';
 import { settingLabel } from '../settings/words';
 import { cliProgress, startJob } from '../jobs';
 import { inTurn, waitWords } from '../job/queue';
-import { $, go, minute, onPhone, osName, showError } from '../core';
+import { $, errorText, go, minute, onPhone, osName, showError } from '../core';
 import { mountCustomSheet, mountStore } from '../choose/InstallSheet';
 import { mountStackSheet } from '../choose/StackSheet';
 import type { Crumb } from '../parts/Crumbs';
@@ -236,7 +236,6 @@ function fillCategories() {
 }
 
 $('cAdd').onclick = async () => {
-  const log = $('cLog');
   const spec = {
     id: '', // the Go side makes it from the name
     name: $('cName').value.trim(),
@@ -247,26 +246,24 @@ $('cAdd').onclick = async () => {
     volumes: $('cVolumes').value.split(',').map((v) => v.trim()).filter(Boolean),
     env: {},
   };
-  log.hidden = false;
-  log.textContent = '';
-  $('cAdd').disabled = true;
-  let off: any = null;
+  const btn = $('cAdd'), label = btn.textContent;
+  btn.disabled = true;
+  btn.textContent = 'Adding…';
   try {
     const before = new Set(catalog.apps.map((a) => a.id));
     catalog = await inTurn(`Adding ${spec.name || 'your app'}`, () => {
-      off = window.runtime.EventsOn('cli:log', (line) => { log.textContent += line + '\n'; });
-      return go().AddCustom(spec).finally(() => { if (typeof off === 'function') off(); off = null; });
-    }, (behind) => { log.textContent = `${waitWords(behind)}…\n`; });
+      btn.textContent = 'Adding…';
+      return go().AddCustom(spec);
+    }, (behind) => { btn.textContent = `${waitWords(behind)}…`; });
     const added = catalog.apps.find((a) => !before.has(a.id));
     renderApps();
     if (added) { $('customSheet').hidden = true; openInstall([added.id]); }
     for (const id of ['cName', 'cImage', 'cPort', 'cDesc', 'cVolumes']) $(id).value = '';
-    log.hidden = true; // added and ticked: the log has done its job
   } catch (e) {
     showError(e);
   } finally {
-    if (typeof off === 'function') off();
-    $('cAdd').disabled = false;
+    btn.disabled = false;
+    btn.textContent = label;
   }
 };
 
@@ -307,8 +304,6 @@ function clearInstall() {
   mountJobApps($('installApps'), []);
   mountStarted($('started'), null);
   mountWiring($('wiring'), null);
-  $('installLog').textContent = '';
-  $('installDetails').hidden = true;
 }
 
 export function replan() { clearTimeout(replanTimer); replanTimer = setTimeout(doPlan, 250); }
@@ -384,18 +379,10 @@ $('installBtn').onclick = async () => {
   // The plan's steps, in plain words, on the bar; each app's own row comes
   // from what Compose prints (job:app).
   const words = { env: 'Saving your settings', folders: 'Making the folders', networks: 'Getting the network ready' };
-  const ilog = $('installLog');
-  ilog.textContent = '';
-  $('installDetails').hidden = true;
   // In its turn (job/queue.ts): the button says what it waits for meanwhile.
   await inTurn('Installing', async () => {
     btn.textContent = 'Installing…';
     startJob('install');
-    const offLog = window.runtime.EventsOn('install:log', (line) => {
-      $('installDetails').hidden = false;
-      ilog.textContent += line + '\n';
-      ilog.scrollTop = ilog.scrollHeight;
-    });
     const off = window.runtime.EventsOn('progress', (ev) => {
       if (ev.error) return;
       const text = ev.name === 'start' ? `Starting ${(ev.apps || []).map(appName).join(', ')}` : words[ev.name];
@@ -412,20 +399,17 @@ $('installBtn').onclick = async () => {
       });
       await loadStatus().catch(() => {}); // their addresses: Open takes a new app where every other Open does
       mountStarted($('started'), { started: started.map((s) => ({ ...s, url: openNew(s, statusById[s.id]) })), also, open: (url) => go().Open(url), close: closeInstall });
-      // The card is the finished install's now: its plan, Install, bar and rows give way (Show details stays, folded).
+      // The card is the finished install's now: its plan, Install, bar and rows give way.
       $('started').closest('aside')?.classList.add('installed');
-      ($('installDetails') as HTMLDetailsElement).open = false;
       if (!$('wireRow').hidden && $('wire').checked && started.length) await wire($('wiring'));
       selected.clear();
       // New apps: Settings has their settings, and Status (with the ticks here) changed.
       settingsData.stale();
       await loadStatus();
     } catch (e) {
-      cliProgress('failed');
-      showError(e);
+      cliProgress('failed', errorText(e));
     } finally {
       if (typeof off === 'function') off();
-      if (typeof offLog === 'function') offLog();
     }
   }, (behind) => { btn.textContent = `${waitWords(behind)}…`; });
   installing = false;

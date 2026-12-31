@@ -599,7 +599,7 @@ struct TaskOutputView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 12) {
                     if let outcome = output.outcome, !outcome.problems.isEmpty {
-                        // Why first, in the computer's words; the whole log under it.
+                        // Why, in the computer's words.
                         VStack(alignment: .leading, spacing: 8) {
                             Label("What Happened", systemImage: "exclamationmark.triangle.fill")
                                 .font(.headline)
@@ -619,8 +619,6 @@ struct TaskOutputView: View {
                         .padding(14)
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .background(Theme.warning.opacity(0.10), in: RoundedRectangle(cornerRadius: 14))
-                        Text("Everything it did").font(.subheadline.weight(.semibold)).foregroundStyle(Theme.secondaryInk)
-                            .padding(.top, 4)
                     } else if output.failed {
                         Label("It didn't finish", systemImage: "xmark.octagon.fill")
                             .foregroundStyle(Theme.danger)
@@ -628,20 +626,21 @@ struct TaskOutputView: View {
                     }
                     if let plan = output.plan {
                         TaskPlanRows(plan: plan)
-                        if !output.lines.isEmpty {
-                            DisclosureGroup("Details") { log.padding(.top, 8) }
-                                .font(.subheadline)
-                                .tint(Theme.secondaryInk)
-                        }
-                    } else {
-                        log
+                    } else if output.isPreview {
+                        // An older computer sends no rows, and nothing is changed unseen.
+                        Label("Update Homelab Wizard on the computer to see and do this here.", systemImage: "desktopcomputer")
+                            .foregroundStyle(Theme.secondaryInk)
+                    } else if !output.failed {
+                        Label("Done", systemImage: "checkmark.circle.fill")
+                            .foregroundStyle(Theme.success)
+                            .font(.headline)
                     }
                 }
                 .padding()
             }
             .safeAreaInset(edge: .bottom) {
                 // One app left has its own button.
-                if output.isPreview, output.task != .updateAll || output.plan.map({ $0.rows.count { $0.button != nil } > 1 }) ?? true {
+                if output.isPreview, output.plan != nil, output.task != .updateAll || output.plan.map({ $0.rows.count { $0.button != nil } > 1 }) ?? true {
                     VStack(spacing: 6) {
                         Button(role: output.task == .updateAll ? nil : .destructive) {
                             tasks.start(output.task, apply: true)
@@ -676,15 +675,6 @@ struct TaskOutputView: View {
         #if os(macOS)
         .frame(minWidth: 560, minHeight: 400)
         #endif
-    }
-
-    /// What the computer printed.
-    private var log: some View {
-        Text(verbatim: output.lines.joined(separator: "\n"))
-            .font(.system(.footnote, design: .monospaced))
-            .textSelection(.enabled)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .privacySensitive()
     }
 }
 

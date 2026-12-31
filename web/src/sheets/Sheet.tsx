@@ -4,7 +4,7 @@ import { useEffect, useState } from 'preact/hooks';
 import { Sheet } from '../parts/Sheet';
 import { copiedFor } from '../page/controls';
 
-/** The command sheet: a command's title, its job's bar and apps, its log, and its buttons (jobs.ts). */
+/** The command sheet: a command's title, its job's bar and apps, and its buttons (jobs.ts). */
 function CommandSheet({ onClose }: { onClose: () => void }) {
   return (
     <Sheet id="cliPanel" titleId="cliTitle" onClose={onClose}>
@@ -12,7 +12,6 @@ function CommandSheet({ onClose }: { onClose: () => void }) {
       <div id="cliProgress" class="progress" hidden><div class="track"><span class="fill"></span></div><p class="step" aria-live="polite"></p></div>
       <div id="cliApps" aria-live="polite"></div>
       <p id="cliPlan" class="jobplan" aria-live="polite" hidden></p>
-      <details id="cliDetails" class="jobdetails"><summary>Show details</summary><pre id="cliLog" role="log"></pre></details>
       <div id="cliActions" class="actions"></div>
     </Sheet>
   );

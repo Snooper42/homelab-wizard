@@ -164,8 +164,6 @@ final class DashboardViewModel {
         if selectedAppID != path.last { selectedAppID = path.last }
     }
 
-    /// The app whose log is open in a sheet.
-    var logsApp: AppStatus?
     /// What's typed in the app list's search field. It goes with the
     /// dashboard on lock, and isn't kept.
     var search = ""
@@ -207,6 +205,9 @@ final class DashboardViewModel {
     func history(appID: String = "", search: String = "") async throws -> [HistoryEntry] {
         try await api.history(appID: appID, search: search)
     }
+
+    /// What goes wrong with one app, for its page.
+    func problems(for app: AppStatus) -> ProblemsViewModel { ProblemsViewModel(app: app, api: api) }
 
     /// Every alert the computer kept, newest first.
     func alertLog() async throws -> [KeptAlert] {

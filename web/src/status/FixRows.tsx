@@ -70,7 +70,7 @@ export function fixedTitle(rows: FixRow[]): string {
 }
 
 /** place: opens where the media lives, for an app whose drive isn't there. */
-export function FixRows({ rows, logs, place }: { rows: FixRow[]; logs: (id: string) => void; place?: () => void }) {
+export function FixRows({ rows, page, place }: { rows: FixRow[]; page: (id: string) => void; place?: () => void }) {
   if (!rows.length) {
     return <div class="fixclear"><span class="fixtick" aria-hidden="true">✓</span>All apps running</div>;
   }
@@ -82,7 +82,7 @@ export function FixRows({ rows, logs, place }: { rows: FixRow[]; logs: (id: stri
           <span class="fixname"><strong>{r.name}</strong><span class="muted" title={r.said || undefined}>{r.said ? updateWhy(r.said) : r.why}</span></span>
           <span class="fixdo">
             {r.state === 'fixed' ? <span class="ok">Fixed ✓</span>
-              : r.state === 'failed' ? <><span class="bad">{r.key === 'space' ? 'Still full' : 'Didn’t work'}</span>{place && NO_DRIVE.test(r.said || '') ? <> · <button type="button" class="linkbtn" onClick={place}>Choose folder…</button></> : r.id && <> · <button type="button" class="linkbtn" onClick={() => logs(r.id!)}>Logs</button></>}</>
+              : r.state === 'failed' ? <><span class="bad">{r.key === 'space' ? 'Still full' : 'Didn’t work'}</span>{place && NO_DRIVE.test(r.said || '') ? <> · <button type="button" class="linkbtn" onClick={place}>Choose folder…</button></> : r.id && <> · <button type="button" class="linkbtn" onClick={() => page(r.id!)}>Open its page</button></>}</>
               : r.state === 'working' ? <span class="muted">{r.doing || 'Fixing…'}</span>
               : <span class="muted">{r.what}</span>}
           </span>

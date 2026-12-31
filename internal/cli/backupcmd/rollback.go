@@ -95,6 +95,9 @@ func (h *Cmd) TrackUpdates(ctx context.Context, client *docker.Client, container
 			}
 			later, _ := h.copyFor(a.ID, r.Previous)
 			if _, err := h.doRollback(ctx, client, a, ctr, &hist, cp); err != nil {
+				// Once: tried again on every run, it would stop the app and
+				// alert each time.
+				r.GaveUp = now
 				notes = append(notes, fmt.Sprintf("%s has been %s since its update, and going back failed: %v", a.Name(), why, err))
 				continue
 			}
@@ -123,26 +126,34 @@ func (h *Cmd) TrackUpdates(ctx context.Context, client *docker.Client, container
 // doRollback puts an app back on the image it ran before its last update
 // and holds its updates, so the nightly update does not update it again.
 // With cp, the copy made before that update, its data goes back too
-// (putBack), and today's is set aside in the folder it returns.
+// (putBack), and today's is set aside in the folder it returns. Data that
+// can't go back leaves everything as it is, the image too (errUnchanged): an
+// older version may not know data a newer one has converted.
 func (h *Cmd) doRollback(ctx context.Context, client *docker.Client, a *catalog.App, ctr docker.Container, hist *updates.History, cp *backup.UpdateCopy) (aside string, err error) {
 	r := hist.Apps[a.ID]
 	if !hist.CanRollBack(a.ID) {
 		return "", fmt.Errorf("no earlier image of %s is kept (one is kept for a week after each update)", a.ID)
 	}
+	if cp != nil {
+		if _, err := client.ImageID(ctx, updates.RollbackRef(a.ID)); err != nil {
+			return "", fmt.Errorf("the earlier image of %s is not here any more, %w: %w", a.Name(), errUnchanged, err)
+		}
+		if aside, err = h.putBack(ctx, client, a, *cp); errors.Is(err, errPartlyPutBack) {
+			// Half from before the update and half from today: not started
+			// on that, on either image (errPartlyPutBack).
+			return aside, h.leftStopped(a, aside, err)
+		} else if err != nil {
+			return "", h.asItWas(ctx, client, a, ctr.Running, err)
+		}
+	}
 	// Under the name its compose file uses, which is what up starts: after
 	// the catalog moved it to another image, not the one it was seen on.
 	if err := client.Tag(ctx, updates.RollbackRef(a.ID), h.ImageRef(a, docker.Container{Image: r.Ref})); err != nil {
-		return "", fmt.Errorf("going back to the earlier image: %w", err)
-	}
-	var dataErr error
-	if cp != nil {
-		aside, dataErr = h.putBack(ctx, client, a, *cp)
-		if errors.Is(dataErr, errPartlyPutBack) {
-			// Half from before the update and half from today: not started
-			// on that, on either image (errPartlyPutBack).
-			_ = client.RemoveImage(ctx, updates.RollbackRef(a.ID))
-			return aside, fmt.Errorf("%s is left stopped, so nothing changes its data further: %w. What it held today is in %s; docs/Disaster Recovery.md says how to put it back", a.Name(), dataErr, h.Rel(aside))
+		err = fmt.Errorf("going back to the earlier image: %w", err)
+		if cp != nil {
+			err = h.leftStopped(a, aside, err) // the newer image must not start on the older data
 		}
+		return aside, err
 	}
 	if err := client.Compose(ctx, h.Project(a.File), a.Profiles, "up", "--detach", "--no-deps", "--force-recreate", a.ID); err != nil {
 		return aside, err
@@ -154,10 +165,29 @@ func (h *Cmd) doRollback(ctx context.Context, client *docker.Client, a *catalog.
 		return aside, fmt.Errorf("went back, but holding its updates failed: %w", err)
 	}
 	_ = client.PruneDangling(ctx) // the update it left
-	if dataErr != nil {
-		return aside, fmt.Errorf("it runs the earlier image, but its data was not all put back: %w", dataErr)
-	}
 	return aside, nil
+}
+
+// errUnchanged marks a rollback that found, before it changed anything, that
+// the app's data can't go back.
+var errUnchanged = errors.New("so nothing was changed")
+
+// asItWas ends a rollback whose data can't go back: the app starts again if it
+// ran, on the image and data it has.
+func (h *Cmd) asItWas(ctx context.Context, client *docker.Client, a *catalog.App, ran bool, why error) error {
+	if ran {
+		if err := client.Compose(context.WithoutCancel(ctx), h.Project(a.File), a.Profiles, "start", a.ID); err != nil {
+			return fmt.Errorf("%s's data can't go back, %w: %w. It did not start again (%w): homelab start %s", a.Name(), errUnchanged, why, err, a.ID)
+		}
+	}
+	h.jobDone(a.ID)
+	return fmt.Errorf("%s's data can't go back, %w: %w. Put that right and roll back again, or go back to the earlier version alone: homelab rollback %s --image-only", a.Name(), errUnchanged, why, a.ID)
+}
+
+// leftStopped is a rollback that ended with the app's data changed and no
+// version it can run on.
+func (h *Cmd) leftStopped(a *catalog.App, aside string, err error) error {
+	return fmt.Errorf("%s is left stopped, so nothing changes its data further: %w. What it held today is in %s; docs/Disaster Recovery.md says how to put it back", a.Name(), err, h.Rel(aside))
 }
 
 // copyFor is the copy made before the update that brought the image
@@ -283,7 +313,7 @@ func (h *Cmd) restoreData(ctx context.Context, client *docker.Client, a *catalog
 	}
 	aside, err := h.putBack(ctx, client, a, *cp)
 	if errors.Is(err, errPartlyPutBack) {
-		return fmt.Errorf("%s is left stopped, so nothing changes its data further: %w. What it held today is in %s; docs/Disaster Recovery.md says how to put it back", a.Name(), err, h.Rel(aside))
+		return h.leftStopped(a, aside, err)
 	}
 	uerr := client.Compose(ctx, h.Project(a.File), a.Profiles, "up", "--detach", "--no-deps", a.ID)
 	if uerr == nil {

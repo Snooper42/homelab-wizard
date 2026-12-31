@@ -357,7 +357,11 @@ func (w *watchRun) lookAfter(ctx context.Context) ([]docker.Container, error) {
 		for _, n := range notes {
 			h.UI.Warn("%s", n)
 		}
-		h.Alert(ctx, "watchtower", notify.Message{Title: "Homelab: an update was rolled back", Body: strings.Join(notes, "\n"), Priority: 4, Tags: []string{"rewind"}})
+		title := "Homelab: an update was rolled back"
+		if !slices.ContainsFunc(notes, func(n string) bool { return !strings.Contains(n, "going back failed") }) {
+			title = "Homelab: an update could not be rolled back"
+		}
+		h.Alert(ctx, "watchtower", notify.Message{Title: title, Body: strings.Join(notes, "\n"), Priority: 4, Tags: []string{"rewind"}})
 		if containers, err = client.Containers(ctx); err != nil {
 			return nil, err
 		}
@@ -601,7 +605,7 @@ func (w *watchRun) alertChanges(ctx context.Context) {
 		for _, r := range failed {
 			names = append(names, r.Name)
 		}
-		// Buttons into the web page (or the iPhone app): Restart and Show Logs
+		// Buttons into the web page (or the iPhone app): Restart and See why
 		// for one app, Open Home for more; they change nothing by themselves.
 		h.Alert(ctx, "tunnel-watchdog", notify.Message{Title: core.DownTitle, Body: strings.Join(lines, "\n"), Priority: DownPriority(failed), Tags: []string{"warning"},
 			Actions: notify.DownButtons(names, h.isApp), Checks: names})

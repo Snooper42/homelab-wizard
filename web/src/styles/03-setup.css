@@ -20,4 +20,3 @@ dl { margin:0; }
 .checklist .done .mark { width:22px; height:22px; }
 .checklist .actions { justify-content:flex-end; align-self:center; max-width:340px; }
 .checklist .sub { font-size:13px; }
-#setupLog, #cliLog, #installLog, #backupLog { background:var(--sunken); border:1px solid var(--line); border-radius:8px; padding:10px 12px; max-height:260px; overflow:auto; font-size:12px; white-space:pre-wrap; font-family:var(--mono); }

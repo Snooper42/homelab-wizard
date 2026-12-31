@@ -219,6 +219,7 @@ Library and Finances from Dec 21, 2026 (Lane B, ISSUE-0200 to 0299); the table a
 | ISSUE-0368 | Fix all changed everything at once, and nothing showed that it took | Medium | READY FOR MAC VERIFICATION; seen with ISSUE-0374 |
 | ISSUE-0367 | Updating Gluetun left Prowlarr, qBittorrent and slskd *Not answering* | High | READY FOR MAC VERIFICATION |
 | ISSUE-0366 | *Turn on…* opened Login Items with nothing there to switch on | Medium | READY FOR MAC VERIFICATION; seen with ISSUE-0370 |
+| ISSUE-0376 | A start of the apps that hangs still holds up the nightly backup and updates | Medium | Open |
 | ISSUE-0341 | Apps' keys read from their own folder only, not yet seen with the real apps | Medium | READY FOR MAC VERIFICATION; seen with ISSUE-0134 |
 | ISSUE-0340 | Move out and Move in, not yet run on a real Mac | Medium | MERGED |
 | ISSUE-0375 | An update started from a phone stopped with the app's window closed, and took the web page with it | High | READY FOR MAC VERIFICATION |
@@ -2024,6 +2025,9 @@ The inbox took each folder directly in downloads for one download, the apps' own
 ---
 
 <!-- Lane A (the system side): add an issue just below this one. -->
+## ISSUE-0376: A start of the apps that hangs still holds up the nightly backup and updates
+When the apps' start after a restart never ends, the health checks run beside it from two hours in (#1503) and can alert. The rest of the timetable, the nightly backup and updates among it, still waits for the start to end.
+**Until then:** when the alert comes, restart OrbStack (or Docker), or the computer.
 ## ISSUE-0341: Apps' keys read from their own folder only, not yet seen with the real apps
 Since #1484 an app's key is read only from a file in the app's own folder, and one that is a link to somewhere else is refused and said. Proved with made-up folders. On the real Mac, every key that worked before has to work still.
 **Verify:** Home › More… › **Test everything**, then **Copy result**, the morning after updating.
