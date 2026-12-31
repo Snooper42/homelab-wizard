@@ -111,13 +111,13 @@ The nightly updates never do this. One command does the whole runbook, for the P
 It shows the plan first, then:
 
 1. Downloads the new image (or uses the one already here when the registry says no).
-2. Dumps every database in the container into `recovery-staging/databases/<db>`.
-3. For a database whose volume is its data folder (every one but Paperless's), archives the volume into `recovery-staging/volumes/<db>-before-pg<N>`, to go back to. Paperless's volume keeps one folder per major version, so its old data simply stays.
-4. Stops the database and the apps of the same stack.
+2. Stops the apps of the same stack.
+3. Dumps every database in the container into `recovery-staging/databases/<db>`.
+4. Stops the database. For one whose volume is its data folder (every one but Paperless's), archives the volume into `recovery-staging/volumes/<db>-before-pg<N>`, to go back to. Paperless's volume keeps one folder per major version, so its old data simply stays.
 5. Sets `<APP>_DB_VERSION` in `.env`, starts the new version, waits for it, loads the dump, and checks that the databases are there.
 6. Starts the apps again.
 
-If any step after stopping fails, it goes back by itself: the old setting, the volume restored from its archive, the old version started. The dump and the archive stay in `recovery-staging` either way. If the machine stops in the middle, the homelab puts the database back by itself within a few minutes of starting; if an app already ran on it, the watchdog says so, and the same command puts it back, keeping what is there now in `recovery-staging`.
+If a step fails before the version changes, nothing has changed, and what was stopped starts again. If a later one fails, it goes back by itself: the old setting, the volume restored from its archive, the old version started. A dump and an archive already made stay in `recovery-staging` either way. If the machine stops in the middle, the homelab puts the database back by itself within a few minutes of starting; if an app already ran on it, the watchdog says so, and the same command puts it back, keeping what is there now in `recovery-staging`.
 
 **Check:** sign in to the app and look at something you know is there. Immich's database is never upgraded this way; follow Immich's release notes.
 
