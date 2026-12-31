@@ -42,6 +42,9 @@ services:
     <<: *service
     image: ghcr.io/stirling-tools/stirling-pdf:latest
     profiles: [optional]
+    environment:
+      # Off, so nobody is asked at the first sign-in either.
+      SYSTEM_ENABLEANALYTICS: "false"
     ports:
       - ${BIND_IP:-127.0.0.1}:${STIRLING_PDF_PORT:-8095}:8080
     volumes:
@@ -93,6 +96,8 @@ services:
     profiles: [optional]
     environment:
       BASE_URL: ${CHANGEDETECTION_URL:-https://watch.${HOMELAB_DOMAIN:-example.com}}
+      # Its daily version check also sends an install id and how many pages are watched.
+      DISABLE_VERSION_CHECK: "true"
       TZ: ${TZ:-UTC}
     ports:
       - ${BIND_IP:-127.0.0.1}:${CHANGEDETECTION_PORT:-5010}:5000

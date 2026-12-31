@@ -61,10 +61,20 @@ What a company keeps of a question is in its own terms; Google may use what is a
 
 The apps you install (Immich, Jellyfin and the rest) make requests of their own, such as film details and map tiles. Tailscale's service knows your devices, not what passes between them.
 
-Two that start with every homelab also tell their makers something:
+Some apps also tell their makers how they are used. Homelab Wizard turns that off in Changedetection.io, Docmost, Dozzle, Duplicati, Feishin, Lidarr, Navidrome, Open WebUI, Pocket ID, Prowlarr, Radarr, Sonarr, Stirling PDF, Tailscale, and the search inside Karakeep and Linkwarden. With Tailscale's log off, its support may not be able to help with this computer. To send it again, set `TAILSCALE_NO_LOGS=false` in `.env` and run `homelab install tailscale --apply`.
 
-- **CrowdSec** sends its maker (`api.crowdsec.net`) each attack it catches: the attacker's address, which rule caught it and when, with an id for your CrowdSec. It also says which rules and versions it runs. It gets the shared list of known attackers back.
-- **Duplicati** sends its maker (`usage-reporter.duplicati.com`) usage figures: its version, your system and an id for your install; for each backup or restore, the kind of destination, how many files, how big and how long; and a report when something goes wrong in it.
+These still tell their makers something:
+
+| App | Sends | Turn it off |
+|---|---|---|
+| CrowdSec, in every homelab | To `api.crowdsec.net`: each attack it catches (the attacker's address, which rule caught it and when), an id for your CrowdSec, and the rules and versions it runs. The shared list of known attackers comes back | Left on, for that list |
+| Bazarr | To Google Analytics: an id for your install, and its version and those of Sonarr, Radarr and the system | In its settings, under Analytics |
+| Homarr | To `hog.homarr.dev`, once a week: an id for your install, its version, and counts of what is set up. No names or addresses | In its settings: *Help us improve Homarr* |
+| Kavita | From a day after it is installed: which features are used, how many files, and its version, system, processor and memory. No file names | In its settings, under General: *Allow Anonymous Usage Collection* |
+| Syncthing | When it crashes: its version and what it was doing, with no file names. It asks before it sends usage figures | In its advanced settings: *Crash Reporting Enabled* |
+| Cloudflare Tunnel | When it fails: the error and its version | It has no switch for this |
+
+Two are not settled: Linkwarden and Tdarr. Nothing was found that says whether they report their use, or that they don't. The others were checked in their makers' documents or published source, not by watching what they send.
 
 ## Questions
 
