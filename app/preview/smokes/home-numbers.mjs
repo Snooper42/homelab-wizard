@@ -30,7 +30,19 @@ const swappedIn = (more) => ({ ...tidy, checks: [], libraries: tidy.libraries.ma
 const iPad = (page) => page.setViewportSize({ width: 1210, height: 834 });
 const backupsNumber = '#statusSide button[data-key="backups"] .count';
 
+export const domainNear = { ...watchdog, failing: [
+  { name: 'domain registration', problem: 'example.com runs out on Mar 3: renew it where you bought it, unless it renews by itself there', since: hoursAgo(3) },
+  { name: 'duplicati Homelab Photos', problem: 'the last run failed: the folder does not exist', since: hoursAgo(3) }] };
 export const homeNumbersSmokes = [
+  { name: "The numbers: a domain about to run out says when and what to do, and opens its setting", screen: 'status', mock: { status: well, watchdog: domainNear }, run: async (page) => {
+    await needsList(page, '2');
+    const row = page.locator('#numbersSheet li:has-text("Domain")');
+    const said = (await row.innerText()).replace(/\s+/g, ' ');
+    if (!said.includes('Runs out Mar 3: renew it where you bought it') || said.includes('unless')) throw new Error('it says ' + said);
+    await picture(page, 'domain-near');
+    await row.locator('button').first().click();
+    await page.waitForSelector('#setting-HOMELAB_DOMAIN:not([hidden])', { state: 'visible', timeout: 5000 });
+  } },
   // The owner, Dec 23: "a global one click to run the necessary script to fix to have them disappear. I hate badge icons."
   { name: "The numbers: a click on Home's runs Fix it at once, and both go", screen: 'status', mock: { status: { ...well, apps: well.apps.map((a, i) => (i ? a : { ...a, health: 'unhealthy' })) },
     fixPlan: { runtime: true, items: [{ kind: 'unwell', apps: [{ id: well.apps[0].id, name: well.apps[0].name }] }] }, fixPlanAfter: { runtime: true, items: [] } }, run: async (page) => {

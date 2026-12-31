@@ -13,6 +13,7 @@ import (
 	"github.com/Snooper42/homelab-wizard/internal/cli/clitest"
 	"github.com/Snooper42/homelab-wizard/internal/cli/domaincmd"
 	"github.com/Snooper42/homelab-wizard/internal/docker"
+	"github.com/Snooper42/homelab-wizard/internal/domainend"
 	"github.com/Snooper42/homelab-wizard/internal/tailnet"
 )
 
@@ -20,6 +21,10 @@ import (
 // says otherwise.
 func init() {
 	domaincmd.ProbeDNS = func(context.Context, string, time.Duration) error { return nil }
+	// Nor a domain's registry.
+	domainend.Ask = func(context.Context, string) (time.Time, error) {
+		return time.Time{}, errors.New("no registry in the tests")
+	}
 	// Nor is this machine's own address read: a test that needs one says
 	// what it is (fakeLAN).
 	domaincmd.LanAddress = func() (string, error) { return "", errors.New("no home network in the tests") }

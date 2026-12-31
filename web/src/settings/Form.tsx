@@ -4,7 +4,7 @@ import { useState } from 'preact/hooks';
 import { Hover } from '../parts/Hover';
 import { copiedFor } from '../page/controls';
 import { onPhone, thisMachine } from '../core';
-import { clockText } from '../format';
+import { clockText, dayText } from '../format';
 import { Picked, isPicked } from './Picked';
 
 /** A box's heading; on the web page the computer's own notifications are said to be the computer's, not this screen's. */
@@ -176,6 +176,13 @@ function DailyTime({ value, label, disabled, edit }: { value: string; label: str
 // Setup's backup steps: optional (DEV-12, Stage 3), yet their settings still say To do until a backup leaves the machine.
 const keepsData = new Set(['backups', 'duplicati', 'kopia']);
 
+/** The domain's own line: until when it is the household's, in its last 30 days that it runs out (the watchdog says so
+ * too), then that it did. */
+export function endsLine(ends: string, now = Date.now()): Result {
+  const at = new Date(ends), left = at.getTime() - now, on = (o: Intl.DateTimeFormatOptions) => dayText(at, { month: 'short', day: 'numeric', ...o });
+  return left <= 0 ? { tone: 'bad', text: `Ran out ${on({})}` } : left < 30 * 86_400_000 ? { tone: 'bad', text: `Runs out ${on({})}` } : { tone: 'muted', text: `Yours until ${on({ year: 'numeric' })}` };
+}
+
 /** The search names this setting by its .env name (a word of it, like IMPORT_MIN): someone who knows the file. */
 export const namedByKey = (query: string, key: string) => query.split(/\s+/).some((w) => w.length >= 2 && /[_A-Z]/.test(w) && key.toLowerCase().includes(w.toLowerCase()));
 
@@ -183,7 +190,7 @@ export const namedByKey = (query: string, key: string) => query.split(/\s+/).som
 const onUnlessOff = (key: string) => key === 'SEARCH_THROUGH_VPN';
 
 function Row({ s, page, p, value, hidden, edit }: RowProps) {
-  const [result, setResult] = useState<Result | null>(null);
+  const [tested, setResult] = useState<Result | null>(null);
   const [testing, setTesting] = useState(false);
   // A value Test saved: shown until the form is read again.
   const [kept, setKept] = useState<string | undefined>(undefined);
@@ -194,6 +201,8 @@ function Row({ s, page, p, value, hidden, edit }: RowProps) {
   const label = p.label(s.key);
   const shown = ownLabel(label, page);
   const choices = !s.secret && p.choices?.(s.key);
+  // The date is the saved domain's, not one being typed.
+  const result = tested || (s.ends && value === undefined && kept === undefined ? endsLine(s.ends) : null);
   const current = value ?? kept ?? s.value ?? '';
   const unit = !s.secret && !toggle && !choices ? p.unit?.(s.key) || '' : '';
   const field = s.key === 'QUIET_HOURS'

@@ -1,7 +1,7 @@
 // Settings' smokes: its pages, the settings themselves, search, Appearance and how it looks.
 // Each is { name, screen, mock?, phone?, run }: shoot.mjs opens the screen with the mock and runs it, in light and dark.
 import { hoursAgo } from '../fixtures/base.mjs';
-import { alertLog, alertLogRich, host, status, watchdog } from '../fixtures/home.mjs';
+import { alertLog, alertLogRich, domainEnds, host, status, watchdog } from '../fixtures/home.mjs';
 import { homeCount, phoneSettings, pickScreen, settingsPage, thisMachinePage, webSettingsPage } from '../fixtures/steps.mjs';
 import { assertCleanLayout } from '../fixtures/layout.mjs';
 
@@ -332,6 +332,20 @@ export const settingsGeneralSmokes = [
     await page.setViewportSize({ width: 600, height: 800 });
     await page.waitForSelector('#settingsPick select', { state: 'visible', timeout: 5000 });
     if (await page.isVisible('#settingsTitle')) throw new Error('the title over its own drop-down');
+  } },
+  // How long the domain is the household's (Lead, Dec 31): one line under it, red in its last 30 days; none for a domain being typed, nor before its registry has said.
+  ...[[400, /^Yours until \w+ \d+, \d{4}$|^Yours until \d+ \w+ \d{4}$/, 'muted'], [12, /^Runs out /, 'bad'], [-2, /^Ran out /, 'bad']].map(([days, words, tone]) => ({
+    name: `Settings: the domain says when it runs out, ${days} days off`, screen: 'settings', mock: { settings: domainEnds(days) }, run: async (page) => {
+      await settingsPage(page, 'Access');
+      const line = page.locator('#setting-HOMELAB_DOMAIN .test');
+      if (!words.test(await line.innerText()) || !(await line.getAttribute('class')).includes(tone)) throw new Error(`${await line.getAttribute('class')}: ${await line.innerText()}`);
+      if ((await page.locator('.setting .test:visible').count()) !== 1) throw new Error('another setting says a date');
+      await page.fill('#setting-HOMELAB_DOMAIN input', 'example.org');
+      if (await line.isVisible()) throw new Error("the saved domain's date under another one");
+    } })),
+  { name: 'Settings: a domain whose registry has said nothing has no line', screen: 'settings', run: async (page) => {
+    await settingsPage(page, 'Access');
+    if (await page.locator('#setting-HOMELAB_DOMAIN .test').isVisible()) throw new Error(await page.innerText('#setting-HOMELAB_DOMAIN .test'));
   } },
   // A saved password is dots, not a sentence in the field ("set · leave empty to keep"); one not there says so.
   { name: 'Settings: a saved password is dots, one not saved says Not set, and saving leaves it alone', screen: 'settings', run: async (page) => {

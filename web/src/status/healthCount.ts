@@ -107,6 +107,11 @@ function named(c: Failing): Named {
     case 'disk space': return { name: disk, why: 'Nearly full', tip, page: 'storage' };
     case 'disk runway': return { name: disk, why: 'Full soon', tip, page: 'storage' };
   }
+  // When, on the row (RegistrationCheck's own date), and what only the household can do about it.
+  if (c.name === 'domain registration') {
+    const [, ran, on] = / (runs|ran) out on ([^:]+)/.exec(tip || '') || [];
+    return { name: 'Domain', why: `${on ? `${ran === 'ran' ? 'Ran' : 'Runs'} out ${on}` : 'Runs out soon'}: renew it where you bought it`, tip, setting: 'HOMELAB_DOMAIN' };
+  }
   const job = /^duplicati (?!jobs$)(.+)$/.exec(c.name)?.[1];
   if (job) {
     const said = /^the last run failed: (.+)$/s.exec(tip || '')?.[1];
