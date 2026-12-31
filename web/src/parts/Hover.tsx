@@ -87,7 +87,7 @@ export function Hover({ label, cls = '', tip, wide, lazy }: {
 }) {
   const { on, card, show, open } = useHoverCard<HTMLSpanElement>(tip, { wide, lazy });
   return (
-    <span class={'hovers ' + cls} role="button" aria-expanded={open} tabIndex={0} {...on} onClick={(e) => { e.preventDefault(); e.stopPropagation(); show(); }}>
+    <span class={'hovers ' + cls} role="button" aria-label={!label || label === 'i' ? 'Details' : undefined} aria-expanded={open} tabIndex={0} {...on} onClick={(e) => { e.preventDefault(); e.stopPropagation(); show(); }}>
       {label}
       {card}
     </span>
