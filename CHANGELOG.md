@@ -727,6 +727,9 @@ Finances: picking a kind of payment no longer moves the page, and the Dashboard,
 - **A restore from Proton Drive on a new Mac gets whole files:** `homelab rebuild` and the restore test first download each backup file Proton Drive (or any cloud drive) still keeps online only, and say how many, so Duplicati never reads a placeholder; a drive that doesn't hand one over stops it with what to do.
 - **Connect apps sends Seerr's requests to Sonarr and Radarr again:** a Seerr that already had them, set up by hand or by an older homelab, refused the correction (*request/body/id is read-only*), so both steps failed. A step an app turns down now says what the app said, in its own words, not the address it was sent to and its raw reply.
 <!-- Lane B (Library, Finances): add a line just below this one. -->
+- **Requests keep going until they've been looked for.** The download apps went to rest 90 minutes after the last request, episodes still missing, and forgot each time what had been tried. They now stay up while something can still be found, and carry on where they left off. One title nobody has no longer counts after about an hour; it is looked for again at night.
+- **A title whose best copies TorBox refuses gets the next one.** Only the best three were ever tried. *Look now* also starts the apps when they rest.
+- Decypharr's page no longer lists an error every ten seconds while Sonarr and Radarr rest.
 - **Needs you can always be cleared:** *Trash it…* is on every download it lists, on the computer, but for one still downloading or shared.
 - **More albums are recognised by their folder's name,** with *- FLAC* or *320 kbps* after it, or the artist and album run together.
 - **Books that look misfiled are named:** *Needs you* said only how many. Each one now has its author and why it was left alone.

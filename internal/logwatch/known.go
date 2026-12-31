@@ -62,6 +62,9 @@ var harmless = []*regexp.Regexp{
 	// Decypharr looks through every app's queue for stuck downloads as Sonarr's and Radarr's (/api/v3); Lidarr's is /api/v1,
 	// so it answers 404 every 10 seconds, and Decypharr has no setting to leave it out. The albums still arrive.
 	regexp.MustCompile(`Failed to clean up arr queue.*\b404\b.*\barr="?(?i:music|lidarr)\b`),
+	// It looks through them while Sonarr and Radarr rest too, and nobody is there to answer. It changes nothing by it, and
+	// asks again. One that is up and says no is still a problem (the owner's Mac, Dec 2026).
+	regexp.MustCompile(`(?:Failed to clean up arr queue|Arr index reconciliation failed).*(?:no such host|connection refused|server misbehaving)`),
 }
 
 func isHarmless(line string) bool {
