@@ -32,6 +32,3 @@ export function attackFrom(a: { country?: string; network?: string }): string {
   } catch { /* no names: the code */ }
   return [country, a.network].filter(Boolean).join(' · ');
 }
-
-/** The tooltip: CrowdSec's own name for it, and the address. */
-export const attackDetail = (a: { scenario: string; ip?: string }) => `${a.scenario}${a.ip ? ' from ' + a.ip : ''}`;

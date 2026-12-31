@@ -17,7 +17,7 @@
 .antline .diskfull { font-weight:600; }
 .antlegend { display:inline-flex; gap:10px; }
 .antlegend .key { display:inline-flex; align-items:center; gap:5px; }
-.antlegend .key::before { content:""; width:8px; height:8px; border-radius:2px; }
+.antlegend .key::before { content:""; width:8px; height:8px; border-radius:3px; }
 .antwho .antname { margin-left:4px; color:var(--text); font-weight:500; }
 .antimeline figcaption { display:flex; justify-content:space-between; gap:8px; }
 .antread { font-variant-numeric:tabular-nums; color:var(--text); }
@@ -60,7 +60,7 @@
 #subNow .anthead { align-items:center; flex-wrap:wrap; margin-bottom:6px; }
 #subNow .subtabs { min-height:42px; align-items:center; }
 .subtabs { display:flex; gap:4px; }
-.subtab { all:unset; cursor:default; font-size:15px; font-weight:600; color:var(--muted); padding:4px 10px; border-radius:7px; }
+.subtab { all:unset; cursor:default; font-size:15px; font-weight:600; color:var(--muted); padding:4px 10px; border-radius:6px; }
 .subtab.on { color:var(--text); background:var(--sunken); }
 .subtab .n { margin-left:4px; font-weight:500; color:var(--muted); }
 .subtab:focus-visible { outline:2px solid var(--accent); outline-offset:1px; }
@@ -75,7 +75,7 @@
 .subrow .subapps { display:flex; flex-wrap:nowrap; gap:10px; min-width:0; overflow:hidden; white-space:nowrap; color:var(--muted); font-size:13px; }
 .subrow .subappname { display:inline-flex; align-items:center; gap:6px; min-width:0; font-size:13px; font-weight:500; }
 .subrow .subappword { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-.subrow .subappname .appmark.mini { width:20px; height:20px; border-radius:5px; }
+.subrow .subappname .appmark.mini { width:20px; height:20px; border-radius:6px; }
 .subrow .subprice { text-align:right; font-variant-numeric:tabular-nums; font-weight:600; color:var(--ok); white-space:nowrap; }
 .subrow.could .subprice, .subrow .subprice.out { color:var(--muted); }
 .subrow .subgo { width:14px; height:14px; fill:none; stroke:var(--muted); stroke-width:2; }

@@ -4,12 +4,12 @@
 /* A rarely changed setting (.more, behind Show all) sits as close as the rest: not the 16px of a folded .more. */
 .setting.more { margin-top:0; }
 .setting .key { font-family:var(--mono); font-size:12px; padding-top:7px; overflow-wrap:anywhere; }
-.setting input { width:100%; padding:7px 9px; border:1px solid var(--line-strong); border-radius:7px; background:var(--sunken); color:var(--text); font:inherit; }
+.setting input { width:100%; padding:7px 9px; border:1px solid var(--line-strong); border-radius:6px; background:var(--sunken); color:var(--text); font:inherit; }
 /* A number's unit after its field ("GB"), the field as wide as the number; a few known values a pop-up. */
 .setting .unitfield { display:flex; align-items:center; gap:8px; }
 .setting .unitfield input { width:7em; flex:none; }
 .setting .unit { color:var(--muted); font-size:13px; white-space:nowrap; }
-.setting > select, .setting .quietpick > select { justify-self:start; min-width:12em; max-width:100%; padding:6px 8px; border:1px solid var(--line-strong); border-radius:7px; background:var(--sunken); color:var(--text); font:inherit; }
+.setting > select, .setting .quietpick > select { justify-self:start; min-width:12em; max-width:100%; padding:6px 8px; border:1px solid var(--line-strong); border-radius:6px; background:var(--sunken); color:var(--text); font:inherit; }
 .setting .inputrow { display:flex; gap:8px; align-items:center; }
 .setting .inputrow input { flex:1; }
 .setting .test { grid-column:2; font-size:12px; overflow-wrap:anywhere; }

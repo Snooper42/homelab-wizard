@@ -552,6 +552,7 @@ Finances: picking a kind of payment no longer moves the page, and the Dashboard,
 - **This Month on the Homelab app's Transactions reads the computer's month:** it took the phone's own date where the rest of Finances takes the computer's, said *-$0* when nothing had gone out, and showed three zeros on a month with nothing in it yet. Now it follows the computer's today, nothing out is $0, and an empty month says *Nothing yet this month.* At the largest text its heading no longer fills the screen.
 <!-- Lane A (the system side): add a line just below this one. -->
 - **No logs on the iPhone, iPad and Mac app either.** An app's page has *Problems* in plain words, with *Copy for Help* and *Explain This*. A job says what happened instead of printing its output.
+- **One accent, one look.** The accent picked in Settings › Appearance now colours Library, Finances and the sidebar too, which stayed purple. Glows and tints are gone, and buttons share one shape.
 - **No logs in the app.** *Show log*, *Show details* and *Copy log* are gone from every screen: a job shows its bar and its apps, and says in a sentence why it stopped. An app's page still lists what goes wrong in plain words. An alert's *Show Logs* is now *See why*, and opens that page.
 - **Nothing pops up under the mouse.** The app's own bubbles are gone; an ⓘ opens when you press it.
 - **An app update shows the app's logo on Home,** and the *Lately* list is gone.

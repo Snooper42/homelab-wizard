@@ -44,7 +44,7 @@
 .fx-trendput { margin:-4px 0 10px; }
 .fx-trendby { font-size:14px; font-variant-numeric:tabular-nums; }
 .fx-holdhead h3 { margin:0; font-size:15px; }
-.fx-holdhead select { width:auto; margin:0; padding:5px 8px; border:1px solid var(--line-strong); border-radius:7px; background:var(--panel); color:var(--text); font:inherit; font-size:13px; }
+.fx-holdhead select { width:auto; margin:0; padding:5px 8px; border:1px solid var(--line-strong); border-radius:6px; background:var(--panel); color:var(--text); font:inherit; font-size:13px; }
 .fx-invest > .fx-showall { width:fit-content; margin:10px 0 0; }
 .fx-holdings .fx-holdwho small { white-space:normal; overflow-wrap:anywhere; }
 @container invest (max-width: 720px) {
@@ -179,7 +179,7 @@ html:not(.kiosk) #finRoot .card .menuwrap { display:inline-block; }
   .fx-lead .fx-clearrow:has(> :nth-child(4)) > .fx-clearfig:nth-child(odd) > :is(.fx-clearbtn, .fx-cleartile) { border-left:0; padding-left:0; }
   .fx-lead .fx-clearrow:has(> :nth-child(4)) > .fx-clearfig:nth-child(even) > :is(.fx-clearbtn, .fx-cleartile) { border-left:1px solid var(--line); padding-left:14px; }
 }
-.fx-payorder { width:auto; margin:0; padding:5px 8px; border:1px solid var(--line-strong); border-radius:7px; background:var(--panel); color:var(--text); font:inherit; font-size:13px; }
+.fx-payorder { width:auto; margin:0; padding:5px 8px; border:1px solid var(--line-strong); border-radius:6px; background:var(--panel); color:var(--text); font:inherit; font-size:13px; }
 .fx-sync { display:inline-flex; flex-wrap:wrap; align-items:center; gap:4px 8px; }
 .fx-whose { margin:0 0 var(--gap, 16px); }
 .fx-paperless { display:flex; gap:8px; align-items:center; }
@@ -218,7 +218,7 @@ html:not(.kiosk) #finRoot .card .menuwrap { display:inline-block; }
 .rulerow2 > .muted:first-child { flex:1; }
 .rulerow2 > input, .rulerow2 > .rulerange, .rulerow2 > .ruleonly { flex:1; min-width:0; }
 .finform .rulerow2 input { box-sizing:border-box; min-height:34px; }
-.finform .rulerow2 > input { width:100%; margin:0; padding:5px 10px; border:1px solid var(--line-strong); border-radius:7px; background:var(--panel); color:var(--text); font:inherit; font-size:14px; }
+.finform .rulerow2 > input { width:100%; margin:0; padding:5px 10px; border:1px solid var(--line-strong); border-radius:6px; background:var(--panel); color:var(--text); font:inherit; font-size:14px; }
 .rulerow2 .ruleonly { overflow-wrap:anywhere; }
 .rulerange { display:flex; align-items:center; gap:8px; }
 .rulerange .moneyfield { flex:1; min-width:0; margin:0; }
@@ -236,7 +236,7 @@ html:not(.kiosk) #finRoot .card .menuwrap { display:inline-block; }
 .movelist .grow { flex:1 1 13em; }
 .movelist .grow strong { overflow-wrap:anywhere; }
 .movelist .moveto { display:flex; flex-wrap:wrap; align-items:center; gap:6px; }
-.movelist .moveto select, .movelist .moveto input.amt { width:13.5em; margin:0; padding:6px 9px; border:1px solid var(--line-strong); border-radius:7px; background:var(--sunken); color:var(--text); font:inherit; font-size:13px; }
+.movelist .moveto select, .movelist .moveto input.amt { width:13.5em; margin:0; padding:6px 9px; border:1px solid var(--line-strong); border-radius:6px; background:var(--sunken); color:var(--text); font:inherit; font-size:13px; }
 .movelist .moveto input.amt { width:8.5em; }
 @media (max-width: 560px) { .movelist .moveto { flex:1 1 100%; } .movelist .moveto select { flex:1; } }
 /* Last month in review: what changed most, on one line that breaks only between two. */
@@ -334,7 +334,7 @@ html:not(.kiosk) #finRoot .card .menuwrap { display:inline-block; }
 .finform .fx-taxtags { margin:10px 0 2px; }
 /* The boxes of a row one height, a list and a day like the rest. */
 @media (min-width:641px) { .finform label.field :is(select, input:not([type=checkbox], [type=file])), .finform .moneyfield { box-sizing:border-box; min-height:34px; } }
-html.companion .finform label.field :is(select, input[type=date]) { -webkit-appearance:none; appearance:none; border:1px solid var(--line-strong); border-radius:7px; background-color:var(--sunken); box-shadow:none; text-align:left; }
+html.companion .finform label.field :is(select, input[type=date]) { -webkit-appearance:none; appearance:none; border:1px solid var(--line-strong); border-radius:6px; background-color:var(--sunken); box-shadow:none; text-align:left; }
 html.companion .finform label.field select { padding-right:28px; background-image:linear-gradient(45deg, transparent 50%, var(--muted) 50%), linear-gradient(-45deg, transparent 50%, var(--muted) 50%); background-position:right 15px center, right 10px center; background-size:5px 5px; background-repeat:no-repeat; }
 html.companion .finform input[type=date]::-webkit-date-and-time-value { text-align:left; }
 @media (min-width:701px) { #finSheet:not([hidden]) { top:max(16px, calc(6vh / var(--zoom, 1))); top:max(16px, calc(6dvh / var(--zoom, 1))); max-height:min(calc(88vh / var(--zoom, 1)), 760px); max-height:min(calc(88dvh / var(--zoom, 1)), 760px); } }
@@ -450,7 +450,7 @@ html.companion .finform input[type=date]::-webkit-date-and-time-value { text-ali
 .fx-tapsteps ul { margin:6px 0 0; padding-left:18px; }
 .fx-taprow { display:flex; align-items:center; gap:8px; margin-top:6px; }
 .fx-taprow > span { flex:none; width:54px; color:var(--muted); font-size:12px; }
-.fx-taprow input { flex:1; min-width:0; font:inherit; font-size:12px; padding:6px 8px; border:1px solid var(--line-strong); border-radius:7px; background:var(--sunken); color:var(--text); }
+.fx-taprow input { flex:1; min-width:0; font:inherit; font-size:12px; padding:6px 8px; border:1px solid var(--line-strong); border-radius:6px; background:var(--sunken); color:var(--text); }
 .fx-tap .finactions .grow { flex:1; }
 @media (max-width: 700px) { html.companion .fx-taprow input { font-size:16px; } }
 
@@ -482,7 +482,7 @@ html.companion .finform input[type=date]::-webkit-date-and-time-value { text-ali
 .fx-catmenu:focus { outline:none; }
 .fx-suggestions:popover-open { position:fixed; inset:auto; min-width:140px; }
 .fx-catmenu:popover-open { inset:auto; margin:0; color:var(--text); overflow:visible; }
-.fx-suggestions > li { padding:7px 10px; border-radius:7px; color:var(--text); cursor:pointer; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.fx-suggestions > li { padding:7px 10px; border-radius:6px; color:var(--text); cursor:pointer; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .fx-suggestions > li:hover, .fx-suggestions > li.on { background:var(--fin-accent-soft); }
 /* Categories: a line each, and the one pressed opens under it. */
 .fx-cats { margin:4px 0 12px; }
@@ -541,7 +541,7 @@ html.companion .finform input[type=date]::-webkit-date-and-time-value { text-ali
 }
 /* A goal a card: a ring round its icon, what is left large, what it needs under it. */
 .fx-goalcards { list-style:none; margin:14px 0 0; padding:0; display:grid; grid-template-columns:repeat(auto-fit, minmax(min(280px, 100%), 1fr)); gap:14px; }
-.fx-goalcards > li { position:relative; display:flex; flex-direction:column; min-width:0; padding:16px; border:1px solid var(--line); border-radius:14px; }
+.fx-goalcards > li { position:relative; display:flex; flex-direction:column; min-width:0; padding:16px; border:1px solid var(--line); border-radius:12px; }
 .fx-goalcards > li:has(.rowopen):hover { border-color:var(--line-strong); }
 .fx-goalcards > li:only-child { max-width:460px; }
 .fx-goaltop { display:flex; align-items:center; gap:14px; }
@@ -554,7 +554,7 @@ html.companion .finform input[type=date]::-webkit-date-and-time-value { text-ali
 .fx-goalname strong { display:block; font-size:16px; font-weight:600; overflow-wrap:anywhere; }
 .fx-goalname > .rowopen { display:block; width:100%; margin:0; padding:0; border:0; background:none; box-shadow:none; color:var(--text); font:inherit; text-align:left; cursor:pointer; }
 /* The whole card opens it; a button on it stays its own. */
-.fx-goalname > .rowopen::after { content:''; position:absolute; inset:0; border-radius:14px; }
+.fx-goalname > .rowopen::after { content:''; position:absolute; inset:0; border-radius:12px; }
 .fx-goalname > .rowopen:focus-visible { outline:none; }
 .fx-goalname > .rowopen:focus-visible::after { outline:2px solid var(--fin-accent); outline-offset:2px; }
 .fx-goalname > .fx-goalsaved { margin-top:2px; font-size:13px; }
@@ -654,9 +654,9 @@ p.fx-sharecount { margin:0 0 10px; }
 #finRoot .fx-askcompare { margin: 0 0 0 auto; }
 
 /* What each holding made or lost, from the middle out, the longest the most any did. */
-.fx-gainbar { position: relative; display: block; height: 4px; margin-top: 5px; border-radius: 2px; background: linear-gradient(var(--line-strong), var(--line-strong)) center / 1px 100% no-repeat, var(--shade-04); }
-.fx-gainbar i { position: absolute; top: 0; bottom: 0; left: 50%; min-width: 2px; border-radius: 0 2px 2px 0; background: var(--fin-in); }
-.fx-gainbar.down i { left: auto; right: 50%; border-radius: 2px 0 0 2px; background: var(--fin-out); }
+.fx-gainbar { position: relative; display: block; height: 4px; margin-top: 5px; border-radius: 3px; background: linear-gradient(var(--line-strong), var(--line-strong)) center / 1px 100% no-repeat, var(--shade-04); }
+.fx-gainbar i { position: absolute; top: 0; bottom: 0; left: 50%; min-width: 2px; border-radius: 0 3px 3px 0; background: var(--fin-in); }
+.fx-gainbar.down i { left: auto; right: 50%; border-radius: 3px 0 0 3px; background: var(--fin-out); }
 
 /* Budgets in columns: what it is, planned, spent, and left. */
 .fx-tobudget { display:flex; flex-wrap:wrap; align-items:baseline; justify-content:space-between; gap:2px 16px; padding:2px 0 14px; }
@@ -670,7 +670,7 @@ p.fx-sharecount { margin:0 0 10px; }
 .fx-budgetcols .fx-budgetleft { min-width:0; font-weight:600; }
 .fx-budgetcols > .fx-budgetwhat { display:flex; align-items:center; gap:12px; padding:9px 0; }
 .fx-budgetcols > .fx-budgetwhat .line { display:block; }
-.fx-planamount { display:flex; align-items:center; gap:4px; box-sizing:border-box; width:100%; padding:0 9px; border:1px solid var(--line-strong); border-radius:7px; background:var(--panel); }
+.fx-planamount { display:flex; align-items:center; gap:4px; box-sizing:border-box; width:100%; padding:0 9px; border:1px solid var(--line-strong); border-radius:6px; background:var(--panel); }
 .fx-planamount:focus-within { border-color:var(--accent); outline:2px solid var(--accent-soft); }
 #finances .fx-planamount input { width:100%; min-width:0; min-height:0; margin:0; padding:5px 0; border:0; outline:none; box-shadow:none; background:none; color:var(--text); font:inherit; text-align:right; font-variant-numeric:tabular-nums; }
 @media (pointer: coarse) { #finances .fx-planamount input { padding:8px 0; font-size:16px; } }
@@ -699,7 +699,7 @@ p.fx-sharecount { margin:0 0 10px; }
 .fx-linkmany { display:inline-flex; }
 .fx-linkmany .fmark { box-shadow:0 0 0 2px var(--panel); }
 .fx-linkmany .fmark + .fmark { margin-left:-16px; }
-#finSheet .fx-pickacct { flex:none; width:46%; max-width:210px; min-height:34px; padding:5px 8px; border:1px solid var(--line-strong); border-radius:7px; background:var(--sunken); color:var(--text); font:inherit; font-size:14px; }
+#finSheet .fx-pickacct { flex:none; width:46%; max-width:210px; min-height:34px; padding:5px 8px; border:1px solid var(--line-strong); border-radius:6px; background:var(--sunken); color:var(--text); font:inherit; font-size:14px; }
 @media (max-width:700px), (pointer:coarse) { #finSheet .fx-pickacct { font-size:16px; min-height:40px; } }
 /* Settings › Connections. */
 #connectionsCard .alertlist li { align-items:center; }

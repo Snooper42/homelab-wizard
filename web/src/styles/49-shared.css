@@ -34,7 +34,7 @@ html nav > .navbody:is([data-more~="above"], [data-more~="below"]):not(:has(.hov
 #sideEditBtn { position:absolute; right:18px; bottom:9px; z-index:4; }
 html nav > #sideEditBtn { grid-column:auto; grid-row:auto; }
 html.kiosk :is(#sideEdit, #sideEditFoot, #sideEditBtn), html.side-editing nav > #foot, :is(#sideEdit, #sideEditFoot):empty { display:none; }
-#sideEditBtn button.sideeditbtn { position:relative; display:grid; place-items:center; width:18px; height:24px; margin:0; padding:0; border:0; border-radius:7px; background:none; box-shadow:none; color:var(--muted); opacity:0; }
+#sideEditBtn button.sideeditbtn { position:relative; display:grid; place-items:center; width:18px; height:24px; margin:0; padding:0; border:0; border-radius:6px; background:none; box-shadow:none; color:var(--muted); opacity:0; }
 nav:is(:hover, :focus-within) #sideEditBtn button.sideeditbtn { opacity:1; }
 #sideEditBtn button.sideeditbtn:hover { background:color-mix(in srgb, var(--muted) 18%, transparent); color:var(--text); }
 :is(#sideEditBtn, #sideEdit) button .icon { width:16px; height:16px; margin:0; padding:0; background:none; box-shadow:none; color:inherit; stroke-width:1.8; }
@@ -49,7 +49,7 @@ nav > #foot .machine .dot { margin-right:0; }
 nav > #foot .machine .part { min-width:0; overflow:hidden; text-overflow:ellipsis; }
 #sideEdit ul { list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:2px; }
 #sideEdit .siderowhead { margin:12px 8px 4px; font-size:12px; font-weight:600; color:var(--muted); }
-#sideEdit .siderow { display:flex; align-items:center; min-height:30px; border-radius:7px; background:color-mix(in srgb, var(--muted) 9%, transparent); --wails-draggable:no-drag; }
+#sideEdit .siderow { display:flex; align-items:center; min-height:30px; border-radius:6px; background:color-mix(in srgb, var(--muted) 9%, transparent); --wails-draggable:no-drag; }
 #sideEdit .siderow.held { background:var(--panel); box-shadow:0 0 0 1px var(--line), 0 6px 18px var(--shade-18); }
 #sideEdit .siderowname { flex:1 1 auto; min-width:0; display:flex; align-items:center; gap:8px; padding:5px 0; font-size:13px; cursor:grab; touch-action:none; }
 #sideEdit .siderowname > span { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
@@ -65,10 +65,10 @@ html:has(#sideEdit .siderow.held), html:has(#sideEdit .siderow.held) * { cursor:
 .sideeditfoot { display:flex; flex-direction:column; gap:8px; margin-top:6px; padding:10px 0 2px; border-top:1px solid var(--line); }
 #sideEditFoot .seg { display:flex; width:100%; box-sizing:border-box; }
 #sideEditFoot .seg { background:color-mix(in srgb, var(--muted) 14%, transparent); border:0; }
-#sideEditFoot .seg button { flex:1; justify-content:center; margin:0; padding:4px 10px; border:0; border-radius:7px; background:none; box-shadow:none; color:var(--text); font-size:13px; font-weight:500; text-align:center; }
+#sideEditFoot .seg button { flex:1; justify-content:center; margin:0; padding:4px 10px; border:0; border-radius:6px; background:none; box-shadow:none; color:var(--text); font-size:13px; font-weight:500; text-align:center; }
 #sideEditFoot .seg button.on { background:var(--panel); box-shadow:var(--shadow); }
 .sideeditdone { display:flex; gap:8px; }
-#sideEditFoot .sideeditdone button { flex:1; justify-content:center; margin:0; padding:5px 10px; border:1px solid var(--line-strong); border-radius:7px; background:var(--panel); color:var(--text); font-size:13px; font-weight:500; text-align:center; }
+#sideEditFoot .sideeditdone button { flex:1; justify-content:center; margin:0; padding:5px 10px; border:1px solid var(--line-strong); border-radius:6px; background:var(--panel); color:var(--text); font-size:13px; font-weight:500; text-align:center; }
 #sideEditFoot .sideeditdone button:disabled { opacity:.45; }
 #sideEditFoot .sideeditdone button.sidedone { border-color:transparent; background:var(--primary); color:var(--primary-text); }
 @container window (max-width: 700px) { #sideEdit, #sideEditFoot, #sideEditBtn { display:none; } html nav > #foot { padding-right:8px; } }
@@ -88,7 +88,7 @@ html.side-right.islands.os-mac:not(.companion) main { padding-top:44px; --main-t
 /* The calculator: its button at the end of Settings' row in the sidebar (shown on hover, as the sidebar's Edit is), and its
    small panel in the corner, over any page and under any sheet. */
 html nav > #calcOpen { grid-column:1 / -1; justify-self:stretch; align-self:end; display:flex; justify-content:flex-end; gap:2px; container:shelf / inline-size; height:0; z-index:3; }
-nav #calcOpen :is(.calcopen, .askopen, .dropopen) { position:relative; top:calc(-12px - var(--up, 16px)); right:4px; display:grid; place-items:center; width:26px; height:24px; margin:0; padding:0; border-radius:7px; color:var(--muted); }
+nav #calcOpen :is(.calcopen, .askopen, .dropopen) { position:relative; top:calc(-12px - var(--up, 16px)); right:4px; display:grid; place-items:center; width:26px; height:24px; margin:0; padding:0; border-radius:6px; color:var(--muted); }
 nav #calcOpen :is(.calcopen, .askopen, .dropopen):hover { background:color-mix(in srgb, var(--muted) 18%, transparent); color:var(--text); }
 nav #calcOpen :is(.calcopen, .askopen, .dropopen) .icon { width:16px; height:16px; margin:0; padding:0; background:none; box-shadow:none; color:inherit; stroke-width:1.8; }
 nav #calcOpen :is(.calcopen, .askopen, .dropopen):focus-visible { outline:2px solid var(--accent); outline-offset:-1px; }
@@ -99,10 +99,10 @@ html.kiosk #calcOpen, html.side-editing #calcOpen { display:none; }
 @media (hover: none) { #sideEditBtn button.sideeditbtn, nav #calcOpen :is(.calcopen, .askopen, .dropopen) { opacity:1; } }
 @container window (max-width: 700px) { html nav > #calcOpen { display:none; } }
 :is(.calcopen, .askopen, .dropopen).btn .icon { margin:0; }
-.calc { position:fixed; right:18px; bottom:18px; z-index:40; box-sizing:border-box; width:216px; padding:0 10px 10px; border:1px solid var(--line-strong); border-radius:14px; background:var(--panel); color:var(--text); box-shadow:0 12px 32px var(--shade-18); outline:none; }
+.calc { position:fixed; right:18px; bottom:18px; z-index:40; box-sizing:border-box; width:216px; padding:0 10px 10px; border:1px solid var(--line-strong); border-radius:12px; background:var(--panel); color:var(--text); box-shadow:0 12px 32px var(--shade-18); outline:none; }
 .calctop { display:flex; align-items:center; justify-content:center; position:relative; height:24px; cursor:grab; touch-action:none; }
 .calctop:active { cursor:grabbing; }
-.calctop > span { width:32px; height:4px; border-radius:2px; background:var(--line-strong); }
+.calctop > span { width:32px; height:4px; border-radius:3px; background:var(--line-strong); }
 .calctop .calcclose { position:absolute; right:-6px; top:2px; width:22px; height:22px; padding:0; border:0; border-radius:6px; background:none; color:var(--muted); font-size:16px; line-height:1; cursor:pointer; }
 .calctop .calcclose:hover { background:var(--sunken); color:var(--text); }
 .calcsum { min-height:18px; padding:0 6px; color:var(--muted); font-size:12px; line-height:18px; text-align:right; overflow-wrap:anywhere; font-variant-numeric:tabular-nums; }
@@ -110,7 +110,7 @@ html.kiosk #calcOpen, html.side-editing #calcOpen { display:none; }
 .calc .calcanswer:hover { background:var(--sunken); }
 .calccopied { display:block; height:14px; padding:0 6px; color:var(--ok); font-size:11px; line-height:14px; text-align:right; }
 .calckeys { display:grid; grid-template-columns:repeat(4, 1fr); gap:5px; margin-top:4px; }
-.calckeys button { height:36px; padding:0; border:0; border-radius:9px; background:var(--sunken); color:var(--text); font-size:16px; font-variant-numeric:tabular-nums; cursor:pointer; }
+.calckeys button { height:36px; padding:0; border:0; border-radius:8px; background:var(--sunken); color:var(--text); font-size:16px; font-variant-numeric:tabular-nums; cursor:pointer; }
 .calckeys button:hover { background:color-mix(in srgb, var(--text) 12%, var(--sunken)); }
 .calckeys button.op { color:var(--link); font-weight:600; }
 .calckeys button.eq { grid-column:span 2; background:var(--primary); color:var(--primary-text); font-weight:600; }
@@ -122,7 +122,7 @@ html.kiosk #calcOpen, html.side-editing #calcOpen { display:none; }
 @media (max-width: 700px) { html.companion .calctop .calcask { position:absolute; left:-4px; top:0; display:grid; place-items:center; width:36px; height:32px; margin:0; padding:0; border:0; border-radius:8px; background:none; color:var(--link); cursor:pointer; } }
 .calcask .icon { width:18px; height:18px; margin:0; stroke-width:1.8; }
 html.companion:not(.finances) .askopen { display:none !important; }
-:is(.askbox, .dropbox) { position:fixed; right:18px; bottom:18px; z-index:40; box-sizing:border-box; width:300px; padding:0 14px 12px; border:1px solid var(--line-strong); border-radius:14px; background:var(--panel); color:var(--text); font-size:13px; box-shadow:0 12px 32px var(--shade-18); outline:none; }
+:is(.askbox, .dropbox) { position:fixed; right:18px; bottom:18px; z-index:40; box-sizing:border-box; width:300px; padding:0 14px 12px; border:1px solid var(--line-strong); border-radius:12px; background:var(--panel); color:var(--text); font-size:13px; box-shadow:0 12px 32px var(--shade-18); outline:none; }
 :is(.askbox, .dropbox):popover-open { inset:auto 18px 18px auto; margin:0; overflow:visible; }
 .cornertop { display:flex; align-items:center; justify-content:space-between; height:38px; }
 .cornertop .calcclose { width:24px; height:24px; margin-right:-6px; padding:0; border:0; border-radius:6px; background:none; color:var(--muted); font-size:16px; line-height:1; cursor:pointer; }
@@ -134,7 +134,7 @@ html.companion:not(.finances) .askopen { display:none !important; }
 .askrow .btn { flex:none; width:auto; margin:0; }
 html :is(.askbox, .dropbox) .askrow .menu { left:0; right:auto; min-width:0; }
 .askform { margin:0; }
-:is(.askbox, .dropbox) .askfield { box-sizing:border-box; width:100%; height:34px; margin:0; padding:0 10px; border:1px solid var(--line); border-radius:9px; background:var(--sunken); color:var(--text); font:inherit; }
+:is(.askbox, .dropbox) .askfield { box-sizing:border-box; width:100%; height:34px; margin:0; padding:0 10px; border:1px solid var(--line); border-radius:8px; background:var(--sunken); color:var(--text); font:inherit; }
 :is(.askbox, .dropbox) .askfield::placeholder { color:var(--muted); }
 .askout { padding-top:10px; }
 .asktries { display:flex; flex-wrap:wrap; gap:6px; }
@@ -163,7 +163,7 @@ html .dropbox { width:340px; }
 .dropto { font-size:12px; text-align:right; }
 .dropto.ok { color:var(--ok); }
 .dropbad { grid-column:1 / -1; padding-bottom:6px; font-size:12px; line-height:1.35; overflow-wrap:anywhere; }
-html .dropbox select.dropto { width:auto; max-width:150px; min-height:0; height:26px; margin:0; padding:0 4px 0 7px; border:1px solid var(--line-strong); border-radius:7px; background:var(--panel); color:var(--text); font:inherit; font-size:12px; text-align:left; }
+html .dropbox select.dropto { width:auto; max-width:150px; min-height:0; height:26px; margin:0; padding:0 4px 0 7px; border:1px solid var(--line-strong); border-radius:6px; background:var(--panel); color:var(--text); font:inherit; font-size:12px; text-align:left; }
 .dropoff { position:absolute; right:-6px; top:10px; width:24px; height:24px; padding:0; border:0; border-radius:6px; background:none; color:var(--muted); font-size:15px; line-height:1; cursor:pointer; }
 .dropoff:hover { background:var(--sunken); color:var(--text); }
 .dropgo { display:flex; align-items:center; justify-content:flex-end; gap:12px; margin-top:8px; }
@@ -236,7 +236,7 @@ nav .count.working::after { content:""; position:absolute; inset:0; margin:auto;
 #numbersSheet .fixdo { display:flex; align-items:center; gap:12px; }
 #numbersSheet .needstoken { grid-column:1 / -1; display:flex; flex-wrap:wrap; align-items:center; gap:8px 12px; font-size:12px; }
 #numbersSheet .needstoken > :first-child { flex:1 1 160px; }
-#numbersSheet .needstoken input { flex:1 1 100%; order:1; box-sizing:border-box; min-width:0; height:34px; margin:0; padding:0 10px; border:1px solid var(--line); border-radius:9px; background:var(--sunken); color:var(--text); font:inherit; }
+#numbersSheet .needstoken input { flex:1 1 100%; order:1; box-sizing:border-box; min-width:0; height:34px; margin:0; padding:0 10px; border:1px solid var(--line); border-radius:8px; background:var(--sunken); color:var(--text); font:inherit; }
 #numbersSheet .needstoken input::placeholder { color:var(--muted); }
 #numbersSheet .needstoken input:focus-visible { outline:2px solid var(--accent); outline-offset:1px; }
 @media (max-width: 700px) { html.companion #numbersSheet .needstoken input { height:44px; font-size:16px; } }
@@ -244,7 +244,7 @@ nav .count.working::after { content:""; position:absolute; inset:0; margin:auto;
 /* On a phone a pop-up comes up from the bottom, as wide as the screen, its buttons by the thumb. :not(#_) outranks a
  * pop-up's own width (#logSheet, #personSheet, #finSheet), which left a strip beside it. */
 @media (max-width: 700px) {
-  html.companion .panel.sheet:not([hidden], #_) { inset:auto 0 0 0; width:100%; max-width:none; max-height:calc(88vh / var(--zoom, 1)); max-height:calc(88dvh / var(--zoom, 1)); transform:none; border-width:0; border-radius:20px 20px 0 0; padding-bottom:calc(16px + env(safe-area-inset-bottom)); animation-name:sheet-up; }
+  html.companion .panel.sheet:not([hidden], #_) { inset:auto 0 0 0; width:100%; max-width:none; max-height:calc(88vh / var(--zoom, 1)); max-height:calc(88dvh / var(--zoom, 1)); transform:none; border-width:0; border-radius:16px 16px 0 0; padding-bottom:calc(16px + env(safe-area-inset-bottom)); animation-name:sheet-up; }
 }
 @keyframes sheet-up { from { translate:0 40%; opacity:0; } to { translate:0 0; opacity:1; } }
 @media (prefers-reduced-motion: reduce) { html.companion .panel.sheet:not([hidden]) { animation:none; } }

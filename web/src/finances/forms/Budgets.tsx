@@ -74,7 +74,7 @@ export function BudgetsForm(props: EditProps) {
         })}
       </ul>
       <p class="budgetadd">
-        <button type="button" class="small addded" onClick={() => { setRows([...rows, { category: '', amount: '', per: 'month', rollover: false, since: '' }]); setOpen(rows.length); }}>Add a budget</button>
+        <button type="button" class="small addrow" onClick={() => { setRows([...rows, { category: '', amount: '', per: 'month', rollover: false, since: '' }]); setOpen(rows.length); }}>Add a budget</button>
         {!!ideas.length && <button type="button" class="small" title={ideas.map((b) => `${b.category}: ${money(b.amount)}`).join('\n')}
           onClick={() => { setRows([...rows.filter((r) => r.category || r.amount.trim()), ...ideas.map((b) => ({ category: b.category, amount: money2(b.amount), per: 'month', rollover: false, since: '' }))]); setOpen(-1); }}>From what was spent</button>}
       </p>

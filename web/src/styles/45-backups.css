@@ -56,7 +56,7 @@ table.copies tr.copy td { vertical-align:middle; }
 .keptword, .whyword { display:none; }
 @media (max-width: 700px) { html.companion :is(.keptword, .whyword) { display:inline; } html.companion #copiesCard table.copies tr.copy td.name .note.why { display:none; } }
 /* A finished job's card, rounded as the cards around it, its name level with its buttons. */
-#backupPanel { border-radius:18px; padding:14px 20px; }
+#backupPanel { border-radius:16px; padding:14px 20px; }
 #backupPanel > .row { align-items:center; }
 #backupPanel > .row h2 { margin:0; }
 /* Zoomed far in: the chip goes under the figure, which kept so little room that "copied" broke in two. */

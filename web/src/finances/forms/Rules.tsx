@@ -101,7 +101,7 @@ export function RulesForm(props: EditProps) {
         })}
       </ul>
       {!rules.length && <p class="muted">No rules yet.</p>}
-      <p><button type="button" class="small addded" onClick={add}>Add a rule</button></p>
+      <p><button type="button" class="small addrow" onClick={add}>Add a rule</button></p>
       {problem && <p class="formerr bad" role="alert">{problem}</p>}
       <Actions busy={busy || saving} exists={false} remove={() => {}} close={props.close} touched={touched || JSON.stringify(rules) !== JSON.stringify(allRules(plan).map(typed))} />
     </form>

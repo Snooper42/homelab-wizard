@@ -114,7 +114,6 @@ export function freeGroups(list: FreeOffer[]): { label: string; rows: FreeOffer[
     return { label, rows, year: label === 'Adobe' ? Math.min(sum, adobeAll) : sum };
   });
 }
-export const freeYear = (list: FreeOffer[]) => freeGroups(list).reduce((t, g) => t + g.year, 0);
 
 /** A shorter name for a service whose own is long or reads as a web address (the owner, Nov 29). The full name stays
  * in the row's hover. */
