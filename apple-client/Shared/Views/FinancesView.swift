@@ -1927,7 +1927,7 @@ private struct ReviewInboxPage: View {
         let canChange = finances.canAddTransactions && LedgerEdit.canUpdate(t)
         return VStack(alignment: .leading, spacing: 0) {
             HStack(alignment: .top) {
-                LogoCircle(transaction: t, categories: categories, accounts: finances.plan?.accounts ?? [], size: 52)
+                LogoCircle(transaction: t, categories: categories, accounts: finances.plan?.plan.accounts ?? [], size: 52)
                 Spacer()
                 Money(value: t.amount, currency: finances.currency, finances: finances)
                     .font(.title2.weight(.semibold))
@@ -2088,7 +2088,7 @@ private struct CategoryPicker: View {
                 VStack(alignment: .leading, spacing: 16) {
                     if let transaction {
                         HStack(spacing: 12) {
-                            LogoCircle(transaction: transaction, categories: finances.plan?.categories ?? [], accounts: finances.plan?.accounts ?? [], size: 44)
+                            LogoCircle(transaction: transaction, categories: finances.plan?.categories ?? [], accounts: finances.plan?.plan.accounts ?? [], size: 44)
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(verbatim: TransactionDetailView.title(of: transaction, finances: finances))
                                     .font(.headline)
@@ -4657,7 +4657,7 @@ struct WalletTransactionRow: View {
 
     var body: some View {
         HStack(spacing: 12) {
-            LogoCircle(transaction: transaction, categories: finances.plan?.categories ?? [], accounts: finances.plan?.accounts ?? [], size: 42)
+            LogoCircle(transaction: transaction, categories: finances.plan?.categories ?? [], accounts: finances.plan?.plan.accounts ?? [], size: 42)
                 // New since you looked: a violet dot on the logo, as an unread badge.
                 .overlay(alignment: .topLeading) {
                     if isNew {
@@ -4833,7 +4833,7 @@ private struct TransactionDetailView: View {
         List {
             Section {
                 VStack(spacing: 6) {
-                    LogoCircle(transaction: t, categories: categories, accounts: finances.plan?.accounts ?? [], size: 76)
+                    LogoCircle(transaction: t, categories: categories, accounts: finances.plan?.plan.accounts ?? [], size: 76)
                     Text(verbatim: Self.title(of: t, finances: finances))
                         .font(.title3.weight(.semibold))
                         .multilineTextAlignment(.center)
