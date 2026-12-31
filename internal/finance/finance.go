@@ -164,6 +164,9 @@ type Plan struct {
 	// a screenshot or a screen others can see. Kept in the plan so each
 	// device that shows it follows; none (older files) shows them.
 	HideAmounts bool `json:"hideAmounts,omitempty"`
+	// Said is what the plan said each paycheck would leave in checking,
+	// kept at each save (said.go).
+	Said []Said `json:"said,omitempty"`
 	// HoldingsRead is when the investments were last read from Ghostfolio
 	// (RFC 3339), none before the first Read now. After it, Finances reads
 	// them again on opening once a day, unless ReadByHand.

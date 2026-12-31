@@ -631,20 +631,20 @@ export const financesReportsSmokes = [
     await food.fill('0'); await food.press('Enter');
     if (await food.inputValue() !== '600' || await saved() !== undefined) throw new Error('nothing was kept as a budget');
     await food.fill('650'); await food.press('Enter');
-    await page.waitForSelector('.fx-tobudgetsum:text-is("$2,731")', { timeout: 5000 });
+    await page.waitForSelector('.fx-tobudgetsum .fx-amount:text-is("$2,731")', { timeout: 5000 });
     if (await saved() !== 650) throw new Error('saved ' + await saved());
     await page.click('button:text-is("Undo")', { timeout: 5000 });
-    await page.waitForSelector('.fx-tobudgetsum:text-is("$2,781")', { timeout: 5000 });
+    await page.waitForSelector('.fx-tobudgetsum .fx-amount:text-is("$2,781")', { timeout: 5000 });
     await assertCleanLayout(page);
     // Hidden, nothing is left to read or change.
     await page.click('#finRoot .fx-eye');
-    await page.waitForFunction(() => !document.querySelector('.fx-planamount'), null, { timeout: 5000 });
+    await page.waitForFunction(() => [...document.querySelectorAll('.fx-planamount input')].every((i) => i.disabled && i.value === '•••'), null, { timeout: 5000 });
     const text = await page.textContent('.fx-budgets');
     if (/\d/.test(text)) throw new Error('hidden, still: ' + text);
   } },
   { name: 'The phone: Budgets keeps its rows, with what is left to budget', screen: 'finances', phone: ['companion', 'finances'], run: async (page) => {
     await finTab(page, 'Budgets', { timeout: 5000 });
-    await page.waitForSelector('.fx-tobudgetsum:text-is("$2,781")', { timeout: 5000 });
+    await page.waitForSelector('.fx-tobudgetsum .fx-amount:text-is("$2,781")', { timeout: 5000 });
     if (await page.locator('.fx-budgethead, .fx-planamount').count()) throw new Error('columns on a phone');
     await assertCleanLayout(page);
   } },

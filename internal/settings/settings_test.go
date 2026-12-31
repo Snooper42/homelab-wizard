@@ -100,3 +100,45 @@ func TestSecretValuesAndHide(t *testing.T) {
 		t.Errorf("hidden: %s", text)
 	}
 }
+
+// The domain's row says when it runs out, once its registry has said; no other row does, nor another domain's date.
+func TestListSaysWhenTheDomainEnds(t *testing.T) {
+	root := t.TempDir()
+	write := func(name, text string) {
+		t.Helper()
+		if err := os.MkdirAll(filepath.Dir(filepath.Join(root, name)), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(filepath.Join(root, name), []byte(text), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	ends := func() (out string) {
+		t.Helper()
+		list, err := List(root)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, s := range list {
+			if s.Key == "HOMELAB_DOMAIN" {
+				out = s.Ends
+			} else if s.Ends != "" {
+				t.Errorf("%s ends %s", s.Key, s.Ends)
+			}
+		}
+		return out
+	}
+	write(".env.example", "TZ=\nHOMELAB_DOMAIN=\n")
+	write(".env", "TZ=Europe/Paris\nHOMELAB_DOMAIN=home.example.com\n")
+	if got := ends(); got != "" {
+		t.Errorf("before the registry has said: %s", got)
+	}
+	write("data/domain-end.json", `{"domain":"example.com","ends":"2028-03-03T04:00:00Z","asked":"2027-02-01T09:00:00Z","next":"2027-02-08T09:00:00Z"}`)
+	if got := ends(); got != "2028-03-03T04:00:00Z" {
+		t.Errorf("kept: %q", got)
+	}
+	write(".env", "TZ=Europe/Paris\nHOMELAB_DOMAIN=example.org\n")
+	if got := ends(); got != "" {
+		t.Errorf("a new domain with the old one's date: %s", got)
+	}
+}

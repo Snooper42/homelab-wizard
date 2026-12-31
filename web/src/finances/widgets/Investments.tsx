@@ -1,3 +1,4 @@
+import { veil, covered } from '../ui/veil';
 import { assetMix, mixKinds } from '../assetMix';
 import { Blank } from '../ui/Blank';
 import { Legend, SplitBar } from '../ui/Legend';
@@ -13,7 +14,7 @@ import { Mark } from '../Mark';
 import { Row, Rows } from '../../parts/Row';
 import { tickerBrand } from '../tickers';
 import { rateOf, worthOf, worthOn } from '../model';
-import { amountsHidden, compact, dayShort, isoDay, money, moneyIn, monthName, parseAmount, parseCount, signOf, tick, todayISO } from '../money';
+import { amountsHidden, compact, dayShort, isoDay, money, moneyIn, monthName, parseAmount, parseCount, signOf, tick, todayISO, dotted } from '../money';
 
 /** What Read now is doing, or last said. */
 export interface InvestState {
@@ -152,9 +153,9 @@ export function InvestmentsWidget({ v, read, state = {}, keep, add, find, trades
         <div><div class="fx-caption">Total value</div><div class="fx-investfig"><Amount value={total} form="full" /></div><div class="fx-sub">{n(holdings, 'holding', 'holdings')} in {n(on.length, 'account', 'accounts')}</div></div>
         {!!lines.length && <>
         <div><div class="fx-caption">You paid</div><div class="fx-investfig"><Amount value={paid} form="full" /></div></div>
-        <div><div class="fx-caption">Gain</div><div class="fx-investfig"><Amount value={gain} form="full" sign tone="auto" /></div><div class="fx-sub">{amountsHidden() ? '' : share(gain, paid)}</div></div>
+        <div><div class="fx-caption">Gain</div><div class="fx-investfig"><Amount value={gain} form="full" sign tone="auto" /></div><div class="fx-sub">{veil(() => share(gain, paid))}</div></div>
         </>}
-        <div><div class="fx-caption">This month</div><div class="fx-investfig"><Amount value={month} form="full" sign tone="auto" /></div><div class="fx-sub">{put !== undefined ? <>{put < 0 ? 'Taken out' : 'Put in'} <Amount value={Math.abs(put)} form="whole" /></> : <>{amountsHidden() ? '' : share(month, before) + ' '}since {dayShort(first)}</>}</div></div>
+        <div><div class="fx-caption">This month</div><div class="fx-investfig"><Amount value={month} form="full" sign tone="auto" /></div><div class="fx-sub">{put !== undefined ? <>{put < 0 ? 'Taken out' : 'Put in'} <Amount value={Math.abs(put)} form="whole" /></> : <>{veil(() => share(month, before) + ' ')}since {dayShort(first)}</>}</div></div>
       </div>
       <InvestTrend v={v} accounts={on} follow={follow} />
       </div><Mix plan={v.plan} accounts={on} /></div>
@@ -184,13 +185,13 @@ export function InvestmentsWidget({ v, read, state = {}, keep, add, find, trades
 function Mix({ plan, accounts }: { plan: finance.Plan; accounts: finance.Account[] }) {
   const mix = assetMix(plan, accounts), total = mix.reduce((t, x) => t + x.value, 0);
   if (mix.length < 2) return null;
-  const color = (k: (typeof mixKinds)[number]) => mixKinds.indexOf(k) + 1, hidden = amountsHidden();
+  const color = (k: (typeof mixKinds)[number]) => mixKinds.indexOf(k) + 1;
   const part = (n: number) => (n / total < 0.01 ? 'Under 1%' : `${Math.round((n / total) * 100)}%`);
   return (
     <section class="fx-mix" aria-label="Mix">
       <h3>Mix</h3>
-      {!hidden && <SplitBar label="Mix" parts={mix.map((x) => ({ label: x.kind, value: x.value, color: color(x.kind) }))} />}
-      <Legend layout="inline" items={mix.map((x) => ({ label: x.kind, color: color(x.kind), value: hidden ? '•••' : <span title={money(x.value)}>{part(x.value)}</span> }))} />
+      {<SplitBar label="Mix" parts={mix.map((x) => ({ label: x.kind, value: x.value, color: color(x.kind) }))} />}
+      <Legend layout="inline" items={mix.map((x) => ({ label: x.kind, color: color(x.kind), value: <span title={money(x.value)}>{covered(() => part(x.value))}</span> }))} />
     </section>
   );
 }
@@ -232,7 +233,7 @@ function Watchlist({ v, keep, follow, find }: { v: finance.View; keep?: Investme
         return <Row key={w.symbol} lead={<Mark brand={tickerBrand(w.symbol)} name={w.symbol} auto size="sm" />} title={w.symbol}
           sub={`${w.name ? w.name + ' · ' : ''}followed since ${w.since ? dayShort(w.since) : 'today'}`}
           end={<>{pts.length > 1 && <span class={'fx-holdtrend' + (ch < 0 ? ' down' : '')}><Spark values={pts} w={72} h={20} title={`${w.symbol} since it was followed${amountsHidden() ? '' : ch < 0 ? ': down' : ': up'}`} /></span>}
-            {!!w.from && !amountsHidden() && <span class={'fx-change ' + (ch >= 0 ? 'fx-in' : 'fx-out')}>{ch >= 0 ? '+' : '−'}{Math.abs(ch * 100).toFixed(1)}% since {w.since ? dayShort(w.since) : 'today'}</span>}
+            {veil(() => !!w.from && <span class={'fx-change ' + (ch >= 0 ? 'fx-in' : 'fx-out')}>{ch >= 0 ? '+' : '−'}{Math.abs(ch * 100).toFixed(1)}% since {w.since ? dayShort(w.since) : 'today'}</span>)}
             {keep && can && <button type="button" class="small" onClick={() => unfollow(w.symbol)}>Unfollow</button>}</>}
           when={moneyIn(w.price || 0, w.currency)} whenPlain />;
       })}</Rows> : null}
@@ -268,8 +269,8 @@ function HoldingRow({ v, l, open, toggle, trades, add, part, own, most = 0 }: { 
         <td class="n fx-holdshares">{l.h ? shares(l.h.shares) : ''}</td>
         <td class="n fx-holdprice">{l.h && l.h.shares > 0 ? <Amount value={l.h.value / l.h.shares} form="full" currency={cur} /> : ''}</td>
         <td class="n fx-holdpaid"><Amount value={paid} form="full" currency={cur} /></td>
-        <td class="n fx-holdworth"><Amount value={worth} form="full" currency={cur} />{!amountsHidden() && <small class="fx-holdpart" title="Of the accounts shown">{(part * 100).toFixed(part < 0.1 ? 1 : 0)}%</small>}</td>
-        <td class="n fx-holdgain">{l.h && <><Amount value={gain} form="full" sign tone="auto" currency={cur} />{!amountsHidden() && <span class="fx-sub"> {share(gain, paid)}</span>}{!amountsHidden() && most > 0 && <span class={'fx-gainbar' + (gain < 0 ? ' down' : '')} aria-hidden="true"><i style={{ width: `${(Math.abs(gain) * rateOf(v.plan, a) / most) * 50}%` }} /></span>}</>}</td>
+        <td class="n fx-holdworth"><Amount value={worth} form="full" currency={cur} /><small class="fx-holdpart" title="Of the accounts shown">{covered(() => `${(part * 100).toFixed(part < 0.1 ? 1 : 0)}%`)}</small></td>
+        <td class="n fx-holdgain">{l.h && <><Amount value={gain} form="full" sign tone="auto" currency={cur} />{veil(() => <span class="fx-sub"> {share(gain, paid)}</span>)}{most > 0 && (amountsHidden() ? <span class="fx-gainroom" /> : <span class={'fx-gainbar' + (gain < 0 ? ' down' : '')} aria-hidden="true"><i style={{ width: `${(Math.abs(gain) * rateOf(v.plan, a) / most) * 50}%` }} /></span>)}</>}</td>
         <td class={'n fx-holdtrend' + (trend.length > 1 && trend[trend.length - 1] < trend[0] ? ' down' : '')}>{trend.length > 1 && <Spark values={trend} w={72} h={20} title={`${l.h!.symbol} over the year${amountsHidden() ? '' : trend[trend.length - 1] < trend[0] ? ': down' : ': up'}`} />}</td>
       </tr>
       {l.h && open && <tr class="fx-holddetail" id={id}><td colSpan={7}><HoldingDetail v={v} account={a} h={l.h} trades={trades} add={add} /></td></tr>}
@@ -368,7 +369,7 @@ export function AccountHoldings({ v, a, invest = {}, all }: { v: finance.View; a
       {holdings.length ? <>
         <dl class="fx-acctmonth fx-holdsum">
           <div><dt>You paid</dt><dd><Amount value={paid} form="full" currency={a.currency} /></dd></div>
-          <div><dt>Gain</dt><dd><Amount value={inThem - paid} form="full" sign tone="auto" currency={a.currency} />{!amountsHidden() && paid > 0 && <span class="fx-sub"> {share(inThem - paid, paid)}</span>}</dd></div>
+          <div><dt>Gain</dt><dd><Amount value={inThem - paid} form="full" sign tone="auto" currency={a.currency} />{veil(() => paid > 0 && <span class="fx-sub"> {share(inThem - paid, paid)}</span>)}</dd></div>
         </dl>
         <table class="fx-holdings">
           <thead><tr><th scope="col">Holding</th><th scope="col" class="n">Shares</th><th scope="col" class="n">Price</th><th scope="col" class="n">You paid</th><th scope="col" class="n">Worth now</th><th scope="col" class="n">Gain</th><th scope="col" class="n">Year</th></tr></thead>

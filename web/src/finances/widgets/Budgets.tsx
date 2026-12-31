@@ -1,3 +1,4 @@
+import { covered, sentence, veil } from '../ui/veil';
 import { useState } from 'preact/hooks';
 import { Blank } from '../ui/Blank';
 import { Row, Rows } from '../../parts/Row';
@@ -7,7 +8,7 @@ import { MenuButton } from '../../parts/MenuButton';
 import { showUndo } from '../../status/UndoNote';
 import { Mark } from '../Mark';
 import { iconOf } from '../Transactions';
-import { amountsHidden, currencySign, daysBetween, dayShort, money, monthName, whole } from '../money';
+import { amountsHidden, currencySign, daysBetween, dayShort, money, monthName, whole, asShown } from '../money';
 import { money2, num } from '../forms/shared';
 import type { BudgetPlan } from '../budgetPlan';
 import { categoryHue } from '../hues';
@@ -16,7 +17,7 @@ import { categoryHue } from '../hues';
 export const budgetTone = (b: finance.BudgetNow): 'out' | 'warn' | '' => (amountsHidden() ? '' : b.left < 0 ? 'out' : b.spent > b.pace + 0.005 ? 'warn' : '');
 
 /** Worth a look on the Dashboard: over, ahead of its pace, or nine tenths gone. */
-export const toWatch = (b: finance.BudgetNow): boolean => amountsHidden() || budgetTone(b) !== '' || b.spent >= b.amount * 0.9;
+export const toWatch = (b: finance.BudgetNow): boolean => asShown(() => budgetTone(b)) !== '' || b.spent >= b.amount * 0.9;
 
 /** What a budget is set at, changed where it stands: Enter or leaving it keeps it, Esc puts it back. */
 function Planned({ name, amount, save }: { name: string; amount: number; save: (n: number) => void }) {
@@ -26,7 +27,7 @@ function Planned({ name, amount, save }: { name: string; amount: number; save: (
     setText(null);
     if (text !== null && n > 0 && Math.abs(n - amount) > 0.004) save(n);
   };
-  return <span class="moneyfield fx-planamount"><span aria-hidden="true">{currencySign()}</span><input aria-label={`${name} budget`} inputmode="decimal" autocomplete="off" value={text ?? money2(amount)}
+  return <span class="moneyfield fx-planamount"><span aria-hidden="true">{currencySign()}</span><input aria-label={`${name} budget`} inputmode="decimal" autocomplete="off" disabled={amountsHidden()} value={amountsHidden() ? '•••' : text ?? money2(amount)}
     onInput={(e) => setText(e.currentTarget.value)} onFocus={(e) => e.currentTarget.select()} onBlur={done}
     onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur(); if (e.key === 'Escape') { e.stopPropagation(); e.currentTarget.value = money2(amount); setText(null); } }} /></span>;
 }
@@ -63,13 +64,13 @@ export function BudgetsWidget({ v, table, plan, edit, only, open, title = 'Budge
   };
   const overAll = !!month && !amountsHidden() && month.spent > month.amount + 0.005;
   const coverRow = (b: finance.BudgetNow) => {
-    if (!keep || past || amountsHidden()) return null;
+    if (!keep || past) return null;
     const from = b.left < -0.005 ? givers(b) : [], had = given(b);
     if (!from.length && !had.length) return null;
     const items = [...from.map((x) => { const n = Math.round(Math.min(-b.left, x.left) * 100) / 100;
       return { label: `${x.category} · ${money(x.left)} left`, onClick: () => { move(`${money(n)} from ${x.category} to ${b.category}`, [...(v.plan.budgetMoves || []), { day: v.today, from: x.category, to: b.category, amount: n }]); } }; }),
     ...(had.length ? [{ label: 'Give back what was moved', onClick: () => { move(`${b.category} as it was set`, (v.plan.budgetMoves || []).filter((m) => !had.includes(m))); } }] : [])];
-    return <li key={'cover:' + b.category} class="fx-cover"><MenuButton cls="small" label={from.length ? `Cover ${money(-b.left)} from` : 'Moved'} menuLabel={`${from.length ? 'Cover' : 'What was moved to'} ${b.category}`} items={items} foot={from.length ? `For this ${b.per === 'paycheck' ? 'pay period' : 'month'} only` : undefined} /></li>;
+    return <li key={'cover:' + b.category} class="fx-cover" ><MenuButton cls="small" label={from.length ? `Cover ${money(-b.left)} from` : 'Moved'} menuLabel={`${from.length ? 'Cover' : 'What was moved to'} ${b.category}`} items={items} foot={from.length ? `For this ${b.per === 'paycheck' ? 'pay period' : 'month'} only` : undefined} /></li>;
   };
   return (
     <Widget title={title} span={span} kind="fx-budgets" open={open} openLabel="Open Budgets"
@@ -82,14 +83,14 @@ export function BudgetsWidget({ v, table, plan, edit, only, open, title = 'Budge
         {edit && !!v.budgets?.length && <button type="button" class="small" onClick={edit}>Edit budgets</button>}
       </>}>
       {plan && !past && <div class="fx-tobudget">
-        <span><strong>{amountsHidden() || plan.left > -0.005 ? 'Left to budget' : 'Budgeted too much'}</strong> <span class={'fx-tobudgetsum' + (!amountsHidden() && plan.left < -0.005 ? ' fx-out' : '')}>{amountsHidden() ? <Amount value={0} /> : whole(Math.abs(plan.left))}</span></span>
-        {!amountsHidden() && <span class="muted" title="In a typical month. Bills a budget covers count in that budget.">{[`${whole(plan.in)} in`, plan.bills > 0.5 && `${whole(plan.bills)} bills`, plan.saved > 0.5 && `${whole(plan.saved)} saved`, `${whole(plan.budgets)} budgets`].filter(Boolean).map((x, i) => <>{!!i && ' · '}<span key={i} class="fx-keep">{x}</span></>)}</span>}
+        <span><strong>{amountsHidden() || plan.left > -0.005 ? 'Left to budget' : 'Budgeted too much'}</strong> <span class={'fx-tobudgetsum' + (!amountsHidden() && plan.left < -0.005 ? ' fx-out' : '')}><Amount value={Math.abs(plan.left)} form="whole" /></span></span>
+        {<span class="muted" title="In a typical month. Bills a budget covers count in that budget.">{sentence(() => <>{[`${whole(plan.in)} in`, plan.bills > 0.5 && `${whole(plan.bills)} bills`, plan.saved > 0.5 && `${whole(plan.saved)} saved`, `${whole(plan.budgets)} budgets`].filter(Boolean).map((x, i) => <>{!!i && ' · '}<span key={i} class="fx-keep">{x}</span></>)}</>)}</span>}
       </div>}
       {table && !!list.length && <div class="fx-budgetcols fx-budgethead" aria-hidden="true"><span /><span>Planned</span><span>Spent</span><span>Left</span></div>}
       {month && list.length > 1 && <div class={'fx-budgetall' + (table ? ' fx-budgetcols' : '')}>
-        <span class="grow"><strong>All budgets</strong>{!table && <> <span class="fx-keep">{money(month.spent)} of {money(month.amount)}</span></>}</span>
+        <span class="grow">{sentence(() => <><strong>All budgets</strong>{!table && <> <span class="fx-keep">{money(month.spent)} of {money(month.amount)}</span></>}</>)}</span>
         {table && <><span class="fx-num">{money(month.amount)}</span><span class="fx-num">{money(month.spent)}</span></>}
-        <span class={'fx-budgetleft' + (overAll ? ' fx-out' : '')}>{amountsHidden() ? <Amount value={0} /> : overAll ? <>{money(month.spent - month.amount)} over</> : <><Amount value={month.amount - month.spent} form="full" /> left</>}</span>
+        <span class={'fx-budgetleft' + (overAll ? ' fx-out' : '')}>{overAll ? <><Amount value={month.spent - month.amount} form="full" /> over</> : <><Amount value={Math.abs(month.amount - month.spent)} form="full" /> left</>}</span>
         <span class={'fx-budgetbar' + (overAll ? ' out' : '')} role="img" aria-label={`All budgets: ${money(month.spent)} spent of ${money(month.amount)}`}>
           <span style={{ width: `${amountsHidden() ? 0 : month.amount > 0 ? Math.min(100, Math.max(0, (month.spent / month.amount) * 100)) : 100}%` }} />
         </span>
@@ -104,37 +105,37 @@ export function BudgetsWidget({ v, table, plan, edit, only, open, title = 'Budge
           // What is left spread over the days to the end, today's included: how much a day keeps it on budget. The
           // end is in the line under the name, so this says only the sum, short enough for one line on a phone.
           const days = Math.max(1, daysBetween(v.today, b.last) + 1);
-          const daily = !amountsHidden() && b.left > 0.005 && b.last >= v.today ? `${money(b.left / days)} ${days > 1 ? 'a day' : 'today'}` : '';
-          const left = <span class={'fx-budgetleft' + (tone ? ' fx-' + tone : '')}>{amountsHidden() ? <Amount value={0} /> : b.left < 0 ? <>{money(-b.left)} over</> : <><Amount value={b.left} form="full" /> left</>}{daily && <span class="fx-budgetday">{daily}</span>}</span>;
+          const daily = b.left > 0.005 && b.last >= v.today ? `${money(b.left / days)} ${days > 1 ? 'a day' : 'today'}` : '';
+          const left = <span class={'fx-budgetleft' + (tone ? ' fx-' + tone : '')}>{b.left < 0 && !amountsHidden() ? <><Amount value={-b.left} form="full" /> over</> : <><Amount value={Math.abs(b.left)} form="full" /> left</>}{veil(() => daily && <span class="fx-budgetday">{daily}</span>)}</span>;
           const notes = [b.per === 'paycheck' && (past ? `${dayShort(b.start)} to ${dayShort(b.last)}` : `To ${dayShort(b.last)}`),
-            !!b.rolled && (amountsHidden() ? 'Rolled over' : `${b.rolled > 0 ? '+' : '−'}${money(Math.abs(b.rolled))} rolled over`),
-            !!b.moved && (amountsHidden() ? 'Moved' : `${money(Math.abs(b.moved))} moved ${b.moved > 0 ? 'in' : 'out'}`)].filter(Boolean);
+            !!b.rolled && `${amountsHidden() ? '' : b.rolled > 0 ? '+' : '−'}${money(Math.abs(b.rolled))} rolled over`,
+            !!b.moved && `${money(Math.abs(b.moved))} moved ${b.moved > 0 ? 'in' : 'out'}`].filter(Boolean);
           const bar = <span class={'fx-budgetbar' + (tone ? ' ' + tone : '')} role="img" aria-label={`${b.category}: ${money(b.spent)} spent of ${money(b.amount)}${tone === 'warn' ? ', ahead of an even pace' : ''}`}>
             <span style={{ width: `${share}%` }} />
-            {!past && !amountsHidden() && <i style={{ left: `${pace}%` }} />}
+            {!past && <i style={{ left: `${pace}%` }} />}
           </span>;
           if (table) {
             const set = (v.plan.budgets || []).find((x) => x.category === b.category);
             const what = <><Mark kind={icon} type={icon} name={b.category} hue={hue} /><span class="grow"><strong>{b.category}</strong>{!!notes.length && <span class="muted line">{notes.map((n, i) => <>{!!i && ' · '}<span key={i} class="fx-keep">{n}</span></>)}</span>}{bar}</span></>;
             return [<li key={b.category} class={'fx-budgetcols' + (show ? ' opens' : '')}>
               {show ? <button type="button" class="rowopen" onClick={() => show(b.category, past ? past.month : b.per === 'paycheck' ? undefined : b.start.slice(0, 7))}>{what}<span class="sr">, see its transactions</span></button> : <span class="fx-budgetwhat">{what}</span>}
-              {keep && set && !past && !amountsHidden() ? <Planned name={b.category} amount={set.amount} save={(n) => { setAt(b, n); }} /> : <span class="fx-num">{money(past || !set ? b.amount : set.amount)}</span>}
+              {keep && set && !past ? <Planned name={b.category} amount={set.amount} save={(n) => { setAt(b, n); }} /> : <span class="fx-num">{money(past || !set ? b.amount : set.amount)}</span>}
               <span class="fx-num">{money(b.spent)}</span>
               {left}
-            </li>, coverRow(b)];
+            </li>, veil(() => coverRow(b))];
           }
           return [<Row key={b.category} lead={<Mark kind={icon} type={icon} name={b.category} hue={hue} />} title={b.category}
             // Its parts break apart on a narrow card, never inside one ("$200.00 / of $150.00").
-            sub={<>
+            sub={sentence(() => <>
               {b.per === 'paycheck' && past ? <><span class="fx-keep">{dayShort(b.start)} to {dayShort(b.last)}</span>{' · '}</> : !past && b.per === 'paycheck' && <><span class="fx-keep">To {dayShort(b.last)}</span>{' · '}</>}
-              <span class="fx-keep">{money(b.spent)} of {money(b.amount)}</span>
-              {!!b.rolled && <>{' '}<span class="fx-keep fx-rolled">({amountsHidden() ? '' : b.rolled > 0 ? 'with ' : 'less '}{money(Math.abs(b.rolled))} rolled over)</span></>}
+              <span class="fx-keep">{covered(() => money(b.spent))} of {covered(() => money(b.amount))}</span>
+              {!!b.rolled && <>{' '}<span class="fx-keep fx-rolled">({amountsHidden() ? 'with ' : b.rolled > 0 ? 'with ' : 'less '}{money(Math.abs(b.rolled))} rolled over)</span></>}
               {!!b.moved && <>{' '}<span class="fx-keep fx-rolled">({money(Math.abs(b.moved))} moved {b.moved > 0 ? 'in' : 'out'})</span></>}
-            </>}
+            </>)}
             when={left} whenPlain
             onOpen={show && (() => show(b.category, past ? past.month : b.per === 'paycheck' ? undefined : b.start.slice(0, 7)))} openLabel={show ? 'see its transactions' : undefined}>
             {bar}
-          </Row>, coverRow(b)];
+          </Row>, veil(() => coverRow(b))];
         })}
         {rest && <Row lead={<Mark kind="other" type="other" name="Everything else" hue={categoryHue('Everything else', v.categories)} />} title="Everything else"
           when={<span class="fx-budgetleft"><Amount value={rest.spent} form="full" /> spent</span>} whenPlain

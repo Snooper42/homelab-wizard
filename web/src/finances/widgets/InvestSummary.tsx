@@ -1,3 +1,4 @@
+import { veil } from '../ui/veil';
 import { Chip } from '../../parts/Card';
 import { Row, Rows } from '../../parts/Row';
 import { Amount } from '../ui/Amount';
@@ -17,13 +18,13 @@ export function InvestSummaryWidget({ v, open, openAccount }: { v: finance.View;
   if (!accounts.length) return null;
   const total = accounts.reduce((t, x) => t + x.now, 0), before = accounts.reduce((t, x) => t + x.was, 0);
   const month = share(before, total);
-  const chip = month && !amountsHidden() && <Chip dir={total > before + 0.005 ? 'up' : total < before - 0.005 ? 'down' : 'flat'} good={Math.abs(total - before) < 0.005 ? null : total > before} value={month} words="this month" />;
+  const chip = month && veil(() => <Chip dir={total > before + 0.005 ? 'up' : total < before - 0.005 ? 'down' : 'flat'} good={Math.abs(total - before) < 0.005 ? null : total > before} value={month} words="this month" />);
   return (
     <Widget title="Investments" kind="fx-investsum" open={open} openLabel="Open Investments"
       figure={<Amount value={total} />} label={accounts.length === 1 ? 'One account' : `${accounts.length} accounts`} chip={chip || undefined}>
       <Rows kind="fx-rows">
         {accounts.map(({ a, now, was }) => <Row key={a.id} lead={<AcctMark a={a} size="sm" />} title={a.name}
-          when={<span class="fx-whenstack"><Amount value={now} form="full" />{share(was, now) && !amountsHidden() && <span class={'fx-sub ' + (now >= was ? 'fx-in' : 'fx-out')}>{share(was, now)}</span>}</span>} whenPlain onOpen={openAccount && (() => openAccount(a.id))} openLabel={openAccount ? 'open' : undefined} />)}
+          when={<span class="fx-whenstack"><Amount value={now} form="full" />{veil(() => share(was, now) && <span class={'fx-sub ' + (now >= was ? 'fx-in' : 'fx-out')}>{share(was, now)}</span>)}</span>} whenPlain onOpen={openAccount && (() => openAccount(a.id))} openLabel={openAccount ? 'open' : undefined} />)}
       </Rows>
     </Widget>
   );

@@ -655,6 +655,8 @@ p.fx-sharecount { margin:0 0 10px; }
 
 /* What each holding made or lost, from the middle out, the longest the most any did. */
 .fx-gainbar { position: relative; display: block; height: 4px; margin-top: 5px; border-radius: 3px; background: linear-gradient(var(--line-strong), var(--line-strong)) center / 1px 100% no-repeat, var(--shade-04); }
+/* Its room, with amounts hidden. */
+.fx-gainroom { display:block; height:4px; margin-top:5px; }
 .fx-gainbar i { position: absolute; top: 0; bottom: 0; left: 50%; min-width: 2px; border-radius: 0 3px 3px 0; background: var(--fin-in); }
 .fx-gainbar.down i { left: auto; right: 50%; border-radius: 3px 0 0 3px; background: var(--fin-out); }
 

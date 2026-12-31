@@ -201,6 +201,7 @@ Each app's port on this machine is a variable named `<APP>_PORT` (for example `V
 | `OPEN_WEBUI_SECRET_KEY` | Secret |
 | `KARAKEEP_NEXTAUTH_SECRET`, `KARAKEEP_MEILI_MASTER_KEY` | Secrets |
 | `PROTONVPN_WIREGUARD_PRIVATE_KEY` | Secret. Gluetun and qBittorrent stay off until it is set |
+| `SEARCH_THROUGH_VPN` | `on`: once the key above is set, Prowlarr, FlareSolverr and Kapowarr search through ProtonVPN, so the search sites don't see your address. `off`: from your home connection |
 | `PROTONVPN_SERVER_COUNTRIES` | Optional, for example `Netherlands,Switzerland`. Gluetun won't start when it knows none of them |
 | `TORBOX_API_KEY` | Secret, from TorBox (Settings, API Key). Decypharr stays off until it is set |
 | `DECYPHARR_API_TOKEN` | Secret. Decypharr's sign-in, and how Sonarr and Radarr reach it |

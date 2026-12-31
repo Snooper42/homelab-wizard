@@ -103,6 +103,34 @@ func TestBackupCheck(t *testing.T) {
 	}
 }
 
+// With Duplicati stopped nothing was checked, so the week's check is still due: counted as done, it waited a week.
+func TestABackupCheckThatDidNotRunIsStillDue(t *testing.T) {
+	last := time.Now().AddDate(0, 0, -8).UTC().Truncate(time.Second)
+	for _, set := range []bool{true, false} {
+		password := "DUPLICATI_PASSWORD=" // not set up: nothing to check, this week or at the next look
+		if set {
+			password += "pw"
+		}
+		root, _ := clitest.RepoCopy(t, password)
+		clitest.FakeDocker(t, []docker.FakeContainer{{Name: "homelab_system-duplicati-1", Image: "lscr.io/linuxserver/duplicati:latest", Project: "homelab_system", Service: "duplicati"}})
+		path := duplicati.CheckPath(root)
+		found := duplicati.Check{When: last, Problem: "Hash mismatch"}
+		if err := (duplicati.Checks{At: last, Jobs: map[string]duplicati.Check{"Homelab Apps": found}}).Save(path); err != nil {
+			t.Fatal(err)
+		}
+		if out, code := homelabCmd(t, root, "", "backup-check"); code != 0 || !strings.Contains(out, map[bool]string{true: "Duplicati is not running", false: "Duplicati is not set up yet"}[set]) {
+			t.Fatalf("exit %d:\n%s", code, out)
+		}
+		c := duplicati.LoadChecks(path)
+		if due := backupcmd.VerifyDue(time.Now(), c.At); due != set {
+			t.Errorf("set up %v: still due %v", set, due)
+		}
+		if c.Jobs["Homelab Apps"].Problem != found.Problem {
+			t.Errorf("set up %v: what the last check found is gone: %+v", set, c)
+		}
+	}
+}
+
 // TestBackupCheckLeavesOnlineOnlyFilesToTheRestoreTest: Duplicati's check opens files the cloud drive keeps online only,
 // which fails on a sound backup. It isn't run on those; what it said before for that reason goes, a damaged file stays.
 func TestBackupCheckLeavesOnlineOnlyFilesToTheRestoreTest(t *testing.T) {

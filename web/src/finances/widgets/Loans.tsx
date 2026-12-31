@@ -1,3 +1,4 @@
+import { sentence } from '../ui/veil';
 import { useState } from 'preact/hooks';
 import { Row, Rows } from '../../parts/Row';
 import { Segmented } from '../../parts/Segmented';
@@ -6,7 +7,7 @@ import { AreaChart } from '../ui/charts';
 import { Widget } from '../ui/Widget';
 import { AcctMark } from '../Mark';
 import { amortize, type Debt, payDown } from '../payoffPlan';
-import { amountsHidden, currencySign, dayShort, type Lookup, money, monthName, parseAmount, perMonth, plural, tick } from '../money';
+import { amountsHidden, currencySign, dayShort, type Lookup, money, monthName, parseAmount, perMonth, plural, tick, dotted } from '../money';
 import { paydaysAMonth } from './Goals';
 
 /** "Mar 2029" from "2029-03". */
@@ -54,11 +55,11 @@ function Papers({ v, L, p }: { v: finance.View; L: Lookup; p: finance.Payoff }) 
     <div class="fx-papers">
       <Ring made={made} of={rows.length} />
       <div class="fx-papersfacts">
-        <p class="fx-papersdown"><strong>{money(down)}</strong> of {money(original)} paid down{!amountsHidden() && <>, {Math.round(share * 100)}%</>}</p>
+        <p class="fx-papersdown">{sentence(() => <><strong>{money(down)}</strong> of {money(original)} paid down, {dotted(`${Math.round(share * 100)}%`)}</>)}</p>
         <div class="fx-papersbar" aria-hidden="true"><span style={{ width: `${(share * 100).toFixed(1)}%` }} /></div>
-        {next && <p><strong>Next, {dayYear(next.date)}:</strong> {money(next.payment)}{next.interest > 0.005 ? <> ({money(next.principal)} pays it down, {money(next.interest)} is interest)</> : ', all of it paying it down'}.</p>}
-        {(into.length > 1 || (into.length && rest > 0.005)) && <p><strong>Each month:</strong> {into.map((x) => `${x.name} ${money(x.amount)}`).join(', ')}{rest > 0.005 ? `, and ${money(rest)} paid another way` : ''}.</p>}
-        <p>{half > 0 && <>{half < made ? 'Half paid off' : 'Half paid off on'} {dayYear(rows[half].date)}. </>}Paid off {dayYear(last.date)}, after {plural(rows.length - made, 'more payment')}{p.interest ? `, ${money(p.interest)} of interest still to pay` : ''}{paidIn > 0.005 ? ` (${money(paidIn)} paid so far)` : ''}.</p>
+        {next && <p>{sentence(() => <><strong>Next, {dayYear(next.date)}:</strong> {money(next.payment)}{next.interest > 0.005 ? <> ({money(next.principal)} pays it down, {money(next.interest)} is interest)</> : ', all of it paying it down'}.</>)}</p>}
+        {(into.length > 1 || (into.length && rest > 0.005)) && <p>{sentence(() => <><strong>Each month:</strong> {into.map((x) => `${x.name} ${money(x.amount)}`).join(', ')}{rest > 0.005 ? `, and ${money(rest)} paid another way` : ''}.</>)}</p>}
+        <p>{sentence(() => <>{half > 0 && <>{half < made ? 'Half paid off' : 'Half paid off on'} {dayYear(rows[half].date)}. </>}Paid off {dayYear(last.date)}, after {plural(rows.length - made, 'more payment')}{p.interest ? `, ${money(p.interest)} of interest still to pay` : ''}{paidIn > 0.005 ? ` (${money(paidIn)} paid so far)` : ''}.</>)}</p>
         <details class="fx-papersrows">
           <summary>Every payment</summary>
           <div class="fx-paperstable"><table>
@@ -90,7 +91,7 @@ function PayMore({ v, L, shown, owing }: { v: finance.View; L: Lookup; shown?: f
         {one && shown && (one.ok ? <>{name(shown.account)} paid off {when(one.months)}{shown.months ? `, ${plural(shown.months - one.months, 'month')} sooner` : ''}{shown.interest ? `, ${money(Math.max(0, shown.interest - one.interest))} less interest` : ''}.</> : <>{name(shown.account)} is still never paid off at that.</>)}
       </p>
       {!!ways.length && <ul class="fx-ways">
-        {ways.map(({ w, s }) => <li key={w}><strong>{w === 'avalanche' ? 'Highest rate first' : 'Smallest balance first'}:</strong> {s.ok ? <>all paid off {when(s.months)}, {money(s.interest)} interest. In turn: {s.order.map((o) => `${name(o.id)} ${when(o.month)}`).join(', ')}.</> : 'never all paid off at that.'}</li>)}
+        {ways.map(({ w, s }) => <li key={w}>{sentence(() => <><strong>{w === 'avalanche' ? 'Highest rate first' : 'Smallest balance first'}:</strong> {s.ok ? <>all paid off {when(s.months)}, {money(s.interest)} interest. In turn: {s.order.map((o) => `${name(o.id)} ${when(o.month)}`).join(', ')}.</> : 'never all paid off at that.'}</>)}</li>)}
       </ul>}
     </section>
   );

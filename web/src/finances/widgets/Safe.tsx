@@ -27,7 +27,7 @@ export function SafeWidget({ v, L }: { v: finance.View; L: Lookup }) {
     <Card kind="fx-widget spanall fx-safe">
       <button type="button" class="fx-safebtn" {...on} onClick={show}>
         <span class="fx-safewords"><strong>Safe to spend</strong>
-          <span class="fx-sub">{s.short && !amountsHidden() ? <>{compact(s.low)} on {dayShort(s.day)} is under your cushion</> : s.days > 1 ? <>{money(s.free / s.days)} a day until {dayShort(s.until)}</> : s.until ? 'Payday is tomorrow' : 'For the next three months'}</span></span>
+          <span class="fx-sub">{s.short && !amountsHidden() ? <>{compact(s.low)} on {dayShort(s.day)} is under your cushion</> : s.days > 1 || s.short ? <>{money(s.free / s.days)} a day until {dayShort(s.until)}</> : s.until ? 'Payday is tomorrow' : 'For the next three months'}</span></span>
         <span class="fx-figure"><Amount value={s.free} tone={s.short ? 'warn' : ''} /></span>
         <span class="sr">How it adds up</span>
       </button>

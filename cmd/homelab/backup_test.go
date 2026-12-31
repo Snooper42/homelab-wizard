@@ -1,6 +1,7 @@
 package main
 
 import (
+	"bytes"
 	"os"
 	"path/filepath"
 	"strings"
@@ -76,5 +77,30 @@ func TestBackupFailsWhenADatabaseIsStopped(t *testing.T) {
 	}
 	if _, code := homelabCmd(t, root, "", "backup", "--apply", "--keep", "0"); code == 0 {
 		t.Fatal("--keep 0 would delete the dump just made")
+	}
+}
+
+// A night without .env has no settings to copy: said, and alerted about as any step that failed, and the copy before it
+// stays. It was passed over in silence, so the backup said all was well with nothing to restore the passwords from.
+func TestBackupSaysWhenTheSettingsAreMissing(t *testing.T) {
+	root, _ := clitest.RepoCopy(t)
+	clitest.FakeDocker(t, nil)
+	if out, code := homelabCmd(t, root, "", "backup", "--apply"); code != 0 || !strings.Contains(out, ".env copied and verified") {
+		t.Fatalf("exit %d:\n%s", code, out)
+	}
+	copied := filepath.Join(root, "recovery-staging", "secrets", "homelab.env")
+	before, err := os.ReadFile(copied)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Remove(filepath.Join(root, ".env")); err != nil {
+		t.Fatal(err)
+	}
+	out, code := homelabCmd(t, root, "", "backup", "--apply")
+	if code == 0 || !strings.Contains(out, "the settings (.env) were not copied") {
+		t.Errorf("exit %d:\n%s", code, out)
+	}
+	if after, err := os.ReadFile(copied); err != nil || !bytes.Equal(after, before) {
+		t.Errorf("the copy before it: %v", err)
 	}
 }

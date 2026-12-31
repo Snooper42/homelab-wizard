@@ -269,9 +269,14 @@ func Rotate(dir, prefix string, keep int) ([]string, error) {
 	return removed, nil
 }
 
+// copyInPlace is keep, which a test makes fail.
+var copyInPlace = keep
+
 // CopyVerified copies src to dst (mode 0600) and confirms the copy hashes
-// the same as the source.
-func CopyVerified(src, dst string) (string, error) {
+// the same as the source. It is written beside dst and put in its place once
+// whole and on the disk, so one cut short, by a full drive or a power cut,
+// leaves the copy before it.
+func CopyVerified(src, dst string) (hash string, err error) {
 	data, err := os.ReadFile(src)
 	if err != nil {
 		return "", err
@@ -279,24 +284,38 @@ func CopyVerified(src, dst string) (string, error) {
 	if err := os.MkdirAll(filepath.Dir(dst), 0o700); err != nil {
 		return "", err
 	}
-	if err := os.WriteFile(dst, data, 0o600); err != nil {
+	tmp := dst + ".new"
+	if err := os.RemoveAll(tmp); err != nil { // one cut short
 		return "", err
 	}
-	if err := os.Chmod(dst, 0o600); err != nil {
+	defer func() {
+		if err != nil {
+			_ = os.Remove(tmp)
+		}
+	}()
+	f, err := os.OpenFile(tmp, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o600)
+	if err != nil {
+		return "", err
+	}
+	_, err = f.Write(data)
+	if serr := syncClose(f); err == nil {
+		err = serr
+	}
+	if err != nil {
 		return "", err
 	}
 	want, err := HashFile(src)
 	if err != nil {
 		return "", err
 	}
-	got, err := HashFile(dst)
+	got, err := HashFile(tmp)
 	if err != nil {
 		return "", err
 	}
 	if got != want {
 		return "", fmt.Errorf("copy of %s does not match the original", src)
 	}
-	return got, nil
+	return got, copyInPlace(tmp, dst)
 }
 
 // HashFile returns a file's sha256 in hex.

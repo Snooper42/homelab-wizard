@@ -43,6 +43,8 @@ const icons = {
   edit: 'M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z',
   prev: 'M15 18l-6-6 6-6',
   next: 'M9 18l6-6-6-6',
+  minus: 'M5 12h14',
+  plus: 'M12 5v14M5 12h14',
 };
 
 /** A small icon button in a widget's heading; its label is what a screen reader says. */

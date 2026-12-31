@@ -285,7 +285,7 @@ func (w *watchRun) engineChecks(ctx context.Context) error {
 		apps = slices.DeleteFunc(apps, func(r health.Result) bool { return slices.Contains(loops, r.Name) })
 		h.Alert(ctx, "tunnel-watchdog", notify.Message{
 			Title:    "Homelab: stopped an app that kept restarting",
-			Body:     strings.Join(lines, "\n\n") + "\n\nIt stays stopped until you start it again, from Home or homelab start, once its log says what to fix (with Settings › Notifications › Restart an app that stops answering off, Docker keeps restarting it instead).",
+			Body:     strings.Join(lines, "\n\n") + "\n\nIt stays stopped until you start it again, from Home or homelab start, once what stops it is put right (with Settings › Notifications › Restart an app that stops answering off, Docker keeps restarting it instead).",
 			Priority: 4,
 			Tags:     []string{"octagonal_sign"},
 			Actions:  notify.StoppedButtons(loops, h.isApp),
@@ -315,6 +315,7 @@ func (w *watchRun) engineChecks(ctx context.Context) error {
 	w.results = append(w.results, h.problemChecks(h.look(ctx, client, report, env, !w.scheduled, time.Now()), health.LoadState(health.StatePath(h.Root)))...)
 	// The certificate the addresses are served with, in its last weeks.
 	w.results = append(w.results, h.Domain().CertificateCheck(ctx, report, env, time.Now())...)
+	w.results = append(w.results, h.Domain().RegistrationCheck(ctx, env, time.Now())...)
 	// Every app opens at its own https address; one that doesn't is given it.
 	w.results = append(w.results, h.Domain().AddressCheck(ctx, report, env, w.scheduled)...)
 	// What is requested arrives; with nothing coming, Decypharr is restarted first.

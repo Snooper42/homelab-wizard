@@ -1,3 +1,4 @@
+import { sentence } from '../ui/veil';
 import { useState } from 'preact/hooks';
 import { Empty } from '../../parts/Empty';
 import { Row, Rows } from '../../parts/Row';
@@ -67,7 +68,7 @@ export function ComingUpWidget({ v, L, calendar, few }: { v: finance.View; L: Lo
     <Widget title="Coming up" kind="fx-comingup" actions={calendar && <button type="button" class="small" onClick={() => calendar()}>Calendar</button>}>
       {bills.length ? <>
         <Stat value={<Amount value={out} form="full" />} caption={`Out of checking in the next ${comingDays} days` + (charged ? ` · ${plural(charged, 'charge')} on cards` : '')} />
-        {first && <p class="fx-sub fx-beforepay">{before > 0.005 ? `${money(before)} of it by ${who(first)}'s paycheck on ${dayShort(first.date)}` : `None of it by ${who(first)}'s paycheck on ${dayShort(first.date)}`}</p>}
+        {first && <p class="fx-sub fx-beforepay">{sentence(() => (before > 0.005 ? `${money(before)} of it by ${who(first)}'s paycheck on ${dayShort(first.date)}` : `None of it by ${who(first)}'s paycheck on ${dayShort(first.date)}`))}</p>}
         <Rows kind="fx-rows fx-comingrows">
           {shown.map((b, i) => {
             const x = L.payment[b.e.payment || ''];

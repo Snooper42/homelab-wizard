@@ -19,7 +19,7 @@ import { keepBy, PeriodBar, type PeriodBarProps, type PeriodBy, pickedOf, readBy
 import { PastWidget } from './widgets/Past';
 import { PlannedWidget } from './widgets/Planned';
 import { monthPeriods, pastPeriods } from './model';
-import { amountsHidden, dayLong, dayShort, isoDay, parseDay } from './money';
+import { dayLong, dayShort, isoDay, parseDay } from './money';
 import { dayText } from '../format';
 import { useEffect, useState } from 'preact/hooks';
 import { render } from '../parts/guard';
@@ -190,7 +190,7 @@ export function Overview({ v, tryDemo, L, sel, pick, add, edit, setSince, keep, 
         { id: 'paycheck', part: 'paycheck', title: 'This paycheck', width: 'full', node: p && <PaycheckWidget brief v={v} L={L} sel={picked} edit={edit} open={openPay} update={edit && ((id) => edit('balances', id))} /> },
         { id: 'checking', part: 'paycheck', title: 'Checking ahead', width: 'half', node: <CheckingWidget v={v} L={L} sel={p ? picked : -1} openDay={openCalendar} /> },
         { id: 'trend', part: 'worth', title: 'Looking back', width: 'full', node: <TrendWidget v={v} ledger={ledger} openDay={openCalendar} openAccount={openAccount} /> },
-        { id: 'budgets', part: 'today', title: 'Budgets to watch', width: 'half', node: <BudgetsWidget v={v} only={toWatch} title={amountsHidden() ? 'Budgets' : 'Budgets to watch'} span={1} open={openTransactions} show={showIn && ((category, month) => showIn({ category, month }))} /> },
+        { id: 'budgets', part: 'today', title: 'Budgets to watch', width: 'half', node: <BudgetsWidget v={v} only={toWatch} title="Budgets to watch" span={1} open={openTransactions} show={showIn && ((category, month) => showIn({ category, month }))} /> },
         { id: 'insights', part: 'today', title: 'Worth a look', width: 'half', node: <InsightsWidget v={v} ledger={ledger} show={showIn} /> },
         { id: 'pace', part: 'spending', title: 'Spending so far', width: 'half', node: <PaceWidget v={v} ledger={ledger} open={showIn} /> },
         { id: 'spent', part: 'spending', title: 'Spent this month', width: 'half', node: <SpentWidget v={v} ledger={ledger} open={showIn} /> },
@@ -221,7 +221,7 @@ export function Overview({ v, tryDemo, L, sel, pick, add, edit, setSince, keep, 
         { id: 'pace', title: 'Spending so far', width: 'third', node: !was && (!month || month.when === 'now') && <PaceWidget v={v} ledger={ledger} open={showIn} /> },
         { id: 'spent', title: 'Where the money went', width: 'third', node: !(month?.when === 'ahead') && <SpentWidget v={v} ledger={ledger} open={showIn} days={spentDays} title={spentDays ? undefined : 'Where the money went'} /> },
         { id: 'comingup', title: 'Coming up', width: 'third', node: <ComingUpWidget v={v} L={L} calendar={openCalendar} /> },
-        { id: 'budgets', title: 'Budgets to watch', width: 'half', node: <BudgetsWidget v={v} only={toWatch} title={amountsHidden() ? 'Budgets' : 'Budgets to watch'} span={1} open={openBudgets || openTransactions} show={showIn && ((category, month) => showIn({ category, month }))} /> },
+        { id: 'budgets', title: 'Budgets to watch', width: 'half', node: <BudgetsWidget v={v} only={toWatch} title="Budgets to watch" span={1} open={openBudgets || openTransactions} show={showIn && ((category, month) => showIn({ category, month }))} /> },
         { id: 'insights', title: 'Worth a look', width: 'half', node: <InsightsWidget v={v} ledger={ledger} show={showIn} /> },
         { id: 'investments', title: 'Investments', width: 'third', node: <InvestSummaryWidget v={v} open={openInvestments || openWorth} openAccount={openAccount} /> },
         { id: 'credit', title: 'Credit scores', width: 'third', node: <ScoresNow v={v} L={L} open={openWorth} /> },

@@ -1,3 +1,4 @@
+import { sentence } from '../ui/veil';
 import { Row, Rows } from '../../parts/Row';
 import { Amount } from '../ui/Amount';
 import { Widget } from '../ui/Widget';
@@ -24,11 +25,11 @@ export function SetAsideWidget({ v, keep }: { v: finance.View; keep?: (plan: fin
   const current = had && Math.abs(had.amount - total) < 0.005;
   return (
     <Widget title="Set aside for bills that come less often" span="all" kind="fx-setaside"
-      actions={keep && savings && !current && <button type="button" class="small" onClick={keepIt}>{had ? `Make it ${money(total)} a paycheck` : 'Set it aside with each paycheck'}</button>}>
-      <p class="fx-sub fx-setasidesays">{money(total)} from each paycheck covers them as they come{had ? (current ? `; “${setAsideName}” moves it into ${v.plan.accounts?.find((a) => a.id === had.to)?.name || 'savings'}.` : `; “${setAsideName}” moves ${money(had.amount)} now.`) : '.'}</p>
+      actions={keep && savings && !current && <button type="button" class="small" onClick={keepIt}>{had ? sentence(() => `Make it ${money(total)} a paycheck`) : 'Set it aside with each paycheck'}</button>}>
+      <p class="fx-sub fx-setasidesays">{sentence(() => <>{money(total)} from each paycheck covers them as they come{had ? (current ? `; “${setAsideName}” moves it into ${v.plan.accounts?.find((a) => a.id === had.to)?.name || 'savings'}.` : `; “${setAsideName}” moves ${money(had.amount)} now.`) : '.'}</>)}</p>
       <Rows kind="fx-rows">
         {bills.map((x) => <Row key={x.id} lead={<PayMark x={x} />} title={x.name}
-          sub={`${money(yearly(x))} a year${v.next?.[x.id] ? ` · next ${dayShort(v.next[x.id])}${v.next[x.id].slice(0, 4) !== v.today.slice(0, 4) ? `, ${v.next[x.id].slice(0, 4)}` : ''}` : ''}`}
+          sub={sentence(() => `${money(yearly(x))} a year${v.next?.[x.id] ? ` · next ${dayShort(v.next[x.id])}${v.next[x.id].slice(0, 4) !== v.today.slice(0, 4) ? `, ${v.next[x.id].slice(0, 4)}` : ''}` : ''}`)}
           when={<span><Amount value={each(x)} form="full" /> a paycheck</span>} whenPlain />)}
       </Rows>
     </Widget>

@@ -3,14 +3,30 @@
 # Prowlarr in Gluetun's network the way qBittorrent is, so the search sites
 # see a ProtonVPN address, not the home's. Prowlarr's page moves to
 # Gluetun's ports (the same address on this computer); Sonarr and Radarr
-# reach it at gluetun:9696, and it reaches them and FlareSolverr by name
-# (Gluetun v3.41 and later).
+# reach it at gluetun:9696, and it reaches them by name (Gluetun v3.41 and
+# later).
+#
+# FlareSolverr opens a search site itself, and what the site gives it for
+# that counts only from the same address: it lives there too. Kapowarr asks it
+# as well, and leaves through Gluetun's own proxy (gluetun:8888, which no port
+# opens on this computer) rather than living there: its page's port would have
+# to move to Gluetun, which couldn't start while Kapowarr still held it.
 services:
   prowlarr:
     network_mode: service:gluetun
     ports: !reset []
     depends_on:
       gluetun: { condition: service_healthy }
+  flaresolverr:
+    network_mode: service:gluetun
+    depends_on:
+      gluetun: { condition: service_healthy }
   gluetun:
+    # Prowlarr and Kapowarr set up before FlareSolverr moved here still ask for it by its own name.
+    networks:
+      default:
+        aliases: [flaresolverr]
+    environment:
+      HTTPPROXY: "on"
     ports:
       - ${BIND_IP:-127.0.0.1}:${PROWLARR_PORT:-9696}:9696

@@ -762,6 +762,31 @@ actor APIClient {
         _ = try await send(request, to: endpoint, using: actionSession)
     }
 
+    /// Asks for a film or a show (RequestsAsk): the computer has it written down before it answers, with the whole list.
+    /// Asked without Face ID, as the two below: nothing in the library changes, and each can be taken back.
+    func requestsAsk(_ hit: RequestHit) async throws -> RequestList {
+        try await requestsChange(callRequest("RequestsAsk", [hit.asking]))
+    }
+
+    /// Takes a request back (RequestsRemove). No file is touched.
+    func requestsRemove(_ key: RequestKey) async throws -> RequestList {
+        try await requestsChange(callRequest("RequestsRemove", [.string(key.kind.rawValue), .number(Double(key.id))]))
+    }
+
+    /// Has one looked for within a minute (RequestsLook).
+    func requestsLook(_ key: RequestKey) async throws -> RequestList {
+        try await requestsChange(callRequest("RequestsLook", [.string(key.kind.rawValue), .number(Double(key.id))]))
+    }
+
+    private func requestsChange(_ built: (URLRequest, ServerEndpoint)) async throws -> RequestList {
+        let data = try await send(built.0, to: built.1, using: actionSession)
+        do {
+            return try JSONDecoder.homelab().decode(CallEnvelope<RequestList>.self, from: data).result
+        } catch {
+            throw APIError.decoding
+        }
+    }
+
     /// Runs the watchdog's checks now (CheckNow), as Check now on the computer: it restarts nothing. Its answer is
     /// the watchdog card's, which is read again after.
     func checkNow() async throws {

@@ -1,3 +1,4 @@
+import { covered, sentence, veil } from '../ui/veil';
 import { type ComponentChildren } from 'preact';
 import { Blank } from '../ui/Blank';
 import { useRef, useState } from 'preact/hooks';
@@ -136,14 +137,14 @@ function GoalCards({ v, goals, edit, keep }: { v: finance.View; goals: finance.G
               <Ring share={share} tone={tone} label={`${g.name}: ${money(g.saved)} of ${money(g.target)}`}><Mark kind={kind} name={g.name} hue={goalHue(kind)} /></Ring>
               <div class="fx-goalname">
                 {edit ? <button type="button" class="rowopen" onClick={() => edit('goal', g.id)}><strong>{g.name}</strong><span class="sr">, edit</span></button> : <strong>{g.name}</strong>}
-                <span class="fx-sub fx-goalsaved">{money(g.saved)} of {money(g.target)}{g.debt ? ' paid off' : ''}</span>
+                <span class="fx-sub fx-goalsaved">{sentence(() => `${money(g.saved)} of ${money(g.target)}${g.debt ? ' paid off' : ''}`)}</span>
               </div>
-              {mark && <span class={`pill fx-goalpill ${mark[0]}`}>{mark[1]}</span>}
+              {veil(() => mark && <span class={`pill fx-goalpill ${mark[0]}`}>{mark[1]}</span>)}
             </div>
-            <div class="fx-goalfig"><Amount value={g.left <= 0 ? g.target : g.left} /><span class="fx-sub">{g.left <= 0 ? '' : ' left'}</span>{!amountsHidden() && <span class="fx-sub fx-goalshare">{Math.floor(share)}%</span>}</div>
-            <p class={'fx-sub' + (tone === 'warn' ? ' fx-warn' : '')} title={g.needsMonth ? `${money(g.needsMonth)} a month` : undefined}>{goalBrief(g)}</p>
+            <div class="fx-goalfig">{amountsHidden() ? <span class="fx-amount fx-masked">{money(g.left)}</span> : <Amount value={g.left <= 0 ? g.target : g.left} />}<span class="fx-sub">{g.left <= 0 ? '' : ' left'}</span><span class="fx-sub fx-goalshare">{covered(() => `${Math.floor(share)}%`)}</span></div>
+            <p class={'fx-sub' + (tone === 'warn' ? ' fx-warn' : '')} title={g.needsMonth ? `${money(g.needsMonth)} a month` : undefined}>{sentence(() => goalBrief(g))}</p>
             {pace && pace !== goalBrief(g) && <p class={'fx-sub' + (tone === 'warn' ? ' fx-warn' : '')} title={g.pace > 0 ? `${money(g.pace)} a month lately` : undefined}>{pace}</p>}
-            {(kept || keep) && <div class="fx-goalfoot">{kept && <span class="fx-sub">{money(kept.amount)} reserved each paycheck</span>}{keep && <Reserve v={v} g={g} keep={keep} />}</div>}
+            {(kept || keep) && <div class="fx-goalfoot">{kept && <span class="fx-sub">{sentence(() => `${money(kept.amount)} reserved each paycheck`)}</span>}{keep && <Reserve v={v} g={g} keep={keep} />}</div>}
           </li>
         );
       })}
@@ -152,7 +153,7 @@ function GoalCards({ v, goals, edit, keep }: { v: finance.View; goals: finance.G
 }
 
 /** Reached, Behind, or On track, once it can be said. */
-const goalMark = (g: finance.GoalNow): [string, string] | null => (amountsHidden() ? null : g.left <= 0 ? ['ok', 'Reached'] : g.behind ? ['warn', 'Behind'] : g.date && g.paced ? ['ok', 'On track'] : null);
+const goalMark = (g: finance.GoalNow): [string, string] | null => (g.left <= 0 ? ['ok', 'Reached'] : g.behind ? ['warn', 'Behind'] : g.date && g.paced ? ['ok', 'On track'] : null);
 
 export function GoalsWidget({ v, L, edit, all, own, keep }: { v: finance.View; L: Lookup; edit?: (what: 'goal', id?: string) => void; all?: () => void;
   /** On Goals' own screen, whose main button adds one: no Add a goal of its own. */
@@ -167,7 +168,7 @@ export function GoalsWidget({ v, L, edit, all, own, keep }: { v: finance.View; L
   const saved = goals.length ? month(v, L).saved : 0;
   return (
     <Widget title={own && goals.length ? plural(goals.length, 'goal') : 'Goals'} span="all" kind="fx-goals" open={all} openLabel="Open Goals" actions={<>{!all && edit && goals.some((g) => g.left > 0) && <button type="button" class="small" aria-expanded={asking} title="Another amount, or another day" onClick={() => setAsking(!asking)}>What if</button>}{!all && !own && edit && <button type="button" class="small" onClick={() => edit('goal')}>Add a goal</button>}</>}>
-      {!all && need > saved + 0.005 && !amountsHidden() && <p class="fx-goalsshort fx-warn" role="note"><strong>{money(need - saved)} a month short</strong> <span class="fx-keep">{money(need)} needed, {money(saved)} put by</span></p>}
+      {!all && need > saved + 0.005 && <p class="fx-goalsshort fx-warn" role="note"><strong>{sentence(() => `${money(need - saved)} a month ${amountsHidden() ? 'apart' : 'short'}`)}</strong> <span class="fx-keep">{sentence(() => `${money(need)} needed, ${money(saved)} put by`)}</span></p>}
       {edit && !all && asking && <WhatIf v={v} goals={goals} />}
       {goals.length && !all ? <GoalCards v={v} goals={goals} edit={edit} keep={keep} /> : goals.length ? <Rows kind="fx-rows">
         {goals.map((g) => {
@@ -175,13 +176,13 @@ export function GoalsWidget({ v, L, edit, all, own, keep }: { v: finance.View; L
           const tone = g.left <= 0 ? 'done' : g.behind ? 'warn' : '';
           const mark = goalMark(g);
           const kept = v.plan.payments?.find((x) => x.name === reserveName(g));
-          return <Row key={g.id} lead={<Mark kind={goalKind(g)} name={g.name} hue={goalHue(goalKind(g))} />} title={<>{g.name}{mark && <span class={`pill fx-goalpill ${mark[0]}${mark[1] === 'On track' ? ' fx-ontrack' : ''}`}>{mark[1]}</span>}</>} sub={<span class={tone === 'warn' ? 'fx-warn' : ''} title={g.needsMonth ? `${money(g.needsMonth)} a month` : undefined}>{goalBrief(g)}{kept && ` · ${money(kept.amount)} reserved each paycheck`}</span>}
+          return <Row key={g.id} lead={<Mark kind={goalKind(g)} name={g.name} hue={goalHue(goalKind(g))} />} title={<>{g.name}{veil(() => mark && <span class={`pill fx-goalpill ${mark[0]}${mark[1] === 'On track' ? ' fx-ontrack' : ''}`}>{mark[1]}</span>)}</>} sub={<span class={tone === 'warn' ? 'fx-warn' : ''} title={g.needsMonth ? `${money(g.needsMonth)} a month` : undefined}>{goalBrief(g)}{kept && ` · ${money(kept.amount)} reserved each paycheck`}</span>}
             when={<span class="fx-goalleft">{g.left <= 0 ? <Amount value={g.target} form="full" /> : <><Amount value={g.left} form="full" /> left</>}</span>} whenPlain
             onOpen={edit ? () => edit('goal', g.id) : undefined} openLabel={edit ? 'edit' : undefined}>
             <span class={'fx-budgetbar' + (tone === 'warn' ? ' warn' : '')} role="img" aria-label={`${g.name}: ${money(g.saved)} of ${money(g.target)}`}>
               <span style={{ width: `${Math.max(share, g.saved > 0 ? 1 : 0)}%` }} />
             </span>
-            <span class="fx-sub fx-goalsaved">{money(g.saved)} of {money(g.target)}{g.debt ? ' paid off' : ''}</span>
+            <span class="fx-sub fx-goalsaved">{sentence(() => `${money(g.saved)} of ${money(g.target)}${g.debt ? ' paid off' : ''}`)}</span>
           </Row>;
         })}
       </Rows> : <Blank icon="goals">No goals yet</Blank>}

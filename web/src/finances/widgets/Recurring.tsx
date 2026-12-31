@@ -5,7 +5,7 @@ import { Widget } from '../ui/Widget';
 import { PayMark, Who } from '../Mark';
 import { showUndo } from '../../status/UndoNote';
 import { startWith } from '../forms/shared';
-import { dayLong, dayShort, daysBetween, type Lookup, money } from '../money';
+import { dayLong, dayShort, daysBetween, type Lookup, money, amountsHidden } from '../money';
 import { maybePaid, recurringDue, skipKey, transactionOf, type Waiting } from '../recurring';
 
 export interface RecurringProps {
@@ -88,7 +88,7 @@ export function RecurringWidget({ v, L, ledger, saveLedger, keep, edit }: Recurr
           const face = <>
             {w.person ? <Who name={L.person[w.person]!.name} n={L.order[w.person] ?? 0} /> : <PayMark x={x} />}
             <span class="fx-recname"><strong>{name}</strong>
-              <span class="muted"><Amount value={t.amount} sign={t.amount > 0} tone={t.amount > 0 ? 'in' : ''} form="full" /> · {dayOf(w.due)}</span></span>
+              <span class="muted">{amountsHidden() ? <span class="fx-amount fx-masked">{money(t.amount)}</span> : <Amount value={t.amount} sign={t.amount > 0} tone={t.amount > 0 ? 'in' : ''} form="full" />} · {dayOf(w.due)}</span></span>
           </>;
           return <li key={skipKey(w)}>
             {canAdd && edit ? <button type="button" class="fx-recface" title="Change it first" onClick={() => { startWith(t); edit(); }}>{face}<span class="sr">, change it first</span></button> : <span class="fx-recface">{face}</span>}

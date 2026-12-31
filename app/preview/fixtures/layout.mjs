@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { guides, hoursAgo } from './base.mjs';
-import { duplicatiJobs, logTrouble, alertLogRich, byHand, firstSteps, setup, noEngineSteps, dnsOnMac, dnsReached, dnsUnreached, fillingDisks, host, linksBroken, linksDown, linksHeld, linksNone, linksPlaying, linksUnchecked, lastUpdate, notesAsked, notesNone, notesView, otherContainers, pastedRead, runningToo, status, update, upgrade, usageSeries, watchdog, withOwnStack } from './home.mjs';
+import { domainEnds, duplicatiJobs, logTrouble, alertLogRich, byHand, firstSteps, setup, noEngineSteps, dnsOnMac, dnsReached, dnsUnreached, fillingDisks, host, linksBroken, linksDown, linksHeld, linksNone, linksPlaying, linksUnchecked, lastUpdate, notesAsked, notesNone, notesView, otherContainers, pastedRead, runningToo, status, update, upgrade, usageSeries, watchdog, withOwnStack } from './home.mjs';
 import { finances, insightLedger, ledger as ledgerData, reviewLedger, financesPending, financesTwo } from './finances.mjs';
 import { openUpdateAllRunning, storeGuide, updateAllRunning, wiredLinks, openUpdateAllGetting, updateFour } from '../smokes/home-add.mjs';
 import { tidy, absMatched, absTidy, gamesBiosTidy, gamesFiled, gamesToFile, gamesUnseen, comicsBooks, comicsChecked, comicsFiled, comicsLeft, comicsNoKey, comicsNoTagger, comicsUnchecked, arrNeeds, mirrorTidyBusy, podsBehind, podsDown, podsUp, tidyAway } from './library.mjs';
@@ -16,7 +16,7 @@ import { clean, explicitTidy } from './library-explicit.mjs';
 import { triedOne, tryMock, fixDone, fixFound, fixMock, fixPartly, fixUnlooked, openFix, startFix } from './library-fix.mjs';
 import { cleanupTidy, found as cleanupFound } from './library-cleanup.mjs';
 import { mirrorMock, noHomelab } from './mirror.mjs';
-import { needsWatchdog, fullDisks, numbersWatchdog, proxied } from '../smokes/home-numbers.mjs';
+import { domainNear, needsWatchdog, fullDisks, numbersWatchdog, proxied } from '../smokes/home-numbers.mjs';
 // Update apps' layout plan: Immich with a known newer release (on its v3 line), Tailscale whose version isn't labelled
 // (folded, no row), the rest up to date or not told, one held.
 const layoutUpdatePlan = { apps: [
@@ -356,6 +356,8 @@ const layoutScreens = [
   ...[['Home', 'status', '#statusSide'], ['Library', 'tidy', '#tidyMenu'], ['Finances', 'finances', '#finMenu'], ['Settings', 'settings', '#settingsNav']].map(([name, screen, menu]) => [`${name}, the sidebar customized`, screen, async (page) => { await page.waitForSelector(`${menu} button`, { timeout: 8000 }); await page.hover(`${menu} button`); await page.click('.sideeditbtn'); await page.waitForSelector('#sideEdit .siderow'); }]),
   ['Home, the sidebar on the right', 'status', async (page) => { await page.waitForSelector('#statusSide button', { timeout: 8000 }); await page.hover('#statusSide button'); await page.click('.sideeditbtn'); await page.click('#sideEditFoot [role=radio]:has-text("Right")'); await page.click('.sidedone'); }],
   ...['Automatic care', 'Alerts', 'Access', 'This Mac', 'Appearance', 'People', 'Devices', 'Connections', 'Library', 'Vaultwarden', 'Immich', 'Other apps'].map((name) => [`Settings › ${name}`, 'settings', async (page) => { await settingsPage(page, name); }]),
+  ["Home's list, a domain about to run out", 'status', async (page) => { await page.click('#statusCount', { timeout: 8000 }); await page.waitForSelector('#numbersSheet li:has-text("Runs out Mar 3")', { timeout: 8000 }); }, { mock: { status: proxied, watchdog: domainNear } }],
+  ...[['a year off', 400], ['near', 12], ['past', -2]].map(([when, days]) => [`Settings › Access, the domain's end ${when}`, 'settings', async (page) => { await settingsPage(page, 'Access'); await page.waitForSelector('#setting-HOMELAB_DOMAIN .test:not([hidden])', { timeout: 5000 }); }, { mock: { settings: domainEnds(days) } }]),
   // The household: a row each, and a person's sheet, just added with their phone's code, and with only some apps.
   ['Settings › People, a household', 'settings', async (page) => { await settingsPage(page, 'People'); await page.waitForSelector('#household', { timeout: 5000 }); }, { mock: household }],
   ["Settings › People, a person's sheet", 'settings', async (page) => { await settingsPage(page, 'People'); await page.click('#household .boxrow:has-text("Anna")', { timeout: 5000 }); await page.waitForSelector('#personSheet'); }, { mock: household }],
@@ -674,6 +676,7 @@ const webLayoutScreens = [
       { app: 'duplicati', key: 'DUPLICATI_PASSPHRASE', label: 'Duplicati: passphrase', recovery: true }, { app: 'sonarr', key: 'app:sonarr', label: 'Sonarr: its API key', recovery: false }, { app: 'vaultwarden', key: 'VAULTWARDEN_ADMIN_TOKEN', label: 'Vaultwarden: admin page password', recovery: false }] }] } }],
   ['Setup', 'setup', async (page) => { await page.waitForSelector('#checklist li.grouphead[data-stage]', { timeout: 5000 }); }],
   ["What's new, the last update", 'settings', async (page) => { await webSettingsPage(page, 'This Mac'); await page.click('#showWhatsNew', { timeout: 5000 }); await page.waitForSelector('#whatsNewSheet .newsgroup.fixed', { timeout: 3000 }); }, { mock: { wizard: { ready: false, last: lastUpdate } } }],
+  ["Home's list, a domain about to run out", 'status', async (page) => { await page.click('#statusCount', { timeout: 8000 }); await page.waitForSelector('#numbersSheet li:has-text("Runs out Mar 3")', { timeout: 8000 }); }, { mock: { status: proxied, watchdog: domainNear } }],
   ['Settings › This Mac, an update waiting', 'settings', async (page) => { await webSettingsPage(page, 'This Mac'); await page.waitForSelector('#updateWizard', { timeout: 5000 }); }, { mock: { wizard: { ready: true, version: '0.72.0' } } }],
   ['Add files, a photo and a paper waiting', 'status', async (page) => {
     await page.evaluate(() => dispatchEvent(new Event('homelab:drop')));

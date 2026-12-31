@@ -37,7 +37,7 @@ export function UpdateLine({ s, step, download, part, update, later, close, open
     head = s.finish ? 'Finishing the update…' : v ? `Updating to ${v}…` : 'Updating…';
     sub = 'Your apps keep running';
     // The download fills the middle of the bar while the app waits for it.
-    if (step!.step === 'wait') { head = 'Update waiting'; sub = 'It goes on after the install'; }
+    if (step!.step === 'wait') { head = 'Update waiting'; sub = 'Another job is still running'; }
     else if (part) sub = part.words;
     // Its last part: the app closes and opens again, which looks like a crash unless it's said.
     if (step!.step === 'app') sub = away || s.downloaded || step!.percent >= 95 || (download?.percent ?? 0) >= 100 ? 'Homelab Wizard opens again by itself' : 'Downloading';

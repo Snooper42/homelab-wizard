@@ -1,3 +1,4 @@
+import { covered, sentence } from './ui/veil';
 import type { ComponentChildren } from 'preact';
 import { Blank } from './ui/Blank';
 import { useEffect, useRef, useState } from 'preact/hooks';
@@ -15,7 +16,7 @@ import { HighlightRows } from './widgets/MonthReview';
 import { iconOf } from './Transactions';
 import type { showTransactions } from './Transactions';
 import { asSpent, counted, inHome, tracked } from './model';
-import { amountsHidden, currencyCode, dayShort, money, monthName, parseDay, plural, tick, times } from './money';
+import { amountsHidden, currencyCode, dayShort, money, monthName, parseDay, plural, tick, times, dotted } from './money';
 import { byCategory, byMonth, byTag, changes, highlights, stretchBefore, worthOver, categoryTrend, csvName, ranges, tagsOf, isTaxed, taxYear, taxYears, toCsv, topPayees, totals, twelveMonths, yearOnYear } from './reportData';
 import { categoryHue } from './hues';
 
@@ -120,7 +121,7 @@ export function Reports({ unread, v, ledger, keep, exportFile, open, flow, lookB
           <div class="fx-stats">
             <Stat value={<Amount value={sum.in} form="whole" tone="in" />} caption="Money in" />
             <Stat value={<Amount value={sum.out} form="whole" tone="out" />} caption="Money out" />
-            <Stat value={<Amount value={sum.in - sum.out} form="whole" sign tone="auto" />} caption={sum.in < sum.out && !amountsHidden() ? 'More out than in' : sum.in > 0.005 && !amountsHidden() ? `Kept, ${Math.round(((sum.in - sum.out) / sum.in) * 100)}%${phone ? '' : ' of what came in'}` : 'Kept'} />
+            <Stat value={<Amount value={sum.in - sum.out} form="whole" sign tone="auto" />} caption={sum.in < sum.out && !amountsHidden() ? 'More out than in' : sum.in > 0.005 ? `Kept, ${dotted(String(Math.round((Math.abs(sum.in - sum.out) / sum.in) * 100)))}%${phone ? '' : ' of what came in'}` : 'Kept'} />
             {worth && <Stat value={<Amount value={worth.to - worth.from} form="whole" sign tone="auto" />} caption="Net worth" />}
           </div>
           <p class="fx-sub fx-exported" role="status">{saved}</p>
@@ -132,7 +133,7 @@ export function Reports({ unread, v, ledger, keep, exportFile, open, flow, lookB
               {groups.map((g) => {
                 const icon = iconOf(v.categories, g.name), hue = categoryHue(g.name, v.categories);
                 return <Row key={g.name} lead={<Mark kind={icon} type={icon} name={g.name} hue={hue} />} title={g.name}
-                  sub={[...(amountsHidden() ? [] : [`${Math.round((g.amount / (spent || 1)) * 100)}% of the spending`]), ...g.children.map((c) => `${c.name} ${money(c.amount)}`)].join(' · ')}
+                  sub={sentence(() => [dotted(`${Math.round((g.amount / (spent || 1)) * 100)}%`) + ' of the spending', ...g.children.map((c) => `${c.name} ${money(c.amount)}`)].join(' · '))}
                   when={<Amount value={g.amount} form="full" />} whenPlain
                   onOpen={g.name === 'No category' ? undefined : opens({ category: g.name })} openLabel="see its transactions">
                   <span class={'fx-budgetbar fx-catbar' + (hue ? ' fx-h' + hue : '')} aria-hidden="true"><span style={{ width: `${Math.max(1, (g.amount / most) * 100)}%` }} /></span>
@@ -153,7 +154,7 @@ export function Reports({ unread, v, ledger, keep, exportFile, open, flow, lookB
               {changed.map((c) => {
                 const icon = iconOf(v.categories, c.name);
                 return <Row key={c.name} lead={<Mark kind={icon} type={icon} name={c.name} hue={categoryHue(c.name, v.categories)} />} title={c.name}
-                  sub={<><span class="fx-keep">{money(c.now)}</span>{' '}<span class="fx-keep">from {money(c.then)}</span></>} when={amountsHidden() ? '' : <Delta value={c.now - c.then} downIsGood />} whenPlain
+                  sub={<><span class="fx-keep">{covered(() => money(c.now))}</span>{' '}<span class="fx-keep">from {covered(() => money(c.then))}</span></>} when={<Delta value={c.now - c.then} downIsGood />} whenPlain
                   onOpen={c.name === 'No category' ? undefined : opens({ category: c.name })} openLabel="see its transactions" />;
               })}
             </Rows>
@@ -271,8 +272,8 @@ function Trend({ v, txs, groups, group, pick, open }: { v: finance.View; txs: fi
       <p class="fx-sub fx-yoy">
         This month to {dayShort(v.today)}: <Amount value={yoy.now} form="full" />
         {yoy.then === null ? ''
-          : <>; the same days of {lastYear}: <Amount value={yoy.then} form="full" />{amountsHidden() ? '.' : Math.abs(diff) < 0.005 ? ', the same.' : yoy.then > 0
-            ? `, ${money(Math.abs(diff))} ${diff > 0 ? 'more' : 'less'} (${Math.round((Math.abs(diff) / yoy.then) * 100)}%).` : '.'}</>}
+          : <>; the same days of {lastYear}: <Amount value={yoy.then} form="full" />{Math.abs(diff) < 0.005 && !amountsHidden() ? ', the same.' : yoy.then > 0
+            ? `, ${money(Math.abs(diff))} ${amountsHidden() ? 'apart' : diff > 0 ? 'more' : 'less'} (${dotted(String(Math.round((Math.abs(diff) / yoy.then) * 100)))}%).` : '.'}</>}
       </p>
       <StackedBars lineless format={tick} height={180}
         label={`${g.name}: what was spent each month, from ${trend[0]?.label || 'now'}. The table under it has every number.`}

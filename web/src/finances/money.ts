@@ -24,6 +24,14 @@ export function setHidden(h: boolean) {
 /** Whether amounts are hidden. */
 export const amountsHidden = (): boolean => hidden;
 const mask = (sign: string) => sign + '•••';
+/** What make writes as if amounts showed, for the room it takes alone (ui/veil): never put on the page as it is. */
+export function asShown<T>(make: () => T): T {
+  const was = hidden;
+  hidden = false;
+  try { return make(); } finally { hidden = was; }
+}
+/** Words with a count or a share in them: its digits are dots while amounts are hidden, "••% of the spending". */
+export const dotted = (s: string): string => (hidden ? s.replace(/[\d.,]*\d/g, (n) => (n.length > 1 ? '••' : '•')) : s);
 
 /** The plan's currency, as set: "USD", "EUR". */
 export const currencyCode = (): string => code;
