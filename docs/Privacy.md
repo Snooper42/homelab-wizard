@@ -21,12 +21,13 @@ Every outside address Homelab Wizard itself contacts. What each request carries,
 |---|---|---|
 | GitHub (`api.github.com`, `github.com`) | Updates to Homelab Wizard, every 15 minutes | Which build is asked for |
 | Each app's image registry (Docker Hub, GitHub's, Quay) | The apps, when installed and each night | Which app and version |
+| Alpine Linux's package servers, and GitHub | Two small parts the homelab builds itself: the database copier and the proxy's CrowdSec check | Nothing of yours |
 
 **By itself, once you set up what needs it:**
 
 | You set up | Asks | It learns |
 |---|---|---|
-| Ad blocking (AdGuard Home) | Cloudflare and Quad9, for every name your devices look up that isn't blocked or yours | The names looked up, encrypted on the way. AdGuard Home's own page lets you pick another |
+| Ad blocking (AdGuard Home) | Cloudflare and Quad9, for every name your devices look up that isn't blocked or yours | The names looked up, encrypted on the way. AdGuard Home's own page lets you pick another. When AdGuard Home stops answering, `1.1.1.1` and `9.9.9.9` are asked for a made-up name, to tell whose fault it is |
 | Alerts on the phone (ntfy) | `ntfy.sh`, to wake an iPhone | That an alert is waiting. Its words stay on your computer |
 | A domain | Cloudflare (`api.cloudflare.com`, and its resolver `1.1.1.1` every 15 minutes) | Your apps' names and home address, with your token |
 | An outside heartbeat | The ping address you pasted, every 15 minutes | That the computer is up, and which checks fail, by name. A failing app's name can include your domain |
@@ -37,7 +38,9 @@ Every outside address Homelab Wizard itself contacts. What each request carries,
 | TorBox | TorBox (`api.torbox.app`), up to every minute | Which releases you want or play, with your key |
 | Saved Cloudflare, Hardcover and Comic Vine keys | Their own service, every 6 hours, to see that the key still works | The key |
 | Game requests | GitHub (`raw.githubusercontent.com`), every 90 days, on **Connect apps** | Nothing of yours: lists of which games exist |
-| Library, for music and books | LRCLIB, MusicBrainz (`musicbrainz.org`), Hardcover and others, by a song's or book's title and author | Titles and artists, from new music or a review. Never a file |
+| Library, for music | LRCLIB (`lrclib.net`), MusicBrainz (`musicbrainz.org`), Cover Art Archive, iTunes, Amazon, AlbumArt.org and Last.fm; AcoustID, only with its `fpcalc` tool installed | Songs' and albums' titles, artists and lengths, from new music or a cleanup. AcoustID gets a song's sound fingerprint. Never a file |
+| Library, for books | Google Books and Open Library, and Hardcover (`api.hardcover.app`, `assets.hardcover.app`) with your key | A book's title, author and ISBN. Never a file |
+| Library, for comics, with your Comic Vine key | Comic Vine (`comicvine.gamespot.com`) | A series' name, and your key. Never a file |
 
 **Only when you click:**
 
@@ -48,6 +51,7 @@ Every outside address Homelab Wizard itself contacts. What each request carries,
 | **Get the real logo** | That company's own website | Nothing but the visit |
 | What an update brings | GitHub (`api.github.com`) | Which app |
 | Install ffmpeg for Library, on a Mac or Linux PC without Homebrew | Its builder (`ffmpeg.martin-riedl.de`) | Nothing but the download |
+| Install Ollama, or get a model for it | Homebrew, then Ollama's own library | Which model. What you ask it later stays on the computer |
 | Install Python or ffmpeg, with Homebrew or winget on the computer. The Mac app brings its own Python | Homebrew or winget, from its own servers | What is being installed |
 | Library's first music job, once, where the app has no Python of its own (Windows, Linux, and the Mac download for both processors until its first update) | Python's package index (`pypi.org`), for the music tools | Which tools. Each download is checked before it is used |
 | Set up Docker, on Linux | Docker (`download.docker.com`) and GitHub | Nothing but the download |
@@ -56,6 +60,11 @@ Every outside address Homelab Wizard itself contacts. What each request carries,
 What a company keeps of a question is in its own terms; Google may use what is asked with a free key to improve its products.
 
 The apps you install (Immich, Jellyfin and the rest) make requests of their own, such as film details and map tiles. Tailscale's service knows your devices, not what passes between them.
+
+Two that start with every homelab also tell their makers something:
+
+- **CrowdSec** sends its maker (`api.crowdsec.net`) each attack it catches: the attacker's address, which rule caught it and when, with an id for your CrowdSec. It also says which rules and versions it runs. It gets the shared list of known attackers back.
+- **Duplicati** sends its maker (`usage-reporter.duplicati.com`) usage figures: its version, your system and an id for your install; for each backup or restore, the kind of destination, how many files, how big and how long; and a report when something goes wrong in it.
 
 ## Questions
 
