@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { errorText, go } from '../core';
 import { clockText, never } from '../format';
+import { CardHead } from '../parts/Card';
 import { Segmented } from '../parts/Segmented';
 import { Sheet } from '../parts/Sheet';
 import { Poster } from './RequestPoster';
@@ -29,9 +30,9 @@ function Run({ b, next, down, stop }: { b: requests.Batch; next: boolean; down: 
   const note = b.paused ? 'paused' : down ? 'waiting for Seerr' : next ? 'next' : held(b);
   return (
     <section class="setbox reqrun" aria-label={b.name}>
-      <div class="row"><h2>{b.name}</h2><span class="reqacts">
+      <CardHead title={b.name}><span class="reqacts">
         <button type="button" class="small" disabled={busy} aria-label={`${b.paused ? 'Resume' : 'Pause'} ${b.name}`} onClick={flip}>{b.paused ? 'Resume' : 'Pause'}</button>
-        <button type="button" class="small" aria-label={`Stop ${b.name}…`} onClick={stop}>Stop…</button></span></div>
+        <button type="button" class="small" aria-label={`Stop ${b.name}…`} onClick={stop}>Stop…</button></span></CardHead>
       <div class="reqbar" role="progressbar" aria-label={b.name} aria-valuemin={0} aria-valuemax={b.of} aria-valuenow={b.done}><span style={{ width: `${(b.done / b.of) * 100}%` }} /></div>
       <p class="muted">{b.done.toLocaleString()} of {b.of.toLocaleString()} requested · {note}</p>
       {why && <p class="bad" role="alert">{why}</p>}
