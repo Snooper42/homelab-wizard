@@ -104,6 +104,8 @@ Home links to the containers that aren't the homelab's (*2 other containers ›*
 
 A site that answers with an error of its own (HTTP 500 and up) or whose certificate isn't valid counts as down. On your home network a certificate the device signed itself is fine. The address shows on your devices, so one with a password, or anything after a `?`, is refused.
 
+**Bring over from Uptime Kuma** lists what it watches beside your apps, from its last nightly copy, for you to tick and add. Uptime Kuma isn't changed. What stays behind is named: push and DNS monitors, ones that should be down, another container's name, and an address with a password or a `?`. A keyword monitor comes over as a plain address: whether it answers, not what it says.
+
 ### Stacks run outside the homelab
 
 A Compose stack started from its own folder on the same machine (a media stack, say) can be watched too, without the homelab running it. List it in `data/outside.json`, and every watchdog run checks it and alerts as for the homelab's own apps, naming it (*Rusty: radarr: running but unhealthy*). The homelab never starts, stops, restarts or updates any of its containers, and never takes them for its own apps.

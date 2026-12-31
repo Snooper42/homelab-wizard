@@ -1041,6 +1041,28 @@ export const homeLooksSmokes = [
     const asked = await page.evaluate(() => JSON.stringify(window.__MOCK.addressSet));
     if (asked !== '[["My router","ftp://x"],["My router","192.168.1.1"],["My router",""]]') throw new Error(`asked for ${asked}`);
   } })),
+  ...[['on the computer', undefined], ['on a phone', ['companion', 'can-change', 'finances']]].map(([where, phone]) => ({ name: `Uptime Kuma's list is brought over, ${where}`, screen: 'status', phone, mock: { status: { ...status, others: [], apps: status.apps.map((a) => (a.id === 'uptime-kuma' ? { ...a, state: 'running' } : a)) },
+    kuma: { found: [{ name: 'Family blog', address: 'https://blog.example.com' }, { name: 'NAS', address: 'nas.local:445' }], apps: 12, left: ['Nightly script'] } }, run: async (page) => {
+    await toStatusPart(page, 'own');
+    await page.click('#ownAddresses [data-page="fromkuma"]', { timeout: 5000 });
+    await page.waitForSelector('#fromKuma button:text-is("Add 2")', { timeout: 5000 });
+    const said = await page.innerText('#fromKuma');
+    for (const w of ['12 more are watched already', 'Stays behind: Nightly script']) if (!said.includes(w)) throw new Error(`no "${w}": ${said}`);
+    await assertCleanLayout(page, { root: '#fromKuma' });
+    await page.click('#fromKuma label:text-is("Family blog")');
+    await page.click('#fromKuma button:text-is("Add 1")');
+    await page.waitForSelector('#ownAddresses [data-page="NAS"]', { timeout: 5000 });
+    if (await page.locator('#fromKuma, #ownAddresses [data-page="Family blog"]').count()) throw new Error('the list stays, or one that was unticked came over');
+    const asked = await page.evaluate(() => JSON.stringify(window.__MOCK.addressesSet));
+    if (asked !== '[[{"name":"NAS","address":"nas.local:445"}]]') throw new Error(`asked for ${asked}`);
+  } })),
+  { name: "Uptime Kuma's list before its first copy says when", screen: 'status', mock: { status: { ...status, others: [], apps: status.apps.map((a) => (a.id === 'uptime-kuma' ? { ...a, state: 'running' } : a)) }, kumaError: "tonight's backup copies Uptime Kuma's list: look again tomorrow" }, run: async (page) => {
+    await toStatusPart(page, 'own');
+    await page.click('#ownAddresses [data-page="fromkuma"]', { timeout: 5000 });
+    await page.waitForSelector('#fromKuma [role=alert]:has-text("look again tomorrow")', { timeout: 5000 });
+    await page.click('#fromKuma button:text-is("Done")');
+    await page.waitForSelector('#ownAddresses [data-page="fromkuma"]', { timeout: 5000 });
+  } },
   { name: "An address that doesn't answer is said on Home, and counts as no app", screen: 'status', mock: { status: { ...status, apps: status.apps.map((a) => ({ ...a, state: 'running', health: a.health || 'healthy' })), others: ownAddresses } }, run: async (page) => {
     await page.waitForSelector('#statusPanel [data-key="own"] .pill.warn', { timeout: 5000 });
     const line = await page.innerText('#statusPanel [data-key="own"]'), card = await cardSays(page, '#statusApps', true);

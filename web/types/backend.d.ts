@@ -2043,6 +2043,16 @@ declare namespace notify {
 }
 
 declare namespace outside {
+  interface Address {
+    name: string;
+    address: string;
+  }
+  interface Kuma {
+    found: outside.Address[];
+    apps?: number;
+    already?: number;
+    left?: string[];
+  }
   interface Other {
     name: string;
     image?: string;
@@ -2776,10 +2786,12 @@ interface Backend {
     UpdatePlan(): Promise<api.UpdatePlan>;
     UpdateState(): Promise<app.UpdateState>;
     UpgradeCheck(arg1: boolean): Promise<app.UpgradeInfo>;
+    UptimeKuma(): Promise<outside.Kuma>;
     Usage(): Promise<docker.Stat[]>;
     UsageHistory(arg1: number): Promise<usage.History>;
     UseLoginItem(arg1: boolean): Promise<boolean>;
     WatchAddress(arg1: string, arg2: string): Promise<void>;
+    WatchAddresses(arg1: outside.Address[]): Promise<void>;
     WatchContainer(arg1: string, arg2: boolean): Promise<void>;
     Watchdog(): Promise<health.Summary>;
     WayIntoPocketID(): Promise<api.SignInWay>;

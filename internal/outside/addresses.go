@@ -135,25 +135,37 @@ func kind(address string) (string, error) {
 // AddAddress has an address watched, or gives the one of that name a new
 // address.
 func AddAddress(root, name, address string) error {
-	name, address = strings.Join(strings.Fields(name), " "), strings.TrimSpace(address)
-	if name == "" {
-		return errors.New("give it a name")
-	}
-	if len([]rune(name)) > maxName {
-		return fmt.Errorf("its name can have %d letters at most", maxName)
-	}
-	if _, err := kind(address); err != nil {
-		return err
+	return AddAddresses(root, []Address{{Name: name, Address: address}})
+}
+
+// AddAddresses is AddAddress for several: all of them, or none.
+func AddAddresses(root string, more []Address) error {
+	more = slices.Clone(more)
+	for i, a := range more {
+		a = Address{Name: strings.Join(strings.Fields(a.Name), " "), Address: strings.TrimSpace(a.Address)}
+		if a.Name == "" {
+			return errors.New("give it a name")
+		}
+		if len([]rune(a.Name)) > maxName {
+			return fmt.Errorf("its name can have %d letters at most", maxName)
+		}
+		if _, err := kind(a.Address); err != nil {
+			return err
+		}
+		more[i] = a
 	}
 	return changeAddresses(root, func(list []Address) ([]Address, error) {
-		if i := slices.IndexFunc(list, func(a Address) bool { return strings.EqualFold(a.Name, name) }); i >= 0 {
-			list[i] = Address{Name: list[i].Name, Address: address}
-			return list, nil
+		for _, a := range more {
+			if i := slices.IndexFunc(list, func(b Address) bool { return strings.EqualFold(b.Name, a.Name) }); i >= 0 {
+				list[i].Address = a.Address
+				continue
+			}
+			list = append(list, a)
 		}
-		if len(list) >= maxAddresses {
-			return nil, fmt.Errorf("%d addresses are watched already, the most it keeps", maxAddresses)
+		if len(list) > maxAddresses {
+			return nil, fmt.Errorf("it watches %d addresses at most", maxAddresses)
 		}
-		return append(list, Address{Name: name, Address: address}), nil
+		return list, nil
 	})
 }
 

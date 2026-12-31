@@ -23,6 +23,7 @@ import (
 	"github.com/Snooper42/homelab-wizard/internal/host"
 	"github.com/Snooper42/homelab-wizard/internal/library"
 	"github.com/Snooper42/homelab-wizard/internal/logwatch"
+	"github.com/Snooper42/homelab-wizard/internal/outside"
 	"github.com/Snooper42/homelab-wizard/internal/people"
 	"github.com/Snooper42/homelab-wizard/internal/savings"
 	"github.com/Snooper42/homelab-wizard/internal/servicelogo"
@@ -324,6 +325,18 @@ func (h *Cmd) phoneReads() map[string]companion.Method {
 				return nil, nil, errors.New("give it a name")
 			}
 			return nil, nil, core.WatchAddress(ctx, root, name, address)
+		}},
+		// What Uptime Kuma watches that Addresses could: names and addresses, never a sign-in. Only for one who may add them.
+		"UptimeKuma": {Private: true, Change: true, Call: func(ctx context.Context, _ []json.RawMessage) (any, []string, error) {
+			v, err := core.UptimeKuma(ctx, root)
+			return v, nil, err
+		}},
+		"WatchAddresses": {Private: true, Change: true, Call: func(ctx context.Context, args []json.RawMessage) (any, []string, error) {
+			var list []outside.Address
+			if len(args) < 1 || json.Unmarshal(args[0], &list) != nil {
+				return nil, nil, errors.New("choose one first")
+			}
+			return nil, nil, core.WatchAddresses(ctx, root, list)
 		}},
 		// Home › Subscriptions' logos on a phone, as the computer's SubscriptionLogos: images of public services, kept
 		// here. A round with Logo.dev runs on this computer, with its key, which never leaves it.

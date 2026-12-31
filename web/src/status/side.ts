@@ -162,7 +162,9 @@ export function drawStatusPart() {
     install: (id) => openInstall([id]),
     addOwn: part.id === 'own' ? openCustom : undefined,
     ...(part.id === 'own' ? { others: state.lastStatus?.others || [], watch: async (name: string, on: boolean) => { await go().WatchContainer(name, on); await loadStatus(); },
-      setAddress: async (name: string, address: string) => { await go().WatchAddress(name, address); await loadStatus(); } } : {}),
+      setAddress: async (name: string, address: string) => { await go().WatchAddress(name, address); await loadStatus(); },
+      kuma: state.lastStatus?.apps.some((a) => a.id === 'uptime-kuma' && a.state !== 'missing')
+        ? { read: () => go().UptimeKuma(), add: async (found: outside.Address[]) => { await go().WatchAddresses(found); await loadStatus(); } } : undefined } : {}),
   });
 }
 /** What was typed in the overview's Find an app, for the page it opens. */

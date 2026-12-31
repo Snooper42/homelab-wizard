@@ -1,7 +1,7 @@
 // The containers that aren't the homelab's, on Your own apps (the owner, Dec 23: "bring them in and monitor them"): what
 // each is doing, and Watch, which has the watchdog check it and alert when it stops. The homelab only looks: there is no
 // Start, Stop or Update here.
-import { useState } from 'preact/hooks';
+import { useEffect, useState } from 'preact/hooks';
 import { AppMark, shippedLogo } from '../parts/AppMark';
 import { Box, BoxRow } from '../settings/Box';
 import { showError } from '../core';
@@ -75,9 +75,42 @@ function AddressRow({ o, change, set }: { o: outside.Other; change: boolean; set
 }
 
 export type SetAddress = (name: string, address: string) => Promise<void>;
+/** Uptime Kuma's list, while it is installed: read, and what was ticked added. */
+export interface FromKuma { read: () => Promise<outside.Kuma>; add: (list: outside.Address[]) => Promise<void> }
+
+/** What Uptime Kuma watches beside the homelab's own apps: all ticked, and nothing is added before Add. */
+function KumaList({ from, close }: { from: FromKuma; close: () => void }) {
+  const [kuma, setKuma] = useState<outside.Kuma | null>(null);
+  const [off, setOff] = useState<Set<string>>(new Set());
+  const [busy, setBusy] = useState(false);
+  const [problem, setProblem] = useState('');
+  const said = (err: any) => setProblem(capital(String(err?.message || err)));
+  useEffect(() => { from.read().then(setKuma, said); }, []);
+  const found = kuma?.found || [], picked = found.filter((a) => !off.has(a.name)), left = kuma?.left || [];
+  const flip = (name: string) => { const next = new Set(off); if (!next.delete(name)) next.add(name); setOff(next); };
+  const add = async () => { setBusy(true); setProblem(''); try { await from.add(picked); close(); } catch (err) { said(err); setBusy(false); } };
+  const known = (kuma?.apps || 0) + (kuma?.already || 0);
+  const notes = [known && `${known} more ${known === 1 ? 'is' : 'are'} watched already`, left.length && `Stays behind: ${left.join(', ')}`].filter(Boolean);
+  return (
+    <div class="boxes" id="fromKuma">
+      <Box head="From Uptime Kuma" foot={<>
+        {problem && <span class="bad" role="alert">{problem}</span>}
+        <button type="button" class="small" disabled={busy} onClick={close}>{found.length ? 'Cancel' : 'Done'}</button>
+        {!!found.length && <button type="button" class="small primary" disabled={busy || !picked.length} onClick={add}>{busy ? 'Checking…' : `Add ${picked.length}`}</button>}
+      </>}>
+        {!kuma && !problem && <BoxRow name={<span class="muted" role="status">Reading…</span>} />}
+        {kuma && !found.length && <BoxRow name="Nothing to bring over" />}
+        {found.map((a) => <BoxRow key={a.name} id={a.name} name={<label for={`kuma-${a.name}`}>{a.name}</label>} sub={short(a.address)}
+          end={<input type="checkbox" id={`kuma-${a.name}`} disabled={busy} checked={!off.has(a.name)} onChange={() => flip(a.name)} />} />)}
+        {notes.map((n) => <BoxRow key={n as string} name={<span class="muted">{n}</span>} />)}
+      </Box>
+    </div>
+  );
+}
 
 /** Addresses of your own the watchdog asks: a site, a port, a router. The last row adds one, in place. */
-export function Addresses({ list, change, set }: { list: outside.Other[]; change: boolean; set: SetAddress }) {
+export function Addresses({ list, change, set, kuma }: { list: outside.Other[]; change: boolean; set: SetAddress; kuma?: FromKuma }) {
+  const [over, setOver] = useState(false);
   const [adding, setAdding] = useState(false);
   const [name, setName] = useState('');
   const [address, setAddress] = useState('');
@@ -92,7 +125,7 @@ export function Addresses({ list, change, set }: { list: outside.Other[]; change
     setBusy(false);
   };
   const field = { autocomplete: 'off', spellcheck: false, disabled: busy, required: true };
-  return (
+  return (<>
     <form class="boxes" id="ownAddresses" onSubmit={add}>
       <Box head={list.length || adding ? 'Addresses' : undefined} foot={adding && <>
         {problem && <span class="bad" role="alert">{problem}</span>}
@@ -104,9 +137,11 @@ export function Addresses({ list, change, set }: { list: outside.Other[]; change
           <BoxRow name={<label for="addressName">Name</label>} end={<input id="addressName" placeholder="My router" maxLength={60} {...field} autoFocus value={name} onInput={(e) => setName(e.currentTarget.value)} />} />
           <BoxRow name={<label for="addressAt">Address</label>} end={<input id="addressAt" placeholder="https://example.com or 192.168.1.1" autocapitalize="off" {...field} value={address} onInput={(e) => setAddress(e.currentTarget.value)} />} />
         </> : change && <BoxRow id="addaddress" name="Watch an address" lead={plainMark('M12 5v14M5 12h14')} onOpen={() => setAdding(true)} />}
+        {change && kuma && !adding && !over && <BoxRow id="fromkuma" name="Bring over from Uptime Kuma" lead={<AppMark id="uptime-kuma" name="Uptime Kuma" icon="" small />} onOpen={() => setOver(true)} />}
       </Box>
     </form>
-  );
+    {change && kuma && over && <KumaList from={kuma} close={() => setOver(false)} />}
+  </>);
 }
 
 /** Add your own app, a row under them. */

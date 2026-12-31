@@ -758,6 +758,18 @@ try { if ((window.__MOCK || {}).tidyTab) localStorage.setItem('homelab.tidyTab',
       const rest = (M.status.others || []).filter((o) => !o.address || o.name !== name), now = new Date().toISOString();
       M.status = { ...M.status, others: address ? [...rest, { name, address, state: 'running', watched: true, since: now, checked: now, ms: 12 }] : rest };
     },
+    // What Uptime Kuma watches (M.kuma); kumaError: it can't be read.
+    async UptimeKuma() {
+      await later(null);
+      if (M.kumaError) throw new Error(M.kumaError);
+      return M.kuma || { found: [] };
+    },
+    async WatchAddresses(list) {
+      M.addressesSet = [...(M.addressesSet || []), list];
+      await later(null);
+      const now = new Date().toISOString();
+      M.status = { ...M.status, others: [...(M.status.others || []), ...list.map((a) => ({ ...a, state: 'running', watched: true, since: now, checked: now, ms: 12 }))] };
+    },
     async WatchContainer(name, on) {
       (M.watchSet ||= []).push([name, on]);
       await later(null);
