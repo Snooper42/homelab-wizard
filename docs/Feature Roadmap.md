@@ -7,7 +7,7 @@ Each item has a size and a status:
 - **Size:** **S** is a day or less, **M** a few days, **L** a week or more, or a piece of the backend that does not exist yet.
 - **Status:** *Idea* (only written here), *Mocked up* (drawn, not built), *Next* (the next batch), *Partly built* (some of it is in the app, and the rest is said), or *Built* (in the app, with the pull request).
 
-**Paused (Nov 27, 2026):** nothing new is built from this page during the reliability reset (`CLAUDE.md`). The work goes into making backups, restores, the jobs at boot, updates and rollbacks reliable on the real Mac first. The statuses below are as of Nov 27.
+**Open again (Dec 31, 2026):** features are built from this page again. New catalog apps and Ollama's log explanations stay frozen (`CLAUDE.md`). *Built* items describe the feature as it was added; the screens have moved since, and [the tour](<Tour.md>) shows them now.
 
 The Finances screen's unfinished items are under **Finances** below.
 
@@ -70,15 +70,6 @@ What started this page: small features asked for one by one, each now in the app
 | Back on power | Apps paused on battery start within a minute of plugging in, and one that will not start no longer holds the rest | #361 |
 | beets in the Music pick | Tagging and filing music comes with Navidrome and Feishin | #358, #360 |
 
-## Next
-
-The first batch, chosen because each makes the group menu safer or quicker, all four built in November 2026. Nothing comes next until the reset ends (above):
-
-1. Right-click an app's row (Everyday control): *Built*
-2. Stopped on purpose (Everyday control): *Built*
-3. Stop for a while (Memory): *Built*
-4. Undo (Everyday control): *Built*
-
 ## Everyday control
 
 The things you do many times a day, made one click shorter.
@@ -94,7 +85,7 @@ The things you do many times a day, made one click shorter.
 - **Open, your way** (S, *Built*, #415): ⌥-click (Alt-click) an address to copy it; ⇧-click Open to use the address on this computer instead of the domain.
 - **What changed since you looked** (S, *Built*, #416): a dot on each row whose state changed since you last opened Status (restarted, updated, stopped), cleared once seen.
 - **Remember where you were** (S, *Built*, #417): each screen keeps its scroll position and open sections between visits and restarts.
-- **Drop files onto an app** (M, *Idea*): drop a PDF on Paperless's row and it goes into its import folder; an album folder on beets lands in its downloads; photos on Immich go to an album named for the day.
+- **Drop files onto the window** (M, *Built*): a document goes to Paperless-ngx, a photo to Immich, and music, films and books to Library; each shows where it goes, and one press adds a copy.
 
 ## Answers on hover
 
@@ -115,11 +106,11 @@ So a laptop or a small machine stays responsive, and you can see why when it doe
 - **An app's Memory tab** (M, *Mocked up*): each part of an app (its server, its database, its machine learning) with its line over the day, its peak, and how often it was stopped for memory.
 - **Stop for a while** (S, *Built*, #367): Stop for an hour, until tonight, or until tomorrow, then it starts again by itself; from the group menu and an app's page, and later from a row's right-click and the Memory screen.
 - **Memory limits** (M, *Mocked up*): a limit for an app or one part of it, suggested from its peak; reaching it restarts that part, and the watchdog says so.
-- **Stop when idle** (L, *Mocked up*): stop Immich's machine learning after an hour with no new photos and start it when a phone uploads; the same for other apps with a clear sign of work.
+- **Stop when idle** (L, *Partly built*: some apps sleep while nobody uses them and wake when opened, `homelab sleep`. Immich's machine learning doesn't yet): stop Immich's machine learning after an hour with no new photos and start it when a phone uploads; the same for other apps with a clear sign of work.
 - **Ways to free memory** (M, *Mocked up*): suggestions from what the apps actually do: one idle for hours, two that do the same job (Komga and Kavita), one not opened in a month, and the runtime's limit set higher than the apps need.
 - **Memory pressure alert** (S, *Built*, #458): an alert when the apps stay above 90% of the memory Docker has for 10 minutes or more (two watchdog runs in a row), naming the three biggest; Status's Watchdog card lists them, each with Stop, until it comes down.
-- **Quiet hours for heavy work** (M, *Idea*): Tdarr, Immich's jobs, and the downloads run at night, or while the machine is idle and plugged in, and pause when you use it.
-- **Disk space ahead** (M, *Idea*): at today's rate, when each drive fills (photos, downloads, backups), and which app grows fastest.
+- **Quiet hours for heavy work** (M, *Partly built*: Tdarr and the download apps rest while they have nothing to do. Nothing waits for the machine to be idle yet): Tdarr, Immich's jobs, and the downloads run at night, or while the machine is idle and plugged in, and pause when you use it.
+- **Disk space ahead** (M, *Built*): an alert when a disk is filling fast enough to be full within two weeks, with about when; the Sunday summary names the folders that grew most.
 
 ## Reliability and self-healing
 
@@ -138,9 +129,9 @@ The homelab looks after itself, and says what it did.
 Safe by default, and easy to check.
 
 - **Hide amounts** (S, *Built*, #368): one shortcut (⌘⇧H) and a menu item blur every money figure, the sidebar's balances included, for screen sharing or someone at your shoulder (Finances' *Hide amounts and a wall-screen card*).
-- **Lock with Touch ID or Windows Hello** (M, *Idea*): Finances, sign-in details, and the recovery kit ask for the system's own unlock after the app has been idle.
-- **What is reachable from the internet** (M, *Idea*): a check from outside, through the tunnel, that lists every address it can reach and flags anything admin that answers.
-- **A log of what was done** (M, *Idea*): every start, stop, update, restore, and settings change, by whom (this computer, or which phone), kept for 90 days and searchable.
+- **Lock with Touch ID or Windows Hello** (M, *Partly built*: the web page and the iPhone and iPad app lock with Face ID, Touch ID or the device's code. The desktop app doesn't): Finances, sign-in details, and the recovery kit ask for the system's own unlock after the app has been idle.
+- **What is reachable from the internet** (M, *Partly built*: an app kept home only is checked against the internet's DNS, with an alert when its name still answers. There is no list of every address yet): a check from outside, through the tunnel, that lists every address it can reach and flags anything admin that answers.
+- **A log of what was done** (M, *Built*, ADR-0022): every start, stop, update, restore, and settings change, by whom (this computer, or which phone), kept for 90 days and searchable.
 - **Phones that expire** (S, *Built*, #455): a phone's access to Finances or to changes ends after a time you choose, and Settings › Devices shows when each was last seen.
 - **Tailnet devices** (S, *Built*, #465): every device on the household's tailnet in Settings › Devices, online or when it was last seen (a month unseen is marked), and Remove for a lost phone, in Tailscale's admin console where it is done.
 - **Rotate a secret** (M, *Idea*): a new database password or API key put in `.env` and into the app, then the app restarted, in one step; old ones flagged after a year.
@@ -153,7 +144,7 @@ Safe by default, and easy to check.
 Confidence that what matters can come back.
 
 - **Restore one file** (M, *Idea*): browse a backup by app and date and bring back one document, photo, or setting without restoring the whole app.
-- **Yesterday's version of an app** (M, *Idea*): Restore to last night on an app's page: its data and its image as they were, the current ones kept aside in case.
+- **Yesterday's version of an app** (M, *Partly built*: **Roll back** puts back the image and the data from just before its last update. Any other night's copy can't be picked): Restore to last night on an app's page: its data and its image as they were, the current ones kept aside in case.
 - **A copy before anything risky** (S, *Built*, #461): a database dump just before an update (with the app's own data, kept for the week a rollback can use it), before a restore (`rollback --data` sets today's aside), and now before an app starts again on changed settings (a new address, signing in with Pocket ID, settings changed by hand), kept with the nightly dumps.
 - **What changed since last night** (S, *Built*, #435): each backup's size beside the night before's, with a warning when an app's data shrinks sharply (under half of a copy of 1 MB or more).
 - **Weekly integrity check** (S, *Built*, #463): Duplicati's own Verify of each job on Sundays (`homelab backup-check`, a sample of its files against the hashes it recorded); a damaged file is a failing check on Status and a red line on Backups until a check passes again.

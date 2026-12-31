@@ -77,7 +77,6 @@ nav:
       - Architecture: docs/Architecture.md
       - Networking: docs/Networking.md
       - Security: docs/Security.md
-      - Usability: docs/Usability.md
       - Redesign: docs/Redesign.md
       - Storage: docs/Storage.md
       - Docker: docs/Docker.md
@@ -96,7 +95,6 @@ nav:
       - What's new: CHANGELOG.md
       - Known Issues: docs/Known Issues.md
       - Testing a new build: docs/Testing.md
-      - To-do: docs/To-do.md
       - Roadmap: docs/Roadmap.md
       - Feature Roadmap: docs/Feature Roadmap.md
       - Decisions: docs/Decisions.md
@@ -106,7 +104,6 @@ nav:
       - Releasing: docs/Releasing.md
       - Security policy: SECURITY.md
       - SRE audit, November 2026: docs/SRE-Audit-2026-11.md
-      - Homelab Context: docs/Homelab Context.md
       - Maintainer Guide: docs/Maintainer Guide.md
       - Knowledge base index: docs/README.md
 

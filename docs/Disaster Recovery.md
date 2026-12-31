@@ -31,6 +31,8 @@ It asks for `DUPLICATI_SECRETS_PASSPHRASE` (from Vaultwarden or the recovery kit
 
 It shows what it will do and asks first (outside a terminal, add `--apply`). It refuses a homelab folder that already has apps' data (`data/appdata`), so a working homelab is never overwritten: rebuild into a new folder, or add `--force` to replace it. While it runs it keeps `data/homelab-rebuild.json`, so running it again after a stop (the media drive, say) carries on, without restoring the files a second time once they are all back. If apps were started there after it stopped, it asks for `--force`, as their data is newer than the backup's.
 
+Practise it once the Duplicati jobs have run: `./homelab rebuild <backup folder>` into a spare folder (another account, or a second machine), and note how long it took.
+
 The same by hand, in Duplicati's own window, when the command cannot be used:
 
 1. Install OrbStack (`brew install --cask orbstack`) and turn on Start at login.
