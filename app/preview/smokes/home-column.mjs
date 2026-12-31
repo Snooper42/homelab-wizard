@@ -1,5 +1,6 @@
-// Home's second column on a wide window (web/src/status/HomeColumn.tsx): Needs you, Happening now and Lately, each there
+// Home on a wide window (web/src/status/HomeColumn.tsx): Needs you and Happening now over the apps, each there
 // only while it has something, and nothing of it in a narrower window, on a wall screen or on a phone.
+import { join } from 'node:path';
 import { hoursAgo } from '../fixtures/base.mjs';
 import { backups, status, watchdog } from '../fixtures/home.mjs';
 import { assertCleanLayout } from '../fixtures/layout.mjs';
@@ -18,19 +19,17 @@ const same = (got, want, what) => { if (JSON.stringify(got) !== JSON.stringify(w
 const noUpdates = { updatePlan: { apps: [], held: [] } };
 
 export const homeColumnSmokes = [
-  { name: 'Home, wide: what needs you, what runs and the last day’s news stand beside the apps', screen: 'status', mock: { ...noUpdates, lately: busy, watchdog: { ...watchdog, failing } }, run: async (page) => {
+  { name: 'Home, wide: what needs you and what runs stand over the apps, and no list of what happened', screen: 'status', mock: { ...noUpdates, lately: busy, watchdog: { ...watchdog, failing } }, run: async (page) => {
     await wide(page);
     await page.waitForSelector('#homeNow', { timeout: 15000 });
-    same(await cards(page), ['homeNeeds', 'homeNow', 'homeLately'], 'the cards');
-    // Level with the apps, under the third card, and the apps in one column.
-    const at = await page.evaluate(() => { const r = (q) => document.querySelector(q).getBoundingClientRect(); const a = r('#statusPanelCard'), b = r('#homeNeeds'), c = r('#tiles > :last-child');
-      return { top: Math.abs(a.top - b.top), left: Math.abs(b.left - c.left), right: Math.abs(b.right - c.right), rows: new Set([...document.querySelectorAll('#statusPanelCard .ovli')].map((x) => Math.round(x.getBoundingClientRect().left))).size }; });
-    if (at.top > 1 || at.left > 1 || at.right > 1 || at.rows !== 1) throw new Error('the column: ' + JSON.stringify(at));
+    same(await cards(page), ['homeNeeds', 'homeNow'], 'the cards');
+    if (/Restarted Navidrome|Updated 3 apps|Backup finished/.test(await page.innerText('#status'))) throw new Error('what happened is listed on Home');
+    // Across the page over the apps, sharing its width, and the apps in two columns: no part of the page stands empty.
+    const at = await page.evaluate(() => { const r = (q) => document.querySelector(q).getBoundingClientRect(); const a = r('#statusPanelCard'), b = r('#homeNeeds'), c = r('#homeNow'), t = r('#tiles');
+      return { over: b.bottom < a.top && c.bottom < a.top, top: Math.abs(b.top - c.top), left: Math.abs(b.left - t.left), right: Math.abs(c.right - t.right), apps: Math.abs(a.width - t.width), rows: new Set([...document.querySelectorAll('#statusPanelCard .ovli')].map((x) => Math.round(x.getBoundingClientRect().left))).size }; });
+    if (!at.over || at.top > 1 || at.left > 1 || at.right > 1 || at.apps > 1 || at.rows !== 2) throw new Error('the cards: ' + JSON.stringify(at));
     const now = await page.$$eval('#homeNow li', (l) => l.map((x) => x.innerText.replace(/\s+/g, ' ')));
     if (!/25%/.test(now[0]) || now[1] !== 'Shrinking a film 62%') throw new Error('now: ' + now);
-    const said = await page.$$eval('#homeLately li strong', (l) => l.map((x) => x.textContent));
-    if (said[0] !== 'Restarted Navidrome' || said[1] !== 'Updated 3 apps') throw new Error('lately: ' + said);
-    if (await page.getAttribute('#homeLately li', 'title') !== 'it had lost its drive') throw new Error('why is not on hover');
     await assertCleanLayout(page);
   } },
   { name: 'Home, wide: a certificate is renewed from the column, and its card goes', screen: 'status', mock: { ...noUpdates, lately: quiet, watchdog: { ...watchdog, failing } }, run: async (page) => {
@@ -56,6 +55,13 @@ export const homeColumnSmokes = [
     updatePlan: { apps: [{ id: 'immich-server', name: 'Immich', image: 'ready', news: 'new', running: 'v1.0.0', newest: 'v1.1.0' }], held: [] } }, run: async (page) => {
     await wide(page);
     await page.waitForSelector('#homeNeeds li:has-text("1 app update")', { timeout: 15000 });
+    await page.waitForFunction(() => document.querySelector('#homeNeeds .ovlogos img')?.naturalWidth > 0, null, { timeout: 5000 });
+    if (!(await page.getAttribute('#homeNeeds .ovlogos img', 'src')).includes('immich')) throw new Error('not its logo');
+    // Alone it takes the whole width: beside the apps it left the rest of its column empty (the owner, Dec 31).
+    const w = await page.evaluate(() => ['#homeNeeds', '#statusPanelCard', '#tiles'].map((q) => Math.round(document.querySelector(q).getBoundingClientRect().width)));
+    if (new Set(w).size !== 1) throw new Error('the widths: ' + w);
+    await assertCleanLayout(page);
+    if (process.env.SMOKE_SHOTS) await page.screenshot({ path: join(process.env.SMOKE_SHOTS, `home-update-${process.env.THEME || ''}.png`) });
     await page.click('#homeNeeds button:text-is("Show")');
     await page.waitForSelector('#cliPanel .updrows li', { timeout: 5000 });
   } },

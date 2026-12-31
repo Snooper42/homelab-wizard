@@ -158,7 +158,7 @@ export const libraryTabsSmokes = [
     await tidyTab(page, 'Audiobooks');
     const row = '#tidy .tidyneeds li:has-text("Match titles, authors and covers")';
     await page.waitForSelector(row, { timeout: 3000 });
-    await page.hover(`${row} .tidyhint`);
+    await page.click(`${row} .tidyhint`);
     const tip = page.locator(`${row} .tidyhint [role=tooltip]`);
     await tip.waitFor({ state: 'visible', timeout: 3000 });
     if ((await tip.textContent()) !== 'Through Audiobookshelf. Undo puts them back.') throw new Error('ⓘ says ' + (await tip.textContent()));
@@ -211,7 +211,7 @@ export const libraryTabsSmokes = [
     // A row in To do: how many were read, why behind ⓘ (not a paragraph), Count again and the key's field a click away.
     const box = '#tidyTodo li:has(strong:has-text("No genres in 4 films"))';
     await page.waitForSelector(`${box} button:text-is("Count again")`, { timeout: 5000 });
-    await page.hover(`${box} .tidyhint`);
+    await page.click(`${box} .tidyhint`);
     const tip = page.locator(`${box} .tidyhint [role=tooltip]`);
     await tip.waitFor({ state: 'visible', timeout: 3000 });
     if (!(await tip.textContent()).includes('Jellyfin › Dashboard › API Keys')) throw new Error('ⓘ says ' + await tip.textContent());
@@ -459,7 +459,7 @@ export const libraryTabsSmokes = [
     await page.waitForSelector(row, { timeout: 5000 });
     if (await page.locator('#tidyGenres, #tidy .tidygenre').count()) throw new Error('an empty genre filter on Books');
     if (await page.locator('#tidy :text("See how your books split")').count()) throw new Error('the sentence is still on the page');
-    await page.hover(`${row} .tidyhint`);
+    await page.click(`${row} .tidyhint`);
     const tip = page.locator(`${row} .tidyhint [role=tooltip]`);
     await tip.waitFor({ state: 'visible', timeout: 3000 });
     if ((await tip.textContent()) !== "Each book's first tag in Calibre. Only reads Calibre's database.") throw new Error('ⓘ says ' + (await tip.textContent()));
@@ -656,7 +656,7 @@ export const libraryTabsSmokes = [
     if (await page.locator('#tidyMissing li:has-text("Season 3:")').count()) throw new Error('a season of its own still in the list');
     if (await page.locator('#tidyMissing li:has-text("4, 5, 6")').count()) throw new Error('a run of episode numbers under a show');
     if (await page.locator('#tidyMissing li:has-text("Girls") .helptip').count()) throw new Error('an ⓘ that repeats its row');
-    await page.hover('#tidyMissing li:has-text("Kardashians") .helptip');
+    await page.click('#tidyMissing li:has-text("Kardashians") .helptip');
     await page.waitForFunction(() => [...document.querySelectorAll('.hovercard div, [role=tooltip] div')].map((d) => d.textContent).join('|') === 'Season 1: 1–8|Season 3: 1–4, 6–12|Season 10: 1, 12, 13', null, { timeout: 3000 })
       .catch(() => { throw new Error('the ⓘ does not say which, as ranges'); });
   } },
@@ -676,7 +676,7 @@ export const libraryTabsSmokes = [
     const text = await page.textContent('#tidyJob');
     for (const old of ['$ homelab', 'technical log', 'Technical log', 'Copy log', 'Reading: 495', '495', 'about 0 bytes']) if (text.includes(old)) throw new Error(`the card says "${old}"`);
     if (await page.locator('#tidyJob details, #tidyJob pre, #tidyJob .jobchips').count()) throw new Error('a log or chips on the card');
-    await page.hover('#tidyJob .jobmore');
+    await page.click('#tidyJob .jobmore');
     await page.waitForSelector('#tidyJob .jobfigs li', { timeout: 3000 });
     const figs = await page.$$eval('#tidyJob .jobfigs li', (ls) => ls.map((l) => l.textContent.trim()));
     if (figs.join(' · ') !== '18 with H264 video · 2 twice in the library') throw new Error('the figures: ' + figs.join(' · '));
@@ -915,7 +915,7 @@ export const libraryTabsSmokes = [
       await page.waitForSelector(row(title), { timeout: 5000 });
       const got = await page.locator(`${row(title)} .boxsub`).allTextContents();
       if (got.join('|') !== sub) throw new Error(`${title}: the line under it says ${JSON.stringify(got)}`);
-      await page.hover(`${row(title)} .tidyhint`);
+      await page.click(`${row(title)} .tidyhint`);
       const tip = page.locator(`${row(title)} .tidyhint [role=tooltip]`);
       await tip.waitFor({ state: 'visible', timeout: 3000 });
       if ((await tip.textContent()) !== hint) throw new Error(`${title}: ⓘ says ${await tip.textContent()}`);
@@ -923,7 +923,7 @@ export const libraryTabsSmokes = [
     };
     await tidyTab(page, 'Music');
     // The swap's next step is in the steps' bar, how it works behind its ⓘ.
-    await page.hover('#tidy .tidyswapnow .tidyhint', { timeout: 5000 });
+    await page.click('#tidy .tidyswapnow .tidyhint', { timeout: 5000 });
     const next = page.locator('#tidy .tidyswapnow .tidyhint [role=tooltip]');
     await next.waitFor({ state: 'visible', timeout: 3000 });
     if ((await next.textContent()) !== '68 copies set aside go with it, to the Trash') throw new Error('the step’s ⓘ says ' + await next.textContent());

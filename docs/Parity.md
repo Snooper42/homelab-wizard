@@ -36,7 +36,7 @@ What a phone may do also depends on how it was paired, on every phone (the phone
 | A category's pill: "✓ 4 running", or "1 of 2 running" when one is down | yes | yes | yes | yes | `Status` |
 | The categories as one card, a row each: the first apps' logos, the name over its apps' names, the pill, a tap to open | yes | yes | yes | yes | `Status` |
 | Backups and This Machine beside the headline: last night's copies ("11 of 12", what was skipped), the free space, the power and the nightly updates | yes | yes | yes | yes | `StatusBoard` (`machine`) |
-| Home's second column, in a wide window: *Needs you*, *Happening now*, and *Lately*, the last day in five lines | yes | on purpose: a phone's screen is too narrow for it; a wide browser window shows it, a wall screen doesn't | no | gap: a wide iPad could show it | `Lately` |
+| *Needs you* and *Happening now* over Home's apps, in a wide window | yes | on purpose: a phone's screen is too narrow for it; a wide browser window shows it, a wall screen doesn't | no | gap: a wide iPad could show it | `Lately` |
 | The list of apps, live, grouped as Needs a look, Pinned, then each category | yes | yes | yes | yes | `Status`, `StatusBoard`, `LastStatus`, `Catalog`, `Screen` |
 | Library and Finances on or off, in Settings › General | yes | yes, a device that may make changes | no | yes | `Sections`, `SaveSettings` |
 | Each app's logo | yes | yes | yes | yes | `AppIcon` |

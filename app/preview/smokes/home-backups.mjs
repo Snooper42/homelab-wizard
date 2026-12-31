@@ -113,11 +113,11 @@ export const homeBackupsSmokes = [
     if (await row('Vikunja').locator('td.size .was').count()) throw new Error('a copy within a tenth of the night before\'s says was');
     if ((await row('Vikunja').locator('td.size').getAttribute('title')) !== 'The night before: 396 KB') throw new Error(`Vikunja's hover: ${await row('Vikunja').locator('td.size').getAttribute('title')}`);
   } },
-  { name: 'Backups: hover a job’s time for its last run, what it holds, and how long it took', screen: 'backups', run: async (page) => {
+  { name: 'Backups: press a job’s time for its last run, what it holds, and how long it took', screen: 'backups', run: async (page) => {
     const when = '#dupCard li:has-text("Photos") .when .hovers';
     await openJobs(page);
     await page.waitForSelector(when, { timeout: 5000 });
-    await page.hover(when);
+    await page.click(when);
     const card = await page.waitForSelector(`${when} [role=tooltip]`, { state: 'visible', timeout: 3000 });
     const said = (await card.innerText()).replace(/\s+/g, ' ');
     for (const want of [/^Last ran .+, in 41 minutes/, /Holds 301\.2 GB of yours, 48,211 files/, /286 GB where it is kept, 9 versions to go back to/, /Copies library, upload/, /Next run /]) {
@@ -125,11 +125,12 @@ export const homeBackupsSmokes = [
     }
     const inside = await card.evaluate((c) => { const r = c.getBoundingClientRect(); const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return r.left >= 0 && r.right <= innerWidth && r.bottom <= innerHeight && c.contains(hit); });
     if (!inside) throw new Error('the card is cut off or covered');
-    await page.mouse.move(5, 5);
+    await page.keyboard.press('Escape');
     await page.waitForSelector(`${when} [role=tooltip]`, { state: 'hidden', timeout: 2000 });
     // Tab reaches another; one Duplicati says little about says only what it knows.
     const secrets = '#dupCard li:has-text("Secrets") .when .hovers';
     await page.focus(secrets);
+    await page.keyboard.press('Enter');
     const small = (await (await page.waitForSelector(`${secrets} [role=tooltip]`, { state: 'visible', timeout: 2000 })).innerText()).replace(/\s+/g, ' ');
     if (!/^Last ran /.test(small) || /, in |Holds|versions|Copies/.test(small)) throw new Error('Secrets says: ' + small);
   } },
@@ -165,7 +166,7 @@ export const homeBackupsSmokes = [
     if (!(await photos.locator('.dot.bad, [class*="bad"]').count())) throw new Error('the damaged job is not marked bad');
     await openJobs(page);
     const when = '#dupCard li:has-text("AppData") .when .hovers';
-    await page.hover(when);
+    await page.click(when);
     const said = (await (await page.waitForSelector(`${when} [role=tooltip]`, { state: 'visible', timeout: 3000 })).innerText()).replace(/\s+/g, ' ');
     if (!/Checked .+: a sample of its files matched/.test(said)) throw new Error(`AppData's hover: ${said}`);
   } },
@@ -218,7 +219,7 @@ export const homeBackupsSmokes = [
       const [text, i] = await page.$eval('#leftOut .lastword', (e) => { const r = document.createRange(); r.selectNodeContents(e.firstChild); return [r.getBoundingClientRect().bottom, e.querySelector('.hovers').getBoundingClientRect().top]; });
       if (i >= text) throw new Error(`the i is on a line of its own at ${width}`);
     }
-    await page.hover('#leftOut .hovers');
+    await page.click('#leftOut .hovers');
     const tip = await (await page.waitForSelector('#leftOut [role=tooltip]', { state: 'visible', timeout: 3000 })).innerText();
     if (!/media drive is too large for the nightly backup/.test(tip)) throw new Error(`its ⓘ says: ${tip}`);
   } },

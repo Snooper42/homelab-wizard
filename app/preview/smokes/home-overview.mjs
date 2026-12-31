@@ -262,11 +262,10 @@ export const homeOverviewSmokes = [
     const rows = await page.$$eval('#statusPanel .ovrow', (rs) => rs.map((r) => r.dataset.key).filter((k) => k !== 'own'));
     if (rows[rows.length - 1] !== 'media-automation') throw new Error('panel rows: ' + rows.join(', '));
     // The owner, Dec 1, "way less words": a category's row is its name; the line under it went (arr item 8's
-    // "Finds and downloads what you ask for in Seerr" with it). Its apps stay named on hover.
+    // "Finds and downloads what you ask for in Seerr" with it). Its apps are inside, a click away.
     if (await page.locator('#statusPanel .ovrow[data-key="media-automation"] .ovname .muted').count()) throw new Error('a line still sits under Media automation');
-    if (!/Prowlarr/.test(await page.getAttribute('#statusPanel .ovrow[data-key="media-automation"]', 'title'))) throw new Error('its apps are not named on hover');
-    // Its row names two and counts the rest; every one of them is in its tooltip.
-    if (!/Seerr/.test(await page.getAttribute('#statusPanel .ovrow[data-key="media"]', 'title'))) throw new Error('Seerr is not in Media');
+    await page.click('#statusPanel .ovrow[data-key="media"]');
+    await page.waitForSelector('#statusPart .cattile .catname:text-is("Seerr")', { timeout: 5000 });
   } },
   { name: 'Status: media automation sits last, Seerr beside Jellyfin', screen: 'status',
     mock: { statusOpen: '', status: { ...status, apps: [...status.apps,

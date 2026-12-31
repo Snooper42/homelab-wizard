@@ -46,7 +46,7 @@ export function CategoryPanel({ rows, icons, open, fix, still }: PanelProps) {
           return (
             <li key={r.id} class="ovli">
               {still ? <div class="ovrow" data-key={r.id}>{inside}</div>
-                : <button type="button" class="ovrow" data-key={r.id} title={names.join(', ')} onClick={() => open(r.id)}>{inside}</button>}
+                : <button type="button" class="ovrow" data-key={r.id} onClick={() => open(r.id)}>{inside}</button>}
               {!still && fix.length > 0 && (
                 <span class="pill warn ovfix" title={(({ verb, more }) => `${verb}${more}: `)(fixAction(fix)) + fix.map((a) => a.name).join(', ')}>
                   {/* The yellow is the action (the owner, Dec 1): it restarts the apps it names, applying new settings. */}
