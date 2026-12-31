@@ -10,7 +10,7 @@ The homelab runs a real household on a Mac every day. The Mac's checklist was la
 
 | Part | What the household gets | Where it runs |
 |---|---|---|
-| **Home** | Every app, live: what runs, what needs a look, Start, its log and its page | The desktop app, the web page on any phone or computer, the iPhone and iPad app |
+| **Home** | Every app, live: what runs, what needs a look, Start, its problems and its page | The desktop app, the web page on any phone or computer, the iPhone and iPad app |
 | **Backups** | A copy every night, encrypted before it leaves the house, and a monthly reminder to test a restore | The same, plus `./homelab backup` |
 | **Updates** | Each app's data copied first, then the update overnight, with a one-click undo; the app itself updates from GitHub's Latest release | The desktop app, the web page, the background agent |
 | **Watchdog and alerts** | A check every 15 minutes that restarts what hangs, and a push to the phone when something needs you | The background agent, ntfy, the web page's own notifications |
