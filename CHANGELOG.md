@@ -550,6 +550,8 @@ Finances: picking a kind of payment no longer moves the page, and the Dashboard,
 - **This Month on the Homelab app's Transactions reads the computer's month:** it took the phone's own date where the rest of Finances takes the computer's, said *-$0* when nothing had gone out, and showed three zeros on a month with nothing in it yet. Now it follows the computer's today, nothing out is $0, and an empty month says *Nothing yet this month.* At the largest text its heading no longer fills the screen.
 <!-- Lane A (the system side): add a line just below this one. -->
 - **Missing albums come a few a day.** Lidarr was asked for every one on each wake, each a full download, which could fill a drive. Now it is ten a day at most, fewer when space is short, and none that would leave less than *Keep free for downloads*.
+- **Finish setting up no longer counts what only rests.** With the download apps asleep by day, Home listed *Downloads are private* and *No search sites yet* though both were done. What was last known to be wrong still shows, and sites that are off or don't answer say so.
+- **A full disk goes by its drive's name on Home:** *Hobbies · Nearly full*, not *photos · Getting full*.
 - **Memory counts all of Homelab Wizard.** Its open window was left out, so *The app itself* said less than Activity Monitor.
 - **Analytics moves twice as often:** its figures are read every 5 seconds while you look at them, not every 10.
 - **Memory in finer numbers:** *277 MB* and *4.12 GB*, as Activity Monitor writes them. The list adds up too: a stopped app whose database is still up is in it, as *Helpers only*.

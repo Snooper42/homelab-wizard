@@ -1383,6 +1383,7 @@ declare namespace health {
   }
   interface Failure {
     name: string;
+    shown?: string;
     problem: string;
     since: string;
     found?: boolean;
@@ -1405,6 +1406,7 @@ declare namespace health {
     checks: number;
     names?: string[];
     failing: health.Failure[];
+    shown?: Record<string, string>;
     pending: number;
     week: Record<string, number>;
     days?: Record<string, Record<string, number[]>>;

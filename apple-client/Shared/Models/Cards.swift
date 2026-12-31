@@ -191,11 +191,15 @@ struct WatchdogOutage: Decodable, Sendable, Equatable, Identifiable {
 }
 
 struct WatchdogFailure: Decodable, Sendable, Equatable, Identifiable {
+    /// The computer's key for the check: what it is snoozed by.
     let name: String
+    /// What people call it, where the key doesn't say: the drive's name ("Hobbies"). Nil from an older computer.
+    var shown: String? = nil
     let problem: String
     let since: Date
 
     var id: String { name }
+    var title: String { shown ?? name }
 }
 
 /// The yearly saving that the nightly backup recorded on a day (`savings.Point`, card "savings").

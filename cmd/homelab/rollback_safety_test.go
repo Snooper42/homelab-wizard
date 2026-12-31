@@ -309,7 +309,7 @@ func TestRunwayChecks(t *testing.T) {
 		{Names: []string{"media"}, Free: 500 * gb, Total: 1000 * gb},
 		{Names: []string{"photos"}, Free: 5 * gb, Total: 1000 * gb}, // Low already
 	}
-	rs := jobscmd.RunwayChecks(hist, vols, now)
+	rs := jobscmd.RunwayChecks(hist, vols, "this Mac", now)
 	if len(rs) != 3 {
 		t.Fatalf("%+v", rs)
 	}

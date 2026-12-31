@@ -19,6 +19,7 @@ import (
 	"github.com/Snooper42/homelab-wizard/internal/library"
 	"github.com/Snooper42/homelab-wizard/internal/links"
 	"github.com/Snooper42/homelab-wizard/internal/media"
+	"github.com/Snooper42/homelab-wizard/internal/setup"
 	"github.com/Snooper42/homelab-wizard/internal/stopped"
 	"github.com/Snooper42/homelab-wizard/internal/ui"
 	"github.com/Snooper42/homelab-wizard/internal/usage"
@@ -428,6 +429,10 @@ func TestArrRestKeepsSlskdsTunnel(t *testing.T) {
 	log := tick(ctr("sonarr", true), ctr("qbittorrent", true), ctr("gluetun", true), ctr("slskd", true))
 	if !strings.Contains(log, "stop qbittorrent") || !strings.Contains(log, "stop sonarr") {
 		t.Fatalf("the rest should still rest:\n%s", log)
+	}
+	// What Setup's step should say of the downloads while qBittorrent rests is asked just before.
+	if a := setup.Remember(root, "downloads-private", setup.Asked{}); !a.Kept || !strings.Contains(a.Said, "VPN hasn't connected") {
+		t.Fatalf("not asked before its rest: %+v", a)
 	}
 	if strings.Contains(log, "stop gluetun") || strings.Contains(log, "stop slskd") {
 		t.Fatalf("stopped slskd's tunnel:\n%s", log)

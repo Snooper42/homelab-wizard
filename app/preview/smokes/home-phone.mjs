@@ -188,6 +188,25 @@ export const homePhoneSmokes = [
     await page.click(`${card} button:text-is("Continue")`);
     await page.waitForSelector('#setup.active', { timeout: 5000 });
   } },
+  // The owner's phone, Dec 30: "2 left" every day, for steps whose apps only rest. The homelab leaves those out
+  // (internal/setup, media): with the rest done there is no card. Sites that are there but off are not "No search sites yet".
+  ...[['resting apps leave nothing to finish', [], ''], ['search sites turned off say so', [{ id: 'search-sites', title: 'Search sites are off', why: 'x', detail: 'Your search sites are turned off in Prowlarr, so nothing is found.', open: 'http://localhost:9696/', state: 'todo', stage: 1 }], '1 left']].map(([what, more, left]) => (
+    { name: `The owner's phone: ${what}`, screen: 'status', phone: ['companion', 'can-change'], mock: { setup: [
+      { id: 'runtime', title: 'OrbStack is running', why: 'x', state: 'done', stage: 1 }, ...more,
+      { id: 'devices', title: 'Tailscale on phones and computers', why: 'x', state: 'done', stage: 2, manual: true }] }, run: async (page) => {
+      await page.setViewportSize({ width: 390, height: 844 });
+      await page.waitForSelector('#statusPart', { state: 'attached', timeout: 5000 });
+      if (left) {
+        await page.waitForSelector(`#setupOnStatusCard h2 .n:text-is("${left}")`, { timeout: 5000 });
+        if ((await page.locator('#setupOnStatusCard li').allTextContents()).join() !== 'Search sites are off') throw new Error('it names something else');
+      } else {
+        await page.waitForTimeout(800);
+        if (await page.locator('#setupOnStatusCard').count()) throw new Error('something to finish, with only resting apps');
+      }
+      if (/No search sites yet|Keep downloads private|Downloads are private/.test(await page.textContent('#status'))) throw new Error('a step nobody could judge is said');
+      await assertCleanLayout(page);
+      if (process.env.SMOKE_SHOTS) await page.screenshot({ path: `${process.env.SMOKE_SHOTS}/setup-${left ? 'sites-off' : 'resting'}-${await page.evaluate(() => (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'))}.png` });
+    } })),
   // The owner's iPad, Dec 25 ("not being clear how to clear this pop up"): two optional steps counted as left to do, and
   // nothing on them to press. Each has a button that does it, or says where, and Not needed; Home's card goes with them.
   { name: "The owner's iPad: every step left in Setup can be done or put away, and Home's card goes", screen: 'status', phone: ['companion', 'can-change'], mock: { setup: [

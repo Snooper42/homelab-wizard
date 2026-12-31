@@ -12,6 +12,7 @@ import (
 	"github.com/Snooper42/homelab-wizard/internal/battery"
 	"github.com/Snooper42/homelab-wizard/internal/catalog"
 	"github.com/Snooper42/homelab-wizard/internal/cli"
+	"github.com/Snooper42/homelab-wizard/internal/core"
 	"github.com/Snooper42/homelab-wizard/internal/detect"
 	"github.com/Snooper42/homelab-wizard/internal/downloads"
 	"github.com/Snooper42/homelab-wizard/internal/library"
@@ -414,6 +415,7 @@ func (h *Cmd) restArr(ctx context.Context, env map[string]string, now time.Time)
 	if len(rest) == 0 {
 		return
 	}
+	core.NoteBeforeRest(ctx, h.Root, apps, env, rest)
 	resting := h.stopForTidy(ctx, rest, now)
 	if len(resting) == 0 {
 		return

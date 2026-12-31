@@ -20,11 +20,11 @@ const kinds: [string, RegExp][] = [
 const kindOf = (name: string) => kinds.find(([, r]) => r.test(name))?.[0] || (statusById[name] ? 'Apps' : 'Other');
 const order = ['Apps', ...kinds.map(([k]) => k), 'Other'];
 
-/** A check's name as people say it: an app by its own, "disk space (Hobbies)" as "Hobbies: space". */
-export function plainCheck(name: string): string {
+/** A check's name as people say it: an app by its own, "disk space (Hobbies)" as "Hobbies: space" (a disk by shown, its drive's name). */
+export function plainCheck(name: string, shown?: string): string {
   if (statusById[name]) return statusById[name].name;
   const [, what, of] = /^(drive health|disk space|disk runway|home only|log|saved key) \((.+)\)$/.exec(name) || [];
-  if (what) return `${of}: ${({ 'drive health': 'health', 'disk space': 'space', 'disk runway': 'filling up', 'home only': 'home only', log: 'errors', 'saved key': 'key works' } as Record<string, string>)[what]}`;
+  if (what) return `${shown || of}: ${({ 'drive health': 'health', 'disk space': 'space', 'disk runway': 'filling up', 'home only': 'home only', log: 'errors', 'saved key': 'key works' } as Record<string, string>)[what]}`;
   const app = / backup$/.test(name) ? statusById[name.slice(0, -7)] : undefined;
   if (app) return app.name;
   const said = name.replace(/^duplicati (Homelab )?/, '').replace(/\bdns\b/, 'DNS').replace(/^crowdsec/, 'CrowdSec').replace(/^vaultwarden/, 'Vaultwarden');
@@ -32,9 +32,9 @@ export function plainCheck(name: string): string {
 }
 
 /** The checks that passed, by what they are about. */
-export function passed(names: string[], failing: string[]): { kind: string; names: string[] }[] {
+export function passed(names: string[], failing: string[], shown: Record<string, string> = {}): { kind: string; names: string[] }[] {
   const fine = names.filter((n) => !failing.includes(n));
-  return order.map((kind) => ({ kind, names: fine.filter((n) => kindOf(n) === kind).map(plainCheck).sort((a, b) => a.localeCompare(b)) })).filter((g) => g.names.length);
+  return order.map((kind) => ({ kind, names: fine.filter((n) => kindOf(n) === kind).map((n) => plainCheck(n, shown[n])).sort((a, b) => a.localeCompare(b)) })).filter((g) => g.names.length);
 }
 
 /** Opens the list of what needs you, each with its fix: clearNumbers.tsx sets it, as importing it here loads the screens out of order. */
@@ -59,7 +59,7 @@ function Kind({ kind, names }: { kind: string; names: string[] }) {
 function Body() {
   const [said, setSaid] = useState('Copy result');
   const w = state.lastWatch, needs = healthItems();
-  const groups = passed(w?.names || [], (w?.failing || []).map((f) => f.name));
+  const groups = passed(w?.names || [], (w?.failing || []).map((f) => f.name), w?.shown);
   const n = groups.reduce((t, g) => t + g.names.length, 0);
   const close = () => { $('testSheet').hidden = true; };
   const copy = async () => {

@@ -402,7 +402,7 @@ let dnsTrouble = '';
 export function showWatchdog(w: health.Summary | null) {
   state.lastWatch = w;
   const apps = new Set((catalog?.apps || []).map((a) => a.id));
-  setHealthChecks((w?.failing || []).filter((f) => !apps.has(f.name)).map((f) => ({ name: f.name === homeDNSCheck ? "the devices' DNS" : f.name, problem: f.problem })), !!w);
+  setHealthChecks((w?.failing || []).filter((f) => !apps.has(f.name)).map((f) => ({ name: f.name === homeDNSCheck ? "the devices' DNS" : f.name, problem: f.problem, shown: f.shown })), !!w);
   const dns = (w?.failing || []).find((f) => f.name === homeDNSCheck)?.problem || '';
   if (dns !== dnsTrouble) { dnsTrouble = dns; if (state.lastStatus) renderTiles(state.lastStatus); }
   if (!w) return;

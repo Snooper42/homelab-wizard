@@ -674,7 +674,7 @@ func TestDownloadsPrivateStep(t *testing.T) {
 	private, said, wire := false, "The VPN is connected, but qBittorrent isn't tied to the VPN's tunnel yet.", true
 	in := Inputs{Env: map[string]string{}, Host: host.For("darwin"), Probe: fakeProbe{},
 		Status:  &api.Status{Apps: []api.AppStatus{{ID: "sonarr", State: "running"}}},
-		Private: func() (bool, string, bool) { return private, said, wire }}
+		Private: func() Asked { return Asked{Read: true, Done: private, Said: said, Wire: wire} }}
 	if find(in) != nil {
 		t.Fatal("no qBittorrent: no step")
 	}
@@ -709,10 +709,12 @@ func TestSearchSitesStep(t *testing.T) {
 		}
 		return nil
 	}
-	working, said := 0, "No search sites yet, so nothing you ask for is found."
+	title, working, said := "No search sites yet", 0, "No search sites yet, so nothing you ask for is found."
 	in := Inputs{Env: map[string]string{}, Host: host.For("darwin"), Probe: fakeProbe{},
 		Status: &api.Status{Apps: []api.AppStatus{{ID: "sonarr", State: "running"}}},
-		Sites:  func() (int, string, string) { return working, said, "http://localhost:9696/" }}
+		Sites: func() Asked {
+			return Asked{Read: true, Done: working > 0, Title: title, Said: said, Open: "http://localhost:9696/"}
+		}}
 	if find(in) != nil {
 		t.Fatal("no Prowlarr: no step")
 	}
@@ -721,7 +723,7 @@ func TestSearchSitesStep(t *testing.T) {
 	if s == nil || s.State != "todo" || s.Title != "No search sites yet" || s.Detail != said || s.Open != "http://localhost:9696/" || s.Run != nil {
 		t.Fatalf("none yet: %+v", s)
 	}
-	working, said = 1, "1 search site works in Prowlarr."
+	title, working, said = "A search site works", 1, "1 search site works in Prowlarr."
 	if s := find(in); s.State != "done" || s.Title != "A search site works" || s.Detail != said {
 		t.Fatalf("one works: %+v", s)
 	}

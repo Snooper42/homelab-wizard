@@ -2,7 +2,6 @@ package diskspace
 
 import (
 	"math"
-	"path/filepath"
 	"time"
 )
 
@@ -51,12 +50,7 @@ func disk(v Volume, readings []Reading, grew []Measure, warnAt int, purgeable fu
 	if d.Filling {
 		d.Grew = GrowthWords(OnDisk(grew, v), 3)
 	}
-	if drive := ExternalDrive(v.Path); drive != "" {
-		d.Name = filepath.Base(drive)
-		if len(drive) == 3 && drive[1] == ':' {
-			d.Name = "Drive " + drive[:2] // a Windows drive letter
-		}
-	}
+	d.Name = v.DriveName()
 	if d.Low {
 		d.Hint = "Under " + Size(Threshold(v.Total)) + ": " + Advice
 	}
