@@ -342,6 +342,8 @@ const noEngineSteps = [
 const firstSteps = [{ id: 'started', title: 'The homelab is started', do: 'Start the homelab', why: "Your homelab's own apps start.", state: 'todo', run: [['up', '--apply']], runLabel: 'Start the homelab' }];
 // An app the computer installs itself, as the plan says it on a Mac without Homebrew.
 const byHand = { jellyfin: 'runs natively on this Mac, so you install it yourself: see https://jellyfin.org/downloads/server' };
+/** The settings with the domain's end so many days off, as its registry said it (settings.Setting.ends). */
+export const domainEnds = (days) => settings.map((s) => (s.key === 'HOMELAB_DOMAIN' ? { ...s, set: true, value: 'example.com', ends: new Date(Date.now() + days * 86400000).toISOString() } : s));
 export { alertLogRich, byHand, firstSteps, freeSoftware, noEngineSteps, linksBroken, linksDown, linksHeld, linksNone, linksPlaying, linksUnchecked, notesAsked, notesNone, notesView, actionLog, alertLog, alerts, apps, backups, blocked, cliLog, cliPreview, cliSteps, crashed, dnsOnMac, dnsReached, dnsUnreached, done, dumped, duplicatiJobs, envFor, fillingDisks, health, help, history, host, installed, logs, longWeek, memoryHigh, ownStack, pageMock, pastedRead, people, phones, protection, qbit, redDot, runningToo, sampleIcon, savingsHistory, savingsRows, section, settings, setup, status, stoppedByItself, tests, tinyIcon, lastUpdate, update, upgrade, usage, usageSeries, watchdog, withOwnStack, withWallos , otherContainers };
 /** What homelab problems says of a proxy whose certificate stopped renewing. */
 export const logTrouble = { app: 'vikunja', name: 'Vikunja', help: 'Vikunja: running, healthy\n\nWrong in the last day:\n- Cloudflare refused the token\n', problems: [
