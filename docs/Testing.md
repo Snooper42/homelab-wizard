@@ -482,7 +482,7 @@ Answer: `Fix all: ___ found, ___ fixed, all right but ___`
 | 4 | Make the window narrow, with *Apply new settings* waiting | Every category's name can be read | 0163 |
 | 5 | Home › All apps | Your own apps are in sight without a long scroll | 0160 |
 | 6 | Use Home for a day, on the iPad too | Apps stay under their categories | 0143 |
-| 7 | On a wide screen, press the green button; start a scan in Library and come back to Home | A second column with the scan under *Happening now*, and no *Lately* list; a narrow window has no such column | 0355 |
+| 7 | On a wide screen, press the green button; start a scan in Library and come back to Home | The scan under *Happening now*, across the page over the apps, and no *Lately* list; a narrow window has no such card | 0355 |
 | 8 | Home › More… › **Test everything**, open *Drives*, then **Copy result** and paste it somewhere | Your drives are there by name; the pasted text is `mac-check`'s lines, with no name or address | 0369 |
 | 9 | ✎ Home › Analytics › **Memory**: tick two apps you don't need now, press **Stop 2 apps** twice, wait until both are gone, then **Undo** | The total goes down by about what the two held; both are back after Undo | 0371 |
 | 10 | ✎ In the afternoon, nothing downloading or asked for that day: Home › **Media automation**, then ask for a film in Seerr | Sonarr, Radarr and Prowlarr say *Resting*; they run within a minute or two of asking, and rest again once it is there | 0372 |

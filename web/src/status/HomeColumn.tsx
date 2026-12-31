@@ -1,6 +1,6 @@
-// Home's second column, on a wide window (the owner's pick, Dec 27): what needs you and what runs now. No list of what
-// happened (the owner, Dec 31). A card with nothing in it isn't there, and with no card the apps take the whole width, as in a narrower window,
-// where the column never shows and nothing is read for it.
+// Home, on a wide window: what needs you and what runs now, across the page over the apps. Beside them it left most of a
+// column empty, and a list of what happened isn't wanted (the owner, Dec 31). A card with nothing in it isn't there. In a
+// narrower window neither shows, and nothing is read for them.
 import type { ComponentChildren } from 'preact';
 import { render } from '../parts/guard';
 import { AppMark } from '../parts/AppMark';
@@ -24,8 +24,7 @@ const UPDATES = 6 * 60 * MINUTE;
 let lately: library.Lately | null = null;
 let askedAt = 0, asking = false;
 
-// Whether it had anything last time, so that Home opens in the shape it will have and nothing moves once it is read.
-const HAD = 'homelab.homecolumn', NEWS = 'homelab.homeupdates';
+const NEWS = 'homelab.homeupdates';
 const kept = (key: string) => { try { return localStorage.getItem(key); } catch { return null; } };
 const keep = (key: string, value: string) => { try { localStorage.setItem(key, value); } catch { /* this window only */ } };
 
@@ -80,10 +79,6 @@ function draw() {
   const el = box();
   if (!el) return;
   render(<Column />, el);
-  const some = el.childElementCount > 0;
-  // Until it has been read, the shape Home had last time.
-  el.parentElement!.classList.toggle('two', some || (!lately && kept(HAD) === 'yes'));
-  if (lately) keep(HAD, some ? 'yes' : 'no');
   chip();
 }
 
@@ -93,7 +88,7 @@ async function read() {
   if (Date.now() - askedAt < (going().length ? BUSY : MINUTE)) return;
   asking = true;
   askedAt = Date.now();
-  // An older computer, or a device not let see it: the rest of the column stands.
+  // An older computer, or a device not let see it: the rest stands.
   try { lately = await go().Lately(); } catch { lately = { running: { now: {} }, shrinking: [], done: [] } as unknown as library.Lately; }
   asking = false;
   draw();
@@ -112,7 +107,7 @@ async function readUpdates() {
 
 /** Once, from app.ts. */
 export function wireHomeColumn() {
-  wireNumbers(); // the corner's chips, which say what the column doesn't
+  wireNumbers(); // the corner's chips, which say what the cards don't
   const el = box();
   if (!el) return;
   homeNeeds.told = draw;
