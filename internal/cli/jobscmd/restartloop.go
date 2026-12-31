@@ -106,7 +106,7 @@ func (h *Cmd) stopRestartLoops(ctx context.Context, client *docker.Client, conta
 		if n < loopRestarts || Settled(m.Container, now) || held.Has(a.ID) {
 			continue
 		}
-		if r := hist.Apps[a.ID]; rollback && r != nil && r.Previous != "" && now.Sub(r.Updated) <= updates.Watch {
+		if rollback && hist.Apps[a.ID].Deciding(now) {
 			continue // the rollback decides
 		}
 		counts[a.ID] = n

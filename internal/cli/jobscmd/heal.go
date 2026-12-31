@@ -63,7 +63,7 @@ func (h *Cmd) heal(ctx context.Context, client *docker.Client, unwell, missing [
 		if !ok || !state.Confirmed(id) || now.Sub(last[id]) < healEvery || held.Has(id) || lost[id] {
 			continue
 		}
-		if r := hist.Apps[id]; rollback && r != nil && r.Previous != "" && now.Sub(r.Updated) <= updates.Watch {
+		if rollback && hist.Apps[id].Deciding(now) {
 			continue // the rollback decides
 		}
 		verb := []string{"restart"}

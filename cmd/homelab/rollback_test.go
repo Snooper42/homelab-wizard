@@ -394,3 +394,131 @@ func TestAnUpdateWithoutAWholeDumpUpdatesNothing(t *testing.T) {
 		})
 	}
 }
+
+// The watchdog's rollback puts the data back too; when it can't (here its database can't be dumped), nothing is changed,
+// and it is tried once and said once, not on every run for hours. Healing may then restart the app as any other.
+func TestTheWatchdogGivesUpOnceWhenTheDataCannotGoBack(t *testing.T) {
+	root, _ := clitest.RepoCopy(t, "AUTO_ROLLBACK=true")
+	calls := clitest.FakeDocker(t, nil)
+	c, err := catalog.Load(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	h := &homelab{Homelab: &cli.Homelab{Root: root, EnvFile: filepath.Join(root, ".env"), UI: &ui.UI{Out: io.Discard}, Catalog: c}}
+	fake := &docker.FakeRunner{Containers: []docker.FakeContainer{sonarr("sha256:old", "")}}
+	client := &docker.Client{Runner: fake, Bin: "docker"}
+	ctx := context.Background()
+	answers := api.Answers
+	defer func() { api.Answers = answers }()
+	api.Answers = func(_ context.Context, urls []string) map[string]string { return map[string]string{} }
+	look := func() []string {
+		cs, err := client.Containers(ctx)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return h.BackupCmd().TrackUpdates(ctx, client, cs, true)
+	}
+	look()
+	cp := backup.NewCopy(h.StagingDir(), "sonarr", "sha256:old", time.Now().Add(-31*time.Minute))
+	_ = os.MkdirAll(cp.Dir, 0o700)
+	cp.Mounts = []backup.CopiedMount{{Kind: "folder", Source: filepath.Join(root, "data", "appdata", "sonarr"), Archive: "1-sonarr.tar.gz"}}
+	cp.Dumps = []backup.CopiedDump{{App: "paperless-db", File: "paperless-db-before.sql.gz"}}
+	if err := cp.Save(); err != nil {
+		t.Fatal(err)
+	}
+	fake.Containers = []docker.FakeContainer{sonarr("sha256:new", "starting")}
+	look()
+	path := updates.HistoryPath(root)
+	hist := updates.LoadHistory(path)
+	hist.Apps["sonarr"].Updated = time.Now().Add(-30 * time.Minute)
+	if err := hist.Save(path); err != nil {
+		t.Fatal(err)
+	}
+	fake.Containers = []docker.FakeContainer{sonarr("sha256:new", "unhealthy")}
+	if r := hist.Apps["sonarr"]; !r.Deciding(time.Now()) {
+		t.Fatal("left to the rollback until it has been tried")
+	}
+	fake.Calls = nil
+	notes := look()
+	if len(notes) != 1 || !strings.Contains(notes[0], "going back failed") || !strings.Contains(notes[0], "so nothing was changed") {
+		t.Fatalf("said: %v", notes)
+	}
+	did := strings.Join(fake.Calls, "\n")
+	if strings.Contains(did, "image tag") || strings.Contains(did, "--force-recreate") || strings.Contains(clitest.ReadCalls(t, calls), "tar xzf") {
+		t.Errorf("something was changed:\n%s", did)
+	}
+	if stop, start := strings.Index(did, " stop sonarr"), strings.LastIndex(did, " start sonarr"); stop < 0 || start < stop {
+		t.Errorf("not started again:\n%s", did)
+	}
+	fake.Calls = nil
+	if notes := look(); len(notes) != 0 || strings.Contains(strings.Join(fake.Calls, "\n"), " stop sonarr") {
+		t.Errorf("tried again: %v\n%s", notes, strings.Join(fake.Calls, "\n"))
+	}
+	r := updates.LoadHistory(path).Apps["sonarr"]
+	if r.Deciding(time.Now()) || r.Previous != "sha256:old" || !r.RolledBack.IsZero() {
+		t.Errorf("recorded %+v", r)
+	}
+	// Its next update is watched afresh.
+	fake.Containers = []docker.FakeContainer{sonarr("sha256:newer", "starting")}
+	look()
+	if r := updates.LoadHistory(path).Apps["sonarr"]; !r.Deciding(time.Now()) {
+		t.Errorf("the next update isn't watched: %+v", r)
+	}
+}
+
+// An update whose app failed to come up, and whose data can't be put back: with the new image's container never started,
+// the data is still from before the update, and the earlier version alone is right. One that ran, however briefly, may
+// have converted it: nothing is changed, and it stays stopped with its earlier image kept. Neither starts the new one.
+func TestAnUpdateThatFailedToStartAndCannotPutItsDataBack(t *testing.T) {
+	made := func(started time.Time) []docker.FakeContainer {
+		c := sonarr("sha256:new", "")
+		c.Running, c.StartedAt = false, started
+		return []docker.FakeContainer{c}
+	}
+	before := sonarr("sha256:old", "")
+	before.Running, before.StartedAt = false, time.Now().Add(-time.Hour)
+	for _, c := range []struct {
+		name string
+		now  []docker.FakeContainer
+		back bool
+	}{
+		{"made, never started", made(time.Time{}), true},
+		{"not made: the earlier one is still there", []docker.FakeContainer{before}, true},
+		{"ran and stopped", made(time.Now().Add(-time.Minute)), false},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			root, _ := clitest.RepoCopy(t)
+			clitest.FakeDocker(t, nil)
+			cat, err := catalog.Load(root)
+			if err != nil {
+				t.Fatal(err)
+			}
+			out := &strings.Builder{}
+			h := &homelab{Homelab: &cli.Homelab{Root: root, EnvFile: filepath.Join(root, ".env"), UI: &ui.UI{Out: out}, Catalog: cat}}
+			fake := &docker.FakeRunner{Containers: c.now}
+			client := &docker.Client{Runner: fake, Bin: "docker"}
+			cp := backup.NewCopy(h.StagingDir(), "sonarr", "sha256:old", time.Now())
+			_ = os.MkdirAll(cp.Dir, 0o700)
+			cp.Dumps = []backup.CopiedDump{{App: "paperless-db", File: "paperless-db-before.sql.gz"}}
+			if err := cp.Save(); err != nil {
+				t.Fatal(err)
+			}
+			ran := docker.Container{Image: "lscr.io/linuxserver/sonarr:latest", ImageID: "sha256:old", Running: true}
+			h.BackupCmd().BackAfterFailedUp(context.Background(), client, map[string]docker.Container{"sonarr": ran}, errors.New("port taken"))
+			did := strings.Join(fake.Calls, "\n")
+			if strings.Contains(did, " start sonarr") {
+				t.Errorf("the new image was tried again:\n%s", did)
+			}
+			if got := strings.Contains(did, "--force-recreate sonarr"); got != c.back {
+				t.Errorf("went back: %v, want %v\n%s\n%s", got, c.back, did, out)
+			}
+			r := updates.LoadHistory(updates.HistoryPath(root)).Apps["sonarr"]
+			if r == nil || r.RolledBack.IsZero() == c.back || !c.back && r.Previous != "sha256:old" {
+				t.Errorf("recorded %+v", r)
+			}
+			if !c.back && !strings.Contains(out.String(), "so nothing was changed") {
+				t.Errorf("said:\n%s", out)
+			}
+		})
+	}
+}
