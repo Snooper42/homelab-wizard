@@ -8,6 +8,8 @@ package mediacmd
 //     that a day with the computer off misses none, and one asked for again since, in either, stays wanted.
 //   - SeerrNG calls a request done when it sees every file at once: with the audiobook days after the book, never. So it
 //     is told, once each part asked for has arrived since.
+//
+// The history is long, and each line comes with its book: it is read in full when a book has come, and once an hour.
 
 import (
 	"context"
@@ -25,6 +27,9 @@ import (
 
 // booksBack is how long after a book was taken ChaptarrNG may still be told to stop looking for it.
 const booksBack = 30 * 24 * time.Hour
+
+// booksEvery is how often it is all read with no book taken: for a request that came, or was changed, after its book.
+const booksEvery = time.Hour
 
 type bookAsked struct {
 	Type    string    `json:"type"`
@@ -64,25 +69,64 @@ func (h *Cmd) tendBooks(ctx context.Context, now time.Time) error {
 		return nil // Docker isn't up: next minute
 	}
 	rec := loadRequests(h.Root)
-	told, err := tendBooksIn(ctx, apps, rec.Books, now, func(s string) { h.UI.Info("%s", s) })
-	if maps.Equal(told, rec.Books) {
+	if !booksDue(ctx, apps["chaptarrng"], rec.BooksRead, now) {
+		return nil
+	}
+	told, all, err := tendBooksIn(ctx, apps, rec.Books, now, func(s string) { h.UI.Info("%s", s) })
+	if !all && maps.Equal(told, rec.Books) {
 		return err
 	}
 	rec.Books = told
+	if all {
+		rec.BooksRead = now
+	}
 	return errors.Join(err, rec.save(h.Root))
 }
 
-// tendBooksIn gives back told, when each book ChaptarrNG was told to stop looking for had been taken, with today's.
-func tendBooksIn(ctx context.Context, apps map[string]wiring.App, told map[int]time.Time, now time.Time, say func(string)) (map[int]time.Time, error) {
+// booksDue is whether ChaptarrNG's history is to be read in full: a book was taken since last, or that is long ago. Asked
+// without the books, it is a line for each thing that happened since, most minutes none.
+func booksDue(ctx context.Context, arr wiring.App, last, now time.Time) bool {
+	key := arrKey(arr.ConfigDir)
+	if key == "" || arr.URL == "" {
+		return false
+	}
+	if since := now.Sub(last); since < 0 || since >= booksEvery {
+		return true
+	}
+	type event struct {
+		Type string `json:"eventType"`
+	}
+	var events []event
+	// From a little before, for a line written while it was last read.
+	err := arrGet(ctx, &http.Client{Timeout: 20 * time.Second}, arr.URL, "/api/v1/history/since?date="+last.Add(-time.Minute).UTC().Format(time.RFC3339), key, &events)
+	return err != nil || slices.ContainsFunc(events, func(e event) bool { return e.Type == "bookFileImported" })
+}
+
+// tendBooksIn gives back told, when each book ChaptarrNG was told to stop looking for had been taken, with today's; and
+// whether all of it was read and seen to.
+func tendBooksIn(ctx context.Context, apps map[string]wiring.App, told map[int]time.Time, now time.Time, say func(string)) (map[int]time.Time, bool, error) {
 	arr, ok := apps["chaptarrng"]
 	if !ok {
-		return told, nil
+		return told, false, nil
 	}
 	key := arrKey(arr.ConfigDir)
 	if key == "" || arr.URL == "" {
-		return told, nil
+		return told, false, nil
 	}
 	client := &http.Client{Timeout: 20 * time.Second}
+	// What SeerrNG still waits for: a book asked for again since it was taken is wanted.
+	var asked struct {
+		Results []bookAsked `json:"results"`
+	}
+	page, there := apps["seerrng"]
+	pageKey, read := "", false
+	if there {
+		pageKey = seerrKey(page.ConfigDir)
+		read = pageKey != "" && page.URL != "" && arrGet(ctx, client, page.URL, "/api/v1/request?take=100&sort=added&filter=processing", pageKey, &asked) == nil
+	}
+	if there && !read {
+		return told, false, nil // whether a book was asked for again can't be told: later
+	}
 	var past struct {
 		Records []struct {
 			BookID int       `json:"bookId"`
@@ -95,17 +139,7 @@ func tendBooksIn(ctx context.Context, apps map[string]wiring.App, told map[int]t
 		} `json:"records"`
 	}
 	if err := arrGet(ctx, client, arr.URL, "/api/v1/history?page=1&pageSize=1000&sortKey=date&sortDirection=descending&includeBook=true", key, &past); err != nil {
-		return told, nil // starting
-	}
-	// What SeerrNG still waits for: a book asked for again since it was taken is wanted.
-	var asked struct {
-		Results []bookAsked `json:"results"`
-	}
-	page, there := apps["seerrng"]
-	pageKey, read := "", false
-	if there {
-		pageKey = seerrKey(page.ConfigDir)
-		read = pageKey != "" && page.URL != "" && arrGet(ctx, client, page.URL, "/api/v1/request?take=100&sort=added&filter=processing", pageKey, &asked) == nil
+		return told, false, nil // starting
 	}
 
 	taken := map[int]time.Time{}
@@ -118,10 +152,9 @@ func tendBooksIn(ctx context.Context, apps map[string]wiring.App, told map[int]t
 		if e.Type == "bookFileImported" && e.Date.After(taken[e.BookID]) {
 			taken[e.BookID] = e.Date
 		}
-		// The last thing that happened to it is that it was taken, and it wasn't told so for this time yet. With SeerrNG
-		// there and not answering, whether it was asked for again can't be told: later.
+		// The last thing that happened to it is that it was taken, and it wasn't told so for this time yet.
 		if !seen[e.BookID] && e.Type == "bookFileImported" && e.Book.Monitored && now.Sub(e.Date) < booksBack && !told[e.BookID].Equal(e.Date) &&
-			(read || !there) && !slices.ContainsFunc(asked.Results, func(r bookAsked) bool { return r.again(e.BookID, e.Date) }) {
+			!slices.ContainsFunc(asked.Results, func(r bookAsked) bool { return r.again(e.BookID, e.Date) }) {
 			done = append(done, e.BookID)
 		}
 		seen[e.BookID] = true
@@ -135,7 +168,7 @@ func tendBooksIn(ctx context.Context, apps map[string]wiring.App, told map[int]t
 	if len(done) > 0 {
 		body, _ := json.Marshal(map[string]any{"bookIds": done, "monitored": false})
 		if err := arrSend(ctx, client, http.MethodPut, strings.TrimRight(arr.URL, "/")+"/api/v1/book/monitor", key, string(body)); err != nil {
-			return next, fmt.Errorf("ChaptarrNG still looks for %d books it has: %w", len(done), err)
+			return next, false, fmt.Errorf("ChaptarrNG still looks for %d books it has: %w", len(done), err)
 		}
 		for _, id := range done {
 			next[id] = taken[id]
@@ -147,9 +180,9 @@ func tendBooksIn(ctx context.Context, apps map[string]wiring.App, told map[int]t
 			continue
 		}
 		if err := arrPost(ctx, client, fmt.Sprintf("%s/api/v1/media/%d/available", strings.TrimRight(page.URL, "/"), r.Media.ID), pageKey, "{}"); err != nil {
-			return next, fmt.Errorf("SeerrNG couldn't be told a book has arrived: %w", err)
+			return next, false, fmt.Errorf("SeerrNG couldn't be told a book has arrived: %w", err)
 		}
 		say("SeerrNG: a book someone asked for has arrived")
 	}
-	return next, nil
+	return next, true, nil
 }
