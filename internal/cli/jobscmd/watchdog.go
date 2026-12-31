@@ -357,7 +357,11 @@ func (w *watchRun) lookAfter(ctx context.Context) ([]docker.Container, error) {
 		for _, n := range notes {
 			h.UI.Warn("%s", n)
 		}
-		h.Alert(ctx, "watchtower", notify.Message{Title: "Homelab: an update was rolled back", Body: strings.Join(notes, "\n"), Priority: 4, Tags: []string{"rewind"}})
+		title := "Homelab: an update was rolled back"
+		if !slices.ContainsFunc(notes, func(n string) bool { return !strings.Contains(n, "going back failed") }) {
+			title = "Homelab: an update could not be rolled back"
+		}
+		h.Alert(ctx, "watchtower", notify.Message{Title: title, Body: strings.Join(notes, "\n"), Priority: 4, Tags: []string{"rewind"}})
 		if containers, err = client.Containers(ctx); err != nil {
 			return nil, err
 		}

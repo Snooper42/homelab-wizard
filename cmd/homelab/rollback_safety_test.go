@@ -161,6 +161,23 @@ func TestARollbackThatPutsBackOnlyPartLeavesTheAppStopped(t *testing.T) {
 		t.Errorf("recorded as rolled back: %+v", r)
 	}
 
+	// Its earlier image is still kept, so a second try finds it, once the data loads.
+	if strings.Contains(log, "image rm") || strings.Contains(log, "image tag") {
+		t.Errorf("its images were changed with its data half put back:\n%s", log)
+	}
+	calls = clitest.FakeDocker(t, []docker.FakeContainer{ntfyWith(root, "sha256:new")})
+	t.Setenv("FAKE_LOAD_FAILS", "")
+	out, code = homelabCmd(t, root, "", "rollback", "ntfy", "--apply")
+	log = clitest.ReadCalls(t, calls)
+	load, tag, up := strings.LastIndex(log, "tar xzf"), strings.Index(log, "image tag "+updates.RollbackRef("ntfy")), strings.Index(log, "--force-recreate ntfy")
+	if code != 0 || load < 0 || tag < load || up < tag {
+		t.Fatalf("a second try: exit %d\n%s\n%s", code, out, log)
+	}
+	if dirs, _ := filepath.Glob(filepath.Join(root, "recovery-staging", "rolled-back", "ntfy", "*")); len(dirs) != 2 {
+		t.Errorf("what each try set aside: %v", dirs)
+	}
+	t.Setenv("FAKE_LOAD_FAILS", "1")
+
 	// --data, after a rollback that kept today's data, does the same.
 	hist = updates.LoadHistory(path)
 	hist.Apps["ntfy"] = &updates.Record{Ref: "binwiederhier/ntfy:latest", Current: "sha256:old", RolledBack: time.Now(), Updated: time.Now().Add(-time.Hour)}
@@ -343,10 +360,10 @@ func TestAppsSaysEachTier(t *testing.T) {
 	}
 }
 
-// The folders are back as they were before the update, and then today's database can't be dumped (it isn't running), so
-// its earlier dump isn't loaded over it: the app is left stopped on that mix, on neither image. With no folder put back
-// yet, nothing has changed, and the app runs its earlier image.
-func TestRollbackWhoseDatabaseIsDownLeavesTheAppStopped(t *testing.T) {
+// Today's database can't be dumped (it isn't running): that is found before anything changes, folders or not, so the app
+// starts again on the version and data it has. Found only after the folders were put back, it left the app stopped on a
+// mix of both days; and with no folders, it ran the older version on data the newer one may have converted.
+func TestRollbackWhoseDatabaseIsDownChangesNothing(t *testing.T) {
 	for _, folders := range []bool{true, false} {
 		root, _ := clitest.RepoCopy(t)
 		data := filepath.Join(root, "data", "appdata", "paperless")
@@ -386,12 +403,75 @@ func TestRollbackWhoseDatabaseIsDownLeavesTheAppStopped(t *testing.T) {
 		if strings.Contains(log, "psql") {
 			t.Errorf("folders %v: the earlier dump was loaded with today's not kept:\n%s", folders, log)
 		}
-		started := strings.Contains(log, "--force-recreate paperless")
-		if folders && (started || !strings.Contains(out, "is left stopped") || !strings.Contains(out, "recovery-staging/rolled-back/paperless")) {
-			t.Errorf("half put back, and started %v:\n%s", started, out)
+		if strings.Contains(log, "tar xzf") {
+			t.Errorf("folders %v: folders were put back without their database:\n%s", folders, log)
 		}
-		if !folders && (!started || strings.Contains(out, "is left stopped") || !strings.Contains(out, "runs the earlier image")) {
-			t.Errorf("nothing put back, and started %v:\n%s", started, out)
+		if strings.Contains(log, " tag ") || strings.Contains(log, "--force-recreate") {
+			t.Errorf("folders %v: its image was changed:\n%s", folders, log)
 		}
+		if stop, start := strings.Index(log, " stop paperless\n"), strings.LastIndex(log, " start paperless\n"); stop < 0 || start < stop {
+			t.Errorf("folders %v: not started again:\n%s", folders, log)
+		}
+		if !strings.Contains(out, "so nothing was changed") || !strings.Contains(out, "--image-only") || strings.Contains(out, "is left stopped") {
+			t.Errorf("folders %v: said:\n%s", folders, out)
+		}
+		if held := stopped.Load(stopped.Path(root)); len(held) != 0 {
+			t.Errorf("folders %v: still noted as stopped: %v", folders, held)
+		}
+		if dirs, _ := filepath.Glob(filepath.Join(root, "recovery-staging", "rolled-back", "paperless", "*")); len(dirs) != 0 {
+			t.Errorf("folders %v: a copy of what is still there was left: %v", folders, dirs)
+		}
+		if r := updates.LoadHistory(updates.HistoryPath(root)).Apps["paperless"]; r == nil || !r.RolledBack.IsZero() || r.Previous != "sha256:old" || r.Current != "sha256:new" {
+			t.Errorf("folders %v: recorded %+v", folders, r)
+		}
+	}
+}
+
+// With its database running, all of today's data is set aside, the database's too, before the first folder is put back.
+func TestRollbackSetsTodaysDatabaseAsideFirst(t *testing.T) {
+	root, _ := clitest.RepoCopy(t)
+	data := filepath.Join(root, "data", "appdata", "paperless")
+	cp := backup.NewCopy(filepath.Join(root, "recovery-staging"), "paperless", "sha256:old", time.Now().Add(-time.Hour))
+	for _, d := range []string{data, cp.Dir} {
+		if err := os.MkdirAll(d, 0o700); err != nil {
+			t.Fatal(err)
+		}
+	}
+	cp.Mounts = []backup.CopiedMount{{Kind: "folder", Source: data, Target: "/usr/src/paperless/data", Archive: "1-paperless.tar.gz"}}
+	cp.Dumps = []backup.CopiedDump{{App: "paperless-db", File: "paperless-db-before.sql.gz"}}
+	var dump bytes.Buffer
+	zw := gzip.NewWriter(&dump)
+	_, _ = zw.Write([]byte("CREATE TABLE before_the_update ();\n"))
+	_ = zw.Close()
+	for _, f := range []string{"1-paperless.tar.gz", "paperless-db-before.sql.gz"} {
+		if err := os.WriteFile(filepath.Join(cp.Dir, f), dump.Bytes(), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := cp.Save(); err != nil {
+		t.Fatal(err)
+	}
+	hist := updates.LoadHistory(updates.HistoryPath(root))
+	hist.Apps["paperless"] = &updates.Record{Ref: "ghcr.io/paperless-ngx/paperless-ngx:latest", Current: "sha256:new", Previous: "sha256:old", Updated: time.Now().Add(-time.Hour)}
+	if err := hist.Save(updates.HistoryPath(root)); err != nil {
+		t.Fatal(err)
+	}
+	calls := clitest.FakeDocker(t, []docker.FakeContainer{
+		{Name: "paperless", Image: "ghcr.io/paperless-ngx/paperless-ngx:latest", ImageID: "sha256:new", Running: true, Project: "homelab_paperless", Service: "paperless"},
+		{Name: "paperless-db", Image: "docker.io/library/postgres:18", Running: true, Project: "homelab_paperless", Service: "paperless-db"},
+	})
+	if out, code := homelabCmd(t, root, "", "rollback", "paperless", "--apply"); code != 0 {
+		t.Fatalf("exit %d:\n%s", code, out)
+	}
+	log, from := clitest.ReadCalls(t, calls), 0
+	for _, want := range []string{" stop paperless\n", "tar czf", "pg_dumpall", "tar xzf", "pg_terminate_backend", "--force-recreate paperless"} {
+		i := strings.Index(log[from:], want)
+		if i < 0 {
+			t.Fatalf("no %q, or out of order, in:\n%s", want, log)
+		}
+		from += i + len(want)
+	}
+	if aside, _ := filepath.Glob(filepath.Join(root, "recovery-staging", "rolled-back", "paperless", "*", "paperless-db-*.sql.gz")); len(aside) != 1 {
+		t.Errorf("today's database set aside: %v", aside)
 	}
 }

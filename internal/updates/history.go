@@ -43,6 +43,15 @@ type Record struct {
 	// last update; zero until then. Until it has, nothing new can have
 	// been written, so its rollback may put its data back by itself.
 	HealthyAfter time.Time `json:"healthyAfter,omitempty"`
+	// GaveUp is when the watchdog's rollback of the last update failed: it
+	// tries once, says so once, and leaves the rest to a person.
+	GaveUp time.Time `json:"gaveUp,omitzero"`
+}
+
+// Deciding says the app was updated lately and may yet be rolled back by
+// itself, so nothing else restarts or stops it meanwhile.
+func (r *Record) Deciding(now time.Time) bool {
+	return r != nil && r.Previous != "" && r.GaveUp.IsZero() && now.Sub(r.Updated) <= Watch
 }
 
 // History is every app's Record, kept in data/updates.json.
@@ -152,7 +161,7 @@ func (h *History) Observe(seen map[string]Seen) []Change {
 		r.Ref = s.Ref
 		if r.Current != s.ImageID {
 			out = append(out, Change{App: app, From: r.Current, To: s.ImageID})
-			r.Current, r.HealthyAfter = s.ImageID, time.Time{}
+			r.Current, r.HealthyAfter, r.GaveUp = s.ImageID, time.Time{}, time.Time{}
 		}
 	}
 	sort.Slice(out, func(i, j int) bool { return out[i].App < out[j].App })
@@ -178,14 +187,11 @@ func (h History) CanRollBack(app string) bool {
 }
 
 // Recent reports whether app was updated between Settle and Watch ago:
-// long enough to have started, recent enough to blame the update.
+// long enough to have started, recent enough to blame the update, and not
+// tried already.
 func (h History) Recent(app string, now time.Time) bool {
 	r := h.Apps[app]
-	if r == nil || r.Previous == "" {
-		return false
-	}
-	since := now.Sub(r.Updated)
-	return since >= Settle && since <= Watch
+	return r.Deciding(now) && now.Sub(r.Updated) >= Settle
 }
 
 // Held lists the apps whose updates are held, from .env values.

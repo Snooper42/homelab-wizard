@@ -108,6 +108,17 @@ func (f *FakeRunner) Output(_ context.Context, _ string, args ...string) ([]byte
 		return []byte(strings.Join(ids, "\n")), nil
 	case len(args) > 0 && args[0] == "inspect":
 		return f.inspect()
+	case len(args) == 4 && args[0] == "image" && args[1] == "tag":
+		// As Docker does, the reference names that image from now on.
+		id := args[2]
+		if named, ok := f.Images[id]; ok {
+			id = named
+		}
+		if f.Images == nil {
+			f.Images = map[string]string{}
+		}
+		f.Images[args[3]] = id
+		return nil, nil
 	case len(args) > 1 && args[0] == "image" && (args[1] == "tag" || args[1] == "rm" || args[1] == "prune"):
 		return nil, nil
 	case len(args) > 2 && args[0] == "buildx" && args[1] == "imagetools":
