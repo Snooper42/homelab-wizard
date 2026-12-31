@@ -517,6 +517,8 @@ Finances: picking a kind of payment no longer moves the page, and the Dashboard,
 <!-- Lane B (Library, Finances): add a line just below this one. -->
 - **Library's Folders card is half as tall on a phone:** places are said as *Hobbies*, not as paths, and what only the Mac can do isn't listed.
 - **The Tidy up window is calmer:** one line for each thing fixed, *Undo all* and *Try again* beside what they are about, and *Done* on its own.
+- **The big originals of shrunk music go sooner on a drive with little room:** under 10% free, the same day's too (it was 5%). The smaller copies stay in your library.
+- **Lidarr's daily limit counts every album:** it also took what its search sites had new, with no limit, over 50 in a day. That is off now, a new album has its turn in the day's ten, and Settings › Library › Downloads has the number.
 - **Purple again, on every screen:** Homelab Wizard's own color is purple once more, with a soft glow behind the page, Library and Finances included. Another color, or your system's own, is in Settings › Appearance.
 - **Waiting for books is lighter:** each minute, ChaptarrNG handed over its last 1,000 lines of history, each with its book. Now it is asked only whether a book came, and gives the rest when one did, and once an hour.
 - **A series' books are named alike:** *River Saga 05 - The Salt Road* and *The Glass Harbor Book Four of 'The River Saga'* become *The Salt Road* and *The Glass Harbor*, each with its series and number. One called only *River Saga 12* gets its real title when Hardcover knows it.

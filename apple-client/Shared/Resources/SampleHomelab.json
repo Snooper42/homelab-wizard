@@ -3890,6 +3890,14 @@
      "value": "true"
     },
     {
+     "key": "LIDARR_ALBUMS_A_DAY",
+     "section": "Tidy Up",
+     "help": "The most albums Lidarr fetches in a day, all of them counted. 0: only those you search for in Lidarr.",
+     "secret": false,
+     "set": true,
+     "value": "10"
+    },
+    {
      "key": "TIDY_HIDDEN",
      "section": "Tidy Up",
      "help": "The sections Library leaves out of its menu, comma separated (music, books, movies, tv, audiobooks, comics, games, podcasts): a library's Hide and Show keep it.",

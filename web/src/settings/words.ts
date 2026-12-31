@@ -17,7 +17,7 @@ export const everyday = new Set(['TZ', 'SHOW_LIBRARY', 'SHOW_FINANCES', 'HOMELAB
   // Library's everyday ones (the Settings handoff, PR 3): filing, music, video and downloads; the folders it watches, where
   // beets runs, Plex and the apps' keys stay under Show all.
   'TIDY_UP', 'TIDY_INBOX', 'TIDY_INBOX_WHEN', 'TIDY_SCRUB', 'TIDY_SHRINK_LOSSLESS', 'TIDY_LYRICS', 'TIDY_KEEP_LANGUAGES', 'TIDY_VIDEO_CODEC',
-  'TIDY_TDARR_PACE', 'TIDY_ARR_REST', 'WHOLE_FILES']);
+  'TIDY_TDARR_PACE', 'TIDY_ARR_REST', 'WHOLE_FILES', 'LIDARR_ALBUMS_A_DAY']);
 
 /** The homelab's computer inside a sentence: "this Mac", "this PC", "this machine". */
 const here = thisMachine.replace(/^This/, 'this');
@@ -47,7 +47,7 @@ const settingLabels = {
   JELLYFIN_API_KEY: 'Jellyfin API key', JELLYFIN_PORT: 'Jellyfin port', COMICVINE_API_KEY: 'Comic Vine API key',
   KOMGA_API_KEY: 'Komga API key', KAVITA_API_KEY: 'Kavita API key',
   TIDY_UP: 'Tidy Up in the background', TIDY_INBOX: 'File finished downloads', TIDY_INBOX_FOLDERS: 'Other folders to watch', TIDY_INBOX_WHEN: 'When to file',
-  TIDY_SCRUB: 'Clear leftovers nightly', TIDY_TDARR_REST: 'Rest Tdarr when idle', TIDY_ARR_REST: 'Rest download apps when idle', WHOLE_FILES: 'Whole files when there’s no link',
+  TIDY_SCRUB: 'Clear leftovers nightly', TIDY_TDARR_REST: 'Rest Tdarr when idle', TIDY_ARR_REST: 'Rest download apps when idle', LIDARR_ALBUMS_A_DAY: 'Most albums from Lidarr', WHOLE_FILES: 'Whole files when there’s no link',
   TIDY_TDARR_PACE: 'Shrinking pace', TIDY_HIDDEN: 'Hidden libraries', TIDY_KEEP_LANGUAGES: 'Languages to keep', TIDY_VIDEO_CODEC: 'Shrink video to', TIDY_SHRINK_LOSSLESS: 'Shrink lossless music',
   TIDY_LYRICS: 'Lyrics', TIDY_MUSIC_ENGINE: 'Where beets runs', PLEX_URL: 'Plex address', PLEX_TOKEN: 'Plex token', PLEX_PATH_MAP: 'Plex folder map',
   KINDLE_SMTP_HOST: 'Kindle mail server', KINDLE_SMTP_PORT: 'Kindle mail port', KINDLE_SMTP_USER: 'Kindle mail user name', KINDLE_SMTP_PASSWORD: 'Kindle mail password', KINDLE_SMTP_FROM: 'Kindle mail address',
@@ -77,7 +77,7 @@ const settingBoxes: Record<string, string[]> = {
   'When an app breaks': ['AUTO_HEAL', 'AUTO_ROLLBACK'],
   Filing: ['TIDY_UP', 'TIDY_INBOX', 'TIDY_INBOX_WHEN', 'TIDY_INBOX_FOLDERS', 'TIDY_SCRUB'],
   Video: ['TIDY_KEEP_LANGUAGES', 'TIDY_VIDEO_CODEC', 'TIDY_TDARR_PACE', 'TIDY_TDARR_REST', 'TDARR_API_KEY', 'TDARR_USER', 'TDARR_PASSWORD'],
-  Downloads: ['WHOLE_FILES', 'STALL_RESCUE_HOURS', 'TIDY_ARR_REST', 'ARR_USER', 'ARR_PASSWORD', 'MEDIA_QUALITY', 'PROTONVPN_SERVER_COUNTRIES', 'SEARCH_THROUGH_VPN'],
+  Downloads: ['WHOLE_FILES', 'LIDARR_ALBUMS_A_DAY', 'STALL_RESCUE_HOURS', 'TIDY_ARR_REST', 'ARR_USER', 'ARR_PASSWORD', 'MEDIA_QUALITY', 'PROTONVPN_SERVER_COUNTRIES', 'SEARCH_THROUGH_VPN'],
   Usenet: ['USENET_HOST', 'USENET_PORT', 'USENET_USER', 'USENET_PASSWORD', 'USENET_CONNECTIONS', 'TORRENT_DELAY_MINUTES'],
   Finances: ['LOGO_DEV_TOKEN', 'SIMPLEFIN_ACCESS_SECRET', 'PLAID_CLIENT_ID', 'PLAID_SECRET', 'PLAID_ACCESS_SECRET', 'PLAID_LINK_SECRET', 'FINANCES_TAP_SECRET'],
   Music: ['TIDY_SHRINK_LOSSLESS', 'TIDY_LYRICS', 'TIDY_MUSIC_ENGINE'],
@@ -87,7 +87,7 @@ const settingBoxes: Record<string, string[]> = {
 const boxOf: Record<string, string> = Object.fromEntries(Object.entries(settingBoxes).flatMap(([head, keys]) => keys.map((k) => [k, head])));
 export const settingBox = (key: string) => boxOf[key] || '';
 // What a number is counted in, after its field; the label stays a name (the owner, Dec 2: a few words).
-const settingUnits: Record<string, string> = { DISK_WARN_PERCENT: '% free', IMPORT_MIN_FREE_GB: 'GB', STALL_RESCUE_HOURS: 'hours', TORRENT_DELAY_MINUTES: 'minutes' };
+const settingUnits: Record<string, string> = { DISK_WARN_PERCENT: '% free', IMPORT_MIN_FREE_GB: 'GB', STALL_RESCUE_HOURS: 'hours', LIDARR_ALBUMS_A_DAY: 'a day', TORRENT_DELAY_MINUTES: 'minutes' };
 export const settingUnit = (key: string) => settingUnits[key] || '';
 // Settings with a few known values (.env.example names them): a pop-up of them, named, rather than a word to type.
 const settingChoices: Record<string, [string, string][]> = {
