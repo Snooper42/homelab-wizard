@@ -275,6 +275,7 @@ def empty_old_tidy_trash(now=None):
 
 
 ROOM_MARGIN = 5  # making room goes on until the drive is this many points above getting full
+NO_ROOM = 5  # percent free under which even a shrunk file's original from today goes
 
 
 def free_percent(p):
@@ -287,8 +288,8 @@ def make_room(path, now=None):
     (free under the watchdog's percent, trash.room_percent) or filling fast (its runway, trash.filling), its
     .tidy-trash is emptied oldest day first: shrunk files' originals first, then the days Undo can't reach, then
     the rest, until the drive is ROOM_MARGIN points above getting full. What was thrown away today or yesterday
-    stays, whatever the room: a run may still need it back (an album beets then failed on was gone for good). Only
-    originals go the same day, and not when it is just filling fast with room enough. What went, as (folder, bytes); said as a warning."""
+    stays, whatever the room: a run may still need it back (an album beets then failed on was gone for good). So do
+    originals, unless the drive is all but full (NO_ROOM). What went, as (folder, bytes); said as a warning."""
     try:
         top = mc._beside_root(Path(path)) / ".tidy-trash"
     except OSError:
@@ -311,8 +312,9 @@ def make_room(path, now=None):
     today = now.strftime("%Y-%m-%d")
     reached = mc._undo_reaches()
     held = lambda d: os.path.normcase(os.path.realpath(str(d))) in reached
-    originals = [d for _, d in days if d.name.endswith(ORIGINALS)]
-    others = [d for when, d in days if d not in originals and (now.date() - when.date()).days > 1]
+    older = [d for when, d in days if (now.date() - when.date()).days > 1]
+    originals = [d for _, d in days if d.name.endswith(ORIGINALS) and (d in older or free < NO_ROOM)]
+    others = [d for d in older if not d.name.endswith(ORIGINALS)]
     order = originals + [d for d in others if not held(d)] + [d for d in others if held(d)]
     roomy = free >= pct + mc.ROOM_MARGIN
     if roomy:  # filling fast, room enough for now: all but today's
