@@ -201,8 +201,6 @@ function draw() {
     backup: backupsData.value || null,
     people: usedByPeople(a, entry) && household ? household : null,
     icon: icons[id] || '', explainer,
-    // Dozzle is kept to this computer (docs/Security.md, L1): not on a phone.
-    dozzle: !companion && statusById.dozzle?.state === 'running' ? statusById.dozzle.url || '' : '',
     machine: thisMachine.replace(/^This/, 'this'), companion,
     stopped: guards.has(id) ? stopped : undefined,
     privacy: id === privateApp ? privacy : undefined,
@@ -248,7 +246,6 @@ function draw() {
         return made;
       },
       act: (action) => appActions.act(a, action),
-      details: () => appActions.details(a),
       stopFor: (until) => appActions.stopFor(a, until),
       update: () => appActions.update(a),
       open: (url) => go().Open(url),
@@ -260,7 +257,6 @@ function draw() {
         if (window.runtime.ClipboardSetText) await window.runtime.ClipboardSetText(text); else await navigator.clipboard.writeText(text);
         return 'Copied';
       },
-      logs: (lines) => go().Logs(id, lines),
       problems: () => go().LogProblems(id),
       fix: (to) => (mayChange() ? fixes(a, to) : undefined),
       done: () => go().History(id, '', 0),
@@ -271,7 +267,7 @@ function draw() {
       openBackups: () => navigate('backups'),
       moveIn: () => { void moveInFlow(); },
       setting: (setting, on) => setSetting(a.id, setting, on),
-      remove: () => cliFlow(`Remove ${a.name}: a backup of its data first, then its container goes`, 'remove', a.id, 'Back up and remove'),
+      remove: () => cliFlow(`Remove ${a.name}`, 'Its data is backed up first, and stays on disk.', 'remove', a.id, 'Back up and remove'),
       // Connect apps ties qBittorrent to the VPN's tunnel; then the page asks again.
       connect: async () => {
         try { await inTurn('Connect apps', () => go().Wire()); } catch (e) { showError(e); }

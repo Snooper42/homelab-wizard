@@ -7,7 +7,6 @@ import { overall } from '../job/Apps';
 let state: app.UpdateState | null = null;
 let step: app.UpdateStep | null = null;
 let download: app.Download | null = null;
-let log = '';
 let looking = false;
 // Later: the update it hid, so a newer one shows again.
 let laterKey = '';
@@ -30,7 +29,7 @@ function draw() {
   // Red when it failed: Update now's run, or a new build that did not go in place.
   const failed = step?.step === 'failed' || (!!state.notInstalled && !step && !state.updated);
   box.className = 'updateline' + (failed ? ' failed' : state.updated && !ready() && !running() ? ' done' : ready() && !step ? ' waits' : '');
-  mountUpdateLine(box, shown ? { s: state, step, download, log, part, update: companion() ? updateFromPhone : updateNow, later, close, open: (url) => go().Open(url), whatsNew, drive: found?.drive, away } : null);
+  mountUpdateLine(box, shown ? { s: state, step, download, part, update: companion() ? updateFromPhone : updateNow, later, close, open: (url) => go().Open(url), whatsNew, drive: found?.drive, away } : null);
   if (companion()) return;
   drawFoot({ update: running() ? 'finishing' : ready() && hidden ? 'ready' : '', openSetup: showLine });
   const settings = $('updatesSettings');
@@ -185,7 +184,6 @@ function startPhone() {
 export async function updateNow() {
   if (running()) return;
   step = { step: 'files', percent: 3 };
-  log = '';
   part = null;
   apps = {};
   laterKey = '';
@@ -246,7 +244,6 @@ if (window.runtime?.EventsOn && !companion()) {
     part = { words: `${u.name}: ${u.words.toLowerCase()}`, share: Math.max(part?.share || 0, Math.min(0.9, overall(Object.values(apps)))) };
     draw();
   });
-  window.runtime.EventsOn('cli:log', (line: string) => { if (running()) log += line + '\n'; });
 }
 window.addEventListener('focus', cameForward);
 document.addEventListener('visibilitychange', cameForward);

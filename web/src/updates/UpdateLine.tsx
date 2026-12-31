@@ -1,5 +1,4 @@
 import { render } from '../parts/guard';
-import { useState } from 'preact/hooks';
 import { ActionLink } from '../ActionLink';
 import { ago, never } from '../format';
 import { Row, Rows } from '../parts/Row';
@@ -11,8 +10,6 @@ export interface UpdateLineProps {
   step: app.UpdateStep | null;
   /** The new build's download, while Update now waits for it. */
   download: app.Download | null;
-  /** What the update printed, for Details after a failure. */
-  log: string;
   /** The apps the files' part is starting, and how far through them it is. */
   part?: { words: string; share: number } | null;
   update: () => void;
@@ -32,8 +29,7 @@ const running = (step: app.UpdateStep | null) => !!step && step.step !== 'done' 
 export const lineShown = (s: app.UpdateState | null, step: app.UpdateStep | null) =>
   !!step || !!s && (s.state === 'ready' || s.state === 'blocked' || !!s.updated || !!s.notInstalled);
 
-export function UpdateLine({ s, step, download, log, part, update, later, close, open, whatsNew, drive, away }: UpdateLineProps) {
-  const [more, setMore] = useState(false);
+export function UpdateLine({ s, step, download, part, update, later, close, open, whatsNew, drive, away }: UpdateLineProps) {
   const v = s.version;
   const news = (notes: string[]) => !!notes.length && <ActionLink id="updateWhatsNew" onClick={whatsNew}>What’s new</ActionLink>;
   let tone = 'ready', head = '', sub: preact.ComponentChildren = '', end = null, below = null, bar = -1;
@@ -50,13 +46,11 @@ export function UpdateLine({ s, step, download, log, part, update, later, close,
   } else if (step?.step === 'failed') {
     tone = 'failed';
     head = 'The update stopped';
-    sub = step.error || 'The details say why';
+    sub = step.error || 'Nothing was changed for good: try again';
     end = <>
-      {!!log && <ActionLink id="updateDetails" cls="small" onClick={() => setMore(!more)}>{more ? 'Hide the details' : 'Details'}</ActionLink>}
       <button id="updateRetry" class="small" onClick={update}>Try again</button>
       <button id="updateClose" class="iconbtn" aria-label="Close" onClick={close}>×</button>
     </>;
-    below = more && !!log && <pre id="updateLog">{log}</pre>;
   } else if (s.notInstalled && !step) {
     tone = 'failed';
     head = v ? `Homelab Wizard ${v} did not install` : 'The update did not install';

@@ -52,8 +52,8 @@ export function alertTone(a: history.Alert): Tone {
   return '';
 }
 
-/** One piece of a message: words, an app (a link to its log), a list folded behind its count, or output to fold. */
-export type Piece = { text: string } | { app: string; name: string; text: string } | { fold: string; items: string } | { output: string[] };
+/** One piece of a message: words, an app (a link to its page), or a list folded behind its count. */
+export type Piece = { text: string } | { app: string; name: string; text: string } | { fold: string; items: string };
 
 /** The CLI's own hints (homelab logs …, homelab rollback …) are for Terminal: the page links instead. */
 const cliHint = /\s*\((?:check )?homelab \w+[^)]*\)|;?\s*(?:check )?homelab (?:logs|rollback|update) \S+(?: [^.;]*)?(?=[.;]|$)/g;
@@ -61,9 +61,9 @@ const cliHint = /\s*\((?:check )?homelab \w+[^)]*\)|;?\s*(?:check )?homelab (?:l
 /** Reads a message into its pieces. name(id) is an app's name when id is one ('' when not). */
 export function alertPieces(body: string, name: (id: string) => string): Piece[] {
   const lines = body.split('\n').filter((l) => l.trim());
-  // Output (a crash, a log's tail): the first line says what happened, the rest folds.
+  // Output (a crash, a log's tail): the first line says what happened; the rest is a log's, and stays out.
   const looksOutput = (l: string) => /^\s{2,}|^\t|^(panic|goroutine|Traceback|Error:|fatal:)|^\s*at\s/.test(l);
-  if (lines.length > 2 && lines.slice(1).some(looksOutput)) return [...alertPieces(lines[0], name), { output: lines.slice(1) }];
+  if (lines.length > 2 && lines.slice(1).some(looksOutput)) return alertPieces(lines[0], name);
   const out: Piece[] = [];
   for (const line of lines) {
     const listed = line.match(/^(Updated|Not updated): ([^.]+)\.?/);
@@ -89,16 +89,15 @@ export function alertPieces(body: string, name: (id: string) => string): Piece[]
 }
 
 /** A message, piece by piece: a long run of lines shows its first 3 and Show the N more. */
-function Message({ body, name, logs }: { body: string; name: (id: string) => string; logs: (id: string) => void }) {
+function Message({ body, name, page }: { body: string; name: (id: string) => string; page: (id: string) => void }) {
   const [all, setAll] = useState(false);
   const pieces = alertPieces(body, name);
   const cut = !all && pieces.length > 4;
   return (
     <>
       {(cut ? pieces.slice(0, 3) : pieces).map((p, i) => (
-        'output' in p ? <details key={i} class="alertout"><summary>Output</summary><pre>{p.output.join('\n')}</pre></details>
-          : 'fold' in p ? <details key={i} class="alertfold"><summary>{p.fold}</summary><div>{p.items}</div></details>
-            : 'app' in p ? <div key={i}><button type="button" class="linkbtn applink" title={`${p.name}'s log`} onClick={() => logs(p.app)}>{p.name}</button>{p.text && `: ${p.text}`}</div>
+        'fold' in p ? <details key={i} class="alertfold"><summary>{p.fold}</summary><div>{p.items}</div></details>
+            : 'app' in p ? <div key={i}><button type="button" class="linkbtn applink" title={`${p.name}’s page`} onClick={() => page(p.app)}>{p.name}</button>{p.text && `: ${p.text}`}</div>
               : <div key={i}>{p.text}</div>
       ))}
       {pieces.length > 4 && <button type="button" class="linkbtn morelines" aria-expanded={all} onClick={() => setAll(!all)}>{all ? 'Show less' : `Show ${pieces.length - 3} more`}</button>}
@@ -125,17 +124,17 @@ export interface AlertHistoryProps {
   snooze: (check: string, hours: number) => void;
   /** An app's name by its id, '' for none: a message's app is said as the app spells it. */
   name: (id: string) => string;
-  /** Opens an app's page at its log. */
-  logs: (id: string) => void;
+  /** Opens an app's page. */
+  page: (id: string) => void;
 }
 
 /** How many show at first, and how many more each Show more adds. */
-const page = 8;
+const step = 8;
 
 /** Settings › Alerts: the alerts sent, each saying when it cleared or who snoozed it, with Snooze… on one whose check
  * still fails; a filter by kind over them, a page at a time. */
-export function AlertHistory({ alerts, problem, watch, snooze, name, logs }: AlertHistoryProps) {
-  const [shownCount, setShownCount] = useState(page);
+export function AlertHistory({ alerts, problem, watch, snooze, name, page }: AlertHistoryProps) {
+  const [shownCount, setShownCount] = useState(step);
   const [filter, setFilter] = useState('All');
   const keep = filters.find(([f]) => f === filter)![1];
   const kept = (alerts || []).filter(keep);
@@ -145,7 +144,7 @@ export function AlertHistory({ alerts, problem, watch, snooze, name, logs }: Ale
     <>
       {/* A filter by kind, each with its count, as Finances' lists have it; the kinds there are none of left out. */}
       <CardHead title="Alerts sent">{alerts && alerts.length > 0
-        ? <Segmented label="Show" value={filter} pick={(f) => { setFilter(f); setShownCount(page); }} options={filters.filter(([f]) => f === 'All' || counts[f]).map(([f]) => [f, `${f} ${counts[f]}`])} />
+        ? <Segmented label="Show" value={filter} pick={(f) => { setFilter(f); setShownCount(step); }} options={filters.filter(([f]) => f === 'All' || counts[f]).map(([f]) => [f, `${f} ${counts[f]}`])} />
         : undefined}</CardHead>
       <CardBody>
       {problem ? <p class="muted">{problem}</p>
@@ -158,13 +157,13 @@ export function AlertHistory({ alerts, problem, watch, snooze, name, logs }: Ale
                     const fate = alertFate(a);
                     return (
                       <Row key={a.id} dot={alertTone(a)} title={alertTitle(a.title)}
-                        sub={<>{a.body && <Message body={a.body} name={name} logs={logs} />}{fate && <div class="fate">{fate}</div>}</>}
+                        sub={<>{a.body && <Message body={a.body} name={name} page={page} />}{fate && <div class="fate">{fate}</div>}</>}
                         end={<>{snoozable(a, watch).map((c) => <SnoozePick key={c} check={c} until={watch?.snoozed?.[c]} snooze={snooze} />)}<span class="badge">{topicName[a.topic] || a.topic}</span></>} when={ago(a.at)} />
                     );
                   })}
                 </Rows>
               )}
-      {kept.length > shownCount && <button type="button" class="linkbtn more" onClick={() => setShownCount(shownCount + page)}>{`Show ${Math.min(page, kept.length - shownCount)} more`}</button>}
+      {kept.length > shownCount && <button type="button" class="linkbtn more" onClick={() => setShownCount(shownCount + step)}>{`Show ${Math.min(step, kept.length - shownCount)} more`}</button>}
       </CardBody>
     </>
   );

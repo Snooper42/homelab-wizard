@@ -12,7 +12,7 @@ import { render } from '../parts/guard';
 import { cliProgress, endJob, startJob } from '../jobs';
 import { inTurn, waitWords } from '../job/queue';
 import { isPutAway, stillThere } from '../status/putAway';
-import { $, go, mayChange, osName, showError, remote } from '../core';
+import { $, errorText, go, mayChange, osName, showError, remote } from '../core';
 import { hostOnlyWords, mirrored } from '../mirror';
 
 // Backups: the newest copy of each database and volume, the destination,
@@ -114,44 +114,36 @@ function drawJobs() {
   mountJobs(card, { jobs: jobsData.value!, place, create, run: mayChange() ? (jobs, why) => void offsite.run(jobs, why).then(() => jobsData.load()) : undefined });
 }
 
-// Runs a backup-screen command, streaming its output into the panel. quiet (the restore test): the outcome in a few
-// words, its log folded away with Copy log on a failure, no red bar, and Not ready yet when there was nothing to test
+// Runs a backup-screen command, its bar in the panel. quiet (the restore test): the outcome in a few
+// words, its card says why it stopped, and Not ready yet when there was nothing to test
 // yet, never Passed or Failed for it (the owner, Dec 20).
 // again follows one this tab began before the browser loaded it anew, in place of starting one.
 async function backupTask(action, busy, done, failed, quiet = false, again?: { at: number; run: () => Promise<unknown> }) {
   const started = again?.at ?? Date.now();
   let gone = false;
-  $('backupCopy').hidden = true;
   // Test a restore is in its tile, drawn again while this runs: look it up each time.
-  const panel = $('backupPanel'), log = $('backupLog');
+  const panel = $('backupPanel');
   const btns = () => [$('backupNow'), document.getElementById('restoreTest')].filter(Boolean) as HTMLButtonElement[];
   panel.hidden = false;
-  jobStarted($('backupDetails') as HTMLDetailsElement, $('backupDone'));
+  jobStarted($('backupDone'));
   $('backupTitle').textContent = busy;
-  log.textContent = '';
   btns().forEach((b) => { b.disabled = true; });
-  let ok = true;
+  let ok = true, why = '';
   // In its turn (job/queue.ts): the panel says what it waits for meanwhile.
   await inTurn(busy.replace(/…$/, ''), async () => {
     $('backupTitle').textContent = busy;
     startJob('backup');
-    const off = window.runtime.EventsOn('cli:log', (line) => { log.textContent += line + '\n'; log.scrollTop = log.scrollHeight; });
-    try { await (again ? again.run() : go().Homelab(action, '', action === 'backup')); } catch (e) { ok = false; gone = !!again && e?.name === 'Gone'; if (!quiet && !gone) showError(e); } finally {
-      cliProgress(ok ? 'done' : 'failed');
+    try { await (again ? again.run() : go().Homelab(action, '', action === 'backup')); } catch (e) { ok = false; why = errorText(e); gone = !!again && e?.name === 'Gone'; if (!quiet && !gone) showError(e); } finally {
+      cliProgress(ok ? 'done' : 'failed', why);
       endJob();
-      if (typeof off === 'function') off();
     }
   }, (behind) => { $('backupTitle').textContent = `${waitWords(behind)}, then: ${busy}`; });
   $('backupTitle').textContent = ok ? done : failed;
-  jobFinished($('backupDetails') as HTMLDetailsElement, $('backupDone'), ok || quiet);
+  jobFinished($('backupDone'));
   btns().forEach((b) => { b.disabled = false; });
   if (gone) $('backupPanel').hidden = true; // it ended long ago: the tiles say how
   if (!quiet || gone) { loadBackups(); return; }
   $('backupProgress').hidden = true;
-  const copy = $('backupCopy');
-  copy.hidden = ok;
-  copy.onclick = async () => { const text = log.textContent || ''; if (window.runtime.ClipboardSetText) await window.runtime.ClipboardSetText(text); else await navigator.clipboard.writeText(text); copy.textContent = 'Copied'; };
-  copy.textContent = 'Copy log';
   await loadBackups().catch(() => {});
   const t = backupsData.value?.restoreTest;
   if (ok && t?.lastSkipped && new Date(t.lastSkipped).getTime() >= started - 1000) $('backupTitle').textContent = 'Not ready yet';
@@ -171,20 +163,18 @@ async function moveTask(direction: 'out' | 'in' | 'on', button) {
     button.textContent = 'Click again: back up, stop every app, and pack';
     return;
   }
-  const panel = $('backupPanel'), log = $('backupLog');
+  const panel = $('backupPanel');
   button.disabled = true;
   panel.hidden = false;
-  jobStarted($('backupDetails') as HTMLDetailsElement, $('backupDone'));
+  jobStarted($('backupDone'));
   $('backupTitle').textContent = direction === 'out' ? 'Moving out…' : 'Moving in…';
   render(null, $('moveNotBack'));
-  log.textContent = '';
   const busy = $('backupTitle').textContent;
   let file = '', ok = true, why: unknown;
   await inTurn(direction === 'out' ? 'Moving out' : 'Moving in', async () => {
     $('backupTitle').textContent = busy;
     startJob('backup');
-    const off = window.runtime.EventsOn('cli:log', (line) => { log.textContent += line + '\n'; log.scrollTop = log.scrollHeight; });
-    try { file = await go().Move(direction); } catch (e) { ok = false; why = e; } finally { cliProgress(ok ? 'done' : 'failed'); endJob(); if (typeof off === 'function') off(); }
+    try { file = await go().Move(direction); } catch (e) { ok = false; why = e; } finally { cliProgress(ok ? 'done' : 'failed', why ? errorText(why) : ''); endJob(); }
   }, (behind) => { $('backupTitle').textContent = `${waitWords(behind)}, then: ${busy}`; });
   button.disabled = false;
   delete button.dataset.sure;
@@ -194,7 +184,7 @@ async function moveTask(direction: 'out' | 'in' | 'on', button) {
   // The folders it waits for say it themselves, each with its own Choose.
   if (!ok && !(direction !== 'out' && $('missingFolders'))) showError(why);
   if (ok && !file) { panel.hidden = true; return; }
-  jobFinished($('backupDetails') as HTMLDetailsElement, $('backupDone'), ok);
+  jobFinished($('backupDone'));
   $('backupTitle').textContent = !ok ? 'The move stopped'
     : direction === 'out' ? 'Packed. This machine is stopped: take the file and the media drive to the new one' : 'Moved in: the apps that ran before are starting';
 }

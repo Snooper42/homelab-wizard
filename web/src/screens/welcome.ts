@@ -108,16 +108,8 @@ async function restore() {
   reason = '';
   at = { own: 'now', ran: new Set(), starting: new Set() };
   draw();
-  const log = $('welcomeLog');
-  log.textContent = '';
-  $('welcomeDetails').hidden = true;
   await inTurn('Restoring your homelab', async () => {
     startJob('welcome');
-    const off = window.runtime.EventsOn('cli:log', (line: string) => {
-      $('welcomeDetails').hidden = false;
-      log.textContent += line + '\n';
-      log.scrollTop = log.scrollHeight;
-    });
     try {
       form = { ...form, notBack: (await go().RestoreBackup(form.from, form.passphrase)) || [], passphrase: '', left: false };
       at = { own: 'done', ran: new Set(), starting: new Set(), all: true };
@@ -134,7 +126,6 @@ async function restore() {
       at = null;
       phase = 'restore';
     } finally {
-      if (typeof off === 'function') off();
       endJob();
     }
   });
@@ -142,7 +133,6 @@ async function restore() {
   $('welcomeProgress').hidden = true;
   if (back) {
     clearJob('welcome');
-    $('welcomeDetails').hidden = true;
     settingsData.stale();
     await Promise.all([loadStatus(), loadSections()]);
     loadSetup();
@@ -158,21 +148,11 @@ async function start() {
   reason = '';
   at = { own: 'now', ran: new Set(), starting: new Set() };
   draw();
-  const log = $('welcomeLog');
-  log.textContent = '';
-  $('welcomeDetails').hidden = true;
   let ok = false;
   byHand = [];
   await inTurn('Starting the homelab', async () => {
     startJob('welcome');
-    const add = (line: string) => {
-      $('welcomeDetails').hidden = false;
-      log.textContent += line + '\n';
-      log.scrollTop = log.scrollHeight;
-    };
     const offs = [
-      window.runtime.EventsOn('setup:log', add),
-      window.runtime.EventsOn('install:log', add),
       window.runtime.EventsOn('progress', (ev) => {
         if (ev.error) return;
         if (at && ev.name === 'start') {
@@ -219,6 +199,6 @@ async function start() {
   settingsData.stale();
   await loadStatus();
   loadSetup();
-  if (byHand.length) { clearJob('welcome'); $('welcomeDetails').hidden = true; phase = 'byhand'; draw(); return; }
+  if (byHand.length) { clearJob('welcome'); phase = 'byhand'; draw(); return; }
   navigate('status');
 }

@@ -25,7 +25,6 @@ export interface PeopleProps {
   oneSignIn?: { id: string; name: string; on: boolean }[];
   phones: companion.Phone[];
   /** What the last command printed. */
-  log: string;
   /** Who keeps their Finances locked, and when they last saved them (username → RFC 3339): all the computer knows of them. */
   privateFinances?: Record<string, string>;
   /** Whose sheet is open, and whether they were added just now. */
@@ -77,7 +76,7 @@ function OneSignIn({ apps, connect }: { apps: { id: string; name: string; on: bo
   );
 }
 
-export function People({ people, pocket, oneSignIn, apps, phones, log, on, privateFinances, shown }: PeopleProps) {
+export function People({ people, pocket, oneSignIn, apps, phones, on, privateFinances, shown }: PeopleProps) {
   const here = people.filter(active);
   const open = shown && here.find((p) => p.username === shown.username);
   if (!pocket) {
@@ -99,7 +98,6 @@ export function People({ people, pocket, oneSignIn, apps, phones, log, on, priva
       </Box>}
       <AddPerson apps={apps} on={on} />
       {!!oneSignIn?.length && <OneSignIn apps={oneSignIn} connect={on.connect} />}
-      {!!log && <details class="jobdetails"><summary>Show details</summary><pre id="peopleLog" role="log">{log}</pre></details>}
       <PersonSheet p={open || undefined} fresh={!!shown?.fresh} phones={phones} apps={apps} locked={open ? privateFinances?.[open.username] : undefined} on={on} />
     </>
   );

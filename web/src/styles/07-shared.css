@@ -28,7 +28,7 @@ html.companion #choose, html.companion:not(.finances) #finances, html.companion:
  * wall screen. What only someone at the Mac runs says Only on the Mac in its place (mirror.ts hostOnlyJob). */
 html.companion.can-change:not(.kiosk) nav button[data-screen="tidy"] { display:flex; }
 html.companion.can-change:not(.kiosk) #tidy.active { display:block; }
-html.companion #settings :is(.reportrow, #reportLog, #reportActions, #appearanceCard) { display:none !important; }
+html.companion #settings :is(.reportrow, #reportActions, #appearanceCard) { display:none !important; }
 /* This Mac's Help box and its update switches are the computer window's own; the version, and an update waiting, show. */
 html.companion #thisMacCard .setgroup:has(.reportrow), html.companion #updatesSettings { display:none; }
 html.companion:is(:not(.can-change), .kiosk) #settings :is(#uninstallCard, #peopleCard, #phonesCard) { display:none !important; }

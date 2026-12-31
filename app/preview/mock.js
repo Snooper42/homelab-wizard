@@ -377,7 +377,7 @@ try { if ((window.__MOCK || {}).tidyTab) localStorage.setItem('homelab.tidyTab',
       ...(o.everythingElse ? ['  ! DELETE EVERYTHING ELSE in OrbStack'] : []), '  • keep the media drive'].join('\n')),
     Uninstall: async (o) => {
       M.uninstalled = o;
-      for (const line of ['$ homelab uninstall --apply', '  ✓ removed homelab_core', '  ✓ removed the scheduled jobs']) { await later(null, 60); emit('cli:log', line); }
+      for (const line of ['$ homelab uninstall --apply', '  ✓ removed homelab_core', '  ✓ removed the scheduled jobs', '\n  Left for you: OrbStack itself (drag it to the Trash),\n  and anything outside this machine: Cloudflare\'s tunnel and DNS records, the apps your phones point at this machine.']) { await later(null, 60); emit('cli:log', line); }
       return null;
     },
     EmailReport: () => later(null),
