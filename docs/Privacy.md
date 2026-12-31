@@ -68,7 +68,7 @@ These still tell their makers something:
 | App | Sends | Turn it off |
 |---|---|---|
 | CrowdSec, in every homelab | To `api.crowdsec.net`: each attack it catches (the attacker's address, which rule caught it and when), an id for your CrowdSec, and the rules and versions it runs. The shared list of known attackers comes back | Left on, for that list |
-| Bazarr | To Google Analytics: an id for your install, and its version and those of Sonarr, Radarr and the system | In its settings, under Analytics |
+| Bazarr, until **Connect apps** next runs, which turns it off | To Google Analytics: an id for your install, and its version and those of Sonarr, Radarr and the system | In its settings, under Analytics |
 | Homarr | To `hog.homarr.dev`, once a week: an id for your install, its version, and counts of what is set up. No names or addresses | In its settings: *Help us improve Homarr* |
 | Kavita | From a day after it is installed: which features are used, how many files, and its version, system, processor and memory. No file names | In its settings, under General: *Allow Anonymous Usage Collection* |
 | Syncthing | When it crashes: its version and what it was doing, with no file names. It asks before it sends usage figures | In its advanced settings: *Crash Reporting Enabled* |
