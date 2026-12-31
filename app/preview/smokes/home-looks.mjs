@@ -555,17 +555,30 @@ export const homeLooksSmokes = [
     if (first[1] === second[1]) throw new Error(`the track is ${first[1]} both ${on ? 'on' : 'off'} and ${on ? 'off' : 'on'}`);
     if (first[2] === first[1] || second[2] === second[1]) throw new Error('the knob is the colour of its track');
   } },
-  { name: 'Windows: buttons and links take the accent picked in Settings', screen: 'status', mock: { platform: 'Win32', host: { ...host, os: 'Windows 11', accent: { light: '#c30052', dark: '#ff4fa3' } } }, run: async (page) => {
+  { name: 'Windows: buttons and links take the accent of Windows’ own Settings, once picked', screen: 'status', mock: { look: { accent: 'system' }, platform: 'Win32', host: { ...host, os: 'Windows 11', accent: { light: '#c30052', dark: '#ff4fa3' } } }, run: async (page) => {
     await page.waitForSelector('html.sys-accent', { timeout: 5000 });
     const [accent, dark] = await page.evaluate(() => [getComputedStyle(document.documentElement).getPropertyValue('--accent').trim(), matchMedia('(prefers-color-scheme: dark)').matches]);
     if (accent !== (dark ? '#ff4fa3' : '#c30052')) throw new Error(`--accent is ${accent}`);
   } },
+  // The owner, Dec 31: "what happened to the purple hue everywhere in the app?" Purple whatever the system's accent, and
+  // the glow behind every screen, none with more contrast asked for.
+  ...['status', 'tidy', 'finances', 'settings'].map((screen) => ({ name: `Purple is the app's own color, with its glow: ${screen}`, screen, mock: { host: { ...host, accent: { light: '#007aff', dark: '#0a84ff' } } }, run: async (page) => {
+    await page.waitForSelector(`#${screen}.active`, { timeout: 5000 });
+    await page.waitForTimeout(400);
+    const read = () => page.evaluate((id) => { const s = getComputedStyle(document.getElementById(id)); return [s.getPropertyValue('--accent').trim(), getComputedStyle(document.querySelector('main')).backgroundImage, matchMedia('(prefers-color-scheme: dark)').matches]; }, screen);
+    const [accent, glow, dark] = await read();
+    if (accent !== (dark ? '#9c86f5' : '#6d4ae0')) throw new Error(`--accent is ${accent}`);
+    if ((glow.match(/radial-gradient/g) || []).length !== 2) throw new Error(`the backdrop is ${glow}`);
+    await page.emulateMedia({ contrast: 'more' });
+    if ((await read())[1] !== 'none') throw new Error('the glow stays with more contrast');
+    await page.emulateMedia({ contrast: 'no-preference' });
+  } })),
   { name: 'Mac: the Dock icon shows how many apps need a look', screen: 'status', run: async (page) => {
     await page.waitForFunction(() => window.__MOCK.attention !== undefined, null, { timeout: 5000 });
     const [dock, side] = await page.evaluate(() => [window.__MOCK.attention, document.getElementById('statusCount').textContent]);
     if (String(dock) !== side) throw new Error(`Dock ${dock}, sidebar ${side}`);
   } },
-  { name: 'Mac: the accent from System Settings, with dark text on yellow', screen: 'status', mock: { host: { ...host, accent: { light: '#ffcc00', dark: '#ffd60a', text: '#000' } } }, run: async (page) => {
+  { name: 'Mac: the accent from System Settings, once picked, with dark text on yellow', screen: 'status', mock: { look: { accent: 'system' }, host: { ...host, accent: { light: '#ffcc00', dark: '#ffd60a', text: '#000' } } }, run: async (page) => {
     await page.waitForSelector('html.os-mac.sys-accent', { timeout: 5000 });
     const css = await page.evaluate(() => { const s = getComputedStyle(document.documentElement); return [s.getPropertyValue('--accent').trim(), s.getPropertyValue('--accent-text').trim(), matchMedia('(prefers-color-scheme: dark)').matches]; });
     if (css[0] !== (css[2] ? '#ffd60a' : '#ffcc00') || css[1] !== '#000') throw new Error(css.join(' '));

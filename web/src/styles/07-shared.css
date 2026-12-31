@@ -375,7 +375,7 @@ html.os-linux .header .toolbar:not(:has(input)) .btn:not(.primary) { background:
   html.os-linux .header .toolbar:not(:has(input)) .btn:not(.primary) { background:var(--glow-1); }
 }
 
-html.os-linux.de-kde { --bg:#eff0f1; --panel:#fff; --sunken:#f7f7f8; --text:#232629; --muted:#5c6670; --line:#d6d9dc; --line-strong:#bcc2c7; --accent:#3daee9; --accent-soft:#e3f2fb; --accent-text:#fff; --link:#1d6fa5; --linux-pane:#e3e5e7; --radius:6px; --shadow:0 0 0 1px var(--line); --kde-button:#fcfcfc; }
+html.os-linux.de-kde { --bg:#eff0f1; --panel:#fff; --sunken:#f7f7f8; --text:#232629; --muted:#5c6670; --line:#d6d9dc; --line-strong:#bcc2c7; --linux-pane:#e3e5e7; --radius:6px; --shadow:0 0 0 1px var(--line); --kde-button:#fcfcfc; }
 html.os-linux.de-kde body { font-family:"Noto Sans", "Oxygen-Sans", "DejaVu Sans", sans-serif; }
 html.os-linux.de-kde nav button { border-radius:4px; }
 html.os-linux.de-kde nav button:hover { background:color-mix(in srgb, var(--accent) 12%, transparent); }
@@ -390,7 +390,7 @@ html.os-linux.de-kde ::-webkit-scrollbar-track { background:transparent; }
 html.os-linux.de-kde ::-webkit-scrollbar-thumb { background:color-mix(in srgb, var(--text) 30%, transparent); border-radius:4px; }
 html.os-linux.de-kde ::-webkit-scrollbar-thumb:hover { background:var(--accent); }
 @media (prefers-color-scheme: dark) {
-  html.os-linux.de-kde { --bg:#202326; --panel:#292c30; --sunken:#1c1e21; --text:#fcfcfc; --muted:#a1a9b1; --line:#3b3f44; --line-strong:#4d5257; --accent:#3daee9; --accent-soft:#1b3443; --accent-text:#fff; --link:var(--accent); --primary:#2b7aa3; --primary-text:#fff; --linux-pane:#1c1e21; --kde-button:#31363b; }
+  html.os-linux.de-kde { --bg:#202326; --panel:#292c30; --sunken:#1c1e21; --text:#fcfcfc; --muted:#a1a9b1; --line:#3b3f44; --line-strong:#4d5257; --linux-pane:#1c1e21; --kde-button:#31363b; }
 }
 
 #runtimeCard, #welcomeRuntime, #newHomelab { padding:14px 18px 16px; margin:16px 0; }

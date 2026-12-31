@@ -274,7 +274,8 @@ func TestIconInk(t *testing.T) {
 		{Appearance{}, color.NRGBA{}, false},
 		{Appearance{Icon: "#22c55e"}, color.NRGBA{R: 0x22, G: 0xc5, B: 0x5e, A: 255}, true},
 		{Appearance{Icon: "accent", Accent: "#e11d48"}, color.NRGBA{R: 0xe1, G: 0x1d, B: 0x48, A: 255}, true},
-		{Appearance{Icon: "accent"}, color.NRGBA{}, false}, // the system's accent: the usual icon
+		{Appearance{Icon: "accent"}, color.NRGBA{R: 0x6d, G: 0x4a, B: 0xe0, A: 255}, true},
+		{Appearance{Icon: "accent", Accent: "system"}, color.NRGBA{}, false}, // the usual icon
 	} {
 		if ink, picked := c.a.IconInk(); ink != c.ink || picked != c.picked {
 			t.Errorf("%+v: %v %v", c.a, ink, picked)
