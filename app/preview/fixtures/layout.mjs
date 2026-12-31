@@ -11,7 +11,7 @@ import { findApp, installSheet, newStack, openSet, pick, settingsPage, stackPage
 import { finAdd, finTab } from './steps-finances.mjs';
 import { tidyHistory, tidyTab } from './steps-library.mjs';
 import { best, bestMock, bestNoKey, bestQuiet, space, spaceDone, spaceRunning, withSpace } from './library-best.mjs';
-import { bestOff, gaps, requestHits, requestTop, running, usual } from './library-requests.mjs';
+import { bestOff, gaps, nameless, requestHits, requestTop, running, usual } from './library-requests.mjs';
 import { clean, explicitTidy } from './library-explicit.mjs';
 import { triedOne, tryMock, fixDone, fixFound, fixMock, fixPartly, fixUnlooked, openFix, startFix } from './library-fix.mjs';
 import { cleanupTidy, found as cleanupFound } from './library-cleanup.mjs';
@@ -412,6 +412,7 @@ const layoutScreens = [
   // Requests: everything in it with a row open, a search, nothing yet, and Seerr stopped.
   ...[['a row open', { requests: usual }, async (page) => { await page.click('#reqLooking li:nth-child(2) > button', { timeout: 5000 }); await page.waitForSelector('.reqmore', { timeout: 5000 }); }],
     ['a search', { requests: usual, requestHits }, async (page) => { await page.fill('#requests input', 'fargo', { timeout: 5000 }); await page.waitForSelector('#reqFound li', { timeout: 5000 }); }],
+    ['names loading', { requests: nameless }, async (page) => { await page.waitForSelector('#requests .reqname', { timeout: 5000 }); }],
     ['nothing yet', { requests: { rows: [] } }, async (page) => { await page.waitForSelector('.reqsay', { timeout: 5000 }); }],
     ['a list running', { requests: running }, async (page) => { await page.waitForSelector('.reqrun', { timeout: 5000 }); }],
     ['Add a list', { requests: usual, requestTop }, async (page) => { await page.click('#reqAdd', { timeout: 5000 }); await page.waitForSelector('#reqList li', { timeout: 5000 }); }],

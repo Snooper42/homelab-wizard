@@ -84,6 +84,8 @@ type Row struct {
 	Percent int `json:"percent,omitempty"`
 	// Look: Look now was pressed, and hasn't been done yet.
 	Look bool `json:"look,omitempty"`
+	// Unknown: Seerr has no name for it. With an empty title and without this, it is still being looked up.
+	Unknown bool `json:"unknown,omitempty"`
 }
 
 // List is the page. With Same, nothing changed since the version asked about, and the rest is empty.
@@ -148,6 +150,9 @@ type kept struct {
 	Seen   []seen           `json:"seen,omitempty"`   // so the page stands while Seerr doesn't answer
 	SeenAt time.Time        `json:"seen_at,omitzero"` // when that changed
 	Titles map[string]Title `json:"titles,omitempty"` // names of those asked for in Seerr itself
+	// Part is those whose picture Seerr is still to be asked for; Nameless those it had no name for.
+	Part     map[string]bool     `json:"part,omitempty"`
+	Nameless map[string]nameless `json:"nameless,omitempty"`
 
 	Lists []batch `json:"lists,omitempty"`
 	// Fed is when a list last had one asked for, FedKind which; Held is why none goes on now, until HeldUntil.
@@ -167,6 +172,12 @@ func parse(b []byte) kept {
 	}
 	if k.Titles == nil {
 		k.Titles = map[string]Title{}
+	}
+	if k.Part == nil {
+		k.Part = map[string]bool{}
+	}
+	if k.Nameless == nil {
+		k.Nameless = map[string]nameless{}
 	}
 	return k
 }
@@ -307,7 +318,8 @@ func Look(root, kind string, id int, now time.Time) error {
 // Read is the page as it stands; since is the version the asker has.
 func Read(ctx context.Context, root, since string) List {
 	k := load(root)
-	trouble := refresh(ctx, root, len(k.Seen)+len(k.Items) == 0)
+	noName := slices.ContainsFunc(unnamed(k, wiring.LoadBest(wiring.BestPath(root)), time.Now()), func(t Title) bool { return k.Titles[t.key()].Title == "" })
+	trouble := refresh(ctx, root, len(k.Seen)+len(k.Items) == 0, noName)
 	l := list(root, trouble)
 	if since == l.Version {
 		return List{Version: l.Version, Same: true, Rows: []Row{}}
@@ -346,7 +358,7 @@ func rows(k kept, best wiring.Best, now time.Time) []Row {
 			t = Title{Kind: s.Kind, ID: s.ID}
 		}
 		done[s.key()] = true
-		r := Row{Title: t, Asked: s.Asked, By: it.By, Look: !it.Look.IsZero()}
+		r := Row{Title: t, Asked: s.Asked, By: it.By, Look: !it.Look.IsZero(), Unknown: t.Title == "" && k.Nameless[s.key()].unknown()}
 		if stand(&r, s, best) && (r.State != Arrived || now.Sub(r.Done) < arrivedFor) {
 			out = append(out, r)
 		}
