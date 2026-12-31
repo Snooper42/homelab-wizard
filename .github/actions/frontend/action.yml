@@ -9,7 +9,8 @@ runs:
     - shell: bash
       env:
         PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: "1"
+      # No package's own install script runs: the release's jobs build with this.
       run: |
-        [ -f node_modules/.package-lock.json ] || npm ci --no-audit --no-fund
+        [ -f node_modules/.package-lock.json ] || npm ci --ignore-scripts --no-audit --no-fund
         node web/build.mjs
         node web/build.mjs --check

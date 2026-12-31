@@ -172,6 +172,9 @@ services:
       # Where the tailscale command looks by default, so `docker exec
       # tailscale tailscale status` (and homelab doctor) can reach it.
       TS_SOCKET: /var/run/tailscale/tailscaled.sock
+      # Its own log stays here. Tailscale's support needs it on to help:
+      # TAILSCALE_NO_LOGS=false in .env.
+      TS_NO_LOGS_NO_SUPPORT: ${TAILSCALE_NO_LOGS:-true}
       # Home mode (no domain): every app at https://homelab.<tailnet>.ts.net:<port>,
       # served from this file, which homelab tailnet setup writes after installs.
       TS_SERVE_CONFIG: /var/lib/tailscale/serve.json

@@ -19,6 +19,7 @@ import (
 	"github.com/Snooper42/homelab-wizard/internal/cli"
 	"github.com/Snooper42/homelab-wizard/internal/detect"
 	"github.com/Snooper42/homelab-wizard/internal/docker"
+	"github.com/Snooper42/homelab-wizard/internal/stopped"
 )
 
 // DbCmd is homelab db upgrade: a PostgreSQL database to a new major
@@ -94,13 +95,16 @@ func (h *Cmd) DbCmd(ctx context.Context, args []string) error {
 	u := h.UI
 	u.Title(fmt.Sprintf("%s: PostgreSQL %d → %d", a.Name(), cur, *to))
 	u.Info("download %s first", image)
+	if len(others) > 0 {
+		u.Info("stop %s, so nothing is written meanwhile", strings.Join(IDs(others), ", "))
+	}
 	u.Info("dump every database in %s → %s", a.ID, h.Rel(h.StagingDir("databases", a.ID)))
+	u.Info("stop %s", a.ID)
 	if layout == pgDataDir {
 		u.Info("archive the %s volume → %s (to go back to)", volume, h.Rel(h.StagingDir("volumes", a.ID+"-before-pg"+strconv.Itoa(*to))))
 	} else {
 		u.Info("PostgreSQL %d gets a folder of its own in %s; %d's stays there to go back to", *to, volume, cur)
 	}
-	u.Info("stop %s", strings.Join(append(IDs(others), a.ID), ", "))
 	if layout == pgDataDir {
 		u.Info("empty the %s volume", volume)
 	}
@@ -120,39 +124,65 @@ func (h *Cmd) DbCmd(ctx context.Context, args []string) error {
 		}
 		u.Warn("could not download %s again, so the copy already here is used: %v", image, err)
 	}
-	now := time.Now()
-	dump, err := backup.PostgresDump(ctx, client, ctr.Name, h.StagingDir("databases", a.ID), a.ID, now)
-	if err != nil {
-		return fmt.Errorf("%w (nothing was changed)", err)
-	}
-	u.OK("dumped to %s", h.Rel(dump))
-	archive := ""
-	if layout == pgDataDir {
-		dir := h.StagingDir("volumes", a.ID+"-before-pg"+strconv.Itoa(*to))
-		if archive, _, err = backup.VolumeArchive(ctx, client, volume, dir, vol, now); err != nil {
-			return fmt.Errorf("%w (nothing was changed)", err)
-		}
-		u.OK("archived %s to %s", volume, h.Rel(archive))
-	}
-
 	p := h.Project(a.File)
 	profiles := a.Profiles
 	for _, o := range others {
 		profiles = append(profiles, o.Profiles...)
 	}
-	if err := client.Compose(ctx, p, profiles, append([]string{"stop"}, append(IDs(others), a.ID)...)...); err != nil {
-		// Some may have stopped before one wouldn't: all run again.
-		all := append([]string{a.ID}, IDs(others)...)
-		if serr := client.Compose(context.WithoutCancel(ctx), p, profiles, append([]string{"start"}, all...)...); serr != nil {
-			return fmt.Errorf("stopping them first (nothing was changed): %w; homelab start %s", err, strings.Join(all, " "))
+	all := append([]string{a.ID}, IDs(others)...)
+	// Until the volume is emptied nothing is changed: a step that fails starts
+	// again what was stopped for it, the database first.
+	again := func(ids []string, err error) error {
+		if len(ids) == 0 {
+			h.jobDone(all...)
+			return fmt.Errorf("%w (nothing was changed)", err)
 		}
-		return fmt.Errorf("stopping them first (nothing was changed, and they run again): %w", err)
+		if serr := client.Compose(context.WithoutCancel(ctx), p, profiles, append([]string{"start"}, ids...)...); serr != nil {
+			return fmt.Errorf("%w (nothing was changed); homelab start %s", err, strings.Join(ids, " "))
+		}
+		h.jobDone(all...)
+		return fmt.Errorf("%w (nothing was changed, and they run again)", err)
 	}
+	// Noted first: this machine going down before the volume is touched
+	// doesn't leave them off.
+	if err := stopped.NoteForAJob(stopped.Path(h.Root), time.Now(), all...); err != nil {
+		return fmt.Errorf("%w (nothing was changed)", err)
+	}
+	// The apps stop before the dump: what one wrote after it would be in the
+	// old volume alone, and gone with it.
+	if len(others) > 0 {
+		if err := client.Compose(ctx, p, profiles, append([]string{"stop"}, IDs(others)...)...); err != nil {
+			return again(IDs(others), fmt.Errorf("stopping them first: %w", err))
+		}
+	}
+	now := time.Now()
+	dump, err := backup.PostgresDump(ctx, client, ctr.Name, h.StagingDir("databases", a.ID), a.ID, now)
+	if err != nil {
+		return again(IDs(others), err)
+	}
+	u.OK("dumped to %s", h.Rel(dump))
+	// And the database before its volume's archive: copied while it runs, the
+	// way back could be torn.
+	if err := client.Compose(ctx, p, profiles, "stop", a.ID); err != nil {
+		return again(all, fmt.Errorf("stopping %s first: %w", a.ID, err))
+	}
+	archive := ""
+	if layout == pgDataDir {
+		dir := h.StagingDir("volumes", a.ID+"-before-pg"+strconv.Itoa(*to))
+		if archive, _, err = backup.VolumeArchive(ctx, client, volume, dir, vol, now); err != nil {
+			return again(all, err)
+		}
+		u.OK("archived %s to %s", volume, h.Rel(archive))
+	}
+
 	note := dbHalf{App: a.ID, From: cur, To: *to, Archive: archive, Others: IDs(others)}
 	step := func() error {
 		if err := note.save(h.Root); err != nil {
 			return fmt.Errorf("noting that it is under way: %w", err)
 		}
+		// That note has them now: nothing else may start an app on a volume
+		// that is empty or half loaded.
+		h.jobDone(all...)
 		if layout == pgDataDir {
 			if err := client.RunTo(ctx, io.Discard, "-v", volume+":/v", "alpine:3", "sh", "-c", "rm -rf /v/* /v/.[!.]* /v/..?*"); err != nil {
 				return fmt.Errorf("emptying %s: %w", volume, err)
