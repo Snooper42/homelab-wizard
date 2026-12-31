@@ -120,6 +120,7 @@ The review above covers what can be reached from outside. This part covers the h
 | [gosec](https://github.com/securego/gosec) | Risky patterns in the Go code: weak randomness, unsafe conversions, hard-coded secrets, unbounded decompression | Both Go modules |
 | `npm audit` | Known vulnerabilities in the frontend's packages | Fails on any advisory in what is bundled into the app (Preact), and on high or critical ones in the build tools (esbuild, TypeScript) |
 | [CodeQL](https://codeql.github.com/) (GitHub's code scanning) | How data flows: injection, a path that escapes its folder, a secret in a log | The Go, TypeScript and Python code and the workflows, on every pull request, on `main`, and weekly (`.github/workflows/code-scanning.yml`; `make security` doesn't run it) |
+| [Trivy](https://trivy.dev) (the image check) | Critical holes in the packages inside each app's image, and which of them the newest image no longer has | Every image the catalog uses, for Intel and Arm computers, once a day on GitHub (`.github/workflows/image-check.yml`, `tools/imagecheck`). The result is published as one signed file, `image-check.json`, on a release of its own. An image that couldn't be scanned is marked so, never as clean; images built on your computer aren't covered |
 
 The builds use a current Go (`toolchain` in `go.mod` and `app/go.mod`), so fixes to Go itself reach the app. Until October 2026 the release builds were made with Go 1.25.0, which no longer gets security fixes.
 

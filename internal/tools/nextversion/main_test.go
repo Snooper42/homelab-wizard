@@ -20,6 +20,7 @@ func TestNext(t *testing.T) {
 		{"VERSION asks for a later patch", "0.17.5", append(old, "v0.17.1"), nil, "0.17.5"},
 		{"nothing released yet", "0.1.0", nil, nil, "0.1.0"},
 		{"a re-run keeps its number", "0.17.0", append(old, "v0.17.0", "v0.17.1"), []string{"v0.17.0"}, "0.17.0"},
+		{"the image check's own release is no version", "0.17.0", append(old, "v0.17.0", "image-check"), []string{"image-check"}, "0.17.1"},
 		{"a re-run's other tags are no number", "0.17.0", append(old, "v0.17.0"), []string{"nightly"}, "0.17.1"},
 	} {
 		got, err := next(c.floor, c.tags, c.here)
