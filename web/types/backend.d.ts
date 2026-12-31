@@ -892,6 +892,11 @@ declare namespace finance {
     spent: number;
     categories: finance.CategorySpend[];
   }
+  interface CancelBy {
+    payment: string;
+    by: string;
+    renews: string;
+  }
   interface Cancelled {
     name: string;
     annual: number;
@@ -1111,6 +1116,8 @@ declare namespace finance {
     type?: string;
     payer?: string;
     trial?: boolean;
+    notice?: number;
+    kept?: string;
   }
   interface Payoff {
     account: string;
@@ -1297,6 +1304,7 @@ declare namespace finance {
     start: Record<string, number>;
     since: finance.Past[];
     back?: finance.Owing[];
+    cancelBy?: finance.CancelBy[];
     payIn?: finance.PayIn[];
     payDue?: finance.PayDue[];
     periods: finance.Period[];

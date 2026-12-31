@@ -85,7 +85,8 @@ func Reminders(v View, today time.Time, money func(float64) string) []Reminder {
 		var names []string
 		how := ""
 		for id, next := range v.Next {
-			if x, ok := payments[id]; ok && (x.Schedule.Every == Yearly || x.Schedule.Every == TwoYears) && next == on(renewalAhead) {
+			// One with a notice was told of in time to cancel it (chase): "cancel before then" would be too late.
+			if x, ok := payments[id]; ok && x.Notice == 0 && (x.Schedule.Every == Yearly || x.Schedule.Every == TwoYears) && next == on(renewalAhead) {
 				said := "Yearly, on "
 				if x.Schedule.Every == TwoYears {
 					said = "Every 2 years, on "

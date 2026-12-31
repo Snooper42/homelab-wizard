@@ -943,6 +943,32 @@ export const financesBillsSmokes = [
     const kept = await hulu();
     if (!kept || kept.trial) throw new Error('kept: ' + JSON.stringify(kept));
   } })),
+  // A contract that needs notice: the last day to cancel, kept or cancelled, each undone; and where the notice is typed.
+  ...[[1280, 800], [1024, 720], null].map((size) => ({ name: `Finances: the last day to cancel${size ? ` at ${size[0]}` : ', on a phone'}`, screen: 'finances', ...(!size && { phone: ['companion', 'finances', 'can-change'] }),
+    mock: { finances: { ...finances, cancelBy: [{ payment: 'gym', by: '2026-11-08', renews: '2026-12-08' }], plan: { ...finances.plan, payments: [...finances.plan.payments, { id: 'gym', name: 'Gym', amount: 480, kind: 'subscriptions', notice: 30, schedule: { every: 'year', start: '2025-12-08' } }] } } }, run: async (page) => {
+    if (size) await page.setViewportSize({ width: size[0], height: size[1] });
+    await page.waitForSelector('.fx-chase li', { timeout: 5000 });
+    const row = await page.$eval('.fx-chase li .fx-recname', (e) => e.textContent.replace(/\s+/g, ' '));
+    if (!/^GymCancel by .*Nov.* · or \$480\.00 on .*Dec/.test(row)) throw new Error('row: ' + row);
+    if (await page.$$eval('.fx-chase .fx-recname > *', (l) => l.some((e) => e.scrollWidth > e.clientWidth + 1))) throw new Error('a line cut short');
+    if (!size) for (const b of await page.$$('.fx-chase button.small')) { const r = await b.boundingBox(); if (r.height < 44 || r.width < 44) throw new Error(`a button ${r.width}×${r.height}`); }
+    await assertCleanLayout(page);
+    const gym = () => page.evaluate(() => window.__MOCK.finances.plan.payments.find((x) => x.id === 'gym') || null), undo = '#undoNote button:text-is("Undo")';
+    await page.click('.fx-chase button:text-is("Cancelled")');
+    await page.waitForSelector('.fx-chase', { state: 'detached', timeout: 5000 });
+    if (await gym()) throw new Error('still on the plan');
+    await page.click(undo);
+    await page.waitForSelector('.fx-chase li', { timeout: 5000 });
+    await page.click('.fx-chase button:text-is("Keep")');
+    await page.waitForSelector('.fx-chase', { state: 'detached', timeout: 5000 });
+    if ((await gym())?.kept !== '2026-12-08') throw new Error('kept: ' + JSON.stringify(await gym()));
+    await page.click(undo);
+    await page.click('.fx-chase .fx-recface');
+    const box = page.locator('.finform label:has-text("notice to cancel") input');
+    if (await box.inputValue() !== '30') throw new Error('the form does not say 30');
+    await page.locator('.finform select:has(option[value="6 months"])').selectOption('month');
+    if (await box.count()) throw new Error('a monthly one asks for notice');
+  } })),
   { name: 'Finances: a transaction asks for its money back, a new subscription starts as a trial', screen: 'finances', mock: { ledger: { rev: 'r1', transactions: [{ id: 'ret', date: '2026-10-10', account: finances.checking, amount: -80, payee: 'Target', category: 'Shopping' }] } }, run: async (page) => {
     await finTab(page, 'Transactions', { timeout: 5000 });
     await page.click('#finRoot button:has-text("Target")', { timeout: 5000 });
