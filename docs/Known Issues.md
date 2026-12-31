@@ -256,6 +256,7 @@ Library and Finances from Dec 21, 2026 (Lane B, ISSUE-0200 to 0299); the table a
 | ISSUE-0318 | Decypharr's links are checked before they play, not yet seen on the real homelab | High | READY FOR MAC VERIFICATION |
 | ISSUE-0319 | The download apps rested with episodes still missing, and forgot what was tried | High | MERGED |
 | ISSUE-0320 | A full drive had good downloads deleted and their releases refused for good | High | MERGED |
+| ISSUE-0327 | *Ready to watch* alerts, not yet seen on the real homelab | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0326 | Playing a title without Decypharr, not yet tried with TorBox or a player | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0325 | Requests › Missing episodes, not yet used on the real homelab | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0324 | Requests › Add a list, not yet used on the real homelab | Medium | READY FOR MAC VERIFICATION |
@@ -3939,6 +3940,27 @@ Found on a Windows PC (October 2026): updating went round in a loop (the app clo
 ---
 
 <!-- Lane B (Library, Finances): add an issue just below this one. -->
+
+## ISSUE-0327: *Ready to watch* alerts, not yet seen on the real homelab
+
+**What it is:** once a film or show you asked for is in Jellyfin, an alert says so, on each device that has alerts on. It was checked against stand-ins for Seerr and Jellyfin, never the real ones.
+
+**Not known until it is tried:** how long after a download ends Jellyfin has read it, and whether the alert arrives on the iPhone and opens Library there.
+
+**To check, once new requests are fine again:**
+
+1. On the iPhone's Homelab Wizard: *Settings › Alerts*. *Notifications* and *Ready to watch* are both on.
+2. Ask for one film in *Library › Requests*, one that isn't in the library. Close the app.
+3. When the alert *Ready to watch* comes, open Infuse or Jellyfin and play the film.
+4. Tap the alert.
+
+**Expected:** one alert with the film's name, usually within ten minutes of it showing as *Arrived*. The film plays. The tap opens *Library*. No second alert for it comes later.
+
+**To undo it:** if you don't want the film, delete it in Radarr with its files.
+
+**Receipt:** `ISSUE-0327: alert came yes/no, about ___ minutes after Arrived; film played yes/no; tap opened Library yes/no; a second alert yes/no`
+
+---
 
 ## ISSUE-0326: Playing a title without Decypharr, not yet tried with TorBox or a player
 

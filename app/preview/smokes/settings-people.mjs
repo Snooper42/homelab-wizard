@@ -322,6 +322,8 @@ export const settingsPeopleSmokes = [
     if (JSON.stringify(sent) !== '[{"endpoint":"https://web.push.apple.com/one","quiet":true}]') throw new Error('sent on: ' + JSON.stringify(sent));
     await page.evaluate(() => { for (const open of ['homelab://nowhere', 'https://example.test/', 'homelab://backups']) window.__PUSH.tell({ data: { open } }); });
     await page.waitForSelector('#backups.active', { timeout: 5000 });
+    await page.evaluate(() => window.__PUSH.tell({ data: { open: 'homelab://library' } })); // Ready to watch
+    await page.waitForSelector('#tidy.active', { timeout: 5000 });
   } },
   { name: 'The web page’s service worker shows an alert, counts it on the icon, and a tap opens it', screen: 'status', phone: ['companion'], run: async (page) => {
     const got = await page.evaluate(async (code) => {

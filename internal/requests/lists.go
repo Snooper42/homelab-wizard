@@ -198,6 +198,9 @@ func Feed(root, held string, until, now time.Time) error {
 					return
 				}
 				k.want(t, b.By, now)
+				it := k.Items[t.key()]
+				it.List = true
+				k.Items[t.key()] = it
 				k.Fed, k.FedKind = now.UTC(), t.Kind
 				b.Titles = b.Titles[1:]
 				break
