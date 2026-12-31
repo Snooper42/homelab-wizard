@@ -3892,7 +3892,7 @@
     {
      "key": "LIDARR_ALBUMS_A_DAY",
      "section": "Tidy Up",
-     "help": "The most albums Lidarr fetches in a day, all of them counted. 0: only those you search for in Lidarr.",
+     "help": "The most albums Lidarr fetches in a day, whoever asks. 0: only those you search for in Lidarr.",
      "secret": false,
      "set": true,
      "value": "10"

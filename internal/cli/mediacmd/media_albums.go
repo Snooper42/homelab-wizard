@@ -30,6 +30,7 @@ import (
 //
 // ChaptarrNG's missing books go the same way, with ten a day of their own: its API is Lidarr's with book for album
 // (snapetech-org/chaptarrng, Chaptarr.Api.V1: Wanted, Queue, History/since; BookSearchCommand).
+
 // AlbumsKey is the setting for Lidarr's albums a day; 0 has it look for none by itself.
 const AlbumsKey = "LIDARR_ALBUMS_A_DAY"
 
@@ -110,8 +111,12 @@ type lidarrAlbum struct {
 	ReleaseDate time.Time `json:"releaseDate"`
 }
 
+// heldBack is what the queue says of a release that was found and not sent to a download app (Lidarr's PendingReleaseReason).
+var heldBack = []string{"delay", "downloadClientUnavailable", "fallback"}
+
 // missingAlbums are the monitored albums (or books) the app lacks, and queued those in its queue: true while still on the way,
-// false once downloaded and waiting to be filed.
+// false once downloaded and waiting to be filed. One the app only holds back isn't on its way: no download app answered, or it
+// waits for a better one. Only its RSS sync, which is off, would take that up again, so it stays missing and has its turn.
 func missingAlbums(ctx context.Context, client *http.Client, url, key string, app fewADay) (missing []lidarrAlbum, queued map[int]bool, err error) {
 	queued = map[int]bool{}
 	pages := func(path string, add func(json.RawMessage) error) error {
@@ -141,6 +146,9 @@ func missingAlbums(ctx context.Context, client *http.Client, url, key string, ap
 		}
 		var status string
 		_ = json.Unmarshal(q["status"], &status)
+		if slices.ContainsFunc(heldBack, func(s string) bool { return strings.EqualFold(s, status) }) {
+			return nil
+		}
 		id := numbered(q, app.id)
 		queued[id] = queued[id] || !strings.EqualFold(status, "completed")
 		return nil

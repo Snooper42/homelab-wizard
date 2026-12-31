@@ -351,3 +351,28 @@ func TestAlbumsWhereTheAppsNeverRest(t *testing.T) {
 		t.Errorf("the next day it was asked %d times", len(l.albums))
 	}
 }
+
+// Held back while no download app answered: only the RSS sync, which is off, would take it up, so it is asked for again and
+// takes no place from the others.
+func TestAnAlbumHeldBackHasItsTurnAgain(t *testing.T) {
+	for _, status := range []string{"downloadClientUnavailable", "Delay", "fallback"} {
+		l := newLidarrHome(t)
+		first := l.wake(t)
+		if len(first) != 10 {
+			t.Fatalf("asked for %v", first)
+		}
+		for _, id := range first {
+			l.queue = append(l.queue, map[string]any{"albumId": id, "status": status})
+		}
+		l.now = l.now.Add(24 * time.Hour)
+		second := l.wake(t)
+		l.now = l.now.Add(24 * time.Hour)
+		third := l.wake(t)
+		if len(second) != 10 || len(third) != 10 {
+			t.Fatalf("%s: then %v and %v", status, second, third)
+		}
+		if again := slices.Concat(second, third); !slices.ContainsFunc(first, func(id int) bool { return slices.Contains(again, id) }) {
+			t.Errorf("%s: none held back was asked for again: %v, then %v", status, first, again)
+		}
+	}
+}
