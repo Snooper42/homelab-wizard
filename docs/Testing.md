@@ -769,6 +769,7 @@ Answer: `On its side: all right but ___`
 | 6 | The iPhone app, newest build: Status, Finances with amounts hidden | One line a card; `$•••` with no plus or minus | 0111 |
 | 7 | The same app's Library, a film, then Settings › Setup › Update Apps | Every library with its size, a cover, and only apps with an update | 0118 |
 | 8 | ✎ With another person's iPhone: Settings › People › **Add**, scan the code | Their name and apps alone; Finances asks for Face ID and shows 16 words. **They must keep those** | 0126 |
+| 9 | ✎ Library › Requests: search for a film you don't have and that isn't out yet, **Request**, close the page at once and open it again; then press it, **Remove request** | It is there once, and within a few seconds on the Mac too; removed, it goes from both | 0323 |
 
 Answer: `iPhone doing: all right but ___`
 

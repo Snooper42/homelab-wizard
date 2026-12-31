@@ -11,6 +11,7 @@ import { findApp, installSheet, newStack, openSet, pick, settingsPage, stackPage
 import { finAdd, finTab } from './steps-finances.mjs';
 import { tidyHistory, tidyTab } from './steps-library.mjs';
 import { best, bestMock, bestNoKey, bestQuiet, space, spaceDone, spaceRunning, withSpace } from './library-best.mjs';
+import { requestHits, usual } from './library-requests.mjs';
 import { clean, explicitTidy } from './library-explicit.mjs';
 import { triedOne, tryMock, fixDone, fixFound, fixMock, fixPartly, fixUnlooked, openFix, startFix } from './library-fix.mjs';
 import { cleanupTidy, found as cleanupFound } from './library-cleanup.mjs';
@@ -406,6 +407,12 @@ const layoutScreens = [
   ...[['to free', space], ['running', spaceRunning], ['no recycle bin', { ...spaceRunning, why: 'no-bin' }], ['done', spaceDone], ['shared recycle bin', { ...spaceDone, bin: { ...spaceDone.bin, shared: 'Radarr' } }]].map(([w, s]) => [`Library › TV, Free up space, ${w}`, 'tidy',
     async (page) => { await tidyTab(page, 'TV'); await page.waitForSelector(s.running ? '#tidySpace' : '#tidyTodo li:has-text("' + (s.shows.length ? 'TV on your drive' : 'recycle bin') + '")', { timeout: 5000 }); }, { mock: { folded: false, ...withSpace(s) } }]),
   ['Library › TV, Free up space, its shows', 'tidy', async (page) => { await tidyTab(page, 'TV'); await page.click('#tidyTodo button:text-is("Free up…")', { timeout: 5000 }); await page.waitForSelector('#tidySheet:not([hidden]) .tidyplangroups', { timeout: 5000 }); }, { mock: { folded: false, ...withSpace(space) } }],
+  // Requests: everything in it with a row open, a search, nothing yet, and Seerr stopped.
+  ...[['a row open', { requests: usual }, async (page) => { await page.click('#reqLooking li:nth-child(2) > button', { timeout: 5000 }); await page.waitForSelector('.reqmore', { timeout: 5000 }); }],
+    ['a search', { requests: usual, requestHits }, async (page) => { await page.fill('#requests input', 'fargo', { timeout: 5000 }); await page.waitForSelector('#reqFound li', { timeout: 5000 }); }],
+    ['nothing yet', { requests: { rows: [] } }, async (page) => { await page.waitForSelector('.reqsay', { timeout: 5000 }); }],
+    ['Seerr stopped', { requests: { ...usual, trouble: 'stopped' } }, async (page) => { await page.waitForSelector('#reqTrouble', { timeout: 5000 }); }],
+  ].flatMap(([w, mock, then]) => ['', 'The web page › '].map((on) => [`${on}Library › Requests, ${w}`, 'tidy', async (page) => { await tidyTab(page, 'requests'); await then(page); }, { mock, ...(on ? { phone: ['companion', 'can-change'] } : {}) }])),
   ['Library › TV, Best versions’ line', 'tidy', async (page) => { await tidyTab(page, 'TV'); await page.waitForSelector('#tidyBest', { timeout: 5000 }); }, { mock: bestMock(best) }],
   ['The web page › Library › Movies, Best versions', 'tidy', async (page) => {
     await tidyTab(page, 'Movies'); await page.click('#tidyBest button', { timeout: 5000 }); await page.waitForSelector('#bestSheet:not([hidden]) #bestComing', { timeout: 5000 });

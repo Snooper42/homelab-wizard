@@ -1,9 +1,10 @@
 // What the Library screen's parts share: the tabs, a job as its events said, what a click asks for, and the question sheet's shape.
+import type { RequestActs } from './Requests';
 import type { SpaceActs } from './Space';
 import type { FixProps } from './FixSheet';
 import { type Tone } from '../parts/Row';
 
-export type TidyTab = 'overview' | 'music' | 'movies' | 'tv' | 'books' | 'audiobooks' | 'comics' | 'games' | 'podcasts';
+export type TidyTab = 'overview' | 'music' | 'movies' | 'tv' | 'books' | 'audiobooks' | 'comics' | 'games' | 'podcasts' | 'requests';
 
 /** A running (or just finished) job, as its events said. */
 export interface TidyJob {
@@ -80,6 +81,8 @@ export interface TidyActions {
   letGo?: { list: () => Promise<library.TidyLetGo | null>; decide: (kind: string, id: string, choice: string) => Promise<boolean>; changed: () => void };
   /** Complete a set: the series with a film missing, and asking Seerr for one (false: it wasn't taken). */
   sets?: { list: () => Promise<library.TidySets | null>; request: (id: number) => Promise<boolean> };
+  /** Requests' page: what Seerr needs, from here. */
+  requests?: RequestActs;
   /** The audiobook series with a number missing (null: Audiobookshelf didn't answer). */
   gaps?: () => Promise<library.TidyGaps | null>;
   tonight?: (minutes: number, mood: string, shown: string[]) => Promise<library.TidyTonight | null>;

@@ -14,7 +14,7 @@ import { navigate } from '../app';
 import { keepsTabs, tabChanged } from '../tabs';
 import { showSettings } from './settings';
 import type { OpenedItem } from '../tidy/ItemPage';
-import { cliFlow, statusData } from './status';
+import { appActions, cliFlow, pageOpener, statusById, statusData } from './status';
 import { holdStill } from '../finances/ui/steady';
 import { $, errorText, go, mayChange, narrowScreen, onPhone, remote, showError } from '../core';
 
@@ -252,6 +252,11 @@ function drawAll() {
       sets: {
         list: () => Promise.resolve(go().TidySets()).catch(() => null),
         request: (id) => Promise.resolve(go().TidyRequest(id)).then(() => true, (e) => { showError(e); return false; }),
+      },
+      requests: {
+        start: () => { const a = statusById.seerr; if (a) void appActions.act(a, 'start'); },
+        open: () => { const a = statusById.seerr; if (a) pageOpener.open(a.id); },
+        add: onHost ? undefined : () => navigate('choose'),
       },
       gaps: () => Promise.resolve(go().TidyGaps()).catch(() => null),
       tonight: (minutes, mood, shown) => Promise.resolve(go().TidyTonight(minutes, mood, shown)).catch(() => null),

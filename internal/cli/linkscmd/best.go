@@ -69,7 +69,7 @@ func (h *Cmd) best(ctx context.Context, args []string) error {
 		*status = true
 	}
 	if *status {
-		if wiring.Asked(bestPath) { // shown as it is about to be; the round does it
+		if wiring.AskedAll(bestPath) { // shown as it is about to be; the round does it
 			b.LookNow()
 		}
 		if night, resting := h.media().NightLook(time.Now()); resting {

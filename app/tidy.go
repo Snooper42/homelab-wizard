@@ -6,6 +6,7 @@ import (
 	"github.com/Snooper42/homelab-wizard/internal/history"
 	"github.com/Snooper42/homelab-wizard/internal/library"
 	"github.com/Snooper42/homelab-wizard/internal/media"
+	"github.com/Snooper42/homelab-wizard/internal/requests"
 	"github.com/wailsapp/wails/v2/pkg/runtime"
 	"net/http"
 	"strings"
@@ -184,6 +185,43 @@ func (a *App) TidyGaps() (library.TidyGaps, error) {
 
 // TidyRequest asks Seerr for one of those missing films, by its number at TMDB.
 func (a *App) TidyRequest(id int) error { return library.Request(context.Background(), a.root, id) }
+
+// Requests is what was asked for and where each stands; since is the version the page has (Same when nothing changed).
+func (a *App) Requests(since string) requests.List {
+	return requests.Read(context.Background(), a.root, since)
+}
+
+// RequestsFind looks a film or a show up by name.
+func (a *App) RequestsFind(query string) (requests.Found, error) {
+	return requests.Find(context.Background(), a.root, query)
+}
+
+// RequestsPoster is a small picture (a data: URL) of one of them, by the name it came with.
+func (a *App) RequestsPoster(name string) string {
+	return requests.Poster(context.Background(), a.root, name)
+}
+
+// RequestsAsk asks for a film or a show: kept on disk before it answers, and handed on after.
+func (a *App) RequestsAsk(t requests.Title) (requests.List, error) {
+	return a.requested(requests.Ask(a.root, t, history.ThisComputer, time.Now()))
+}
+
+// RequestsRemove takes one back. Nothing in the library is touched.
+func (a *App) RequestsRemove(kind string, id int) (requests.List, error) {
+	return a.requested(requests.Remove(a.root, kind, id, time.Now()))
+}
+
+// RequestsLook has one looked for within a minute.
+func (a *App) RequestsLook(kind string, id int) (requests.List, error) {
+	return a.requested(requests.Look(a.root, kind, id, time.Now()))
+}
+
+func (a *App) requested(err error) (requests.List, error) {
+	if err != nil {
+		return requests.List{Rows: []requests.Row{}}, err
+	}
+	return requests.Kept(a.root), nil
+}
 
 // TidyLetGo is the unwatched films and shows to go through, and those let go so far.
 func (a *App) TidyLetGo() library.TidyLetGo { return library.LetGo(a.root) }
