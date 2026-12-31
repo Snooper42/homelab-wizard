@@ -31,7 +31,7 @@ What started this page: small features asked for one by one, each now in the app
 | Status read aloud | A screen reader hears each row's change on Status as it is drawn (a Restart's step and its end, an app that goes down), apps that change together in one line | #451 |
 | A sheet of shortcuts | Press ? on any screen (or pick *Keyboard shortcuts* in ⌘K) for that screen's shortcuts, those that work everywhere, and each screen's key | #450 |
 | Shapes as well as colours | Status's dots are a circle when up, a triangle when an app is stopped or needs a look, and a cross when it's down, so a state reads without its colour | #449 |
-| Quick actions | On a phone that may make changes, hold an app's row on Status for Open, Start, Restart, Stop, Stop for a while, and Logs | #447 |
+| Quick actions | On a phone that may make changes, hold an app's row on Status for Open, Start, Restart, Stop, and Stop for a while | #447 |
 | A sheet for the fridge | Each person's apps, addresses, phone apps, and a code for the camera, on one printed page, without passwords or the sign-in link | #446 |
 | Suggestions from what you use | Choose apps › Add more opens on the apps that go with ones you run (Beets with Navidrome, Bazarr with Sonarr), each with what it brings | #445 |
 | Quiet hours | From 10 PM to 7 AM alerts reach the phone without a sound, unless the vault is unreachable or backups have failed two nights running | #439 |
@@ -53,7 +53,7 @@ What started this page: small features asked for one by one, each now in the app
 | Why it restarted | Hover *up 9 minutes* on Status for why the app last started and when: you, an update, Fix it, the watchdog, the power back, its drive back, a Stop for a while ending, or Docker after a crash | #411 |
 | A balance's accounts | Rest on a group in the sidebar's Accounts for its accounts, each balance, and how long since each was updated; a dot on one older than a month | #409 |
 | The week's outages | Hover *96.2% up this week* on Status for the week as a strip, with each time the app was down, how long, and why | #406 |
-| Command palette | ⌘K (Ctrl+K) on any screen, then an app's name for its Open, page, Restart, Stop, or Logs, or *stop media*, *back up now*, *update all*, a screen; Stop asks twice | #395 |
+| Command palette | ⌘K (Ctrl+K) on any screen, then an app's name for its Open, page, Restart, or Stop, or *stop media*, *back up now*, *update all*, a screen; Stop asks twice | #395 |
 | Export your finances | Finances › **Export**: the plan as JSON, the year ahead as a spreadsheet, and this month or the next on a page that prints itself; on a phone too | #405 |
 | Type to filter Status | Typing an app's name on Status keeps only the apps that have it; Return opens the first, Escape brings every app back | #385 |
 | Finances on the phone | A phone's Finances opens with the next two weeks of bills, card charges on their cards, and the goals with what each needs a paycheck | #381 |
@@ -61,7 +61,7 @@ What started this page: small features asked for one by one, each now in the app
 | Tidy Up | Music, books, films, TV, and audiobooks sorted, tagged, and shrunk; new downloads filed by themselves, lyrics, and a nightly sweep of leftovers ([Tidy Up](<Tidy Up.md>)) | #376 |
 | A balance opens its own group | A sidebar balance opens Net worth on that group alone: its total, and each of its accounts month by month | #379 |
 | The calendar a year ahead | Past the three months checking is read for, each payday and payment on its day to a year out, so a yearly renewal shows in its month | #373 |
-| Right-click an app's row | Open, Open on a phone, Copy address, Restart, Stop, Stop for a while, Logs, Back up now, and Tell me if it stops, where you click; Shift+F10 too | #369 |
+| Right-click an app's row | Open, Open on a phone, Copy address, Restart, Stop, Stop for a while, Back up now, and Tell me if it stops, where you click; Shift+F10 too | #369 |
 | Hide amounts, and the money card | ⌘⇧H or the eye writes every amount as $•••, on the phones too; a wall screen picked for it shows the next payday, what is left, and the next 3 bills | #368 |
 | Stopped on purpose, and Stop for a while | An app stopped from its group's menu or its page stays stopped: nothing starts it by itself, and its row says *Stopped by you*. Stop for a while stops it for an hour, until tonight, or until tomorrow, then it starts again | #367 |
 | A group's menu | Click a category's count on Status ("Media · 7 running ✓ · 1.6 GB") for its memory, each app's share, and Start, Restart, or Stop them all | #362 |
@@ -74,13 +74,13 @@ What started this page: small features asked for one by one, each now in the app
 
 The things you do many times a day, made one click shorter.
 
-- **Right-click an app's row** (M, *Built*, #369): Open, Open on a phone, Copy address, Restart, Stop, Logs, Back up now, Tell me if it stops. Everything on the app's page, without opening it. A right-click on a group's heading opens its menu.
+- **Right-click an app's row** (M, *Built*, #369): Open, Open on a phone, Copy address, Restart, Stop, Back up now, Tell me if it stops. Everything on the app's page, without opening it. A right-click on a group's heading opens its menu.
 - **Stopped on purpose** (M, *Built*, #367): an app you stop from the menu stays stopped. Start them all, the watchdog, and plugging in skip it, and its row says "Stopped by you" with Start beside it. The wait for a drive skips it too.
 - **Undo** (S, *Built*, #375): after Stop, Stop all, or Stop for a while, a note for 10 seconds: "Stopped 6 Media apps · Undo", and ⌘Z. Restart all has none (nothing to take back).
 - **Right-click the sidebar** (S, *Built*, #413): Status: Check again, Update all. Backups: Back up now, Test a restore. Finances: Add a transaction, Update balances.
-- **Command palette** (M, *Built*, #395): ⌘K (Ctrl+K elsewhere), then type "immich" for Open, Restart, or Logs, or type "stop media", "back up now", "update all".
+- **Command palette** (M, *Built*, #395): ⌘K (Ctrl+K elsewhere), then type "immich" for Open or Restart, or type "stop media", "back up now", "update all".
 - **Type to filter Status** (S, *Built*, #385): start typing an app's name on Status and the list narrows, as Finder does; Escape clears it, and Return opens the first one's page.
-- **A quick peek** (M, *Idea*): Space on a selected row shows its last log lines, memory, uptime, and its address's QR code, without leaving Status.
+- **A quick peek** (M, *Idea*): Space on a selected row shows its problems, memory, uptime, and its address's QR code, without leaving Status.
 - **Pinned apps** (S, *Built*, #414): pin the apps you open most to the top of Status and of the menu bar item's Open an app.
 - **Open, your way** (S, *Built*, #415): ⌥-click (Alt-click) an address to copy it; ⇧-click Open to use the address on this computer instead of the domain.
 - **What changed since you looked** (S, *Built*, #416): a dot on each row whose state changed since you last opened Status (restarted, updated, stopped), cleared once seen.
@@ -153,7 +153,7 @@ Confidence that what matters can come back.
 
 Few, clear, and useful when they come.
 
-- **Buttons on alerts** (M, *Built*, Nov 2026): "Radarr stopped" on the phone with **Restart** and **Show logs**: ntfy's view buttons, which open the web page over https (or, with no such address, the iPhone app) on the app's page with the action waiting for a tap; more than one app down gets **Open Status**.
+- **Buttons on alerts** (M, *Built*, Nov 2026): "Radarr stopped" on the phone with **Restart** and **See why**: ntfy's view buttons, which open the web page over https (or, with no such address, the iPhone app) on the app's page with the action waiting for a tap; more than one app down gets **Open Status**.
 - **Quiet hours** (S, *Built*, #439): no sound overnight unless it is serious (backups failing for days, the vault unreachable). `QUIET_HOURS=22-7` by default; Settings › Quiet hours.
 - **One alert for many** (S, *Idea*): three apps stopping together is one alert, "3 apps stopped: the drive was unplugged", not three.
 - **Snooze an alert** (S, *Built*, #469): snooze one failing check for an hour or a day beside it on Status's Watchdog card (or `homelab notify snooze`): still checked, not alerted about until it wakes, and alerted then if it still fails. Not from the phone's alert itself: ntfy's buttons would need a way in to the computer from the notification.
@@ -183,7 +183,7 @@ Picking, trying, and using apps.
 The app at home on each system.
 
 - **A Dock menu** (M, *Idea*): right-click the Dock icon for Open an app ▸, Back up now, Pause updates. Likely needs native code beyond the app's framework; the Windows taskbar's jump list and a Linux desktop file's actions are the same idea.
-- **An app's submenu in the menu bar** (S, *Idea*): Open an app ▸ Immich ▸ Open, Restart, Logs.
+- **An app's submenu in the menu bar** (S, *Idea*): Open an app ▸ Immich ▸ Open, Restart.
 - **⌥-click the menu bar item** (S, *Idea*): Option-click (as with Wi-Fi) for more: each app's memory, the runtime's version, Restart the runtime.
 - **A global shortcut** (S, *Idea*): one key anywhere opens the command palette over whatever you are doing.
 - **Shortcuts and Siri** (L, *Partly built*: on the iPhone, Siri, Shortcuts and the Action button answer "Is everything running in Homelab?" and "Am I on track?". The actions below aren't built yet): actions for the Shortcuts app: back up now, stop an app, the homelab's state.
@@ -195,7 +195,7 @@ The household's phones as a second screen.
 
 - **The last Status, offline** (S, *Built*, #453): away from home with no tailnet, it shows the last Status it saw and when, rather than an error. The page itself is kept on the phone too (a service worker), where it's served over HTTPS.
 - **Add to Home Screen, done right** (S, *Built*, #452): an icon, a name, and a splash screen, so it opens like an app: PNG icons an iPhone takes (and a maskable one for Android), a splash in the app's own background, and the bar above it light or dark with the phone.
-- **Quick actions** (S, *Built*, #447): long-press an app for Open, Restart, Stop for a while, on a phone that may make changes (also Start, Stop, and Logs).
+- **Quick actions** (S, *Built*, #447): long-press an app for Open, Restart, Stop for a while, on a phone that may make changes (also Start and Stop).
 
 ## Media library cleanup
 

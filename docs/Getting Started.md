@@ -172,7 +172,7 @@ For the person who looks after the homelab: Settings › **Devices** › **Pair 
 ## 5. Day to day
 
 - **Home** shows how many apps run, last night's backups, and the free space, then each kind of app as one row; what needs a look comes first, and **Fix it** shows a plan and puts it right. The menu bar icon shows the same at a glance.
-- **An app's page** opens with a click on the app. Restart, update, stop, or remove it there, read its log, and switch its nightly updates and alerts off. When it was down part of the week, the page says so (for example *96.2% up this week*).
+- **An app's page** opens with a click on the app. Restart, update, stop, or remove it there, see its problems in plain words, and switch its nightly updates and alerts off. When it was down part of the week, the page says so (for example *96.2% up this week*).
 - **Sign-in details** on that page has the app's address, the login the homelab made for it (the proxy, AdGuard, Duplicati, Kopia, qBittorrent…), the API key Sonarr, Radarr and the other download apps keep themselves, and what opens the backups. **Copy** each into your password manager (Proton Pass); a password is only ever copied, never shown. Tick **Saved in Proton Pass** once it's in; Setup counts what's left, the ones that open the backups first.
 - **Analytics** in Home's menu shows the processor, memory and drives, and what each app uses, its folder included; tap a card, or the arrow beside it in the menu, for a screen each. `./homelab digest` prints the Sunday summary at any time.
 - **Updates** to the apps install themselves at night. Pause them with Home › More… › **Pause updates**, or from the menu bar, before something important. If an update breaks an app, **Roll back** on its page puts the previous version back (kept for a week); an app that stays unwell after an update is put back by itself.
@@ -180,13 +180,8 @@ For the person who looks after the homelab: Settings › **Devices** › **Pair 
 - **Finances** in the sidebar is the household's money, kept on this computer: who gets paid and when, the accounts and cards, and the payments that repeat. Its dashboard shows checking over the next month, which paycheck covers each bill, and every account after each paycheck; **Net worth** draws it month by month, with your home's and car's equity. A bank is connected only if you choose to ([Bank Sync](<Bank Sync.md>)), and the file goes off-site with the nightly backup, encrypted.
 - **Library** in the sidebar's top row keeps the music, films, shows, books, audiobooks, comics, and games on the media drive in order. Drop a download into a folder it watches (Downloads, to start) and it works out what it is, cleans it up, and files it into the right library; **History** lists each one with **Undo**, and each library's tab has its own clean-up. Anything it throws away goes to the Trash ([Tidy Up](<Tidy Up.md>)).
 - **Backups** run at night. The **Backups** screen shows each app's newest copy and when a restore was last proven; once a month, click **Test a restore** to prove they work ([Backups](<Backups.md>)), and the homelab reminds you.
-- **When something breaks**, an alert arrives on the phone. Open Home and click **Fix it**, or read the app's log and restart it. With Ollama on this computer, **Explain this** under the log says in plain words what it shows. If that does not help, make a diagnostics report.
+- **When something breaks**, an alert arrives on the phone. Open Home and click **Fix it**, or open the app's page: **Problems** says in plain words what is wrong, and **Restart** is there too. With Ollama on this computer, **Explain this** says what its log shows. If that does not help, make a diagnostics report.
 - **Text too small?** Cmd and + or − (Ctrl on Windows and Linux) makes the whole app bigger or smaller, and Cmd and 0 goes back.
-
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="images/app-logs-dark.png">
-  <img alt="Navidrome's page: its log with a warning tinted, explained in plain words by the AI on this computer" src="images/app-logs.png">
-</picture>
 
 ## Where to go next
 
