@@ -16,7 +16,7 @@ const places = () => {
   const top = root.getBoundingClientRect().top;
   for (const e of root.querySelectorAll('.card, .fx-widget, section, li, tr, p, h2, h3, .fx-stats > *, .chip-cmp, .fx-tile')) {
     if (!e.offsetParent || e.closest('.fx-dots, .sr, .fx-hidden, .fx-room')) continue;
-    const what = `${e.closest('.fx-widget, .card')?.querySelector('h2')?.textContent.replace(/[$\d.,•\u2007]+/g, '') || ''} ${e.tagName.toLowerCase()}.${String(e.className).split(' ').filter((c) => !/^(fx-)?(warn|out|in|ok|good|bad|flat|veil)$/.test(c))[0] || ''}`;
+    const what = `${e.closest('.fx-widget, .card')?.querySelector('h2')?.textContent.replace(/[$\d.,•]+/g, '') || ''} ${e.tagName.toLowerCase()}.${String(e.className).split(' ').filter((c) => !/^(fx-)?(warn|out|in|ok|good|bad|flat|veil)$/.test(c))[0] || ''}`;
     const r = e.getBoundingClientRect(), n = (seen[what] = (seen[what] || 0) + 1);
     at[`${what} ${n}`] = [r.x, r.y - top, r.width, r.height].map(Math.round);
   }
@@ -38,6 +38,7 @@ async function flip(page, on, name) {
 }
 
 const still = (list) => async (page) => {
+  await page.waitForSelector('#finRoot .fx-widget', { timeout: 10000 }); // The balances read, not the page that waits for them.
   const wrong = [];
   for (const name of list) {
     if (name !== 'Dashboard') await finTab(page, name);
@@ -52,8 +53,8 @@ const still = (list) => async (page) => {
     if (moved.length) wrong.push(`${name}: ${moved.length} moved, first ${moved.slice(0, 3).map(([k, a]) => `"${k}" ${a} to ${hidden.at[k] || 'gone'}`).join('; ')}`);
     const past = Object.entries(hidden.over).filter(([k, n]) => n > (shown.over[k] || 0) + 1);
     if (past.length) wrong.push(`${name}: runs past its box, ${past.map((x) => x.join(' by ')).join(', ')}`);
-    // Neither in the words nor in what holds a figure's width open.
-    const told = await page.evaluate(() => [...document.querySelectorAll('#finRoot .fx-veil, #finRoot .fx-masked, #finRoot .fx-room')].map((e) => e.outerHTML).filter((h) => /\d/.test(h.replace(/<svg[\s\S]*?<\/svg>/g, '').replace(/ (class|style)="[^"]*"/g, ''))).slice(0, 2));
+    // Neither in the words nor in what holds a figure's width open: noughts, whatever the figure.
+    const told = await page.evaluate(() => [...document.querySelectorAll('#finRoot .fx-veil, #finRoot .fx-masked, #finRoot .fx-room')].map((e) => e.outerHTML).filter((h) => /\d/.test(h.replace(/<svg[\s\S]*?<\/svg>/g, '').replace(/ (class|style)="[^"]*"/g, '').replace(/ data-(size|cents|n)="[^1-9"]*"/g, ''))).slice(0, 2));
     if (told.length) wrong.push(`${name}: a figure is still there: ${told.join(' ').slice(0, 300)}`);
     // Nor a word or a colour that says how it stands: "Behind", "Very good", red.
     const says = await page.evaluate(() => [...document.querySelectorAll('#finRoot :is(.fx-veil, .fx-room)')].flatMap((e) => [e, ...e.querySelectorAll('*')]).map((e) => `${e.className?.baseVal ?? e.className} ${[...e.childNodes].filter((n) => n.nodeType === 3).map((n) => n.data).join(' ')}`).filter((t) => /\b(behind|ahead|good|fair|poor|over|under|more|less|short|up|down|runs out)\b|(^|\s)(fx-(in|out|warn)|bad|warn)(\s|$)/i.test(t)));

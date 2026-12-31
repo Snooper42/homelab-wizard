@@ -1,3 +1,4 @@
+import { sentence } from '../ui/veil';
 import { useState } from 'preact/hooks';
 import { Row, Rows } from '../../parts/Row';
 import { Widget } from '../ui/Widget';
@@ -46,11 +47,11 @@ export function AveragesWidget({ v, L, keep }: { v: finance.View; L: Lookup; kee
         {list.map((a) => {
           const x = L.payment[a.payment];
           return <Row key={a.payment} lead={<PayMark x={x} />}
-            title={`${x.name} has averaged ${money(a.average)} over ${a.months === 1 ? 'a month' : `${a.months} months`}`}
-            sub={`Paid ${a.times} times; the plan says ${money(a.planned)}.${keep ? ` Use ${money(a.average)} instead?` : ''}`}
+            title={sentence(() => `${x.name} has averaged ${money(a.average)} over ${a.months === 1 ? 'a month' : `${a.months} months`}`)}
+            sub={sentence(() => `Paid ${a.times} times; the plan says ${money(a.planned)}.${keep ? ` Use ${money(a.average)} instead?` : ''}`)}
             end={keep && <span class="fx-linkbtns">
-              <button type="button" class="small" disabled={!!busy} onClick={() => use(a)}>Use {money(a.average)}</button>
-              <button type="button" class="small" disabled={!!busy} onClick={() => leave(a)}>Keep {money(a.planned)}</button>
+              <button type="button" class="small" disabled={!!busy} onClick={() => use(a)}>{sentence(() => `Use ${money(a.average)}`)}</button>
+              <button type="button" class="small" disabled={!!busy} onClick={() => leave(a)}>{sentence(() => `Keep ${money(a.planned)}`)}</button>
             </span>} />;
         })}
       </Rows>

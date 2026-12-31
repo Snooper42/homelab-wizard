@@ -1,3 +1,4 @@
+import { sentence } from '../ui/veil';
 import { useState } from 'preact/hooks';
 import { Segmented } from '../../parts/Segmented';
 import { Amount, Stat } from '../ui/Amount';
@@ -33,7 +34,7 @@ export function TrendWidget({ v, ledger, openDay, openAccount }: { v: finance.Vi
         onPick={openDay && ((i) => openDay(steps[i]))}
         label={`${a.name} at the end of each day over the ${when}: lowest ${money(values[low])} on ${dayShort(steps[low])}${openDay ? '. A day clicked opens it on the calendar' : ''}, ${money(last)} today`}
         tip={(i) => <><strong>{dayShort(steps[i])}</strong><br />{money(values[i])}</>} />
-      <p class="fx-sub">{runs ? `Lowest ${money(values[low])}, ${dayShort(steps[low])}. Worked from the balance typed in ${dayShort(a.updated!)} through its transactions.` : 'From the balances typed in over time.'}</p>
+      <p class="fx-sub">{sentence(() => runs ? `Lowest ${money(values[low])}, ${dayShort(steps[low])}. Worked from the balance typed in ${dayShort(a.updated!)} through its transactions.` : 'From the balances typed in over time.')}</p>
     </Widget>
   );
 }

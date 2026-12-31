@@ -1,3 +1,4 @@
+import { sentence } from '../ui/veil';
 import { useState } from 'preact/hooks';
 import { Row, Rows } from '../../parts/Row';
 import { Widget } from '../ui/Widget';
@@ -40,11 +41,11 @@ export function PricesWidget({ v, L, keep }: { v: finance.View; L: Lookup; keep?
         {list.map((p) => {
           const x = L.payment[p.payment];
           return <Row key={p.payment} lead={<PayMark x={x} />}
-            title={`${x.name} is now ${money(p.now)}, was ${money(p.was)}`}
-            sub={`Charged ${money(p.now)} on ${dayShort(p.last)}${['year', '3 months'].includes(x.schedule.every) ? '' : ' and the time before'}.${keep ? ' Update the plan?' : ''}`}
+            title={sentence(() => `${x.name} is now ${money(p.now)}, was ${money(p.was)}`)}
+            sub={sentence(() => `Charged ${money(p.now)} on ${dayShort(p.last)}${['year', '3 months'].includes(x.schedule.every) ? '' : ' and the time before'}.${keep ? ' Update the plan?' : ''}`)}
             end={keep && <span class="fx-linkbtns">
-              <button type="button" class="small" disabled={!!busy} onClick={() => update(p)}>Update to {money(p.now)}</button>
-              <button type="button" class="small" disabled={!!busy} onClick={() => leave(p)}>Keep {money(p.was)}</button>
+              <button type="button" class="small" disabled={!!busy} onClick={() => update(p)}>{sentence(() => `Update to ${money(p.now)}`)}</button>
+              <button type="button" class="small" disabled={!!busy} onClick={() => leave(p)}>{sentence(() => `Keep ${money(p.was)}`)}</button>
             </span>} />;
         })}
       </Rows>

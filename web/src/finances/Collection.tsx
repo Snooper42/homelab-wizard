@@ -1,4 +1,4 @@
-import { veil } from './ui/veil';
+import { sentence, veil } from './ui/veil';
 import { Crumbs } from '../parts/Crumbs';
 import { Blank } from './ui/Blank';
 import { useEffect, useState } from 'preact/hooks';
@@ -125,7 +125,7 @@ export function CollectionPage({ v, open, edit, read, update }: CollectionProps)
           {said && <p class="fx-sub fx-pricesaid" role="status">{said}</p>}
           {cards.length ? <>
             <Stat size="lg" value={<Amount value={worth} />} caption="Worth now, counted in your net worth"
-              aside={paid > 0.005 ? <div class="fx-right"><Gain worth={cards.filter((c) => c.paid).reduce((t, c) => t + cardWorth(c), 0)} paid={paid} /><div class="fx-sub">on the {money(paid)} you paid</div></div> : undefined} />
+              aside={paid > 0.005 ? <div class="fx-right"><Gain worth={cards.filter((c) => c.paid).reduce((t, c) => t + cardWorth(c), 0)} paid={paid} /><div class="fx-sub">{sentence(() => `on the ${money(paid)} you paid`)}</div></div> : undefined} />
             {values.length > 1 && <AreaChart values={values} xLabels={[0, values.length - 1].map((i) => ({ i, label: i === values.length - 1 ? 'Today' : dayShort(days[i]) }))} zero={false} height={160} format={compact}
               label={`The collection's worth on each day a price was set, from ${dayShort(days[0])}: ${money(values[values.length - 1])} now`}
               tip={(i) => <><strong>{dayShort(days[i])}</strong><br />{money(values[i])}</>} />}
@@ -138,7 +138,7 @@ export function CollectionPage({ v, open, edit, read, update }: CollectionProps)
           <Rows kind="fx-rows">
             {sortCards(cards, order).map((c) => (
               <Row key={c.id} lead={<CardPicture c={c} read={read} />} title={c.name} sub={cardLine(c)}
-                end={c.paid ? <span class="fx-cardpaid muted">paid {money(cardPaid(c))}</span> : undefined}
+                end={c.paid ? <span class="fx-cardpaid muted">{sentence(() => `paid ${money(cardPaid(c))}`)}</span> : undefined}
                 when={<span class="fx-cardworth"><Amount value={cardWorth(c)} form="full" /><Gain worth={cardWorth(c)} paid={cardPaid(c)} /></span>} whenPlain
                 onOpen={() => open(c.id)} openLabel="its page" />
             ))}
@@ -201,7 +201,7 @@ export function CardPage({ v, id, done, edit, read, prices }: CardPageProps) {
           <div class="fx-board">
             <Widget title="Worth now" span="all" kind="fx-cardnow">
               <Stat size="lg" value={<Amount value={cardWorth(c)} />} caption={c.priceOn ? `${c.typed ? 'Your own price' : 'Its price'}, set ${dayShort(c.priceOn)}` : 'No price set yet'}
-                aside={c.paid ? <div class="fx-right"><Gain worth={cardWorth(c)} paid={cardPaid(c)} /><div class="fx-sub">You paid {money(cardPaid(c))}</div></div> : undefined} />
+                aside={c.paid ? <div class="fx-right"><Gain worth={cardWorth(c)} paid={cardPaid(c)} /><div class="fx-sub">{sentence(() => `You paid ${money(cardPaid(c))}`)}</div></div> : undefined} />
               {points.length > 1 && <AreaChart values={points.map((p) => p.amount)} xLabels={[0, points.length - 1].map((i) => ({ i, label: i === points.length - 1 ? 'Today' : dayShort(points[i].date) }))} zero={false} height={160} format={compact}
                 label={`${c.name}'s price on each day it was read, from ${dayShort(points[0].date)}: ${money(points[points.length - 1].amount)} now`}
                 tip={(i) => <><strong>{dayShort(points[i].date)}</strong><br />{money(points[i].amount)}</>} />}

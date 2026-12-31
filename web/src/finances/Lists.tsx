@@ -1,4 +1,4 @@
-import { veil } from './ui/veil';
+import { sentence, veil } from './ui/veil';
 import { useEffect, useState } from 'preact/hooks';
 import { Blank } from './ui/Blank';
 import { Card } from '../parts/Card';
@@ -161,7 +161,7 @@ function FoundWidget({ v, add }: { v: finance.View; add?: (x: finance.Payment) =
       <Rows kind="fx-rows">
         {v.found.map((f) => (
           <Row key={f.payee + f.account} lead={<Mark brand={brandOf(f.institution, f.payee)} name={f.payee} />} title={f.payee}
-            sub={`${money(f.amount)} ${every[f.every] || f.every} since ${dayShort(f.since)} · ${times(f.times)}${f.next ? ` · next about ${dayShort(f.next)}` : ''}`}
+            sub={sentence(() => `${money(f.amount)} ${every[f.every] || f.every} since ${dayShort(f.since)} · ${times(f.times)}${f.next ? ` · next about ${dayShort(f.next)}` : ''}`)}
             end={<button type="button" class="small" onClick={() => add({ id: '', name: f.payee, amount: f.amount, institution: f.institution,
               kind: kindForBrand(brandOf(f.institution, f.payee)) || kindFromCategory(f.category, v.categories),
               from: f.account === v.checking ? undefined : f.account, schedule: { every: f.every, start: f.next || f.last } })}>Add to the plan</button>} />
@@ -299,7 +299,7 @@ export function Pay({ v, L, edit, saveSettings, keep, calendar, tryChange, tryPl
           return (
             <Place key={e.id} id={`person:${e.id}`} title={e.name} width="half"><Widget kind="fx-person" title={<span class="fx-who"><Who name={e.name} n={L.order[e.id] ?? 0} size="lg" /><span>{e.name}<span class="fx-sub">{scheduleText(e.schedule)} · into {L.account[e.account || v.checking]?.name || 'checking'}</span></span></span>}
               actions={edit && <IconButton icon="edit" label={`Edit ${e.name}'s pay`} onClick={() => edit('person', e.id)} />}>
-              <Stat value={<Amount value={e.net} />} caption={<>Take-home, each paycheck · about {whole(e.net * perMonth(e.schedule) * 12)} a year</>} />
+              <Stat value={<Amount value={e.net} />} caption={sentence(() => `Take-home, each paycheck · about ${whole(e.net * perMonth(e.schedule) * 12)} a year`)} />
               {/* No gross or deductions yet: say what they would show, and open the form for them. */}
               {!e.gross && !ded.length && edit && <p class="fx-sub fx-payhint">Add the gross and what's taken out. <button type="button" class="small" onClick={() => edit('person', e.id)}>Add them</button></p>}
               {!!e.gross && (() => {

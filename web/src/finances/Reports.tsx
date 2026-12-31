@@ -1,3 +1,4 @@
+import { covered, sentence } from './ui/veil';
 import type { ComponentChildren } from 'preact';
 import { Blank } from './ui/Blank';
 import { useEffect, useRef, useState } from 'preact/hooks';
@@ -132,7 +133,7 @@ export function Reports({ unread, v, ledger, keep, exportFile, open, flow, lookB
               {groups.map((g) => {
                 const icon = iconOf(v.categories, g.name), hue = categoryHue(g.name, v.categories);
                 return <Row key={g.name} lead={<Mark kind={icon} type={icon} name={g.name} hue={hue} />} title={g.name}
-                  sub={[dotted(`${Math.round((g.amount / (spent || 1)) * 100)}%`) + ' of the spending', ...g.children.map((c) => `${c.name} ${money(c.amount)}`)].join(' · ')}
+                  sub={sentence(() => [dotted(`${Math.round((g.amount / (spent || 1)) * 100)}%`) + ' of the spending', ...g.children.map((c) => `${c.name} ${money(c.amount)}`)].join(' · '))}
                   when={<Amount value={g.amount} form="full" />} whenPlain
                   onOpen={g.name === 'No category' ? undefined : opens({ category: g.name })} openLabel="see its transactions">
                   <span class={'fx-budgetbar fx-catbar' + (hue ? ' fx-h' + hue : '')} aria-hidden="true"><span style={{ width: `${Math.max(1, (g.amount / most) * 100)}%` }} /></span>
@@ -153,7 +154,7 @@ export function Reports({ unread, v, ledger, keep, exportFile, open, flow, lookB
               {changed.map((c) => {
                 const icon = iconOf(v.categories, c.name);
                 return <Row key={c.name} lead={<Mark kind={icon} type={icon} name={c.name} hue={categoryHue(c.name, v.categories)} />} title={c.name}
-                  sub={<><span class="fx-keep">{money(c.now)}</span>{' '}<span class="fx-keep">from {money(c.then)}</span></>} when={<Delta value={c.now - c.then} downIsGood />} whenPlain
+                  sub={<><span class="fx-keep">{covered(() => money(c.now))}</span>{' '}<span class="fx-keep">from {covered(() => money(c.then))}</span></>} when={<Delta value={c.now - c.then} downIsGood />} whenPlain
                   onOpen={c.name === 'No category' ? undefined : opens({ category: c.name })} openLabel="see its transactions" />;
               })}
             </Rows>

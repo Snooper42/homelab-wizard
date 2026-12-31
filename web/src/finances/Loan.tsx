@@ -1,3 +1,4 @@
+import { sentence } from './ui/veil';
 import { useState } from 'preact/hooks';
 import { Row, Rows } from '../parts/Row';
 import { Amount } from './ui/Amount';
@@ -65,7 +66,7 @@ export function LoanSection({ v, L, ledger, a, saveLedger, keepPlan }: LoanProps
           {p?.months !== undefined && <div><dt>Months left</dt><dd>{p.months}</dd></div>}
           <div><dt>{p && p.balance > 0.005 && p.date && !p.never ? 'Paid off' : 'Payoff'}</dt><dd>{p && p.date && !p.never && p.balance > 0.005 ? `${monthName(p.date + '-01').slice(0, 3)} ${p.date.slice(0, 4)}` : p ? payoffWords(p) : 'Add a payment that goes to it'}</dd></div>
         </dl>
-        {next && <p class="fx-sub">Its next payment, {dayShort(next.date)}: {money(next.interest)} interest, {money(next.principal)} off what's owed.</p>}
+        {next && <p class="fx-sub">{sentence(() => <>Its next payment, {dayShort(next.date)}: {money(next.interest)} interest, {money(next.principal)} off what's owed.</>)}</p>}
       </Widget>
       <Widget title="Payments linked to this loan" span="all" kind="fx-loanlinked"
         actions={saveLedger && into.length ? <button class="small" aria-expanded={picking} onClick={() => setPicking(!picking)}>Link a payment…</button> : undefined}>

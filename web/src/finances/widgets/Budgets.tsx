@@ -1,4 +1,4 @@
-import { veil, sentence } from '../ui/veil';
+import { covered, sentence, veil } from '../ui/veil';
 import { useState } from 'preact/hooks';
 import { Blank } from '../ui/Blank';
 import { Row, Rows } from '../../parts/Row';
@@ -128,7 +128,7 @@ export function BudgetsWidget({ v, table, plan, edit, only, open, title = 'Budge
             // Its parts break apart on a narrow card, never inside one ("$200.00 / of $150.00").
             sub={sentence(() => <>
               {b.per === 'paycheck' && past ? <><span class="fx-keep">{dayShort(b.start)} to {dayShort(b.last)}</span>{' · '}</> : !past && b.per === 'paycheck' && <><span class="fx-keep">To {dayShort(b.last)}</span>{' · '}</>}
-              <span class="fx-keep">{money(b.spent)} of {money(b.amount)}</span>
+              <span class="fx-keep">{covered(() => money(b.spent))} of {covered(() => money(b.amount))}</span>
               {!!b.rolled && <>{' '}<span class="fx-keep fx-rolled">({amountsHidden() ? 'with ' : b.rolled > 0 ? 'with ' : 'less '}{money(Math.abs(b.rolled))} rolled over)</span></>}
               {!!b.moved && <>{' '}<span class="fx-keep fx-rolled">({money(Math.abs(b.moved))} moved {b.moved > 0 ? 'in' : 'out'})</span></>}
             </>)}

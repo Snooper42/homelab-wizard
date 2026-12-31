@@ -1,4 +1,4 @@
-import { veil } from '../ui/veil';
+import { sentence, veil } from '../ui/veil';
 import { useState } from 'preact/hooks';
 import { Segmented } from '../../parts/Segmented';
 import { Amount, Stat } from '../ui/Amount';
@@ -51,7 +51,7 @@ export function CheckingWidget({ v, L, sel, openDay }: { v: finance.View; L: Loo
       <ul class="fx-legend inline" aria-hidden="true">
         {/* Only the marks the chart has: no big bill in the stretch, no key for one. */}
         {marks.some((m) => m.tone === 'in') && <li><Dot color="in" /><span class="fx-legendlabel">Paycheck</span></li>}
-        {marks.some((m) => m.tone === 'out') && <li><Dot color="out" /><span class="fx-legendlabel">Bill of {compact(bigBill)} or more</span></li>}
+        {marks.some((m) => m.tone === 'out') && <li><Dot color="out" /><span class="fx-legendlabel">{sentence(() => <>Bill of {compact(bigBill)} or more</>)}</span></li>}
         {!!cushion && <li><Dot color="out" shape="dash" /><span class="fx-legendlabel"><Amount value={cushion} form="compact" /> cushion</span></li>}
         {from >= 0 && v.periods.some((x) => x.pay) && <li><Dot color="accent" shape="square" /><span class="fx-legendlabel">The paycheck picked</span></li>}
       </ul>

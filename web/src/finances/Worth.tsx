@@ -265,7 +265,7 @@ function Moved({ v, start, without, row }: { v: finance.View; start: string; /**
           const on = open === g.key, debt = g.total < 0 || ['cards', 'loans'].includes(g.key), still = Math.abs(g.change) < 0.5;
           return [
             <Row key={g.key} lead={<Mark kind={g.key === 'investments' ? 'investment' : g.key === 'property' ? 'home' : g.key === 'cash' ? 'checking' : g.key === 'collectibles' ? 'collectible' : g.key === 'cards' ? 'card' : 'loan'} name={g.name} hue={g.color} />} title={g.name}
-              sub={`${whole(Math.abs(g.total))}${debt ? ' owed' : ''}`}
+              sub={sentence(() => `${whole(Math.abs(g.total))}${debt ? ' owed' : ''}`)}
               when={still ? <span class="fx-sub">No change</span> : <Amount value={g.change} sign tone="auto" form="whole" />} whenPlain
               onOpen={() => setOpen(on ? '' : g.key)} openLabel={on ? 'hide its accounts' : 'show its accounts'}>
               {!still && <span class={'fx-budgetbar' + (g.change < 0 ? ' out' : '')} aria-hidden="true"><span style={{ width: `${Math.max(1, (Math.abs(g.change) / most) * 100)}%` }} /></span>}

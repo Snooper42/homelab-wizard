@@ -1,3 +1,4 @@
+import { sentence } from '../ui/veil';
 import { useState } from 'preact/hooks';
 import { Row, Rows } from '../../parts/Row';
 import { Amount } from '../ui/Amount';
@@ -85,7 +86,7 @@ export function WallosWidget({ v, read, keep }: { v: finance.View; read: () => P
             {sorted.add.map((s) => {
               const x = paymentFromWallos(s, v.today);
               return <Row key={s.name} lead={<Mark brand={x.institution} name={s.name} kind={x.kind} type={x.type} />} title={s.name}
-                sub={[rhythm[s.every] ? `${money(s.amount)} ${rhythm[s.every]}` : '', s.next && `next ${dayShort(s.next)}`, x.type && subTypeName(x.type)].filter(Boolean).join(' · ')}
+                sub={sentence(() => [rhythm[s.every] ? `${money(s.amount)} ${rhythm[s.every]}` : '', s.next && `next ${dayShort(s.next)}`, x.type && subTypeName(x.type)].filter(Boolean).join(' · '))}
                 end={<button type="button" class="small" onClick={() => add([s])} aria-label={`Add ${s.name} to the plan`}>Add</button>}
                 when={<Amount value={s.amount} form="full" />} whenPlain />;
             })}

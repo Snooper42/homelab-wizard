@@ -1,4 +1,4 @@
-import { veil } from '../ui/veil';
+import { sentence, veil } from '../ui/veil';
 import type { ComponentChildren } from 'preact';
 import { Amount, MoneyChip } from '../ui/Amount';
 import { AreaChart } from '../ui/charts';
@@ -129,7 +129,7 @@ export function LeadWidget({ v, L, sel, open }: LeadProps) {
           {(days[k].events || []).slice(0, 6).map((e, n) => <div key={n} class="fx-tiprow"><span>{said(e)}</span><span class={e.amount > 0 ? 'fx-in' : ''}>{signed(e.amount)}</span></div>)}
           {!(days[k].events || []).length && <div class="fx-sub" style={{ marginTop: '4px' }}>Nothing comes or goes</div>}
         </>} />}
-      {!!cushion && days.length >= 2 && <p class="fx-sub fx-leadcushion" aria-hidden="true"><span class="fx-leaddash" />Cushion {compact(cushion)}</p>}
+      {!!cushion && days.length >= 2 && <p class="fx-sub fx-leadcushion" aria-hidden="true"><span class="fx-leaddash" />{sentence(() => `Cushion ${compact(cushion)}`)}</p>}
       {figures}
     </Widget>
   );

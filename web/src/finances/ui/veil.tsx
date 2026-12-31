@@ -4,17 +4,23 @@ import { amountsHidden, asShown, dotted } from '../money';
 // Hiding amounts covers what is there and moves nothing: a card is the same size with them hidden, so none slides into
 // another's place. A figure keeps its width (Amount); what can't be said at all keeps its room, empty (veil).
 
-/** A digit's own width with nothing in it, so no figure is on the page even for something that reads it. */
-export const blank = (s: string): string => s.replace(/\d/g, '\u2007');
+/** Every digit a nought: as wide, in any font, and it says nothing. Only for what a style draws (data-size), never as words on the page. */
+export const blank = (s: string): string => s.replace(/\d/g, '0');
 
-/** Words with nothing to read in them, about as wide: "Very good" and "Behind" say as much as a figure does. */
-const mute = (s: string): string => blank(s).replace(/[A-Z]/g, 'N').replace(/[mw]/g, 'm').replace(/[fijlrt]/g, 'i').replace(/[a-hknopqsuvxyz]/g, 'n').replace(/[↑↓+−-]/g, 'n');
+/** Words as wide as they were, with nothing to read in them: "Very good" and "Behind" say as much as a figure does. */
+const mute = (s: string): string => s.replace(/\d/g, '').replace(/[↑↓]/g, '↕').replace(/\p{L}+/gu, (w) => [...w].sort().join(''));
+/** The same, a figure's digits drawn by their style (.fx-n), so none is in the page's words. */
+const muted = (s: string): ComponentChildren => {
+  const parts = s.split(/(\d+)/);
+  // One piece: a row that spaces its parts sees one, as with the words themselves.
+  return parts.length === 1 ? mute(s) : <span>{parts.map((x, i) => (i % 2 ? <i key={i} class="fx-n" data-n={blank(x)} /> : mute(x)))}</span>;
+};
 /** Classes that say which way it went, or how it stands: colour, and no width. */
 const tones = /(^|\s)(fx-)?(in|out|warn|good|bad|over|under|up|down)(?=\s|$)/g;
 
 const words = ['value', 'words', 'label'];
 function clean(x: ComponentChildren): ComponentChildren {
-  if (typeof x === 'string' || typeof x === 'number') return mute(String(x));
+  if (typeof x === 'string' || typeof x === 'number') return muted(String(x));
   if (Array.isArray(x)) return x.map(clean);
   if (!isValidElement(x)) return x;
   const v = x as VNode<Record<string, any>>, p: Record<string, any> = { title: undefined, 'aria-label': undefined };
@@ -23,7 +29,7 @@ function clean(x: ComponentChildren): ComponentChildren {
   // A bar's length is a share, too.
   if (v.props.style && typeof v.props.style === 'object') p.style = Object.fromEntries(Object.entries(v.props.style).filter(([, x]) => !String(x).endsWith('%')));
   if ('good' in v.props) { p.good = null; p.dir = 'flat'; }
-  if (typeof v.type === 'function') for (const k of words) if (typeof v.props[k] === 'string') p[k] = mute(v.props[k]);
+  if (typeof v.type === 'function') for (const k of words) if (typeof v.props[k] === 'string') p[k] = k === 'label' ? mute(v.props[k]) : muted(v.props[k]);
   return v.props.children === undefined ? cloneElement(v, p) : cloneElement(v, p, clean(v.props.children));
 }
 
