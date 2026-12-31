@@ -332,6 +332,18 @@ try { if ((window.__MOCK || {}).tidyTab) localStorage.setItem('homelab.tidyTab',
       M.notes = { ...M.notes, status: { ...st, pending_devices: st.pending_devices.filter((p) => p.id !== id) } };
       return later(null);
     },
+    // Ad blocking, on unless a check says otherwise (M.ads); a pause ends by itself, as AdGuard Home's does. adsFail refuses a change.
+    AdBlocking: () => {
+      if (M.ads?.until && Date.parse(M.ads.until) <= Date.now()) M.ads = { on: true };
+      M.adsAsked = (M.adsAsked || 0) + 1;
+      return later({ on: true, ...M.ads });
+    },
+    PauseAdBlocking: (minutes) => {
+      M.adsSet = [...(M.adsSet || []), minutes];
+      if (M.adsFail) return Promise.reject(new Error(M.adsFail));
+      M.ads = minutes ? { on: false, until: new Date(Date.now() + minutes * 60000).toISOString() } : { on: true };
+      return later(M.ads);
+    },
     HomeDNS: () => (M.homeDNS ? later(M.homeDNS) : Promise.reject(new Error('AdGuard Home is not running'))),
     // Status's Downloads card (arr item 6): none unless a check gives one (M.downloads).
     Downloads: () => later(M.downloads || { apps: false, line: '' }),

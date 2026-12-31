@@ -263,6 +263,26 @@ func (a *App) HomeDNS() (dnsguard.Devices, error) {
 	return core.HomeDNS(ctx, a.root)
 }
 
+// AdBlocking is AdGuard Home's page's Ad blocking card: on, paused until
+// when, off, or why it can't be read.
+func (a *App) AdBlocking() core.Blocking {
+	ctx, cancel := a.timed()
+	defer cancel()
+	return core.AdBlocking(ctx, a.root)
+}
+
+// PauseAdBlocking pauses ad blocking for 5, 30 or 60 minutes, after which
+// AdGuard Home turns it back on by itself; 0 turns it on now.
+func (a *App) PauseAdBlocking(minutes int) (core.Blocking, error) {
+	ctx, cancel := a.timed()
+	defer cancel()
+	b, err := core.PauseAdBlocking(ctx, a.root, minutes)
+	if err == nil {
+		history.Record(a.root, history.Entry{Kind: "settings", App: "adguard-home", Who: history.ThisComputer, Text: core.AdBlockingWords(minutes)})
+	}
+	return b, err
+}
+
 // Downloads is Status's Downloads card: what the media apps have on the
 // way, in plain words, and how full the media drive is (arr item 6); the
 // zero card when no media app is installed.

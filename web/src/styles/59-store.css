@@ -39,3 +39,11 @@
 .choices > button[aria-checked="true"] .choicename { font-weight:600; }
 @media (pointer: coarse) { .choicename { font-size:15px; } .choicedetail { font-size:13px; } }
 @media (forced-colors: active) { .choices > button[aria-checked="true"] { outline:2px solid Highlight; outline-offset:-2px; } }
+/* AdGuard Home's Ad blocking card: its word in the head, and three pauses in a row that wraps in a narrow window. */
+#appAds .adsstate { font-size:12px; font-weight:600; }
+#appAds .adsstate.ok { color:var(--ok); }
+#appAds .adsstate.warn { color:var(--warn); }
+#appAds .adsstate.bad { color:var(--bad); }
+#appAds .adsfor { display:flex; flex-wrap:wrap; gap:6px; }
+#appAds .adsfor button { white-space:nowrap; }
+#appAds .adswrong { margin:8px 0 0; font-size:13px; color:var(--bad); }

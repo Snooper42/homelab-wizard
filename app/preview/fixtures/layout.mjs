@@ -540,6 +540,8 @@ const layoutScreens = [
   ["Home › Overview, the DNS warning on a Mac", 'status', async (page) => { await toStatusPart(page, 'overview'); await page.waitForSelector('#statusDNS', { timeout: 8000 }); },
     { mock: { homeDNS: dnsOnMac, watchdog: { ...watchdog, failing: [{ name: 'home dns', since: hoursAgo(0.3), problem: dnsOnMac.problem }] } } }],
   ["AdGuard Home's page, the relay answering", 'app:adguard-home', async (page) => { await page.waitForSelector('#appDNS input.switch:checked', { timeout: 5000 }); }, { mock: { homeDNS: { ...dnsReached, relayOn: true } } }],
+  ...[['paused', { on: false, until: '2099-01-01T15:42:00Z' }], ['off', { on: false }], ['not answering', { on: false, problem: 'silent' }], ['the sign-in refused', { on: false, problem: 'signin' }]].map(([state, ads]) =>
+    [`AdGuard Home's page, ad blocking ${state}`, 'app:adguard-home', async (page) => { await page.waitForSelector('#appAds button', { timeout: 5000 }); }, { mock: { homeDNS: dnsReached, ads } }]),
   ["AdGuard Home's page, setting up the devices", 'app:adguard-home', async (page) => { await page.click('#appDNS button:text-is("Set up your devices…")'); await page.click('#appDNS .dnsnav button:text-is("Next")'); await page.waitForSelector('#appDNS .dnssteps li.now:nth-child(2)', { timeout: 5000 }); }, { mock: { homeDNS: { ...dnsReached, relayOn: true } } }],
   ["AdGuard Home's page, the house can't reach it", 'app:adguard-home', async (page) => { await page.waitForSelector('#appDNS .dnsstate.bad', { timeout: 5000 }); }, { mock: { homeDNS: dnsUnreached } }],
   // Decypharr's Links card: four rows in every state, each a count, yellow when it wants a look; why on hover.

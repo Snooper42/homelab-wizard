@@ -4,7 +4,83 @@ import { hoursAgo } from '../fixtures/base.mjs';
 import { dnsOnMac, dnsReached, dnsUnreached, watchdog } from '../fixtures/home.mjs';
 import { dnsShot } from '../fixtures/steps.mjs';
 
+const adsSet = (page) => page.evaluate(() => (window.__MOCK.adsSet || []).join());
+const adsHas = async (page, state, buttons) => {
+  await page.waitForSelector(`#appAds .adsstate:text-is("${state}")`, { timeout: 5000 });
+  const got = (await page.locator('#appAds button').allTextContents()).join('|');
+  if (got !== buttons) throw new Error(`${state} offers ${got}`);
+};
+const threePauses = '5 min|30 min|1 hour';
+
 export const homeDnsSmokes = [
+  // Ad blocking (Lead, Dec 31): a pause always ends by itself, says when, and can be ended now; nothing pops up.
+  { name: "AdGuard Home's page: Pause ad blocking says when it's back, and Turn back on now ends it", screen: 'app:adguard-home', mock: { homeDNS: dnsReached }, run: async (page) => {
+    await adsHas(page, 'On', threePauses);
+    for (const [words, minutes] of [['5 minutes', 5], ['30 minutes', 30], ['1 hour', 60]]) {
+      await page.click(`#appAds button[aria-label="Pause ad blocking for ${words}"]`);
+      await adsHas(page, 'Paused', 'Turn back on now');
+      const back = await page.evaluate(() => new Date(window.__MOCK.ads.until).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }));
+      if (!(await page.textContent('#appAds')).includes(`Back at ${back}`)) throw new Error(`${minutes}: ${await page.textContent('#appAds')}`);
+      await page.click('#appAds button:text-is("Turn back on now")');
+      await adsHas(page, 'On', threePauses);
+      if (/Back at/.test(await page.textContent('#appAds'))) throw new Error('still says when it is back');
+    }
+    if ((await adsSet(page)) !== '5,0,30,0,60,0') throw new Error('asked for ' + (await adsSet(page)));
+    if (await page.locator('dialog[open], [role=dialog]:visible').count()) throw new Error('a pop-up');
+  } },
+  { name: "AdGuard Home's page: a pause that ends is seen without a press", screen: 'app:adguard-home', mock: { homeDNS: dnsReached }, run: async (page) => {
+    await adsHas(page, 'On', threePauses);
+    await page.evaluate(() => { const go = window.go.main.App, was = go.PauseAdBlocking; go.PauseAdBlocking = (m) => was(m).then(() => (window.__MOCK.ads = { on: false, until: new Date(Date.now() + 1000).toISOString() })); });
+    await page.click('#appAds button:text-is("5 min")');
+    await adsHas(page, 'Paused', 'Turn back on now');
+    await adsHas(page, 'On', threePauses);
+  } },
+  // A timer past 24.8 days fires at once: an end that far away, set elsewhere, must not have the page ask without stopping.
+  { name: "AdGuard Home's page: a pause that ends weeks from now isn't asked about over and over", screen: 'app:adguard-home', mock: { homeDNS: dnsReached }, run: async (page) => {
+    await adsHas(page, 'On', threePauses);
+    // Each answer's end is a second on, as one counted from what is left can be.
+    await page.evaluate(() => {
+      const go = window.go.main.App, end = Date.now() + 40 * 86400000;
+      let asked = 0;
+      const far = () => Promise.resolve({ on: false, until: new Date(end + 1000 * asked).toISOString() });
+      go.AdBlocking = () => { window.__MOCK.farAsked = ++asked; return far(); };
+      go.PauseAdBlocking = far;
+    });
+    await page.click('#appAds button:text-is("5 min")');
+    await adsHas(page, 'Paused', 'Turn back on now');
+    await page.waitForTimeout(1500);
+    const asked = await page.evaluate(() => window.__MOCK.farAsked || 0);
+    if (asked > 2) throw new Error(`asked ${asked} times in a moment`);
+  } },
+  { name: "AdGuard Home's page: ad blocking off in AdGuard Home offers only Turn on", screen: 'app:adguard-home', mock: { homeDNS: dnsReached, ads: { on: false } }, run: async (page) => {
+    await adsHas(page, 'Off', 'Turn on');
+    await page.click('#appAds button:text-is("Turn on")');
+    await adsHas(page, 'On', threePauses);
+    if ((await adsSet(page)) !== '0') throw new Error('asked for ' + (await adsSet(page)));
+  } },
+  { name: "AdGuard Home's page: no answer and a refused sign-in are said, with no pause to press", screen: 'app:adguard-home', mock: { homeDNS: dnsReached, ads: { on: false, problem: 'silent' } }, run: async (page) => {
+    await page.waitForSelector('#appAds :text("AdGuard Home isn\'t answering")', { timeout: 5000 });
+    if ((await page.locator('#appAds .adsstate').count())) throw new Error('a state nobody could read');
+    await page.evaluate(() => { window.__MOCK.ads = { on: false, problem: 'signin' }; });
+    await page.click('#appAds button:text-is("Try again")');
+    await page.waitForSelector('#appAds :text("AdGuard Home refused the sign-in")', { timeout: 5000 });
+    if ((await page.locator('#appAds button').allTextContents()).join() !== 'Settings') throw new Error('it offers ' + (await page.locator('#appAds button').allTextContents()).join());
+    if (await adsSet(page)) throw new Error('something was changed');
+  } },
+  { name: "AdGuard Home's page: a pause AdGuard Home doesn't take is said on the card, still on", screen: 'app:adguard-home', mock: { homeDNS: dnsReached, adsFail: "AdGuard Home didn't take the change" }, run: async (page) => {
+    await page.click('#appAds button:text-is("5 min")', { timeout: 5000 });
+    await page.waitForSelector('#appAds .adswrong:text-is("AdGuard Home didn\'t take the change")', { timeout: 5000 });
+    await adsHas(page, 'On', threePauses);
+  } },
+  { name: "AdGuard Home's page on the web page: a pause from a device that may make changes", screen: 'app:adguard-home', phone: ['companion', 'can-change'], mock: { homeDNS: dnsReached }, run: async (page) => {
+    await adsHas(page, 'On', threePauses);
+    await page.click('#appAds button:text-is("30 min")');
+    await adsHas(page, 'Paused', 'Turn back on now');
+  } },
+  { name: "AdGuard Home's page on the web page: a device that only looks sees the state and no button", screen: 'app:adguard-home', phone: ['companion'], mock: { homeDNS: dnsReached }, run: async (page) => {
+    await adsHas(page, 'On', '');
+    if (!(await page.textContent('#appAds')).includes('Blocking ads')) throw new Error(await page.textContent('#appAds'));
+  } },
   // The relay as a switch (the owner, Dec 1, from the mockups): Answer the house from this Mac turns it on, says
   // Turning on…, and the card shows the address once the house reaches it; no Terminal.
   { name: "AdGuard Home's page: Answer the house turns the relay on, and the address answers", screen: 'app:adguard-home', mock: { homeDNS: dnsUnreached }, run: async (page) => {

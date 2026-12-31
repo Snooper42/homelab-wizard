@@ -6,6 +6,7 @@ import (
 	"errors"
 	"time"
 
+	"github.com/Snooper42/homelab-wizard/internal/cli"
 	"github.com/Snooper42/homelab-wizard/internal/companion"
 	"github.com/Snooper42/homelab-wizard/internal/core"
 	"github.com/Snooper42/homelab-wizard/internal/docs"
@@ -44,6 +45,28 @@ func (h *Cmd) mirrorMethods() map[string]companion.Method {
 			defer cancel()
 			v, err := core.HomeDNS(ctx, root)
 			return v, nil, err
+		}},
+		// Whether AdGuard Home blocks ads now, and a pause that ends by itself, as App.AdBlocking and
+		// App.PauseAdBlocking: for the whole house, so from a device that may make changes, over https, and never
+		// from a household member's or a wall screen.
+		"AdBlocking": {Private: true, Call: func(ctx context.Context, _ []json.RawMessage) (any, []string, error) {
+			ctx, cancel := context.WithTimeout(ctx, 30*time.Second)
+			defer cancel()
+			return core.AdBlocking(ctx, root), nil, nil
+		}},
+		"PauseAdBlocking": {Change: true, Private: true, Call: func(ctx context.Context, args []json.RawMessage) (any, []string, error) {
+			var minutes *int
+			if len(args) < 1 || json.Unmarshal(args[0], &minutes) != nil || minutes == nil {
+				return nil, nil, errors.New("PauseAdBlocking takes how many minutes, or 0 to turn it on")
+			}
+			ctx, cancel := context.WithTimeout(ctx, 30*time.Second)
+			defer cancel()
+			b, err := core.PauseAdBlocking(ctx, root, *minutes)
+			if err != nil {
+				return nil, nil, err
+			}
+			h.Record("settings", cli.AdguardID, cli.WhoAsked(ctx), core.AdBlockingWords(*minutes))
+			return b, nil, nil
 		}},
 		// The Obsidian vaults on Syncthing's and CouchDB's pages, as App.Notes: to read only.
 		// They name the household's devices and notes, so over https only.
