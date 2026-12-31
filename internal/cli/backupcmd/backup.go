@@ -327,6 +327,10 @@ func (b *backupRun) copies(ctx context.Context) {
 		} else {
 			u.OK(".env copied and verified")
 		}
+	} else if err = fmt.Errorf("the settings (.env) were not copied, and the last copy is kept: %w", err); b.whole() {
+		b.fail(err)
+	} else {
+		u.Warn("%v", err) // an update's dump, which is good without them
 	}
 	if !b.whole() {
 		return
