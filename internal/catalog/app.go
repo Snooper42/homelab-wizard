@@ -147,13 +147,15 @@ func (a *App) ProxyTarget() string {
 const (
 	SearchApp = "prowlarr"
 	VPNApp    = "gluetun"
+	// SolverApp opens the sites that check for a browser, for SearchApp: it moves with it.
+	SolverApp = "flaresolverr"
 )
 
 // SearchThroughVPN reports whether Prowlarr's searches go through ProtonVPN
 // (the owner, Nov 20: an option, on by default): SEARCH_THROUGH_VPN isn't
 // turned off and ProtonVPN's key is set, so Gluetun can start. Then the
 // media automation project loads compose/overlays/search-through-vpn.yaml
-// (install.ProjectFor), which puts Prowlarr in Gluetun's network; without
+// (install.ProjectFor), which puts Prowlarr and FlareSolverr in Gluetun's network; without
 // the key, Prowlarr searches from the home connection as before.
 func SearchThroughVPN(lookup compose.Lookup) bool {
 	if lookup == nil {

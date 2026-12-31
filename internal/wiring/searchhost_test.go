@@ -52,3 +52,38 @@ func TestProwlarrAddressFollowsItsContainer(t *testing.T) {
 		t.Errorf("search line: %q", s)
 	}
 }
+
+// FlareSolverr opens a search site itself, and what it gets there counts only from the same address: it is asked
+// where its container runs, and the privacy line never says a search is private while it still leaves from home.
+func TestFlareSolverrLeavesWithProwlarr(t *testing.T) {
+	c, err := catalog.Load(filepath.Join("..", ".."))
+	if err != nil {
+		t.Fatal(err)
+	}
+	ctr := func(id, cid, mode string) docker.Container {
+		a, _ := c.Get(id)
+		return docker.Container{ID: cid, Name: id, Running: true, NetworkMode: mode,
+			Labels: map[string]string{"com.docker.compose.project": a.Project(), "com.docker.compose.service": id}}
+	}
+	on := map[string]string{"PROTONVPN_WIREGUARD_PRIVATE_KEY": "k"}
+	for _, tc := range []struct {
+		name, prowlarr, solver string
+		env                    map[string]string
+		forProwlarr, forComics string
+		private                bool
+	}{
+		{"both in the VPN's network", "container:g1d", "container:g1d", on, "http://localhost:8191", "http://gluetun:8191", true},
+		{"FlareSolverr not moved yet", "container:g1d", "homelab", on, "http://flaresolverr:8191", "http://flaresolverr:8191", false},
+		{"Prowlarr not moved yet", "homelab", "container:g1d", on, "http://gluetun:8191", "http://gluetun:8191", false},
+		{"searching from home", "homelab", "homelab", nil, "http://flaresolverr:8191", "http://flaresolverr:8191", false},
+		{"not known (an older engine)", "", "", on, "http://localhost:8191", "http://gluetun:8191", true},
+	} {
+		w := New(c, []docker.Container{ctr("gluetun", "g1d", "homelab"), ctr("prowlarr", "p1", tc.prowlarr), ctr("flaresolverr", "f1", tc.solver)}, tc.env, t.TempDir())
+		if a, b := w.solverFor("prowlarr"), w.solverFor("kapowarr"); a != tc.forProwlarr || b != tc.forComics {
+			t.Errorf("%s: Prowlarr asks %s, Kapowarr %s", tc.name, a, b)
+		}
+		if s := w.searchPrivate(); strings.Contains(s, "through ProtonVPN") != tc.private || !tc.private && !strings.Contains(s, "home connection") {
+			t.Errorf("%s: %q", tc.name, s)
+		}
+	}
+}

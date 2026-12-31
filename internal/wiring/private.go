@@ -64,6 +64,9 @@ func (w *Wirer) searchPrivate() string {
 	case p.Stale != "":
 		return p.Stale
 	case strings.Contains(p.Internal, "//gluetun:"):
+		if s, ok := w.Apps[catalog.SolverApp]; ok && !s.Tunnel {
+			return "FlareSolverr still opens the search sites that check for a browser from your home connection: it hasn't moved behind the VPN yet. Fix it on Home (or homelab fix) starts it again on its new settings."
+		}
 		return "Searching goes through ProtonVPN too: the search sites see its address, not yours."
 	case w.searchMeant():
 		// The setting is on, but this Prowlarr was made before it.

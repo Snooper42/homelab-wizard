@@ -73,7 +73,7 @@ export function Private({ privacy, connect, givePassword, busy }: { privacy: wir
             end={v.fix === 'wire' ? <button class="small change" disabled={busy} onClick={connect}>Connect apps</button>
               : v.fix === 'qbit-password' && <button class="small change" disabled={busy} title="qBittorrent restarts; downloads stay" onClick={givePassword}>Fix password</button>} />
           {/* Searching (Prowlarr) too: through the VPN when it lives in Gluetun's network (SEARCH_THROUGH_VPN). */}
-          {v.search && <Row dot={/through ProtonVPN/.test(v.search) ? 'ok' : 'warn'} title={/through ProtonVPN/.test(v.search) ? 'Searching: through the VPN too' : 'Searching: from your home connection'} sub={v.search} />}
+          {v.search && <Row dot={/through ProtonVPN/.test(v.search) ? 'ok' : 'warn'} title={/through ProtonVPN/.test(v.search) ? 'Searching: through the VPN too' : /^FlareSolverr/.test(v.search) ? 'Searching: partly from your home connection' : 'Searching: from your home connection'} sub={v.search} />}
         </Rows>
       )}
     </Card>

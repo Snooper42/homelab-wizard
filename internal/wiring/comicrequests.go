@@ -17,6 +17,8 @@ import (
 	"net/url"
 	"strings"
 	"time"
+
+	"github.com/Snooper42/homelab-wizard/internal/catalog"
 )
 
 const (
@@ -33,6 +35,9 @@ func (w *Wirer) comicSteps() []step {
 	out := []step{
 		{"Kapowarr leaves finished comics for Library", w.kapowarrFolder},
 		{"Kapowarr finds comics with your Comic Vine key", w.kapowarrVine},
+	}
+	if w.has(catalog.VPNApp) {
+		out = append(out, step{"Kapowarr searches the way Prowlarr does, through the VPN or not", w.kapowarrTunnel})
 	}
 	if w.has("flaresolverr") {
 		out = append(out, step{"Kapowarr gets past browser checks with FlareSolverr", w.kapowarrSolver})
@@ -175,6 +180,37 @@ func (w *Wirer) kapowarrSet(ctx context.Context, name, value, refused string) (s
 	return "done", "", err
 }
 
+// kapowarrTunnel has Kapowarr leave through Gluetun's proxy while searching goes through the VPN, and no more once it
+// doesn't. It hands FlareSolverr the same proxy, so both have one address, as a site's browser check needs. A proxy
+// someone gave it stays. Kapowarr tries it on the internet before it keeps it, so the VPN must be up.
+func (w *Wirer) kapowarrTunnel(ctx context.Context) (string, string, error) {
+	var cfg map[string]any
+	if err := w.kapowarr(ctx, http.MethodGet, "/settings", nil, &cfg); err != nil {
+		return "", "", err
+	}
+	kind, _ := cfg["proxy_type"].(string)
+	host, _ := cfg["proxy_host"].(string)
+	ours := host == catalog.VPNApp
+	var want map[string]any
+	switch {
+	case kind != "" && !ours:
+		return "already", "through the proxy it was given", nil
+	case w.searchMeant() && kind == "":
+		want = map[string]any{"proxy_type": "http", "proxy_host": catalog.VPNApp, "proxy_port": 8888,
+			"proxy_ignored_addresses": []string{"localhost", "127.0.0.1", catalog.VPNApp, catalog.SolverApp}}
+	case !w.searchMeant() && kind != "":
+		want = map[string]any{"proxy_type": nil, "proxy_host": ""}
+	default:
+		return "already", "", nil
+	}
+	err := w.kapowarr(ctx, http.MethodPut, "/settings", want, nil)
+	var se *statusError
+	if errors.As(err, &se) && se.code == http.StatusBadRequest {
+		return "", "", errors.New("Kapowarr couldn't reach the internet through the VPN, so it still searches from your home connection: check Gluetun is up, then connect again")
+	}
+	return "done", "", err
+}
+
 func (w *Wirer) kapowarrVine(ctx context.Context) (string, string, error) {
 	key := strings.TrimSpace(w.Env["COMICVINE_API_KEY"])
 	if key == "" {
@@ -184,6 +220,6 @@ func (w *Wirer) kapowarrVine(ctx context.Context) (string, string, error) {
 }
 
 func (w *Wirer) kapowarrSolver(ctx context.Context) (string, string, error) {
-	return w.kapowarrSet(ctx, "flaresolverr_base_url", "http://flaresolverr:8191",
+	return w.kapowarrSet(ctx, "flaresolverr_base_url", w.solverFor(comicArr),
 		"FlareSolverr didn't answer Kapowarr: start it, then connect again")
 }

@@ -181,3 +181,42 @@ func TestKapowarrSaysWhatStopsIt(t *testing.T) {
 		t.Errorf("%d steps without it", n)
 	}
 }
+
+// Searching through the VPN, Kapowarr leaves by Gluetun's proxy: set once, taken away when that is turned off, and
+// never in place of a proxy someone gave it. Refused (the VPN is down), it says the searches still leave from home.
+func TestKapowarrSearchesThroughTheVPN(t *testing.T) {
+	const step = "Kapowarr searches the way Prowlarr does, through the VPN or not"
+	f, w := comicHome(t)
+	f.cfg["proxy_type"], f.cfg["proxy_host"] = nil, ""
+	if _, there := comicRun(t, w)[step]; there {
+		t.Fatal("no VPN here, but asked about it")
+	}
+	w.Apps["gluetun"] = App{Name: "Gluetun"}
+	run := func(want string) {
+		t.Helper()
+		if got := comicRun(t, w)[step]; !strings.HasPrefix(got, want) {
+			t.Fatalf("got %q, want %q", got, want)
+		}
+	}
+	run("already")
+	w.Env["PROTONVPN_WIREGUARD_PRIVATE_KEY"] = "k"
+	f.refuse = "proxy_host"
+	run("failed Kapowarr couldn't reach the internet through the VPN")
+	f.refuse, f.cfg["proxy_type"] = "", nil
+	run("done")
+	if f.cfg["proxy_type"] != "http" || f.cfg["proxy_host"] != "gluetun" || fmt.Sprint(f.cfg["proxy_port"]) != "8888" {
+		t.Fatalf("proxy: %v", f.cfg)
+	}
+	run("already")
+	w.Env["SEARCH_THROUGH_VPN"] = "off"
+	run("done")
+	if f.cfg["proxy_type"] != nil || f.cfg["proxy_host"] != "" {
+		t.Fatalf("still on the VPN's proxy: %v", f.cfg)
+	}
+	f.cfg["proxy_type"], f.cfg["proxy_host"] = "socks5", "mine"
+	w.Env["SEARCH_THROUGH_VPN"] = "on"
+	run("already through the proxy it was given")
+	if f.cfg["proxy_host"] != "mine" {
+		t.Fatal("replaced someone's own proxy")
+	}
+}
