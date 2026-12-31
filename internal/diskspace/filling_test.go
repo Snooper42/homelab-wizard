@@ -143,6 +143,11 @@ func TestGrowthOnDisk(t *testing.T) {
 // A disk is named as people know it: a drive by its own name, else this
 // computer's own.
 func TestNamed(t *testing.T) {
+	for path, want := range map[string]string{"/Volumes/Hobbies/Photos": "Hobbies", "/mnt/hobbies/tv": "Hobbies", `E:\Photos`: "Drive E:", t.TempDir(): "This Mac's disk"} {
+		if got := (Volume{Names: []string{"photos"}, Path: path}).Shown("this Mac"); got != want {
+			t.Errorf("shown %q: %q, want %q", path, got, want)
+		}
+	}
 	if got := (Volume{Path: "/Volumes/Media/tv"}).Named("this Mac"); got != "the Media drive" {
 		t.Errorf("a drive: %q", got)
 	}

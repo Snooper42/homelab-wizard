@@ -4,6 +4,7 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -70,6 +71,13 @@ func Folders(env map[string]string, root, home string, now time.Time, fresh bool
 		}
 		jobs = append(jobs, job{m: Measure{Name: f.name, Kind: f.kind, Path: p}, walk: Allocated})
 	}
+	var on []string
+	for _, j := range jobs {
+		on = append(on, j.m.Path)
+	}
+	for _, m := range trashes(on, ExternalDrive) {
+		jobs = append(jobs, job{m: m, walk: Allocated})
+	}
 	out := make([]Measure, len(jobs))
 	ok := make([]bool, len(jobs))
 	var wg sync.WaitGroup
@@ -97,11 +105,38 @@ func Folders(env map[string]string, root, home string, now time.Time, fresh bool
 	wg.Wait()
 	var kept []Measure
 	for i, m := range out {
-		if ok[i] {
+		if ok[i] && (m.Kind != "trash" || m.Bytes > 0) { // an empty one, or one macOS won't let homelab read
 			kept = append(kept, m)
 		}
 	}
 	return kept
+}
+
+// trashes are the Trash of each external drive the paths are on, and Library's
+// own there, each by its drive, as growth is told by name: 84 GB sat in one
+// the page didn't show. Windows' Recycle Bin is every user's, so left out.
+func trashes(paths []string, driveOf func(string) string) []Measure {
+	var out []Measure
+	seen := map[string]bool{}
+	for _, p := range paths {
+		drive := driveOf(p)
+		if drive == "" || seen[drive] {
+			continue
+		}
+		seen[drive] = true
+		uid := strconv.Itoa(os.Getuid())
+		on := " on " + driveName(drive)
+		for _, t := range []struct{ name, path string }{
+			{"Trash" + on, filepath.Join(drive, ".Trashes", uid)},
+			{"Trash" + on, filepath.Join(drive, ".Trash-"+uid)},
+			{"Library's trash" + on, media.TidyTrash(drive)},
+		} {
+			if isDir(t.path) {
+				out = append(out, Measure{Name: t.name, Kind: "trash", Path: t.path})
+			}
+		}
+	}
+	return out
 }
 
 // Allocated is the space a folder's files take on disk, its own system

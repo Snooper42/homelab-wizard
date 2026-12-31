@@ -23,8 +23,8 @@ type Measure struct {
 	Path  string `json:"path"`
 	Bytes int64  `json:"bytes"`
 	// Kind is what it is, for each disk's parts (parts.go): "app" for an
-	// app's folder, a library's kind ("movies"), "photos", "downloads" or
-	// "backups"; none in readings from before it was kept.
+	// app's folder, a library's kind ("movies"), "photos", "downloads",
+	// "backups" or "trash"; none in readings from before it was kept.
 	Kind string `json:"kind,omitempty"`
 }
 

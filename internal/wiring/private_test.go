@@ -30,6 +30,10 @@ func TestDownloadsArePrivate(t *testing.T) {
 	check := func(want bool, said, fix string) {
 		t.Helper()
 		p := w.Privacy(context.Background())
+		// Only what it couldn't be asked is unread: never a failure, nor a pass.
+		if read := !strings.Contains(said, "QBITTORRENT_PASSWORD") && !strings.Contains(said, "password isn't") && !strings.Contains(said, "isn't running") || strings.HasPrefix(said, "VPN"); p.Read != read {
+			t.Fatalf("read %v, want %v: %+v", p.Read, read, p)
+		}
 		if p.Private != want || !strings.Contains(p.Said, said) || p.Fix != fix {
 			t.Fatalf("got %+v, want private=%v, said %q, fix %q", p, want, said, fix)
 		}

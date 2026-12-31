@@ -199,7 +199,7 @@ private struct WatchdogCard: View {
                     .font(.headline)
                 ForEach(summary.failing) { failure in
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(failure.name).fontWeight(.semibold)
+                        Text(failure.title).fontWeight(.semibold)
                         Text(failure.problem)
                             .font(.callout)
                             .foregroundStyle(.secondary)

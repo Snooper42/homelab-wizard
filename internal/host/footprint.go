@@ -40,9 +40,12 @@ type process struct {
 }
 
 const (
-	footprintFresh = 8 * time.Second // read again after this
+	footprintFresh = 4 * time.Second // read again this long after the last began: Analytics asks every 5
 	footprintKept  = 2 * time.Minute // and not shown once older than this
 )
+
+// footprintRead takes the reading; tests replace it.
+var footprintRead = readFootprint
 
 var footprintNow struct {
 	sync.Mutex
@@ -60,13 +63,14 @@ func HomelabMemory() *Footprint {
 	defer n.Unlock()
 	if !n.reading && time.Since(n.at) > footprintFresh {
 		n.reading = true
+		began := time.Now()
 		go func() {
-			f := readFootprint()
+			f := footprintRead()
 			n.Lock()
 			defer n.Unlock()
 			n.reading = false
 			if f != nil {
-				n.last, n.at = f, time.Now()
+				n.last, n.at = f, began // from its end, a slow one would be asked for only every other time
 			}
 		}()
 	}
@@ -142,8 +146,9 @@ func ours(p string) bool {
 
 // addFootprint sorts the running programs into the homelab's parts. What a
 // job opened is known by its parent, however far up: by its name alone, a
-// Calibre the owner opened would count too.
-func addFootprint(ps []process, mem map[int]uint64) *Footprint {
+// Calibre the owner opened would count too. A window's page (WebKit) has the
+// system for a parent, so worksFor says whose it is: 0 where it can't.
+func addFootprint(ps []process, mem map[int]uint64, worksFor func(pid int) int) *Footprint {
 	if len(ps) == 0 || len(mem) == 0 {
 		return nil
 	}
@@ -153,6 +158,11 @@ func addFootprint(ps []process, mem map[int]uint64) *Footprint {
 	}
 	// belongs walks up from a program to the first one that is known.
 	belongs := func(p process) (kind, name string) {
+		if strings.Contains(path.Base(p.path), "com.apple.WebKit.") {
+			if owner, ok := by[worksFor(p.pid)]; ok {
+				p = owner
+			}
+		}
 		for steps := 0; steps < 64; steps++ {
 			if e := engineOf(p.path); e != "" {
 				return "engine", e

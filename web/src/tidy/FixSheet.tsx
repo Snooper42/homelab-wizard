@@ -127,7 +127,7 @@ function Part({ x, sub, rows, tryOne }: { x: library.FixFound; sub?: string; row
         <LibIcon kind={x.kind} /><span class="fixname"><strong>{words[x.id] || x.id}</strong>{sub && <span class="muted">{sub}</span>}</span>
         <span class="muted fixend">{x.n.toLocaleString()}<Icon name="chevron" /></span>
       </button>
-      {open && (bad ? <p class="muted fixsay">Couldn’t read the list.</p> : !list ? <p class="muted fixsay">Reading…</p> : <>
+      {open && (bad ? <p class="muted fixsay">Couldn’t read the list.</p> : !list ? <p class="muted fixsay">Reading…</p> : !list.length ? <p class="muted fixsay">Listed after the next check</p> : <>
         {tryOne && !!list.length && <button type="button" class="small fixtry" disabled={tryOne.busy} title="Changes the first one, then checks it" onClick={tryOne.run}>Try one</button>}
         <ul class="fixchanges">
         {shown.map((r, i) => <Change key={i} r={r} />)}

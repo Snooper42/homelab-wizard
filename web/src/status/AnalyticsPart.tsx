@@ -9,8 +9,8 @@ import { Card } from '../parts/Card';
 import { Rows } from '../parts/Row';
 import { diskTone, diskWord } from '../parts/diskState';
 import { segments, StorageLegend, StorageParts } from '../parts/storage';
-import { Chart, cpuText, formatDisk, Pressure, ramText, readings, spanOf, usedText, type AnalyticsProps } from './Analytics';
-import { formatMem, givenBack } from './memory';
+import { Chart, cpuText, formatDisk, Pressure, ramText, readings, spanOf, type AnalyticsProps } from './Analytics';
+import { givenBack, heldText } from './memory';
 import { Running } from './Running';
 
 export type PartKey = 'cpu' | 'mem' | 'disk';
@@ -69,7 +69,7 @@ function Processor(p: AnalyticsProps) {
 }
 
 function Memory(p: AnalyticsProps) {
-  const r = readings(p), { ram, totals } = p, f = figure(r.inUseText);
+  const r = readings(p), { ram, totals } = p, f = figure(heldText(r.inUse));
   const of = (n: number) => (ram ? (n / ram) * 100 : 0);
   return (
     <Page part="mem">
@@ -77,16 +77,16 @@ function Memory(p: AnalyticsProps) {
       <Card kind="anthero" id="antNow">
         <div class="anthead"><h2>Now</h2><span class="muted">{ram ? ramText(ram) : ''}</span></div>
         {r.read ? <><Figure n={f.n} unit={f.unit} words="in use" />
-          {!!ram && <Split label={`${Math.round(of(r.inUse))}% of memory in use`} parts={[{ kind: 'mem', name: r.mineName, part: of(r.mineShare), text: usedText(r.mine ? r.mine.total : r.totalMem) },
-            ...(r.inUse > r.mineShare ? [{ kind: 'other', name: 'Everything else', part: of(r.inUse - r.mineShare), text: usedText(r.inUse - r.mineShare) }] : []),
-            { kind: 'free', name: 'Free', part: of(ram - r.inUse), text: usedText(Math.max(0, ram - r.inUse)) }]} />}</> : <div class="antfig">—</div>}
+          {!!ram && <Split label={`${Math.round(of(r.inUse))}% of memory in use`} parts={[{ kind: 'mem', name: r.mineName, part: of(r.mineShare), text: heldText(r.mine ? r.mine.total : r.totalMem) },
+            ...(r.inUse > r.mineShare ? [{ kind: 'other', name: 'Everything else', part: of(r.inUse - r.mineShare), text: heldText(r.inUse - r.mineShare) }] : []),
+            { kind: 'free', name: 'Free', part: of(ram - r.inUse), text: heldText(Math.max(0, ram - r.inUse)) }]} />}</> : <div class="antfig">—</div>}
       </Card>
       {r.mine && <Card kind="antapps" id="antMineParts">
-        <div class="anthead"><h2>Your whole homelab</h2><span class="muted">{r.mineText}</span></div>
-        <ul class="antlist">{r.mine.parts.map((x) => <li key={x.kind + x.name}><span class="antrow"><span class="antappname">{x.name}</span><span class="antbar" aria-hidden="true"><span style={{ width: `${Math.max(2, Math.round((x.bytes / r.mine!.parts[0].bytes) * 100))}%` }} /></span><span class="antuse">{usedText(x.bytes)}</span></span></li>)}</ul>
+        <div class="anthead"><h2>Your whole homelab</h2><span class="muted">{heldText(r.mine.total)}</span></div>
+        <ul class="antlist">{r.mine.parts.map((x) => <li key={x.kind + x.name}><span class="antrow"><span class="antappname">{x.name}</span><span class="antbar" aria-hidden="true"><span style={{ width: `${Math.max(2, Math.round((x.bytes / r.mine!.parts[0].bytes) * 100))}%` }} /></span><span class="antuse">{heldText(x.bytes)}</span></span></li>)}</ul>
         {r.mine.unread.length > 0 && <p class="antsub muted" id="antUnread">Not read: {r.mine.unread.join(', ')}</p>}
       </Card>}
-      {totals.mem.length > 2 && <Card kind="antweek" id="antTime"><Chart values={totals.mem} at={totals.at} kind="mem" unit={1e9} label={`Your apps, ${spanOf(totals).toLowerCase()}`} mark={(v) => formatMem(v)} /></Card>}
+      {totals.mem.length > 2 && <Card kind="antweek" id="antTime"><Chart values={totals.mem} at={totals.at} kind="mem" unit={2 ** 30} label={`Your apps, ${spanOf(totals).toLowerCase()}`} mark={(v) => heldText(v).replace(/\.?0+ GB$/, ' GB')} /></Card>}
       <Running p={p} />
       <Resting p={p} />
       <Sleep p={p} />
@@ -102,11 +102,11 @@ function Resting({ p }: { p: AnalyticsProps }) {
   const sum = ids.reduce((n, id) => n + back[id], 0), most = back[ids[0]];
   return (
     <Card kind="antapps" id="antResting">
-      <div class="anthead"><h2>Resting now</h2><span class="muted">{formatMem(sum)} given back</span></div>
+      <div class="anthead"><h2>Resting now</h2><span class="muted">{heldText(sum)} given back</span></div>
       <ul class="antlist">{ids.map((id) => (
-        <li key={id} data-app={id}><button type="button" class="antrow" aria-label={`${nameOf(id)}, ${formatMem(back[id])} given back`} onClick={() => p.page(byId[id])}>
+        <li key={id} data-app={id}><button type="button" class="antrow" aria-label={`${nameOf(id)}, ${heldText(back[id])} given back`} onClick={() => p.page(byId[id])}>
           <AppMark id={id} name={nameOf(id)} icon={p.icons?.[id] || ''} small /><span class="antappname">{nameOf(id)}</span>
-          <span class="antbar" aria-hidden="true"><span style={{ width: `${Math.max(2, Math.round((back[id] / most) * 100))}%` }} /></span><span class="antuse">{formatMem(back[id])}</span></button></li>
+          <span class="antbar" aria-hidden="true"><span style={{ width: `${Math.max(2, Math.round((back[id] / most) * 100))}%` }} /></span><span class="antuse">{heldText(back[id])}</span></button></li>
       ))}</ul>
     </Card>
   );

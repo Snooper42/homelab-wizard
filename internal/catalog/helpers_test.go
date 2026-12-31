@@ -34,6 +34,10 @@ func TestHelpersLeftAreOnlyTheOnesNobodyNeeds(t *testing.T) {
 	if got := ids("photos", "photos", "photos-db", "disk", "cache", "viewer", "vpn"); got != "photos-db cache disk " {
 		t.Errorf("without notes: %q", got)
 	}
+	// The database's own container is gone, and what only it needed is still there.
+	if got := ids("photos", "disk", "cache", "notes"); got != "disk " {
+		t.Errorf("behind a part that is gone: %q", got)
+	}
 	if got := ids("notes", all...); got != "" {
 		t.Errorf("photos still needs the cache: %q", got)
 	}

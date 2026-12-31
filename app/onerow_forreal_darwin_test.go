@@ -12,6 +12,8 @@ import (
 	"syscall"
 	"testing"
 	"time"
+
+	"github.com/Snooper42/homelab-wizard/internal/host"
 )
 
 // oneRowProgram stands in for Homelab Wizard as one program: launchd's job runs the app's own main program, which stays,
@@ -183,12 +185,19 @@ func TestOneRowForReal(t *testing.T) {
 		}
 		time.Sleep(2 * time.Second)
 		mb := func(ps string) int {
-			total := 0
+			total, pages := 0, 0
 			for _, l := range strings.Split(ps, "\n") {
 				if f := strings.Fields(l); len(f) > 1 && (f[0] == strconv.Itoa(pid) || strings.Contains(l, "com.apple.WebKit.WebContent")) {
 					kb, _ := strconv.Atoi(f[1])
 					total += kb
+					// Analytics counts the page as the app's by this (internal/host/footprint.go).
+					if id, _ := strconv.Atoi(f[0]); id != pid && host.ResponsibleFor(id) == pid {
+						pages++
+					}
 				}
+			}
+			if want == "window" && pages == 0 {
+				t.Errorf("%s: macOS names no page as %d's", when, pid)
 			}
 			return total / 1024
 		}(run("ps", "-axo", "pid=,rss=,comm="))

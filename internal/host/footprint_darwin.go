@@ -19,5 +19,5 @@ func readFootprint() *Footprint {
 	if err != nil {
 		return nil
 	}
-	return addFootprint(parseProcesses(ps), parseTopMem(top))
+	return addFootprint(parseProcesses(ps), parseTopMem(top), ResponsibleFor)
 }

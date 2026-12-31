@@ -523,7 +523,7 @@ final class DashboardViewModel {
         // A failing check that is an app's own is already in its row.
         let appIDs = Set(status.apps.map(\.id))
         let apps = status.apps.filter(\.needsAttention).map { (name: $0.name, words: $0.detailLine) }
-        let checks = (cards.watchdog?.failing ?? []).map(\.name).filter { !appIDs.contains($0) }
+        let checks = (cards.watchdog?.failing ?? []).filter { !appIDs.contains($0.name) }.map(\.title)
         return Self.healthWords(apps: apps, checks: checks) ?? ""
     }
 

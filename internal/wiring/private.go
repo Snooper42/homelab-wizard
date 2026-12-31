@@ -21,6 +21,9 @@ const gluetunIPFile = "ip"
 // the one network qBittorrent is tied to.
 const vpnInterface = "tun0"
 
+// OwnNetwork is what is wrong when qBittorrent isn't in the VPN's network.
+const OwnNetwork = "qBittorrent has a network of its own, not the VPN's: its downloads could leave through your home connection. Its compose file should say network_mode: service:gluetun."
+
 // Privacy is whether qBittorrent's downloads leave only through the VPN,
 // in words for Setup and qBittorrent's page.
 type Privacy struct {
@@ -28,6 +31,12 @@ type Privacy struct {
 	Said    string `json:"said"`
 	// Fix is "wire" when Connect apps puts it right, FixQbitPassword when qBittorrent's password isn't the one here.
 	Fix string `json:"fix,omitempty"`
+	// Read: they could be asked, so Said is how things are. Not when
+	// qBittorrent isn't running (it rests by day), refused homelab's
+	// sign-in, or didn't answer.
+	Read bool `json:"-"`
+	// VPNOff: Gluetun isn't running, whoever stopped it.
+	VPNOff bool `json:"-"`
 	// Search says where Prowlarr's searches leave from (searching through
 	// the VPN, catalog.SearchThroughVPN); "" while Prowlarr isn't running.
 	Search string `json:"search,omitempty"`
@@ -70,13 +79,13 @@ func (w *Wirer) downloadsPrivate(ctx context.Context) Privacy {
 	case !ok:
 		return Privacy{Said: "qBittorrent isn't running, so nothing is downloading."}
 	case !strings.Contains(q.Internal, "//gluetun:"):
-		return Privacy{Said: "qBittorrent has a network of its own, not the VPN's: its downloads could leave through your home connection. Its compose file should say network_mode: service:gluetun."}
+		return Privacy{Read: true, Said: OwnNetwork}
 	}
 	if _, ok := w.Apps["gluetun"]; !ok {
-		return Privacy{Said: "The VPN isn't running, so qBittorrent has no network: nothing downloads, and nothing leaves through your home connection. Start Gluetun on Home."}
+		return Privacy{Read: true, VPNOff: true, Said: "The VPN isn't running, so qBittorrent has no network: nothing downloads, and nothing leaves through your home connection. Start Gluetun on Home."}
 	}
 	if !w.vpnConnected() {
-		return Privacy{Said: "The VPN hasn't connected yet: nothing downloads until it does, and nothing leaves through your home connection meanwhile."}
+		return Privacy{Read: true, Said: "The VPN hasn't connected yet: nothing downloads until it does, and nothing leaves through your home connection meanwhile."}
 	}
 	if w.Env["QBITTORRENT_PASSWORD"] == "" {
 		return Privacy{Said: "Can't ask qBittorrent which network it uses: " + qbitSignInHelp + "."}
@@ -102,9 +111,9 @@ func (w *Wirer) downloadsPrivate(ctx context.Context) Privacy {
 		return Privacy{Said: "Can't ask qBittorrent which network it uses: it didn't answer."}
 	}
 	if iface, _ := prefs["current_network_interface"].(string); iface != vpnInterface {
-		return Privacy{Said: "The VPN is connected, but qBittorrent isn't tied to the VPN's tunnel yet. Connect apps ties it.", Fix: "wire"}
+		return Privacy{Read: true, Said: "The VPN is connected, but qBittorrent isn't tied to the VPN's tunnel yet. Connect apps ties it.", Fix: "wire"}
 	}
-	return Privacy{Private: true, Said: "qBittorrent's downloads leave only through ProtonVPN, never your home connection."}
+	return Privacy{Read: true, Private: true, Said: "qBittorrent's downloads leave only through ProtonVPN, never your home connection."}
 }
 
 // vpnConnected reports whether Gluetun has an address from the tunnel now.

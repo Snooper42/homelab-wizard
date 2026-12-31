@@ -18,6 +18,7 @@ import (
 	"github.com/Snooper42/homelab-wizard/internal/diskspace"
 	"github.com/Snooper42/homelab-wizard/internal/docker"
 	"github.com/Snooper42/homelab-wizard/internal/envfile"
+	"github.com/Snooper42/homelab-wizard/internal/health"
 	"github.com/Snooper42/homelab-wizard/internal/notify"
 	"github.com/Snooper42/homelab-wizard/internal/stopped"
 	"github.com/Snooper42/homelab-wizard/internal/ui"
@@ -248,5 +249,42 @@ func TestWatchdogNoticesALowDisk(t *testing.T) {
 	}
 	if len(asked) == 0 || asked[0] != (diskspace.Location{Name: "homelab folder", Path: root}) {
 		t.Errorf("asked about %+v", asked)
+	}
+}
+
+// A disk's row on Home names the drive, not the first folder on it (the
+// owner's drive Hobbies was "photos"); the check keeps its name, so one that
+// was failing before the update neither alerts again nor recovers.
+func TestWatchdogNamesTheDrive(t *testing.T) {
+	clitest.FakeDocker(t, nil)
+	root, _ := clitest.RepoCopy(t, "UPDATES_PAUSED=true", "TUNNEL_TOKEN=")
+	cli.CheckDisks = func([]diskspace.Location) []diskspace.Volume {
+		return []diskspace.Volume{
+			{Names: []string{"homelab folder"}, Path: root, Free: 400_000_000_000, Total: 494_000_000_000},
+			{Names: []string{"photos", "media"}, Path: "/Volumes/Hobbies/Photos", Free: 6_000_000_000, Total: 4_000_000_000_000},
+			{Names: []string{"backups"}, Path: "/mnt/Hobbies/Backups", Free: 6_000_000_000, Total: 4_000_000_000_000},
+		}
+	}
+	t.Cleanup(func() { cli.CheckDisks = diskspace.Check })
+	path, since := health.StatePath(root), time.Now().Add(-48*time.Hour).UTC().Truncate(time.Second)
+	before := health.State{LastRun: time.Now().Add(-15 * time.Minute), Failing: map[string]time.Time{"disk space (photos)": since}}
+	if err := before.Save(path); err != nil {
+		t.Fatal(err)
+	}
+	homelabCmd(t, root, "", "watchdog")
+	st := health.LoadState(path)
+	if !st.Failing["disk space (photos)"].Equal(since) || st.Pending["disk space (photos)"] != 0 {
+		t.Errorf("a disk failing before the update began again: %v %v", st.Failing, st.Pending)
+	}
+	if st.Pending["disk space (backups)"] != 1 {
+		t.Errorf("another drive of the same name shares its check: %v", st.Pending)
+	}
+	for _, f := range st.Summary().Failing {
+		if f.Name == "disk space (photos)" && f.Shown != "Hobbies" {
+			t.Errorf("shown as %q", f.Shown)
+		}
+	}
+	if got := st.Summary().Shown; got["disk runway (photos)"] != "Hobbies" || !strings.HasSuffix(got["disk space (homelab folder)"], "'s disk") || !strings.HasPrefix(got["disk space (homelab folder)"], "This ") {
+		t.Errorf("shown: %v", got)
 	}
 }
