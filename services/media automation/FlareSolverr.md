@@ -28,11 +28,12 @@ Some indexers sit behind Cloudflare's browser check. Prowlarr hands those reques
 - Prowlarr sends it a URL; FlareSolverr opens the page, waits for the Cloudflare check to pass, and returns the page together with its cookies and user agent to Prowlarr.
 - It handles only the automatic browser check. It cannot solve CAPTCHAs, so an indexer that asks for one still fails.
 - Each request starts a browser, so it uses a fair amount of memory and CPU while it works, and nothing while idle.
+- While searching goes through the VPN (`SEARCH_THROUGH_VPN`), it lives in [Gluetun](<Gluetun.md>)'s network beside Prowlarr, so the sites it opens see ProtonVPN's address. `http://flaresolverr:8191` still reaches it.
 - It listens on port `8191` on the `homelab` Docker network only; the compose file publishes no port, so it is not reachable from this Mac's browser.
 
 ## Connects to
 
-- [Prowlarr](<Prowlarr.md>) is its only client, through an indexer proxy at `http://flaresolverr:8191` and the `flaresolverr` tag.
+- [Prowlarr](<Prowlarr.md>) asks it, and so does [Kapowarr](<Kapowarr.md>) when it's installed: through an indexer proxy at `http://flaresolverr:8191` and the `flaresolverr` tag.
 - `./homelab wire` sets this up when Prowlarr and FlareSolverr both run: it creates the `flaresolverr` tag and the proxy. Tagging the indexers is still up to you.
 - `.env`: only `TZ`.
 
