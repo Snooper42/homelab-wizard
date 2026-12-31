@@ -1,6 +1,6 @@
 # Releasing
 
-`.github/workflows/release.yml` builds the desktop app and the CLI for macOS, Windows, and Linux, signs what it has certificates for, and drafts a GitHub release for each `v*` tag. Every change to main that touches the app or the engine also publishes a numbered release with the builds for every system as the latest build (Releases › Latest).
+`.github/workflows/release.yml` builds the desktop app and the CLI for macOS, Windows, and Linux, and signs what it has certificates for. Every change to main that touches the app or the engine publishes a numbered release with the builds for every system as the latest build (Releases › Latest).
 
 **The pace until 1.0 (the owner, Dec 3, 2026):** every build of main stays a release of its own, as this page describes, until 1.0. Cutting versions by hand ([From 1.0](#from-10-versions-cut-by-hand)) waits until then.
 
@@ -26,11 +26,9 @@ New lines go under `[Unreleased]`, and a version's section is cut afterwards, a 
 
 The releases page keeps every version, newest first, each titled by its version alone ("0.36.4") with its date and notes, its tag on its commit. A milestone's release starts its notes with its name in bold (0.2.0 **The first install**, 0.3.0 The desktop app, 0.4.0 Windows and Linux, 0.9.0 beta, 0.11.0 Backups and restore, 0.16.0 Finances, 0.17.7 Library, 0.25.0 The web page and phones, 0.48.1 The reliability work, 0.54.0 One section at a time). Builds stay: nothing removes an old release. Only the newest builds and the milestones from 0.11.0 on have files; the others were restored as notes in December 2026, after the history rewrite, and the stable channel skips a release without files. A workflow's token may not create a tag on a commit whose `.github/workflows` differ from main's.
 
-A tag made with your own login (`gh release create`, `git push --tags`) starts a tag build of that commit, as a tag pushed by hand does. GitHub starts no workflow for a push of more than three tags at once, and a release made for a tag that doesn't exist yet makes that tag on main's newest commit, so push the tags first. For a notes-only release of an old commit, cancel those runs in Actions: one that finishes attaches its build to the release, and the stable channel would then offer that old build.
+A tag pushed by hand, or made with a release, builds nothing: only main publishes. (A tag on a commit from when tags were built still runs that commit's own workflow, which drafts a release: cancel that run in Actions.) The app's updates take a file only when its provenance names this workflow on main, so a build made from a tag would be refused. A release made for a tag that doesn't exist yet makes that tag on main's newest commit, so push the tag first.
 
-A tag pushed by hand (`git tag v0.10.0 && git push origin v0.10.0`) still builds a draft release with checksums and build provenance, to check for "unsigned" notes and publish yourself.
-
-To get the files without a release (for testing the pipeline), run the workflow by hand: Actions › Release › Run workflow. It builds the Mac app unless you pick **all** (or Windows or Linux) under *Which builds to make*, and the files stay attached to the run for 3 days; a tagged build keeps them 14 days, and the release keeps its own copies.
+To get the files without a release (for testing the pipeline), run the workflow by hand: Actions › Release › Run workflow. It builds the Mac app unless you pick **all** (or Windows or Linux) under *Which builds to make*, and the files stay attached to the run for 3 days; a release keeps its own copies.
 
 If a run fails with *Artifact storage quota has been hit*, older runs' files fill the account's storage: run Actions › **Clean up artifacts** (it keeps the newest run's files and deletes the rest), wait for GitHub to recount (up to 12 hours), and run the release again.
 
