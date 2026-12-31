@@ -110,14 +110,14 @@ So a laptop or a small machine stays responsive, and you can see why when it doe
 - **Ways to free memory** (M, *Mocked up*): suggestions from what the apps actually do: one idle for hours, two that do the same job (Komga and Kavita), one not opened in a month, and the runtime's limit set higher than the apps need.
 - **Memory pressure alert** (S, *Built*, #458): an alert when the apps stay above 90% of the memory Docker has for 10 minutes or more (two watchdog runs in a row), naming the three biggest; Status's Watchdog card lists them, each with Stop, until it comes down.
 - **Quiet hours for heavy work** (M, *Partly built*: Tdarr and the download apps rest while they have nothing to do. Nothing waits for the machine to be idle yet): Tdarr, Immich's jobs, and the downloads run at night, or while the machine is idle and plugged in, and pause when you use it.
-- **Disk space ahead** (M, *Built*): an alert when a disk is filling fast enough to be full within two weeks, with about when; the Sunday summary names the folders that grew most.
+- **Disk space ahead** (M, *Built*): Analytics says when each drive will be full at the rate it fills (*Full in about 12 days*), with an alert when a disk is filling fast enough to be full within two weeks; the Sunday summary names the folders that grew most.
 
 ## Reliability and self-healing
 
 The homelab looks after itself, and says what it did.
 
-- **Start in order** (M, *Idea*): Start all and Restart all start databases and VPNs first (Gluetun before qBittorrent), from each app's dependencies.
-- **One app at a time** (M, *Idea*): the nightly update updates one app, waits for it to answer, then the next; the first that stays unwell is rolled back and the rest are held until morning.
+- **Start in order** (M, *Built*): an app's database and its VPN start first, and it waits until they are healthy (Gluetun before qBittorrent), from `depends_on` in the compose files.
+- **One app at a time** (M, *Partly built*: an app that stays unwell after an update is rolled back by itself and its updates held, `AUTO_ROLLBACK`. The others don't wait for it): the nightly update updates one app, waits for it to answer, then the next; the first that stays unwell is rolled back and the rest are held until morning.
 - **An update window per app** (S, *Built*, #457): update Immich only on Sundays (an app's page › **Only on Sundays**, or `homelab updates days immich sun` for any days). Still an idea: Vaultwarden at once when a security release comes out.
 - **A restart that keeps failing** (S, *Built*, #427): an app Docker restarted three times in an hour is stopped and flagged, with its last log lines, instead of restarting forever.
 - **After sleep** (S, *Built*, #422): when the machine wakes, every app is checked at once rather than at the watchdog's next run.
@@ -157,7 +157,7 @@ Few, clear, and useful when they come.
 - **Quiet hours** (S, *Built*, #439): no sound overnight unless it is serious (backups failing for days, the vault unreachable). `QUIET_HOURS=22-7` by default; Settings › Quiet hours.
 - **One alert for many** (S, *Idea*): three apps stopping together is one alert, "3 apps stopped: the drive was unplugged", not three.
 - **Snooze an alert** (S, *Built*, #469): snooze one failing check for an hour or a day beside it on Status's Watchdog card (or `homelab notify snooze`): still checked, not alerted about until it wakes, and alerted then if it still fails. Not from the phone's alert itself: ntfy's buttons would need a way in to the computer from the notification.
-- **Who hears what** (S, *Idea*): each person picks the alerts they get; the household's other members get only the ones about their apps.
+- **Who hears what** (S, *Partly built*: a member's own Finances reminders go to that member only): each person picks the alerts they get; the household's other members get only the ones about their apps.
 
 ## The household
 
