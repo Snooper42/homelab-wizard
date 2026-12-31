@@ -94,6 +94,10 @@ func TestLinksOpenAtTheNewAddress(t *testing.T) {
 	now := "http://localhost:" + dx
 	os.WriteFile(filepath.Join(conf, decypharrconf.Path), []byte(`{"app_url":"`+now+`","enable_webdav_auth":true,"strm":{"secret":"`+secret+`"}}`), 0o600)
 
+	before, err := os.Stat(filepath.Join(drive, film))
+	if err != nil {
+		t.Fatal(err)
+	}
 	out, code := homelabCmd(t, root, "", "links", "file")
 	if code != 0 {
 		t.Fatalf("exit %d:\n%s", code, out)
@@ -106,8 +110,8 @@ func TestLinksOpenAtTheNewAddress(t *testing.T) {
 			t.Errorf("%s isn't as it should be", p)
 		}
 	}
-	if fi, err := os.Stat(filepath.Join(drive, film)); err != nil || fi.Mode().Perm() != 0o640 {
-		t.Errorf("the film's link: %v, %v", fi, err)
+	if fi, err := os.Stat(filepath.Join(drive, film)); err != nil || fi.Mode() != before.Mode() { // 0640, or what Windows makes of it
+		t.Errorf("the film's link: %v, %v, was %v", fi, err, before.Mode())
 	}
 	done, _ := history.List(root, history.Filter{App: "decypharr"})
 	activity := fmt.Sprint(done)
