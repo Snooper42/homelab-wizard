@@ -162,12 +162,13 @@ def _beside_root(p):
     return mc._drive_root(p) if mc.IS_WINDOWS else mc._volume_root(p)
 
 
-def _trash_beside(p):
+def _trash_beside(p, original=False):
     """A drive whose Trash can't be used: Tidy Up's own hidden trash at the top of that drive, a dated
     folder a day, so nothing is ever deleted outright. (Still a rename: nothing is copied.) On Windows, a
-    drive with no Recycle Bin; on a Mac, a drive whose .Trashes macOS refuses."""
+    drive with no Recycle Bin; on a Mac, a drive whose .Trashes macOS refuses. original: a shrunk file's, in a
+    folder of its own that day, as it goes first when the drive needs room."""
     top = mc._beside_root(p) / ".tidy-trash"
-    day = top / mc.datetime.now().strftime("%Y-%m-%d")
+    day = top / (mc.datetime.now().strftime("%Y-%m-%d") + (ORIGINALS if original else ""))
     day.mkdir(parents=True, exist_ok=True)
     if mc.IS_WINDOWS:
         try:
@@ -189,6 +190,8 @@ def _trash_beside(p):
 # of originals there in two days on a drive with 71 GB free). The settings carry it (trash.keep_days, from
 # internal/media's TrashKeepDays), as long as the trash log keeps Undo's lines.
 TIDY_TRASH_DAYS = 7
+# What a day's folder of shrunk files' originals is called after its date: each has its smaller copy in the library.
+ORIGINALS = " originals"
 
 
 def trash_keep_days():
@@ -229,7 +232,7 @@ def _trash_days(top):
     out = []
     for day in sorted(top.iterdir()):
         try:
-            when = mc.datetime.strptime(day.name, "%Y-%m-%d")
+            when = mc.datetime.strptime(day.name[:-len(ORIGINALS)] if day.name.endswith(ORIGINALS) else day.name, "%Y-%m-%d")
         except ValueError:
             continue
         if not day.is_symlink() and day.is_dir():
@@ -259,7 +262,8 @@ def empty_old_tidy_trash(now=None):
     gone = []
     for top in mc._tidy_trash_tops():
         for when, day in mc._trash_days(top):
-            if (now - when).days <= keep or os.path.normcase(os.path.realpath(str(day))) in reached:
+            if (now - when).days <= keep or \
+                    os.path.normcase(os.path.realpath(str(day))) in reached and not day.name.endswith(ORIGINALS):
                 continue
             try:
                 shutil.rmtree(str(day))
@@ -281,9 +285,10 @@ def free_percent(p):
 def make_room(path, now=None):
     """Library's trash must never fill a drive. While the drive path is on is getting full
     (free under the watchdog's percent, trash.room_percent) or filling fast (its runway, trash.filling), its
-    .tidy-trash is emptied oldest day first: the days Undo can't reach first (a shrunk film's original), then
-    the rest, until the drive is ROOM_MARGIN points above getting full. Filling fast with room enough, every
-    day but today's goes. What went, as (folder, bytes); said as a warning."""
+    .tidy-trash is emptied oldest day first: shrunk files' originals first, then the days Undo can't reach, then
+    the rest, until the drive is ROOM_MARGIN points above getting full. What was thrown away today or yesterday
+    stays, whatever the room: a run may still need it back (an album beets then failed on was gone for good). Only
+    originals go the same day, and not when it is just filling fast with room enough. What went, as (folder, bytes); said as a warning."""
     try:
         top = mc._beside_root(Path(path)) / ".tidy-trash"
     except OSError:
@@ -302,13 +307,16 @@ def make_room(path, now=None):
         return []
     if free >= pct and not filling:
         return []
-    today = (now or mc.datetime.now()).strftime("%Y-%m-%d")
+    now = now or mc.datetime.now()
+    today = now.strftime("%Y-%m-%d")
     reached = mc._undo_reaches()
     held = lambda d: os.path.normcase(os.path.realpath(str(d))) in reached
-    order = [d for _, d in days if not held(d)] + [d for _, d in days if held(d)]
+    originals = [d for _, d in days if d.name.endswith(ORIGINALS)]
+    others = [d for when, d in days if d not in originals and (now.date() - when.date()).days > 1]
+    order = originals + [d for d in others if not held(d)] + [d for d in others if held(d)]
     roomy = free >= pct + mc.ROOM_MARGIN
     if roomy:  # filling fast, room enough for now: all but today's
-        order = [d for d in order if d.name != today]
+        order = [d for d in order if not d.name.startswith(today)]
     gone = []
     for day in order:
         if not roomy and free >= pct + mc.ROOM_MARGIN:
@@ -362,14 +370,18 @@ def trash(p, dry_run=False, by=None):
 
 
 def trash_original(p):
-    """trash(), for a big original whose smaller copy was made and checked. On a Mac's other drive it goes in
-    .tidy-trash, which empties itself (empty_old_tidy_trash, make_room): macOS never empties a drive's own Trash,
-    and originals there fill the drive."""
+    """trash(), for a big original whose smaller copy was made and checked. On a Mac's other drive, and a Windows
+    one with no Recycle Bin, it goes in .tidy-trash, which empties itself (empty_old_tidy_trash, make_room): macOS
+    never empties a drive's own Trash, and originals there fill the drive."""
     p = Path(p)
-    if mc.IS_MAC and mc._trash_dir(p)[0].parent.name == ".Trashes":
+    if mc.IS_WINDOWS:
+        beside = p.exists() and mc._windows_drive_kind(p) in (mc.DRIVE_REMOVABLE, mc.DRIVE_REMOTE)
+    else:
+        beside = mc.IS_MAC and mc._trash_dir(p)[0].parent.name == ".Trashes"
+    if beside:
         src = Path(os.path.abspath(str(p)))
         try:
-            dest = mc._trash_beside(p)
+            dest = mc._trash_beside(p, original=True)
         except OSError as e:  # a drive's top that can't be written: its Trash, as before
             ui.to_log("NOTE   no .tidy-trash for %s (%s)" % (p, e))
         else:

@@ -10,6 +10,7 @@ HERE = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(HERE))
 
 import media_common as mc  # noqa: E402
+import media_trash  # noqa: E402
 import movies_organizer  # noqa: E402
 import music_tidy_file  # noqa: E402
 import scrubber  # noqa: E402
@@ -135,8 +136,8 @@ class Trash(Base):
             self.assertTrue(mc.trashed_from(song, at), "Undo takes it back")
             for elsewhere in (drive / ".tidy-trash" / at.name, at.parent / "deeper" / at.name, drive / "2026-12-31" / at.name):
                 self.assertFalse(mc.trashed_from(song, elsewhere), elsewhere)
-            log.unlink()  # Undo's lines go after a week
-            later = datetime.strptime(at.parent.name, "%Y-%m-%d")
+            self.assertTrue(at.parent.name.endswith(media_trash.ORIGINALS))
+            later = datetime.strptime(at.parent.name[:10], "%Y-%m-%d")
             self.assertEqual(mc.empty_old_tidy_trash(now=later + timedelta(days=7)), [])
             self.assertEqual(mc.empty_old_tidy_trash(now=later + timedelta(days=8)), [str(at.parent)])
         self.assertFalse(at.exists())
@@ -253,7 +254,7 @@ class TrashMakesRoom(Base):
         self.total, self.free = 931.0, 71.0
 
         def free_percent(p):
-            gone = sum(self.days[d + "gb"] for d in ("2026-12-01", "2026-12-02", "2026-12-03") if not self.days[d].exists())
+            gone = sum(self.days[d + "gb"] for d in self.days if not d.endswith("gb") and not self.days[d].exists())
             return 100.0 * (self.free + gone) / self.total
         mock.patch.object(mc, "free_percent", side_effect=free_percent).start()
 
@@ -261,19 +262,19 @@ class TrashMakesRoom(Base):
         return sorted(d for d in ("2026-12-01", "2026-12-02", "2026-12-03") if self.days[d].exists())
 
     def test_getting_full_empties_oldest_first_until_there_is_room(self):
-        gone = mc.make_room(self.drive / "movies", now=datetime(2026, 12, 3, 12))
+        gone = mc.make_room(self.drive / "movies", now=datetime(2026, 12, 5, 12))
         # 71 GB free (7.6%): +10 → 8.7%, +36 → 12.6%, +36 → 16.5%; room is 20% (15 + 5): all three go.
         self.assertEqual([Path(d).name for d, _ in gone], ["2026-12-01", "2026-12-02", "2026-12-03"])
         self.free = 150.0  # 16.1% free: below the margin, so the oldest goes, and 17.2% is still under 20%
         for d in ("2026-12-01", "2026-12-02", "2026-12-03"):
             self.days[d] = self.touch(self.top / d / "x.mkv").parent
-        gone = mc.make_room(self.drive / "movies", now=datetime(2026, 12, 3, 12))
+        gone = mc.make_room(self.drive / "movies", now=datetime(2026, 12, 5, 12))
         self.assertEqual(gone, [], "16.1% free isn't getting full: nothing goes")
 
     def test_stops_once_there_is_room(self):
         self.days["2026-12-01gb"] = 60
-        self.free = 100.0  # 10.7% free: getting full; +60 → 17.2%, +36 → 21.1% ≥ 20%: today's stays
-        gone = mc.make_room(self.drive, now=datetime(2026, 12, 3, 12))
+        self.free = 100.0  # 10.7% free: getting full; +60 → 17.2%, +36 → 21.1% ≥ 20%: the newest stays
+        gone = mc.make_room(self.drive, now=datetime(2026, 12, 5, 12))
         self.assertEqual([Path(d).name for d, _ in gone], ["2026-12-01", "2026-12-02"])
         self.assertEqual(self.left(), ["2026-12-03"])
         self.assertEqual(gone[0][1], 10, "what each day held, in bytes, is said")
@@ -286,17 +287,40 @@ class TrashMakesRoom(Base):
         mock.patch.dict(os.environ, {"HOMELAB_MEDIA_TRASH_LOG": str(log)}).start()
         self.free = 150.0  # 16.1%... getting full at 17
         mc.mo.config.CFG["trash"]["room_percent"] = 17
-        gone = mc.make_room(self.drive, now=datetime(2026, 12, 3, 12))
-        # The shrunk originals (Dec 2) first, then today's: +36 → 20.0, +36 → 23.9 ≥ 22: Undo's Dec 1 stays.
+        gone = mc.make_room(self.drive, now=datetime(2026, 12, 5, 12))
+        # The shrunk originals (Dec 2) first, then Dec 3: +36 → 20.0, +36 → 23.9 ≥ 22: Undo's Dec 1 stays.
         self.assertEqual([Path(d).name for d, _ in gone], ["2026-12-02", "2026-12-03"])
         self.assertEqual(self.left(), ["2026-12-01"])
 
-    def test_filling_fast_with_room_leaves_today(self):
+    def test_filling_fast_with_room_leaves_the_newest(self):
         self.free = 300.0  # 32% free, but the runway says full within two weeks
         mc.mo.config.CFG["trash"]["filling"] = True
-        gone = mc.make_room(self.drive, now=datetime(2026, 12, 3, 12))
+        gone = mc.make_room(self.drive, now=datetime(2026, 12, 4, 12))
         self.assertEqual([Path(d).name for d, _ in gone], ["2026-12-01", "2026-12-02"])
         self.assertEqual(self.left(), ["2026-12-03"])
+
+    def test_what_was_just_thrown_away_is_never_emptied_for_room(self):
+        # An album's songs were thrown away one by one, beets failed, and Undo found none: each had gone for good at once.
+        self.free = 20.0
+        gone = mc.make_room(self.drive, now=datetime(2026, 12, 3, 12))
+        self.assertEqual([Path(d).name for d, _ in gone], ["2026-12-01"])
+        self.assertEqual(self.left(), ["2026-12-02", "2026-12-03"], "today's and yesterday's stay on a full drive")
+
+    def test_an_album_that_couldnt_be_replaced_comes_back_on_a_full_drive(self):
+        songs = [self.touch(self.drive / "music" / "Album" / ("%02d.m4a" % n)) for n in range(1, 4)]
+        self.free = 20.0
+        aside = [(s, mc._trash_beside(s)) for s in songs]
+        self.assertEqual(music_tidy_file.put_back(aside), 3)
+        self.assertTrue(all(s.exists() for s in songs))
+
+    def test_originals_go_first_even_todays(self):
+        today = self.touch(self.top / ("2026-12-03" + media_trash.ORIGINALS) / "01 Song.flac").parent
+        self.days[today.name] = today
+        self.days[today.name + "gb"] = 200
+        self.free = 100.0  # 10.7%; +200 → 32%
+        gone = mc.make_room(self.drive, now=datetime(2026, 12, 3, 12))
+        self.assertEqual([Path(d).name for d, _ in gone], [today.name], "before older days of what Undo can put back")
+        self.assertEqual(self.left(), ["2026-12-01", "2026-12-02", "2026-12-03"])
 
     def test_plenty_of_room_empties_nothing(self):
         self.free = 300.0
