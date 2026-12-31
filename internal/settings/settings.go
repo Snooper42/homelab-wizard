@@ -12,7 +12,9 @@ import (
 	"regexp"
 	"sort"
 	"strings"
+	"time"
 
+	"github.com/Snooper42/homelab-wizard/internal/domainend"
 	"github.com/Snooper42/homelab-wizard/internal/envfile"
 )
 
@@ -24,6 +26,8 @@ type Setting struct {
 	Secret  bool   `json:"secret"`
 	Set     bool   `json:"set"`             // has a value
 	Value   string `json:"value,omitempty"` // only for settings that are not secret
+	// Ends is when the domain runs out (RFC 3339), on HOMELAB_DOMAIN alone, once its registry has said (domainend).
+	Ends string `json:"ends,omitempty"`
 }
 
 var (
@@ -114,6 +118,11 @@ func List(root string) ([]Setting, error) {
 			s.Set = strings.TrimSpace(v) != "" && !envfile.Placeholder.MatchString(v)
 			if !s.Secret {
 				s.Value = v
+			}
+			if s.Key == "HOMELAB_DOMAIN" {
+				if end := domainend.Kept(root, v); !end.IsZero() {
+					s.Ends = end.Format(time.RFC3339)
+				}
 			}
 			out = append(out, s)
 			help = help[:0]

@@ -2235,6 +2235,7 @@ declare namespace settings {
     secret: boolean;
     set: boolean;
     value?: string;
+    ends?: string;
   }
 }
 
