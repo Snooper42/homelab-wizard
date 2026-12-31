@@ -11,6 +11,7 @@ import (
 	"github.com/Snooper42/homelab-wizard/internal/cli/clitest"
 	"github.com/Snooper42/homelab-wizard/internal/docker"
 	"github.com/Snooper42/homelab-wizard/internal/envfile"
+	"github.com/Snooper42/homelab-wizard/internal/stopped"
 )
 
 func ghostfolioDB() []docker.FakeContainer {
@@ -230,5 +231,66 @@ func TestDBUpgradeIsNotedWhileUnderWay(t *testing.T) {
 	homelabCmd(t, root, "", "db", "upgrade", "ghostfolio-db", "--apply")
 	if _, err := os.Stat(filepath.Join(root, "data", "db-upgrade-unfinished.json")); err != nil {
 		t.Errorf("neither done nor undone, and not noted: %v\n%s", err, clitest.ReadCalls(t, calls))
+	}
+}
+
+// ghostfolioApp is Ghostfolio's database with the app that writes to it.
+func ghostfolioApp() []docker.FakeContainer {
+	return append(ghostfolioDB(), docker.FakeContainer{Name: "ghostfolio", Image: "docker.io/ghostfolio/ghostfolio:latest", Running: true, Project: "homelab_ghostfolio", Service: "ghostfolio"})
+}
+
+// What the app writes while its database is dumped would be in the old volume alone, and gone with it: the app stops
+// before the dump, and the database before the archive that is the way back.
+func TestDBUpgradeStopsTheAppBeforeItCopies(t *testing.T) {
+	calls := clitest.FakeDocker(t, ghostfolioApp())
+	root, _ := clitest.RepoCopy(t, "GHOSTFOLIO_DB_VERSION=17")
+	if out, code := homelabCmd(t, root, "", "db", "upgrade", "ghostfolio-db", "--apply"); code != 0 {
+		t.Fatalf("exit %d:\n%s", code, out)
+	}
+	log, from := clitest.ReadCalls(t, calls), 0
+	for _, want := range []string{" stop ghostfolio\n", "pg_dumpall", " stop ghostfolio-db\n", "tar czf -", "rm -rf /v/*", "up --detach ghostfolio\n"} {
+		i := strings.Index(log[from:], want)
+		if i < 0 {
+			t.Fatalf("no %q, or out of order, in:\n%s", want, log)
+		}
+		from += i + len(want)
+	}
+	if held := stopped.Load(stopped.Path(root)); len(held) != 0 {
+		t.Errorf("still noted as stopped: %v", held)
+	}
+}
+
+// Each step that fails before the volume is emptied leaves the data alone and everything running, as it was.
+func TestDBUpgradeThatFailsBeforeTheVolumeStartsEverythingAgain(t *testing.T) {
+	for _, c := range []struct{ name, env, value, start string }{
+		{"the app won't stop", "FAKE_FAILS", " stop ghostfolio", " start ghostfolio\n"},
+		{"the dump fails", "FAKE_DUMP", "fails", " start ghostfolio\n"},
+		{"the dump is cut short", "FAKE_DUMP", "cut", " start ghostfolio\n"},
+		{"the database won't stop", "FAKE_FAILS", " stop ghostfolio-db", " start ghostfolio-db ghostfolio\n"},
+		{"the archive fails", "FAKE_FAILS", "tar czf -", " start ghostfolio-db ghostfolio\n"},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			calls := clitest.FakeDocker(t, ghostfolioApp())
+			t.Setenv(c.env, c.value)
+			root, _ := clitest.RepoCopy(t, "GHOSTFOLIO_DB_VERSION=17")
+			out, code := homelabCmd(t, root, "", "db", "upgrade", "ghostfolio-db", "--apply")
+			if code == 0 || !strings.Contains(out, "nothing was changed") {
+				t.Fatalf("exit %d:\n%s", code, out)
+			}
+			log := clitest.ReadCalls(t, calls)
+			stop, start := strings.LastIndex(log, " stop ghostfolio"), strings.LastIndex(log, c.start)
+			if start < 0 || start < stop {
+				t.Errorf("not started again after the stop:\n%s", log)
+			}
+			if strings.Contains(log, "rm -rf /v") || dbVersion(t, root) != "17" {
+				t.Errorf("its data or version changed (%s):\n%s", dbVersion(t, root), log)
+			}
+			if _, err := os.Stat(filepath.Join(root, "data", "db-upgrade-unfinished.json")); !os.IsNotExist(err) {
+				t.Errorf("noted as half done: %v", err)
+			}
+			if held := stopped.Load(stopped.Path(root)); len(held) != 0 {
+				t.Errorf("still noted as stopped: %v", held)
+			}
+		})
 	}
 }
