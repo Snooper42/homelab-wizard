@@ -319,6 +319,7 @@ img.fx-cardpic { object-fit:cover; padding:0; }
 .fx-check.on { background:var(--fin-accent); border-color:var(--fin-accent); }
 .fx-check.on svg { visibility:visible; }
 .alertlist.fx-rows > li.opens.on > .rowopen { background:var(--fin-accent-soft); }
+.alertlist.fx-rows > li.opens.on > .rowopen .muted { color:color-mix(in srgb, var(--muted) 60%, var(--text)); }
 .catlist { list-style:none; margin:8px 0 12px; padding:0; }
 .catlist li { display:grid; grid-template-columns:24px minmax(0, 1fr) 11em 10.5em auto; align-items:center; gap:8px; padding:5px 0; }
 .catlist li.sub { padding-left:28px; }

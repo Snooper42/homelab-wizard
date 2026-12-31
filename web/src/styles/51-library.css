@@ -118,6 +118,8 @@
 /* On a phone: room under the sections' dropdown, and what's shrinking on a line of its own over its buttons. */
 @media (max-width: 700px) {
   #tidy .tidytabs { margin:0 0 14px; }
+  /* The dropdown under it says the section's name: the heading is then for screen readers alone. */
+  #tidy:has(.sidedrop) .tidysectname { position:absolute; width:1px; height:1px; margin:0; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; }
   #tidy .tidytabs .count { margin-left:auto; }
   #tidy .tidyshrinkstrip { gap:10px; }
   #tidy .tidyshrinkstrip .grow { flex:1 1 calc(100% - 40px); }
