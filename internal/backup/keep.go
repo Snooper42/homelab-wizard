@@ -54,6 +54,7 @@ const (
 	CopiesFolder     = "before-update"
 	RolledBackFolder = "rolled-back"
 	copyFile         = "copy.json"
+	unfinishedFile   = "unfinished"
 )
 
 // CopyStamp names a copy's folder by its time.
@@ -70,7 +71,63 @@ func (c UpdateCopy) Save() error {
 	if err != nil {
 		return err
 	}
-	return os.WriteFile(filepath.Join(c.Dir, copyFile), append(data, '\n'), 0o600)
+	return writeSynced(filepath.Join(c.Dir, copyFile), append(data, '\n'))
+}
+
+// writeSynced writes a small file whole and on the disk, or not at all.
+func writeSynced(path string, data []byte) error {
+	tmp, err := os.CreateTemp(filepath.Dir(path), "."+filepath.Base(path)+"-*") // 0600
+	if err != nil {
+		return err
+	}
+	defer os.Remove(tmp.Name())
+	_, err = tmp.Write(data)
+	if serr := syncClose(tmp); err == nil {
+		err = serr
+	}
+	if err != nil {
+		return err
+	}
+	return keep(tmp.Name(), path)
+}
+
+// Begin marks a copy of today's data, set aside whole, as the one to put
+// back: from here on the app's own is being replaced. Finish takes the mark
+// away, once the app has one day's data again, whichever.
+func (c UpdateCopy) Begin() error {
+	return writeSynced(filepath.Join(c.Dir, unfinishedFile), []byte(c.App+"\n"))
+}
+
+// Finish is Begin's end.
+func (c UpdateCopy) Finish() error {
+	if err := os.Remove(filepath.Join(c.Dir, unfinishedFile)); err != nil && !os.IsNotExist(err) {
+		return err
+	}
+	return nil
+}
+
+// Unfinished is the copy of an app's data set aside by a rollback that was
+// cut short while it replaced it; the oldest, should there be more: a later
+// one was made of a mix.
+func Unfinished(staging, app string) (UpdateCopy, bool) {
+	marks, _ := filepath.Glob(filepath.Join(staging, RolledBackFolder, app, "*", unfinishedFile))
+	var oldest UpdateCopy
+	for _, m := range marks {
+		if c, err := loadCopy(filepath.Dir(m)); err == nil && (oldest.Dir == "" || c.When.Before(oldest.When)) {
+			oldest = c
+		}
+	}
+	return oldest, oldest.Dir != ""
+}
+
+func loadCopy(dir string) (UpdateCopy, error) {
+	var c UpdateCopy
+	data, err := os.ReadFile(filepath.Join(dir, copyFile))
+	if err == nil {
+		err = json.Unmarshal(data, &c)
+	}
+	c.Dir = dir
+	return c, err
 }
 
 // Copies are an app's complete copies (those with a record), newest first.
@@ -78,16 +135,9 @@ func Copies(staging, app string) []UpdateCopy {
 	dirs, _ := filepath.Glob(filepath.Join(staging, CopiesFolder, app, "*", copyFile))
 	var out []UpdateCopy
 	for _, p := range dirs {
-		data, err := os.ReadFile(p)
-		if err != nil {
-			continue
+		if c, err := loadCopy(filepath.Dir(p)); err == nil {
+			out = append(out, c)
 		}
-		var c UpdateCopy
-		if json.Unmarshal(data, &c) != nil {
-			continue
-		}
-		c.Dir = filepath.Dir(p)
-		out = append(out, c)
 	}
 	sort.Slice(out, func(i, j int) bool { return out[i].When.After(out[j].When) })
 	return out

@@ -106,6 +106,9 @@ func archiveMount(ctx context.Context, client *docker.Client, ref, path string) 
 		return err
 	}
 	err = client.RunTo(ctx, f, "-v", ref+":/data:ro", "alpine:3", "tar", "czf", "-", "-C", "/data", ".")
+	if serr := f.Sync(); err == nil {
+		err = serr
+	}
 	if cerr := f.Close(); err == nil {
 		err = cerr
 	}
@@ -238,8 +241,17 @@ func (h *Cmd) jobDone(ids ...string) {
 // putBack restores a copy: it stops the app, sets today's data aside in
 // recovery-staging/rolled-back/<app>/<time>/ (the rollback never deletes
 // it), its databases' too, puts each folder and volume back from the copy,
-// and loads its PostgreSQL dumps. The caller starts the app.
+// and loads its PostgreSQL dumps. One that fails after it changed anything
+// puts today's back again. The caller starts the app, and calls Finish on
+// what was set aside.
 func (h *Cmd) putBack(ctx context.Context, client *docker.Client, a *catalog.App, cp backup.UpdateCopy) (aside string, err error) {
+	// One cut short before: what the app holds now is a mix of two days, so
+	// its own data goes back first, or the mix would be set aside as today's.
+	if was, ok := backup.Unfinished(h.StagingDir(), a.ID); ok {
+		if err := h.undoPutBack(ctx, client, a, was); err != nil {
+			return was.Dir, partly(err)
+		}
+	}
 	base := h.StagingDir(backup.RolledBackFolder, a.ID, time.Now().Format(backup.CopyStamp))
 	if err := os.MkdirAll(filepath.Dir(base), 0o700); err != nil {
 		return "", err
@@ -257,7 +269,7 @@ func (h *Cmd) putBack(ctx context.Context, client *docker.Client, a *catalog.App
 	// With nothing put back, today's copy is of what is still there: it goes,
 	// as a full drive may be why.
 	defer func() {
-		if err != nil && !errors.Is(err, errPartlyPutBack) {
+		if err != nil && !errors.Is(err, errPartlyPutBack) && !errors.Is(err, errPutBackAgain) {
 			_ = os.RemoveAll(aside)
 			aside = ""
 		}
@@ -268,6 +280,7 @@ func (h *Cmd) putBack(ctx context.Context, client *docker.Client, a *catalog.App
 	if err := client.Compose(ctx, h.Project(a.File), a.Profiles, "stop", a.ID); err != nil {
 		return aside, err
 	}
+	today := backup.UpdateCopy{App: a.ID, When: time.Now(), Mounts: cp.Mounts, Dir: aside}
 	for _, m := range cp.Mounts {
 		if err := archiveMount(ctx, client, m.Source, filepath.Join(aside, m.Archive)); err != nil {
 			return aside, fmt.Errorf("setting today's %s aside: %w", m.Source, err)
@@ -285,16 +298,20 @@ func (h *Cmd) putBack(ctx context.Context, client *docker.Client, a *catalog.App
 		if err := h.Backup(ctx, []string{"--apply", "--apps", d.App}); err != nil {
 			return aside, fmt.Errorf("dumping today's %s: %w", d.App, err)
 		}
-		if today := NewestIn(h.StagingDir("databases", d.App)); today != "" {
-			if err := copyFile(today, filepath.Join(aside, d.App+"-"+filepath.Base(today))); err != nil {
-				return aside, fmt.Errorf("setting today's %s aside: %w", d.App, err)
-			}
+		dump := NewestIn(h.StagingDir("databases", d.App))
+		name := d.App + "-" + filepath.Base(dump)
+		if _, err := backup.CopyVerified(dump, filepath.Join(aside, name)); err != nil {
+			return aside, fmt.Errorf("setting today's %s aside: %w", d.App, err)
 		}
+		today.Dumps = append(today.Dumps, backup.CopiedDump{App: d.App, File: name})
 		ctr, err := h.containerOf(ctx, client, db)
 		if err != nil {
 			return aside, err
 		}
 		loads = append(loads, load{d.App, ctr, filepath.Join(cp.Dir, d.File)})
+	}
+	if err := today.Save(); err != nil {
+		return aside, err
 	}
 	// From here on, what fails has changed the app's data: the caller must
 	// not start it on what is half put back (errPartlyPutBack), and nor may
@@ -302,6 +319,14 @@ func (h *Cmd) putBack(ctx context.Context, client *docker.Client, a *catalog.App
 	if err := stopped.JobDone(stopped.Path(h.Root), a.ID); err != nil {
 		return aside, err
 	}
+	if err := today.Begin(); err != nil {
+		return aside, err
+	}
+	defer func() {
+		if errors.Is(err, errPartlyPutBack) {
+			err = h.undone(ctx, client, a, today, err)
+		}
+	}()
 	for _, m := range cp.Mounts {
 		if err := loadVolume(ctx, client, m.Source, filepath.Join(cp.Dir, m.Archive)); err != nil {
 			return aside, partly(fmt.Errorf("putting back %s (today's is in %s): %w", m.Source, h.Rel(aside), err))
@@ -323,6 +348,51 @@ func (h *Cmd) putBack(ctx context.Context, client *docker.Client, a *catalog.App
 var errPartlyPutBack = errors.New("its data was only partly put back")
 
 func partly(err error) error { return fmt.Errorf("%w: %w", errPartlyPutBack, err) }
+
+// errPutBackAgain marks a putBack that failed after it had changed the app's
+// data, and put all of today's back: the app holds what it did before.
+var errPutBackAgain = errors.New("today's data was put back")
+
+// undone ends a rollback that failed on why with some of the app's data
+// changed: today's goes back in, also when it was interrupted. It is
+// errPutBackAgain, or, where that failed too, still errPartlyPutBack.
+func (h *Cmd) undone(ctx context.Context, client *docker.Client, a *catalog.App, today backup.UpdateCopy, why error) error {
+	if err := h.undoPutBack(context.WithoutCancel(ctx), client, a, today); err != nil {
+		return partly(fmt.Errorf("%v; putting today's back failed too: %w", trimPartly(why), err))
+	}
+	return fmt.Errorf("%v, and %w", trimPartly(why), errPutBackAgain)
+}
+
+func trimPartly(err error) string {
+	return strings.TrimPrefix(err.Error(), errPartlyPutBack.Error()+": ")
+}
+
+// undoPutBack puts what a rollback set aside back in place, all of it. It
+// may be run again after one cut short: each load replaces what is there.
+func (h *Cmd) undoPutBack(ctx context.Context, client *docker.Client, a *catalog.App, today backup.UpdateCopy) error {
+	if err := client.Compose(ctx, h.Project(a.File), a.Profiles, "stop", a.ID); err != nil {
+		return err
+	}
+	for _, m := range today.Mounts {
+		if err := loadVolume(ctx, client, m.Source, filepath.Join(today.Dir, m.Archive)); err != nil {
+			return fmt.Errorf("putting back %s: %w", m.Source, err)
+		}
+	}
+	for _, d := range today.Dumps {
+		db, ok := h.Catalog.Get(d.App)
+		if !ok {
+			return fmt.Errorf("%s is not in the catalog any more", d.App)
+		}
+		ctr, err := h.containerOf(ctx, client, db)
+		if err != nil {
+			return err
+		}
+		if out, err := RestoreDump(ctx, client, ctr, filepath.Join(today.Dir, d.File)); err != nil {
+			return fmt.Errorf("loading %s's dump: %w\n%s", d.App, err, lastLines(out, 5))
+		}
+	}
+	return today.Finish()
+}
 
 // CopyUpdating copies the data of each app whose image the pull just
 // changed, and returns the apps to start on their new images. An app whose

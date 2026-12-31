@@ -390,6 +390,14 @@ func FakeDockerMain(d string, args []string) int {
 			fmt.Fprintln(os.Stderr, "tar: short read")
 			return 2
 		}
+		// FAKE_LOAD_FAILS_AT: only the nth one of all fails.
+		if n := os.Getenv("FAKE_LOAD_FAILS_AT"); n != "" && has("tar xzf") {
+			data, _ := os.ReadFile(filepath.Join(d, "calls.log"))
+			if fmt.Sprint(strings.Count(string(data), "tar xzf")) == n {
+				fmt.Fprintln(os.Stderr, "tar: short read")
+				return 2
+			}
+		}
 		// A container writing into a folder shared with it (verify-live).
 		if has("/w/probe") {
 			for i, a := range args {
