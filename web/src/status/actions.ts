@@ -1,7 +1,6 @@
 // What Home's app rows do: their buttons and menus (appListActions, also the command palette's), a group's start,
 // stop or restart one app at a time (groupAct), the Undo note after a stop, and each row's pending action, which
 // the row shows until Status confirms it.
-import { logAsked } from '../page/Log';
 import { $, errorText, go, showError } from '../core';
 import { navigate } from '../app';
 import { inTurn, waitWords } from '../job/queue';
@@ -9,7 +8,7 @@ import { sendTo, targetsFor } from '../phone/send';
 import { catalog, openInstall } from '../screens/choose';
 import { loadStatus } from '../screens/status';
 import { type AppListActions, type Pending } from './AppList';
-import { actionTitle, cliFlow, runAppAction, showDetails, showQR, showSignIn, showUpdate } from './commandSheet';
+import { actionTitle, cliFlow, runAppAction, showQR, showSignIn, showUpdate } from './commandSheet';
 import { redrawApps } from './side';
 import { state } from './state';
 import { stoppedWords } from './stopFor';
@@ -20,12 +19,11 @@ export const appListActions: AppListActions = {
   act: (a, action) => (action === 'update' ? showUpdate(a) : runAppAction(a, action)),
   openNative: (a) => go().OpenNativeApp(a.id).then(() => { setTimeout(loadStatus, 3000); }, (err) => { showError(err); throw err; }),
   install: (a) => openInstall([a.id]),
-  adopt: (a) => cliFlow(`Move ${a.name} into the homelab`, 'adopt', a.id, 'Move it'),
+  adopt: (a) => cliFlow(`Move ${a.name} into the homelab`, 'Its old container is stopped, not removed, and its data stays where it is.', 'adopt', a.id, 'Move it'),
   open: (url) => go().Open(url),
   page: (a) => pageOpener.open(a.id),
   startAll: (apps, progress) => groupAct(apps, 'start', progress),
   groupAct: (apps, action, progress, until) => groupAct(apps, action, progress, until),
-  details: (a) => showDetails(a),
   signIn: (a) => showSignIn(a),
   // A row's own menu: what the app's page offers, from Status.
   menu: {
@@ -36,7 +34,6 @@ export const appListActions: AppListActions = {
     act: (a, action) => runAppAction(a, action),
     stopFor: (a, until) => runAppAction(a, 'stop', until),
     // Its page, with its log open over it.
-    logs: (a) => { logAsked.id = a.id; pageOpener.open(a.id); logAsked.open(); },
     // Backups runs it, in its own panel with its progress.
     backupNow: () => { navigate('backups'); $('backupNow').click(); },
     alerts: async (a, on) => {
@@ -101,7 +98,7 @@ export function undoNow(): boolean {
 export const pageOpener = { open: (_id: string) => {} };
 /** Home's DNS banner's Answer the house: AdGuard Home's page, the relay turning on (apppage.ts sets it). */
 export const dnsRelayer = { answer: () => {} };
-export const appActions = { act: (a: api.AppStatus, action: string) => appListActions.act(a, action), stopFor: (a: api.AppStatus, until: string) => runAppAction(a, 'stop', until), phone: showQR, signIn: showSignIn, update: showUpdate, details: (a: api.AppStatus) => showDetails(a) };
+export const appActions = { act: (a: api.AppStatus, action: string) => appListActions.act(a, action), stopFor: (a: api.AppStatus, until: string) => runAppAction(a, 'stop', until), phone: showQR, signIn: showSignIn, update: showUpdate };
 /** The apps stopped on purpose, from the last Status. */
 export const heldNow = () => state.held;
 export const pendingOf = (id: string): Pending | undefined => pending[id];

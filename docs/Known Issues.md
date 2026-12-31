@@ -255,6 +255,7 @@ Library and Finances from Dec 21, 2026 (Lane B, ISSUE-0200 to 0299); the table a
 | ISSUE-0318 | Decypharr's links are checked before they play, not yet seen on the real homelab | High | READY FOR MAC VERIFICATION |
 | ISSUE-0319 | The download apps rested with episodes still missing, and forgot what was tried | High | MERGED |
 | ISSUE-0320 | A full drive had good downloads deleted and their releases refused for good | High | MERGED |
+| ISSUE-0321 | Films and TV could fill the drive as whole files, though they come as links | High | MERGED |
 | ISSUE-0317 | Audiobook series set right in Audiobookshelf, not yet run on the real library | Medium | READY FOR MAC VERIFICATION; seen with ISSUE-0374 |
 | ISSUE-0316 | Free up space: TV on the drive becomes TorBox links, not yet run on the real library | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0303 | Links TorBox dropped, found every day and renewed first, not yet seen on the real library | Medium | READY FOR MAC VERIFICATION; not needed for 1.0: can't be seen before Jan 21, 2027 |
@@ -3929,6 +3930,22 @@ Found on a Windows PC (October 2026): updating went round in a loop (the app clo
 ---
 
 <!-- Lane B (Library, Finances): add an issue just below this one. -->
+
+## ISSUE-0321: Films and TV could fill the drive as whole files, though they come as links
+
+**What was wrong:** with Decypharr first and qBittorrent second, Sonarr and Radarr send a release to qBittorrent when Decypharr doesn't answer, and Usenet to SABnzbd always: whole files. They refuse one that leaves too little room, but judge each alone. Found in the code; not shown to be what filled the owner's drive on Dec 30.
+
+**What changed:** each minute homelab holds those two back in Sonarr and Radarr, with a tag of its own (*homelab-whole-files*), while there is less than 100 GB over the minimum and what qBittorrent still has to fetch, or the setting is off. What is already downloading goes on. Many sent within the same minute can still go over. Tried with stand-ins only: neither app is pinned to a version, and the stand-in follows their source of Dec 31, 2026.
+
+**On the Mac**, a few minutes after the update:
+
+1. Settings › Library › Downloads has *Whole files when there's no link*, on.
+2. With less than about 150 GB free: Sonarr › Settings › Download Clients: qBittorrent has the tag *homelab-whole-files*, Decypharr has none.
+3. Ask for a film: it comes as before, as a link.
+
+**Receipt:** `ISSUE-0321: ___ GB free; tag on qBittorrent yes/no; on Decypharr yes/no; a film came as a link yes/no`
+
+---
 
 ## ISSUE-0320: A full drive had good downloads deleted and their releases refused for good
 

@@ -109,7 +109,7 @@ func (h *Cmd) Media(ctx context.Context, args []string) error {
 		}
 		return h.mediaEngine(ctx, "trash", "restore", args[1:])
 	case "requests":
-		return errors.Join(h.tendBooks(ctx, time.Now()), h.tendGames(ctx, time.Now()), h.tendAudiobooks(ctx, time.Now()), h.tendMusic(ctx, time.Now()), h.tendRequests(ctx, time.Now()))
+		return errors.Join(h.tendWhole(ctx), h.tendBooks(ctx, time.Now()), h.tendGames(ctx, time.Now()), h.tendAudiobooks(ctx, time.Now()), h.tendMusic(ctx, time.Now()), h.tendRequests(ctx, time.Now()))
 	case "tick":
 		// --inside: the agent runs it itself. Library's jobs are then processes of their own, as Stop ends the one that
 		// holds Library's lock.

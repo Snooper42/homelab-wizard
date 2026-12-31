@@ -395,8 +395,8 @@ export const settingsGeneralSmokes = [
     if (Object.keys(await page.evaluate(() => window.__MOCK.saved)).some((k) => /HEARTBEAT|PASSWORD|TOKEN/.test(k))) throw new Error('a secret written with quiet hours');
   } },
   // Alerts sent, as the handoff asks: no "Homelab:", a dot as bad as the alert (red for down, even once it cleared), the app a
-  // link to its log in place of a homelab logs line, a crash folded, many updated apps folded, filters, and more by the page.
-  { name: 'Settings › Alerts sent: plain titles, honest dots, apps as links, output and long lists folded, filters', screen: 'settings', mock: { alertLog: alertLogRich }, run: async (page) => {
+  // link to its page in place of a homelab logs line, a crash's lines left out, many updated apps folded, filters, and more by the page.
+  { name: 'Settings › Alerts sent: plain titles, honest dots, apps as links, no output, long lists folded, filters', screen: 'settings', mock: { alertLog: alertLogRich }, run: async (page) => {
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.click('#settingsNav .pagebtn[data-page="Alerts"]', { timeout: 5000 });
     const card = page.locator('#alertHistoryCard');
@@ -407,10 +407,7 @@ export const settingsGeneralSmokes = [
     const vikunja = card.locator('li', { hasText: 'Vikunja' });
     if ((await vikunja.locator('.dot').getAttribute('class')) !== 'dot bad') throw new Error(`a down alert, cleared, marked ${await vikunja.locator('.dot').getAttribute('class')}`);
     if ((await card.locator('li', { hasText: 'answering again' }).locator('.dot').getAttribute('class')) !== 'dot ok') throw new Error('a recovery not marked green');
-    const out = card.locator('details.alertout');
-    if (await out.locator('pre').isVisible()) throw new Error('crash output open by default');
-    await out.locator('summary').click();
-    if (!/panic: runtime error/.test(await out.locator('pre').innerText())) throw new Error('no crash output in its fold');
+    if (await card.locator('pre').count() || /panic: runtime error|goroutine/.test(await card.textContent())) throw new Error('a crash\'s own lines are in the list');
     const fold = card.locator('details.alertfold');
     if ((await fold.locator('summary').innerText()).trim() !== 'Updated 5 apps') throw new Error(`the update fold: ${await fold.locator('summary').innerText()}`);
     if (await fold.locator('summary + *').isVisible()) throw new Error('every updated app listed before the fold opens');
@@ -425,7 +422,7 @@ export const settingsGeneralSmokes = [
     await card.locator('button.more').click();
     if ((await card.locator('li').count()) <= before) throw new Error('Show more shows no more');
     await card.locator('li .applink:text-is("Vikunja")').first().click();
-    await page.waitForSelector('#logSheet .applog .line', { timeout: 5000 });
+    await page.waitForSelector('#app.active h1:text-is("Vikunja")', { timeout: 5000 });
   } },
   // The Settings handoff, PR 3: Library showed one row and hid 23 behind Show all. Its everyday settings now sit in boxes,
   // named for people, their values as .env has them; where it watches, where beets runs, Plex and the keys stay under Show all.
@@ -435,7 +432,7 @@ export const settingsGeneralSmokes = [
     const heads = await page.$$eval('#settingsForm .group:not([hidden]) .setgroup:not([hidden]) .boxhead', (h) => h.filter((x) => x.offsetParent).map((x) => x.textContent));
     if (heads.join('|') !== 'Filing|Video|Downloads|Music|Send to Kindle') throw new Error(`boxes: ${heads.join('|')}`);
     const rows = await page.$$eval('#settingsForm .setting:not([hidden])', (r) => r.filter((x) => x.offsetParent).map((x) => x.querySelector('.label').textContent));
-    if (rows.length !== 16) throw new Error(`rows up front: ${rows.join(', ')}`);
+    if (rows.length !== 17 || !rows.some((t) => t.includes('Whole files when there’s no link'))) throw new Error(`rows up front: ${rows.join(', ')}`);
     if (rows.some((t) => /[A-Z]{2,}_/.test(t))) throw new Error(`a .env name as a label: ${rows.join(', ')}`);
     for (const key of ['PLEX_URL', 'PLEX_TOKEN', 'TIDY_MUSIC_ENGINE', 'TIDY_INBOX_FOLDERS', 'TDARR_API_KEY', 'COMICVINE_API_KEY']) {
       if (await page.isVisible(`#setting-${key}`)) throw new Error(`${key} up front`);
@@ -447,6 +444,7 @@ export const settingsGeneralSmokes = [
       const v = await page.locator(`#setting-${key} select`).inputValue();
       if (v !== want) throw new Error(`${key} reads ${v}`);
     }
+    if (!(await page.locator('#setting-WHOLE_FILES input').isChecked())) throw new Error('Whole files off');
     if (await page.evaluate(() => window.__MOCK.saved)) throw new Error('something saved by opening Library');
     await page.locator('#setting-TIDY_INBOX_WHEN select').selectOption('daily');
     await page.click('#saveSettings:text-is("Save 1 change")', { timeout: 3000 });

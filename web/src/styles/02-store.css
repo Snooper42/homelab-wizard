@@ -64,4 +64,3 @@ label.field input:focus, .setting input:focus, .customForm select:focus { outlin
 #customCard summary::before { content:"+"; display:inline-block; width:18px; color:var(--link); font-weight:700; }
 #customCard[open] summary::before { content:"−"; }
 .customForm { padding-bottom:8px; }
-#cLog { background:var(--sunken); border:1px solid var(--line); border-radius:8px; padding:8px; font-size:12px; white-space:pre-wrap; max-height:200px; overflow:auto; font-family:var(--mono); }

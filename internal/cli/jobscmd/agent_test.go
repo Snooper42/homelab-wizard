@@ -422,3 +422,32 @@ func TestAgentWatchesBesideALongNight(t *testing.T) {
 	<-over
 	wantCalls(t, "a held backup", ran(), "backup_--apply", "watchdog_--quiet")
 }
+
+// The apps' start held by a Docker that stopped answering: the watchdog runs beside it all the same, and says so.
+func TestAgentWatchesBesideAHeldStart(t *testing.T) {
+	a, _ := newAgent(t)
+	saved := watchAfter
+	watchAfter = 500 * time.Millisecond
+	t.Cleanup(func() { watchAfter = saved })
+	ctx, stop := context.WithCancel(context.Background())
+	defer stop()
+	a.ctx = ctx
+	t.Setenv(agentCalls+"_SLOW", "up")
+	over := make(chan struct{})
+	go func() { defer close(over); a.startApps() }()
+	var calls string
+	for end := time.Now().Add(15 * time.Second); time.Now().Before(end) && !strings.Contains(calls, "watchdog --quiet"); time.Sleep(50 * time.Millisecond) {
+		data, _ := os.ReadFile(os.Getenv(agentCalls))
+		calls = string(data)
+	}
+	select {
+	case <-over:
+		t.Error("the start was not held")
+	default:
+	}
+	stop()
+	<-over
+	if !strings.HasPrefix(calls, "up --apply") || !strings.Contains(calls, "watchdog --quiet") {
+		t.Errorf("while the start was held, ran %q; want the watchdog beside it", calls)
+	}
+}

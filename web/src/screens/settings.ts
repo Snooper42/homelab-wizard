@@ -22,7 +22,6 @@ import { keepsTabs, tabChanged } from '../tabs';
 import { connections } from '../settings/connections';
 import { appActions, pageOpener, statusById } from './status';
 import { show } from '../app';
-import { logAsked } from '../page/Log';
 import { $, $1, compact, errorText, go, mayChange, narrowScreen, onPhone, remote, showError, thisMachine } from '../core';
 import { mirrorHost, mirrored } from '../mirror';
 
@@ -53,13 +52,6 @@ export function renderGeneral() {
 // Alerts sent (Alerts' page): every alert the computer kept, with Snooze… on one whose check still fails, by
 // the watchdog's last run. Read when the page opens, and again after a snooze.
 let alertsRead = 0;
-// An alert's app, at its log: its page, scrolled to the log once it's drawn.
-function openAppLog(id: string) {
-  logAsked.id = id;
-  pageOpener.open(id);
-  logAsked.open();
-}
-
 async function loadAlertHistory(force = false) {
   if (settingsPage !== 'Alerts' || (!force && Date.now() - alertsRead < 30000)) return;
   alertsRead = Date.now();
@@ -72,7 +64,7 @@ async function loadAlertHistory(force = false) {
     alerts: log.a, problem: log.err, watch,
     snooze: async (check, hours) => { try { await go().SnoozeCheck(check, hours); } catch (e) { showError(e); } loadAlertHistory(true); },
     name: (id) => (catalog?.apps || []).find((a) => a.id === id)?.name || '',
-    logs: (id) => openAppLog(id),
+    page: (id) => pageOpener.open(id),
   });
 }
 
@@ -84,7 +76,7 @@ const uninstallActions: UninstallActions = {
       await inTurn('Taking the homelab off this machine', async () => {
         const off = window.runtime.EventsOn('cli:log', onLine);
         try { await go().Uninstall(o); } finally { if (typeof off === 'function') off(); }
-      }, (behind) => onLine(`${waitWords(behind)}…`));
+      }, (behind) => onLine(`~${waitWords(behind)}`));
     } catch (e) { showError(e); throw e; }
   },
 };

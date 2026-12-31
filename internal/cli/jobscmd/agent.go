@@ -213,13 +213,14 @@ func (a *agentRun) runIn(ctx context.Context, name string, args ...string) error
 	return c.Run()
 }
 
-// watchAfter is how long a night's job may run before the watchdog runs beside
+// watchAfter is how long a job the timetable waits for may run before the watchdog runs beside
 // it: past what one takes, so one held by a Docker that stopped answering
 // halfway doesn't keep that from being said. The job itself is left to end:
 // stopped halfway, it could leave an app stopped.
 var watchAfter = 2 * time.Hour
 
-// runWatched is run for a night's job, which the timetable waits for.
+// runWatched is run for a job the timetable waits for: a night's, or the
+// apps' start.
 func (a *agentRun) runWatched(name string, args ...string) {
 	done := make(chan struct{})
 	go func() {
@@ -326,7 +327,7 @@ func (a *agentRun) startApps() {
 	// What homelab quit stopped first: up starts only the baseline. With
 	// the runtime not up yet, again once up has waited for it.
 	a.restarted()
-	_ = a.run("startup", "up", "--apply", "--wait-media", "15m")
+	a.runWatched("startup", "up", "--apply", "--wait-media", "15m")
 	if h.Quitted() {
 		a.restarted()
 	}

@@ -108,6 +108,17 @@ func (b *Best) LookNow() {
 	}
 }
 
+// DriveLow has Status say the drive is too low for those TorBox doesn't have ready: they could come as whole files
+// otherwise. It is for showing only, not to be saved.
+func (b *Best) DriveLow() {
+	for k, t := range b.Titles {
+		if t.Why == WhyNotReady {
+			t.Why = WhyDriveLow
+			b.Titles[k] = t
+		}
+	}
+}
+
 // Status is it all from the record: nothing is asked of any app.
 func (b Best) Status(key bool) BestData {
 	st := &BestStatus{Key: key, Waiting: []BestWaiting{}, Done: append([]BestDone{}, b.Done...), Unreleased: b.Unreleased, Space: b.SpaceStatus(time.Now())}

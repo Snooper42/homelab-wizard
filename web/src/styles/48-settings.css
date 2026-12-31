@@ -86,7 +86,6 @@ html #settings #addPersonBox .boxend select { flex:1; }
 html #settings #peopleCard .boxend.muted, html #settings #peopleCard #household .boxend { flex:0 1 auto; }
 #peopleCard .boxrow { flex-wrap:wrap; }
 html #settings #peopleCard .deviceicon { margin-right:0; }
-html #settings #peopleCard .jobdetails { margin:0 12px; }
 #personSheet:not([hidden]) { display:flex; flex-direction:column; overflow:hidden; padding:0; width:min(520px, calc(100vw - 24px)); }
 #personSheet .persontop { display:flex; align-items:center; gap:10px; padding:14px 20px; border-bottom:1px solid var(--line); }
 #personSheet .persontop h2 { margin:0; font-size:17px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }

@@ -10,8 +10,6 @@ export interface RowMenuActions {
   copy: (text: string) => Promise<void>;
   act: (a: api.AppStatus, action: string) => void;
   stopFor: (a: api.AppStatus, until: string) => void;
-  /** Its page, at its log. */
-  logs: (a: api.AppStatus) => void;
   backupNow: () => void;
   /** The watchdog's alerts about it, on or off. */
   alerts: (a: api.AppStatus, on: boolean) => void;
@@ -111,7 +109,6 @@ export function RowMenu({ a, x, y, up, native, busy, companion, on, close, said 
           {!native && running && item(sure ? `Click again to stop ${a.name}` : 'Stop', () => { if (!sure) { setSure(true); return; } close(true); on.act(a, 'stop'); }, { cls: sure ? 'danger' : undefined, disabled: busy })}
           {!native && running && <button type="button" role="menuitem" class="stoplater" aria-haspopup="menu" disabled={busy} onClick={() => showLater(true)}>Stop for a while ›</button>}
           {!native && <hr />}
-          {!native && item('Logs', pick(() => on.logs(a)))}
           {item('Back up now', pick(() => on.backupNow()))}
           {!native && (
             <button type="button" role="menuitemcheckbox" aria-checked={!a.quiet} onClick={pick(() => on.alerts(a, !!a.quiet))}>

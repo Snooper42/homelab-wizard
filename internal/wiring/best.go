@@ -165,6 +165,7 @@ const (
 	WhyRefused  = "refused"   // TorBox, or Decypharr before it, took none
 	WhyResting  = "resting"   // a search site is resting, so not all were asked
 	WhyNoAnswer = "no-answer" // an app or TorBox didn't answer
+	WhyDriveLow = "drive-low" // not ready on TorBox, and no room for the whole file (Best.DriveLow)
 )
 
 // BestPath is where it's kept.
