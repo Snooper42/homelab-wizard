@@ -64,7 +64,9 @@ func TestARequestedBookIsDoneOnceEachPartIsHere(t *testing.T) {
 			event(1, "bookFileImported", 1, true),
 			event(2, "bookFileImported", 2, false), // no longer looked for already
 			event(5, "bookFileImported", 3, true),
-			event(4, "bookFileImported", 90, true), // long ago, and wanted again since
+			event(4, "bookFileImported", 90, true),    // asked for again since
+			event(6, "bookFileImported", 95, true),    // the computer was off for days
+			event(7, "bookFileImported", 24*31, true), // too long ago to say
 		},
 		asked: []map[string]any{
 			want(11, "both", 5, 1, 2),
@@ -85,21 +87,40 @@ func TestARequestedBookIsDoneOnceEachPartIsHere(t *testing.T) {
 		}
 	}
 	apps := map[string]wiring.App{"chaptarrng": {Name: "ChaptarrNG", URL: srv.URL, ConfigDir: arr}, "seerrng": {Name: "SeerrNG", URL: srv.URL, ConfigDir: page}}
-	if err := tendBooksIn(context.Background(), apps, now, func(string) {}); err != nil {
+	told, err := tendBooksIn(context.Background(), apps, nil, now, func(string) {})
+	if err != nil {
 		t.Fatal(err)
 	}
-	if !slices.Equal(b.unwatched, []int{1}) {
-		t.Errorf("no longer looked for: %v, want only book 1", b.unwatched)
+	if !slices.Equal(b.unwatched, []int{1, 6}) {
+		t.Errorf("no longer looked for: %v, want books 1 and 6", b.unwatched)
 	}
 	if !slices.Equal(b.told, []string{"/api/v1/media/11/available", "/api/v1/media/13/available"}) {
 		t.Errorf("told it has arrived: %v", b.told)
 	}
 
+	// Told once for each time it was taken: turned on again by hand in ChaptarrNG, it stays wanted.
+	b.unwatched = nil
+	if told, err = tendBooksIn(context.Background(), apps, told, now, func(string) {}); err != nil || len(b.unwatched) != 0 {
+		t.Errorf("told again: %v, %v", b.unwatched, err)
+	}
+	// Taken once more, it is told again, and what is long past is forgotten.
+	b.past = append([]map[string]any{event(6, "bookFileImported", 0, true)}, b.past...)
+	told[9] = now.Add(-31 * 24 * time.Hour)
+	if told, err = tendBooksIn(context.Background(), apps, told, now, func(string) {}); err != nil || !slices.Equal(b.unwatched, []int{6}) || len(told) != 2 {
+		t.Errorf("taken again: %v, %v, %v", b.unwatched, told, err)
+	}
+	// SeerrNG there and not answering: whether a book was asked for again can't be told, so nothing is.
+	b.unwatched = nil
+	mute := map[string]wiring.App{"chaptarrng": apps["chaptarrng"], "seerrng": {Name: "SeerrNG", URL: srv.URL + "/starting", ConfigDir: page}}
+	if _, err := tendBooksIn(context.Background(), mute, nil, now, func(string) {}); err != nil || len(b.unwatched) != 0 {
+		t.Errorf("with SeerrNG starting: %v, %v", b.unwatched, err)
+	}
+
 	// Neither there, or not answering yet: nothing to do, and nothing wrong.
 	srv.Close()
 	for _, a := range []map[string]wiring.App{nil, apps} {
-		if err := tendBooksIn(context.Background(), a, now, func(string) {}); err != nil {
-			t.Error(err)
+		if got, err := tendBooksIn(context.Background(), a, told, now, func(string) {}); err != nil || len(got) != len(told) {
+			t.Error(got, err)
 		}
 	}
 }
