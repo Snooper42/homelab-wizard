@@ -83,6 +83,8 @@ type Record struct {
 	// hand back, so they wake nothing. BrokenWoke is when a broken one last woke them.
 	NoAppLists []string  `json:"noAppLists,omitempty"`
 	BrokenWoke time.Time `json:"brokenWoke,omitzero"`
+	// AlbumsAsked is when Lidarr was last asked to look for each missing album, by its number there.
+	AlbumsAsked map[string]time.Time `json:"albumsAsked,omitempty"`
 }
 
 // Activity is one line of Tidy Up's Recent activity.

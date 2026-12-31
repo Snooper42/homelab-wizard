@@ -1,0 +1,178 @@
+package mediacmd
+
+import (
+	"cmp"
+	"context"
+	"encoding/json"
+	"fmt"
+	"net/http"
+	"slices"
+	"strconv"
+	"strings"
+	"time"
+
+	"github.com/Snooper42/homelab-wizard/internal/cli"
+	"github.com/Snooper42/homelab-wizard/internal/diskspace"
+	"github.com/Snooper42/homelab-wizard/internal/media"
+	"github.com/Snooper42/homelab-wizard/internal/wiring"
+)
+
+// Lidarr's missing albums are asked for a few a day. Films and shows come as links; an album comes whole, and Lidarr's
+// own MissingAlbumSearch asks for every one at once, and a drive can fill in a night. So:
+//   - at most albumsADay a day (albumsDay), however often the apps wake, less what is still downloading;
+//   - only as many as there is room for above IMPORT_MIN_FREE_GB, at albumRoom each, and none where that can't be read;
+//   - those never asked for first, then the ones asked longest ago, so that each has its turn.
+//
+// What Lidarr takes by itself from its search sites' newest, and an album someone searches for in Lidarr, isn't counted.
+const (
+	albumsADay = 10
+	albumsDay  = 22 * time.Hour // a little under a day: the night's wake is never to the second
+	albumRoom  = 1 << 30
+	albumPage  = 1000
+	albumPages = 50
+)
+
+// albumsAllowed is how many albums may be asked for now: asked is how many were in the last day, coming how many are
+// still downloading, and free the least room where music is written.
+func albumsAllowed(asked, coming int, free, keep uint64) int {
+	if free <= keep {
+		return 0
+	}
+	room := int(min((free-keep)/albumRoom, albumsADay)) // #nosec G115 -- at most albumsADay
+	return max(min(albumsADay-asked, room)-coming, 0)
+}
+
+// albumFree is the least free space where an album is written: downloads, then the library. False where either can't be
+// read, as a drive that is away can't.
+func (h *Cmd) albumFree(env map[string]string) (uint64, bool) {
+	var free []uint64
+	for _, l := range diskspace.Locations(h.Root, HomeDir(), env) {
+		if l.Name != "downloads" && l.Name != "media" {
+			continue
+		}
+		vols := cli.CheckDisks([]diskspace.Location{l})
+		if len(vols) == 0 {
+			return 0, false
+		}
+		free = append(free, vols[0].Free)
+	}
+	if len(free) == 0 {
+		return 0, false
+	}
+	return slices.Min(free), true
+}
+
+type lidarrAlbum struct {
+	ID          int       `json:"id"`
+	Monitored   bool      `json:"monitored"`
+	ReleaseDate time.Time `json:"releaseDate"`
+}
+
+// missingAlbums are the monitored albums Lidarr lacks, and queued those in its queue: true while still on the way,
+// false once downloaded and waiting to be filed.
+func missingAlbums(ctx context.Context, client *http.Client, url, key string) (missing []lidarrAlbum, queued map[int]bool, err error) {
+	queued = map[int]bool{}
+	pages := func(path string, add func(json.RawMessage) error) error {
+		for page := 1; page <= albumPages; page++ {
+			var out struct {
+				TotalRecords int               `json:"totalRecords"`
+				Records      []json.RawMessage `json:"records"`
+			}
+			if err := arrGet(ctx, client, url, fmt.Sprintf("%spage=%d&pageSize=%d", path, page, albumPage), key, &out); err != nil {
+				return err
+			}
+			for _, r := range out.Records {
+				if err := add(r); err != nil {
+					return err
+				}
+			}
+			if len(out.Records) == 0 || page*albumPage >= out.TotalRecords {
+				return nil
+			}
+		}
+		return nil
+	}
+	if err := pages("/api/v1/queue?", func(r json.RawMessage) error {
+		var q struct {
+			AlbumID int    `json:"albumId"`
+			Status  string `json:"status"`
+		}
+		if err := json.Unmarshal(r, &q); err != nil {
+			return err
+		}
+		queued[q.AlbumID] = queued[q.AlbumID] || !strings.EqualFold(q.Status, "completed")
+		return nil
+	}); err != nil {
+		return nil, nil, err
+	}
+	err = pages("/api/v1/wanted/missing?monitored=true&", func(r json.RawMessage) error {
+		var a lidarrAlbum
+		if err := json.Unmarshal(r, &a); err != nil {
+			return err
+		}
+		if a.Monitored {
+			missing = append(missing, a)
+		}
+		return nil
+	})
+	return missing, queued, err
+}
+
+// searchAlbums has Lidarr look for the few missing albums whose turn it is.
+func (h *Cmd) searchAlbums(ctx context.Context, client *http.Client, a wiring.App, key string) {
+	env, now := h.EnvMap(), TickNow().UTC()
+	free, ok := h.albumFree(env)
+	if !ok {
+		return
+	}
+	missing, queued, err := missingAlbums(ctx, client, a.URL, key)
+	if err != nil {
+		return // starting, or busy: the next wake asks
+	}
+	rec := media.LoadRecord(h.Root)
+	// One no longer missing has had its turn, but counts for its day.
+	lacks := map[string]bool{}
+	for _, m := range missing {
+		lacks[strconv.Itoa(m.ID)] = true
+	}
+	asked, today := map[string]time.Time{}, 0
+	for id, at := range rec.AlbumsAsked {
+		recent := now.Sub(at) < albumsDay
+		if recent {
+			today++
+		}
+		if recent || lacks[id] {
+			asked[id] = at
+		}
+	}
+	coming := 0
+	for id, on := range queued {
+		if _, ours := asked[strconv.Itoa(id)]; on && (!ours || now.Sub(asked[strconv.Itoa(id)]) >= albumsDay) {
+			coming++ // one asked for today is counted already
+		}
+	}
+	n := albumsAllowed(today, coming, free, uint64(wiring.ImportMinimumGB(env))<<30) // #nosec G115 -- never negative
+	missing = slices.DeleteFunc(missing, func(m lidarrAlbum) bool { _, on := queued[m.ID]; return on })
+	slices.SortStableFunc(missing, func(x, y lidarrAlbum) int {
+		return cmp.Or(asked[strconv.Itoa(x.ID)].Compare(asked[strconv.Itoa(y.ID)]), y.ReleaseDate.Compare(x.ReleaseDate), cmp.Compare(x.ID, y.ID))
+	})
+	var ids []int
+	for _, m := range missing[:min(n, len(missing))] {
+		if now.Sub(asked[strconv.Itoa(m.ID)]) >= albumsDay {
+			ids = append(ids, m.ID)
+		}
+	}
+	if len(ids) == 0 {
+		return
+	}
+	body, _ := json.Marshal(map[string]any{"name": "AlbumSearch", "albumIds": ids})
+	// Noted before it is asked: an answer that never comes may still have been heard.
+	for _, id := range ids {
+		asked[strconv.Itoa(id)] = now
+	}
+	rec.AlbumsAsked = asked
+	if rec.Save(h.Root) != nil {
+		return
+	}
+	_ = arrPost(ctx, client, strings.TrimRight(a.URL, "/")+"/api/v1/command", key, string(body))
+}
