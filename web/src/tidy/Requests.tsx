@@ -48,6 +48,10 @@ function steps(r: Asked): string[] {
   return out;
 }
 
+/** What it's called; while that is looked up, a grey bar as high as the name. */
+const nameOf = (r: Asked) => r.title || (r.unknown ? (r.kind === 'tv' ? 'Unknown show' : 'Unknown film') : '');
+const Bar = ({ word }: { word?: string }) => <span class={word ? 'reqname' : 'reqname short'} role={word ? 'img' : undefined} aria-label={word} aria-hidden={word ? undefined : true} />;
+
 /** One of them. Pressed, it opens in place: what happened so far, and what can be done about it. */
 function Row({ r }: { r: Asked }) {
   const [open, setOpen] = useState(false);
@@ -57,10 +61,11 @@ function Row({ r }: { r: Asked }) {
   const act = async (call: () => Promise<requests.List>) => { setBusy(true); setWhy(await changeRequests(call)); setBusy(false); };
   const lookable = r.state === 'looking' || r.state === 'again';
   const removable = !['arrived', 'coming'].includes(r.state);
-  const sub = [r.year, note(r)].filter(Boolean).join(' · ');
+  const name = nameOf(r);
+  const sub = [r.year, note(r)].filter(Boolean).join(' · ') || (name ? '' : <Bar />);
   return (
     <li class={open ? 'reqopen' : undefined}>
-      <BoxRow lead={<Poster r={r} />} name={<strong title={r.title}>{r.title || (r.kind === 'tv' ? 'A show' : 'A film')}</strong>} sub={sub} end={<span class="muted">{end(r)}</span>} onOpen={() => setOpen(!open)} expanded={open} controls={more} />
+      <BoxRow lead={<Poster r={r} />} name={<strong title={name || undefined}>{name || <Bar word="Loading" />}</strong>} sub={sub} end={<span class="muted">{end(r)}</span>} onOpen={() => setOpen(!open)} expanded={open} controls={more} />
       {open && <div class="reqmore" id={more}>
         <ul>{steps(r).map((x) => <li key={x}>{x}</li>)}</ul>
         {why && <p class="bad" role="alert">{why}</p>}

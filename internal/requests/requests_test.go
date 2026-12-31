@@ -50,7 +50,13 @@ func newHome(t *testing.T) *home {
 	t.Cleanup(func() { Wait(); findApps, carrySoon, patience = wasFind, wasSoon, wasPatience })
 	patience = time.Minute // what Seerr says is in each reading, however slow the machine
 	carrySoon = func(string) {}
-	findApps = func(ctx context.Context, _ string) (a apps) {
+	findApps = at(srv.URL, h)
+	return h
+}
+
+// at is a home's apps, answering at an address.
+func at(base string, h *home) func(context.Context, string) apps {
+	return func(ctx context.Context, _ string) (a apps) {
 		h.mu.Lock()
 		hangs := h.hangs
 		h.mu.Unlock()
@@ -62,19 +68,18 @@ func newHome(t *testing.T) *home {
 		}
 		h.mu.Lock()
 		defer h.mu.Unlock()
-		at := func(id string) app {
+		here := func(id string) app {
 			if h.down[id] {
 				return app{}
 			}
-			return app{srv.URL + "/" + id, id + "-key"}
+			return app{base + "/" + id, id + "-key"}
 		}
-		a.seerr, a.radarr, a.sonarr = at("seerr"), at("radarr"), at("sonarr")
+		a.seerr, a.radarr, a.sonarr = here("seerr"), here("radarr"), here("sonarr")
 		if h.down["seerr"] {
 			a.trouble = SeerrStopped
 		}
 		return
 	}
-	return h
 }
 
 func (h *home) ServeHTTP(w http.ResponseWriter, r *http.Request) {

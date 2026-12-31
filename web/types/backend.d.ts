@@ -2172,6 +2172,7 @@ declare namespace requests {
     by?: string;
     percent?: number;
     look?: boolean;
+    unknown?: boolean;
   }
   interface Title {
     kind: string;
