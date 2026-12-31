@@ -254,6 +254,7 @@ Library and Finances from Dec 21, 2026 (Lane B, ISSUE-0200 to 0299); the table a
 | ISSUE-0304 | Album names lose notes about the copy, not yet run on the real library | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0318 | Decypharr's links are checked before they play, not yet seen on the real homelab | High | READY FOR MAC VERIFICATION |
 | ISSUE-0319 | The download apps rested with episodes still missing, and forgot what was tried | High | MERGED |
+| ISSUE-0320 | A full drive had good downloads deleted and their releases refused for good | High | MERGED |
 | ISSUE-0317 | Audiobook series set right in Audiobookshelf, not yet run on the real library | Medium | READY FOR MAC VERIFICATION; seen with ISSUE-0374 |
 | ISSUE-0316 | Free up space: TV on the drive becomes TorBox links, not yet run on the real library | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0303 | Links TorBox dropped, found every day and renewed first, not yet seen on the real library | Medium | READY FOR MAC VERIFICATION; not needed for 1.0: can't be seen before Jan 21, 2027 |
@@ -3928,6 +3929,18 @@ Found on a Windows PC (October 2026): updating went round in a loop (the app clo
 ---
 
 <!-- Lane B (Library, Finances): add an issue just below this one. -->
+
+## ISSUE-0320: A full drive had good downloads deleted and their releases refused for good
+
+**What was wrong:** qBittorrent stops a download in error when it can't write it. The stall rescue took that for a broken release after 6 hours: it deleted what had come, marked the release bad and had another fetched, which stopped the same way. Found in the code, not seen on the owner's Mac.
+
+**What changed:** with no room, or the drive away or read-only, a stopped download is left as it is, and so is what Decypharr couldn't finish. With room again, qBittorrent is told to go on with it, once a day at most. The release is blamed only if it stops again while others come in. Tried with stand-ins only, not with a real qBittorrent.
+
+**On the Mac**, only if the drive ever fills: the downloads that stopped are still in qBittorrent, and go on by themselves once there is room.
+
+**Receipt:** `ISSUE-0320: still there with the drive full yes/no; went on by themselves yes/no`
+
+---
 
 ## ISSUE-0319: The download apps rested with episodes still missing, and forgot what was tried
 
