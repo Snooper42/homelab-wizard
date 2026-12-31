@@ -70,7 +70,7 @@ struct HomelabSettingsForm: Decodable, Sendable, Equatable {
     /// Settings in plain words, in this
     /// order, where the computer has them; the rest are a tap down.
     /// Automatic Care's order, as the computer's Settings › General and the redesign's phone picture.
-    static let firstKeys = ["AUTO_HEAL", "AUTO_ROLLBACK", "QUIET_HOURS", "DESKTOP_ALERTS"]
+    static let firstKeys = ["AUTO_HEAL", "AUTO_ROLLBACK", "QUIET_HOURS", "DESKTOP_ALERTS", "READY_ALERTS"]
 
     var firstSettings: [HomelabSetting] {
         Self.firstKeys.compactMap { key in settings.first { $0.key == key } }
@@ -108,7 +108,7 @@ enum SettingWords {
     static let everyday: Set<String> = [
         "TZ", "HOMELAB_DOMAIN", "MEDIA_ROOT", "DOWNLOADS_ROOT", "IMMICH_UPLOAD_LOCATION", "BACKUP_DESTINATION",
         "JELLYFIN_DATA_DIR", "SYNC_ROOT", "KEEP_AWAKE", "BATTERY_SAVER", "PHONE_COMPANION", "AUTO_DOMAIN", "CLOUDFLARE_API_TOKEN", "TUNNEL_TOKEN",
-        "ADGUARD_USER", "ADGUARD_PASSWORD", "HELPER_EMAIL", "HEARTBEAT_URL", "DESKTOP_ALERTS", "QUIET_HOURS", "UPDATES_PAUSED", "AUTO_ROLLBACK", "AUTO_HEAL",
+        "ADGUARD_USER", "ADGUARD_PASSWORD", "HELPER_EMAIL", "HEARTBEAT_URL", "DESKTOP_ALERTS", "READY_ALERTS", "QUIET_HOURS", "UPDATES_PAUSED", "AUTO_ROLLBACK", "AUTO_HEAL",
         "UPDATE_CHANNEL", "VAULTWARDEN_SIGNUPS_ALLOWED", "DUPLICATI_SECRETS_PASSPHRASE", "NTFY_PHONE_PASSWORD", "TAILSCALE_AUTHKEY",
         "PROTONVPN_WIREGUARD_PRIVATE_KEY", "PROTONVPN_SERVER_COUNTRIES", "QBITTORRENT_PASSWORD", "CROWDSEC_ENROLL_KEY",
         "ROMM_IGDB_CLIENT_ID", "ROMM_IGDB_CLIENT_SECRET", "ROMM_SCREENSCRAPER_USER", "ROMM_SCREENSCRAPER_PASSWORD",
@@ -121,6 +121,7 @@ enum SettingWords {
         "SYNC_ROOT": "Syncthing folder", "HOMELAB_DOMAIN": "Domain (empty: addresses on your tailnet)", "HOMELAB_BASELINE": "Apps that always start (small or full)",
         "AUTO_DOMAIN": "Give new apps their addresses",
         "CLOUDFLARE_API_TOKEN": "Cloudflare API token", "TUNNEL_TOKEN": "Cloudflare Tunnel token", "DESKTOP_ALERTS": "Alerts on the computer's screen",
+        "READY_ALERTS": "Ready to watch",
         "QUIET_HOURS": "Quiet hours (no sound at night)",
         "HELPER_EMAIL": "Your helper's email", "HEARTBEAT_URL": "Heartbeat ping URL", "UPDATES_PAUSED": "Pause nightly updates",
         "VAULTWARDEN_SIGNUPS_ALLOWED": "Vaultwarden sign-ups open", "TAILSCALE_AUTHKEY": "Tailscale auth key (optional)",
