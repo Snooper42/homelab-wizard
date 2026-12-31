@@ -103,7 +103,7 @@ struct PressableButtonStyle: ButtonStyle {
     }
 }
 
-/// A round action under an app's header: Open, Restart, Stop, Logs. A white
+/// A round action under an app's header: Open, Restart, Stop. A white
 /// circle with its symbol in its colour, its name below, and a light tap
 /// you can feel.
 struct RoundActionButton: View {

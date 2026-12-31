@@ -318,7 +318,7 @@ struct UnreadCard: View {
 }
 
 /// Apps: how many run, and *All good*; one app that stopped named with its logo,
-/// Start · Logs and its page; two or more, Start All and See Them.
+/// Start and its page; two or more, Start All and See Them.
 struct OverviewAppsCard: View {
     let words: OverviewApps
     /// Opens an app's page.
@@ -864,11 +864,10 @@ struct EveryAppPage: View {
 
 // MARK: - The one app's buttons
 
-/// The app's everyday action (Start for a stopped one, Restart for one that isn't well) and Logs, as small capsules.
+/// The app's everyday action (Start for a stopped one, Restart for one that isn't well), as a small capsule.
 struct HeroButtons: View {
     let app: AppStatus
     @Environment(AppActionsViewModel.self) private var actions
-    @Environment(DashboardViewModel.self) private var dashboard
 
     var body: some View {
         HStack(spacing: 8) {
@@ -877,10 +876,6 @@ struct HeroButtons: View {
                     .buttonStyle(.borderedProminent)
                     .tint(Theme.accentFill)
                     .disabled(actions.isBusy)
-            }
-            if app.hasLogs {
-                Button("Logs") { dashboard.logsApp = app }
-                    .buttonStyle(.bordered)
             }
         }
         .buttonBorderShape(.capsule)

@@ -48,7 +48,6 @@ enum Clipboard {
 /// a context menu (Mac, iPad and iPhone). On iPhone, a swipe shows them too.
 struct AppActionControls: ViewModifier {
     @Environment(AppActionsViewModel.self) private var actions
-    @Environment(DashboardViewModel.self) private var dashboard
     let app: AppStatus
 
     func body(content: Content) -> some View {
@@ -63,9 +62,6 @@ struct AppActionControls: ViewModifier {
                             actions.request(action, on: app)
                         }
                     }
-                }
-                if app.hasLogs {
-                    Button("Logs") { dashboard.logsApp = app }
                 }
             }
             #if os(iOS)
@@ -85,10 +81,9 @@ struct AppActionControls: ViewModifier {
 }
 
 /// An app's menu, as the computer's row menu: Open while it runs and Copy Address, its actions, Stop for a
-/// While, Pin, and Logs. The row's long press and a tile's ⋯ both show it.
+/// While, and Pin. The row's long press and a tile's ⋯ both show it.
 struct AppMenuItems: View {
     @Environment(AppActionsViewModel.self) private var actions
-    @Environment(DashboardViewModel.self) private var dashboard
     @Environment(\.openURL) private var openURL
     let app: AppStatus
 
@@ -131,14 +126,6 @@ struct AppMenuItems: View {
             }
             .disabled(actions.isBusy)
         }
-        if app.hasLogs {
-            Divider()
-            Button {
-                dashboard.logsApp = app
-            } label: {
-                Label("Logs", systemImage: "doc.text")
-            }
-        }
     }
 }
 
@@ -179,7 +166,7 @@ struct StopForAWhileMenu: View {
 }
 
 /// Everything about actions that sits above the lists: the Stop
-/// confirmation, the Undo banner, the Details sheet, and haptics.
+/// confirmation, the Undo banner, and haptics.
 struct AppActionsPresenter: ViewModifier {
     @Bindable var actions: AppActionsViewModel
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -196,9 +183,6 @@ struct AppActionsPresenter: ViewModifier {
                 Button("Cancel", role: .cancel) { actions.confirmation = nil }
             } message: { pending in
                 Text(pending.message)
-            }
-            .sheet(item: $actions.details) { details in
-                ActionLogView(details: details)
             }
             .overlay(alignment: .bottom) {
                 if let offer = actions.undo {
@@ -338,53 +322,16 @@ private struct UndoBanner: View {
     }
 }
 
-/// What the command printed, for a failure's Details.
-struct ActionLogView: View {
-    let details: AppActionsViewModel.Details
-    @Environment(\.dismiss) private var dismiss
-
-    var body: some View {
-        NavigationStack {
-            ScrollView {
-                Text(details.lines.joined(separator: "\n"))
-                    .font(.system(.footnote, design: .monospaced))
-                    .textSelection(.enabled)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding()
-            }
-            .navigationTitle(details.title)
-            #if os(iOS)
-            .navigationBarTitleDisplayMode(.inline)
-            #endif
-            .toolbar {
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Done") { dismiss() }
-                }
-            }
-        }
-        #if os(macOS)
-        .frame(minWidth: 560, minHeight: 380)
-        #endif
-    }
-}
-
 /// The pending state under an app's name: "Restarting…", or why it failed.
 struct PendingActionLine: View {
-    @Environment(AppActionsViewModel.self) private var actions
     let app: AppStatus
     let pending: AppActionsViewModel.Pending
 
     var body: some View {
         if let failure = pending.failure {
-            HStack(spacing: 6) {
-                Label("Couldn't \(pending.action.title.lowercased()): \(failure)", systemImage: "xmark.octagon.fill")
-                    .foregroundStyle(Theme.danger)
-                    .lineLimit(2)
-                if !pending.log.isEmpty {
-                    Button("Details") { actions.showDetails(for: app) }
-                        .buttonStyle(.borderless)
-                }
-            }
+            Label("Couldn't \(pending.action.title.lowercased()): \(failure)", systemImage: "xmark.octagon.fill")
+                .foregroundStyle(Theme.danger)
+                .lineLimit(4)
         } else {
             HStack(spacing: 6) {
                 ProgressView().controlSize(.mini)

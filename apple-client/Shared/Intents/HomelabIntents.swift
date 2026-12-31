@@ -28,8 +28,6 @@ final class IntentInbox {
         /// From a link (`homelab://`), which anyone can send: the action
         /// waits for one confirming tap on the app's page.
         var fromLink = false
-        /// From a link: its logs, once the page is open.
-        var logs = false
     }
 
     var pending: Request?
@@ -47,7 +45,7 @@ final class IntentInbox {
     func open(_ link: DeepLink) {
         switch link {
         case .app(let id, let then):
-            post(Request(app: id, action: then?.change, fromLink: true, logs: then == .logs))
+            post(Request(app: id, action: then?.change, fromLink: true))
         case .status:
             screen = .status(.all)
         case .library:
@@ -81,8 +79,6 @@ final class IntentInbox {
     }
 
     enum Then: Equatable, Sendable {
-        /// Its logs, once the page is up.
-        case logs
         /// A link's action: anyone can send a link, so one confirming tap first.
         case ask(AppAction)
         /// Siri's or a shortcut's: as its button would (Face ID, and Stop asks).
@@ -97,7 +93,6 @@ final class IntentInbox {
             ? apps.first { $0.id.lowercased() == request.app.lowercased() }
             : match(request.app, in: apps)
         guard let app = found else { return .search(request.app) }
-        if request.logs { return .open(app.id, then: .logs) }
         guard let action = request.action, available(app).contains(action) else {
             return .open(app.id, then: nil)
         }

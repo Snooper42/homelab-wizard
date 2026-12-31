@@ -3,7 +3,7 @@ import Foundation
 /// One thing the ⌘K palette does on the iPad (item 3; the owner approved the
 /// mock with the pop-up, Nov 15), as the computer's palette has it
 /// (web/src/palette/commands.ts): a screen, a page of Finances, an app's page,
-/// Restart, Stop or Logs, a group's Start, Restart or Stop, and the commands
+/// Restart or Stop, a group's Start, Restart or Stop, and the commands
 /// used now and then. Each runs what its own button runs, so a change still
 /// asks for Face ID, and Stop asks for a second press first.
 struct PaletteCommand: Identifiable, Sendable, Equatable {
@@ -12,7 +12,6 @@ struct PaletteCommand: Identifiable, Sendable, Equatable {
         case financePage(DeepLink.FinancePage)
         case openApp(AppStatus.ID)
         case app(AppStatus.ID, AppAction)
-        case logs(AppStatus.ID)
         case group([AppStatus.ID], AppAction)
         case backUpNow
         case amounts
@@ -122,10 +121,6 @@ enum Palette {
                 if actions.contains(.stop) {
                     out.append(PaletteCommand(id: "app:\(app.id):stop", label: "\(app.name): Stop\u{2026}", hint: group.label, also: also,
                                               section: "Apps", asks: "stop \(app.name)", action: .app(app.id, .stop)))
-                }
-                if app.hasLogs {
-                    out.append(PaletteCommand(id: "app:\(app.id):logs", label: "\(app.name): Logs", hint: group.label, also: also,
-                                              section: "Apps", action: .logs(app.id)))
                 }
             }
         }

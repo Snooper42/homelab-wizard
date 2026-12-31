@@ -110,7 +110,7 @@ struct AppDetailView: View {
                 Section("Problem") {
                     Label(stop.words(), systemImage: "arrow.triangle.2.circlepath.circle")
                         .foregroundStyle(Theme.danger)
-                    Text("Its log says why.")
+                    Text("What went wrong is under Problems.")
                         .font(.callout)
                         .foregroundStyle(.secondary)
                 }
@@ -134,6 +134,12 @@ struct AppDetailView: View {
             }
 
             actionsSection(for: app)
+
+            // What goes wrong with it, in plain words, as the computer's Problems card.
+            if app.isContainerApp, actions.computerAnswers("LogProblems") {
+                ProblemsSection(app: app)
+                    .id(app.id)
+            }
 
             weekSection(for: app)
 
@@ -357,13 +363,13 @@ struct AppDetailView: View {
     /// The actions the round buttons carry.
     private static let roundActions: Set<AppAction> = [.start, .stop, .restart]
 
-    /// Open, Start or Stop, Restart and Logs, as round buttons, as the
+    /// Open, Start or Stop, and Restart, as round buttons, as the
     /// mockups have them; each only when it can be done.
     @ViewBuilder
     private func roundButtons(for app: AppStatus) -> some View {
         let available = actions.available(for: app)
         let url = app.openAddress.flatMap { Self.httpsURL($0) }
-        if url != nil || !available.filter({ Self.roundActions.contains($0) }).isEmpty || app.hasLogs {
+        if url != nil || !available.filter({ Self.roundActions.contains($0) }).isEmpty {
             HStack(alignment: .top, spacing: 20) {
                 if let url {
                     RoundActionButton(title: "Open", systemImage: "arrow.up.right.square", tint: Theme.accent) { openURL(url) }
@@ -376,11 +382,6 @@ struct AppDetailView: View {
                         actions.request(action, on: app)
                     }
                     .disabled(actions.isBusy)
-                }
-                if app.hasLogs {
-                    RoundActionButton(title: "Logs", systemImage: "text.alignleft", tint: Color(light: 0x5E5E66, dark: 0x98989F)) {
-                        dashboard.logsApp = app
-                    }
                 }
             }
             .frame(maxWidth: .infinity)
