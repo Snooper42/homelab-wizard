@@ -359,6 +359,8 @@ html nav button.finmenuitem .icon { background:none; box-shadow:none; color:inhe
 /* A column of figures ends them on one line; anywhere else they start where the figure did. */
 :is(.when, td, .fx-acctsumof, .fx-balance, .fx-right, .fx-num, .fx-workrow, .fx-safebtn, .fx-tiprow, .fx-tiptotal, .fx-tiphead, .fx-budgetleft, .fx-legendvalue) .fx-dots { left:auto; right:0; }
 .fx-sentence { display:grid; }
+/* Within a line that goes on after it. */
+.fx-firehave .fx-sentence { display:inline-grid; }
 .fx-sentence > span { grid-area:1/1; }
 .fx-room { visibility:hidden; }
 .fx-n { font-style:normal; } .fx-n::before { content:attr(data-n); }
