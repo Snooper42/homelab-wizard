@@ -907,6 +907,10 @@ try { if ((window.__MOCK || {}).tidyTab) localStorage.setItem('homelab.tidyTab',
         RequestsTop: (p) => { (M.requestPicks ||= []).push(p); return M.requestTopFails ? Promise.reject(new Error(M.requestTopFails)) : later({ hits: (M.requestTop || []).filter((h) => h.kind === p.kind).slice(0, p.top) }); },
         RequestsAddList: (name, titles) => { (M.requestCalls ||= []).push(['list', name, titles.map((t) => t.id)]); if (M.requestFails) return Promise.reject(new Error(M.requestFails)); const d = now();
           keep({ ...d, lists: [...(d.lists || []), { id: 'l' + ((d.lists || []).length + 1), name, kind: titles[0].kind, done: 0, of: titles.length, left: titles.length * 2 }] }); return later(all()); },
+        RequestsLookMissing: (id) => { (M.requestCalls ||= []).push(['missing', id]); if (M.requestFails) return Promise.reject(new Error(M.requestFails)); const d = now();
+          keep({ ...d, missing: d.missing.map((m) => (m.id === id ? { ...m, seasons: m.seasons.map((s) => (s.coming ? s : { ...s, look: true })) } : m)) }); return later(all()); },
+        RequestsLookForAll: () => { (M.requestCalls ||= []).push(['every']); if (M.requestFails) return Promise.reject(new Error(M.requestFails)); const d = now(), of = d.missing.flatMap((m) => m.seasons).filter((s) => !s.coming).length;
+          keep({ ...d, lists: [...(d.lists || []), { id: 'all', name: 'Missing episodes', kind: 'tv', look: true, done: 0, of, left: of * 2 }] }); return later(all()); },
         RequestsListDo: (id, what) => { (M.requestCalls ||= []).push([what, id]); if (M.requestFails) return Promise.reject(new Error(M.requestFails)); const d = now();
           keep({ ...d, lists: what === 'stop' ? d.lists.filter((b) => b.id !== id) : d.lists.map((b) => (b.id === id ? { ...b, paused: what === 'pause' } : b)) }); return later(all()); },
         RequestsLook: (kind, id) => change(['look', kind, id], (rows) => rows.map((r) => (not(kind, id)(r) ? r : { ...r, look: true }))),

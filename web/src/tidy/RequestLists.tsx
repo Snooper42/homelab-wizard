@@ -8,7 +8,7 @@ import { Segmented } from '../parts/Segmented';
 import { Sheet } from '../parts/Sheet';
 import { Poster } from './RequestPoster';
 import { changeRequests } from './requestsLive';
-import { count } from './words';
+import { count, phrases } from './words';
 
 const one = (kind: string) => (kind === 'tv' ? 'show' : 'film');
 const show = (id: string, on: boolean) => { const s = document.getElementById(id); if (s) s.hidden = !on; };
@@ -34,7 +34,7 @@ function Run({ b, next, down, stop }: { b: requests.Batch; next: boolean; down: 
         <button type="button" class="small" disabled={busy} aria-label={`${b.paused ? 'Resume' : 'Pause'} ${b.name}`} onClick={flip}>{b.paused ? 'Resume' : 'Pause'}</button>
         <button type="button" class="small" aria-label={`Stop ${b.name}…`} onClick={stop}>Stop…</button></span></CardHead>
       <div class="reqbar" role="progressbar" aria-label={b.name} aria-valuemin={0} aria-valuemax={b.of} aria-valuenow={b.done}><span style={{ width: `${(b.done / b.of) * 100}%` }} /></div>
-      <p class="muted">{b.done.toLocaleString()} of {b.of.toLocaleString()} requested · {note}</p>
+      <p class="muted">{b.done.toLocaleString()} of {b.of.toLocaleString()} {b.look ? 'looked for' : 'requested'} · {note}</p>
       {why && <p class="bad" role="alert">{why}</p>}
     </section>
   );
@@ -54,7 +54,7 @@ export function Lists({ lists, down }: { lists: requests.Batch[]; down: boolean 
       {lists.map((x, i) => <Run key={x.id} b={x} next={first >= 0 && i > first} down={down} stop={() => { setWhy(''); setStopping(x.id); }} />)}
       <Sheet id="reqStopSheet" titleId="reqStopTitle">
         <h2 id="reqStopTitle">Stop “{b?.name}”?</h2>
-        {b && <p class="muted">{b.done ? `The ${b.done.toLocaleString()} already requested carry on. The other ${(b.of - b.done).toLocaleString()} won’t be requested.` : 'Nothing was requested yet.'}</p>}
+        {b && <p class="muted">{b.look ? `The other ${(b.of - b.done).toLocaleString()} are looked for when their turn comes.` : b.done ? `The ${b.done.toLocaleString()} already requested carry on. The other ${(b.of - b.done).toLocaleString()} won’t be requested.` : 'Nothing was requested yet.'}</p>}
         {why && <p class="bad" role="alert">{why}</p>}
         <div class="actions"><button type="button" class="btn" data-closes onClick={() => setStopping('')}>Keep going</button><button type="button" class="primary small" onClick={stop}>Stop</button></div>
       </Sheet>
@@ -94,9 +94,10 @@ function Picks({ close, added }: { close: () => void; added: () => void }) {
   }, [key]);
   const reading = got?.key !== key, hits = got?.hits || [];
   const open = hits.filter((h) => !h.state || h.state === 'part');
-  const here = hits.filter((h) => h.state === 'here').length, picked = open.filter((h) => !off.has(h.id));
+  const here = hits.filter((h) => h.state === 'here').length, blocked = hits.filter((h) => h.state === 'blocked').length;
+  const asked = hits.length - open.length - here - blocked, picked = open.filter((h) => !off.has(h.id));
   const flip = (id: number) => setOff((s) => { const n = new Set(s); if (!n.delete(id)) n.add(id); return n; });
-  const words = [here && `${here.toLocaleString()} in Library`, hits.length - open.length - here > 0 && `${(hits.length - open.length - here).toLocaleString()} requested`, open.length && `${open.length.toLocaleString()} missing`].filter(Boolean).join(' · ');
+  const words = phrases([!!here && `${here.toLocaleString()} in Library`, !!asked && `${asked.toLocaleString()} requested`, !!blocked && `${blocked.toLocaleString()} blocked`, !!open.length && `${open.length.toLocaleString()} missing`]);
   const request = async () => {
     setBusy(true);
     const name = [`Top ${top} ${one(kind)}s`, decade && `${decade}s`, genres[kind].find(([n]) => n === genre)?.[1]].filter(Boolean).join(', ');

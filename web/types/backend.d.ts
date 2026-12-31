@@ -2096,6 +2096,7 @@ declare namespace requests {
     id: string;
     name: string;
     kind: string;
+    look?: boolean;
     done: number;
     of: number;
     paused?: boolean;
@@ -2120,7 +2121,22 @@ declare namespace requests {
     same?: boolean;
     rows: requests.Row[];
     lists?: requests.Batch[];
+    missing?: requests.Missing[];
     trouble?: string;
+  }
+  interface Missing {
+    id: number;
+    title: string;
+    poster?: string;
+    seasons: requests.MissingSeason[];
+  }
+  interface MissingSeason {
+    season: number;
+    episodes: number;
+    coming?: boolean;
+    why?: string;
+    next?: string;
+    look?: boolean;
   }
   interface Picks {
     kind: string;
@@ -2623,6 +2639,8 @@ interface Backend {
     RequestsFind(arg1: string): Promise<requests.Found>;
     RequestsListDo(arg1: string, arg2: string): Promise<requests.List>;
     RequestsLook(arg1: string, arg2: number): Promise<requests.List>;
+    RequestsLookForAll(): Promise<requests.List>;
+    RequestsLookMissing(arg1: number): Promise<requests.List>;
     RequestsPoster(arg1: string): Promise<string>;
     RequestsRemove(arg1: string, arg2: number): Promise<requests.List>;
     RequestsTop(arg1: requests.Picks): Promise<requests.Found>;

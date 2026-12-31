@@ -12,6 +12,8 @@ import (
 	"sync"
 	"time"
 	"unicode"
+
+	"github.com/Snooper42/homelab-wizard/internal/wiring"
 )
 
 // A list is many films or shows asked for at once ("Top 100 films, 1990s"), handed on one after another by the agent:
@@ -31,13 +33,20 @@ const (
 	// filmGap and showGap follow one handed on: a show is every season of it.
 	filmGap = 2 * time.Minute
 	showGap = 10 * time.Minute
+	lookGap = 2 * time.Minute // a season's missing episodes
 	// stuckMost is how many may wait for Seerr before a list waits too.
 	stuckMost = 3
 )
 
+// aLook is FedKind after a season was looked for.
+const aLook = "look"
+
 func gap(kind string) time.Duration {
-	if kind == Show {
+	switch kind {
+	case Show:
 		return showGap
+	case aLook:
+		return lookGap
 	}
 	return filmGap
 }
@@ -47,6 +56,7 @@ type Batch struct {
 	ID     string `json:"id"`
 	Name   string `json:"name"`
 	Kind   string `json:"kind"`
+	Look   bool   `json:"look,omitempty"` // what is missing is looked for, not asked for
 	Done   int    `json:"done"`
 	Of     int    `json:"of"`
 	Paused bool   `json:"paused,omitempty"`
@@ -64,20 +74,27 @@ type batch struct {
 	By     string    `json:"by,omitempty"`
 	At     time.Time `json:"at"`
 	Of     int       `json:"of"`
-	Titles []Title   `json:"titles"`
+	Titles []Title   `json:"titles,omitempty"`
+	Looks  []string  `json:"looks,omitempty"` // or seasons to look for, by the best versions' keys (LookForAll)
 	Paused bool      `json:"paused,omitempty"`
 }
 
+func (b batch) over() bool { return len(b.Titles)+len(b.Looks) == 0 }
+
 func batches(k kept) (out []Batch) {
 	for _, b := range k.Lists {
-		if len(b.Titles) == 0 {
+		if b.over() {
 			continue
 		}
 		var left time.Duration
 		for _, t := range b.Titles {
 			left += gap(t.Kind)
 		}
-		v := Batch{ID: b.ID, Name: b.Name, Kind: b.Titles[0].Kind, Done: b.Of - len(b.Titles), Of: b.Of, Paused: b.Paused, Left: int(left / time.Minute)}
+		left += time.Duration(len(b.Looks)) * lookGap
+		v := Batch{ID: b.ID, Name: b.Name, Kind: Show, Look: len(b.Looks) > 0, Done: b.Of - len(b.Titles) - len(b.Looks), Of: b.Of, Paused: b.Paused, Left: int(left / time.Minute)}
+		if !v.Look {
+			v.Kind = b.Titles[0].Kind
+		}
 		if !b.Paused {
 			v.Held, v.Until = k.Held, k.HeldUntil
 		}
@@ -153,22 +170,27 @@ func ListsWait(root string) bool {
 // Feed asks for the next title of the first list, when its turn has come: the agent's every minute. held is why it may
 // not (Held…), until is when it may.
 func Feed(root, held string, until, now time.Time) error {
-	return update(root, func(k *kept) {
+	var look string
+	err := update(root, func(k *kept) {
+		i := slices.IndexFunc(k.Lists, func(b batch) bool { return !b.Paused })
 		stuck := 0
 		for _, it := range k.Items {
 			if it.Gone.IsZero() && it.Err == "" && it.Sent.IsZero() {
 				stuck++
 			}
 		}
-		if held == "" && stuck >= stuckMost {
+		if held == "" && stuck >= stuckMost && i >= 0 && len(k.Lists[i].Titles) > 0 {
 			held, until = HeldSeerr, time.Time{}
 		}
 		k.Held, k.HeldUntil = held, until.UTC()
-		i := slices.IndexFunc(k.Lists, func(b batch) bool { return !b.Paused })
 		if held != "" || i < 0 {
 			return
 		}
 		b := &k.Lists[i]
+		if len(b.Looks) > 0 && now.Sub(k.Fed) >= gap(k.FedKind)-10*time.Second {
+			look, b.Looks = b.Looks[0], b.Looks[1:]
+			k.Fed, k.FedKind = now.UTC(), aLook
+		}
 		for len(b.Titles) > 0 {
 			t := b.Titles[0]
 			if !k.knows(t, b.At) {
@@ -182,10 +204,14 @@ func Feed(root, held string, until, now time.Time) error {
 			}
 			b.Titles = b.Titles[1:]
 		}
-		if len(b.Titles) == 0 {
+		if b.over() {
 			k.Lists = slices.Delete(k.Lists, i, i+1)
 		}
 	})
+	if err != nil || look == "" {
+		return err
+	}
+	return wiring.AskFor(wiring.BestPath(root), look) // one that isn't missing any more is left alone
 }
 
 // knows is whether one of a list made at that time needs no asking: asked for already, or asked for and removed, or

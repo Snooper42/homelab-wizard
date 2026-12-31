@@ -126,6 +126,8 @@
         "RequestsFind",
         "RequestsListDo",
         "RequestsLook",
+        "RequestsLookForAll",
+        "RequestsLookMissing",
         "RequestsPoster",
         "RequestsRemove",
         "RequestsTop",

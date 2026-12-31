@@ -256,6 +256,7 @@ Library and Finances from Dec 21, 2026 (Lane B, ISSUE-0200 to 0299); the table a
 | ISSUE-0318 | Decypharr's links are checked before they play, not yet seen on the real homelab | High | READY FOR MAC VERIFICATION |
 | ISSUE-0319 | The download apps rested with episodes still missing, and forgot what was tried | High | MERGED |
 | ISSUE-0320 | A full drive had good downloads deleted and their releases refused for good | High | MERGED |
+| ISSUE-0325 | Requests › Missing episodes, not yet used on the real homelab | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0324 | Requests › Add a list, not yet used on the real homelab | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0323 | Library › Requests, not yet used on the real homelab or a real iPhone | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0322 | A book asked for could be downloaded again after Library filed it | Medium | MERGED |
@@ -3937,6 +3938,30 @@ Found on a Windows PC (October 2026): updating went round in a loop (the app clo
 ---
 
 <!-- Lane B (Library, Finances): add an issue just below this one. -->
+
+## ISSUE-0325: Requests › Missing episodes, not yet used on the real homelab
+
+**What it is:** Library's Requests page lists the shows with episodes that have aired and aren't in the library. It is read from what *Best versions* keeps, so it needs that on. *Look now* and *Look for all* have *Best versions* look sooner. Tried with stand-ins.
+
+**Not yet:** what is found is fetched, so it waits until the hold on new requests is lifted.
+
+**First:** *Look for all* can fetch a lot. Check the free space, and pick a moment when five minutes of downloads is fine.
+
+**Verify** after that, on the iPhone:
+
+1. Library › Requests, down to *Missing episodes*. Press a show you know, and compare it with the same show in Sonarr.
+2. Press *Look now*, and look again after two minutes.
+3. Press *Look for all*. After five minutes, press *Stop…*, then *Stop*.
+
+**Expect:**
+
+1. The same seasons, and as many episodes, as Sonarr shows missing among those that aired. A season already under *Waiting for a copy* isn't repeated.
+2. It says *Looking*, and then *On the way*, or why not and when it is looked for again.
+3. *2 of …* or *3 of … looked for*; then the list goes, and *Look for all* is back.
+
+**Receipt:** `ISSUE-0325: same as Sonarr yes/no; Look now said ___; Look for all reached ___ in 5 minutes; stopped yes/no`
+
+---
 
 ## ISSUE-0324: Requests › Add a list, not yet used on the real homelab
 

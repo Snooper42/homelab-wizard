@@ -313,7 +313,7 @@ func (h *Cmd) phoneLibrary() map[string]companion.Method {
 	all, out := h.libraryMethods(), map[string]companion.Method{}
 	for _, name := range []string{"TidyUp", "TidyNewest", "TidyItems", "TidyItem", "TidyItemCovers",
 		"Requests", "RequestsFind", "RequestsPoster", "RequestsAsk", "RequestsRemove", "RequestsLook",
-		"RequestsTop", "RequestsAddList", "RequestsListDo"} {
+		"RequestsTop", "RequestsAddList", "RequestsListDo", "RequestsLookMissing", "RequestsLookForAll"} {
 		out[name] = all[name]
 	}
 	return out

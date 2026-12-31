@@ -1,20 +1,23 @@
 // Library's smokes for Requests: asking, what was asked for, taking it back, and that a page opened again has it all.
-import { hundreds, requestHits, requestTop, running, usual } from '../fixtures/library-requests.mjs';
+import { runningToo } from '../fixtures/home.mjs';
+import { best, bestMock } from '../fixtures/library-best.mjs';
+import { bestOff, gaps, hundreds, requestHits, requestTop, running, usual } from '../fixtures/library-requests.mjs';
 import { tidyTab } from '../fixtures/steps-library.mjs';
 
+const on = bestMock(best).status;
+const decypharrStopped = { ...on, apps: on.apps.map((a) => (a.id === 'decypharr' ? { ...a, state: 'stopped', health: '' } : a)) };
 const calls = (page) => page.evaluate(() => JSON.stringify(window.__MOCK.requestCalls || []));
 const find = async (page, q) => { await page.fill('#requests input[type=search]', q, { timeout: 5000 }); await page.waitForSelector('#reqFound li', { timeout: 5000 }); };
 const same = (got, want, what) => { if (got !== want) throw new Error(`${what}: ${got}`); };
 const heads = (page) => page.$$eval('#requests .reqpart > h2', (hs) => hs.map((h) => h.textContent).join(', '));
 
 export const libraryRequestsSmokes = [
-  { name: 'Requests: from Library’s front page, each in its part, with its few words', screen: 'tidy', mock: { requests: usual }, run: async (page) => {
+  { name: 'Requests: from Library’s front page, each in its part, with its few words', screen: 'tidy', mock: { ...bestMock(best), requests: usual }, run: async (page) => {
     await page.click('#tidyRequests button:has-text("3 on the way")', { timeout: 5000 });
     await page.waitForSelector('#requests', { timeout: 5000 });
     same(await heads(page), 'On the way 3, Arrived 4, Waiting for a copy 5, Not out yet 2', 'the parts');
     const text = await page.textContent('#requests');
     for (const w of ['64%', 'Ready soon', 'Today', 'No copy yet', 'Not on TorBox yet', 'Looking', 'Needs approval', 'Trying again', 'No date yet']) if (!text.includes(w)) throw new Error(`no ${w}: ${text}`);
-    // Nothing leads to a part that isn't there yet.
     if (/Missing episodes|undefined|NaN|Invalid/.test(text)) throw new Error(text);
     if (await page.locator('#reqArrived li').count() !== 3) throw new Error('more than three arrived show');
     await page.click('#reqArrived button:text-is("Show all 4")');
@@ -108,7 +111,7 @@ export const libraryRequestsSmokes = [
     await tidyTab(page, 'requests');
     if (await page.evaluate(() => (window.__MOCK.requestPicks || []).length)) throw new Error('lists are read before one is wanted');
     await page.click('#reqAdd', { timeout: 5000 });
-    await page.waitForSelector('#reqList .reqcount:text-is("20 in Library · 6 requested · 74 missing")', { timeout: 5000 });
+    await page.waitForSelector('#reqList .reqcount:text-is("20 in Library · 5 requested · 1 blocked · 74 missing")', { timeout: 5000 });
     if (await page.locator('#reqList li').count() !== 74) throw new Error('what is here is offered');
     await page.selectOption('#reqList [aria-label="Years"]', '1990');
     await page.selectOption('#reqList [aria-label="Genre"]', '80');
@@ -165,5 +168,56 @@ export const libraryRequestsSmokes = [
       await page.evaluate(([held]) => { const r = window.__MOCK.requests; window.__MOCK.requests = { ...r, lists: [{ ...r.lists[0], held, until: held === 'torbox' ? new Date(Date.now() + 3600_000).toISOString() : undefined }] }; }, [held]);
       await page.waitForSelector(`#requests .reqrun:has-text("38 of 71 requested · ${words}")`, { timeout: 6000 });
     }
+  } },
+  { name: 'Requests: Missing episodes say what, why and when, and one show is looked for now', screen: 'tidy', mock: { ...bestMock(best), requests: gaps }, run: async (page) => {
+    await tidyTab(page, 'requests');
+    await page.waitForSelector('#reqMissing h2:has-text("Missing episodes 9 shows")', { timeout: 5000 });
+    same(await heads(page), 'On the way 3, Arrived 1', 'the parts above');
+    const row = (t) => `#reqMissing li:has-text("${t}")`;
+    for (const [t, words] of [['Bluey', 'Season 3 · 1 episode'], ['Bluey', 'On the way'], ['The Office', 'Season 6 · 3 episodes · No copy yet'], ['The Office', 'Again tomorrow'], ['Top Gear', '3 seasons · 20 episodes'], ['Show 1', 'Looking']]) if (!(await page.textContent(row(t))).replace(/\s/g, ' ').includes(words)) throw new Error(`${t}: no ${words}`);
+    await page.click(`${row('Top Gear')} > button`);
+    const more = (await page.textContent('#reqMissing .reqmore')).replace(/\s/g, ' ');
+    for (const w of ['Specials · 12 episodes · No copy yet', 'Season 14 · 7 episodes · Not on TorBox yet', 'Season 15 · 1 episode · TorBox turned it down · Again tomorrow']) if (!more.includes(w)) throw new Error(`no ${w}: ${more}`);
+    await page.click('#reqMissing .reqmore button:text-is("Look now")');
+    await page.waitForSelector(`${row('Top Gear')} .boxend:has-text("Looking")`, { timeout: 5000 });
+    if (!await page.isDisabled('#reqMissing .reqmore button')) throw new Error('it can be pressed over and over');
+    same(await calls(page), '[["missing",3]]', 'what was sent');
+    await page.click(`${row('Top Gear')} > button`);
+    await page.click(`${row('Bluey')} > button`);
+    await page.waitForSelector('#reqMissing .reqmore', { timeout: 5000 });
+    if (await page.locator('#reqMissing .reqmore button').count()) throw new Error('one on its way is looked for again');
+  } },
+  { name: 'Requests: Look for all runs as a list, once, and is stopped as one', screen: 'tidy', mock: { ...bestMock(best), requests: gaps }, run: async (page) => {
+    await tidyTab(page, 'requests');
+    await page.click('#reqMissing button:text-is("Look for all")', { timeout: 5000 });
+    await page.waitForSelector('#requests .reqrun:has-text("0 of 10 looked for · about 20 minutes left")', { timeout: 5000 });
+    if (await page.locator('#reqMissing button:text-is("Look for all")').count()) throw new Error('it can be pressed twice');
+    await page.click('#requests .reqrun button:text-is("Stop…")');
+    await page.waitForSelector('#reqStopSheet:has-text("The other 10 are looked for when their turn comes.")', { timeout: 5000 });
+    if ((await page.textContent('#reqStopSheet')).includes('requested')) throw new Error('nothing was requested');
+    await page.click('#reqStopSheet button:text-is("Stop")');
+    await page.waitForSelector('#reqMissing button:text-is("Look for all")', { timeout: 5000 });
+    await page.evaluate(() => { window.__MOCK.requestFails = 'The disk is full'; });
+    await page.click('#reqMissing button:text-is("Look for all")');
+    await page.waitForSelector('#reqMissing [role=alert]:has-text("The disk is full")', { timeout: 5000 });
+  } },
+  { name: 'Requests: Missing episodes says what it needs, and Turn on… opens it', screen: 'tidy', mock: bestOff, run: async (page) => {
+    await tidyTab(page, 'requests');
+    await page.click('#reqMissing:has-text("Needs Best versions") button:text-is("Turn on…")', { timeout: 5000 });
+    await page.waitForSelector('#bestSheet:not([hidden]) #bestOn', { timeout: 5000 });
+    await page.click('#bestOn');
+    await page.waitForSelector('#reqMissing', { state: 'detached', timeout: 5000 });
+  } },
+  { name: 'Requests: Missing episodes names the app that isn’t installed', screen: 'tidy', mock: { status: runningToo('sonarr'), requests: gaps }, run: async (page) => {
+    await tidyTab(page, 'requests');
+    await page.waitForSelector('#reqMissing:has-text("Decypharr isn’t installed") button:text-is("Add")', { timeout: 5000 });
+    if (await page.locator('#reqMissing li, #reqMissing button:text-is("Look for all")').count()) throw new Error('old counts are shown, or can be looked for');
+  } },
+  { name: 'Requests: Missing episodes with Decypharr stopped has Start', screen: 'tidy', mock: { ...bestMock(best), status: decypharrStopped, requests: gaps }, run: async (page) => {
+    await tidyTab(page, 'requests');
+    await page.waitForSelector('#reqMissing:has-text("Decypharr is stopped")', { timeout: 5000 });
+    if (await page.locator('#reqMissing li').count()) throw new Error('old counts are shown');
+    await page.click('#reqMissing button:text-is("Start")');
+    await page.waitForFunction(() => window.__MOCK.calls.AppAction === 1, null, { timeout: 5000 });
   } },
 ];
