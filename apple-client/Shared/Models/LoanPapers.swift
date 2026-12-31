@@ -101,8 +101,12 @@ struct LoanPapers: Sendable, Equatable {
         case "2 weeks": return 26.0 / 12
         case "twice a month": return 2
         case "month": return 1
+        case "2 months": return 1.0 / 2
         case "3 months": return 1.0 / 3
+        case "4 months": return 1.0 / 4
+        case "6 months": return 1.0 / 6
         case "year": return 1.0 / 12
+        case "2 years": return 1.0 / 24
         default: return 0
         }
     }

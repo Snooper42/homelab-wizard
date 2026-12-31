@@ -1,11 +1,10 @@
 """The video engine's filing of new downloads (Shrink & Strip): leaner in, bloated through Tdarr, no-better duplicates to the Trash."""
-import os
 import re
 import time
 from pathlib import Path
 
 import media_common as mc
-from video_common import SAMPLE_RE, OUTPUT_DIR, STAGING_DIR, REHAND_AFTER, HAND_TRIES, minutes, glob_escape, safe_lang
+from video_common import SAMPLE_RE, OUTPUT_DIR, STAGING_DIR, REHAND_AFTER, HAND_TRIES, minutes, glob_escape, safe_lang, take_place
 
 ui = mc.ui
 
@@ -92,7 +91,12 @@ class VideoFile:
                     put_aside.append({"from": str(e), "to": str(mc.trash(e) or "")})
                 replaced += 1
                 final = mc.unique_path(final)
-                os.replace(str(incoming), str(final))
+                try:
+                    take_place(incoming, final, [(a["from"], a["to"]) for a in put_aside[-len(existing):]])
+                except OSError:
+                    if all(Path(e).exists() for e in existing) and incoming.exists():
+                        mc.move_file(incoming, v)  # the download as it came, to file later
+                    raise
             else:
                 final = mc.unique_path(final)
                 mc.move_file(v, final)

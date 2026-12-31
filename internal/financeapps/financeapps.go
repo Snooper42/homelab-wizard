@@ -151,16 +151,18 @@ func WallosEvery(cycle, every int) (string, string) {
 		words = "an unknown rhythm"
 	}
 	switch {
-	case cycle == 2 && every == 1:
+	case cycle == 2 && every == 1, cycle == 1 && every == 7:
 		return "week", words
-	case cycle == 2 && every == 2:
+	case cycle == 2 && every == 2, cycle == 1 && every == 14:
 		return "2 weeks", words
 	case cycle == 3 && every == 1:
 		return "month", words
-	case cycle == 3 && every == 3:
-		return "3 months", words
+	case cycle == 3 && (every == 2 || every == 3 || every == 4 || every == 6):
+		return fmt.Sprintf("%d months", every), words
 	case cycle == 3 && every == 12, cycle == 4 && every == 1:
 		return "year", words
+	case cycle == 3 && every == 24, cycle == 4 && every == 2:
+		return "2 years", words
 	}
 	return "", words
 }
