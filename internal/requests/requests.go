@@ -91,6 +91,8 @@ type List struct {
 	Version string `json:"version"`
 	Same    bool   `json:"same,omitempty"`
 	Rows    []Row  `json:"rows"`
+	// Lists are those being asked for, the one that goes on first.
+	Lists []Batch `json:"lists,omitempty"`
 	// Trouble is why Seerr can't take a request now (Seerr…); empty when it can.
 	Trouble string `json:"trouble,omitempty"`
 }
@@ -144,6 +146,13 @@ type kept struct {
 	Seen   []seen           `json:"seen,omitempty"`   // so the page stands while Seerr doesn't answer
 	SeenAt time.Time        `json:"seen_at,omitzero"` // when that changed
 	Titles map[string]Title `json:"titles,omitempty"` // names of those asked for in Seerr itself
+
+	Lists []batch `json:"lists,omitempty"`
+	// Fed is when a list last had one asked for, FedKind which; Held is why none goes on now, until HeldUntil.
+	Fed       time.Time `json:"fed,omitzero"`
+	FedKind   string    `json:"fed_kind,omitempty"`
+	Held      string    `json:"held,omitempty"`
+	HeldUntil time.Time `json:"held_until,omitzero"`
 }
 
 func path(root string) string { return filepath.Join(root, "data", "asked.json") }
@@ -176,30 +185,41 @@ func update(root string, change func(*kept)) error {
 	})
 }
 
-// Ask keeps that it is wanted, and only then answers; handing it on follows by itself.
-func Ask(root string, t Title, by string, now time.Time) error {
+// clean is a title as it is kept, or why it can't be.
+func clean(t Title) (Title, error) {
 	if err := t.valid(); err != nil {
-		return err
+		return t, err
 	}
 	t.Title = strings.TrimSpace(t.Title)
 	if t.Title == "" || len(t.Title) > 300 {
-		return errors.New("That title has no name")
+		return t, errors.New("That title has no name")
 	}
 	if !posterName.MatchString(t.Poster) {
 		t.Poster = ""
 	}
-	err := update(root, func(k *kept) {
-		it, ok := k.Items[t.key()]
-		if ok && it.Gone.IsZero() && it.Err == "" {
-			return // asked for already: once is enough
-		}
-		n := item{Title: t, At: now.UTC(), By: by}
-		if ok && !it.Gone.IsZero() && !it.Dropped && !it.Sent.IsZero() && !it.Quiet {
-			n.Sent = it.Sent // Seerr never let go of it
-		}
-		k.Items[t.key()] = n
-	})
+	return t, nil
+}
+
+// want adds one to what is asked for; asked for already, once is enough.
+func (k *kept) want(t Title, by string, now time.Time) {
+	it, ok := k.Items[t.key()]
+	if ok && it.Gone.IsZero() && it.Err == "" {
+		return
+	}
+	n := item{Title: t, At: now.UTC(), By: by}
+	if ok && !it.Gone.IsZero() && !it.Dropped && !it.Sent.IsZero() && !it.Quiet {
+		n.Sent = it.Sent // Seerr never let go of it
+	}
+	k.Items[t.key()] = n
+}
+
+// Ask keeps that it is wanted, and only then answers; handing it on follows by itself.
+func Ask(root string, t Title, by string, now time.Time) error {
+	t, err := clean(t)
 	if err != nil {
+		return err
+	}
+	if err := update(root, func(k *kept) { k.want(t, by, now) }); err != nil {
 		return err
 	}
 	handing.Go(func() { carrySoon(root) })
@@ -297,7 +317,8 @@ func Read(ctx context.Context, root, since string) List {
 func Kept(root string) List { return list(root, troubleOf(root)) }
 
 func list(root, trouble string) List {
-	l := List{Rows: rows(load(root), wiring.LoadBest(wiring.BestPath(root)), time.Now()), Trouble: trouble}
+	k := load(root)
+	l := List{Rows: rows(k, wiring.LoadBest(wiring.BestPath(root)), time.Now()), Lists: batches(k), Trouble: trouble}
 	b, _ := json.Marshal(l)
 	sum := sha256.Sum256(b)
 	l.Version = hex.EncodeToString(sum[:8])

@@ -116,6 +116,7 @@ func (h *Cmd) tendRequests(ctx context.Context, now time.Time) error {
 	if key == "" || seerr.URL == "" {
 		return nil
 	}
+	h.feedList(apps, now)
 	// What Library's Requests page kept and couldn't hand on itself.
 	if requests.Waiting(h.Root) {
 		if rest := media.LoadRecord(h.Root); rest.ArrResting && requests.LooksWait(h.Root) {

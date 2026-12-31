@@ -2091,6 +2091,17 @@ declare namespace releases {
 }
 
 declare namespace requests {
+  interface Batch {
+    id: string;
+    name: string;
+    kind: string;
+    done: number;
+    of: number;
+    paused?: boolean;
+    left: number;
+    held?: string;
+    until?: string;
+  }
   interface Found {
     hits: requests.Hit[];
     trouble?: string;
@@ -2107,7 +2118,14 @@ declare namespace requests {
     version: string;
     same?: boolean;
     rows: requests.Row[];
+    lists?: requests.Batch[];
     trouble?: string;
+  }
+  interface Picks {
+    kind: string;
+    top: number;
+    decade?: number;
+    genre?: number;
   }
   interface Row {
     kind: string;
@@ -2598,11 +2616,14 @@ interface Backend {
     RemovePhone(arg1: string): Promise<companion.Phone[]>;
     RemoveStack(arg1: string): Promise<api.Catalog>;
     Requests(arg1: string): Promise<requests.List>;
+    RequestsAddList(arg1: string, arg2: requests.Title[]): Promise<requests.List>;
     RequestsAsk(arg1: requests.Title): Promise<requests.List>;
     RequestsFind(arg1: string): Promise<requests.Found>;
+    RequestsListDo(arg1: string, arg2: string): Promise<requests.List>;
     RequestsLook(arg1: string, arg2: number): Promise<requests.List>;
     RequestsPoster(arg1: string): Promise<string>;
     RequestsRemove(arg1: string, arg2: number): Promise<requests.List>;
+    RequestsTop(arg1: requests.Picks): Promise<requests.Found>;
     RestoreBackup(arg1: string, arg2: string): Promise<string[]>;
     RestoreFolder(): Promise<app.Restore>;
     RestoreLeft(): Promise<app.Restore>;

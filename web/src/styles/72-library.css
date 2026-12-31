@@ -96,3 +96,26 @@
 @media (max-width: 700px) { #tidy .reqtop .reqclear { width:44px; height:44px; margin:-7px -13px -7px 0; } }
 #tidy .reqpart .boxfoot { margin:8px 14px -4px; }
 @media (max-width: 700px) { #tidy .reqpart .boxfoot { margin-block:0 -14px; } }
+/* Add a list, and a list being asked for. */
+#tidy .reqrun { padding:12px 14px; }
+#tidy .reqrun .row { display:flex; flex-wrap:nowrap; align-items:center; gap:12px; margin:0; }
+#tidy .reqrun h2 { flex:1 1 auto; margin:0; padding:0; font-size:14px; line-height:1.3; min-width:0; overflow-wrap:anywhere; }
+#tidy .reqrun .reqacts { flex:none; }
+#tidy .reqrun p { margin:0; }
+.reqbar { height:6px; margin:12px 0 8px; border-radius:3px; background:var(--line); overflow:hidden; }
+.reqbar span { display:block; height:100%; border-radius:3px; background:var(--accent); }
+#reqList .reqpicks { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+#reqList .reqpicks .seg { margin:0; }
+#reqList .reqpicks select { border-color:var(--line-strong); }
+#reqList .reqcount { margin:12px 0 8px; }
+.reqlist { list-style:none; margin:0; padding:0; max-height:340px; overflow-y:auto; border:1px solid var(--line); border-radius:10px; }
+.reqlist[aria-busy=true] { opacity:.5; }
+.reqlist li + li { border-top:1px solid var(--line); }
+.reqlist label { display:flex; align-items:center; gap:12px; margin:0; padding:7px 12px; cursor:pointer; }
+.reqlist .grow { display:flex; flex-direction:column; min-width:0; }
+#reqList .actions, #reqStopSheet .actions { margin-top:16px; justify-content:flex-end; }
+@media (max-width: 700px) {
+  #reqList .reqpicks .seg { grid-template-columns:repeat(2, minmax(0, 1fr)); }
+  #reqList button, #reqStopSheet button, #reqList select { min-height:44px; }
+  #reqList select { font-size:16px; flex:1 1 auto; }
+}
