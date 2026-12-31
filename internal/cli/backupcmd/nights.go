@@ -9,6 +9,7 @@ import (
 
 	"github.com/Snooper42/homelab-wizard/internal/appdata"
 	"github.com/Snooper42/homelab-wizard/internal/cli"
+	"github.com/Snooper42/homelab-wizard/internal/duplicati"
 	"github.com/Snooper42/homelab-wizard/internal/kopia"
 )
 
@@ -31,7 +32,8 @@ func (h *Cmd) Restore(ctx context.Context, args []string) error {
 			failed = append(failed, err)
 			rows = append(rows, []string{name, "Could not be read"})
 		case len(nights) == 0:
-			rows = append(rows, []string{name, "None yet"})
+			// Its destination may still hold an older computer's nights: only what this one knows.
+			rows = append(rows, []string{name, "No backup finished on this computer yet"})
 		default:
 			for i, n := range nights {
 				if i > 0 {
@@ -42,13 +44,14 @@ func (h *Cmd) Restore(ctx context.Context, args []string) error {
 		}
 	}
 	if env["DUPLICATI_PASSWORD"] != "" {
+		// Stopped, or not signed in to: a row of its own, as Kopia's nights are wanted most then.
+		var jobs []duplicati.Job
 		c, err := h.DuplicatiLogin(ctx)
-		if err != nil {
-			return err
+		if err == nil {
+			jobs, err = c.Jobs(ctx, time.Now())
 		}
-		jobs, err := c.Jobs(ctx, time.Now())
 		if err != nil {
-			return err
+			add("Duplicati", nil, fmt.Errorf("Duplicati: %w", err))
 		}
 		for _, j := range jobs {
 			// One with no finished backup has no folder there yet: Duplicati answers with an error, and keeps it as the

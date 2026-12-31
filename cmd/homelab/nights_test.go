@@ -19,15 +19,23 @@ func TestRestoreListsTheNights(t *testing.T) {
 	local := time.Local
 	time.Local = time.FixedZone("EST", -5*3600)
 	t.Cleanup(func() { time.Local = local })
-	broken := false
+	broken, signIn, jobs := false, true, true
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.Method != http.MethodGet && r.URL.Path != "/api/v1/auth/login" {
 			t.Errorf("it only looks: %s %s", r.Method, r.URL.Path)
 		}
 		switch r.URL.Path {
 		case "/api/v1/auth/login":
+			if !signIn {
+				http.Error(w, `{"Error":"wrong password"}`, http.StatusUnauthorized)
+				return
+			}
 			w.Write([]byte(`{"AccessToken":"tok"}`))
 		case "/api/v1/backups":
+			if !jobs {
+				http.Error(w, `{"Error":"starting"}`, http.StatusServiceUnavailable)
+				return
+			}
 			ran := `"LastBackupFinished":"` + time.Now().UTC().Format("20060102T150405Z") + `"`
 			w.Write([]byte(`[{"Backup":{"ID":"1","Name":"Homelab AppData","Metadata":{` + ran + `}}},{"Backup":{"ID":"2","Name":"Homelab Photos","Metadata":{"LastErrorDate":"20261230T103000Z","LastErrorMessage":"folder-missing"}}}]`))
 		case "/api/v1/backup/1/filesets":
@@ -76,7 +84,7 @@ func TestRestoreListsTheNights(t *testing.T) {
 	if code != 0 {
 		t.Fatalf("exit %d:\n%s", code, out)
 	}
-	inOrder(out, "Homelab AppData", "Thu, Dec 31 2026, 5:30 AM", "Wed, Dec 30 2026, 5:30 AM", "Tue, Dec 1 2026, 5:30 AM", "Homelab Photos", "None yet", "Kopia", "Mon, Dec 28 2026, 10:45 PM")
+	inOrder(out, "Homelab AppData", "Thu, Dec 31 2026, 5:30 AM", "Wed, Dec 30 2026, 5:30 AM", "Tue, Dec 1 2026, 5:30 AM", "Homelab Photos", "No backup finished on this computer yet", "Kopia", "Mon, Dec 28 2026, 10:45 PM")
 
 	broken = true
 	out, code = homelabCmd(t, root, "", "restore")
@@ -84,4 +92,35 @@ func TestRestoreListsTheNights(t *testing.T) {
 		t.Errorf("one that can't be read passed:\n%s", out)
 	}
 	inOrder(out, "Homelab AppData", "Could not be read", "Kopia", "Mon, Dec 28 2026, 10:45 PM", "Homelab AppData: ")
+
+	// Duplicati not answering as it should, or not at all: a row, and Kopia's nights all the same.
+	broken = false
+	duplicatiOut := func(what string) {
+		t.Helper()
+		out, code := homelabCmd(t, root, "", "restore")
+		if code == 0 {
+			t.Errorf("%s passed:\n%s", what, out)
+		}
+		inOrder(out, "Duplicati", "Could not be read", "Kopia", "Mon, Dec 28 2026, 10:45 PM", "Duplicati: ")
+	}
+	signIn = false
+	duplicatiOut("a wrong password")
+	signIn, jobs = true, false
+	duplicatiOut("no list of jobs")
+	jobs = true
+	gone, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, closed, _ := net.SplitHostPort(gone.Addr().String())
+	gone.Close()
+	envFile := filepath.Join(root, ".env")
+	env, err := os.ReadFile(envFile)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(envFile, []byte(strings.Replace(string(env), "DUPLICATI_PORT="+port, "DUPLICATI_PORT="+closed, 1)), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	duplicatiOut("a Duplicati that is stopped")
 }
