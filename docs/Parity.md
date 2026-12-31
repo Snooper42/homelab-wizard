@@ -67,6 +67,7 @@ What a phone may do also depends on how it was paired, on every phone (the phone
 | Protection (what CrowdSec stopped today) | yes | yes | yes | yes | `Protection` |
 | Savings, and what the apps have saved month by month | yes | yes | yes | yes | `SavingsHistory` |
 | Home › Your own apps › Other containers: what runs here that isn't the homelab's, and an *Alerts* switch for when one stops | yes | yes (allowed changes) | no: it alerts as the others do | no, as the iPhone | `Status`, `WatchContainer` |
+| Home › Your own apps › **Watch an address**: a site, a port or a device of your own, with an alert when it stops answering | yes | yes (allowed changes) | no: it alerts as the others do | no, as the iPhone | `Status`, `WatchAddress` |
 | Home › Subscriptions › Free software: paid programs a free one replaces, ticked when used, each with its source | yes | yes | yes | as the iPhone | `FreeSoftware`, `SetFreeSoftware` |
 | Home › Subscriptions: each paid service once, its price a month and a year, the apps that replace it | yes | yes | yes | as the iPhone | `SavingsRows`, `SubscriptionLogos` |
 | Home › Analytics: the processor, memory and drives, a screen each, and each app's use now | yes | yes | yes: **Analytics** on Status | yes, as the iPhone | `StatusBoard`, `UsageHistory` |

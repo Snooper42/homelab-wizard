@@ -4,6 +4,8 @@ import (
 	"context"
 	"fmt"
 	"path/filepath"
+	"strings"
+	"time"
 
 	"github.com/Snooper42/homelab-wizard/internal/api"
 	"github.com/Snooper42/homelab-wizard/internal/asleep"
@@ -118,6 +120,21 @@ func ReleaseNotes(ctx context.Context, root, id string) (releases.Preview, error
 		return releases.Preview{}, fmt.Errorf("%s is not running", a.Name())
 	}
 	return releases.For(ctx, releases.CachePath(root), id, a.Meta.Releases, m.Container.Image, m.Container.Labels)
+}
+
+// WatchAddress has the watchdog check an address of the household's own (a
+// site, a port, or a device), asked once now so its row says how it is; no
+// address lets go of the one of that name.
+func WatchAddress(ctx context.Context, root, name, address string) error {
+	if address == "" {
+		_, err := outside.RemoveAddress(root, name)
+		return err
+	}
+	if err := outside.AddAddress(root, name, address); err != nil {
+		return err
+	}
+	outside.CheckAddresses(ctx, root, strings.Join(strings.Fields(name), " "), time.Now())
+	return nil
 }
 
 // Watch has the watchdog check a container that isn't the homelab's, by

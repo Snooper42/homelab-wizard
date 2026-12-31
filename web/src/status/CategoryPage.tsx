@@ -9,7 +9,7 @@ import { type AppListProps, Actions, matches, repeatWords, stateOf } from './App
 import { whyOf } from './Tiles';
 import { RowMenu } from './RowMenu';
 import { heavyWords } from './memory';
-import { AddOwnRow, Others } from './Others';
+import { AddOwnRow, Addresses, Others, type SetAddress } from './Others';
 import { upFor } from './upFor';
 
 export interface CategoryPageProps {
@@ -34,6 +34,8 @@ export interface CategoryPageProps {
   addOwn?: () => void;
   /** Your own apps: the containers that aren't the homelab's, and Watch. */
   others?: outside.Other[];
+  /** Watches an address of your own, or lets go of it (no address). */
+  setAddress?: SetAddress;
   watch?: (name: string, on: boolean) => Promise<void>;
   /** The shelf's heading: "Add to Media", "Add apps". */
   addLabel?: string;
@@ -160,7 +162,7 @@ function Shelves({ rows, first }: { rows: ComponentChildren[]; first?: number })
   </>;
 }
 
-export function CategoryPage({ label, apps, add, here, list, install, sets = [], installSet, newStack, addOwn, others = [], watch, addLabel, goes = [], find: typed = '' }: CategoryPageProps) {
+export function CategoryPage({ label, apps, add, here, list, install, sets = [], installSet, newStack, addOwn, others = [], watch, setAddress, addLabel, goes = [], find: typed = '' }: CategoryPageProps) {
   const [menu, setMenu] = useState<MenuAt | null>(null);
   const [find, setFind] = useState(typed);
   // Typed on Home: every app is looked through.
@@ -191,7 +193,7 @@ export function CategoryPage({ label, apps, add, here, list, install, sets = [],
   const whole = (x: api.Preset) => x.apps.length > 0 && x.apps.every((id) => apps.some((a) => a.id === id));
   const setsShown = !toInstall ? [] : [...mine, ...rest.filter((x) => !whole(x)), ...(show === 'add' ? [] : rest.filter(whole))];
   const change = !list.companion || (document.documentElement.classList.contains('can-change') && !document.documentElement.classList.contains('kiosk'));
-  const theirs = watch && <Others others={find ? others.filter((o) => plain(`${o.name} ${o.image || ''}`).includes(plain(find))) : others} change={change} watch={watch} />;
+  const theirs = watch && <Others others={find ? others.filter((o) => plain(`${o.name} ${o.image || ''} ${o.address || ''}`).includes(plain(find))) : others} change={change} watch={watch} />;
   const facts = [`${apps.length} ${here.replace(/^On /, 'on ')}`, apps.length ? `${running} running` : '', add.length ? `${add.length} to add` : ''].filter(Boolean).join(' · ');
   const sorter = have && apps.length > 3 && <label class="catsort"><span>Sort</span><select aria-label="Sort" value={order} onChange={(e) => sort(e.currentTarget.value as Order)}>
     <option value="">By kind</option><option value="name">By name</option>
@@ -241,6 +243,7 @@ export function CategoryPage({ label, apps, add, here, list, install, sets = [],
         </li>}</ul>
         : !find && !others.length && <p class="muted catnone">None yet</p>}
       {apps.length > 0 && have && theirs}
+      {have && !find && setAddress && <Addresses list={others.filter((o) => o.address)} change={change} set={setAddress} />}
       {find && show !== 'all' && !shown.length && !toAdd.length && !setsShown.length
         ? <p class="muted catnone">None by that name here · <button type="button" class="linkbtn" onClick={() => pick('all')}>Look in all</button></p> : adding.length > 0 && <>
         <h2 class="cathead">{addLabel || `Add to ${label}`} <span class="n">{add.length}</span></h2>

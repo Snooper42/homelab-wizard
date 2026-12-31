@@ -2046,6 +2046,9 @@ declare namespace outside {
   interface Other {
     name: string;
     image?: string;
+    address?: string;
+    checked?: string | null;
+    ms?: number;
     state: string;
     since?: string | null;
     wrong?: string;
@@ -2776,6 +2779,7 @@ interface Backend {
     Usage(): Promise<docker.Stat[]>;
     UsageHistory(arg1: number): Promise<usage.History>;
     UseLoginItem(arg1: boolean): Promise<boolean>;
+    WatchAddress(arg1: string, arg2: string): Promise<void>;
     WatchContainer(arg1: string, arg2: boolean): Promise<void>;
     Watchdog(): Promise<health.Summary>;
     WayIntoPocketID(): Promise<api.SignInWay>;

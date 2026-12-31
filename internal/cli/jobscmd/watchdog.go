@@ -31,6 +31,7 @@ import (
 	"github.com/Snooper42/homelab-wizard/internal/history"
 	"github.com/Snooper42/homelab-wizard/internal/media"
 	"github.com/Snooper42/homelab-wizard/internal/notify"
+	"github.com/Snooper42/homelab-wizard/internal/outside"
 	"github.com/Snooper42/homelab-wizard/internal/stopped"
 )
 
@@ -615,7 +616,11 @@ func (w *watchRun) alertChanges(ctx context.Context) {
 		h.ClearAlerts(w.results, now)
 	}
 	if len(recovered) > 0 {
-		h.Alert(ctx, "tunnel-watchdog", notify.Message{Title: "Homelab: recovered", Body: strings.Join(recovered, ", ") + " answering again", Tags: []string{"white_check_mark"}})
+		back := make([]string, len(recovered))
+		for i, name := range recovered {
+			back[i] = outside.Called(name)
+		}
+		h.Alert(ctx, "tunnel-watchdog", notify.Message{Title: "Homelab: recovered", Body: strings.Join(back, ", ") + " answering again", Tags: []string{"white_check_mark"}})
 	}
 }
 

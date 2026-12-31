@@ -317,6 +317,14 @@ func (h *Cmd) phoneReads() map[string]companion.Method {
 			}
 			return nil, nil, core.Watch(ctx, root, name, on)
 		}},
+		// Home › Your own apps › Addresses: one of your own to watch, or to let go of (no address).
+		"WatchAddress": {Private: true, Change: true, Call: func(ctx context.Context, args []json.RawMessage) (any, []string, error) {
+			var name, address string
+			if len(args) < 2 || json.Unmarshal(args[0], &name) != nil || json.Unmarshal(args[1], &address) != nil || name == "" {
+				return nil, nil, errors.New("give it a name")
+			}
+			return nil, nil, core.WatchAddress(ctx, root, name, address)
+		}},
 		// Home › Subscriptions' logos on a phone, as the computer's SubscriptionLogos: images of public services, kept
 		// here. A round with Logo.dev runs on this computer, with its key, which never leaves it.
 		"SubscriptionLogos": read(func(context.Context, []json.RawMessage) (any, error) {

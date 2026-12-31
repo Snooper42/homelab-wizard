@@ -1,6 +1,6 @@
 // Home's smokes: how every screen looks and moves: keyboard, contrast, motion, each system, Back and Forward, breadcrumbs.
 // Each is { name, screen, mock?, phone?, run }: shoot.mjs opens the screen with the mock and runs it, in light and dark.
-import { host, otherContainers, pageMock, status, update } from '../fixtures/home.mjs';
+import { host, otherContainers, pageMock, status, update, ownAddresses } from '../fixtures/home.mjs';
 import { movingNow } from '../fixtures/browser.mjs';
 import { assertCleanLayout } from '../fixtures/layout.mjs';
 import { cardSays, findApp, homeRows, openAppPage, pickScreen, settingsPage, toBackups, toStatusPart } from '../fixtures/steps.mjs';
@@ -1017,6 +1017,40 @@ export const homeLooksSmokes = [
     await row.locator('input').click();
     await page.waitForFunction(() => document.body.innerText.includes('can’t be written'), null, { timeout: 5000 });
     if (!(await row.locator('input').isChecked())) throw new Error('it says it stopped watching');
+  } },
+  // An address of your own (what Uptime Kuma was kept for): added in place, refused in words, said on Home when it stops
+  // answering, and let go. It is no app, so the Apps card's count of what runs leaves it out.
+  ...[['on the computer', undefined], ['on a phone', ['companion', 'can-change', 'finances']]].map(([where, phone]) => ({ name: `Watch an address of your own, ${where}`, screen: 'status', phone, mock: { status: { ...status, others: [] } }, run: async (page) => {
+    await toStatusPart(page, 'own');
+    await page.click('#ownAddresses [data-page="addaddress"]', { timeout: 5000 });
+    await page.fill('#addressName', 'My router');
+    await page.fill('#addressAt', 'ftp://x');
+    await page.evaluate(() => { window.__MOCK.addressError = 'type a site (https://example.com)'; });
+    await page.press('#addressAt', 'Enter');
+    await page.waitForSelector('#ownAddresses [role=alert]:has-text("Type a site")', { timeout: 5000 });
+    await assertCleanLayout(page, { root: '#ownAddresses' });
+    await page.evaluate(() => { window.__MOCK.addressError = ''; });
+    await page.fill('#addressAt', '192.168.1.1');
+    await page.click('#ownAddresses button:text-is("Add")');
+    const row = page.locator('#ownAddresses [data-page="My router"]');
+    await row.waitFor({ timeout: 5000 });
+    if ((await row.locator('.boxsub').textContent()) !== '192.168.1.1 · 12 ms') throw new Error(await row.innerText());
+    if (await page.locator('#addressName').count()) throw new Error('the form stays open');
+    await row.locator('button:text-is("Remove")').click();
+    await row.waitFor({ state: 'detached', timeout: 5000 });
+    const asked = await page.evaluate(() => JSON.stringify(window.__MOCK.addressSet));
+    if (asked !== '[["My router","ftp://x"],["My router","192.168.1.1"],["My router",""]]') throw new Error(`asked for ${asked}`);
+  } })),
+  { name: "An address that doesn't answer is said on Home, and counts as no app", screen: 'status', mock: { status: { ...status, apps: status.apps.map((a) => ({ ...a, state: 'running', health: a.health || 'healthy' })), others: ownAddresses } }, run: async (page) => {
+    await page.waitForSelector('#statusPanel [data-key="own"] .pill.warn', { timeout: 5000 });
+    const line = await page.innerText('#statusPanel [data-key="own"]'), card = await cardSays(page, '#statusApps', true);
+    if (!/Family blog doesn’t answer/.test(line)) throw new Error(`the row: ${line}`);
+    if (card.length !== 1 || card[0].name !== 'Family blog' || card[0].why !== 'Doesn’t answer' || card[0].tip !== 'No answer in time') throw new Error(`the Apps card: ${JSON.stringify(card)}`);
+    if (new RegExp(`${status.apps.length + 1}`).test(await page.innerText('#statusApps .antfig'))) throw new Error('an address counted as an app');
+    await page.keyboard.press('Escape');
+    await toStatusPart(page, 'own');
+    await page.waitForSelector('#ownAddresses [data-page="Family blog"] .bad:text-is("No answer in time · 3 hours")', { timeout: 5000 });
+    await page.waitForSelector('#ownAddresses [data-page="My router"] .boxsub:has-text("192.168.1.1 · 4 ms")', { timeout: 5000 });
   } },
   { name: "Other containers on a device that may not change anything: named, with no switch", screen: 'status', phone: ['companion'], mock: { status: { ...status, unmatched: 2, others: otherContainers } }, run: async (page) => {
     await page.setViewportSize({ width: 1180, height: 820 });

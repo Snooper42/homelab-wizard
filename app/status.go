@@ -419,3 +419,9 @@ func (a *App) SetFreeSoftware(replaces string, used bool) error {
 func (a *App) WatchContainer(name string, on bool) error {
 	return core.Watch(a.ctx, a.root, name, on)
 }
+
+// WatchAddress has the watchdog check an address of your own (a site, a port, or a device) and alert when it stops
+// answering; no address lets go of the one of that name (Home › Your own apps).
+func (a *App) WatchAddress(name, address string) error {
+	return core.WatchAddress(a.ctx, a.root, name, address)
+}

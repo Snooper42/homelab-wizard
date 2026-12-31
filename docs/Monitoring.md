@@ -98,6 +98,12 @@ When OrbStack is down, ntfy is down too: the alert shows on this Mac's screen an
 
 Home links to the containers that aren't the homelab's (*2 other containers ›*). **Your own apps** lists each one, and its *Alerts* switch has every watchdog run check it: it alerts when the container stops, keeps restarting, turns unhealthy or is gone. Off ends that. The homelab only looks: it never starts, stops, updates, backs up or removes one. The same from a terminal: `./homelab outside watch <container>`.
 
+### Addresses of your own
+
+**Home › Your own apps › Watch an address** has every watchdog run ask it, and alerts when it stops answering twice in a row, as for an app. Type a site (`https://example.com`), a device and port (`nas.local:445`), or a device alone (`192.168.1.1`), which is pinged. It is asked once when you add it.
+
+A site that answers with an error of its own (HTTP 500 and up) or whose certificate isn't valid counts as down. On your home network a certificate the device signed itself is fine. The address shows on your devices, so one with a password, or anything after a `?`, is refused.
+
 ### Stacks run outside the homelab
 
 A Compose stack started from its own folder on the same machine (a media stack, say) can be watched too, without the homelab running it. List it in `data/outside.json`, and every watchdog run checks it and alerts as for the homelab's own apps, naming it (*Rusty: radarr: running but unhealthy*). The homelab never starts, stops, restarts or updates any of its containers, and never takes them for its own apps.

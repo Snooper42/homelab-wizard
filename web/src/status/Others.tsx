@@ -9,9 +9,9 @@ import { upFor } from './upFor';
 
 export const capital = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 /** Its name as an app's reads: link-keeper is "Link keeper". */
-export const nameOf = (o: outside.Other) => capital(o.name.replace(/[-_.]+/g, ' ').trim() || o.name);
+export const nameOf = (o: outside.Other) => (o.address ? o.name : '') || capital(o.name.replace(/[-_.]+/g, ' ').trim() || o.name);
 /** Its state in a word or two; why, in full, is on hover. */
-const words: Record<string, string> = { stopped: 'stopped', restarting: 'keeps restarting', unhealthy: 'unwell', gone: 'gone' };
+const words: Record<string, string> = { stopped: 'stopped', restarting: 'keeps restarting', unhealthy: 'unwell', gone: 'gone', silent: 'doesn’t answer' };
 /** The same with a capital, alone on a line: Stopped. */
 export const otherWhy = (o: outside.Other) => capital(words[o.state] || 'stopped');
 
@@ -30,7 +30,9 @@ const boxPath = 'M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8
 const plainMark = (d: string) => <span class="appmark mini othermark" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24"><path d={d} /></svg></span>;
 
 /** Its logo where one ships for its image; else a plain box, never a letter as an app's. */
-export const OtherMark = ({ o }: { o: outside.Other }) => (shippedLogo(imageApp(o.image)) ? <AppMark id={imageApp(o.image)} name={nameOf(o)} icon="" small />
+/** Feather's globe, for an address you watch. */
+const globePath = 'M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zM2 12h20M12 2a15.300 15.300 0 0 1 4 10 15.300 15.300 0 0 1-4 10 15.300 15.300 0 0 1-4-10 15.300 15.300 0 0 1 4-10z';
+export const OtherMark = ({ o }: { o: outside.Other }) => (o.address ? plainMark(globePath) : shippedLogo(imageApp(o.image)) ? <AppMark id={imageApp(o.image)} name={nameOf(o)} icon="" small />
   : plainMark(boxPath));
 
 function OtherRow({ o, change, watch }: { o: outside.Other; change: boolean; watch: (name: string, on: boolean) => Promise<void> }) {
@@ -52,9 +54,59 @@ function OtherRow({ o, change, watch }: { o: outside.Other; change: boolean; wat
   );
 }
 
-export function Others({ others, change, watch }: { others: outside.Other[]; change: boolean; watch: (name: string, on: boolean) => Promise<void> }) {
+export function Others({ others: all, change, watch }: { others: outside.Other[]; change: boolean; watch: (name: string, on: boolean) => Promise<void> }) {
+  const others = all.filter((o) => !o.address);
   if (!others.length) return null;
   return <div class="boxes" id="otherContainers"><Box head="Other containers">{others.map((o) => <OtherRow key={o.name} o={o} change={change} watch={watch} />)}</Box></div>;
+}
+
+/** An address as its row says it: https://example.com is example.com. */
+const short = (address = '') => address.replace(/^https?:\/\//, '').replace(/\/$/, '');
+
+function AddressRow({ o, change, set }: { o: outside.Other; change: boolean; set: SetAddress }) {
+  const [busy, setBusy] = useState(false);
+  const drop = async () => { setBusy(true); try { await set(o.name, ''); } catch (err) { showError(err); setBusy(false); } };
+  const long = o.since ? upFor(o.since).replace(/^Up /, '') : '';
+  return (
+    <BoxRow id={o.name} name={o.name} lead={<OtherMark o={o} />}
+      sub={o.wrong ? <span class="bad">{capital(o.wrong)}{long && ` · ${long}`}</span> : <span title={long && `Answering for ${long}`}>{short(o.address)}{o.checked ? ` · ${o.ms || 1} ms` : ' · not checked yet'}</span>}
+      end={change && <button type="button" class="small" disabled={busy} aria-label={`Stop watching ${o.name}`} onClick={drop}>Remove</button>} />
+  );
+}
+
+export type SetAddress = (name: string, address: string) => Promise<void>;
+
+/** Addresses of your own the watchdog asks: a site, a port, a router. The last row adds one, in place. */
+export function Addresses({ list, change, set }: { list: outside.Other[]; change: boolean; set: SetAddress }) {
+  const [adding, setAdding] = useState(false);
+  const [name, setName] = useState('');
+  const [address, setAddress] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [problem, setProblem] = useState('');
+  if (!list.length && !change) return null;
+  const close = () => { setAdding(false); setName(''); setAddress(''); setProblem(''); };
+  const add = async (e: Event) => {
+    e.preventDefault();
+    setBusy(true); setProblem('');
+    try { await set(name.trim(), address.trim()); close(); } catch (err: any) { setProblem(capital(String(err?.message || err))); }
+    setBusy(false);
+  };
+  const field = { autocomplete: 'off', spellcheck: false, disabled: busy, required: true };
+  return (
+    <form class="boxes" id="ownAddresses" onSubmit={add}>
+      <Box head={list.length || adding ? 'Addresses' : undefined} foot={adding && <>
+        {problem && <span class="bad" role="alert">{problem}</span>}
+        <button type="button" class="small" disabled={busy} onClick={close}>Cancel</button>
+        <button type="submit" class="small primary" disabled={busy || !name.trim() || !address.trim()}>{busy ? 'Checking…' : 'Add'}</button>
+      </>}>
+        {list.map((o) => <AddressRow key={o.name} o={o} change={change} set={set} />)}
+        {adding ? <>
+          <BoxRow name={<label for="addressName">Name</label>} end={<input id="addressName" placeholder="My router" maxLength={60} {...field} autoFocus value={name} onInput={(e) => setName(e.currentTarget.value)} />} />
+          <BoxRow name={<label for="addressAt">Address</label>} end={<input id="addressAt" placeholder="https://example.com or 192.168.1.1" autocapitalize="off" {...field} value={address} onInput={(e) => setAddress(e.currentTarget.value)} />} />
+        </> : change && <BoxRow id="addaddress" name="Watch an address" lead={plainMark('M12 5v14M5 12h14')} onOpen={() => setAdding(true)} />}
+      </Box>
+    </form>
+  );
 }
 
 /** Add your own app, a row under them. */

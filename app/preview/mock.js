@@ -751,6 +751,13 @@ try { if ((window.__MOCK || {}).tidyTab) localStorage.setItem('homelab.tidyTab',
       if (apply && action === 'fix') M.fixPlan = M.fixPlanAfter || { runtime: true, items: [] };
       if (apply && action === 'remove') M.status = { ...M.status, apps: M.status.apps.map((a) => (a.id === target ? { ...a, state: 'missing', health: undefined, since: undefined } : a)) };
     },
+    async WatchAddress(name, address) {
+      (M.addressSet ||= []).push([name, address]);
+      await later(null);
+      if (M.addressError) throw new Error(M.addressError);
+      const rest = (M.status.others || []).filter((o) => !o.address || o.name !== name), now = new Date().toISOString();
+      M.status = { ...M.status, others: address ? [...rest, { name, address, state: 'running', watched: true, since: now, checked: now, ms: 12 }] : rest };
+    },
     async WatchContainer(name, on) {
       (M.watchSet ||= []).push([name, on]);
       await later(null);

@@ -183,9 +183,9 @@ const appWhy = (a: api.AppStatus) => (a.state === 'missing' ? 'Not installed' : 
 
 function AppsCard({ status: st, week: readWeek, words, start, open, startAll, seeAll, seeOthers, fix }: TilesProps) {
   const week = readWeek?.();
-  // The other containers it watches count too, as their row does.
-  const others = (st.others || []).filter((o) => o.watched), wrong = othersWrong(others);
-  const running = st.apps.filter((a) => a.state === 'running').length + others.length - wrong.length;
+  // The other containers it watches count too, as their row does; an address that doesn't answer is said, but is no app.
+  const others = (st.others || []).filter((o) => o.watched && !o.address), wrong = othersWrong(st.others);
+  const running = st.apps.filter((a) => a.state === 'running').length + others.length - othersWrong(others).length;
   const counted = st.apps.filter((a) => !awaitingJobs(a)).length + others.length;
   const trouble = st.apps.filter((a) => troubled(a, st.stopped));
   const down = trouble.filter((a) => a.state === 'stopped');
