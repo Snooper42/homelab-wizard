@@ -152,6 +152,10 @@ type BestTry struct {
 	Turned int       `json:"turned,omitempty"` // looks in a row whose releases Decypharr didn't take
 	Why    string    `json:"why,omitempty"`    // what kept the last look from sending one (Why…)
 	More   bool      `json:"more,omitempty"`   // it was refused, and TorBox has another copy not tried yet
+	// Missing is what it lacked when last read. Since is when a copy was first sent for that, or refused, at most a day
+	// ago: it keeps the apps up only so long (sentFor).
+	Missing []int     `json:"missing,omitempty"`
+	Since   time.Time `json:"since,omitzero"`
 }
 
 // Why a look sent nothing, as BestWaiting says it (a versioned contract).
@@ -253,6 +257,7 @@ func (w *Wirer) BestLinks(ctx context.Context, b *Best, ready func(context.Conte
 	}
 	r.Wanted = len(want)
 	b.tidy(want, now)
+	b.note(want)
 	sort.SliceStable(want, func(i, j int) bool { return b.Titles[want[i].key].Looks < b.Titles[want[j].key].Looks })
 	if now.Before(b.Rest) {
 		r.Later = len(want)
@@ -335,6 +340,9 @@ func (w *Wirer) BestLinks(ctx context.Context, b *Best, ready func(context.Conte
 					try.Next = soon
 				}
 			}
+		}
+		if (len(sent) > 0 || try.More) && now.Sub(try.Since) >= dayApart {
+			try.Since = now
 		}
 		b.Titles[t.key] = try
 		for _, h := range sent {

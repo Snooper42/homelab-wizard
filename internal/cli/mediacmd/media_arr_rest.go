@@ -32,6 +32,8 @@ import (
 //     qBittorrent; a Seerr or SeerrNG request approved and not yet available; and 15
 //     minutes after any of these, or after they started.
 //   - Links TorBox dropped, while they are renewed (links.Report.Renewing).
+//   - Best versions still finding what's missing, however long ago it was asked for (wiring's Best.Seeks): its first
+//     few looks, and copies sent, for a few hours at most. One nobody has counts no longer.
 //   - Something that only waits doesn't: a queue in which nothing has moved
 //     for two hours, or a request not found an hour and a half after it was
 //     made. One film nobody has kept 1.9 GB in use for good (the owner's
@@ -390,8 +392,12 @@ func (h *Cmd) restArr(ctx context.Context, env map[string]string, now time.Time)
 		return
 	}
 	state := arrPendingNow(ctx, apps, env)
-	if still := state.standsStill(&rec, now); state.Pending && !still {
+	seeks := wiring.LoadBest(wiring.BestPath(h.Root)).Seeks(now)
+	if still := state.standsStill(&rec, now); seeks || state.Pending && !still {
 		rec.ArrBusy, rec.ArrWhy = now.UTC(), state.Up
+		if seeks {
+			rec.ArrWhy = media.UpRequest
+		}
 		_ = rec.Save(h.Root)
 		return
 	}

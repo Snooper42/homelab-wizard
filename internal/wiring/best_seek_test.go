@@ -110,6 +110,8 @@ func TestBestDoesNotSeekInVain(t *testing.T) {
 		try  BestTry
 		want bool
 	}{
+		"sent hours ago":              {BestTry{Looks: 3, Sent: []string{"x"}, Since: now.Add(-sentFor)}, false},
+		"more to try, for hours":      {BestTry{Looks: 9, More: true, Since: now.Add(-sentFor)}, false},
 		"never looked for":            {BestTry{}, true},
 		"sent, late":                  {BestTry{Looks: 9, Sent: []string{"x"}, Never: 1, Next: now.Add(time.Minute)}, true},
 		"sent over and over":          {BestTry{Looks: 9, Sent: []string{"x"}, Never: neverMax}, false},
@@ -185,5 +187,57 @@ func TestWaitUntil(t *testing.T) {
 	b.WaitUntil(night)
 	if !b.Titles["film-1"].Next.Equal(night) || !b.Titles["film-2"].Next.Equal(night.Add(time.Hour)) || !b.Titles["film-3"].Next.Equal(now) {
 		t.Errorf("%+v", b.Titles)
+	}
+}
+
+// A copy that is on its way for good, each round finding it sent and never filed, lets the apps rest all the same.
+func TestBestStuckCopyDoesNotSeekForGood(t *testing.T) {
+	h, b, at := newBestHomelab(t), on(), time.Now()
+	h.films = `[]`
+	h.tv = "[" + bestRelease("1", "Remux-2160p", 2160, `"mappedEpisodeInfo":[{"id":21},{"id":22},{"id":23}]`) + "]"
+	h.w.Filed = &Filed{Done: map[string]time.Time{}, Tries: map[string]FileTry{}}
+	began, up := at, 0
+	for ; at.Sub(began) < 20*time.Hour; at = at.Add(time.Minute) {
+		delete(b.Bad, hash("1")) // no other rule stops it
+		if s := b.Titles["season-3-2"]; s.Never > 0 {
+			s.Never = 0
+			b.Titles["season-3-2"] = s
+		}
+		if _, err := h.round(t, b, at, "1"); err != nil {
+			t.Fatal(err)
+		}
+		if b.Seeks(at) {
+			up++
+		}
+	}
+	if d := time.Duration(up) * time.Minute; d < 2*time.Hour || d > sentFor+time.Minute {
+		t.Errorf("kept them up %v", d)
+	}
+}
+
+// A season with an episode nobody has, looked for once a day: one that airs is looked for at once, and keeps them up.
+func TestBestSeeksWhatJustAired(t *testing.T) {
+	h, b, at := newBestHomelab(t), on(), time.Now()
+	h.films, h.tv = `[]`, `[]`
+	for end := at.Add(9 * time.Hour); at.Before(end); at = at.Add(time.Minute) {
+		if _, err := h.round(t, b, at); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if b.Seeks(at) || b.Titles["season-3-2"].Next.Sub(at) < time.Hour {
+		t.Fatalf("not down to once in a while: %+v", b.Titles)
+	}
+	wake := h.rest()
+	_, _ = h.round(t, b, at)
+	wake()
+	h.episodes = `{"totalRecords":2,"records":[{"id":21,"seriesId":3,"seasonNumber":2},{"id":24,"seriesId":3,"seasonNumber":2}]}`
+	if r, err := h.round(t, b, at.Add(time.Minute)); err != nil || r.Looked != 1 || !b.Seeks(at.Add(time.Minute)) {
+		t.Fatalf("the new episode: %+v %+v, %v", r, b.Titles, err)
+	}
+	// One fewer missing is no news.
+	looks := b.Titles["season-3-2"].Looks
+	h.episodes = `{"totalRecords":1,"records":[{"id":21,"seriesId":3,"seasonNumber":2}]}`
+	if _, err := h.round(t, b, at.Add(time.Minute)); err != nil || b.Titles["season-3-2"].Looks != looks {
+		t.Errorf("began again: %+v, %v", b.Titles, err)
 	}
 }
