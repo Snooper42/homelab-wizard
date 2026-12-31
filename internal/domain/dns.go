@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -232,6 +233,9 @@ type Rewrite struct {
 	Enabled *bool  `json:"enabled,omitempty"`
 }
 
+// ErrAdGuardSignIn is AdGuard Home refusing the homelab's sign-in.
+var ErrAdGuardSignIn = errors.New("AdGuard Home rejected ADGUARD_USER/ADGUARD_PASSWORD")
+
 func (a *AdGuard) call(ctx context.Context, method, path string, body, out any) error {
 	var rd io.Reader
 	if body != nil {
@@ -251,7 +255,7 @@ func (a *AdGuard) call(ctx context.Context, method, path string, body, out any) 
 	defer resp.Body.Close()
 	data, _ := io.ReadAll(resp.Body)
 	if resp.StatusCode == http.StatusUnauthorized || resp.StatusCode == http.StatusForbidden {
-		return fmt.Errorf("AdGuard Home rejected ADGUARD_USER/ADGUARD_PASSWORD")
+		return ErrAdGuardSignIn
 	}
 	if resp.StatusCode >= 300 {
 		return fmt.Errorf("AdGuard %s %s: %d %s", method, path, resp.StatusCode, strings.TrimSpace(string(data)))
@@ -359,6 +363,40 @@ func (a *AdGuard) DNSInfo(ctx context.Context) (Upstreams, error) {
 // AdGuardHome.yaml itself).
 func (a *AdGuard) SetUpstreams(ctx context.Context, u Upstreams) error {
 	return a.call(ctx, http.MethodPost, "/dns_config", u, nil)
+}
+
+// Protection is whether AdGuard Home blocks, and how long is left of a timed pause.
+type Protection struct {
+	Enabled bool
+	Left    time.Duration
+}
+
+// Protection reads it. AdGuard Home counts the pause in milliseconds.
+func (a *AdGuard) Protection(ctx context.Context) (Protection, error) {
+	var st struct {
+		Enabled *bool `json:"protection_enabled"`
+		Left    int64 `json:"protection_disabled_duration"`
+	}
+	if err := a.call(ctx, http.MethodGet, "/status", nil, &st); err != nil {
+		return Protection{}, err
+	}
+	if st.Enabled == nil {
+		return Protection{}, errors.New("AdGuard Home's status doesn't say whether it blocks")
+	}
+	return Protection{Enabled: *st.Enabled, Left: time.Duration(st.Left) * time.Millisecond}, nil
+}
+
+// SetProtection turns blocking on, or off for a while: AdGuard Home keeps the end itself, through a restart, and turns
+// it back on. Off with no end is refused here. Rewrites and lookups go on either way.
+func (a *AdGuard) SetProtection(ctx context.Context, on bool, pause time.Duration) error {
+	body := map[string]any{"enabled": on}
+	if !on {
+		if pause <= 0 {
+			return errors.New("ad blocking is never paused without an end")
+		}
+		body["duration"] = pause.Milliseconds()
+	}
+	return a.call(ctx, http.MethodPost, "/protection", body, nil)
 }
 
 // UpsertRewrite points domain (e.g. *.example.com) at answer and returns

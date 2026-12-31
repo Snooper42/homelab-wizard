@@ -17,6 +17,7 @@ import { Sheet } from '../parts/Sheet';
 import { Tile, whyOf } from '../status/Tiles';
 import { stopChoices } from '../status/stopFor';
 import { dismiss, isDismissed, reason } from '../status/dismissed';
+import { AdBlocking } from './AdBlocking';
 import { DevicesDNS } from './DevicesDNS';
 import { Links } from './Links';
 import { Notes } from './Notes';
@@ -283,6 +284,7 @@ export function AppPage(p: AppPageProps) {
       <Facts p={p} />
       <div class="pagecols">
         <div class="pagecol">
+          {p.ads !== undefined && <AdBlocking ads={p.ads} on={p.on} />}
           {p.dns !== undefined && <DevicesDNS dns={p.dns} machine={p.machine} on={p.on} switching={p.relaySwitching || ''} />}
           {p.notes !== undefined && <Notes app={p.a.id} notes={p.notes} on={p.on} />}
           {p.links !== undefined && <Links links={p.links} check={p.on.checkLinks} />}

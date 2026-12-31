@@ -625,6 +625,11 @@ declare namespace companion {
 }
 
 declare namespace core {
+  interface Blocking {
+    on: boolean;
+    until?: string;
+    problem?: string;
+  }
   interface Sections {
     library: boolean;
     finances: boolean;
@@ -2503,6 +2508,7 @@ declare namespace wiring {
 /** The Go methods the frontend calls: window.go.main.App. */
 interface Backend {
     AcceptNotesDevice(arg1: string): Promise<void>;
+    AdBlocking(): Promise<core.Blocking>;
     AddCustom(arg1: custom.Spec): Promise<api.Catalog>;
     AddNotesVault(arg1: string, arg2: string): Promise<void>;
     AlertLog(): Promise<history.Alert[]>;
@@ -2618,6 +2624,7 @@ interface Backend {
     OpenWelcome(arg1: string): Promise<void>;
     PairPerson(arg1: string): Promise<app.PhonePairing>;
     PairPhone(arg1: string, arg2: boolean, arg3: string): Promise<app.PhonePairing>;
+    PauseAdBlocking(arg1: number): Promise<core.Blocking>;
     PendingAppUpdate(): Promise<app.PendingUpdate | null>;
     People(): Promise<people.Person[]>;
     PersonAction(arg1: string, arg2: string, arg3: string, arg4: string[]): Promise<void>;
