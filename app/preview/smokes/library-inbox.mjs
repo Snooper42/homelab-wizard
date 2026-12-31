@@ -137,7 +137,17 @@ export const libraryInboxSmokes = [
   ] }, run: async (page) => {
     await tidyTab(page, 'Inbox');
     const row = (n) => `#tidy .tidyneedslook li:has(strong:text-is("${n}"))`, sheet = '#tidySheet:not([hidden])', box = 'Low Tide [FLAC]';
-    for (const n of ['Paper Lanterns Harbour Lights [320] kbps', box, 'IMG_2041.mov']) await page.waitForSelector(`${row(n)} button:text-is("Trash it…")`, { timeout: 5000 });
+    const more = async (n, label) => { await page.click(`${row(n)} button[aria-haspopup="menu"]`); await page.click(`${row(n)} [role=menuitem]:text-is("${label}")`, { timeout: 3000 }); };
+    await page.waitForSelector(row('IMG_2041.mov'), { timeout: 5000 });
+    // What it is on the row, the rest under More: never five buttons in a line (the owner, Dec 31).
+    for (const [n, want] of [['Paper Lanterns Harbour Lights [320] kbps', ['Choose album…', 'More▾']], [box, ['Leave it', 'More▾']], ['IMG_2041.mov', ["It's a film…", "It's an episode…", 'More▾']]]) {
+      const got = await page.$$eval(`${row(n)} .tidyneedsgo button`, (l) => l.map((b) => b.textContent));
+      if (JSON.stringify(got) !== JSON.stringify(want)) throw new Error(`${n}: ${JSON.stringify(got)}`);
+      await page.click(`${row(n)} button[aria-haspopup="menu"]`);
+      await page.waitForSelector(`${row(n)} [role=menuitem]:text-is("Trash it…")`, { timeout: 3000 });
+      if (n === 'IMG_2041.mov' && process.env.SMOKE_SHOTS) { mkdirSync(process.env.SMOKE_SHOTS, { recursive: true }); await page.screenshot({ path: join(process.env.SMOKE_SHOTS, `needs-more-${process.env.THEME || ''}.png`) }); }
+      await page.keyboard.press('Escape');
+    }
     await assertCleanLayout(page);
     if (process.env.SMOKE_SHOTS) {
       mkdirSync(process.env.SMOKE_SHOTS, { recursive: true });
@@ -150,7 +160,7 @@ export const libraryInboxSmokes = [
     await page.waitForSelector(`${sheet} [role="radiogroup"] label.on:has-text("Paper Lanterns · 1991")`, { timeout: 5000 });
     if (!(await page.textContent(`${sheet} [role="radiogroup"] label`)).includes('Paper Lanterns')) throw new Error('another artist’s album is first');
     await page.click(`${sheet} button:text-is("Cancel")`);
-    await page.click(`${row(box)} button:text-is("Trash it…")`);
+    await more(box, 'Trash it…');
     await page.waitForSelector(`${sheet} h2:text-is("Move it to the Trash?")`, { timeout: 3000 });
     if ((await page.evaluate(() => (window.__MOCK.tidyRuns || []).length)) !== 0) throw new Error('thrown away before the word');
     if (process.env.SMOKE_SHOTS) await page.locator('#tidySheet').screenshot({ path: join(process.env.SMOKE_SHOTS, `needs-trash-ask-${process.env.THEME || ''}.png`) });
@@ -228,10 +238,11 @@ export const libraryInboxSmokes = [
     await page.waitForFunction(() => (window.__MOCK.tidyRuns || []).length === 2, null, { timeout: 5000 });
     runs = await page.evaluate(() => window.__MOCK.tidyRuns);
     if (JSON.stringify(runs[1].slice(0, 3)) !== JSON.stringify(['inbox', 'name', ['/Users/you/Downloads/stuff', 'episode', 'Severance', '2']])) throw new Error(JSON.stringify(runs));
-    await page.click(`${song} button:has-text("Show ")`);
+    await page.click(`${song} button[aria-haspopup="menu"]`);
+    await page.click(`${song} [role=menuitem]:has-text("Show ")`);
     await page.waitForFunction(() => window.__MOCK.revealed === '/Users/you/Downloads/track01.mp3', null, { timeout: 3000 });
-    await page.waitForSelector(`${song} button:text-is("Leave it"):not([disabled])`, { timeout: 8000 });
-    await page.click(`${song} button:text-is("Leave it")`);
+    await page.click(`${song} button[aria-haspopup="menu"]:not([disabled])`, { timeout: 8000 });
+    await page.click(`${song} [role=menuitem]:text-is("Leave it")`);
     await page.waitForFunction(() => (window.__MOCK.tidyRuns || []).length === 3, null, { timeout: 5000 });
     runs = await page.evaluate(() => window.__MOCK.tidyRuns);
     if (JSON.stringify(runs[2].slice(0, 3)) !== JSON.stringify(['inbox', 'leave', ['/Users/you/Downloads/track01.mp3']])) throw new Error(JSON.stringify(runs));
