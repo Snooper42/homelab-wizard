@@ -119,6 +119,7 @@ export const financesBillsSmokes = [
     // The keyboard reaches the other: its working starts from the balance as typed in, with what has happened since.
     await page.mouse.move(0, 0);
     await page.focus('#finNow');
+    await page.keyboard.press('Enter');
     await page.waitForSelector(card, { timeout: 5000 });
     const since = await page.textContent(card);
     if (!since.includes('Checking, typed in') || !since.includes('Shell') || !since.includes('2,560.60')) throw new Error(`checking now's working: ${since}`);
