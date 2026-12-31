@@ -179,6 +179,7 @@ declare namespace api {
     unmatched: number;
     others?: outside.Other[];
     savings: number;
+    savingsLibrary?: number;
     pinned?: string[];
     updates: updates.State;
     batteryPaused?: string[];
@@ -624,6 +625,11 @@ declare namespace companion {
 }
 
 declare namespace core {
+  interface Blocking {
+    on: boolean;
+    until?: string;
+    problem?: string;
+  }
   interface Sections {
     library: boolean;
     finances: boolean;
@@ -2090,6 +2096,84 @@ declare namespace releases {
   }
 }
 
+declare namespace requests {
+  interface Batch {
+    id: string;
+    name: string;
+    kind: string;
+    look?: boolean;
+    done: number;
+    of: number;
+    paused?: boolean;
+    left: number;
+    held?: string;
+    until?: string;
+  }
+  interface Found {
+    hits: requests.Hit[];
+    trouble?: string;
+  }
+  interface Hit {
+    kind: string;
+    id: number;
+    title: string;
+    year?: number;
+    poster?: string;
+    state?: string;
+  }
+  interface List {
+    version: string;
+    same?: boolean;
+    rows: requests.Row[];
+    lists?: requests.Batch[];
+    missing?: requests.Missing[];
+    trouble?: string;
+  }
+  interface Missing {
+    id: number;
+    title: string;
+    poster?: string;
+    seasons: requests.MissingSeason[];
+  }
+  interface MissingSeason {
+    season: number;
+    episodes: number;
+    coming?: boolean;
+    why?: string;
+    next?: string;
+    look?: boolean;
+  }
+  interface Picks {
+    kind: string;
+    top: number;
+    decade?: number;
+    genre?: number;
+  }
+  interface Row {
+    kind: string;
+    id: number;
+    title: string;
+    year?: number;
+    poster?: string;
+    state: string;
+    why?: string;
+    next?: string;
+    out?: string;
+    done?: string;
+    asked?: string;
+    by?: string;
+    percent?: number;
+    look?: boolean;
+  }
+  interface Title {
+    kind: string;
+    id: number;
+    title: string;
+    year?: number;
+    poster?: string;
+  }
+}
+
 declare namespace savings {
   interface Free {
     replaces: string;
@@ -2116,6 +2200,7 @@ declare namespace savings {
   interface Point {
     date: string;
     annual: number;
+    library?: number | null;
   }
 }
 
@@ -2352,6 +2437,7 @@ declare namespace wiring {
     quality?: string;
     better?: boolean;
     at: string;
+    id?: number;
   }
   interface BestStatus {
     key: boolean;
@@ -2364,6 +2450,7 @@ declare namespace wiring {
     app: string;
     name: string;
     out?: string;
+    id?: number;
   }
   interface BestWaiting {
     app: string;
@@ -2421,6 +2508,7 @@ declare namespace wiring {
 /** The Go methods the frontend calls: window.go.main.App. */
 interface Backend {
     AcceptNotesDevice(arg1: string): Promise<void>;
+    AdBlocking(): Promise<core.Blocking>;
     AddCustom(arg1: custom.Spec): Promise<api.Catalog>;
     AddNotesVault(arg1: string, arg2: string): Promise<void>;
     AlertLog(): Promise<history.Alert[]>;
@@ -2536,6 +2624,7 @@ interface Backend {
     OpenWelcome(arg1: string): Promise<void>;
     PairPerson(arg1: string): Promise<app.PhonePairing>;
     PairPhone(arg1: string, arg2: boolean, arg3: string): Promise<app.PhonePairing>;
+    PauseAdBlocking(arg1: number): Promise<core.Blocking>;
     PendingAppUpdate(): Promise<app.PendingUpdate | null>;
     People(): Promise<people.Person[]>;
     PersonAction(arg1: string, arg2: string, arg3: string, arg4: string[]): Promise<void>;
@@ -2551,6 +2640,17 @@ interface Backend {
     ReleaseNotes(arg1: string): Promise<releases.Preview>;
     RemovePhone(arg1: string): Promise<companion.Phone[]>;
     RemoveStack(arg1: string): Promise<api.Catalog>;
+    Requests(arg1: string): Promise<requests.List>;
+    RequestsAddList(arg1: string, arg2: requests.Title[]): Promise<requests.List>;
+    RequestsAsk(arg1: requests.Title): Promise<requests.List>;
+    RequestsFind(arg1: string): Promise<requests.Found>;
+    RequestsListDo(arg1: string, arg2: string): Promise<requests.List>;
+    RequestsLook(arg1: string, arg2: number): Promise<requests.List>;
+    RequestsLookForAll(): Promise<requests.List>;
+    RequestsLookMissing(arg1: number): Promise<requests.List>;
+    RequestsPoster(arg1: string): Promise<string>;
+    RequestsRemove(arg1: string, arg2: number): Promise<requests.List>;
+    RequestsTop(arg1: requests.Picks): Promise<requests.Found>;
     RestoreBackup(arg1: string, arg2: string): Promise<string[]>;
     RestoreFolder(): Promise<app.Restore>;
     RestoreLeft(): Promise<app.Restore>;

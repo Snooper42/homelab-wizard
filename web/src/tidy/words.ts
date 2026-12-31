@@ -2,7 +2,7 @@
 import type { TidyJob, TidyTab } from './types';
 import { dayText } from '../format';
 
-export const names: Record<string, string> = { music: 'Music', books: 'Books', movies: 'Movies', tv: 'TV', audiobooks: 'Audiobooks', comics: 'Comics', games: 'Games', podcasts: 'Podcasts', inbox: 'Downloads', scrubber: 'Leftovers', tdarr: 'Tdarr', arr: 'Downloads' };
+export const names: Record<string, string> = { music: 'Music', books: 'Books', movies: 'Movies', tv: 'TV', audiobooks: 'Audiobooks', comics: 'Comics', games: 'Games', podcasts: 'Podcasts', requests: 'Requests', inbox: 'Downloads', scrubber: 'Leftovers', tdarr: 'Tdarr', arr: 'Downloads' };
 /** What each job is called while it runs: "Scanning your films". */
 const titles: Record<string, string> = {
   'music scan': 'Scanning your music', 'music run': 'Tidying your music', 'music finalize': 'Swapping in your cleaned library',
@@ -122,7 +122,7 @@ export function factsOf(l: library.TidyLibrary): string {
 }
 
 /** A tab kept from before (New downloads, Lyrics) opens where those things are now. */
-export const tabNow = (t: string): TidyTab => (t === 'inbox' ? 'overview' : t === 'lyrics' ? 'music' : ((['overview', ...SECTIONS] as string[]).includes(t) ? t as TidyTab : 'overview'));
+export const tabNow = (t: string): TidyTab => (t === 'inbox' ? 'overview' : t === 'lyrics' ? 'music' : ((['overview', 'requests', ...SECTIONS] as string[]).includes(t) ? t as TidyTab : 'overview'));
 
 /** The library a job is about (Adding lyrics is never on TV): its own kind, or for Organize the
  * library it files into; the inbox's are Overview's. */
@@ -181,3 +181,6 @@ export function filmWords(name: string): string {
     [sound, has('atmos') ? 'Atmos' : ''].filter(Boolean).join(' '),
   ].filter(Boolean).join(' · ');
 }
+
+/** Words joined with dots that break between them, never inside one. */
+export const phrases = (all: (string | false | null)[]) => all.filter((x) => x).map((x) => (x as string).replace(/ /g, '\u00a0')).join('\u00a0· ');

@@ -272,7 +272,7 @@ extension AppStatus {
         case "battery": "It started again when the power came back (the battery saver had paused it)"
         case "drive": "It started once its drive was plugged in again"
         case "timer": "It started again at the time you set when you stopped it"
-        case "docker": "Docker started it again after it stopped on its own; its log says why"
+        case "docker": "Docker started it again after it stopped on its own; Problems says why"
         default: nil
         }
     }
@@ -338,7 +338,7 @@ extension AppStatus {
         guard state == "stopped" else { return nil }
         if let held = stoppedOnPurpose {
             if held.keptRestarting {
-                return ("The watchdog stopped it after Docker restarted it again and again; its log says why.", "Once that is put right, Start tries again.")
+                return ("The watchdog stopped it after Docker restarted it again and again; Problems says why.", "Once that is put right, Start tries again.")
             }
             if held.until != nil {
                 let when = held.words(now: now).replacingOccurrences(of: "Stopped until ", with: "")
@@ -360,9 +360,9 @@ extension AppStatus {
         case "it ran out of memory":
             return ("If it runs out again, stop an app you aren't using, or give Docker more memory.", "Start tries again.")
         case "Docker couldn't start it":
-            return ("Its log may say why.", "Start tries again.")
+            return ("Problems may say why.", "Start tries again.")
         case "it quit with an error":
-            return ("If it stops again, its log says why.", "Start tries again.")
+            return ("If it stops again, Problems says why.", "Start tries again.")
         default:
             return ("It was stopped outside the homelab (by Docker, or a shutdown).", "Start starts it again.")
         }

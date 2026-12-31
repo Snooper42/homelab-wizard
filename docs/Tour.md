@@ -45,11 +45,6 @@ A click on any app on Home. Everything about one app: its state with **Restart**
 
 The log never leaves the house: **Explain this** uses Ollama on this computer, never a cloud service.
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="images/app-logs-dark.png">
-  <img alt="Navidrome's page: its log with a warning tinted, explained in plain words by the AI on this computer" src="images/app-logs.png">
-</picture>
-
 More: [Monitoring](<Monitoring.md>), [Automation](<Automation.md#nightly-updates-the-background-agent>).
 
 ## Adding an app

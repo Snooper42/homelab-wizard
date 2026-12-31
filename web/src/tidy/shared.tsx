@@ -30,6 +30,7 @@ export function Go({ label, primary: asked, job, title, free, onClick }: { label
 /** Each library's colour (the same as its part of the drive's bar: parts/storage's colour) and icon, as Finances gives each bank its mark. */
 export const looks: Record<string, { hue: Hue; icon: string }> = {
   music: { hue: 8, icon: 'M9 18V5l12-2v13M9 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0zM21 16a3 3 0 1 1-6 0 3 3 0 0 1 6 0z' },
+  requests: { hue: 'muted', icon: 'M12 3v12M7 10l5 5 5-5M4 20h16' },
   movies: { hue: 2, icon: 'M2 2h20v20H2zM7 2v20M17 2v20M2 12h20M2 7h5M2 17h5M17 17h5M17 7h5' },
   tv: { hue: 7, icon: 'M2 7h20v15H2zM17 2l-5 5-5-5' },
   books: { hue: 4, icon: 'M4 19.5A2.5 2.5 0 0 1 6.5 17H20M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z' },

@@ -22,7 +22,6 @@ import { catalog, catalogRead, renderApps } from './choose';
 import { navigate } from '../app';
 import { onHealthCount, setHealthApps, setHealthChecks } from '../status/healthCount';
 import { backupsData, redrawBackups } from './backups';
-import { loadSeen, saveSeen } from '../status/changed';
 import { cleanupFlow, cliFlow, fixFlow, mendFlow, moveInFlow, updateFlow } from '../status/commandSheet';
 // cliFlow is the command sheet's (status/commandSheet.ts); the other screens take it from here, as before.
 export { cliFlow };
@@ -68,8 +67,6 @@ function lastNight() {
     at: at ? `Last run ${at.toLocaleDateString('en-US', { weekday: 'short' })} ${at.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}` : 'Not run yet',
   };
 }
-// Each app as you last saw it on Status, for the dots on what changed since (status/changed.ts).
-let seen = loadSeen();
 
 let lastAttention = -1;
 // The same count on the Dock icon (the Mac), as Mail shows unread mail; a phone has no Dock.
@@ -205,7 +202,7 @@ function renderAppList(st: api.Status) {
     ...[...(catalog?.categories || [])].sort((x, y) => Number(x.id === automation) - Number(y.id === automation))
       .map((c) => ({ label: c.id === automation ? 'Media automation' : c.label, id: c.id, apps: st.apps.filter((a) => rest(a) && catOf[a.id] === c.id), summary: summaries[c.id] })),
     { label: 'Other', id: 'other', apps: st.apps.filter((a) => rest(a) && !(catalog?.categories || []).some((c) => c.id === catOf[a.id])) }].filter((g) => g.apps.length);
-  state.appList = { groups, pending, catalog, weekUp, outages, seen, batteryPaused: state.batteryPaused, held: state.held, busy: appsBusy, companion: document.documentElement.classList.contains('companion'), os: osName, on: appListActions, memory: state.memory, unkept, icons };
+  state.appList = { groups, pending, catalog, weekUp, outages, batteryPaused: state.batteryPaused, held: state.held, busy: appsBusy, companion: document.documentElement.classList.contains('companion'), os: osName, on: appListActions, memory: state.memory, unkept, icons };
   // The first three of each category's icons, each read once while the app is open (the list redraws as they arrive).
   wantIcons(groups.flatMap((g) => g.apps.slice(0, 3).filter((x) => x.state !== 'missing' && !shippedLogo(x.id)).map((x) => x.id)));
   sayChanges(state.appList);
@@ -418,8 +415,6 @@ wireUsage();
 
 export function leftStatus() {
   if (!state.lastStatus) return;
-  saveSeen(state.lastStatus.apps);
-  seen = loadSeen();
   renderAppList(state.lastStatus);
 }
 

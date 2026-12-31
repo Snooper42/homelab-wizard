@@ -74,7 +74,7 @@ struct StopRecord: Codable, Sendable, Equatable, Hashable {
     }
 
     /// Stopped by the watchdog for restarting over and over. Unlike one
-    /// stopped by you, it needs a look: its log says why.
+    /// stopped by you, it needs a look.
     var keptRestarting: Bool { why == Self.keptRestartingWhy }
 
     /// How a row says it, as on the computer: "Stopped by you",

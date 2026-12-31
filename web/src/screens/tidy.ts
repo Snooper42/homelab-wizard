@@ -14,7 +14,7 @@ import { navigate } from '../app';
 import { keepsTabs, tabChanged } from '../tabs';
 import { showSettings } from './settings';
 import type { OpenedItem } from '../tidy/ItemPage';
-import { cliFlow, statusData } from './status';
+import { appActions, cliFlow, pageOpener, statusById, statusData } from './status';
 import { holdStill } from '../finances/ui/steady';
 import { $, errorText, go, mayChange, narrowScreen, onPhone, remote, showError } from '../core';
 
@@ -54,6 +54,17 @@ function loadBest() {
     return Promise.resolve(go().BestVersions()).then((d) => { if (!bestBusy) best = d; draw(); drawBest(); });
   }).catch(() => { /* not read: its line stays away */ });
 }
+/** What Requests' Missing episodes can't do without: Sonarr and Decypharr in the homelab, and Best versions on. */
+function missingNeeds() {
+  const apps = statusData.value?.apps;
+  if (!apps) return undefined; // not read yet
+  const add = remote() ? undefined : () => navigate('choose');
+  for (const [id, name] of [['sonarr', 'Sonarr'], ['decypharr', 'Decypharr']]) if (!apps.some((a) => a.id === id)) return { say: `${name} isn’t installed`, label: 'Add', act: add };
+  const d = apps.find((a) => a.id === 'decypharr')!;
+  if (d.state === 'stopped') return { say: 'Decypharr is stopped', label: 'Start', act: mayChange() ? () => { void appActions.act(d, 'start'); } : undefined };
+  return best && !best.on ? { say: 'Needs Best versions', label: 'Turn on…', act: mayChange() ? openBest : undefined } : undefined;
+}
+const openBest = () => { bestError = ''; bestOpened++; drawBest(); $('bestSheet').hidden = false; loadBest(); };
 async function bestDo(call: () => Promise<wiring.BestData>) {
   bestBusy = true; bestError = ''; drawBest();
   try { best = await call(); } catch (e) { bestError = errorText(e); }
@@ -203,7 +214,7 @@ function drawAll() {
         draw();
         Promise.resolve(go().TidyStopElsewhere(lock.pid, lock.start)).catch((e) => { stoppingElsewhere = ''; showError(e); draw(); });
       },
-      best: best ? { data: best, open: () => { bestError = ''; bestOpened++; drawBest(); $('bestSheet').hidden = false; loadBest(); } } : undefined,
+      best: best ? { data: best, open: openBest } : undefined,
       space: best?.on && best.status?.space || best?.status?.space?.running ? { data: best!.status!.space!, busy: bestBusy,
         start: (shows) => spaceDo(() => go().FreeUpSpace(shows)), stop: () => spaceDo(() => go().StopFreeUpSpace()), empty: () => spaceDo(() => go().EmptyRecycleBin()) } : undefined,
       ask: (c) => { confirm = c; drawSheet(); $('tidySheet').hidden = false; },
@@ -252,6 +263,12 @@ function drawAll() {
       sets: {
         list: () => Promise.resolve(go().TidySets()).catch(() => null),
         request: (id) => Promise.resolve(go().TidyRequest(id)).then(() => true, (e) => { showError(e); return false; }),
+      },
+      requests: {
+        start: () => { const a = statusById.seerr; if (a) void appActions.act(a, 'start'); },
+        open: () => { const a = statusById.seerr; if (a) pageOpener.open(a.id); },
+        add: onHost ? undefined : () => navigate('choose'),
+        needs: missingNeeds(),
       },
       gaps: () => Promise.resolve(go().TidyGaps()).catch(() => null),
       tonight: (minutes, mood, shown) => Promise.resolve(go().TidyTonight(minutes, mood, shown)).catch(() => null),

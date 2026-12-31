@@ -15,6 +15,8 @@ import (
 type Point struct {
 	Date   string  `json:"date"` // YYYY-MM-DD
 	Annual float64 `json:"annual"`
+	// Library is how much of Annual is your own media; nil in a record from before it was kept apart.
+	Library *float64 `json:"library,omitempty"`
 }
 
 // keepDays bounds the history: a year and a bit.
@@ -33,11 +35,11 @@ func LoadHistory(path string) []Point {
 	return pts
 }
 
-// Record sets now's point to annual (replacing one already recorded today)
+// Record sets now's point to annual, library of it your own media (replacing one already recorded today)
 // and drops points older than keepDays.
 // It is changed under the lock beside it and written whole, so Status
 // reading it meanwhile never meets half of it.
-func Record(path string, now time.Time, annual float64) error {
+func Record(path string, now time.Time, annual, library float64) error {
 	day := now.Format("2006-01-02")
 	cutoff := now.AddDate(0, 0, -keepDays).Format("2006-01-02")
 	return lockedfile.Update(path, 0o600, func(old []byte) ([]byte, bool) {
@@ -48,7 +50,7 @@ func Record(path string, now time.Time, annual float64) error {
 				pts = append(pts, p)
 			}
 		}
-		pts = append(pts, Point{Date: day, Annual: annual})
+		pts = append(pts, Point{Date: day, Annual: annual, Library: &library})
 		slices.SortFunc(pts, func(a, b Point) int { return strings.Compare(a.Date, b.Date) })
 		data, err := json.MarshalIndent(pts, "", "  ")
 		return data, err == nil

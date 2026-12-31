@@ -2,6 +2,7 @@
 // each with its icon, opening its own page; the drive as one bar split by library. Over them, only while there is any:
 // what Fix all can tidy and what needs you. Chores are on their library's page, and what was done is in History (the owner,
 // Dec 26: "things shouldn't hang around"). A running shrink is the line under the title.
+import { RequestsRow } from './Requests';
 import { ArrangedBoard, Place } from '../finances/Arrange';
 import { useState } from 'preact/hooks';
 import type { TidyActions, TidyJob, TidyTab } from './types';
@@ -33,6 +34,7 @@ export function Overview({ d, job: at, act, review, pick, placing, folders, phon
       {folders && <div class="fx-board"><InboxWidget d={d} job={job} act={act} /></div>}
     {act.fix && <FixCard {...act.fix.card} />}
     <NeedsLookWidget d={d} job={job} act={act} todos={frontNeeds(needsFor(d, act, review, pick))} pick={pick} />
+    {act.requests && <RequestsRow open={() => pick('requests')} />}
     <ArrangedBoard page="library" rows="tidyfront" phone={phone}>
       <Place id="libraries" title="Your libraries"><Libraries d={d} act={act} pick={pick} /></Place>
       <Place id="carryon" title="Carry on"><CarryOn act={act} /></Place>

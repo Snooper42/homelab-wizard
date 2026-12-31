@@ -94,7 +94,6 @@ cd ~/Homelab
 | Home › Sonarr's page › **Sign-in details** | Its address, and its API key under *Paste into another app*: **Copy** reads it from Sonarr's `config.xml` onto the clipboard |
 | An app's page, after it was down for a while this week | **This week** shows the days it was down, how long, and why; an app that answered all week shows a full one |
 | Home: rest the pointer on an app's *up 9 minutes* (or Tab to it) after restarting it, after Fix it, after the watchdog restarted it, or after the power came back on battery | A card says why it last started (*You started it*, *Fix it restarted it*, *The watchdog restarted it…*, *It started again when the power came back…*) and when; an app with no reason kept has plain words, with no card |
-| Home, after leaving it for another screen while an app restarts, updates, stops, or starts (or after quitting and opening the app again) | Each of those rows has a small dot after its name; hovering it (or VoiceOver) says *Restarted since you looked*, *Updated…*, *Stopped…*, or *Started…*. An app's page counts as Home. Leaving Home and coming back clears them |
 | Home: hover *updates held* on an app rolled back (or Tab to it) | A card says it is left out of the nightly updates after a rollback, that Nightly updates on its page puts it back, and its newest release (tag, date, what it runs now) with the first lines of its notes; read once, when the card first opens. With GitHub unreachable it says *Could not read its releases: …* |
 | Home › **Find an app** › Memos › Install (with a domain, after Set up the domain has run) | The install log ends with `domain setup --auto` and `https://notes.example.com`, which opens with a padlock without running anything else |
 | Paperless's page › **Reach it away from home** off (with the domain and its Cloudflare tunnel); then on a phone on mobile data, and at home | The switch moves at once and says *Home only: it opens on your home Wi-Fi…*; `./homelab domain status` lists Paperless as home only; `https://<paperless>.<domain>` does not open on mobile data and does at home. Turned on again, it opens on mobile data within a minute. An app that can't be published (Vikunja) has no such switch, and neither does any app before the tunnel is set up |
@@ -770,6 +769,9 @@ Answer: `On its side: all right but ___`
 | 6 | The iPhone app, newest build: Status, Finances with amounts hidden | One line a card; `$•••` with no plus or minus | 0111 |
 | 7 | The same app's Library, a film, then Settings › Setup › Update Apps | Every library with its size, a cover, and only apps with an update | 0118 |
 | 8 | ✎ With another person's iPhone: Settings › People › **Add**, scan the code | Their name and apps alone; Finances asks for Face ID and shows 16 words. **They must keep those** | 0126 |
+| 9 | ✎ Library › Requests: search for a film you don't have and that isn't out yet, **Request**, close the page at once and open it again; then press it, **Remove request** | It is there once, and within a few seconds on the Mac too; removed, it goes from both | 0323 |
+| 10 | ✎ Library › Requests › **Add a list…**: Films, Top 50 and a decade; untick all but five you want, **Request 5 films**, close the page, and open it again after five minutes; then **Stop…**, **Stop**; then remove the ones you don't want with **Remove request** (one already on its way stays) | None is already in the library; two or three are requested by then; the list goes, and those stay | 0324 |
+| 11 | ✎ Library › Requests › **Missing episodes**: press a show you know and compare it with Sonarr; **Look now**; then **Look for all**, and after five minutes **Stop…**, **Stop** (what is found is fetched, and stays) | The same seasons and as many episodes as Sonarr shows missing; two or three seasons are looked for by then; the list goes | 0325 |
 
 Answer: `iPhone doing: all right but ___`
 
@@ -903,4 +905,4 @@ The owner ran the homelab on Windows for a while in autumn 2026, before the Mac 
 
 ## After testing
 
-Tick what worked in [Known Issues](<Known Issues.md>) (the "To verify" items) and in the [To-do](<To-do.md>), and make a report for anything that did not.
+Tick what worked in [Known Issues](<Known Issues.md>) (the "To verify" items), and make a report for anything that did not.

@@ -332,6 +332,18 @@ try { if ((window.__MOCK || {}).tidyTab) localStorage.setItem('homelab.tidyTab',
       M.notes = { ...M.notes, status: { ...st, pending_devices: st.pending_devices.filter((p) => p.id !== id) } };
       return later(null);
     },
+    // Ad blocking, on unless a check says otherwise (M.ads); a pause ends by itself, as AdGuard Home's does. adsFail refuses a change.
+    AdBlocking: () => {
+      if (M.ads?.until && Date.parse(M.ads.until) <= Date.now()) M.ads = { on: true };
+      M.adsAsked = (M.adsAsked || 0) + 1;
+      return later({ on: true, ...M.ads });
+    },
+    PauseAdBlocking: (minutes) => {
+      M.adsSet = [...(M.adsSet || []), minutes];
+      if (M.adsFail) return Promise.reject(new Error(M.adsFail));
+      M.ads = minutes ? { on: false, until: new Date(Date.now() + minutes * 60000).toISOString() } : { on: true };
+      return later(M.ads);
+    },
     HomeDNS: () => (M.homeDNS ? later(M.homeDNS) : Promise.reject(new Error('AdGuard Home is not running'))),
     // Status's Downloads card (arr item 6): none unless a check gives one (M.downloads).
     Downloads: () => later(M.downloads || { apps: false, line: '' }),
@@ -888,6 +900,34 @@ try { if ((window.__MOCK || {}).tidyTab) localStorage.setItem('homelab.tidyTab',
     TidySets: () => later(M.tidySets ?? { sets: [], requests: true }),
     TidyGaps: () => (M.gapsFail ? Promise.reject(new Error("Audiobookshelf didn't answer")) : later(M.tidyGaps ?? { series: [], books: 0 })),
     TidyRequest: (id) => { if (M.requestFails) return Promise.reject(new Error(M.requestFails)); (M.tidyRequested ||= []).push(id); return later(null); },
+    // Requests: M.requests is what the homelab has ({ rows, trouble }), M.requestHits what a search finds; M.requestFails refuses a change.
+    // With M.requestDisk it is kept in this browser's storage, as the Mac keeps it on its disk: a page opened again reads it back.
+    ...(() => {
+      const disk = 'mock.requests';
+      const now = () => { const k = M.requestDisk && localStorage.getItem(disk); return k ? JSON.parse(k) : { rows: [], ...(M.requests || {}) }; };
+      const keep = (d) => { M.requests = d; if (M.requestDisk) localStorage.setItem(disk, JSON.stringify(d)); };
+      const all = () => { const d = now(); return { ...d, version: String([...JSON.stringify(d)].reduce((a, c) => (a * 31 + c.charCodeAt(0)) | 0, 7)) }; };
+      const change = (what, f) => { (M.requestCalls ||= []).push(what); if (M.requestFails) return Promise.reject(new Error(M.requestFails)); const d = now(); d.rows = f(d.rows); keep(d); return later(all()); };
+      const not = (kind, id) => (r) => r.kind !== kind || r.id !== id;
+      return {
+        Requests: (since) => { (M.requestReads ||= []).push(since); const l = all(); return later(since === l.version ? { version: l.version, same: true, rows: [] } : l); },
+        RequestsFind: (q) => { (M.requestSearches ||= []).push(q); return later({ hits: M.requestHits || [] }); },
+        RequestsPoster: (name) => { (M.requestPosters ||= []).push(name); return later(window.__tidyCover('movies', name)); },
+        RequestsAsk: (t) => change(['ask', t.kind, t.id], (rows) => (rows.some((r) => !not(t.kind, t.id)(r)) ? rows : [{ ...t, state: 'sending', asked: new Date().toISOString() }, ...rows])),
+        RequestsRemove: (kind, id) => change(['remove', kind, id], (rows) => rows.filter(not(kind, id))),
+        // M.requestTop is what the best are, for any picks (M.requestPicks keeps them).
+        RequestsTop: (p) => { (M.requestPicks ||= []).push(p); return M.requestTopFails ? Promise.reject(new Error(M.requestTopFails)) : later({ hits: (M.requestTop || []).filter((h) => h.kind === p.kind).slice(0, p.top) }); },
+        RequestsAddList: (name, titles) => { (M.requestCalls ||= []).push(['list', name, titles.map((t) => t.id)]); if (M.requestFails) return Promise.reject(new Error(M.requestFails)); const d = now();
+          keep({ ...d, lists: [...(d.lists || []), { id: 'l' + ((d.lists || []).length + 1), name, kind: titles[0].kind, done: 0, of: titles.length, left: titles.length * 2 }] }); return later(all()); },
+        RequestsLookMissing: (id) => { (M.requestCalls ||= []).push(['missing', id]); if (M.requestFails) return Promise.reject(new Error(M.requestFails)); const d = now();
+          keep({ ...d, missing: d.missing.map((m) => (m.id === id ? { ...m, seasons: m.seasons.map((s) => (s.coming ? s : { ...s, look: true })) } : m)) }); return later(all()); },
+        RequestsLookForAll: () => { (M.requestCalls ||= []).push(['every']); if (M.requestFails) return Promise.reject(new Error(M.requestFails)); const d = now(), of = d.missing.flatMap((m) => m.seasons).filter((s) => !s.coming).length;
+          keep({ ...d, lists: [...(d.lists || []), { id: 'all', name: 'Missing episodes', kind: 'tv', look: true, done: 0, of, left: of * 2 }] }); return later(all()); },
+        RequestsListDo: (id, what) => { (M.requestCalls ||= []).push([what, id]); if (M.requestFails) return Promise.reject(new Error(M.requestFails)); const d = now();
+          keep({ ...d, lists: what === 'stop' ? d.lists.filter((b) => b.id !== id) : d.lists.map((b) => (b.id === id ? { ...b, paused: what === 'pause' } : b)) }); return later(all()); },
+        RequestsLook: (kind, id) => change(['look', kind, id], (rows) => rows.map((r) => (not(kind, id)(r) ? r : { ...r, look: true }))),
+      };
+    })(),
     // Keep or let go: none unless a smoke or a picture sets M.tidyLetGo; each mark is kept in M.tidyMarks.
     TidyLetGo: () => { const g = M.tidyLetGo, marks = M.tidyMarks ||= {};
       if (!g) return later({ cards: [], left: 0, size: 0, going: [] });

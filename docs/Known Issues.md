@@ -256,6 +256,10 @@ Library and Finances from Dec 21, 2026 (Lane B, ISSUE-0200 to 0299); the table a
 | ISSUE-0318 | Decypharr's links are checked before they play, not yet seen on the real homelab | High | READY FOR MAC VERIFICATION |
 | ISSUE-0319 | The download apps rested with episodes still missing, and forgot what was tried | High | MERGED |
 | ISSUE-0320 | A full drive had good downloads deleted and their releases refused for good | High | MERGED |
+| ISSUE-0325 | Requests › Missing episodes, not yet used on the real homelab | Medium | READY FOR MAC VERIFICATION |
+| ISSUE-0324 | Requests › Add a list, not yet used on the real homelab | Medium | READY FOR MAC VERIFICATION |
+| ISSUE-0323 | Library › Requests, not yet used on the real homelab or a real iPhone | Medium | READY FOR MAC VERIFICATION |
+| ISSUE-0322 | A book asked for could be downloaded again after Library filed it | Medium | MERGED |
 | ISSUE-0321 | Films and TV could fill the drive as whole files, though they come as links | High | MERGED |
 | ISSUE-0317 | Audiobook series set right in Audiobookshelf, not yet run on the real library | Medium | READY FOR MAC VERIFICATION; seen with ISSUE-0374 |
 | ISSUE-0316 | Free up space: TV on the drive becomes TorBox links, not yet run on the real library | Medium | READY FOR MAC VERIFICATION |
@@ -3934,6 +3938,96 @@ Found on a Windows PC (October 2026): updating went round in a loop (the app clo
 ---
 
 <!-- Lane B (Library, Finances): add an issue just below this one. -->
+
+## ISSUE-0325: Requests › Missing episodes, not yet used on the real homelab
+
+**What it is:** Library's Requests page lists the shows with episodes that have aired and aren't in the library. It is read from what *Best versions* keeps, so it needs that on. *Look now* and *Look for all* have *Best versions* look sooner. Tried with stand-ins.
+
+**Not yet:** what is found is fetched, so it waits until the hold on new requests is lifted.
+
+**First:** *Look for all* can fetch a lot. Check the free space, and pick a moment when five minutes of downloads is fine.
+
+**Verify** after that, on the iPhone:
+
+1. Library › Requests, down to *Missing episodes*. Press a show you know, and compare it with the same show in Sonarr.
+2. Press *Look now*, and look again after two minutes.
+3. Press *Look for all*. After five minutes, press *Stop…*, then *Stop*.
+
+**Expect:**
+
+1. The same seasons, and as many episodes, as Sonarr shows missing among those that aired. A season already under *Waiting for a copy* isn't repeated.
+2. It says *Looking*, and then *On the way*, or why not and when it is looked for again.
+3. *2 of …* or *3 of … looked for*; then the list goes, and *Look for all* is back.
+
+**Receipt:** `ISSUE-0325: same as Sonarr yes/no; Look now said ___; Look for all reached ___ in 5 minutes; stopped yes/no`
+
+---
+
+## ISSUE-0324: Requests › Add a list, not yet used on the real homelab
+
+**What it is:** *Add a list…* on Library's Requests page asks for the best films or shows of some years and a genre, one at a time. The lists come from TMDB, through Seerr: the best average score with at least 300 votes for a film, 200 for a show. Tried with a stand-in that follows Seerr's source of Dec 31, 2026.
+
+**Not yet:** it requests up to five real films, so it waits until the hold on new requests is lifted.
+
+**Verify** after that, on the iPhone, with room on the drive:
+
+1. Library › Requests › *Add a list…*. Choose *Films*, *Top 50* and a decade, and look through the list.
+2. Untick all but five you want, and press *Request 5 films*. Close the page.
+3. After five minutes, open it again. Press *Pause*, wait three minutes, then press *Resume*.
+4. Press *Stop…*, then *Stop*.
+
+**Expect:**
+
+1. The films are ones you'd expect, and none is in your library already.
+2. The list is on the page, with *0 of 5 requested* or *1 of 5 requested*.
+3. Two or three are requested by then, and are in the parts under it. While it's paused, the number stays.
+4. The list goes. Those already requested stay.
+
+**Receipt:** `ISSUE-0324: good list yes/no; any already in the library yes/no; after 5 minutes ___ of 5; paused held yes/no; stopped yes/no`
+
+---
+
+## ISSUE-0323: Library › Requests, not yet used on the real homelab or a real iPhone
+
+**What it is:** a page to ask for films and shows, and to see where each stands. It works through Seerr, and stops Radarr or Sonarr looking for one you remove. Tried with stand-ins that follow the three apps' source of Dec 31, 2026, and in Chromium at an iPhone's size: not in Safari.
+
+**Verify**, once the update is in, on the iPhone:
+
+1. Open Homelab Wizard, then Library › Requests.
+2. Search for a film that isn't out yet and press *Request*. When it says *Requested*, close the page at once and open it again. (One that is found at once is on its way, and can't be removed.)
+3. Open Requests on the Mac too, and press the film there.
+4. Press *Remove request*, and look the film up in Radarr.
+
+**Expect:**
+
+1. What you asked for before is there, by name, with pictures. Pressing the search field doesn't zoom the page in.
+2. The film is there once.
+3. It is there within a few seconds, with your iPhone's name.
+4. It goes from both. Radarr still lists it, no longer monitored, and nothing was deleted.
+
+**Receipt:** `ISSUE-0323: earlier requests shown yes/no; there after closing yes/no; on the Mac in ___ s; removed yes/no, unmonitored in Radarr yes/no; zoomed in yes/no`
+
+---
+
+## ISSUE-0322: A book asked for could be downloaded again after Library filed it
+
+**What was wrong:** Library moves a book out of ChaptarrNG's folder, so ChaptarrNG thinks it's missing. homelab told it to stop looking only within a day of the book being taken, so a longer time with the computer off left it wanted for good; and each wake had it look for every missing book at once, with no limit. Found in the code.
+
+**What changed:** it is told up to 30 days after, once for each time a book is taken, and not for one asked for again since. Missing books are looked for as Lidarr's albums are: ten a day, only with room, none fetched in the last 30 days unless that failed. What ChaptarrNG takes by itself from its search sites' newest isn't counted. Tried with stand-ins, which follow ChaptarrNG's source of Dec 31, 2026.
+
+**On the Mac**, a day after the update: in ChaptarrNG, a book that came lately is no longer monitored, and Activity › History shows it grabbed once.
+
+ChaptarrNG is asked each minute only whether a book came, and for its whole history once an hour. Whether the real one answers that is told by this, run twice, five minutes apart, with ChaptarrNG running and no new book:
+
+```sh
+grep books_read ~/Homelab/data/requests.json
+```
+
+**Expect:** the same time both times, unless an hour has passed since it.
+
+**Receipt:** `ISSUE-0322: the book is monitored yes/no; grabbed ___ times; books_read the same yes/no`
+
+---
 
 ## ISSUE-0321: Films and TV could fill the drive as whole files, though they come as links
 

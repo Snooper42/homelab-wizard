@@ -222,13 +222,14 @@ func statusOf(ctx context.Context, c *catalog.Catalog, containers []docker.Conta
 		running[s.ID] = s.State == "running"
 	}
 	// Helpers are left out of Apps without all, so ask the report for them.
-	st.Savings = savings.Annual(c, func(id string) bool {
+	st.Savings, st.SavingsLibrary = savings.AnnualWithLibrary(c, func(id string) bool {
 		if r, ok := running[id]; ok {
 			return r
 		}
 		state, _ := report.State(id)
 		return state == detect.Running
-	}) + savings.FreeAnnual(c.Root)
+	})
+	st.Savings += savings.FreeAnnual(c.Root)
 	st.Updates = updates.Get(env)
 	return st
 }

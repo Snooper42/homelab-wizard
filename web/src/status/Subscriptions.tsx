@@ -4,11 +4,12 @@ import { AppMark } from '../parts/AppMark';
 import { Hover } from '../parts/Hover';
 import { Card } from '../parts/Card';
 import { Segmented } from '../parts/Segmented';
+import { dayShort, isoDay } from '../finances/money';
 import { brandOf, Mark } from '../finances/Mark';
 import { brands, settledMark } from '../finances/logos';
 import { catLabel } from '../choose/InstallSheet';
 import { useStill } from './still';
-import { freeGroups, type FreeOffer, isLibrary, markName, type Offer, ownMedia, shortName, summarize } from './subsMath';
+import { freeGroups, type FreeOffer, isLibrary, markName, type Offer, ownMedia, savedSoFar, shortName, summarize } from './subsMath';
 
 export type { FreeOffer, Offer } from './subsMath';
 
@@ -131,6 +132,7 @@ export function Subscriptions(p: SubscriptionsProps) {
     if (!next && cat === ownMedia.id) setCat('');
     try { localStorage.setItem(ownKey, next ? 'yes' : 'no'); } catch { /* not kept: off again next time */ }
   };
+  const sofar = savedSoFar(p.history || [], countOwn, isoDay(new Date()));
   const top = s.couldList.slice(0, 3);
   return (
     <div class="subpage" ref={page}>
@@ -145,6 +147,7 @@ export function Subscriptions(p: SubscriptionsProps) {
               <div class="subherofig"><span class="subheroyear">{amount(s.year)}</span><span class="subherounit"> {unit}</span></div>
               {own.length > 0 && <label class="subown"><input type="checkbox" checked={countOwn} onChange={toggleOwn} />Include media</label>}
             </div>
+            {sofar && sofar.total >= 1 && <p class="muted subsofar">{dollars(sofar.total)} {sofar.since ? `since ${dayShort(sofar.since)}` : 'in the last year'}</p>}
             {s.year > 0 && <div id="subWhere">
               <div class="subbar" role="group" aria-label="Each category's share">{s.parts.map((x) => (
                 <button type="button" key={x.id} class={'subseg' + (cat === x.id ? ' on' : '')} aria-pressed={cat === x.id} style={{ width: `${(100 * x.n) / s.year}%`, background: tone.get(x.id) }}

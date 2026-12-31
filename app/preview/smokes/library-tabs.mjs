@@ -1039,7 +1039,7 @@ export const libraryTabsSmokes = [
   { name: 'Library: the sidebar counts what waits in each library, and dims one that is away', screen: 'tidy', run: async (page) => {
     await page.waitForSelector('#tidyMenu .tidymenuitem[data-tab="music"]', { timeout: 5000 });
     const counts = await page.$$eval('#tidyMenu .tidymenuitem', (bs) => Object.fromEntries(bs.map((b) => [b.dataset.tab, b.querySelector('.total')?.textContent || ''])));
-    if (JSON.stringify(counts) !== JSON.stringify({ overview: '', music: '2', movies: '2', tv: '1', books: '1', audiobooks: '', comics: '', games: '', podcasts: '' })) throw new Error(JSON.stringify(counts));
+    if (JSON.stringify(counts) !== JSON.stringify({ overview: '', requests: '', music: '2', movies: '2', tv: '1', books: '1', audiobooks: '', comics: '', games: '', podcasts: '' })) throw new Error(JSON.stringify(counts));
     if (await page.locator('#tidyMenu .tidymenuitem .count').count()) throw new Error('a badge in the sidebar');
     const away = await page.$$eval('#tidyMenu .tidymenuitem.away', (bs) => bs.map((b) => `${b.dataset.tab}: ${b.title}`));
     if (JSON.stringify(away) !== JSON.stringify(['audiobooks: Folder not found', 'comics: Not set up'])) throw new Error(JSON.stringify(away));

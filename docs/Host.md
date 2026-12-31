@@ -84,11 +84,13 @@ Needs from the system (SteamOS has them): `newuidmap` and `newgidmap`, the `ip` 
 
 ## The same on every system
 
-The parity audit of October 2026 ([Roadmap](<Roadmap.md#012-the-same-on-every-system>), Goal 1): every feature on each system, read from the code (the `runtime.GOOS` switches and the `*_darwin`, `*_windows`, `*_linux`, and `*_other` files). Each cell is **works**, **works differently** (and how), **missing** (and what), or **can't** (and why). Linux means GNOME and KDE Plasma on a desktop distribution; SteamOS is Plasma in desktop mode, with Docker run as you.
+Every feature on each system, read from the code in October 2026 ([Roadmap](<Roadmap.md#012-the-same-on-every-system>), Goal 1). Each cell is **works**, **works differently** (and how), **missing** (and what), or **can't** (and why). Linux means GNOME and KDE Plasma on a desktop distribution; SteamOS is Plasma in desktop mode, with Docker run as you.
 
-*Proven by* says what shows it today. "Unit tests" run on all three systems' runners on every pull request (CI's `check` and `test` jobs) but against fakes of the system's tools; "click-through" is `make app-smoke`, which draws the app as each system on Ubuntu's Chromium. "The real-Docker run" is `test/realdocker` against a real Docker Engine on Ubuntu, every night and on each pull request that changes the catalog. No cell is proven on a real machine yet; those steps are in [Testing › Waiting for real hardware](<Testing.md#waiting-for-real-hardware>), and *on the machine* names them (M for the Mac, W for the Windows PC, S for the Steam Machine). A row without it is shown by CI on each system already (free space, the jobs' logs, the homelab files), or has nothing to show yet (signed builds).
+*Proven by* says what shows it today. "Unit tests" run on all three systems' runners on every pull request (CI's `check` and `test` jobs) but against fakes of the system's tools; "click-through" is `make app-smoke`, which draws the app as each system on Ubuntu's Chromium. "The real-Docker run" is `test/realdocker` against a real Docker Engine on Ubuntu, every night and on each pull request that changes the catalog. *On the machine* names the step in [Testing › Waiting for real hardware](<Testing.md#waiting-for-real-hardware>) that shows it on a real one (M for the Mac, W for the Windows PC, S for the Steam Machine). A row without it is shown by CI on each system already (free space, the jobs' logs, the homelab files), or has nothing to show yet (signed builds).
 
-Each *on the machine* step is marked in [Testing › Waiting for real hardware](<Testing.md#waiting-for-real-hardware>). On the Mac, M1–M4, M6, M8, M9, and M12–M17 passed on Nov 3, 2026; M5, M7, M10, M11, and M18 are still to run. None of the Windows PC's or the Steam Machine's has been run one by one yet.
+*Said on screen* names the screen that tells you about a difference you would notice.
+
+On the Mac, M1–M4, M6, M8, M9, and M12–M17 passed on Nov 3, 2026; M5, M7, M10, M11, and M18 are still to run. None of the Windows PC's or the Steam Machine's has been run one by one yet.
 
 ### Setting up
 
@@ -169,15 +171,15 @@ Each *on the machine* step is marked in [Testing › Waiting for real hardware](
 | Words in the app and the CLI | works | works: the system's own words ("tray icon", "this PC", its own hosts file) | works: the same | works: the same | a test over every Go string (`TestNoMacOnlyWordsElsewhere`) and every frontend string (`app/preview/words.mjs`): Mac words only in Mac code, or in text naming each system; the click-through reads each screen as each other system for them |
 | The generated notes' tables | works | works: the address column is headed "On this machine" | works | works | `homelab validate` |
 
-### What the audit turned into
-
-A *works differently* cell that a person would notice says so on the screen where it shows: its row's *Proven by* names that screen (*said on screen*), and the click-through draws it as that system. The rest are not seen on a screen: the time zone, Ollama's step (already in each system's words), the native app after a restart, Jellyfin as a container on SteamOS (it is listed as *Jellyfin in a container*), a drive's health (`homelab doctor` says what it needs), and the signed builds, whose question comes before the app opens, so [Getting Started](<Getting Started.md>) says how to answer it.
-
-Each *missing* cell is an item of [0.12](<Roadmap.md#012-the-same-on-every-system>); the ones with a fix that a runner can prove come first (done: keeping awake only on power on Windows and Linux, Plasma's sleep setting, the memory and the time zone on Windows, smartctl found on Windows and the SteamOS hint): the startup asking Docker Desktop to open, a toast Windows shows, undoing the names (`domain resolver --undo`), and the wording. Jellyfin on SteamOS is now a container (`jellyfin-container`, which `install jellyfin` gives there). The jobs without a sign-in on macOS and Windows stay as they are until a route exists.
-
 ## Taking it off this machine
 
-`./homelab move out` packs the homelab into one file for a new machine, and `./homelab move in <file>` unpacks it there ([Commands](<Commands.md>)). `./homelab uninstall` removes the containers, images (the update undo copies and the backup's helper too), jobs, the menu bar item at login, and the `homelab` network; the folder, `.env`, the data, and the backups stay (`--data` also deletes the apps' data, never the backups or the media drive). `--folder`, `--backups`, `--app`, and `--everything-else` take the rest ([Commands](<Commands.md>)). `--app` removes the app in each system's way: to the Trash on a Mac; on Windows its uninstaller, started a few seconds after the app and its tray icon quit, as an administrator (the portable build's folder is deleted instead); on Linux the AppImage file, and the app menu entry it added, or the package command (`sudo apt remove homelab-wizard`, `dnf`, or `pacman -R`) to run. Each takes the app's own folders too: its settings (`~/Library/Application Support/Homelab Wizard`, `%APPDATA%\Homelab Wizard`, `~/.config/Homelab Wizard`), its downloads and the agent's socket (the cache folder), and on Windows the jobs' scripts (`%LOCALAPPDATA%\Homelab`). The container runtime stays: each system's way to remove it is the last line (`RemoveRuntime` in `internal/host`).
+`./homelab uninstall`, with what each option takes and what always stays: [Everyday tasks](<Everyday Tasks.md#take-the-homelab-off-this-machine>). Moving to a new machine first: [Disaster Recovery](<Disaster Recovery.md#scenario-moving-to-a-new-machine>).
+
+What differs by system:
+
+- **The app** (`--app`) goes to the Trash on a Mac. On Windows its uninstaller runs as an administrator, a few seconds after the app and its tray icon quit; the portable build's folder is deleted instead. On Linux the AppImage goes, with the app menu entry it added, or you get the package command to run (`sudo apt remove homelab-wizard`, `dnf`, or `pacman -R`).
+- **Its own folders** go too: its settings (`~/Library/Application Support/Homelab Wizard`, `%APPDATA%\Homelab Wizard`, `~/.config/Homelab Wizard`), its downloads and the agent's socket (the cache folder), and on Windows the jobs' scripts (`%LOCALAPPDATA%\Homelab`).
+- **The container runtime** stays; the last line says how to remove it.
 
 ## Health checks
 

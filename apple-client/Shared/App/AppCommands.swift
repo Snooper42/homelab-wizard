@@ -11,7 +11,6 @@ enum AppWindows {
 struct SelectedAppFocus {
     let app: AppStatus
     let actions: AppActionsViewModel
-    let showLogs: @MainActor () -> Void
 }
 
 /// Picks a screen in the window in front (Mac and iPad): set by the dashboard.
@@ -121,10 +120,6 @@ struct AppMenuCommands: Commands {
             Divider()
             Button("Roll Back…") { run(.rollback) }
                 .disabled(busy || !available.contains(.rollback))
-            Divider()
-            Button("Show Logs") { selected?.showLogs() }
-                .keyboardShortcut("l", modifiers: [.command, .option])
-                .disabled(!(selected?.app.hasLogs ?? false))
         }
     }
 

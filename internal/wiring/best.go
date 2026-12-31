@@ -97,6 +97,7 @@ type BestDone struct {
 	Quality string    `json:"quality,omitempty"`
 	Better  bool      `json:"better,omitempty"` // in place of a link the library had
 	At      time.Time `json:"at"`
+	ID      int       `json:"id,omitempty"` // Radarr's or Sonarr's number
 }
 
 // BestUnreleased is a film not out at home yet, or a show with nothing aired.
@@ -105,6 +106,7 @@ type BestUnreleased struct {
 	Name string `json:"name"`
 	// Out is when it is to come; zero with no date yet.
 	Out time.Time `json:"out,omitzero"`
+	ID  int       `json:"id,omitempty"` // Radarr's or Sonarr's number
 }
 
 // bestDone is how many of Done are kept.
@@ -121,7 +123,7 @@ func (b *Best) Arrived(f Filed) bool {
 		}
 		s.Said = true
 		b.Swaps[h] = s
-		d := BestDone{App: s.App, Name: s.Name, Better: s.Better, At: at}
+		d := BestDone{App: s.App, Name: s.Name, Better: s.Better, At: at, ID: s.ID}
 		if s.App == "sonarr" {
 			d.Season = &s.Season
 		}
@@ -446,7 +448,7 @@ func (w *Wirer) wanted(ctx context.Context, b *Best, now time.Time) ([]wanted, e
 			if m.Monitored && !m.HasFile && m.IsAvailable {
 				out = append(out, wanted{app: "radarr", key: "film-" + strconv.Itoa(m.ID), name: m.Title, id: m.ID, ids: map[int]int{m.ID: 0}})
 			} else if m.Monitored && !m.HasFile {
-				unreleased = append(unreleased, BestUnreleased{"radarr", m.Title, firstAfter(now, m.Digital, m.Physical)})
+				unreleased = append(unreleased, BestUnreleased{"radarr", m.Title, firstAfter(now, m.Digital, m.Physical), m.ID})
 			}
 		}
 	}
@@ -456,6 +458,7 @@ func (w *Wirer) wanted(ctx context.Context, b *Best, now time.Time) ([]wanted, e
 			return nil, err
 		}
 		var shows []struct {
+			ID        int       `json:"id"`
 			Title     string    `json:"title"`
 			Monitored bool      `json:"monitored"`
 			Last      time.Time `json:"previousAiring"`
@@ -466,7 +469,7 @@ func (w *Wirer) wanted(ctx context.Context, b *Best, now time.Time) ([]wanted, e
 		}
 		for _, s := range shows {
 			if s.Monitored && s.Last.IsZero() && !s.Next.IsZero() {
-				unreleased = append(unreleased, BestUnreleased{"sonarr", s.Title, s.Next})
+				unreleased = append(unreleased, BestUnreleased{"sonarr", s.Title, s.Next, s.ID})
 			}
 		}
 		seasons := map[string]int{} // where in out

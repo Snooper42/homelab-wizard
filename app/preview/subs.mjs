@@ -57,8 +57,20 @@ eq(m.shortName('changedetection.io (hosted)'), 'changedetection.io Cloud', 'the 
 eq(m.shortName('Dropbox Plus (2 TB)'), 'Dropbox Plus', 'the bracket dropped');
 // Free software: only what's used counts, and Adobe's together never more than Creative Cloud.
 const f = (replaces, group, annual, used) => ({ replaces, group, monthly: annual / 12, annual, apps: [], used });
-near(m.freeYear([f('A', 'Adobe', 275.88, true), f('B', 'Adobe', 275.88, false), f('C', 'CAD', 48, true)]), 323.88, 'only the used count');
-near(m.freeYear([1, 2, 3, 4].map((i) => f('A' + i, 'Adobe', 275.88, true))), 779.88, 'four Adobe programs cost Creative Cloud');
+const freeYear = (list) => m.freeGroups(list).reduce((t, g) => t + g.year, 0);
+near(freeYear([f('A', 'Adobe', 275.88, true), f('B', 'Adobe', 275.88, false), f('C', 'CAD', 48, true)]), 323.88, 'only the used count');
+near(freeYear([1, 2, 3, 4].map((i) => f('A' + i, 'Adobe', 275.88, true))), 779.88, 'four Adobe programs cost Creative Cloud');
 eq(m.freeGroups([f('A', 'Adobe', 1, true), f('C', 'CAD', 2, true), f('B', 'Adobe', 3, true)]).map((g) => [g.label, g.rows.length, g.year]), [['Adobe', 2, 4], ['CAD', 1, 2]], 'by group, in order');
-eq(m.freeYear([]), 0, 'no list');
+eq(freeYear([]), 0, 'no list');
+// What the apps have saved so far: a day at the yearly figure over 365, a missed night the one before it, a year at most.
+const day = (n) => new Date(Date.UTC(2026, 11, 31 - n)).toISOString().slice(0, 10);
+const each = (n, annual) => Array.from({ length: n }, (_, i) => ({ date: day(n - 1 - i), annual }));
+near(m.savedSoFar(each(10, 365), true, day(0)).total, 10, 'ten days at a dollar a day');
+eq(m.savedSoFar(each(10, 365), true, day(0)).since, day(9), 'since the first night');
+near(m.savedSoFar([{ date: day(9), annual: 365 }, { date: day(4), annual: 730 }], true, day(0)).total, 5 + 10, 'missed nights count the one before');
+near(m.savedSoFar(each(400, 365), true, day(0)).total, 365, 'never more than a year');
+eq(m.savedSoFar(each(400, 365), true, day(0)).since, '', 'a whole year says so');
+near(m.savedSoFar([{ date: day(399), annual: 365 }], true, day(0)).total, 365, 'one old night, a year of it');
+eq([m.savedSoFar([], true, day(0)), m.savedSoFar(each(6, 365), true, day(0))], [null, null], 'nothing in the first week');
+near(m.savedSoFar([...each(20, 365).slice(0, 10), ...each(10, 730).map((p) => ({ ...p, library: 365 }))], false, day(0)).total, 10, 'your own media left out: the nights that kept it apart');
 console.log('subsMath.ts: ok');

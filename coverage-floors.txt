@@ -66,6 +66,7 @@ internal/kit 84
 internal/kopia 90
 internal/bestlinks 89
 internal/links 90
+internal/requests 85
 internal/media 76
 internal/move 74
 internal/notes 83
@@ -115,3 +116,4 @@ internal/wiring 79
 internal/proc 93
 mobile/finance 95
 internal/bootcheck 95
+tools/imagecheck 83

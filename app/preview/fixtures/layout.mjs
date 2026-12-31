@@ -11,6 +11,7 @@ import { findApp, installSheet, newStack, openSet, pick, settingsPage, stackPage
 import { finAdd, finTab } from './steps-finances.mjs';
 import { tidyHistory, tidyTab } from './steps-library.mjs';
 import { best, bestMock, bestNoKey, bestQuiet, space, spaceDone, spaceRunning, withSpace } from './library-best.mjs';
+import { bestOff, gaps, requestHits, requestTop, running, usual } from './library-requests.mjs';
 import { clean, explicitTidy } from './library-explicit.mjs';
 import { triedOne, tryMock, fixDone, fixFound, fixMock, fixPartly, fixUnlooked, openFix, startFix } from './library-fix.mjs';
 import { cleanupTidy, found as cleanupFound } from './library-cleanup.mjs';
@@ -406,6 +407,17 @@ const layoutScreens = [
   ...[['to free', space], ['running', spaceRunning], ['no recycle bin', { ...spaceRunning, why: 'no-bin' }], ['done', spaceDone], ['shared recycle bin', { ...spaceDone, bin: { ...spaceDone.bin, shared: 'Radarr' } }]].map(([w, s]) => [`Library › TV, Free up space, ${w}`, 'tidy',
     async (page) => { await tidyTab(page, 'TV'); await page.waitForSelector(s.running ? '#tidySpace' : '#tidyTodo li:has-text("' + (s.shows.length ? 'TV on your drive' : 'recycle bin') + '")', { timeout: 5000 }); }, { mock: { folded: false, ...withSpace(s) } }]),
   ['Library › TV, Free up space, its shows', 'tidy', async (page) => { await tidyTab(page, 'TV'); await page.click('#tidyTodo button:text-is("Free up…")', { timeout: 5000 }); await page.waitForSelector('#tidySheet:not([hidden]) .tidyplangroups', { timeout: 5000 }); }, { mock: { folded: false, ...withSpace(space) } }],
+  // Requests: everything in it with a row open, a search, nothing yet, and Seerr stopped.
+  ...[['a row open', { requests: usual }, async (page) => { await page.click('#reqLooking li:nth-child(2) > button', { timeout: 5000 }); await page.waitForSelector('.reqmore', { timeout: 5000 }); }],
+    ['a search', { requests: usual, requestHits }, async (page) => { await page.fill('#requests input', 'fargo', { timeout: 5000 }); await page.waitForSelector('#reqFound li', { timeout: 5000 }); }],
+    ['nothing yet', { requests: { rows: [] } }, async (page) => { await page.waitForSelector('.reqsay', { timeout: 5000 }); }],
+    ['a list running', { requests: running }, async (page) => { await page.waitForSelector('.reqrun', { timeout: 5000 }); }],
+    ['Add a list', { requests: usual, requestTop }, async (page) => { await page.click('#reqAdd', { timeout: 5000 }); await page.waitForSelector('#reqList li', { timeout: 5000 }); }],
+    ['stopping a list', { requests: running }, async (page) => { await page.click('.reqrun button:text-is("Stop…")', { timeout: 5000 }); await page.waitForSelector('#reqStopSheet:not([hidden])', { timeout: 5000 }); }],
+    ['Best versions off', bestOff, async (page) => { await page.waitForSelector('#reqMissing button', { timeout: 5000 }); }],
+    ['missing episodes', { ...bestMock(best), requests: gaps }, async (page) => { await page.click('#reqMissing li:nth-child(3) > button', { timeout: 5000 }); await page.waitForSelector('#reqMissing .reqmore', { timeout: 5000 }); }],
+    ['Seerr stopped', { requests: { ...usual, trouble: 'stopped' } }, async (page) => { await page.waitForSelector('#reqTrouble', { timeout: 5000 }); }],
+  ].flatMap(([w, mock, then]) => ['', 'The web page › '].map((on) => [`${on}Library › Requests, ${w}`, 'tidy', async (page) => { await tidyTab(page, 'requests'); await then(page); }, { mock, ...(on ? { phone: ['companion', 'can-change'] } : {}) }])),
   ['Library › TV, Best versions’ line', 'tidy', async (page) => { await tidyTab(page, 'TV'); await page.waitForSelector('#tidyBest', { timeout: 5000 }); }, { mock: bestMock(best) }],
   ['The web page › Library › Movies, Best versions', 'tidy', async (page) => {
     await tidyTab(page, 'Movies'); await page.click('#tidyBest button', { timeout: 5000 }); await page.waitForSelector('#bestSheet:not([hidden]) #bestComing', { timeout: 5000 });
@@ -528,6 +540,8 @@ const layoutScreens = [
   ["Home › Overview, the DNS warning on a Mac", 'status', async (page) => { await toStatusPart(page, 'overview'); await page.waitForSelector('#statusDNS', { timeout: 8000 }); },
     { mock: { homeDNS: dnsOnMac, watchdog: { ...watchdog, failing: [{ name: 'home dns', since: hoursAgo(0.3), problem: dnsOnMac.problem }] } } }],
   ["AdGuard Home's page, the relay answering", 'app:adguard-home', async (page) => { await page.waitForSelector('#appDNS input.switch:checked', { timeout: 5000 }); }, { mock: { homeDNS: { ...dnsReached, relayOn: true } } }],
+  ...[['paused', { on: false, until: '2099-01-01T15:42:00Z' }], ['off', { on: false }], ['not answering', { on: false, problem: 'silent' }], ['the sign-in refused', { on: false, problem: 'signin' }]].map(([state, ads]) =>
+    [`AdGuard Home's page, ad blocking ${state}`, 'app:adguard-home', async (page) => { await page.waitForSelector('#appAds button', { timeout: 5000 }); }, { mock: { homeDNS: dnsReached, ads } }]),
   ["AdGuard Home's page, setting up the devices", 'app:adguard-home', async (page) => { await page.click('#appDNS button:text-is("Set up your devices…")'); await page.click('#appDNS .dnsnav button:text-is("Next")'); await page.waitForSelector('#appDNS .dnssteps li.now:nth-child(2)', { timeout: 5000 }); }, { mock: { homeDNS: { ...dnsReached, relayOn: true } } }],
   ["AdGuard Home's page, the house can't reach it", 'app:adguard-home', async (page) => { await page.waitForSelector('#appDNS .dnsstate.bad', { timeout: 5000 }); }, { mock: { homeDNS: dnsUnreached } }],
   // Decypharr's Links card: four rows in every state, each a count, yellow when it wants a look; why on hover.

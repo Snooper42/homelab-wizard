@@ -45,7 +45,7 @@ html:is(.os-mac, .os-windows) .header .toolbar:not(:has(input)) { flex-wrap:nowr
   .checklist > li:not(.fold, .alldone):has(> .actions) > .actions ~ * { grid-column:3; grid-row:1; }
 }
 @media (forced-colors: active) {
-  html nav button.active::before, html:is(.os-mac, .os-windows, .os-linux) nav button.active::before, html nav .finmenuitem.on::before, html:is(.os-mac, .os-windows, .os-linux) nav .finmenuitem.on::before { display:block; forced-color-adjust:none; content:""; position:absolute; left:2px; top:7px; bottom:7px; height:auto; margin:0; width:4px; border-radius:2px; background:Highlight; }
+  html nav button.active::before, html:is(.os-mac, .os-windows, .os-linux) nav button.active::before, html nav .finmenuitem.on::before, html:is(.os-mac, .os-windows, .os-linux) nav .finmenuitem.on::before { display:block; forced-color-adjust:none; content:""; position:absolute; left:2px; top:7px; bottom:7px; height:auto; margin:0; width:4px; border-radius:3px; background:Highlight; }
   html nav button:focus-visible { outline:2px solid CanvasText; outline-offset:-2px; }
 }
 @media (forced-colors: active) and (max-width: 700px) {
@@ -63,7 +63,6 @@ html:is(.os-mac, .os-windows) .header .toolbar:not(:has(input)) { flex-wrap:nowr
   .weekbars .bar { forced-color-adjust:none; height:8px; background:Canvas; border:1px solid CanvasText; }
   .weekbars .bar.ok { background:CanvasText; }
   .weekbars .bar:is(.warn, .bad) { border-color:Highlight; background:repeating-linear-gradient(135deg, Highlight 0 2px, Canvas 2px 4px); }
-  .outstrip .out { forced-color-adjust:none; background:Highlight; }
   .hovercard { border-color:CanvasText; }
 }
 @media (forced-colors: active) {
@@ -78,17 +77,13 @@ html:is(.os-mac, .os-windows) .header .toolbar:not(:has(input)) { flex-wrap:nowr
 }
 
 html.islands body { padding:8px; gap:8px; }
-html.islands nav { border-radius:14px; }
-html.islands main { border-radius:14px; box-shadow:0 0 0 1px var(--line), var(--shadow); }
+html.islands nav { border-radius:12px; }
+html.islands main { border-radius:12px; box-shadow:0 0 0 1px var(--line), var(--shadow); }
 html.islands:is(.os-windows, .os-linux) nav { background:var(--panel); box-shadow:0 0 0 1px var(--line); }
 html.islands:is(.os-windows, .os-linux) nav button.active::before, .os-linux) nav .finmenuitem.on::before { left:2px; }
 html.islands.os-mac main { padding-top:26px; }
-
-.appearance .look-row { display:flex; align-items:center; gap:14px; margin:12px 0; flex-wrap:wrap; }
-.appearance .look-label { width:92px; flex:none; font-weight:600; }
-.appearance .look-help { margin:-4px 0 10px 106px; font-size:12px; }
-.seg { display:inline-flex; padding:2px; border-radius:9px; background:var(--sunken); border:1px solid var(--line); }
-.seg button { border:0; background:none; color:var(--text); padding:4px 12px; border-radius:7px; }
+.seg { display:inline-flex; padding:2px; border-radius:8px; background:var(--sunken); border:1px solid var(--line); }
+.seg button { border:0; background:none; color:var(--text); padding:4px 12px; border-radius:6px; }
 .seg button:hover { color:var(--link); }
 .seg button.on { background:var(--panel); box-shadow:var(--shadow); font-weight:600; color:var(--text); }
 .swatches { display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
@@ -147,4 +142,4 @@ table.copies tr.copy td.when, table.copies tr.copy td.size, table.copies tr.copy
 .morerow[open] > summary .chev { transform:rotate(45deg); }
 .morerow > p, .morerow > .actions { margin:0 18px 12px 38px; color:var(--muted); }
 .morerow > p:first-of-type { margin-top:2px; }
-.morerow code { font-family:var(--mono); font-size:12px; background:var(--sunken); border:1px solid var(--line); border-radius:5px; padding:1px 5px; color:var(--text); }
+.morerow code { font-family:var(--mono); font-size:12px; background:var(--sunken); border:1px solid var(--line); border-radius:6px; padding:1px 5px; color:var(--text); }

@@ -24,6 +24,7 @@ import (
 
 	"github.com/Snooper42/homelab-wizard/internal/lockedfile"
 	"github.com/Snooper42/homelab-wizard/internal/media"
+	"github.com/Snooper42/homelab-wizard/internal/requests"
 	"github.com/Snooper42/homelab-wizard/internal/wiring"
 )
 
@@ -51,6 +52,10 @@ type requestRecord struct {
 	MusicNext time.Time `json:"music_next,omitzero"`
 	// Whole is why films and TV don't come as whole files now (requests_whole.go); empty when they may.
 	Whole string `json:"whole,omitempty"`
+	// Books is when each book ChaptarrNG was told to stop looking for had been taken (requests_books.go).
+	Books map[int]time.Time `json:"books,omitempty"`
+	// BooksRead is when ChaptarrNG's history was last read in full, and all of it seen to.
+	BooksRead time.Time `json:"books_read,omitzero"`
 }
 
 type requestTry struct {
@@ -112,6 +117,18 @@ func (h *Cmd) tendRequests(ctx context.Context, now time.Time) error {
 	key := seerrKey(seerr.ConfigDir)
 	if key == "" || seerr.URL == "" {
 		return nil
+	}
+	h.feedList(apps, now)
+	// What Library's Requests page kept and couldn't hand on itself.
+	if requests.Waiting(h.Root) {
+		if rest := media.LoadRecord(h.Root); rest.ArrResting && requests.LooksWait(h.Root) {
+			h.wakeArr(ctx, func(string) {}, true)
+			h.arrWhy(media.UpRequest)
+			if now, _, err := h.arrRunning(ctx); err == nil {
+				apps = now
+			}
+		}
+		requests.Carry(ctx, h.Root, requests.Apps(apps), now)
 	}
 	client := &http.Client{Timeout: 20 * time.Second}
 	read := func(filter string) ([]seerrAsked, error) {

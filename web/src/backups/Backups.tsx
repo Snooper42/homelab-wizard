@@ -404,7 +404,7 @@ export function Jobs({ jobs, place, problem, waitingFor, create, run }: JobsProp
         {damaged.map((j) => <Row key={j.id} dot="bad" title={shortJob(j.name)} subTone="bad" {...ends(j)}
           sub={`Failed its check ${dateTimeText(new Date(j.checked!))}: ${j.checkProblem}. A version may not restore: open the job in Duplicati.`} />)}
       </Rows>}
-      {!!well.length && <details class="gapsfold jobsfold"><summary><span class="chev" aria-hidden="true">▸</span><strong>Up to date</strong><span class="n">{well.length}</span></summary>
+      {!!well.length && <details class="gapsfold jobsfold"><summary><span class="chev" aria-hidden="true" /><strong>Up to date</strong><span class="n">{well.length}</span></summary>
         <Rows kind="jobs">{well.map((j) => <Row key={j.id} dot="ok" title={shortJob(j.name)} {...ends(j)} />)}</Rows>
       </details>}
     </>
@@ -440,7 +440,7 @@ export function Gaps({ gaps, add }: { gaps: duplicati.Gap[]; add: () => void }) 
   if (!gaps.length) return null;
   return (
     <details class="gapsfold">
-      <summary><span class="chev" aria-hidden="true">▸</span><strong>Excluded folders</strong><span class="n">{gaps.length}</span></summary>
+      <summary><span class="chev" aria-hidden="true" /><strong>Excluded folders</strong><span class="n">{gaps.length}</span></summary>
       <Rows kind="gaplist">
         {gaps.map((g) => <Row key={g.path} title={g.name} sub={<><span title={g.path}>{shortPath(g.path)}</span> · {g.why}</>}
           end={g.job ? <button type="button" class="small" onClick={add}>Add</button> : undefined} />)}

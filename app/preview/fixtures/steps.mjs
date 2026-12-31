@@ -179,6 +179,6 @@ export async function homeCards(page) {
     const words = (el) => { const g = document.createRange(); g.selectNodeContents(el); const r = g.getBoundingClientRect(); return { left: Math.round(r.left), right: Math.round(r.right), mid: Math.round((r.top + r.bottom) / 2) }; };
     const b = c.getBoundingClientRect();
     return { id: c.id, box: { top: Math.round(b.top), left: Math.round(b.left), width: Math.round(b.width), height: Math.round(b.height) },
-      name: words(c.querySelector('h2')), figure: words(c.querySelector('.antfig')), state: words(c.querySelector('.statebtn')), mark: getComputedStyle(c.querySelector('.homemark')).backgroundImage };
+      name: words(c.querySelector('h2')), figure: words(c.querySelector('.antfig')), state: words(c.querySelector('.statebtn')), mark: getComputedStyle(c.querySelector('.homemark')).backgroundColor };
   }));
 }

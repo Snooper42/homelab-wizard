@@ -26,6 +26,9 @@ import (
 //   - those never asked for first, then the ones asked longest ago, so that each has its turn.
 //
 // What Lidarr takes by itself from its search sites' newest, and an album someone searches for in Lidarr, isn't counted.
+//
+// ChaptarrNG's missing books go the same way, with ten a day of their own: its API is Lidarr's with book for album
+// (snapetech-org/chaptarrng, Chaptarr.Api.V1: Wanted, Queue, History/since; BookSearchCommand).
 const (
 	albumsADay  = 10
 	albumsDay   = 22 * time.Hour // a little under a day: the night's wake is never to the second
@@ -75,15 +78,29 @@ func (h *Cmd) albumFree(env map[string]string) (uint64, bool) {
 	return slices.Min(free), true
 }
 
+// fewADay is an app whose missing are asked for a few a day: its command, and what its API calls one of them.
+type fewADay struct{ command, ids, id string }
+
+var fewApps = map[string]fewADay{
+	"lidarr":     {"AlbumSearch", "albumIds", "albumId"},
+	"chaptarrng": {"BookSearch", "bookIds", "bookId"},
+}
+
+// numbered is the number under an app's own name for it (albumId, bookId); 0 when it says none.
+func numbered(r map[string]json.RawMessage, name string) (n int) {
+	_ = json.Unmarshal(r[name], &n)
+	return n
+}
+
 type lidarrAlbum struct {
 	ID          int       `json:"id"`
 	Monitored   bool      `json:"monitored"`
 	ReleaseDate time.Time `json:"releaseDate"`
 }
 
-// missingAlbums are the monitored albums Lidarr lacks, and queued those in its queue: true while still on the way,
+// missingAlbums are the monitored albums (or books) the app lacks, and queued those in its queue: true while still on the way,
 // false once downloaded and waiting to be filed.
-func missingAlbums(ctx context.Context, client *http.Client, url, key string) (missing []lidarrAlbum, queued map[int]bool, err error) {
+func missingAlbums(ctx context.Context, client *http.Client, url, key string, app fewADay) (missing []lidarrAlbum, queued map[int]bool, err error) {
 	queued = map[int]bool{}
 	pages := func(path string, add func(json.RawMessage) error) error {
 		for page := 1; page <= albumPages; page++ {
@@ -106,14 +123,14 @@ func missingAlbums(ctx context.Context, client *http.Client, url, key string) (m
 		return nil
 	}
 	if err := pages("/api/v1/queue?", func(r json.RawMessage) error {
-		var q struct {
-			AlbumID int    `json:"albumId"`
-			Status  string `json:"status"`
-		}
+		var q map[string]json.RawMessage
 		if err := json.Unmarshal(r, &q); err != nil {
 			return err
 		}
-		queued[q.AlbumID] = queued[q.AlbumID] || !strings.EqualFold(q.Status, "completed")
+		var status string
+		_ = json.Unmarshal(q["status"], &status)
+		id := numbered(q, app.id)
+		queued[id] = queued[id] || !strings.EqualFold(status, "completed")
 		return nil
 	}); err != nil {
 		return nil, nil, err
@@ -131,21 +148,22 @@ func missingAlbums(ctx context.Context, client *http.Client, url, key string) (m
 	return missing, queued, err
 }
 
-// fetchedAlbums are those Lidarr took a download of since, and that didn't fail after.
-func fetchedAlbums(ctx context.Context, client *http.Client, url, key string, since time.Time) (map[int]bool, error) {
+// fetchedAlbums are those the app took a download of since, and that didn't fail after.
+func fetchedAlbums(ctx context.Context, client *http.Client, url, key string, app fewADay, since time.Time) (map[int]bool, error) {
 	last := map[string]map[int]time.Time{}
 	for _, event := range []string{"grabbed", "downloadFailed"} {
-		var events []struct {
-			AlbumID int       `json:"albumId"`
-			Date    time.Time `json:"date"`
-		}
+		var events []map[string]json.RawMessage
 		if err := arrGet(ctx, client, url, "/api/v1/history/since?date="+since.UTC().Format(time.RFC3339)+"&eventType="+event, key, &events); err != nil {
 			return nil, err
 		}
 		last[event] = map[int]time.Time{}
 		for _, e := range events {
-			if e.Date.After(last[event][e.AlbumID]) {
-				last[event][e.AlbumID] = e.Date
+			var at time.Time
+			if err := json.Unmarshal(e["date"], &at); err != nil {
+				return nil, err // unread, it would be fetched again
+			}
+			if id := numbered(e, app.id); at.After(last[event][id]) {
+				last[event][id] = at
 			}
 		}
 	}
@@ -156,29 +174,33 @@ func fetchedAlbums(ctx context.Context, client *http.Client, url, key string, si
 	return fetched, nil
 }
 
-// searchAlbums has Lidarr look for the few missing albums whose turn it is.
-func (h *Cmd) searchAlbums(ctx context.Context, client *http.Client, a wiring.App, key string) {
+// searchAlbums has Lidarr, or ChaptarrNG, look for the few missing albums or books whose turn it is.
+func (h *Cmd) searchAlbums(ctx context.Context, client *http.Client, a wiring.App, key string, app fewADay) {
 	env, now := h.EnvMap(), TickNow().UTC()
 	free, ok := h.albumFree(env)
 	if !ok {
 		return
 	}
-	missing, queued, err := missingAlbums(ctx, client, a.URL, key)
+	missing, queued, err := missingAlbums(ctx, client, a.URL, key, app)
 	if err != nil {
 		return // starting, or busy: the next wake asks
 	}
-	fetched, err := fetchedAlbums(ctx, client, a.URL, key, now.Add(-albumsAgain))
+	fetched, err := fetchedAlbums(ctx, client, a.URL, key, app, now.Add(-albumsAgain))
 	if err != nil {
 		return
 	}
 	rec := media.LoadRecord(h.Root)
+	kept := &rec.AlbumsAsked
+	if a.ID == "chaptarrng" {
+		kept = &rec.BooksAsked
+	}
 	// One no longer missing has had its turn, but counts for its day.
 	lacks := map[string]bool{}
 	for _, m := range missing {
 		lacks[strconv.Itoa(m.ID)] = true
 	}
 	asked, today := map[string]time.Time{}, 0
-	for id, at := range rec.AlbumsAsked {
+	for id, at := range *kept {
 		recent := now.Sub(at) < albumsDay
 		if recent {
 			today++
@@ -207,12 +229,12 @@ func (h *Cmd) searchAlbums(ctx context.Context, client *http.Client, a wiring.Ap
 	if len(ids) == 0 {
 		return
 	}
-	body, _ := json.Marshal(map[string]any{"name": "AlbumSearch", "albumIds": ids})
+	body, _ := json.Marshal(map[string]any{"name": app.command, app.ids: ids})
 	// Noted before it is asked: an answer that never comes may still have been heard.
 	for _, id := range ids {
 		asked[strconv.Itoa(id)] = now
 	}
-	rec.AlbumsAsked = asked
+	*kept = asked
 	if rec.Save(h.Root) != nil {
 		return
 	}

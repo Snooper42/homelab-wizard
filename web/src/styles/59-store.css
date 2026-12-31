@@ -7,7 +7,7 @@
 @media (max-width: 700px) {
   .storehead .who:has(> .storemarks) { flex-wrap:wrap; row-gap:12px; }
   .storehead .storemarks { flex:1 0 100%; }
-  .storehead .storemarks .appmark { width:52px; height:52px; border-radius:13px; }
+  .storehead .storemarks .appmark { width:52px; height:52px; border-radius:12px; }
   .storehead .storemarks + div { margin-left:0; flex:1 1 100%; }
 }
 /* The smallest phones: an app's page has one column, so no line down its left; its buttons stay on one row. */
@@ -30,7 +30,7 @@
 .choices > button { all:unset; box-sizing:border-box; display:flex; align-items:center; gap:12px; min-height:50px; padding:8px 12px; cursor:pointer; }
 .choices > button + button { border-top:1px solid var(--line); }
 .choices > button:hover { background:var(--sunken); }
-.choices > button:focus-visible { outline:2px solid var(--accent); outline-offset:-2px; border-radius:9px; }
+.choices > button:focus-visible { outline:2px solid var(--accent); outline-offset:-2px; border-radius:8px; }
 .choicewords { flex:1; min-width:0; display:flex; flex-direction:column; gap:1px; }
 .choicename { font-size:13px; font-weight:500; color:var(--text); }
 .choicedetail { font-size:12px; line-height:1.35; color:var(--muted); }
@@ -39,3 +39,11 @@
 .choices > button[aria-checked="true"] .choicename { font-weight:600; }
 @media (pointer: coarse) { .choicename { font-size:15px; } .choicedetail { font-size:13px; } }
 @media (forced-colors: active) { .choices > button[aria-checked="true"] { outline:2px solid Highlight; outline-offset:-2px; } }
+/* AdGuard Home's Ad blocking card: its word in the head, and three pauses in a row that wraps in a narrow window. */
+#appAds .adsstate { font-size:12px; font-weight:600; }
+#appAds .adsstate.ok { color:var(--ok); }
+#appAds .adsstate.warn { color:var(--warn); }
+#appAds .adsstate.bad { color:var(--bad); }
+#appAds .adsfor { display:flex; flex-wrap:wrap; gap:6px; }
+#appAds .adsfor button { white-space:nowrap; }
+#appAds .adswrong { margin:8px 0 0; font-size:13px; color:var(--bad); }

@@ -106,9 +106,16 @@ func Load(root string) ([]Row, error) {
 // run, each service once (two budgets that both replace YNAB save it
 // once). 0 when docs/Savings.md is missing.
 func Annual(c *catalog.Catalog, running func(id string) bool) float64 {
+	total, _ := AnnualWithLibrary(c, running)
+	return total
+}
+
+// AnnualWithLibrary is Annual, and how much of it is your own media in a paid
+// service's place (the Library rows), which Subscriptions leaves out unless asked.
+func AnnualWithLibrary(c *catalog.Catalog, running func(id string) bool) (total, library float64) {
 	rows, err := Load(c.Root)
 	if err != nil {
-		return 0
+		return 0, 0
 	}
 	up := map[string]bool{}
 	for _, a := range c.Apps {
@@ -116,21 +123,25 @@ func Annual(c *catalog.Catalog, running func(id string) bool) float64 {
 			up[filepath.ToSlash(c.DocPath(a))] = true
 		}
 	}
-	saved := map[string]float64{}
+	saved := map[string]Row{}
 	for _, r := range rows {
 		all := true
 		for _, d := range r.Docs {
 			all = all && up[d]
 		}
 		if all {
-			saved[r.Replaces] = max(saved[r.Replaces], r.Annual)
+			if was, ok := saved[r.Replaces]; !ok || r.Annual >= was.Annual {
+				saved[r.Replaces] = r
+			}
 		}
 	}
-	total := 0.0
-	for _, v := range saved {
-		total += v
+	for _, r := range saved {
+		total += r.Annual
+		if r.Kind == "Library" {
+			library += r.Annual
+		}
 	}
-	return total
+	return total, library
 }
 
 // Dollars formats an amount as whole dollars: 3291.58 -> "$3,292".

@@ -23,7 +23,7 @@ export const financesImportsSmokes = [
     await page.waitForSelector('#finSheet .importnote:has-text("1 transfer joined"):has-text("1 new category")', { timeout: 5000 });
     // Its controls are the app's, not the browser's own grey.
     const edge = await goes('Closed Store Card').evaluate((e) => getComputedStyle(e).borderRadius);
-    if (edge !== '7px') throw new Error(`the account's menu is unstyled: ${edge}`);
+    if (edge !== '6px') throw new Error(`the account's menu is unstyled: ${edge}`);
     if (process.env.SMOKE_SHOTS) { mkdirSync(process.env.SMOKE_SHOTS, { recursive: true }); await page.locator('#finSheet').screenshot({ path: join(process.env.SMOKE_SHOTS, `move-in-${await page.evaluate(() => matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')}.png`) }); }
     const before = await page.evaluate(() => window.__MOCK.ledger?.transactions.length);
     await page.click('#finSheet button:text-is("Bring in 3")');

@@ -27,6 +27,6 @@ table.copies td.go .iconbtn { color:var(--muted); font-size:16px; width:20px; mi
 .gapsfold { margin-top:12px; border-top:1px solid var(--line); padding:10px 18px 4px; }
 .gapsfold > summary { list-style:none; display:flex; align-items:center; gap:8px; cursor:default; }
 .gapsfold > summary::-webkit-details-marker { display:none; }
-.gapsfold > summary .chev { width:10px; color:var(--muted); }
-.gapsfold[open] > summary .chev { transform:rotate(90deg); }
+.gapsfold > summary .chev { flex:none; width:8px; height:8px; border:solid var(--muted); border-width:0 1.6px 1.6px 0; transform:rotate(-45deg); }
+.gapsfold[open] > summary .chev { transform:rotate(45deg); }
 .gapsfold > summary .n { color:var(--muted); font-size:12px; }

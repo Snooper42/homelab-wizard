@@ -327,13 +327,13 @@ export const libraryOverviewSmokes = [
     const main = await page.$$eval('#tidy .tidybody button.primary', (b) => b.map((x) => x.textContent));
     if (main.length !== 1 || main[0] !== 'Add lyrics') throw new Error(`main buttons: ${JSON.stringify(main)}`);
   } },
-  // A window as narrow as a phone: the nine sections (Overview, six libraries, then Games and Podcasts) are the sidebar's
+  // A window as narrow as a phone: the ten sections (Overview, Requests, six libraries, then Games and Podcasts) are the sidebar's
   // strip of icons, one under another (the tabs were two rows of three before the menu).
-  { name: 'Tidy Up: in a window as narrow as a phone, the nine sections sit in the sidebar strip', screen: 'tidy', run: async (page) => {
+  { name: 'Tidy Up: in a window as narrow as a phone, the ten sections sit in the sidebar strip', screen: 'tidy', run: async (page) => {
     await page.setViewportSize({ width: 390, height: 800 });
     await page.waitForSelector(tidyItem('Audiobooks'), { timeout: 5000 });
     const at = await page.$$eval('#tidyMenu .tidymenuitem', (b) => b.map((x) => { const r = x.getBoundingClientRect(); return [Math.round(r.left), Math.round(r.top), r.width > 0 && r.height > 0]; }));
-    if (at.length !== 9 || at.some(([, , seen]) => !seen)) throw new Error(`the sections: ${JSON.stringify(at)}`);
+    if (at.length !== 10 || at.some(([, , seen]) => !seen)) throw new Error(`the sections: ${JSON.stringify(at)}`);
     if (new Set(at.map(([l]) => l)).size !== 1 || at.some(([, t], i) => i && t <= at[i - 1][1])) throw new Error(`not one under another: ${JSON.stringify(at)}`);
     await page.click('#tidyNeeds .tidyfoldhead');
     // Needs you's count (or its one thing) reads beside its name on the folded line, not alone at the right or under it.
@@ -387,7 +387,7 @@ export const libraryOverviewSmokes = [
     if (await page.locator('#tidy .tidytabs .finmenuitem').count()) throw new Error('the list is open before it is asked for');
     await page.click(btn);
     const rows = await page.$$eval('#tidy .tidytabs .finmenuitem', (bs) => bs.map((b) => { const r = b.getBoundingClientRect(); return [b.dataset.key, Math.round(r.left), Math.round(r.top), Math.round(r.height)]; }));
-    if (rows.map(([k]) => k).join() !== 'overview,music,movies,tv,books,audiobooks,comics,games,podcasts') throw new Error('the sections: ' + JSON.stringify(rows));
+    if (rows.map(([k]) => k).join() !== 'overview,requests,music,movies,tv,books,audiobooks,comics,games,podcasts') throw new Error('the sections: ' + JSON.stringify(rows));
     if (rows.some(([, l, t, h], i) => l !== rows[0][1] || h < 44 || (i && t <= rows[i - 1][2]))) throw new Error('not stacked, or too small to tap: ' + JSON.stringify(rows));
     if ((await page.textContent('#tidy .tidytabs [data-key="music"] .total')) !== '2') throw new Error('Music does not say what waits there');
     await page.click('#tidy .tidytabs [data-key="movies"]');

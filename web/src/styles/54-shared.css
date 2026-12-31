@@ -14,7 +14,7 @@
   html.companion :is(.askbox, .dropbox) { left:12px; }
   html.companion #bgJob { left:auto; right:calc(100% + 12px); bottom:12px; width:260px; }
   /* A pop-up has the whole height: its fields and its buttons both in view. */
-  html.companion .panel.sheet:not([hidden], #_) { max-height:calc(100vh / var(--zoom, 1)); max-height:calc(100dvh / var(--zoom, 1)); padding-top:10px; border-radius:14px 14px 0 0; }
+  html.companion .panel.sheet:not([hidden], #_) { max-height:calc(100vh / var(--zoom, 1)); max-height:calc(100dvh / var(--zoom, 1)); padding-top:10px; border-radius:12px 12px 0 0; }
 }
 /* The keyboard shrinks the page (index.html's interactive-widget, Safari 27.3): a pop-up's Save stays above it, and on
  * an upright phone the bar goes under it, as an app's does, while something is typed. */

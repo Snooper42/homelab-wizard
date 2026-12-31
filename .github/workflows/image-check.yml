@@ -1,0 +1,135 @@
+# Which critical security holes the catalog's images have, and which of them
+# an update removes: every image is scanned here once a day (Trivy), and the
+# list is published as one file, on a release of its own (image-check). A
+# homelab reads that file and compares it on the computer itself, so nobody
+# is told what it runs. How the list is made: tools/imagecheck.
+#
+# The scan reads images from anyone's registry, so its job holds no secret
+# and can write nothing. Another job checks the file, signs it and publishes
+# it, and only on main.
+name: Image check
+
+on:
+  schedule:
+    - cron: "43 5 * * *"
+  workflow_dispatch:
+  # Two images, and nothing published.
+  pull_request:
+    paths:
+      - tools/imagecheck/**
+      - .github/scripts/image-check-last.sh
+      - .github/workflows/image-check.yml
+
+permissions:
+  contents: read
+
+env:
+  GOPROXY: "https://proxy.golang.org|direct"
+
+# One run at a time on main: each starts from the list the last one published.
+concurrency:
+  group: image-check-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  scan:
+    # Not for a fork's pull request.
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          cache: false
+      # Built from its source at one version, whose checksum is written here,
+      # which covers its go.sum and so everything it is built from. Its ready
+      # builds were replaced with bad ones in March 2026. A new version is a
+      # pull request that changes both lines.
+      - name: Trivy, from its source
+        env:
+          TRIVY: v0.77.0
+          TRIVY_SUM: h1:B3EW+sy125g++U1Qp6L4WUd1Yw4JKMM1KI7hQxH+oIA=
+        run: |
+          mkdir "$RUNNER_TEMP/bin" "$RUNNER_TEMP/empty"
+          cd "$RUNNER_TEMP/empty"
+          sum="$(go mod download -json "github.com/aquasecurity/trivy@$TRIVY" | jq -r .Sum)"
+          [ "$sum" = "$TRIVY_SUM" ] || { echo "::error::Trivy $TRIVY has the checksum $sum, not the one written here."; exit 1; }
+          CGO_ENABLED=0 GOBIN="$RUNNER_TEMP/bin" go install -trimpath \
+            -ldflags "-s -w -X github.com/aquasecurity/trivy/pkg/version/app.ver=${TRIVY#v}" \
+            "github.com/aquasecurity/trivy/cmd/trivy@$TRIVY"
+      - name: The list published last
+        run: .github/scripts/image-check-last.sh last.json
+      - name: Scan
+        env:
+          ONLY: ${{ github.event_name == 'pull_request' && '2' || '0' }}
+        run: |
+          set -o pipefail
+          set -- -trivy "$RUNNER_TEMP/bin/trivy" -out image-check.json -only "$ONLY" -for 90m
+          if [ -f last.json ]; then set -- "$@" -previous last.json; fi
+          go run ./tools/imagecheck scan "$@" | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: image-check
+          path: image-check.json
+          retention-days: 7
+          if-no-files-found: error
+
+  publish:
+    needs: scan
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: write # the release
+      id-token: write # the signature, and
+      attestations: write # where GitHub keeps it
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          cache: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: image-check
+          path: new
+      # A list with an image missing or unmarked, with too many not scanned,
+      # or no newer than the published one stops here, and the last good one
+      # stays.
+      - name: Fit to publish?
+        run: |
+          .github/scripts/image-check-last.sh last.json
+          set -- -list new/image-check.json
+          if [ -f last.json ]; then set -- "$@" -previous last.json; fi
+          go run ./tools/imagecheck check "$@"
+      - name: Sign it (verify with gh attestation verify)
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: new/image-check.json
+      # Never Latest, and not a version (its tag has no v), so no app takes
+      # it for an update. The new file is up under another name before the
+      # last one goes, so a failure partway never leaves no list.
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          if ! gh release view image-check >/dev/null 2>"$RUNNER_TEMP/error"; then
+            grep -qi "release not found" "$RUNNER_TEMP/error" || { cat "$RUNNER_TEMP/error" >&2; exit 1; }
+            gh release create image-check --prerelease --latest=false --target "$GITHUB_SHA" --title "Image check" \
+              --notes "The critical security holes in the images the catalog's apps run, looked for once a day. Homelab Wizard reads this list by itself; there is nothing here to install."
+          fi
+          mv new/image-check.json new/image-check.next.json
+          gh release upload image-check new/image-check.next.json --clobber
+          asset() { gh release view image-check --json assets -q ".assets[] | select(.name == \"$1\") | .apiUrl"; }
+          last="$(asset image-check.json)"
+          if [ -n "$last" ]; then gh api -X DELETE "$last"; fi
+          gh api -X PATCH "$(asset image-check.next.json)" -f name=image-check.json --silent

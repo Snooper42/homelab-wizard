@@ -22,8 +22,6 @@ final class AppActionsViewModel {
         let action: AppAction
         /// Set when it failed. The row then says this, and the app is as before.
         var failure: String?
-        /// The command's output, for Details.
-        var log: [String] = []
     }
 
     struct UndoOffer: Equatable, Identifiable {
@@ -41,13 +39,6 @@ final class AppActionsViewModel {
         let of: Int
 
         var label: String { "\(action.progressTitle.dropLast()) \(at + 1) of \(of)…" }
-    }
-
-    /// The command output shown in the Details sheet.
-    struct Details: Identifiable {
-        let id: AppStatus.ID
-        let title: String
-        let lines: [String]
     }
 
     private(set) var pending: [AppStatus.ID: Pending] = [:]
@@ -78,7 +69,6 @@ final class AppActionsViewModel {
     private(set) var group: GroupProgress?
 
     var confirmation: Confirmation?
-    var details: Details?
     /// A setting being saved, as the person set it, shown until Status agrees.
     private(set) var settingOverrides: [String: Bool] = [:]
     private(set) var settingErrors: [AppStatus.ID: String] = [:]
@@ -323,14 +313,10 @@ final class AppActionsViewModel {
                 done.append(app)
             } catch {
                 let apiError = APIError.from(error)
-                var log: [String] = []
                 var message = apiError.errorDescription ?? "It didn't work."
-                if case .actionFailed(let text, let lines) = apiError {
-                    message = text
-                    log = lines
-                }
+                if case .actionFailed(let text, _) = apiError { message = text }
                 Log.ui.error("Group \(action.rawValue, privacy: .public) stopped at \(i, privacy: .public): \(apiError.logName, privacy: .public)")
-                pending[app.id] = Pending(action: action, failure: message, log: log)
+                pending[app.id] = Pending(action: action, failure: message)
                 failureCount += 1
                 break
             }
@@ -364,11 +350,6 @@ final class AppActionsViewModel {
         undo = nil
     }
 
-    func showDetails(for app: AppStatus) {
-        guard let p = pending[app.id], !p.log.isEmpty else { return }
-        details = Details(id: app.id, title: "\(p.action.title) \(app.name)", lines: p.log)
-    }
-
     func dismissFailure(for app: AppStatus) {
         if pending[app.id]?.failure != nil { pending[app.id] = nil }
     }
@@ -390,27 +371,19 @@ final class AppActionsViewModel {
 
         pending[app.id] = Pending(action: action)
         do {
-            let log = try await api.perform(action, appID: app.id, until: until)
-            pending[app.id]?.log = log
+            _ = try await api.perform(action, appID: app.id, until: until)
             successCount += 1
             isBusy = false
             if action == .stop { offerUndo(for: [app], until: until) }
-            // Roll back's output says which version it went to: worth reading,
-            // as on the computer, so it opens by itself.
-            if action == .rollback, !log.isEmpty {
-                details = Details(id: app.id, title: "\(action.pastTense) \(app.name)", lines: log)
-            }
             // Wait for Status to show the result, then drop "Stopping…".
             await liveEvents.refreshNow()
             if pending[app.id]?.failure == nil { pending[app.id] = nil }
         } catch {
             let apiError = APIError.from(error)
             let message: String
-            var log: [String] = []
             switch apiError {
-            case .actionFailed(let text, let lines):
+            case .actionFailed(let text, _):
                 message = text
-                log = lines
             case .transport(.timedOut):
                 // It may well still be running, or waiting its turn behind
                 // another job. A change isn't retried.
@@ -419,7 +392,7 @@ final class AppActionsViewModel {
                 message = apiError.errorDescription ?? "It didn't work."
             }
             Log.ui.error("\(action.rawValue, privacy: .public) failed: \(apiError.logName, privacy: .public)")
-            pending[app.id] = Pending(action: action, failure: message, log: log)
+            pending[app.id] = Pending(action: action, failure: message)
             failureCount += 1
             isBusy = false
             // A 401 here unpairs through the refresh, as anywhere else.

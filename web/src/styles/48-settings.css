@@ -1,8 +1,8 @@
 /* Settings › Storage (the owner, Dec 20: "a legend and stacked chart with the different media types"): each disk's used
    part split by what takes it, a legend under it; the card padded as the others; Measure now above it. */
 /* One not measured yet, as tall as the rest. */
-#storageDisks .storagebar { height:20px; margin:8px 0 7px; border-radius:5px; }
-.storagebar.parts { display:flex; gap:1px; height:20px; margin:8px 0 7px; border-radius:5px; background:var(--sunken); }
+#storageDisks .storagebar { height:20px; margin:8px 0 7px; border-radius:6px; }
+.storagebar.parts { display:flex; gap:1px; height:20px; margin:8px 0 7px; border-radius:6px; background:var(--sunken); }
 .storagebar.parts > span { flex:none; min-width:2px; border-radius:0; background:var(--mac-grey); }
 .storagebar.parts > span.free { flex:1; min-width:0; background:none; display:flex; align-items:center; justify-content:center; font-size:12px; color:var(--text); font-variant-numeric:tabular-nums; white-space:nowrap; overflow:hidden; }
 .storagebar.parts > span.other { background:color-mix(in srgb, var(--muted) 55%, transparent); }
@@ -26,7 +26,7 @@ html:is(.os-mac, .os-windows, .os-linux) #settings .setting .key .label { font-w
 /* Devices: a new device's rows, its name field as wide as the pop-up under it. */
 html #settings #pairBox { margin:22px 0 0; }
 #pairBox :is(#phoneName, #phoneFinances) { width:220px; max-width:100%; margin:0; box-sizing:border-box; }
-#pairBox #phoneName { padding:6px 9px; border:1px solid var(--line-strong); border-radius:7px; background:var(--sunken); color:var(--text); font:inherit; }
+#pairBox #phoneName { padding:6px 9px; border:1px solid var(--line-strong); border-radius:6px; background:var(--sunken); color:var(--text); font:inherit; }
 #pairBox .setbox > #pairing { padding:14px 16px; }
 #phonesCard > .setbox > .alertlist { margin:0; }
 /* Setup: what waits, folded, on one line. */
@@ -79,7 +79,7 @@ html #settings .settingsmain { position:relative; }
 html #settings :is(.boxend > input.switch, #installOnQuit) { margin:0; }
 /* People: a row each, and a person's own sheet (PersonSheet.tsx) in Connect apps' shape. */
 html #settings #peopleCard .initial { display:inline-flex; align-items:center; justify-content:center; flex:none; width:28px; height:28px; margin:0; border-radius:50%; background:var(--accent-soft); color:var(--link); font-weight:600; font-size:13px; }
-html #settings #peopleCard .boxend :is(input:not([type=checkbox]), select) { width:auto; max-width:100%; margin:0; padding:5px 9px; box-sizing:border-box; border:1px solid var(--line-strong); border-radius:7px; background:var(--sunken); color:var(--text); font:inherit; font-size:13px; }
+html #settings #peopleCard .boxend :is(input:not([type=checkbox]), select) { width:auto; max-width:100%; margin:0; padding:5px 9px; box-sizing:border-box; border:1px solid var(--line-strong); border-radius:6px; background:var(--sunken); color:var(--text); font:inherit; font-size:13px; }
 html #settings #addPersonBox .boxend { flex:0 1 260px; min-width:0; }
 html #settings #addPersonBox .boxend input { flex:1; min-width:0; }
 html #settings #addPersonBox .boxend select { flex:1; }
@@ -146,7 +146,7 @@ html.companion #settings.listed.front > .savebar { order:1; position:static; mar
 #settings.listed:not(.front) > .settingscols { margin-top:-10px; }
 @media (max-width: 700px) { html.companion .shellnav .crumbs .back.up { height:40px; font-size:16px; } }
 #settings.listed .frontlist .boxrow { min-height:50px; gap:14px; font-size:16px; }
-#settings.listed .frontlist .sq { width:29px; height:29px; border-radius:7px; }
+#settings.listed .frontlist .sq { width:29px; height:29px; border-radius:6px; }
 html #settings.listed #settingsPick .frontlist .sq > .icon { width:18px; height:18px; stroke-width:2; }
 #settings.listed .frontlist .boxrow + .boxrow { border-top:0; box-shadow:inset 0 .5px 0 var(--line); }
 /* On a phone: Quiet hours' switch at the end of its row as the others' are, its hours on the line under. */
