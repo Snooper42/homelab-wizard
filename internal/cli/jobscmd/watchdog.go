@@ -251,6 +251,7 @@ func engineDown(runtime string, err error) string {
 type watchRun struct {
 	h         *Cmd
 	scheduled bool // the agent's run, not Check now (--now)
+	glance    bool // the look every minute (glance.go): only what costs little
 	env       map[string]string
 	client    *docker.Client
 	engineUp  bool
@@ -279,7 +280,7 @@ func (w *watchRun) engineChecks(ctx context.Context) error {
 	}
 	// A drive that dropped out and came back is gone for the apps that ran through it.
 	w.results = append(w.results, h.LostDrives(ctx, client, containers, env, w.scheduled, time.Now())...)
-	apps, sick, gone := h.appChecks(ctx, containers, env, health.LoadState(health.StatePath(h.Root)))
+	apps, sick, gone := h.appChecks(ctx, containers, env, health.LoadState(health.StatePath(h.Root)), true)
 	// An app Docker keeps restarting is stopped instead, and said once,
 	// with why: no longer a failing check, as one stopped by hand.
 	if loops, lines := h.stopRestartLoopsIf(ctx, client, containers, env, w.scheduled); len(loops) > 0 {
@@ -612,7 +613,10 @@ func (w *watchRun) alertChanges(ctx context.Context) {
 		h.Alert(ctx, "tunnel-watchdog", notify.Message{Title: core.DownTitle, Body: strings.Join(lines, "\n"), Priority: DownPriority(failed), Tags: []string{"warning"},
 			Actions: notify.DownButtons(names, h.isApp), Checks: names})
 	}
-	if w.engineUp {
+	switch {
+	case w.glance: // it saw some of the checks: the rest are as they were
+		history.ClearAlertsIn(h.Root, w.state.Confirmed, now)
+	case w.engineUp:
 		h.ClearAlerts(w.results, now)
 	}
 	if len(recovered) > 0 {
@@ -647,9 +651,14 @@ func (h *Cmd) removedBefore(id string) bool {
 // unhealthy, or their page not answering; missing are those whose container
 // is gone (removed outside the homelab, or by a prune). An optional app
 // (every app a new household installs) is one of them when the watchdog saw
-// it running this week (seen); one never installed is left alone.
-func (h *Cmd) appChecks(ctx context.Context, containers []docker.Container, env map[string]string, seen health.State) (out []health.Result, unwell, missing []string) {
-	st := api.StatusOf(ctx, h.Catalog, containers, env, true)
+// it running this week (seen); one never installed is left alone. Without
+// pages no page is opened: an app only its page speaks for is left out.
+func (h *Cmd) appChecks(ctx context.Context, containers []docker.Container, env map[string]string, seen health.State, pages bool) (out []health.Result, unwell, missing []string) {
+	of := api.StatusOf
+	if !pages {
+		of = api.StatusRemembered
+	}
+	st := of(ctx, h.Catalog, containers, env, true)
 	held := stopped.Load(stopped.Path(h.Root))
 	stray := h.StrayStops()
 	local := &http.Client{Timeout: 10 * time.Second}
@@ -666,6 +675,9 @@ func (h *Cmd) appChecks(ctx context.Context, containers []docker.Container, env 
 		case s.State == "running" && s.Health == "restarting":
 			r.Err = fmt.Errorf("keeps restarting (homelab logs %s says why)", s.ID)
 		case s.State == "running" && s.Health == "" && s.URL != "" && !a.Internal():
+			if !pages {
+				continue
+			}
 			if r = health.Check(ctx, local, s.ID, s.URL); !r.OK() {
 				unwell = append(unwell, s.ID)
 			}
@@ -697,7 +709,7 @@ func (h *Cmd) appChecks(ctx context.Context, containers []docker.Container, env 
 		}
 		// AdGuard Home's page can answer while its DNS does not
 		// (dnscheck.go): the DNS is what the house needs.
-		if s.ID == cli.AdguardID && s.State == "running" && r.OK() {
+		if pages && s.ID == cli.AdguardID && s.State == "running" && r.OK() {
 			var restart bool
 			if r, restart = domaincmd.AdguardDNSResult(ctx, env, r); restart {
 				unwell = append(unwell, s.ID)

@@ -112,6 +112,11 @@ type State struct {
 	// Outages are each check's times down in the last KeepDays days, oldest
 	// first: what "94% up this week" was, for its hover.
 	Outages map[string][]Outage `json:"outages,omitempty"`
+	// Quick are failures the look every minute confirmed (Glance) before the
+	// schedule did, each with how many scheduled runs in a row saw it too.
+	// At two it is as any other: an app is restarted no sooner for being
+	// alerted about sooner.
+	Quick map[string]int `json:"quick,omitempty"`
 	// Memory is the apps' memory at the last run (StepMemory).
 	Memory *Memory `json:"memory,omitempty"`
 }
@@ -184,6 +189,7 @@ func parseState(data []byte) State {
 func (s *State) Forget(name string) {
 	delete(s.Failing, name)
 	delete(s.Pending, name)
+	delete(s.Quick, name)
 	delete(s.Problems, name)
 	delete(s.Days, name)
 	delete(s.Outages, name)
@@ -249,6 +255,13 @@ func (s *State) Update(results []Result, now time.Time) (failed []Result, recove
 			s.Problems[r.Name] = r.Problem()
 		}
 		_, was := s.Failing[r.Name]
+		if n, quick := s.Quick[r.Name]; quick {
+			if r.OK() || n >= 1 {
+				delete(s.Quick, r.Name)
+			} else {
+				s.Quick[r.Name] = n + 1
+			}
+		}
 		switch {
 		case r.OK():
 			delete(s.Pending, r.Name)
@@ -294,6 +307,7 @@ func (s *State) Update(results []Result, now time.Time) (failed []Result, recove
 	for name := range s.Failing {
 		if !seen[name] {
 			delete(s.Failing, name)
+			delete(s.Quick, name)
 		}
 	}
 	// A check no longer run ends its outage at the last run that saw it; an
@@ -348,6 +362,7 @@ func (s *State) Recheck(results []Result, now time.Time) (recovered []string) {
 		switch {
 		case r.OK():
 			delete(s.Pending, r.Name)
+			delete(s.Quick, r.Name)
 			delete(s.Problems, r.Name)
 			delete(s.Found, r.Name)
 			if was {
@@ -372,6 +387,55 @@ func (s *State) Recheck(results []Result, now time.Time) (recovered []string) {
 	}
 	sort.Strings(recovered)
 	return recovered
+}
+
+// Glance records what the look every minute is sure of: down failed several
+// looks in a row, the first at since, and back passes again. Only what it
+// changes is given back, to alert about. The days' runs and LastRun stay the
+// schedule's, as does acting on a failure (Quick).
+func (s *State) Glance(down []Result, since map[string]time.Time, back []string, now time.Time) (failed []Result, recovered []string) {
+	for _, r := range down {
+		if s.Confirmed(r.Name) {
+			continue
+		}
+		if s.Quick == nil {
+			s.Quick = map[string]int{}
+		}
+		if s.Problems == nil {
+			s.Problems = map[string]string{}
+		}
+		if s.Outages == nil {
+			s.Outages = map[string][]Outage{}
+		}
+		s.Quick[r.Name] = s.Pending[r.Name]
+		delete(s.Pending, r.Name)
+		delete(s.Found, r.Name)
+		s.Failing[r.Name], s.Problems[r.Name] = now, r.Problem()
+		if r.Shown != "" {
+			if s.Shown == nil {
+				s.Shown = map[string]string{}
+			}
+			s.Shown[r.Name] = r.Shown
+		}
+		from := since[r.Name]
+		if from.IsZero() || from.After(now) {
+			from = now
+		}
+		s.Outages[r.Name] = append(s.Outages[r.Name], Outage{From: from, Problem: r.Problem()})
+		failed = append(failed, r)
+	}
+	for _, name := range back {
+		if !s.Confirmed(name) {
+			continue
+		}
+		delete(s.Failing, name)
+		delete(s.Quick, name)
+		delete(s.Problems, name)
+		s.endOutage(name, now)
+		recovered = append(recovered, name)
+	}
+	sort.Strings(recovered)
+	return failed, recovered
 }
 
 func namesOf(results []Result) []string {
@@ -507,6 +571,13 @@ func (s State) daily(now time.Time) []Day {
 func (s State) Confirmed(name string) bool {
 	_, ok := s.Failing[name]
 	return ok
+}
+
+// Settled is Confirmed by the schedule's own two runs: what a restart waits
+// for.
+func (s State) Settled(name string) bool {
+	_, quick := s.Quick[name]
+	return s.Confirmed(name) && !quick
 }
 
 // Heartbeat reports a watchdog run to an external monitor such as
