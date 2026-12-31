@@ -24,7 +24,7 @@ struct PaletteTests {
                                    can: Palette.Can(seeFinances: true, change: true, backUp: true),
                                    available: { $0.state == "running" ? [.restart, .stop] : [.start] })
         let found = Palette.match(all, "imm")
-        #expect(found.map(\.label) == ["Immich: Open Its Page", "Immich: Restart", "Immich: Stop\u{2026}", "Immich: Logs"])
+        #expect(found.map(\.label) == ["Immich: Open Its Page", "Immich: Restart", "Immich: Stop\u{2026}"])
         // Its label's own words first, then those found by its group.
         let media = Palette.match(all, "media")
         #expect(media.first?.section == "Groups" || media.first?.label.hasPrefix("Immich") == true)
@@ -45,10 +45,10 @@ struct PaletteTests {
     @Test func onlyWhatThisDeviceMayDo() throws {
         let look = Palette.commands(screens: [.status(.all), .settings], groups: try groups(), can: Palette.Can(),
                                     available: { _ in [.restart, .stop] })
-        // A device that only looks: pages and logs, no change, and no Finances.
+        // A device that only looks: pages, no change, and no Finances.
         #expect(!look.contains { if case .app = $0.action { return true }; if case .group = $0.action { return true }; return false })
         #expect(!look.contains { $0.section == "Finances" || $0.action == .backUpNow })
-        #expect(look.contains { $0.action == .logs("immich") })
+        #expect(look.contains { $0.action == .openApp("immich") })
         let finances = Palette.commands(screens: [], groups: [], can: Palette.Can(seeFinances: true, importFile: true, showAmounts: true),
                                         available: { _ in [] })
         #expect(Array(finances.map(\.label).prefix(3)) == ["Show Amounts", "Import a File", "Transactions"])

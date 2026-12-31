@@ -22,7 +22,7 @@ final class HomelabTasksViewModel {
         var isPreview: Bool
         /// Why a job didn't finish, first: the computer's own ! and ✗ lines.
         var outcome: TaskOutcome? = nil
-        /// Its rows, one per app; nil from a computer that sends none, whose own lines are shown instead.
+        /// Its rows, one per app; nil from a computer that sends none.
         var plan: TaskPlan? = nil
     }
 
@@ -76,7 +76,7 @@ final class HomelabTasksViewModel {
                 return
             }
             let lines = try await api.run(task, apply: apply)
-            // What became of each row: the plan read again. If that can't be read, the computer's lines say it.
+            // What became of each row: the plan read again. If that can't be read, it says only that it's done.
             var after: TaskPlan?
             if asks, let planned, !planned.rows.isEmpty, let now = try? await api.plan(task) {
                 after = switch task {
@@ -92,6 +92,8 @@ final class HomelabTasksViewModel {
                 lines: lines.isEmpty ? ["Done. The computer printed nothing."] : lines,
                 failed: false,
                 isPreview: preview,
+                // Its rows say it; with none, the computer's own ! and ✗ lines do.
+                outcome: after == nil ? TaskOutcome(task: task, message: "", lines: lines) : nil,
                 plan: after
             )
             successCount += 1

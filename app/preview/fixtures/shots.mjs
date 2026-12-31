@@ -1,6 +1,6 @@
 // The screenshots (node app/preview/shoot.mjs): each screen in its example state.
 import { hoursAgo } from './base.mjs';
-import { alertLog, backups, host, logs, navidromeLog, pageMock, stoppedByItself, update, usageSeries, watchdog } from './home.mjs';
+import { alertLog, backups, host, pageMock, stoppedByItself, update, usageSeries, watchdog } from './home.mjs';
 import { findApp, openSet, toStatusPart } from './steps.mjs';
 import { finTab } from './steps-finances.mjs';
 import { tidyTab } from './steps-library.mjs';
@@ -43,13 +43,8 @@ const shots = [
   // Settings › Alerts: quiet hours and where alerts go, then every alert sent, Snooze… on the one still failing.
   { name: 'settings-alerts', screen: 'settings', mock: { watchdog: { ...watchdog, failing: [{ name: 'immich', problem: 'not answering', since: hoursAgo(0.3) }] }, alertLog: [{ id: 5, at: hoursAgo(0.3), topic: 'tunnel-watchdog', title: 'Homelab: something is down', body: 'immich: not answering', priority: 4, checks: ['immich'] }, ...alertLog] }, before: async (page) => { await page.click('#settingsNav .pagebtn[data-page="Alerts"]', { timeout: 5000 }); await page.waitForSelector('#alertHistoryCard li'); await page.evaluate(() => document.getElementById('alertHistoryCard').scrollIntoView({ block: 'start' })); } },
   { name: 'phones', screen: 'settings', before: async (page) => { await page.click('#settingsNav .pagebtn[data-page="Devices"]', { timeout: 5000 }); await page.click('#pairPhone'); await page.waitForSelector('#pairing img'); } },
-  // An app's page, its log explained by the AI on this machine.
+  // An app's page, its problems explained by the AI on this machine.
   { name: 'page', screen: 'app:vikunja', mock: { ...pageMock, explainer: 'llama3.2:latest', explained: { vikunja: 'Vikunja started cleanly, its database is up to date, and every recent request worked (HTTP 200). Nothing to do.' } }, before: async (page) => {
-    await page.click('#appLog button:has-text("Explain this")', { timeout: 5000 });
-    await page.waitForSelector('#appLog .explained .answer', { timeout: 5000 });
-  } },
-  // An app's log on its page, a warning tinted, explained by the AI on this machine.
-  { name: 'logs', screen: 'app:navidrome', mock: { ...pageMock, explainer: 'llama3.2:latest', logs: { ...logs, navidrome: navidromeLog }, explained: { navidrome: 'Navidrome is running, but one folder of the music library could not be read: /music/Live is not readable by the app. Every other folder was scanned (2,841 songs). To fix it, give the app read access to that folder, then Rescan in Navidrome.' } }, before: async (page) => {
     await page.click('#appLog button:has-text("Explain this")', { timeout: 5000 });
     await page.waitForSelector('#appLog .explained .answer', { timeout: 5000 });
   } },

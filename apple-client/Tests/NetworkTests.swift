@@ -112,10 +112,10 @@ struct NetworkRuleTests {
         #expect(StubProtocol.requests.isEmpty)
     }
 
-    @Test @MainActor func explainThisLogShowsTheWordsOrWhyNot() async throws {
+    @Test @MainActor func explainThisShowsTheWordsOrWhyNot() async throws {
         let app = try JSONDecoder.homelab().decode(AppStatus.self, from: Self.json(#"{"id":"immich","name":"Immich","state":"running"}"#))
         let (api, _) = client()
-        let vm = LogsViewModel(app: app, api: api)
+        let vm = ProblemsViewModel(app: app, api: api)
         StubProtocol.reset { _ in (200, [:], Self.json(#"{"result":{"text":"All is well.","model":"llama3.2"}}"#), nil) }
         await vm.explain()
         #expect(vm.explanation == LogExplanation(text: "All is well.", model: "llama3.2"))

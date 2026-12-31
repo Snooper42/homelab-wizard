@@ -186,9 +186,6 @@ actor APIClient {
         }
     }
 
-    /// The app's last `lines` log lines (`homelab logs <id> --tail N`). The
-    /// computer removes `.env`'s secrets and anything shaped like a password
-    /// or token before sending, because every paired device may read logs.
     /// What was done (the computer's record, newest first): one app's when
     /// appID is set, matching search, older than before (an entry's id, for
     /// the next page). The computer redacts every line.
@@ -209,10 +206,10 @@ actor APIClient {
         try await call("LastCrash", as: CrashNote?.self)
     }
 
-    func logs(appID: String, lines: Int) async throws -> String {
+    /// What went wrong with an app over the last day, by name (`LogProblems`). Not on a wall screen or a member's phone.
+    func problems(appID: String) async throws -> ProblemReport {
         guard AppStatus.isValidID(appID) else { throw APIError.invalidAppID }
-        let count = min(max(lines, 1), 5000)
-        return try await call("Logs", [.string(appID), .number(Double(count))], as: String.self)
+        return try await call("LogProblems", [.string(appID)], as: ProblemReport.self)
     }
 
     /// What the app's last 200 lines say, in plain words, from the computer's

@@ -79,9 +79,6 @@ struct DashboardView: View {
         // A haptic when something new needs attention, not when it clears.
         .sensoryFeedback(.warning, trigger: model.attentionCount) { old, new in new > old }
         .modifier(AppActionsPresenter(actions: actions))
-        .sheet(item: $model.logsApp) { app in
-            LogsView(app: app, api: api)
-        }
         .sheet(item: $tasks.output) { output in
             TaskOutputView(output: output)
                 .environment(tasks)
@@ -545,7 +542,7 @@ private struct LinkAsk: Equatable {
     let action: AppAction
 }
 
-/// What waits on an app's page once it's open: its logs, a link's action
+/// What waits on an app's page once it's open: a link's action
 /// for one tap, or Siri's action as its button would (Face ID, and Stop
 /// asks first). After the page is up, so the spinner and the result show there.
 @MainActor
@@ -559,7 +556,6 @@ private func follow(
     Task { @MainActor in
         try? await Task.sleep(for: .milliseconds(600))
         switch then {
-        case .logs: model.logsApp = app
         case .ask(let action): ask(LinkAsk(app: app, action: action))
         case .run(let action): actions.request(action, on: app)
         }
@@ -843,7 +839,7 @@ private struct SplitDashboard: View {
                     // view's last column has none); another app starts at its page.
                     NavigationStack { AppDetailView(app: app) }
                         .id(app.id)
-                        .focusedSceneValue(\.selectedApp, SelectedAppFocus(app: app, actions: actions, showLogs: { model.logsApp = app }))
+                        .focusedSceneValue(\.selectedApp, SelectedAppFocus(app: app, actions: actions))
                 } else if !showsAppList {
                     // Beside another screen, its own page (the owner's pick, Nov 15:
                     // pages open on the right); that screen's links open here over it.
@@ -953,8 +949,6 @@ private struct SplitDashboard: View {
             guard let a = app(id) else { return }
             // Stop was asked twice in the palette, as the computer's: it runs now (Face ID first).
             if action == .stop { Task { await actions.run(.stop, on: a) } } else { actions.request(action, on: a) }
-        case .logs(let id):
-            if let a = app(id) { model.logsApp = a }
         case .group(let ids, let action):
             let apps = ids.compactMap(app)
             Task { await actions.runGroup(action, on: apps) }
