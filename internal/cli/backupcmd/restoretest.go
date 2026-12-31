@@ -21,7 +21,6 @@ import (
 	"github.com/Snooper42/homelab-wizard/internal/cli"
 	"github.com/Snooper42/homelab-wizard/internal/diskspace"
 	"github.com/Snooper42/homelab-wizard/internal/duplicati"
-	"github.com/Snooper42/homelab-wizard/internal/kopia"
 	"github.com/Snooper42/homelab-wizard/internal/notify"
 )
 
@@ -537,11 +536,7 @@ func (h *Cmd) RemindKopiaRestoreTest(ctx context.Context) {
 // checked against the live files and recorded as Kopia's.
 func (h *Cmd) kopiaRestoreTest(ctx context.Context) error {
 	env := h.EnvMap()
-	port := env["KOPIA_PORT"]
-	if port == "" {
-		port = "51515"
-	}
-	c := kopia.New("http://127.0.0.1:"+port, env["KOPIA_SERVER_PASSWORD"])
+	c := h.kopia()
 	started := time.Now()
 	run := backup.RestoreRun{When: started, Engine: "kopia", Job: "Kopia"}
 	failed := func(err error) error {

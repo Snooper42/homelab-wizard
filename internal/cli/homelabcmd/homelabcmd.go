@@ -101,6 +101,7 @@ Jobs (launchd on macOS, systemd user units on Linux, Task Scheduler on Windows):
   homelab outside                      check the stacks and containers run outside the homelab that it watches
   homelab outside watch|unwatch <container>
                                        have the watchdog alert when it stops, or no longer
+  homelab restore                      the nights each off-site backup can go back to
   homelab restore-test --auto [--engine duplicati|kopia] | <restored> <original>
   homelab backup-check                 Duplicati's own check of each backup (weekly, on Sundays)
   homelab duplicati setup|jobs|run     create the backup jobs (passphrases in .env) / list / run one
@@ -401,6 +402,7 @@ func Run(ctx context.Context, u *ui.UI, args []string) int {
 		"updates":      h.CareCmd().Updates,
 		"domain":       h.DomainCmd().Domain,
 		"backup":       h.BackupCmd().Backup,
+		"restore":      h.BackupCmd().Restore,
 		"restore-test": h.BackupCmd().RestoreTest,
 		"backup-check": h.BackupCmd().BackupCheck,
 		"duplicati":    h.BackupCmd().DuplicatiCmd,
