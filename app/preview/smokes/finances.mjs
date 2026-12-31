@@ -6,6 +6,8 @@ import { financesAccountsSmokes } from './finances-accounts.mjs';
 import { financesBillsSmokes } from './finances-bills.mjs';
 import { financesCalendarSmokes } from './finances-calendar.mjs';
 import { financesGoalsSmokes } from './finances-goals.mjs';
+import { financesHiddenSmokes } from './finances-hidden.mjs';
+import { financesTrustSmokes } from './finances-trust.mjs';
 import { financesTransactionsSmokes } from './finances-transactions.mjs';
 import { financesReportsSmokes } from './finances-reports.mjs';
 import { financesImportsSmokes } from './finances-imports.mjs';
@@ -21,7 +23,7 @@ export const financesSmokes = [
   ...financesAccountsSmokes,
   ...financesBillsSmokes,
   ...financesCalendarSmokes,
-  ...financesGoalsSmokes,
+  ...financesGoalsSmokes, ...financesHiddenSmokes, ...financesTrustSmokes,
   ...financesTransactionsSmokes,
   ...financesReportsSmokes,
   ...financesSourcesSmokes,

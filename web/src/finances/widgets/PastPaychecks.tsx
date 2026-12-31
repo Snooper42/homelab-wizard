@@ -1,3 +1,4 @@
+import { sentence } from '../ui/veil';
 import { useState } from 'preact/hooks';
 import { Row, Rows } from '../../parts/Row';
 import { Who } from '../Mark';
@@ -25,7 +26,7 @@ export function PastPaychecks({ v, L, ledger }: { v: finance.View; L: Lookup; le
           const got = (v.payIn || []).filter((x) => p.pay.people.includes(x.person) && x.due === p.pay.date);
           const off = got.reduce((t, x) => t + x.amount - x.planned, 0);
           return <Row key={p.start} lead={<span class="fwhos">{p.pay.people.map((id) => <Who key={id} name={L.person[id]?.name} n={L.order[id] ?? 0} />)}</span>} title={dayLong(p.start)}
-            sub={<>{money(sum.out)} spent{Math.abs(off) >= 0.5 ? ` · paid ${money(Math.abs(off))} ${off > 0 ? 'more' : 'less'}` : ''}</>}
+            sub={sentence(() => <>{money(sum.out)} spent{Math.abs(off) >= 0.5 ? ` · paid ${money(Math.abs(off))} ${off > 0 ? 'more' : 'less'}` : ''}</>)}
             when={sum.in >= 0.005 ? <span title="Came in less what was spent"><Amount value={sum.in - sum.out} sign form="full" tone="auto" /></span> : undefined} whenPlain />;
         })}
       </Rows>

@@ -1,10 +1,11 @@
+import { covered, veil } from '../ui/veil';
 import { useState } from 'preact/hooks';
 import { Amount, Stat } from '../ui/Amount';
 import { Widget } from '../ui/Widget';
 import { AcctMark } from '../Mark';
 import { fire } from '../fire';
 import { month, todayOf } from '../model';
-import { amountsHidden, compact, currencySign, type Lookup, monthName, parseAmount, whole } from '../money';
+import { amountsHidden, compact, currencySign, type Lookup, monthName, parseAmount, whole, dotted } from '../money';
 
 /** "Mar 2041", n months from a day. */
 const when = (day: string, n: number) => { const d = new Date(+day.slice(0, 4), +day.slice(5, 7) - 1 + n, 1); return `${monthName(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-01`).slice(0, 3)} ${d.getFullYear()}`; };
@@ -50,20 +51,20 @@ export function FireWidget({ v, L, keep, tryChange }: { v: finance.View; L: Look
       {tryChange && <button type="button" class="small" onClick={tryChange}>Try a change</button>}
       {keep && <button type="button" class="small" aria-expanded={open} onClick={() => setOpen(!open)}>{open ? 'Done' : 'What it counts'}</button>}
     </>}>
-      <Stat value={amountsHidden() ? <Amount value={0} /> : <>{Math.round(share)}%</>} caption="Of the way there" aside={<div class="fx-right fx-firewhen" role="status" title={range}>
+      <Stat value={dotted(`${Math.round(share)}%`)} caption="Of the way there" aside={<div class="fx-right fx-firewhen" role="status" title={range}>
         <strong>{f.months === 0 ? 'There already' : f.months === null ? 'Not within 100 years' : `About ${when(v.today, f.months)}`}</strong>
         <div class="fx-sub">An estimate, not advice</div></div>} />
       <span class="fx-budgetbar" role="img" aria-label={`${compact(have)} of ${compact(f.target)}`}><span style={{ width: `${Math.max(share, have > 0 ? 1 : 0)}%` }} /></span>
-      <p class="fx-firesays fx-sub"><span class="fx-firehave">{compact(have)} of {compact(f.target)}<span class="sep"> · </span></span>{compact(spend * 12)} a year to live on · {compact(monthly)} a month put by</p>
+      <p class="fx-firesays fx-sub"><span class="fx-firehave">{covered(() => compact(have))} of {covered(() => compact(f.target))}<span class="sep"> · </span></span>{covered(() => compact(spend * 12))} a year to live on · {covered(() => compact(monthly))} a month put by</p>
       {keep && open && <div class="fx-firecounts">
         <ul class="fx-fireaccts" aria-label="Accounts it counts">
           {could.map((a) => <li key={a.id}><label class="fcheckbox"><input type="checkbox" checked={counted.includes(a.id)} onChange={(e) => count(a.id, (e.target as HTMLInputElement).checked)} /> <AcctMark a={a} size="sm" /> {a.name} <span class="fx-sub"><Amount value={todayOf(v, a)} form="whole" /></span></label></li>)}
         </ul>
         <div class="fx-fireset">
-          {!amountsHidden() && <>
+          {veil(() => <>
             <label>Spending {currencySign()}<input class="wide" inputmode="decimal" aria-label="Spending a month" value={String(Math.round(spend))} onChange={(e) => set('fireSpend', (e.target as HTMLInputElement).value, 0, 1e9)} /> a month</label>
             <label>Put by {currencySign()}<input class="wide" inputmode="decimal" aria-label="Put by a month" value={String(Math.round(monthly))} onChange={(e) => set('fireSave', (e.target as HTMLInputElement).value, 0, 1e9)} /> a month</label>
-          </>}
+          </>)}
           <label>Draw <input inputmode="decimal" aria-label="Share to spend a year, %" value={String(withdraw)} onChange={(e) => set('withdraw', (e.target as HTMLInputElement).value, 0, 20)} />% a year</label>
           <label title="After rising prices">Growth <input inputmode="decimal" aria-label="Growth a year after rising prices, %" value={String(growth)} onChange={(e) => set('growth', (e.target as HTMLInputElement).value, -10, 20)} />% a year</label>
           {own && <button type="button" class="small" title={`Your plan's own: ${whole(m.spent)} a month spent, ${whole(actualSave)} put by`} onClick={() => { setProblem(''); keep!({ ...p, fireAccounts: undefined, fireSpend: undefined, fireSave: undefined }); }}>Reset to actual</button>}

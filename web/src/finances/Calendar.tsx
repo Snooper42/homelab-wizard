@@ -1,3 +1,4 @@
+import { sentence } from './ui/veil';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { Empty } from '../parts/Empty';
 import { Row, Rows } from '../parts/Row';
@@ -198,7 +199,7 @@ export function Calendar({ v, L, ledger, edit }: CalendarProps) {
             <IconButton icon="prev" label="The month before" onClick={() => turn(-1)} disabled={month <= monthOf(first)} />
             <IconButton icon="next" label="The month after" onClick={() => turn(1)} disabled={month >= monthOf(last)} />
           </>}>
-          <p class="fx-sub fx-lead">{month < monthOf(from) ? pastLead(inMonth.map((d) => days[d]).filter(Boolean)) : lowCount ? `Under your ${compact(cushion)} cushion on ${lowCount === 1 ? '1 day' : `${lowCount} days`}` : month > monthOf(read) ? `What is planned; balances are read to ${dayShort(read)}` : last > read ? <span class="fx-wide">Balances to {dayShort(read)}, then what is planned</span> : null}</p>
+          <p class="fx-sub fx-lead">{month < monthOf(from) ? pastLead(inMonth.map((d) => days[d]).filter(Boolean)) : lowCount ? sentence(() => `Under your ${compact(cushion)} cushion on ${lowCount === 1 ? '1 day' : `${lowCount} days`}`) : month > monthOf(read) ? `What is planned; balances are read to ${dayShort(read)}` : last > read ? <span class="fx-wide">Balances to {dayShort(read)}, then what is planned</span> : null}</p>
           <table class="fx-month" ref={grid} onTouchStart={(e) => { const t = e.touches[0]; swipe.current = e.touches.length === 1 ? [t.clientX, t.clientY] : null; }}
             onTouchEnd={(e) => {
               const at = swipe.current, t = e.changedTouches[0];
@@ -254,7 +255,7 @@ export function Calendar({ v, L, ledger, edit }: CalendarProps) {
           </table>
           <ul class="fx-legend inline fx-callegend" aria-hidden="true">
             {month <= monthOf(from) && first < from && <li><span class="fx-key fx-keypast" /><span class="fx-legendlabel">What your transactions recorded</span></li>}
-            <li><span class={'fx-key' + (cushion ? ' fx-keylow' : '')} /><span class="fx-legendlabel">{cushion ? `Under your ${compact(cushion)} cushion` : 'Checking at the end of the day'}</span></li>
+            <li><span class={'fx-key' + (cushion ? ' fx-keylow' : '')} /><span class="fx-legendlabel">{cushion ? <>Under your <Amount value={cushion} form="compact" /> cushion</> : 'Checking at the end of the day'}</span></li>
             <li><span class="fx-key fx-keyhol" /><span class="fx-legendlabel">Bank holiday</span></li>
             <li class="fx-dotkey"><i class="fx-doti" /><span class="fx-legendlabel">In</span></li>
             <li class="fx-dotkey"><i class="fx-doto" /><span class="fx-legendlabel">Out</span></li>
@@ -291,7 +292,7 @@ function MonthCard({ L, month, ds, cushion, today }: { L: Lookup; month: string;
         {!!comes.length && <Row title="Money coming in" sub={plural(comes.length, 'payment')} when={<Amount value={sum(comes)} sign tone="in" form="full" />} whenPlain />}
         {!!bills.length && <Row title="Bills and payments" sub={plural(bills.length, 'payment') + ' from checking'} when={<Amount value={sum(bills)} sign form="full" />} whenPlain />}
         {!!charges.length && <Row title="Charged to cards" sub={`${plural(charges.length, 'charge')}, paid with the card`} when={<Amount value={-sum(charges)} form="full" tone="muted" />} whenPlain />}
-        {low && <Row title="Lowest in checking" sub={dayLong(low.date) + (low.low ? `, under your ${compact(cushion)} cushion` : '')} subTone={low.low ? 'warn' : ''}
+        {low && <Row title="Lowest in checking" sub={sentence(() => dayLong(low.date) + (low.low ? `, under your ${compact(cushion)} cushion` : ''))} subTone={low.low ? 'warn' : ''}
           when={<Amount value={low.balance} tone={low.balance < 0 ? 'out' : low.low ? 'warn' : ''} form="full" />} whenPlain />}
         {!!spent.length && <Row title={month < today.slice(0, 7) ? 'Recorded' : 'Recorded so far'} sub={[recIn && `${recIn} in`, recOut && `${recOut} out`].filter(Boolean).join(', ') + ' · in your transactions'} when={<Amount value={recNet} sign tone="auto" form="full" />} whenPlain />}
         {nothing && <li><Empty>Nothing comes or goes this month.</Empty></li>}

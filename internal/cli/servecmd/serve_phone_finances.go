@@ -66,12 +66,12 @@ func (h *Cmd) phoneFinances() map[string]companion.Method {
 			if len(args) < 1 || json.Unmarshal(args[0], &p) != nil {
 				return nil, nil, errors.New("SaveFinances takes the plan")
 			}
-			saved, err := finance.Save(finance.Path(froot), p)
+			l := finance.LedgerOrNone(froot)
+			saved, err := finance.Save(finance.Path(froot), finance.Remember(p, l, time.Now()))
 			if err != nil {
 				return nil, nil, err
 			}
 			h.RecordFinances(froot, cli.WhoAsked(ctx), "Changed the Finances plan")
-			l := finance.LedgerOrNone(froot)
 			return finance.ProjectWith(saved, l, time.Now(), finance.Ahead), nil, nil
 		}},
 		// Sync now: the homelab reads its banks as it does each day. The phone gets counts, never a link or a key.

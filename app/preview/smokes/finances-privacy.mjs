@@ -222,7 +222,8 @@ export const financesPrivacySmokes = [
           // Nor which way it went, or how far (the owner, Dec 23): no share of one, no "over" beside it, no red or green, no
           // bar filled to where it is.
           for (const el of document.querySelectorAll('#finRoot *, #finNav *')) {
-            if (!el.checkVisibility()) continue;
+            // What can't be said keeps its room, empty: drawn as nothing (ui/veil.tsx).
+            if (!el.checkVisibility({ visibilityProperty: true })) continue;
             const own = [...el.childNodes].filter((n) => n.nodeType === 3).map((n) => n.data).join('').trim();
             const said = `${own} ${el.getAttribute('aria-label') || ''} ${el.getAttribute('title') || ''}`;
             if (/\d\s?%/.test(said) && !/\d% growth/.test(said)) // (A "what if" on Financial independence's date is no share of anything held.)
