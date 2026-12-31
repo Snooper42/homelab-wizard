@@ -15,6 +15,7 @@ sys.path.insert(0, str(HERE))
 import media_common as mc  # noqa: E402
 import inbox  # noqa: E402
 import inbox_file  # noqa: E402
+import inbox_needs  # noqa: E402
 from media_testbase import Base, RUMOURS, facts_info  # noqa: E402
 
 
@@ -827,6 +828,27 @@ class InboxKeepOrDiscard(Base):
     def test_trash_it_sends_the_download_to_the_trash(self):
         inbox.discard(str(self.song))
         self.assertEqual(self.trashed, [str(self.song)])
+
+    def test_trash_it_leaves_what_went_on_downloading(self):
+        # It stalled, couldn't be filed, then went on: still listed as failed, with Trash it beside it.
+        album = self.d / "Low Tide"
+        song, part = self.touch(album / "01.mp3", age=7200), self.touch(album / "02.mp3.part", age=7200)
+        tried = {"failed": {str(album): album.stat().st_mtime}, "why": {str(album): {"kind": "music", "why": "Couldn't file it."}},
+                 "waiting": {str(album): {"kind": "music", "why": "It still looks unfinished."}}}
+        needs = [n for n in inbox_needs.needs_list(tried) if n["path"] == str(album)]
+        self.assertEqual([(n.get("waiting"), n["why"]) for n in needs], [(True, "It still looks unfinished.")])
+        with self.assertRaises(SystemExit):
+            inbox.discard(str(album))
+        self.assertTrue(song.exists() and part.exists())
+        self.assertEqual(self.trashed, [])
+        part.unlink()
+        holds = self.tmp / "torrents.json"
+        holds.write_text(json.dumps({"held": [{"path": str(album), "why": "qBittorrent is still sharing it"}]}), encoding="utf-8")
+        with mock.patch.dict(os.environ, {"HOMELAB_MEDIA_TORRENTS": str(holds)}), self.assertRaises(SystemExit):
+            inbox.discard(str(album))
+        self.assertEqual(self.trashed, [])
+        inbox.discard(str(album))
+        self.assertEqual(self.trashed, [str(album)], "once it is done, it goes")
 
     def test_keep_both_files_it_with_keep_both(self):
         with mock.patch.object(inbox_file, "engine", return_value=(True, {"songs_filed": [str(self.lib["music"] / "a.mp3")]})) as eng:

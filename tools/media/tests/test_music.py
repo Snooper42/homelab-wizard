@@ -587,9 +587,25 @@ class NameTheseSongs(Base):
         self.assertEqual(self.by_name(folder, [right[0], right[1] + 9, right[2]]), "", "a song of another length: the person picks")
         self.assertEqual(self.by_name(folder, [right[0], None, right[2]]), "", "a length that can't be read")
         self.assertEqual(self.by_name("Rumours", right), "", "no artist said")
+        self.assertEqual(self.by_name("Fleetwood Mac - Rumours - FLAC", right), RUMOURS, "the format after the album")
+        self.assertEqual(self.by_name("Fleetwood Mac Rumours [320] kbps Someone[GRP]\u2b50", right), RUMOURS, "the two run together in a rip's name")
+        self.assertEqual(self.by_name("Rumours Live [FLAC]", right), "", "not exactly the artist and the album")
+        self.http_mock.reset_mock()
+        self.assertEqual(self.by_name("Fleetwood Mac Rumours", right), "", "any folder's name")
+        self.assertFalse(self.http_mock.called, "a folder that doesn't read like a rip is never looked up")
         self.assertEqual(self.by_name(folder, right, down=True), "", "offline")
         other = {"id": RUMOURS, "title": "Rumours", "track-count": 3, "artist-credit": [{"name": "A Tribute Band"}]}
         self.assertEqual(self.by_name(folder, right, [other]), "", "the same title by someone else")
+
+    def test_a_downloads_name_without_what_the_rip_says(self):
+        for name, want in (("Paper Lanterns - Low Tide, High Tide! - FLAC", ("Paper Lanterns", "Low Tide, High Tide!", True)),
+                           ("Paper Lanterns Low Tide [320] kbps Someone[GRP]\u2b50", ("", "Paper Lanterns Low Tide", True)),
+                           ("Paper Lanterns - Low Tide 320kbps", ("Paper Lanterns", "Low Tide", True)),
+                           ("Low Tide (1991) [3CD Box Set] [EAC-FLAC]", ("", "Low Tide", True)),
+                           ("David Bowie - \u2605", ("David Bowie", "\u2605", False)),
+                           ("Ed Sheeran - \u00f7", ("Ed Sheeran", "\u00f7", False)),
+                           ("new stuff", ("", "new stuff", False)), ("[Mum] birthday", ("", "birthday", False))):
+            self.assertEqual(music_tidy_album.music_tags.parse_download_name(name), want, name)
 
     def test_songs_named_by_their_folder_are_filed_as_that_album(self):
         calls = self.beets()

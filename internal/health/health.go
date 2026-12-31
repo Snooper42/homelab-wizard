@@ -20,7 +20,11 @@ import (
 
 // Result is one check.
 type Result struct {
-	Name   string
+	Name string
+	// Shown is what a person calls what it checks, where Name is only the
+	// key it is kept, alerted and snoozed by: "Hobbies" for "disk space
+	// (photos)". "" for a check whose name says it.
+	Shown  string
 	URL    string
 	Status int
 	Err    error
@@ -91,6 +95,9 @@ type State struct {
 	// Names are the checks the last run made, Check now's too: what passed is
 	// said by name (Home's Test everything).
 	Names []string `json:"names,omitempty"`
+	// Shown is what people call what a check is about, by its name, for
+	// those whose name doesn't say it (Result.Shown).
+	Shown map[string]string `json:"shown,omitempty"`
 	// Checked is the last Check now (Recheck): when the checks last ran
 	// outside the schedule. LastRun stays the schedule's.
 	Checked time.Time `json:"checked,omitzero"`
@@ -212,7 +219,7 @@ func UpdateState(path string, change func(*State)) error {
 // blip (waking from sleep, an update recreating a container) never alerts.
 func (s *State) Update(results []Result, now time.Time) (failed []Result, recovered []string) {
 	prev := s.LastRun
-	s.LastRun, s.Checks, s.Problems, s.Names = now, len(results), map[string]string{}, namesOf(results)
+	s.LastRun, s.Checks, s.Problems, s.Names, s.Shown = now, len(results), map[string]string{}, namesOf(results), shownOf(results)
 	if s.Days == nil {
 		s.Days = map[string]map[string][2]int{}
 	}
@@ -332,7 +339,7 @@ func (s *State) Update(results []Result, now time.Time) (failed []Result, recove
 // runs, so the week's share is not weighted by how often someone looked.
 // recovered is as Update's.
 func (s *State) Recheck(results []Result, now time.Time) (recovered []string) {
-	s.Checked, s.Names = now, namesOf(results)
+	s.Checked, s.Names, s.Shown = now, namesOf(results), shownOf(results)
 	if s.Problems == nil {
 		s.Problems = map[string]string{}
 	}
@@ -375,6 +382,16 @@ func namesOf(results []Result) []string {
 	return names
 }
 
+func shownOf(results []Result) map[string]string {
+	shown := map[string]string{}
+	for _, r := range results {
+		if r.Shown != "" {
+			shown[r.Name] = r.Shown
+		}
+	}
+	return shown
+}
+
 // endOutage closes name's open outage at t, if it has one.
 func (s *State) endOutage(name string, t time.Time) {
 	if o := s.Outages[name]; len(o) > 0 && o[len(o)-1].To.IsZero() {
@@ -385,6 +402,7 @@ func (s *State) endOutage(name string, t time.Time) {
 // Failure is a check that has failed long enough to count.
 type Failure struct {
 	Name    string    `json:"name"`
+	Shown   string    `json:"shown,omitempty"` // Result.Shown
 	Problem string    `json:"problem"`
 	Since   time.Time `json:"since"`
 	// Found: seen by Check now, not yet confirmed by the schedule (no alert
@@ -401,7 +419,9 @@ type Summary struct {
 	// Names are the checks that run made, in its order.
 	Names   []string  `json:"names,omitempty"`
 	Failing []Failure `json:"failing"` // oldest first
-	Pending int       `json:"pending"` // failed once; checked again on the next run
+	// Shown is what people call what a check is about, by its name (State.Shown).
+	Shown   map[string]string `json:"shown,omitempty"`
+	Pending int               `json:"pending"` // failed once; checked again on the next run
 	// Week is each check's share of passing runs this week, 0 to 1.
 	Week map[string]float64 `json:"week"`
 	// Days are each check's passing and total runs per day (local date,
@@ -437,7 +457,7 @@ func (s State) Summary() Summary { return s.SummaryAt(time.Now()) }
 
 // SummaryAt is Summary, with its days to now's.
 func (s State) SummaryAt(now time.Time) Summary {
-	sum := Summary{LastRun: s.LastRun, Checks: s.Checks, Names: s.Names, Failing: []Failure{}, Pending: len(s.Pending), Week: s.Week(), Days: s.Days, Outages: s.Outages, Daily: s.daily(now)}
+	sum := Summary{LastRun: s.LastRun, Checks: s.Checks, Names: s.Names, Shown: s.Shown, Failing: []Failure{}, Pending: len(s.Pending), Week: s.Week(), Days: s.Days, Outages: s.Outages, Daily: s.daily(now)}
 	if s.Checked.After(s.LastRun) {
 		sum.Checked = s.Checked
 	}
@@ -445,11 +465,11 @@ func (s State) SummaryAt(now time.Time) Summary {
 		sum.Memory = s.Memory
 	}
 	for name, since := range s.Failing {
-		sum.Failing = append(sum.Failing, Failure{Name: name, Problem: s.Problems[name], Since: since})
+		sum.Failing = append(sum.Failing, Failure{Name: name, Shown: s.Shown[name], Problem: s.Problems[name], Since: since})
 	}
 	for name, since := range s.Found {
 		if _, ok := s.Failing[name]; !ok {
-			sum.Failing = append(sum.Failing, Failure{Name: name, Problem: s.Problems[name], Since: since, Found: true})
+			sum.Failing = append(sum.Failing, Failure{Name: name, Shown: s.Shown[name], Problem: s.Problems[name], Since: since, Found: true})
 		}
 	}
 	sort.Slice(sum.Failing, func(i, j int) bool {

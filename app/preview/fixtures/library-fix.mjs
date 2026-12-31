@@ -28,7 +28,8 @@ const fixRows = {
   'films-twice': [{ name: 'Night Ferry (2011) 720p.mkv', changes: [{ field: '', old: '', new: 'To the Trash' }, { field: 'kept', old: '', new: 'Night Ferry (2011) 1080p.mkv' }] }],
   series: [{ name: 'High Water', sub: 'Ann Harbor', changes: [{ field: 'series', old: 'River Saga #3', new: 'River Saga #2' }] }, { name: 'Neap Tide', sub: 'Ann Harbor', changes: [{ field: 'series', old: '', new: 'River Saga #4' }] },
     { name: 'Night Train', sub: 'Bo Quill', changes: [{ field: 'series', old: 'Unabridged', new: '' }] }],
-  'books-held': [{ name: 'A Field Guide to Lighthouses', changes: [{ field: 'title', old: 'A Field Guide to Lighthouses', new: 'Salt and Stone' }] }],
+  'books-held': [{ name: 'A Field Guide to Lighthouses', sub: 'Ann Harbor', changes: [{ field: 'why', old: '', new: 'Its file says “Salt and Stone” by Bo Quill' }] },
+    { name: 'Low Water', sub: 'Bo Quill', changes: [{ field: 'why', old: '', new: 'Its description is about Ann Harbor' }, { field: 'why', old: '', new: 'Title and author look swapped' }] }],
 };
 /** Extra film copies with one tried: it took, or it didn't. */
 const twice = (n) => ({ found: [{ id: 'films-twice', kind: 'movies', n }, { id: 'books', kind: 'books', n: 115 }], count: n + 115, needs: [] });

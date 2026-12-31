@@ -78,6 +78,13 @@ func TestFindAlbumsWithNoArtistAsksForTheAlbumAlone(t *testing.T) {
 	if q != `release:"Tusk"` {
 		t.Errorf("query = %s", q)
 	}
+	// A download's name runs the artist and the album together: marks and capitals in it are never part of the question.
+	if _, err := FindAlbums(context.Background(), srv.Client(), "", "Paper Lanterns OR (Tide)"); err != nil {
+		t.Fatal(err)
+	}
+	if want := `release:"Paper Lanterns OR (Tide)" OR (release:(paper lanterns or tide) AND artist:(paper lanterns or tide))`; q != want {
+		t.Errorf("query = %s, want %s", q, want)
+	}
 }
 
 func TestFindAlbumsAsksOnceMoreWhenBusy(t *testing.T) {

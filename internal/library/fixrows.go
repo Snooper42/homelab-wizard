@@ -26,10 +26,13 @@ const fixRowsMax = 400
 // Nothing is run or read again.
 func FixRows(root, id string) []FixRow {
 	out := []FixRow{}
-	if id == "books" || id == "books-held" {
+	if id == "books-held" {
+		return heldRows(root)
+	}
+	if id == "books" {
 		books, _ := Review(root)
 		for _, b := range books {
-			if b.Held != (id == "books-held") {
+			if b.Held {
 				continue
 			}
 			r := FixRow{ID: strconv.Itoa(b.ID), Name: b.Title, Changes: slices.Clone(b.Changes)}

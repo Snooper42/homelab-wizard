@@ -14,6 +14,7 @@ import (
 type SearchSites struct {
 	Working int    `json:"working"`
 	On      int    `json:"-"` // turned on, working or not
+	Off     bool   `json:"-"` // there are some, all turned off
 	Read    bool   `json:"-"` // Prowlarr said
 	Said    string `json:"said"`
 	// Open is Prowlarr's indexers page, where its Add Indexer button is.
@@ -86,6 +87,7 @@ func (w *Wirer) SearchSites(ctx context.Context) SearchSites {
 	case out.On > 0:
 		out.Said = "Prowlarr couldn't reach your search sites lately, so nothing is found. Open Prowlarr to test them, or add another. " + sitesWhat
 	case len(indexers) > 0:
+		out.Off = true
 		out.Said = "Your search sites are turned off in Prowlarr, so nothing is found. Open Prowlarr and turn one on. " + sitesWhat
 	default:
 		out.Said = "No search sites yet, so nothing you ask for is found. Open Prowlarr and press Add Indexer. " + sitesWhat

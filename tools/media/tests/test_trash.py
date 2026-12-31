@@ -2,7 +2,7 @@
 import json
 import os
 import sys
-from datetime import datetime
+from datetime import datetime, timedelta
 from pathlib import Path
 from unittest import mock
 
@@ -10,7 +10,9 @@ HERE = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(HERE))
 
 import media_common as mc  # noqa: E402
+import media_trash  # noqa: E402
 import movies_organizer  # noqa: E402
+import music_tidy_file  # noqa: E402
 import scrubber  # noqa: E402
 import trash_restore  # noqa: E402
 from media_testbase import Base  # noqa: E402
@@ -108,6 +110,46 @@ class Trash(Base):
         noted = json.loads(log.read_text().splitlines()[-1])
         self.assertEqual((noted["from"], noted["to"]), (str(f), str(d)), "Undo can put it back")
         self.trash.start()
+
+    def test_a_shrunk_songs_original_goes_where_library_empties_it(self):
+        # 84 GB of FLAC originals sat in a Mac drive's own Trash, which nothing empties.
+        self.trash.stop()
+        drive = self.tmp / "Hobbies"
+        song = self.touch(drive / "music" / "Album" / "01 Song.flac", size=9)
+        log = self.tmp / "media-trash.jsonl"
+        env = {"HOMELAB_MEDIA_RUN": "music-file-1", "HOMELAB_MEDIA_TRASH_LOG": str(log)}
+
+        def ffmpeg(cmd, **k):
+            Path(cmd[-1]).write_bytes(b"x")
+            return mock.Mock(returncode=0)
+        with mock.patch.dict(os.environ, env), mock.patch.object(mc, "IS_MAC", True), mock.patch.object(mc, "IS_WINDOWS", False), \
+                mock.patch.object(mc, "_trash_dir", return_value=(drive / ".Trashes" / "501", None)), \
+                mock.patch.object(mc, "_volume_root", return_value=drive), mock.patch.object(mc, "which", return_value="ffmpeg"), \
+                mock.patch.object(mc, "run", side_effect=ffmpeg), mock.patch.object(mc, "ffprobe", return_value={}), \
+                mock.patch.object(mc, "media_facts", return_value={"duration": 200.0}), \
+                mock.patch.object(mc, "media_roots", return_value=[drive / "music"]):
+            self.assertEqual(music_tidy_file.shrink_lossless([song]), [song.with_suffix(".m4a")])
+            noted = json.loads(log.read_text().splitlines()[-1])
+            at = Path(noted["to"])
+            self.assertEqual((noted["from"], at.parent.parent, at.read_bytes()), (str(song), drive / ".tidy-trash", b"x" * 9))
+            self.assertFalse((drive / ".Trashes").exists())
+            self.assertTrue(mc.trashed_from(song, at), "Undo takes it back")
+            for elsewhere in (drive / ".tidy-trash" / at.name, at.parent / "deeper" / at.name, drive / "2026-12-31" / at.name):
+                self.assertFalse(mc.trashed_from(song, elsewhere), elsewhere)
+            self.assertTrue(at.parent.name.endswith(media_trash.ORIGINALS))
+            later = datetime.strptime(at.parent.name[:10], "%Y-%m-%d")
+            self.assertEqual(mc.empty_old_tidy_trash(now=later + timedelta(days=7)), [])
+            self.assertEqual(mc.empty_old_tidy_trash(now=later + timedelta(days=8)), [str(at.parent)])
+        self.assertFalse(at.exists())
+        self.trash.start()
+
+    def test_an_original_on_the_macs_own_disk_goes_to_its_trash(self):
+        song = self.touch(self.tmp / "Music" / "01 Song.flac")
+        with mock.patch.object(mc, "IS_MAC", True), mock.patch.object(mc, "_trash_dir", return_value=(self.home / ".Trash", None)), \
+                mock.patch.object(mc, "trash") as trash, mock.patch.object(mc, "_trash_beside") as beside:
+            mc.trash_original(song)
+        trash.assert_called_once_with(song)
+        beside.assert_not_called()
 
     def test_a_mac_drive_whose_trash_works_still_uses_it(self):
         self.trash.stop()
@@ -212,7 +254,7 @@ class TrashMakesRoom(Base):
         self.total, self.free = 931.0, 71.0
 
         def free_percent(p):
-            gone = sum(self.days[d + "gb"] for d in ("2026-12-01", "2026-12-02", "2026-12-03") if not self.days[d].exists())
+            gone = sum(self.days[d + "gb"] for d in self.days if not d.endswith("gb") and not self.days[d].exists())
             return 100.0 * (self.free + gone) / self.total
         mock.patch.object(mc, "free_percent", side_effect=free_percent).start()
 
@@ -220,19 +262,19 @@ class TrashMakesRoom(Base):
         return sorted(d for d in ("2026-12-01", "2026-12-02", "2026-12-03") if self.days[d].exists())
 
     def test_getting_full_empties_oldest_first_until_there_is_room(self):
-        gone = mc.make_room(self.drive / "movies", now=datetime(2026, 12, 3, 12))
+        gone = mc.make_room(self.drive / "movies", now=datetime(2026, 12, 5, 12))
         # 71 GB free (7.6%): +10 → 8.7%, +36 → 12.6%, +36 → 16.5%; room is 20% (15 + 5): all three go.
         self.assertEqual([Path(d).name for d, _ in gone], ["2026-12-01", "2026-12-02", "2026-12-03"])
         self.free = 150.0  # 16.1% free: below the margin, so the oldest goes, and 17.2% is still under 20%
         for d in ("2026-12-01", "2026-12-02", "2026-12-03"):
             self.days[d] = self.touch(self.top / d / "x.mkv").parent
-        gone = mc.make_room(self.drive / "movies", now=datetime(2026, 12, 3, 12))
+        gone = mc.make_room(self.drive / "movies", now=datetime(2026, 12, 5, 12))
         self.assertEqual(gone, [], "16.1% free isn't getting full: nothing goes")
 
     def test_stops_once_there_is_room(self):
         self.days["2026-12-01gb"] = 60
-        self.free = 100.0  # 10.7% free: getting full; +60 → 17.2%, +36 → 21.1% ≥ 20%: today's stays
-        gone = mc.make_room(self.drive, now=datetime(2026, 12, 3, 12))
+        self.free = 100.0  # 10.7% free: getting full; +60 → 17.2%, +36 → 21.1% ≥ 20%: the newest stays
+        gone = mc.make_room(self.drive, now=datetime(2026, 12, 5, 12))
         self.assertEqual([Path(d).name for d, _ in gone], ["2026-12-01", "2026-12-02"])
         self.assertEqual(self.left(), ["2026-12-03"])
         self.assertEqual(gone[0][1], 10, "what each day held, in bytes, is said")
@@ -245,17 +287,44 @@ class TrashMakesRoom(Base):
         mock.patch.dict(os.environ, {"HOMELAB_MEDIA_TRASH_LOG": str(log)}).start()
         self.free = 150.0  # 16.1%... getting full at 17
         mc.mo.config.CFG["trash"]["room_percent"] = 17
-        gone = mc.make_room(self.drive, now=datetime(2026, 12, 3, 12))
-        # The shrunk originals (Dec 2) first, then today's: +36 → 20.0, +36 → 23.9 ≥ 22: Undo's Dec 1 stays.
+        gone = mc.make_room(self.drive, now=datetime(2026, 12, 5, 12))
+        # The shrunk originals (Dec 2) first, then Dec 3: +36 → 20.0, +36 → 23.9 ≥ 22: Undo's Dec 1 stays.
         self.assertEqual([Path(d).name for d, _ in gone], ["2026-12-02", "2026-12-03"])
         self.assertEqual(self.left(), ["2026-12-01"])
 
-    def test_filling_fast_with_room_leaves_today(self):
+    def test_filling_fast_with_room_leaves_the_newest(self):
         self.free = 300.0  # 32% free, but the runway says full within two weeks
         mc.mo.config.CFG["trash"]["filling"] = True
-        gone = mc.make_room(self.drive, now=datetime(2026, 12, 3, 12))
+        gone = mc.make_room(self.drive, now=datetime(2026, 12, 4, 12))
         self.assertEqual([Path(d).name for d, _ in gone], ["2026-12-01", "2026-12-02"])
         self.assertEqual(self.left(), ["2026-12-03"])
+
+    def test_what_was_just_thrown_away_is_never_emptied_for_room(self):
+        # An album's songs were thrown away one by one, beets failed, and Undo found none: each had gone for good at once.
+        self.free = 20.0
+        gone = mc.make_room(self.drive, now=datetime(2026, 12, 3, 12))
+        self.assertEqual([Path(d).name for d, _ in gone], ["2026-12-01"])
+        self.assertEqual(self.left(), ["2026-12-02", "2026-12-03"], "today's and yesterday's stay on a full drive")
+
+    def test_an_album_that_couldnt_be_replaced_comes_back_on_a_full_drive(self):
+        songs = [self.touch(self.drive / "music" / "Album" / ("%02d.m4a" % n)) for n in range(1, 4)]
+        self.free = 20.0
+        aside = [(s, mc._trash_beside(s)) for s in songs]
+        self.assertEqual(music_tidy_file.put_back(aside), 3)
+        self.assertTrue(all(s.exists() for s in songs))
+
+    def test_originals_go_first_and_todays_only_from_an_all_but_full_drive(self):
+        today = self.touch(self.top / ("2026-12-03" + media_trash.ORIGINALS) / "01 Song.flac").parent
+        self.days[today.name] = today
+        self.days[today.name + "gb"] = 200
+        self.free = 112.0  # 12%, as the owner's drive: getting full, but not so full that a day's thought is refused
+        self.assertEqual([Path(d).name for d, _ in mc.make_room(self.drive, now=datetime(2026, 12, 3, 12))], ["2026-12-01"])
+        self.assertTrue(today.exists(), "a film shrunk today can still be put back by hand")
+        self.days["2026-12-01"] = self.touch(self.top / "2026-12-01" / "x.mkv").parent
+        self.free = 30.0  # 3.2%; +200 → 24.7%
+        gone = mc.make_room(self.drive, now=datetime(2026, 12, 3, 12))
+        self.assertEqual([Path(d).name for d, _ in gone], [today.name], "before older days of what Undo can put back")
+        self.assertEqual(self.left(), ["2026-12-01", "2026-12-02", "2026-12-03"])
 
     def test_plenty_of_room_empties_nothing(self):
         self.free = 300.0

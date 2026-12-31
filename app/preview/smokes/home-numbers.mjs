@@ -9,6 +9,10 @@ import { tidy } from '../fixtures/library.mjs';
 
 const well = { ...status, apps: status.apps.filter((a) => a.state === 'running' && !['unhealthy', 'restarting'].includes(a.health) && !a.notAnswering) };
 /** A failing check no job puts right. */
+// The owner's drive Hobbies, kept by the first folder on it (it showed as "photos · Getting full"), and the computer's own.
+export const fullDisks = { ...watchdog, failing: [
+  { name: 'disk space (photos)', shown: 'Hobbies', problem: '/Volumes/Hobbies holds photos, media, 18 GB free of 4.0 TB (0%)', since: hoursAgo(3) },
+  { name: 'disk runway (homelab folder)', shown: "This Mac's disk", problem: 'the disk with homelab folder is filling by about 4.0 GB a day', since: hoursAgo(2) }] };
 export const numbersWatchdog = { ...watchdog, failing: [{ name: 'crowdsec bouncer', problem: 'no pull for 9 minutes', since: hoursAgo(0.3) }] };
 export const proxied = { ...well, apps: [...well.apps.filter((a) => a.id !== 'nginx-proxy-manager'), { id: 'nginx-proxy-manager', name: 'Nginx Proxy Manager', state: 'running', health: 'healthy', repeating: 'Certificate not renewed' }] };
 export const needsWatchdog = { ...watchdog, failing: [
@@ -411,12 +415,24 @@ export const homeNumbersSmokes = [
   { name: "The numbers: a problem in an app's log opens the app, a drive its Storage", screen: 'status', mock: { status: { ...well, apps: well.apps.map((a, i) => (i ? a : { ...a, repeating: 'The disk is full' })) }, watchdog: { ...watchdog, failing: [{ name: `log (${well.apps[0].name})`, problem: 'The disk is full, 24 times', since: hoursAgo(3) }, { name: 'disk space (media)', problem: '/Volumes/Media holds media, 12 GB free', since: hoursAgo(3) }] } }, run: async (page) => {
     await needsList(page, '2');
     if (await page.isVisible('#numbersSheet :text("Check failing")') || await page.isVisible('#numbersSheet :text("disk space (")')) throw new Error("the check's own name shows");
-    await page.click('#numbersSheet li:has-text("Getting full") button:text-is("Open")');
+    await page.click('#numbersSheet li:has-text("Media"):has-text("Nearly full") button:text-is("Open")');
     await page.waitForSelector('#settingsSide .pagebtn.active[data-page="Storage"]', { timeout: 8000 });
     await page.click('#statusCount');
     await page.click(`#numbersSheet li:has-text("${well.apps[0].name}"):has-text("The disk is full") button:text-is("Open")`);
     await page.waitForSelector('#app.screen.active', { timeout: 8000 });
   } },
+  ...[['on the Mac', {}], ['on a phone', { phone: ['companion', 'can-change'] }]].map(([where, at]) => (
+    { name: `The numbers: a full disk goes by its drive's name, ${where}`, screen: 'status', ...at, mock: { status: well, watchdog: fullDisks }, run: async (page) => {
+      if (at.phone) await page.setViewportSize({ width: 390, height: 844 });
+      await needsList(page, '2');
+      const rows = await page.locator('#numbersSheet li').allTextContents();
+      if (!/^Hobbies.*Nearly full/s.test(rows[0].trim()) || !/^This Mac's disk.*Full soon/s.test(rows[1].trim())) throw new Error(rows.join(' | '));
+      const said = await page.textContent('#numbersSheet');
+      if (/photos|homelab folder|Getting full|disk space|disk runway/.test(said)) throw new Error(`a folder, the check's own name or the milder word shows: ${said}`);
+      if (/photos|Getting full/.test(await page.evaluate(() => document.getElementById('statusCountWhy')?.textContent || ''))) throw new Error('the count is described by the folder');
+      await assertCleanLayout(page);
+      await picture(page, `full-disks-${at.phone ? 'phone' : 'mac'}`);
+    } })),
   { name: 'The numbers: one put away stays away overnight, and comes back when it breaks again days later', screen: 'status', mock: { status: { ...well, apps: well.apps.map((a, i) => (i ? a : { ...a, state: 'stopped', stoppedAt: new Date(Date.now() - 60000).toISOString() })) } }, run: async (page) => {
     await number(page, 'statusCount', '1');
     const say = (first) => page.evaluate(([w, f]) => window.__emit('status:changed', { status: { ...w, apps: w.apps.map((a, i) => (i ? a : { ...a, ...f })) } }), [well, first]);

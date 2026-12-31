@@ -11,7 +11,7 @@ import (
 
 // Part is one kind on a disk and the space its folders take.
 type Part struct {
-	Kind  string `json:"kind"` // movies, tv, music, books, photos, downloads, backups, apps
+	Kind  string `json:"kind"` // movies, tv, music, books, photos, downloads, backups, apps, trash
 	Name  string `json:"name"` // "Movies"
 	Bytes int64  `json:"bytes"`
 }
@@ -19,7 +19,7 @@ type Part struct {
 // partKinds are the kinds in the bar's order, each as people say it.
 var partKinds = []struct{ kind, name string }{
 	{"movies", "Movies"}, {"tv", "TV"}, {"music", "Music"}, {"books", "Books"},
-	{"photos", "Photos"}, {"downloads", "Downloads"}, {"backups", "Backups"}, {"apps", "Apps"},
+	{"photos", "Photos"}, {"downloads", "Downloads"}, {"backups", "Backups"}, {"apps", "Apps"}, {"trash", "Trash"},
 }
 
 // partOf is the part a measure counts in: Audiobooks and Comics with
@@ -37,7 +37,7 @@ func partOf(m Measure) string {
 	switch k {
 	case "audiobooks", "comics":
 		return "books"
-	case "movies", "tv", "music", "books", "photos", "downloads", "backups":
+	case "movies", "tv", "music", "books", "photos", "downloads", "backups", "trash":
 		return k
 	}
 	return "apps"

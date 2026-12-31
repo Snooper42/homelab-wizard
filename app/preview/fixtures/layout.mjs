@@ -15,7 +15,7 @@ import { clean, explicitTidy } from './library-explicit.mjs';
 import { triedOne, tryMock, fixDone, fixFound, fixMock, fixPartly, fixUnlooked, openFix, startFix } from './library-fix.mjs';
 import { cleanupTidy, found as cleanupFound } from './library-cleanup.mjs';
 import { mirrorMock, noHomelab } from './mirror.mjs';
-import { needsWatchdog, numbersWatchdog, proxied } from '../smokes/home-numbers.mjs';
+import { needsWatchdog, fullDisks, numbersWatchdog, proxied } from '../smokes/home-numbers.mjs';
 // Update apps' layout plan: Immich with a known newer release (on its v3 line), Tailscale whose version isn't labelled
 // (folded, no row), the rest up to date or not told, one held.
 const layoutUpdatePlan = { apps: [
@@ -290,6 +290,8 @@ const layoutScreens = [
   // Home's number clicked with something no job puts right (status/clearNumbers.tsx).
   ['What a number is about, still to do', 'status', async (page) => { await page.click('#statusCount', { timeout: 8000 }); await page.waitForSelector('#numbersSheet:not([hidden]) li', { timeout: 8000 }); },
     { mock: { watchdog: numbersWatchdog } }],
+  ['What a number is about, full disks', 'status', async (page) => { await page.click('#statusCount', { timeout: 8000 }); await page.waitForSelector('#numbersSheet:not([hidden]) li:has-text("Hobbies")', { timeout: 8000 }); },
+    { mock: { status: proxied, watchdog: fullDisks } }],
   ['What a number is about, a new Cloudflare token asked for', 'status', async (page) => { await page.click('#statusCount', { timeout: 8000 }); await page.click('#numbersSheet button:text-is("Renew")', { timeout: 8000 }); await page.waitForSelector('#numbersSheet .needstoken', { timeout: 8000 }); },
     { mock: { status: proxied, watchdog: needsWatchdog, homelabFails: { 'domain-renew': 'the Cloudflare API token doesn’t work (code 9109)' } } }],
   ['Install Sonarr, asking what you watch on', 'status', async (page) => { await pick(page, 'sonarr'); await page.waitForSelector('#inputs .choices', { timeout: 5000 }); }],

@@ -198,14 +198,12 @@ type Inputs struct {
 	// password manager (core.Secrets), Kept those ticked Saved (kept.Load).
 	Secrets []kept.Secret
 	Kept    map[string]bool
-	// Private reports whether qBittorrent's downloads leave only through the
-	// VPN (wiring.Privacy), in words, and whether Connect apps puts it
-	// right; nil skips the step, as without qBittorrent.
-	Private func() (private bool, said string, wire bool)
-	// Sites reports how many of Prowlarr's search sites work
-	// (wiring.SearchSites), in words, and Prowlarr's page for adding one;
-	// nil skips the step, as without Prowlarr.
-	Sites func() (working int, said, open string)
+	// Private is whether qBittorrent's downloads leave only through the VPN
+	// (wiring.Privacy); nil skips the step, as without qBittorrent.
+	Private func() Asked
+	// Sites is whether one of Prowlarr's search sites works
+	// (wiring.SearchSites); nil skips the step, as without Prowlarr.
+	Sites func() Asked
 }
 
 // kopiaTested says how Kopia's restore test went, for its Setup step: a copy
@@ -722,32 +720,40 @@ func (b *stepList) kopia(later bool, dest string, drives []string) {
 }
 
 // media: media automation (arr-loop items 2 and 5), checked, never typed by
-// hand: downloads go through the VPN, and a search site works.
+// hand: downloads go through the VPN, and a search site works. The download
+// apps rest by day, so a step that couldn't be asked about, with nothing known
+// to be wrong, is left out: neither left to do nor said to be done.
 func (b *stepList) media() {
 	in, st := b.in, b.in.Status
 	if in.Private != nil && st != nil && has(st, "qbittorrent") {
-		private, said, wire := in.Private()
-		dp := Step{ID: "downloads-private", Title: "Downloads are private", Do: "Keep downloads private", Why: "qBittorrent's downloads go out only through ProtonVPN, so your home connection never carries them.",
-			Detail: said}
-		if private {
-			dp.Detail = ""
+		if a := in.Private(); a.Read {
+			dp := Step{ID: "downloads-private", Title: "Downloads are private", Do: "Keep downloads private", Why: "qBittorrent's downloads go out only through ProtonVPN, so your home connection never carries them.",
+				Detail: a.detail("qBittorrent")}
+			if a.Done {
+				dp.Detail = ""
+			}
+			if a.Wire {
+				dp.Run, dp.RunLabel = [][]string{{"wire", "--apply"}}, "Connect apps"
+			}
+			b.add(dp, a.Done, "started")
 		}
-		if wire {
-			dp.Run, dp.RunLabel = [][]string{{"wire", "--apply"}}, "Connect apps"
-		}
-		b.add(dp, private, "started")
 	}
 	// Nothing downloads until a search site works. The wizard opens
 	// Prowlarr's page; it never names or adds a site.
 	if in.Sites != nil && st != nil && has(st, "prowlarr") {
-		working, said, open := in.Sites()
-		ss := Step{ID: "search-sites", Title: "No search sites yet", Why: "Prowlarr finds what you ask for in Seerr on the search sites you add to it. Until one works, every request waits at Requested.",
-			Detail: said, Open: open}
-		if working > 0 {
-			ss.Title = "A search site works"
+		if a := in.Sites(); a.Read {
+			b.add(Step{ID: "search-sites", Title: a.Title, Why: "Prowlarr finds what you ask for in Seerr on the search sites you add to it. Until one works, every request waits at Requested.",
+				Detail: a.detail("Prowlarr"), Open: a.Open}, a.Done, "started")
 		}
-		b.add(ss, working > 0, "started")
 	}
+}
+
+// detail is what was said, and that it was a while ago when it was.
+func (a Asked) detail(app string) string {
+	if a.Kept {
+		return "When " + app + " last ran: " + a.Said
+	}
+	return a.Said
 }
 
 // upkeep: alerts on the phone, the scheduled jobs, Linux's permission to

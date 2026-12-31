@@ -12,6 +12,7 @@ import (
 	"github.com/Snooper42/homelab-wizard/internal/battery"
 	"github.com/Snooper42/homelab-wizard/internal/catalog"
 	"github.com/Snooper42/homelab-wizard/internal/cli"
+	"github.com/Snooper42/homelab-wizard/internal/core"
 	"github.com/Snooper42/homelab-wizard/internal/detect"
 	"github.com/Snooper42/homelab-wizard/internal/downloads"
 	"github.com/Snooper42/homelab-wizard/internal/library"
@@ -45,7 +46,7 @@ import (
 //     (QBITTORRENT_PASSWORD) can't be read, so it and Gluetun stay up.
 //   - They wake once a night, at 1:00 (nightLook; the owner, Dec 28: "turn
 //     on maybe at night or if request is approved"), ask for an RSS sync and
-//     a search of what's missing, and stay up an hour for it; at once when Seerr or ReadMeABook has a request; and for Tidy Up's job that hands them
+//     a search of what's missing (of albums, a few a day: media_albums.go), and stay up an hour for it; at once when Seerr or ReadMeABook has a request; and for Tidy Up's job that hands them
 //     the libraries (media arr). Then they rest again once nothing is
 //     pending.
 //   - Someone who starts one while they rest keeps them up for three hours;
@@ -82,11 +83,11 @@ var (
 var arrQueues = downloads.Queues
 
 // arrSearch is what each app is asked on a wake: an RSS sync, and a search
-// of what's missing.
+// of what's missing; Lidarr's albums a few a day (searchAlbums).
 var arrSearch = map[string][]string{
 	"sonarr":     {"RssSync", "MissingEpisodeSearch"},
 	"radarr":     {"RssSync", "MissingMoviesSearch"},
-	"lidarr":     {"RssSync", "MissingAlbumSearch"},
+	"lidarr":     {"RssSync"},
 	"chaptarrng": {"RssSync", "MissingBookSearch"},
 }
 
@@ -414,6 +415,7 @@ func (h *Cmd) restArr(ctx context.Context, env map[string]string, now time.Time)
 	if len(rest) == 0 {
 		return
 	}
+	core.NoteBeforeRest(ctx, h.Root, apps, env, rest)
 	resting := h.stopForTidy(ctx, rest, now)
 	if len(resting) == 0 {
 		return
@@ -630,6 +632,9 @@ func (h *Cmd) arrSearch(ctx context.Context, woke []string) {
 			if resp, err := client.Do(req); err == nil {
 				resp.Body.Close()
 			}
+		}
+		if q.ID == "lidarr" {
+			h.searchAlbums(ctx, client, a, key)
 		}
 	}
 }

@@ -175,7 +175,7 @@ class VideoFile:
             final = mc.unique_path(dest.with_suffix(out.suffix.lower()))
             mc.move_file(out, final)
             if out != sp:
-                mc.trash(sp)
+                mc.trash_original(sp)
             mc.sync_subtitles(final)
             servers.ping(final, self.kind)
             self.state["pending"].pop(stage)

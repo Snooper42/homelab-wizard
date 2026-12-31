@@ -4,6 +4,9 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"slices"
+	"strconv"
+	"strings"
 	"testing"
 	"time"
 
@@ -159,5 +162,30 @@ func TestFoldersFreshReusesAMinutesOldMeasureAndKeepsTheNew(t *testing.T) {
 	kept := media.LoadSizes(home)
 	if kept["tv"].Bytes != 1000 || !kept["tv"].At.Equal(now) || kept["movies"].Bytes != 1000 || kept["music"].Bytes != 95*gb {
 		t.Errorf("not kept for Library: %+v", kept)
+	}
+}
+
+// 84 GB sat in a drive's Trash, and nothing said so: each external drive's is measured once, with Library's own there.
+func TestADrivesTrashIsMeasured(t *testing.T) {
+	d := t.TempDir()
+	hobbies := filepath.Join(d, "Hobbies")
+	bin, own := filepath.Join(hobbies, ".Trashes", strconv.Itoa(os.Getuid())), media.TidyTrash(hobbies)
+	music, movies := filepath.Join(hobbies, "music"), filepath.Join(hobbies, "movies")
+	mkdirs(t, bin, own, music, movies, filepath.Join(d, "photos", ".Trashes", strconv.Itoa(os.Getuid())))
+	driveOf := func(p string) string {
+		if strings.HasPrefix(p, hobbies) {
+			return hobbies
+		}
+		return ""
+	}
+	got := trashes([]string{music, movies, filepath.Join(d, "photos")}, driveOf)
+	want := []Measure{{Name: "Trash on Hobbies", Kind: "trash", Path: bin}, {Name: "Library's trash on Hobbies", Kind: "trash", Path: own}}
+	if !slices.Equal(got, want) {
+		t.Fatalf("trashes %+v, want %+v", got, want)
+	}
+	got[0].Bytes, got[1].Bytes = 80*gb, 4*gb
+	parts := Parts([]Reading{{Day: "2026-12-31", Measures: append(got, Measure{Name: "Music", Kind: "music", Path: music, Bytes: 135 * gb})}}, Volume{Path: d})
+	if !slices.Equal(parts, []Part{{"music", "Music", 135 * gb}, {"trash", "Trash", 84 * gb}}) {
+		t.Errorf("parts %+v", parts)
 	}
 }

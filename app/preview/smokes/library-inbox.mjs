@@ -125,6 +125,40 @@ export const libraryInboxSmokes = [
     if (JSON.stringify(run) !== JSON.stringify(['inbox', 'discard', ['/Users/you/Downloads/01. Mustard - Intro.mp3']])) throw new Error('ran ' + JSON.stringify(run));
     await page.waitForSelector(`${row} button:text-is("Keep both"):not([disabled])`, { timeout: 5000 });
   } },
+  // The owner, Dec 29, of three rows that never went: each can be thrown away where it's said, asked about first, for it may
+  // be the only copy. What is still downloading or shared can't, and a phone isn't offered it.
+  { name: 'Library: Needs you puts any download that is stuck in the Trash, after a word', screen: 'tidy', mock: { tidy: { ...tidy, checks: [], needs: [
+    { path: '/Users/you/Downloads/Paper Lanterns Harbour Lights [320] kbps', name: 'Paper Lanterns Harbour Lights [320] kbps', kind: 'music', why: 'Which album is it?', album: 'Paper Lanterns Harbour Lights', songs: 11 },
+    { path: '/Users/you/Media/Audiobooks/Paper Lanterns/Low Tide [FLAC]', name: 'Low Tide [FLAC]', kind: 'audiobooks', why: "It's music, not a book, and its songs are gone." },
+    { path: '/Users/you/Downloads/IMG_2041.mov', name: 'IMG_2041.mov', kind: 'movies', why: "Couldn't tell which film it is from its name." },
+  ] }, tidyAlbums: [
+    { id: '2e7f9bd8-ae28-3d16-8c3e-5b0c0c8e5a3d', title: 'Lights', artist: 'Someone Else', year: '2013', songs: 11, format: 'CD' },
+    { id: '0e7f9bd8-ae28-3d16-8c3e-5b0c0c8e5a3d', title: 'Harbour Lights', artist: 'Paper Lanterns', year: '1991', songs: 11, format: 'CD' },
+  ] }, run: async (page) => {
+    await tidyTab(page, 'Inbox');
+    const row = (n) => `#tidy .tidyneedslook li:has(strong:text-is("${n}"))`, sheet = '#tidySheet:not([hidden])', box = 'Low Tide [FLAC]';
+    for (const n of ['Paper Lanterns Harbour Lights [320] kbps', box, 'IMG_2041.mov']) await page.waitForSelector(`${row(n)} button:text-is("Trash it…")`, { timeout: 5000 });
+    await assertCleanLayout(page);
+    if (process.env.SMOKE_SHOTS) {
+      mkdirSync(process.env.SMOKE_SHOTS, { recursive: true });
+      await page.locator('#tidy .tidyneedslook').screenshot({ path: join(process.env.SMOKE_SHOTS, `needs-trash-${process.env.THEME || ''}.png`) });
+      await page.setViewportSize({ width: 1024, height: 720 });
+      await page.locator('#tidy .tidyneedslook').screenshot({ path: join(process.env.SMOKE_SHOTS, `needs-trash-narrow-${process.env.THEME || ''}.png`) });
+    }
+    // Artist and album run together: the album that is just that is first and picked, not one that shares a word.
+    await page.click(`${row('Paper Lanterns Harbour Lights [320] kbps')} button:text-is("Choose album…")`);
+    await page.waitForSelector(`${sheet} [role="radiogroup"] label.on:has-text("Paper Lanterns · 1991")`, { timeout: 5000 });
+    if (!(await page.textContent(`${sheet} [role="radiogroup"] label`)).includes('Paper Lanterns')) throw new Error('another artist’s album is first');
+    await page.click(`${sheet} button:text-is("Cancel")`);
+    await page.click(`${row(box)} button:text-is("Trash it…")`);
+    await page.waitForSelector(`${sheet} h2:text-is("Move it to the Trash?")`, { timeout: 3000 });
+    if ((await page.evaluate(() => (window.__MOCK.tidyRuns || []).length)) !== 0) throw new Error('thrown away before the word');
+    if (process.env.SMOKE_SHOTS) await page.locator('#tidySheet').screenshot({ path: join(process.env.SMOKE_SHOTS, `needs-trash-ask-${process.env.THEME || ''}.png`) });
+    await page.click(`${sheet} button:text-is("Move to Trash")`);
+    await page.waitForFunction(() => (window.__MOCK.tidyRuns || []).length === 1, null, { timeout: 5000 });
+    const run = await page.evaluate(() => window.__MOCK.tidyRuns[0].slice(0, 3));
+    if (JSON.stringify(run) !== JSON.stringify(['inbox', 'discard', ['/Users/you/Media/Audiobooks/Paper Lanterns/Low Tide [FLAC]']])) throw new Error('ran ' + JSON.stringify(run));
+  } },
   // Three buttons beside a file's name left it a word to a line on a phone (ISSUE-0176).
   { name: 'Tidy Up: on a phone, a download to look at shows its name whole, its buttons under it', screen: 'status', phone: ['companion', 'can-change'], mock: { tidy: { ...tidy, needs: [
     { path: '/Users/you/Downloads/Heat.1986.1080p.BluRay.x264-GRP.mkv', name: 'Heat.1986.1080p.BluRay.x264-GRP.mkv', kind: 'movies', why: "Couldn't tell which film it is from its name." }] } }, run: async (page) => {
@@ -448,7 +482,7 @@ export const libraryInboxSmokes = [
   // A box set filed as an audiobook: one press puts its songs in Music, from an iPad too, where Trash it isn't named.
   { name: 'Tidy Up: an album filed as an audiobook moves to Music with one press, on a phone too', screen: 'status', phone: ['companion', 'can-change'], mock: { tidy: { ...tidy, needs: [
     { path: '/Users/you/Media/Audiobooks/Paper Lanterns/Harbour Lights [3CD] [FLAC]', name: 'Harbour Lights [3CD] [FLAC]', kind: 'audiobooks', why: "It's music, not a book.", tomusic: true },
-    { path: '/Users/you/Media/Audiobooks/Paper Lanterns/Low Tide [FLAC]', name: 'Low Tide [FLAC]', kind: 'audiobooks', why: "It's music, not a book, and its songs aren't in the Trash any more. Get the album again, then remove this one." },
+    { path: '/Users/you/Media/Audiobooks/Paper Lanterns/Low Tide [FLAC]', name: 'Low Tide [FLAC]', kind: 'audiobooks', why: "It's music, not a book, and its songs are gone." },
     { path: '/Users/you/Downloads/Paper Lanterns - High Tide', name: 'Paper Lanterns - High Tide', kind: 'music', why: 'Part of an album you have: 12 of its 24 songs.' },
   ] } }, run: async (page) => {
     await page.click('nav button[data-screen="tidy"]');

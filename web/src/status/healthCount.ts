@@ -9,7 +9,7 @@ export interface HealthTrouble {
 }
 
 /** One of the watchdog's checks that fails, in its own words. */
-export interface Failing { name: string; problem?: string }
+export interface Failing { name: string; problem?: string; shown?: string }
 /** What a row's button does: a new certificate, a backup job run again, a new backup, the sign-ups closed, a new token. */
 export interface Fix { label: string; does: 'renew' | 'addresses' | 'requests' | 'job' | 'backup' | 'signups' | 'token' | 'drive' | 'login' | 'sites'; jobs?: string[]; key?: 'comicvine' }
 interface Named { name: string; why: string; tip?: string; how?: string; // what to do first, said under why
@@ -97,13 +97,15 @@ function together(rows: (Named & { key: string })[]) {
 function named(c: Failing): Named {
   const tip = c.problem;
   const [, kind, of] = /^(log|saved key|home only|drive health|disk space|disk runway) \((.+)\)$/.exec(c.name) || [];
+  // A disk's check is kept by a folder on it; people know the drive (shown), which a run before this version didn't say.
+  const disk = c.shown || (of && of[0].toUpperCase() + of.slice(1));
   switch (kind) {
     case 'log': return { name: of, why: statusById[appNamed(of) || '']?.repeating || 'A repeating error', app: appNamed(of) };
     case 'saved key': return { name: of, why: 'No longer works', setting: savedKeys[of], ...(savedKeys[of] === 'CLOUDFLARE_API_TOKEN' && { fix: { label: 'New token', does: 'token' } }), ...(savedKeys[of] === 'COMICVINE_API_KEY' && { fix: { label: 'New key', does: 'token', key: 'comicvine' } }) };
     case 'home only': return { name: of, why: 'Reachable from the internet', tip, app: appNamed(of) };
     case 'drive health': return { name: of, why: 'Drive failing', tip, page: 'storage' };
-    case 'disk space': return { name: of, why: 'Getting full', tip, page: 'storage' };
-    case 'disk runway': return { name: of, why: 'Full soon', tip, page: 'storage' };
+    case 'disk space': return { name: disk, why: 'Nearly full', tip, page: 'storage' };
+    case 'disk runway': return { name: disk, why: 'Full soon', tip, page: 'storage' };
   }
   const job = /^duplicati (?!jobs$)(.+)$/.exec(c.name)?.[1];
   if (job) {

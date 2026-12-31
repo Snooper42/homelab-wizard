@@ -1,11 +1,14 @@
 package diskspace
 
 import (
+	"cmp"
 	"encoding/json"
 	"os"
 	"path/filepath"
 	"strconv"
 	"strings"
+	"unicode"
+	"unicode/utf8"
 
 	"github.com/Snooper42/homelab-wizard/internal/lockedfile"
 )
@@ -44,6 +47,28 @@ func (v Volume) Named(machine string) string {
 		return "the " + filepath.Base(d) + " drive"
 	}
 	return strings.ToLower(machine[:1]) + machine[1:] + "'s disk"
+}
+
+// DriveName is an external drive by its own name ("Hobbies"; "Drive E:" on
+// Windows), or "" for a disk of this computer's own.
+func (v Volume) DriveName() string { return driveName(ExternalDrive(v.Path)) }
+
+func driveName(drive string) string {
+	switch {
+	case drive == "":
+		return ""
+	case len(drive) == 3 && drive[1] == ':':
+		return "Drive " + drive[:2] // a Windows drive letter
+	}
+	return filepath.Base(drive)
+}
+
+// Shown is the disk as the head of a row: "Hobbies", or "This Mac's disk"
+// (from machine "this Mac"), with a capital either way.
+func (v Volume) Shown(machine string) string {
+	name := cmp.Or(v.DriveName(), v.Named(machine))
+	r, n := utf8.DecodeRuneInString(name)
+	return string(unicode.ToUpper(r)) + name[n:]
 }
 
 // FillingPath is where the disks already said to be getting full are noted.

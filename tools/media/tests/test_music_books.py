@@ -134,6 +134,17 @@ class PutRight(Base):
             inbox_needs.to_music(str(self.lib["audiobooks"] / "Herman Melville" / "Moby Dick"))
         self.assertEqual(self.trashed, [])
 
+    def test_trash_it_takes_the_long_file_away_and_nothing_else_of_the_library(self):
+        moby = self.lib["audiobooks"] / "Herman Melville" / "Moby Dick"
+        with self.assertRaises(SystemExit):
+            inbox_needs.discard(str(moby))
+        self.assertEqual(self.trashed, [], "a real book is never thrown away from here")
+        inbox_needs.discard(str(self.book))
+        self.assertEqual(self.trashed, [str(self.book)])
+        self.assertEqual(json.loads(self.needs.read_text()), [])
+        self.assertFalse(self.book.parent.exists(), "its empty author folder stayed")
+        self.assertTrue(moby.exists())
+
     def test_leave_it_stops_asking(self):
         inbox_needs.leave(str(self.book))
         self.assertEqual(json.loads(self.needs.read_text()), [])

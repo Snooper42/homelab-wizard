@@ -65,7 +65,9 @@ func TestSearchSites(t *testing.T) {
 
 	// One turned off in Prowlarr doesn't count.
 	indexers = []map[string]any{{"id": 1, "name": "Site A", "enable": false, "protocol": "torrent"}}
-	check(0, "turned off")
+	if s := check(0, "turned off"); !s.Off || !s.Read {
+		t.Fatalf("all off: %+v", s)
+	}
 
 	// One on, and Prowlarr hasn't blocked it: it works.
 	indexers[0]["enable"] = true
@@ -75,7 +77,9 @@ func TestSearchSites(t *testing.T) {
 
 	// Prowlarr blocked it after failing to reach it: none works, and it says so.
 	blocked = []map[string]any{{"indexerId": 1, "disabledTill": time.Now().Add(time.Hour).UTC().Format(time.RFC3339)}}
-	check(0, "Prowlarr couldn't reach")
+	if s := check(0, "Prowlarr couldn't reach"); s.Off || s.On != 1 || !s.Read {
+		t.Fatalf("all blocked: %+v", s)
+	}
 
 	// A second one, on and working; a Usenet one counts the same.
 	indexers = append(indexers, map[string]any{"id": 2, "name": "Site B", "enable": true, "protocol": "usenet"})
@@ -89,7 +93,9 @@ func TestSearchSites(t *testing.T) {
 
 	// Prowlarr not answering: can't tell, and says so.
 	w.Apps["prowlarr"] = App{ID: "prowlarr", Name: "Prowlarr", URL: "http://127.0.0.1:1", ConfigDir: dir}
-	check(0, "didn't answer")
+	if s := check(0, "didn't answer"); s.Read {
+		t.Fatalf("no answer read as one: %+v", s)
+	}
 
 	// Prowlarr not running: nothing to say.
 	delete(w.Apps, "prowlarr")

@@ -549,6 +549,17 @@ Finances: picking a kind of payment no longer moves the page, and the Dashboard,
 - **Finances' cards in a narrow window:** cards picked a third wide go two across, then one, as the window narrows, instead of staying three across with each name a letter a line.
 - **This Month on the Homelab app's Transactions reads the computer's month:** it took the phone's own date where the rest of Finances takes the computer's, said *-$0* when nothing had gone out, and showed three zeros on a month with nothing in it yet. Now it follows the computer's today, nothing out is $0, and an empty month says *Nothing yet this month.* At the largest text its heading no longer fills the screen.
 <!-- Lane A (the system side): add a line just below this one. -->
+- **Missing albums come a few a day.** Lidarr was asked for every one on each wake, each a full download, which could fill a drive. Now it is ten a day at most, fewer when space is short, and none that would leave less than *Keep free for downloads*. One it already fetched isn't fetched again for 30 days, unless that download failed.
+- **What Library throws away can always be put back for a day.** On a nearly full drive its own trash could be emptied at once, so an album that failed to file was gone. A shrunk file's original waits a day too, unless the drive is all but full (under 5% free).
+- **Storage shows a drive's Trash.** What waits in it still takes space, and was only in *Other*.
+- **A shrunk film's or episode's original clears itself on a Mac's drive too,** as a song's does.
+- **A shrunk song's original no longer fills a Mac's drive.** It went to the drive's Trash, which nothing empties. Now Library keeps it a week in its own trash on that drive, less when the drive is getting full, and Undo takes things back from there too.
+- **Finish setting up no longer counts what only rests.** With the download apps asleep by day, Home listed *Downloads are private* and *No search sites yet* though both were done. What was last known to be wrong still shows, and sites that are off or don't answer say so.
+- **A full disk goes by its drive's name on Home:** *Hobbies · Nearly full*, not *photos · Getting full*.
+- **Memory counts all of Homelab Wizard.** Its open window was left out, so *The app itself* said less than Activity Monitor.
+- **Analytics moves twice as often:** its figures are read every 5 seconds while you look at them, not every 10.
+- **Memory in finer numbers:** *277 MB* and *4.12 GB*, as Activity Monitor writes them. The list adds up too: a stopped app whose database is still up is in it, as *Helpers only*.
+- **A removed app leaves nothing running.** Its database could stay up when the part between the two was already gone.
 - **An app's key is read from its own folder only.** Where a key's file is a link to somewhere else, Connect apps, Downloads and Sign-in details say so instead of using it.
 - **A rebuild no longer stops at a link in an app's folder.** Every file had come back, but Duplicati's warning was taken for a failure. The link comes back too, and any other warning is said while the rebuild goes on.
 - **An export says what it leaves out before you make it:** passwords, sign-in tokens and keys, and the apps that hold only those.
@@ -714,6 +725,9 @@ Finances: picking a kind of payment no longer moves the page, and the Dashboard,
 - **A restore from Proton Drive on a new Mac gets whole files:** `homelab rebuild` and the restore test first download each backup file Proton Drive (or any cloud drive) still keeps online only, and say how many, so Duplicati never reads a placeholder; a drive that doesn't hand one over stops it with what to do.
 - **Connect apps sends Seerr's requests to Sonarr and Radarr again:** a Seerr that already had them, set up by hand or by an older homelab, refused the correction (*request/body/id is read-only*), so both steps failed. A step an app turns down now says what the app said, in its own words, not the address it was sent to and its raw reply.
 <!-- Lane B (Library, Finances): add a line just below this one. -->
+- **Needs you can always be cleared:** *Trash it…* is on every download it lists, on the computer, but for one still downloading or shared.
+- **More albums are recognised by their folder's name,** with *- FLAC* or *320 kbps* after it, or the artist and album run together.
+- **Books that look misfiled are named:** *Needs you* said only how many. Each one now has its author and why it was left alone.
 - **Fix all no longer looks stuck on *Narrator names*:** each audiobook part shows its own progress, books say which step they're at, and a book service that doesn't answer isn't waited for again with every book. The daily tidy of new things says *Tidying what's new* and lists only those.
 - **One copy TorBox won't take no longer holds up a request:** another is sent in its place. When nothing goes through at all, requests wait minutes, not hours, and the best copy is still the one that comes (ISSUE-0315).
 - **Brand-new shows get the good copies too:** Sonarr knew no show by the name on them and passed them over (ISSUE-0315).
