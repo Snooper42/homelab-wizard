@@ -83,7 +83,7 @@ func (l List) Of(ref string, digests []string, now time.Time) Answer {
 				return Answer{Checked: true}
 			}
 			n := slices.IndexFunc(p.Builds, func(b build) bool { return b.is([]string{p.Newest}) })
-			if n < 0 || p.Builds[n].NotScanned || p.Builds[n].Critical == nil || *p.Builds[n].Critical > *b.Critical {
+			if n < 0 || p.Builds[n].NotScanned || p.Builds[n].Critical == nil || !known(p.Builds[n].CheckedAt) || *p.Builds[n].Critical > *b.Critical {
 				return Answer{Checked: true}
 			}
 			return Answer{Checked: true, Fixes: slices.Clone(b.FixedByUpdate)}

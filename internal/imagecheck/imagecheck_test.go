@@ -21,6 +21,9 @@ const sample = `{"version":1,"madeAt":"2026-12-31T06:49:11Z","images":[
  {"index":"sha256:b0","digest":"sha256:b1","checkedAt":"2026-12-31T06:43:35Z","critical":3,"fixedByUpdate":["CVE-1","CVE-2"]},
  {"index":"sha256:c0","digest":"sha256:c1","checkedAt":"2026-12-01T06:43:35Z","critical":3,"fixedByUpdate":["CVE-1"]},
  {"index":"sha256:d0","digest":"sha256:d1","notScanned":true,"why":"it timed out"}]}}},
+{"image":"docker.io/library/redis:8","platforms":{"amd64":{"newest":"sha256:e1","builds":[
+ {"index":"sha256:e0","digest":"sha256:e1","checkedAt":"2026-12-01T06:43:35Z","critical":0},
+ {"index":"sha256:f0","digest":"sha256:f1","checkedAt":"2026-12-31T06:43:35Z","critical":3,"fixedByUpdate":["CVE-1"]}]}}},
 {"image":"ghcr.io/some/app:latest","notScanned":true,"why":"refused"}]}`
 
 func TestOf(t *testing.T) {
@@ -41,6 +44,7 @@ func TestOf(t *testing.T) {
 		{"the newest has more holes than this one", "gotson/komga", []string{"gotson/komga@sha256:ba"}, true, ""},
 		{"holes no update closes; another platform's build", "postgis/postgis:17-3.5-alpine", []string{"postgis/postgis@sha256:89"}, true, ""},
 		{"looked at too long ago", "postgres:18", []string{"postgres@sha256:c0"}, false, ""},
+		{"the newest was looked at too long ago", "redis:8", []string{"redis@sha256:f0"}, true, ""},
 		{"that build failed", "postgres:18", []string{"postgres@sha256:d0"}, false, ""},
 		{"that image failed", "ghcr.io/some/app:latest", []string{"ghcr.io/some/app@sha256:b0"}, false, ""},
 		{"a build it never saw", "postgres:18", []string{"postgres@sha256:ff"}, false, ""},
