@@ -83,6 +83,8 @@ type Record struct {
 	// hand back, so they wake nothing. BrokenWoke is when a broken one last woke them.
 	NoAppLists []string  `json:"noAppLists,omitempty"`
 	BrokenWoke time.Time `json:"brokenWoke,omitzero"`
+	// StartedAgain is when each download that stopped in error was last started again, by hash.
+	StartedAgain map[string]time.Time `json:"startedAgain,omitempty"`
 	// AlbumsAsked is when Lidarr was last asked to look for each missing album, by its number there.
 	AlbumsAsked map[string]time.Time `json:"albumsAsked,omitempty"`
 }

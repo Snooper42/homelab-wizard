@@ -77,6 +77,19 @@ The move file holds `.env` and those keys, and is not encrypted. It is made read
 - macOS and OrbStack: install updates by hand, then log in straight away.
 - The Mac app's own Python (`scripts/pack-python.sh`): python-build-standalone's build, at a version and SHA-256 written there, with music's packages checked against their hashes. It changes only with the app, so a fix to Python itself needs that version raised by hand. The nightly run (`scripts/python-pin.sh`) opens an issue when a newer one is out, since Dependabot can't see it.
 
+### The first install
+
+`install.sh` and `install.ps1` check the download against the SHA-256 checksum GitHub keeps for the file. That proves the file arrived whole and is the one on the release page. It doesn't prove who built it: someone able to change the repository's releases could change both.
+
+For the full check, download the file from Releases yourself and, before opening it, ask GitHub's own tool ([`gh`](https://cli.github.com), signed in) whether this repository's release workflow built it from main:
+
+```sh
+gh attestation verify <file> --repo Snooper42/homelab-wizard \
+  --signer-workflow Snooper42/homelab-wizard/.github/workflows/release.yml --source-ref refs/heads/main
+```
+
+The app's own updates make this check by themselves.
+
 ## Review (October 2026)
 
 Everything reachable from outside this machine, what guards it, and what is left. Reviewed against the code, not only the docs; re-run it before each release.
