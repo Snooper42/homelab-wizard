@@ -520,7 +520,7 @@ def begin(args, section, banner):
 from media_trash import (  # noqa: E402,F401
     TRASH, trash_words, _volume_root, _trash_dir, trashed_from, library_roots,
     inbox_roots, media_roots, inside, in_media_root, _trash_windows, DRIVE_REMOVABLE,
-    DRIVE_REMOTE, _drive_root, _windows_drive_kind, _beside_root, _trash_beside, TIDY_TRASH_DAYS,
+    DRIVE_REMOTE, _drive_root, _windows_drive_kind, _beside_root, _trash_beside, trash_original, TIDY_TRASH_DAYS,
     trash_keep_days, undoable_run, _undo_reaches, _trash_days, _tidy_trash_tops, empty_old_tidy_trash,
     ROOM_MARGIN, free_percent, make_room, note_thrown, trash, _trash,
     _trash_mac_volume,

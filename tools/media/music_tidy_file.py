@@ -104,7 +104,7 @@ def shrink_lossless(files):
         except RuntimeError:
             ok = False
         if ok and dst.stat().st_size < p.stat().st_size:
-            mc.trash(p)
+            mc.trash_original(p)
             out.append(dst)
         else:
             if dst.exists():

@@ -59,8 +59,8 @@ def _trash_dir(p):
 
 
 def trashed_from(src, at):
-    """Whether at is where trash() would have put src: directly in the Trash of src's drive (on
-    Windows, a dated folder of that drive's .tidy-trash). Undo moves only such a thing back, so a
+    """Whether at is where trash() would have put src: directly in the Trash of src's drive, or (on
+    Windows and a Mac) in a dated folder of that drive's .tidy-trash. Undo moves only such a thing back, so a
     trash log that came with a homelab made elsewhere can't have it place any other file anywhere."""
     src, at = Path(src), Path(at)
     if not src.is_absolute() or not at.is_absolute():
@@ -72,6 +72,10 @@ def trashed_from(src, at):
         if mc.IS_WINDOWS:
             return os.path.realpath(str(at.parent.parent)) == os.path.realpath(str(mc._drive_root(near) / ".tidy-trash"))
         files, _ = mc._trash_dir(near)
+        if mc.IS_MAC and files.parent.name == ".Trashes":  # a drive of its own: Library's own trash there too
+            top = mc._beside_root(near) / ".tidy-trash"
+            if os.path.realpath(str(at.parent)) in [os.path.realpath(str(day)) for _, day in mc._trash_days(top)]:
+                return True
     except OSError:
         return False
     return os.path.realpath(str(at.parent)) == os.path.realpath(str(files))
@@ -355,6 +359,23 @@ def trash(p, dry_run=False, by=None):
     dest = mc._trash(p)
     mc.note_thrown(src, None if mc.IS_WINDOWS and dest and dest.name == "$Recycle.Bin" else dest, *([by] if by else []))
     return dest
+
+
+def trash_original(p):
+    """trash(), for a big original whose smaller copy was made and checked. On a Mac's other drive it goes in
+    .tidy-trash, which empties itself (empty_old_tidy_trash, make_room): macOS never empties a drive's own Trash,
+    and originals there fill the drive."""
+    p = Path(p)
+    if mc.IS_MAC and mc._trash_dir(p)[0].parent.name == ".Trashes":
+        src = Path(os.path.abspath(str(p)))
+        try:
+            dest = mc._trash_beside(p)
+        except OSError as e:  # a drive's top that can't be written: its Trash, as before
+            ui.to_log("NOTE   no .tidy-trash for %s (%s)" % (p, e))
+        else:
+            mc.note_thrown(src, dest)
+            return dest
+    return mc.trash(p)
 
 
 def _trash(p):

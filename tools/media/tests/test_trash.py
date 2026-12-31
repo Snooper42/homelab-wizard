@@ -2,7 +2,7 @@
 import json
 import os
 import sys
-from datetime import datetime
+from datetime import datetime, timedelta
 from pathlib import Path
 from unittest import mock
 
@@ -11,6 +11,7 @@ sys.path.insert(0, str(HERE))
 
 import media_common as mc  # noqa: E402
 import movies_organizer  # noqa: E402
+import music_tidy_file  # noqa: E402
 import scrubber  # noqa: E402
 import trash_restore  # noqa: E402
 from media_testbase import Base  # noqa: E402
@@ -108,6 +109,46 @@ class Trash(Base):
         noted = json.loads(log.read_text().splitlines()[-1])
         self.assertEqual((noted["from"], noted["to"]), (str(f), str(d)), "Undo can put it back")
         self.trash.start()
+
+    def test_a_shrunk_songs_original_goes_where_library_empties_it(self):
+        # 84 GB of FLAC originals sat in a Mac drive's own Trash, which nothing empties.
+        self.trash.stop()
+        drive = self.tmp / "Hobbies"
+        song = self.touch(drive / "music" / "Album" / "01 Song.flac", size=9)
+        log = self.tmp / "media-trash.jsonl"
+        env = {"HOMELAB_MEDIA_RUN": "music-file-1", "HOMELAB_MEDIA_TRASH_LOG": str(log)}
+
+        def ffmpeg(cmd, **k):
+            Path(cmd[-1]).write_bytes(b"x")
+            return mock.Mock(returncode=0)
+        with mock.patch.dict(os.environ, env), mock.patch.object(mc, "IS_MAC", True), mock.patch.object(mc, "IS_WINDOWS", False), \
+                mock.patch.object(mc, "_trash_dir", return_value=(drive / ".Trashes" / "501", None)), \
+                mock.patch.object(mc, "_volume_root", return_value=drive), mock.patch.object(mc, "which", return_value="ffmpeg"), \
+                mock.patch.object(mc, "run", side_effect=ffmpeg), mock.patch.object(mc, "ffprobe", return_value={}), \
+                mock.patch.object(mc, "media_facts", return_value={"duration": 200.0}), \
+                mock.patch.object(mc, "media_roots", return_value=[drive / "music"]):
+            self.assertEqual(music_tidy_file.shrink_lossless([song]), [song.with_suffix(".m4a")])
+            noted = json.loads(log.read_text().splitlines()[-1])
+            at = Path(noted["to"])
+            self.assertEqual((noted["from"], at.parent.parent, at.read_bytes()), (str(song), drive / ".tidy-trash", b"x" * 9))
+            self.assertFalse((drive / ".Trashes").exists())
+            self.assertTrue(mc.trashed_from(song, at), "Undo takes it back")
+            for elsewhere in (drive / ".tidy-trash" / at.name, at.parent / "deeper" / at.name, drive / "2026-12-31" / at.name):
+                self.assertFalse(mc.trashed_from(song, elsewhere), elsewhere)
+            log.unlink()  # Undo's lines go after a week
+            later = datetime.strptime(at.parent.name, "%Y-%m-%d")
+            self.assertEqual(mc.empty_old_tidy_trash(now=later + timedelta(days=7)), [])
+            self.assertEqual(mc.empty_old_tidy_trash(now=later + timedelta(days=8)), [str(at.parent)])
+        self.assertFalse(at.exists())
+        self.trash.start()
+
+    def test_an_original_on_the_macs_own_disk_goes_to_its_trash(self):
+        song = self.touch(self.tmp / "Music" / "01 Song.flac")
+        with mock.patch.object(mc, "IS_MAC", True), mock.patch.object(mc, "_trash_dir", return_value=(self.home / ".Trash", None)), \
+                mock.patch.object(mc, "trash") as trash, mock.patch.object(mc, "_trash_beside") as beside:
+            mc.trash_original(song)
+        trash.assert_called_once_with(song)
+        beside.assert_not_called()
 
     def test_a_mac_drive_whose_trash_works_still_uses_it(self):
         self.trash.stop()
