@@ -36,73 +36,18 @@ The quick way, for any container image: **Add your own app** on Home › **Your 
 
 It goes into `stacks/custom/compose.yaml` with the same metadata as the catalog, a free port, an address on your tailnet (or `https://wiki.example.com` with a domain), and its folders under `data/appdata/wiki`, which the nightly backup already covers. Like `.env`, the custom stack is yours alone: git ignores it, so `git pull` keeps working. `./homelab custom` lists your apps; `./homelab custom remove wiki` takes one out (its data stays).
 
-**Adding an app to the catalog itself** (with its note, bundles, and wiring):
+To add an app to the catalog itself, with its note, bundles, and wiring, follow [Contributing](<Contributing.md#slotting-in-a-new-service>).
 
-```yaml
-  myapp:
-    <<: *service
-    image: example/myapp:latest
-    profiles: [optional]
-    ports:
-      - ${BIND_IP:-127.0.0.1}:${MYAPP_PORT:-8123}:8080
-    volumes:
-      - ./data/appdata/myapp:/config
-    x-homelab:
-      name: My App
-      category: documents
-      description: What it is for
-      subdomain: myapp
-      web: 8080
-```
+## More commands
 
-```bash
-./homelab docs && make check          # creates its note, checks everything
-./homelab install myapp               # starts it
-./homelab domain setup                # with a domain: https://myapp.example.com
-```
-
-Multi-container apps get their own `stacks/<name>/` folder. The full guide and checklist are in [Contributing](<Contributing.md>).
-
-## Commands at a glance
-
-```bash
-./homelab                       # interactive menu
-./homelab help                  # every command
-./homelab status                # what runs, health, addresses
-./homelab doctor                # anything wrong with this machine, the runtime, disk space, or .env
-./homelab install '*-arr'       # slot in apps by name, alias, bundle, or category
-./homelab update <app>          # what is new first, then dump its database, pull (or rebuild), and recreate
-./homelab updates notes <app>   # the release notes newer than the version it runs
-./homelab rollback <app>        # back to the image before its last update
-./homelab fix                   # restart what is down or unwell, apply changed settings, reconnect the proxy to CrowdSec
-./homelab logs <app> --explain  # what its log says, in plain words, from the Ollama on this machine
-./homelab upgrade               # the newest homelab files, then up (the app's Update now)
-./homelab tailnet setup         # Home mode: every app's address on the tailnet (signs in if needed)
-./homelab domain setup          # with a domain: proxy hosts, LAN DNS, certificate, tunnel hostnames
-./homelab domain resolver       # with a domain: this machine finds every app by name
-./homelab backup                # database dumps, volume archives, .env copy
-./homelab watchdog              # every app and address checked, a hung app restarted, ntfy alerts
-./homelab digest                # this week's summary
-./homelab media                 # Library: each library, and the engines (music, books, movies, tv, audiobooks)
-./homelab schedule install      # the background agent (launchd, systemd, or the Windows Run key)
-./homelab person add "Anna Smith" --email anna@example.com   # an account, a welcome page, a start-page tab
-./homelab sso setup             # the apps sign in with Pocket ID
-./homelab phone pair            # the phone companion
-./homelab export                # everyone's data in open formats, in one folder
-./homelab move out              # to a new machine (then move in there)
-./homelab rebuild <folder>      # the machine is lost: everything back from Duplicati's backups
-./homelab report                # a diagnostics file to share, every secret removed
-./homelab compose immich ps     # docker compose for any project
-```
-
-Commands that change something show a plan first and ask (or need `--apply` when not in a terminal). `--json` gives one object per line, each with `"schema": 1`, for scripts and apps. Full list, with how to pick apps (`@arr`, `cat:media`, `--exclude`): [Commands](<Commands.md>).
+Commands that change something show a plan first and ask (or need `--apply` when not in a terminal). `./homelab` alone opens a menu. Every command, how to pick apps (`@arr`, `cat:media`, `--exclude`), and `--json` for scripts: [Commands](<Commands.md>).
 
 ## Take the homelab off this machine
 
 In the app: Settings › This Mac (*This PC*, *This machine*) › *Take the homelab off this machine* › **Take off…**. In the sheet, tick what else goes, **Review what goes…** shows the plan, and nothing happens until you type `uninstall` (`delete everything` with the last box ticked). The same from a terminal:
 
 ```bash
-./homelab uninstall                    # the plan first; --apply removes the containers, images (the update undo copies too), scheduled jobs, and the tray icon at login
+./homelab uninstall                    # the plan first; --apply removes the containers, images (the update undo copies and the backup's helper too), scheduled jobs, the tray icon at login, and the homelab network
 ./homelab uninstall --data             # ...and the apps' data, and signs this machine's homelab out of the tailnet
 ./homelab uninstall --folder           # ...and the whole homelab folder, .env included (print the recovery kit first)
 ./homelab uninstall --backups          # ...and the backups on this machine; a backup folder in a cloud drive always stays
@@ -110,4 +55,13 @@ In the app: Settings › This Mac (*This PC*, *This machine*) › *Take the home
 ./homelab uninstall --everything-else  # ...and every other container, image, and volume in the runtime, the homelab's or not
 ```
 
-Combine them as you like (`--folder --backups --app` takes everything of the homelab off). In a terminal, `--folder`, `--backups`, and `--everything-else` are typed out before anything goes. The media drive is never touched, `--folder` alone keeps the backups inside the folder (`./backups` by default), `--backups` deletes only the backups' own files and folders (anything else on a backup drive stays), and a backup folder in a cloud drive (Proton Drive, iCloud Drive, Google Drive, OneDrive, Dropbox) is never deleted: another machine's homelab may use it, and the deletion would sync. `--app` moves the app to the Trash on a Mac, runs its uninstaller on Windows (Windows asks for approval), deletes the AppImage, or names the package command on Linux (it needs your password). With a domain, `./homelab domain resolver --undo` takes back this machine's name lookups first. The container runtime itself stays; the last lines say how to remove it.
+Combine them as you like (`--folder --backups --app` takes everything of the homelab off). In a terminal, `--folder`, `--backups`, and `--everything-else` are typed out before anything goes.
+
+What stays:
+
+- **The media drive** is never touched.
+- **Backups:** `--folder` alone keeps the ones inside the folder (`./backups` by default). `--backups` deletes only the backups' own files and folders; anything else on a backup drive stays.
+- **A backup folder in a cloud drive** (Proton Drive, iCloud Drive, Google Drive, OneDrive, Dropbox) is never deleted: another machine's homelab may use it, and the deletion would sync.
+- **The container runtime:** the last lines say how to remove it.
+
+With a domain, `./homelab domain resolver --undo` takes back this machine's name lookups first. How `--app` goes on each system: [Host](<Host.md#taking-it-off-this-machine>).

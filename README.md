@@ -39,7 +39,7 @@
 </p>
 
 > [!NOTE]
-> **Beta.** It runs a real household on a Mac every day. Windows, Linux, and SteamOS are built and tested in CI every night but not yet proven on real machines. The builds have no Apple or Microsoft certificate yet, so each system asks once whether to trust them. [Where things stand](#where-things-stand) has the detail.
+> **Beta.** It runs a real household on a Mac every day. Windows, Linux, and SteamOS are built and tested every night but not yet proven on real machines ([Where things stand](#where-things-stand)). The builds have no Apple or Microsoft certificate yet, so each system asks once whether to trust them.
 
 ## What it is
 
@@ -50,7 +50,7 @@ Homelab Wizard turns a computer you already own (a Mac mini, a desktop PC, a Ste
 - **A watchdog every 15 minutes** that restarts what hangs, and an alert on your phone when something needs you.
 - **Nothing published to the internet.** Your phones and computers reach the apps over Tailscale's private network, at home and away.
 
-Two parts are its own: **Finances**, the household's money paycheck by paycheck, and **Library**, which keeps the music, films, shows, books, comics, and games you download sorted. Leave either off if you don't want it. No command line is needed: install the app, click **Set it up for me**, pick what you want, and it does the rest.
+Two parts are its own: **Finances**, the household's money paycheck by paycheck, and **Library**, which keeps the music, films, shows, books, comics, and games you download sorted. Leave either off if you don't want it. No command line is needed.
 
 ## Your data
 
@@ -128,12 +128,12 @@ You are done when every step of Setup is ticked and every app on **Home** is run
 
 | Platform | Download | Install |
 |---|---|---|
-| macOS (Apple Silicon and Intel) | [Releases › Latest](https://github.com/Snooper42/homelab-wizard/releases/latest) › `Homelab-Wizard-macOS-Apple-Silicon.dmg` or `Homelab-Wizard-macOS-Intel.dmg` | `install.sh` (above) picks the right one. Or open the download, drag the app to Applications, and clear the download flag once: `xattr -dr com.apple.quarantine "/Applications/Homelab Wizard.app"`. Later updates install themselves |
-| Windows 10 and 11, x64 or ARM | [Releases › Latest](https://github.com/Snooper42/homelab-wizard/releases/latest) › `Homelab-Wizard-Windows-Setup.exe` | `install.ps1` (above). Or run the download (SmartScreen: More info › Run anyway, while it has no Microsoft certificate), or unzip the portable build. Later updates install themselves |
-| Ubuntu, Debian, Fedora, Arch | Releases › Latest › `.deb`, `.rpm`, or `.pkg.tar.zst` | `curl -fsSL https://raw.githubusercontent.com/Snooper42/homelab-wizard/main/install.sh \| sh` picks the package and installs it; or `sudo apt install ./homelab-wizard_*.deb` (or `dnf install`, `pacman -U`). Later updates install themselves |
+| macOS (Apple Silicon and Intel) | [Releases › Latest](https://github.com/Snooper42/homelab-wizard/releases/latest) › `Homelab-Wizard-macOS-Apple-Silicon.dmg` or `Homelab-Wizard-macOS-Intel.dmg` | `install.sh` (above) picks the right one. Or open the download, drag the app to Applications, and clear the download flag once: `xattr -dr com.apple.quarantine "/Applications/Homelab Wizard.app"`. |
+| Windows 10 and 11, x64 or ARM | [Releases › Latest](https://github.com/Snooper42/homelab-wizard/releases/latest) › `Homelab-Wizard-Windows-Setup.exe` | `install.ps1` (above). Or run the download (SmartScreen: More info › Run anyway, while it has no Microsoft certificate), or unzip the portable build |
+| Ubuntu, Debian, Fedora, Arch | Releases › Latest › `.deb`, `.rpm`, or `.pkg.tar.zst` | `curl -fsSL https://raw.githubusercontent.com/Snooper42/homelab-wizard/main/install.sh \| sh` picks the package and installs it; or `sudo apt install ./homelab-wizard_*.deb` (or `dnf install`, `pacman -U`) |
 | SteamOS, or Linux without WebKitGTK | Releases › Latest › `Homelab-Wizard-x86_64.AppImage` | The same `install.sh` line (on SteamOS it puts the AppImage in `~/Applications`), or `chmod +x` and open it; Settings › This machine › **Add to the app menu** |
 
-Every build carries the `homelab` CLI, so nothing else is needed. What each contains: [Releasing](docs/Releasing.md#each-platforms-build). Building it yourself: [app/README.md](app/README.md).
+Later updates install themselves. Every build carries the `homelab` CLI. What each contains: [Releasing](docs/Releasing.md#each-platforms-build). Building it yourself: [app/README.md](app/README.md).
 
 Prefer the command line? The same homelab from git, shown here on a Mac (on Linux, install Docker, Go and Node from your package manager; on Windows, use `homelab.cmd`):
 
@@ -167,7 +167,7 @@ flowchart TB
   wizard -- "every night,<br/>an encrypted copy" --> backup
 ```
 
-The apps are free, open-source projects (Immich, Vaultwarden, Paperless-ngx, Jellyfin, Navidrome, and nearly 80 more), each running in its own container through Docker, or OrbStack on a Mac. Homelab Wizard is the part that picks them, sets them up with a strong password each, connects them to each other, and keeps them running. The traffic paths, the engine, and a night of jobs, drawn out: [Architecture](docs/Architecture.md).
+Each app is a free, open-source project running in its own container, through Docker, or OrbStack on a Mac. The traffic paths, the engine, and a night of jobs, drawn out: [Architecture](docs/Architecture.md).
 
 The code, in three parts:
 
@@ -177,7 +177,7 @@ The code, in three parts:
 | The desktop app | [`app/`](app) (Go, [Wails](https://wails.io)), [`web/src`](web/src) (TypeScript, Preact) | The window and the menu bar icon; it calls the same Go code as the CLI |
 | The catalog | [`compose/`](compose), [`stacks/`](stacks), [`services/`](services) | Each app's container definition, its defaults, and its own page |
 
-Each change is tested in CI on macOS, Windows, and Linux against stand-ins for Docker and the system's scheduler, with the race detector on, and the app's screens are clicked through in a browser against a fake backend, in light and dark. Every night a separate job runs the homelab on a real Docker. [CONTRIBUTING](CONTRIBUTING.md) says what to run for each kind of change.
+Each change is tested in CI on macOS, Windows, and Linux against stand-ins for Docker and the system's scheduler, with the race detector on, and the app's screens are clicked through in a browser against a fake backend, in light and dark. Every night a separate job runs the homelab on a real Docker.
 
 ## Where things stand
 
@@ -186,11 +186,9 @@ Each change is tested in CI on macOS, Windows, and Linux against stand-ins for D
 - **On its way to 1.0:** the native iPhone and iPad app ([`apple-client/`](apple-client)), built with Xcode on your own Mac. Any phone or tablet can use the homelab's own web page instead, with alerts and a Face ID lock: Settings › **Devices** › **Pair a phone**.
 - **Releases** come out with each change to the app on main, and the app updates itself from GitHub's Latest release ([Releasing](docs/Releasing.md)).
 
-What works today, in detail: [Where things stand](docs/Where%20Things%20Stand.md). Open problems: [Known Issues](docs/Known%20Issues.md). What changed in each version: [CHANGELOG](CHANGELOG.md).
+What works today, in detail: [Where things stand](docs/Where%20Things%20Stand.md). What changed in each version: [CHANGELOG](CHANGELOG.md).
 
 ## What it replaces
-
-A small private cloud on a computer at home. It does the jobs you would otherwise pay monthly subscriptions for, but the apps run at home and the files stay yours.
 
 | When you want to… | Open | Instead of paying for |
 |---|---|---|

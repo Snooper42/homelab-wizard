@@ -2,7 +2,7 @@
 
 Every night the homelab copies its databases, then Duplicati encrypts and versions everything into the backup folder you picked in Setup (a cloud drive such as Proton Drive or iCloud Drive, or an external drive). Databases are dumped first, because copying a live database's files can produce a backup that will not restore.
 
-In the app, **Backups** shows all of it: the last backup, each app's newest copy, the off-site jobs, and the last restore test, with **Back up now**, **Test a restore**, **Recovery kit**, and **Moving to a new machine**. With Navidrome or Jellyfin installed, the Off-site card says *Not backed up: music, films*: the media drive is never in the nightly backup (see the table below), so keep its own copy elsewhere. You rarely need anything below unless something is red.
+In the app, **Backups** shows all of it: the last backup, each app's newest copy, the off-site jobs, and the last restore test, with **Back up now**, **Test a restore**, **Recovery kit**, and **Moving to a new machine**. With Navidrome or Jellyfin installed, the Off-site card says *Not backed up: music, films*: the media drive is never in the nightly backup (see the table below), so keep its own copy elsewhere.
 
 ## How it fits together
 
@@ -122,7 +122,7 @@ The manual way, for any job or a whole-job restore:
 
    It hashes a sample of the restored files against the originals and fails on any difference. Files changed since the backup are listed, not failed.
 
-Either way the test goes on record in `scripts/logs/restore-test.json` (the last 24, passed or failed): the restore drills. `--auto` times each one from asking Duplicati to the last file checked, so you know how long getting files back takes before you need it. The Backups screen shows the last pass and how long it took, a failure since in red, and the record when you hover the tile; the weekly summary and `homelab report` include them too. When the last pass is more than 30 days old, the nightly backup job sends a reminder to the `duplicati-alerts` topic, at most once a week until the next test.
+Either way the test goes on record in `scripts/logs/restore-test.json` (the last 24, passed or failed). `--auto` times each one from asking Duplicati to the last file checked. The Backups screen shows the last pass and how long it took, a failure since in red, and the record when you hover the tile; the weekly summary and `homelab report` include them too. When the last pass is more than 30 days old, the nightly backup job sends a reminder to the `duplicati-alerts` topic, at most once a week until the next test.
 
 ## Password vault export
 
@@ -135,18 +135,21 @@ The nightly backup looks there: when the newest `bitwarden_encrypted_export_*.js
 
 ## Moving to a new machine
 
-When the old machine still works, nothing needs restoring from Duplicati: Backups › **Moving to a new machine** carries everything over.
+When the old machine still works, nothing needs restoring from Duplicati: Backups › **Moving to a new machine** carries everything over. [Disaster Recovery](<Disaster Recovery.md#scenario-moving-to-a-new-machine>) has the same in Terminal, and the details.
 
-1. On the old machine, **Move out…** asks where to save one file (not in a cloud drive's folder, nor the Desktop or Documents while iCloud Drive syncs them), takes a fresh backup, stops the apps, and packs the settings, the apps' data, and the newest database dumps into it (click twice to confirm). The few files only an app may read (a key it keeps for itself) are read by a temporary container, which can't write and has no network. If any file still can't be read, it is named, no move file is made, and the apps start again.
+1. On the old machine, **Move out…** asks where to save one file (not in a cloud drive's folder, nor the Desktop or Documents while iCloud Drive syncs them), takes a fresh backup, stops the apps, and packs the settings, the apps' data, and the newest database dumps into it (click twice to confirm). A file only an app may read is read by a temporary container, which can't write and has no network. If any still can't be read, it is named, no move file is made, and the apps start again.
 2. On the new machine, install Homelab Wizard and choose **Set it up for me**.
 3. Plug in the drive with the photos and media, and **Move in…** with that file.
 4. Delete the file. It holds every password and key, and isn't encrypted; only your account can read it, but on a drive formatted exFAT or FAT anyone who plugs it in can.
 
-Moving between kinds of computer (a Mac, Windows, Linux) works too: **Move in** sets this machine's account and network settings itself, and stops for any folder from the old machine (`/Volumes/…`, `D:\…`) until you choose its place here, under *Not on this computer*, then **Carry on moving in**. At the end it names what lives on its own drive, is in the backups and isn't here yet: photos, Jellyfin's library, books or synced files. Between Intel and ARM (Apple Silicon, a Raspberry Pi) every app comes too: MoneyMatter and Dawarich's database are made for Intel only, and run slower on ARM. On an ARM computer with Linux, **Move in** may stop first and give the one command that lets it run them. An image you built yourself (MoneyMatter's, for ARM) doesn't come: build it again, or empty its settings. In Terminal: `./homelab move out --to <file>` and `./homelab move in <file>`. [Disaster Recovery](<Disaster Recovery.md#scenario-moving-to-a-new-machine>) has the details.
+Between kinds of computer:
+
+- **Mac, Windows, Linux:** **Move in** sets this machine's account and network settings itself, and stops for any folder from the old machine (`/Volumes/…`, `D:\…`) until you choose its place here, under *Not on this computer*, then **Carry on moving in**. At the end it names what lives on its own drive, is in the backups and isn't here yet: photos, Jellyfin's library, books or synced files.
+- **Intel and ARM** (Apple Silicon, a Raspberry Pi): every app comes too. MoneyMatter and Dawarich's database are made for Intel only, and run slower on ARM. On an ARM computer with Linux, **Move in** may stop first and give the one command that lets it run them. An image you built yourself (MoneyMatter's, for ARM) doesn't come: build it again, or empty its settings.
 
 ## Rebuilding a lost machine
 
-When the machine is gone, install Homelab Wizard on a new one, choose **Set it up for me**, and on the Welcome press **Restore it from a backup**: choose the backup folder, type the Secrets passphrase (`DUPLICATI_SECRETS_PASSPHRASE`, on the recovery kit), and **Restore**. It (or `./homelab rebuild <backup folder>`) brings the homelab back from these backups alone: it restores Homelab Secrets, then the databases, the apps' data, and the stacks' data, starts each app on the version that wrote its data, and makes the backup jobs again. The photos, the Jellyfin library, the books, and the synced Files are not restored by it: its list of what is left names each one to restore from its own job in Duplicati. [Disaster Recovery](<Disaster Recovery.md#scenario-full-mac-rebuild>) has the details, and the same by hand.
+When the machine is gone, install Homelab Wizard on a new one, choose **Set it up for me**, and on the Welcome press **Restore it from a backup**: choose the backup folder, type the Secrets passphrase (`DUPLICATI_SECRETS_PASSPHRASE`, on the recovery kit), and **Restore** (or `./homelab rebuild <backup folder>`). The photos, the Jellyfin library, the books, and the synced Files are not restored by it: its list of what is left names each one to restore from its own job in Duplicati. [Disaster Recovery](<Disaster Recovery.md#scenario-full-mac-rebuild>) has what it does step by step, and the same by hand.
 
 ## Recovery order
 

@@ -27,7 +27,7 @@ On a Mac:
 
    Open OrbStack once and turn on **Start at login** in its settings. Optional, with Homebrew: `brew install smartmontools` lets the homelab read each drive's health and warn before one fails; everything else works without it.
 
-2. Install **Homelab Wizard**. The app isn't signed with an Apple Developer ID yet, so macOS stops it the first time. Either way below takes about a minute, and you do it once; after that the app keeps itself current (**Update now** on the line at the top of the window).
+2. Install **Homelab Wizard**. The app isn't signed with an Apple Developer ID yet, so macOS stops it the first time. Either way below takes about a minute, and you do it once.
 
    **With Terminal** (one line, no warning, because macOS doesn't stop downloads made from Terminal):
 
@@ -71,7 +71,7 @@ The steps are the same with each system's pieces ([Host](<Host.md#linux-and-wind
 | The app | In PowerShell: `irm https://raw.githubusercontent.com/Snooper42/homelab-wizard/main/install.ps1 \| iex`, or GitHub › Releases › **Latest** › `Homelab-Wizard-Windows-Setup.exe` (until the builds are signed, SmartScreen asks once: **More info** › **Run anyway**) | `curl -fsSL https://raw.githubusercontent.com/Snooper42/homelab-wizard/main/install.sh \| sh`, or Releases › Latest › the `.deb`, `.rpm`, or Arch package | The same `install.sh` line (it puts the AppImage in `~/Applications`), or Releases › Latest › the AppImage: `chmod +x`, open it, then Setup › **Add to the app menu** (right-click it there › Add to Steam to open it in Game Mode) |
 | Terminal commands | `homelab.cmd` instead of `./homelab` | `./homelab` | `./homelab` |
 
-Each app build carries the `homelab` CLI and the homelab files, so Setup's buttons work without Go or git. **Update now** brings the homelab files up to date and replaces the app with its newest build, as on a Mac. Settings › This PC (This machine) can start the tray icon at login, and the AppImage can add itself to the app menu; both follow it if you move it or swap in a newer one.
+Each app build carries the `homelab` CLI and the homelab files, so Setup's buttons work without Go or git. **Update now** works as on a Mac. Settings › This PC (This machine) can start the tray icon at login, and the AppImage can add itself to the app menu; both follow it if you move it or swap in a newer one.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="images/app-setup-dark.png">
@@ -143,7 +143,7 @@ Already running some of these in Docker on this machine? Home › More… › **
 
 ## 4. Set up each person's phone
 
-In Home mode, first install the **Tailscale** app on the phone and sign in with the same account as the Mac: the apps' addresses open only on devices in your tailnet.
+In Home mode, install **Tailscale** first and sign in with the same account as the Mac: the apps' addresses open only on devices in your tailnet.
 
 | Install | To | Sign in at |
 |---|---|---|
@@ -171,14 +171,16 @@ For the person who looks after the homelab: Settings › **Devices** › **Pair 
 
 ## 5. Day to day
 
-- **Home** shows how many apps run, last night's backups, and the free space, then each kind of app as one row; what needs a look comes first. A kind's page has each app with one button, Open (or Start when stopped); a click on the app opens its page, where it can be restarted, updated, stopped, or removed, its log read, and its nightly updates and alerts switched off. **Sign-in details** on every app's page shows its address, the login the homelab made for it (the proxy, AdGuard, Duplicati, Kopia, qBittorrent…), the API key Sonarr, Radarr and the other download apps keep themselves, and what opens the backups, each with **Copy** to keep in your password manager (Proton Pass); a password is only ever copied, never shown. Tick **Saved in Proton Pass** once it's in; Setup counts what's left, the ones that open the backups first. When something is down, **Fix it** shows a plan and puts it right. The menu bar icon shows the same at a glance.
-- **Analytics** in Home's menu shows the processor, memory and drives, and what each app uses, its folder included; tap a card, or the arrow beside it in the menu, for a screen each. An app that was down part of the week says so on its page (for example *96.2% up this week*), and `./homelab digest` prints the Sunday summary at any time.
-- **Updates** to the apps install themselves at night. Pause them with Home › More… › **Pause updates**, or from the menu bar, before something important. If an update breaks an app, **Roll back** on its page puts the previous version back (kept for a week), and an app that stays unwell after an update is put back by itself.
-- **Updates to the homelab itself** show by themselves as one line at the top of the window (and *Update to …* in the menu bar): the app looks every 15 minutes and downloads what it finds. **Update now** puts the homelab files in place, then the newest Homelab Wizard, checked, and opens it again (on Windows, asking for an administrator's approval only when the app is in Program Files; on Linux, when it was installed from a package). If it cannot go in place, the line says why, with the release page to install it by hand.
+- **Home** shows how many apps run, last night's backups, and the free space, then each kind of app as one row; what needs a look comes first, and **Fix it** shows a plan and puts it right. The menu bar icon shows the same at a glance.
+- **An app's page** opens with a click on the app. Restart, update, stop, or remove it there, read its log, and switch its nightly updates and alerts off. When it was down part of the week, the page says so (for example *96.2% up this week*).
+- **Sign-in details** on that page has the app's address, the login the homelab made for it (the proxy, AdGuard, Duplicati, Kopia, qBittorrent…), the API key Sonarr, Radarr and the other download apps keep themselves, and what opens the backups. **Copy** each into your password manager (Proton Pass); a password is only ever copied, never shown. Tick **Saved in Proton Pass** once it's in; Setup counts what's left, the ones that open the backups first.
+- **Analytics** in Home's menu shows the processor, memory and drives, and what each app uses, its folder included; tap a card, or the arrow beside it in the menu, for a screen each. `./homelab digest` prints the Sunday summary at any time.
+- **Updates** to the apps install themselves at night. Pause them with Home › More… › **Pause updates**, or from the menu bar, before something important. If an update breaks an app, **Roll back** on its page puts the previous version back (kept for a week); an app that stays unwell after an update is put back by itself.
+- **Updates to the homelab itself** show as one line at the top of the window (and *Update to …* in the menu bar); the app looks every 15 minutes and downloads what it finds. **Update now** puts the homelab files in place, then the newest Homelab Wizard, checked, and opens it again (on Windows, asking for an administrator's approval only when the app is in Program Files; on Linux, when it was installed from a package). If it cannot go in place, the line says why, with the release page to install it by hand.
 - **Finances** in the sidebar is the household's money, kept on this computer: who gets paid and when, the accounts and cards, and the payments that repeat. Its dashboard shows checking over the next month, which paycheck covers each bill, and every account after each paycheck; **Net worth** draws it month by month, with your home's and car's equity. A bank is connected only if you choose to ([Bank Sync](<Bank Sync.md>)), and the file goes off-site with the nightly backup, encrypted.
 - **Library** in the sidebar's top row keeps the music, films, shows, books, audiobooks, comics, and games on the media drive in order. Drop a download into a folder it watches (Downloads, to start) and it works out what it is, cleans it up, and files it into the right library; **History** lists each one with **Undo**, and each library's tab has its own clean-up. Anything it throws away goes to the Trash ([Tidy Up](<Tidy Up.md>)).
 - **Backups** run at night. The **Backups** screen shows each app's newest copy and when a restore was last proven; once a month, click **Test a restore** to prove they work ([Backups](<Backups.md>)), and the homelab reminds you.
-- **When something breaks**, an alert arrives on the phone. Open Home and click **Fix it**, or read the app's log and restart it; with Ollama on this computer, **Explain this** under the log says in plain words what it shows. If that does not help, make a diagnostics report.
+- **When something breaks**, an alert arrives on the phone. Open Home and click **Fix it**, or read the app's log and restart it. With Ollama on this computer, **Explain this** under the log says in plain words what it shows. If that does not help, make a diagnostics report.
 - **Text too small?** Cmd and + or − (Ctrl on Windows and Linux) makes the whole app bigger or smaller, and Cmd and 0 goes back.
 
 <picture>
