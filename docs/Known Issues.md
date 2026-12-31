@@ -255,6 +255,7 @@ Library and Finances from Dec 21, 2026 (Lane B, ISSUE-0200 to 0299); the table a
 | ISSUE-0318 | Decypharr's links are checked before they play, not yet seen on the real homelab | High | READY FOR MAC VERIFICATION |
 | ISSUE-0319 | The download apps rested with episodes still missing, and forgot what was tried | High | MERGED |
 | ISSUE-0320 | A full drive had good downloads deleted and their releases refused for good | High | MERGED |
+| ISSUE-0322 | A book asked for could be downloaded again after Library filed it | Medium | MERGED |
 | ISSUE-0321 | Films and TV could fill the drive as whole files, though they come as links | High | MERGED |
 | ISSUE-0317 | Audiobook series set right in Audiobookshelf, not yet run on the real library | Medium | READY FOR MAC VERIFICATION; seen with ISSUE-0374 |
 | ISSUE-0316 | Free up space: TV on the drive becomes TorBox links, not yet run on the real library | Medium | READY FOR MAC VERIFICATION |
@@ -3930,6 +3931,18 @@ Found on a Windows PC (October 2026): updating went round in a loop (the app clo
 ---
 
 <!-- Lane B (Library, Finances): add an issue just below this one. -->
+
+## ISSUE-0322: A book asked for could be downloaded again after Library filed it
+
+**What was wrong:** Library moves a book out of ChaptarrNG's folder, so ChaptarrNG thinks it's missing. homelab told it to stop looking only within a day of the book being taken, so a longer time with the computer off left it wanted for good; and each wake had it look for every missing book at once, with no limit. Found in the code.
+
+**What changed:** it is told up to 30 days after, once for each time a book is taken, and not for one asked for again since. Missing books are looked for as Lidarr's albums are: ten a day, only with room, none fetched in the last 30 days unless that failed. What ChaptarrNG takes by itself from its search sites' newest isn't counted. Tried with stand-ins, which follow ChaptarrNG's source of Dec 31, 2026.
+
+**On the Mac**, a day after the update: in ChaptarrNG, a book that came lately is no longer monitored, and Activity › History shows it grabbed once.
+
+**Receipt:** `ISSUE-0322: the book is monitored yes/no; grabbed ___ times`
+
+---
 
 ## ISSUE-0321: Films and TV could fill the drive as whole files, though they come as links
 

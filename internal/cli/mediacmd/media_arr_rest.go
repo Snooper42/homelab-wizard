@@ -85,12 +85,12 @@ var (
 var arrQueues = downloads.Queues
 
 // arrSearch is what each app is asked on a wake: an RSS sync, and a search
-// of what's missing; Lidarr's albums a few a day (searchAlbums).
+// of what's missing; Lidarr's albums and ChaptarrNG's books a few a day (searchAlbums).
 var arrSearch = map[string][]string{
 	"sonarr":     {"RssSync", "MissingEpisodeSearch"},
 	"radarr":     {"RssSync", "MissingMoviesSearch"},
 	"lidarr":     {"RssSync"},
-	"chaptarrng": {"RssSync", "MissingBookSearch"},
+	"chaptarrng": {"RssSync"},
 }
 
 // arrNow is what's on the way, as the apps that are up say.
@@ -639,8 +639,8 @@ func (h *Cmd) arrSearch(ctx context.Context, woke []string) {
 				resp.Body.Close()
 			}
 		}
-		if q.ID == "lidarr" {
-			h.searchAlbums(ctx, client, a, key)
+		if app, ok := fewApps[q.ID]; ok {
+			h.searchAlbums(ctx, client, a, key, app)
 		}
 	}
 }

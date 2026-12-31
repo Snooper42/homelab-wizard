@@ -51,6 +51,8 @@ type requestRecord struct {
 	MusicNext time.Time `json:"music_next,omitzero"`
 	// Whole is why films and TV don't come as whole files now (requests_whole.go); empty when they may.
 	Whole string `json:"whole,omitempty"`
+	// Books is when each book ChaptarrNG was told to stop looking for had been taken (requests_books.go).
+	Books map[int]time.Time `json:"books,omitempty"`
 }
 
 type requestTry struct {

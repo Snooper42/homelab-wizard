@@ -17,6 +17,7 @@ import (
 	"github.com/Snooper42/homelab-wizard/internal/cli/clitest"
 	"github.com/Snooper42/homelab-wizard/internal/diskspace"
 	"github.com/Snooper42/homelab-wizard/internal/docker"
+	"github.com/Snooper42/homelab-wizard/internal/media"
 	"github.com/Snooper42/homelab-wizard/internal/ui"
 )
 
@@ -48,6 +49,7 @@ func TestAlbumsAllowed(t *testing.T) {
 // lidarrHome is a homelab with Lidarr up, 25 albums missing (1 the oldest), and what it was asked.
 type lidarrHome struct {
 	h       *Cmd
+	id      string // lidarr, or chaptarrng
 	now     time.Time
 	free    uint64
 	away    bool
@@ -59,14 +61,16 @@ type lidarrHome struct {
 	albums  [][]int                     // the albums of each search
 }
 
-func newLidarrHome(t *testing.T) *lidarrHome {
+func newLidarrHome(t *testing.T) *lidarrHome { return newFewHome(t, "lidarr", "LIDARR_PORT") }
+
+func newFewHome(t *testing.T, id, portKey string) *lidarrHome {
 	t.Helper()
 	root, _ := clitest.RepoCopy(t)
 	h, err := newCmd(&ui.UI{Out: &bytes.Buffer{}}, root)
 	if err != nil {
 		t.Fatal(err)
 	}
-	l := &lidarrHome{h: h, now: time.Date(2026, 12, 30, 1, 0, 0, 0, time.Local), free: 900 << 30}
+	l := &lidarrHome{h: h, id: id, now: time.Date(2026, 12, 30, 1, 0, 0, 0, time.Local), free: 900 << 30}
 	for id := 1; id <= 25; id++ {
 		l.missing = append(l.missing, map[string]any{"id": id, "monitored": true, "releaseDate": time.Date(2000+id, 1, 1, 0, 0, 0, 0, time.UTC)})
 	}
@@ -98,11 +102,15 @@ func newLidarrHome(t *testing.T) *lidarrHome {
 			var b struct {
 				Name     string
 				AlbumIDs []int
+				BookIDs  []int
 			}
 			_ = json.NewDecoder(r.Body).Decode(&b)
 			l.names = append(l.names, b.Name)
-			if b.Name == "AlbumSearch" {
+			switch b.Name {
+			case "AlbumSearch":
 				l.albums = append(l.albums, b.AlbumIDs)
+			case "BookSearch":
+				l.albums = append(l.albums, b.BookIDs)
 			}
 		default:
 			_, _ = w.Write([]byte("{}"))
@@ -115,7 +123,7 @@ func newLidarrHome(t *testing.T) *lidarrHome {
 	if err != nil {
 		t.Fatal(err)
 	}
-	_, _ = f.WriteString("\nLIDARR_PORT=" + port + "\nIMPORT_MIN_FREE_GB=50\n")
+	_, _ = f.WriteString("\n" + portKey + "=" + port + "\nIMPORT_MIN_FREE_GB=50\n")
 	_ = f.Close()
 	wait, clock, disks := arrStartWait, TickNow, cli.CheckDisks
 	arrStartWait, TickNow = 0, func() time.Time { return l.now }
@@ -126,15 +134,15 @@ func newLidarrHome(t *testing.T) *lidarrHome {
 		return []diskspace.Volume{{Names: []string{ls[0].Name}, Path: ls[0].Path, Free: l.free, Total: 1000 << 30}}
 	}
 	t.Cleanup(func() { arrStartWait, TickNow, cli.CheckDisks = wait, clock, disks })
-	clitest.FakeDocker(t, []docker.FakeContainer{{Name: "homelab_media_automation-lidarr-1", Image: "x", Running: true, Health: "healthy", Project: "homelab_media_automation", Service: "lidarr"}})
+	clitest.FakeDocker(t, []docker.FakeContainer{{Name: "homelab_media_automation-" + id + "-1", Image: "x", Running: true, Health: "healthy", Project: "homelab_media_automation", Service: id}})
 	apps, _, err := h.arrRunning(t.Context())
-	if err != nil || apps["lidarr"].ConfigDir == "" {
+	if err != nil || apps[id].ConfigDir == "" {
 		t.Fatalf("no Lidarr: %v %+v", err, apps)
 	}
-	if err := os.MkdirAll(apps["lidarr"].ConfigDir, 0o755); err != nil {
+	if err := os.MkdirAll(apps[id].ConfigDir, 0o755); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(filepath.Join(apps["lidarr"].ConfigDir, "config.xml"), []byte("<Config><ApiKey>lidarr-key</ApiKey></Config>"), 0o600); err != nil {
+	if err := os.WriteFile(filepath.Join(apps[id].ConfigDir, "config.xml"), []byte("<Config><ApiKey>lidarr-key</ApiKey></Config>"), 0o600); err != nil {
 		t.Fatal(err)
 	}
 	return l
@@ -144,9 +152,9 @@ func newLidarrHome(t *testing.T) *lidarrHome {
 func (l *lidarrHome) wake(t *testing.T) []int {
 	t.Helper()
 	l.albums = nil
-	l.h.arrSearch(t.Context(), []string{"lidarr"})
-	if slices.Contains(l.names, "MissingAlbumSearch") {
-		t.Fatal("Lidarr was asked for every missing album at once")
+	l.h.arrSearch(t.Context(), []string{l.id})
+	if slices.Contains(l.names, "MissingAlbumSearch") || slices.Contains(l.names, "MissingBookSearch") {
+		t.Fatal("it was asked for everything missing at once")
 	}
 	return slices.Concat(l.albums...)
 }
@@ -239,5 +247,37 @@ func TestRoomOnADriveThatIsAway(t *testing.T) {
 	}
 	if free, ok := roomOn("/Volumes/NoSuchDriveHere/downloads"); ok || free != 0 {
 		t.Errorf("a drive that is away: %d, %v", free, ok)
+	}
+}
+
+// Each wake had ChaptarrNG look for every book it lacked, the ones Library had filed among them: they came again.
+func TestChaptarrNGIsAskedForAFewBooksADay(t *testing.T) {
+	l := newFewHome(t, "chaptarrng", "CHAPTARRNG_PORT")
+	day := 24 * time.Hour
+	at := func(id int, ago time.Duration) map[string]any {
+		return map[string]any{"bookId": id, "date": l.now.UTC().Add(-ago)}
+	}
+	l.queue = []map[string]any{{"bookId": 25, "status": "downloading"}, {"bookId": 24, "status": "completed"}}
+	l.history = map[string][]map[string]any{
+		"grabbed":        {at(23, 2*day), at(22, 2*day)}, // 23 came, and Library filed it; 22 failed
+		"downloadFailed": {at(22, day)},
+	}
+	if got := l.wake(t); !slices.Equal(got, []int{22, 21, 20, 19, 18, 17, 16, 15, 14}) {
+		t.Errorf("the first night: %v", got)
+	}
+	l.now = l.now.Add(time.Hour)
+	if got := l.wake(t); len(got) != 0 {
+		t.Errorf("a second wake that day asked for more: %v", got)
+	}
+	if rec := media.LoadRecord(l.h.Root); len(rec.BooksAsked) != 9 || len(rec.AlbumsAsked) != 0 {
+		t.Errorf("kept %d books and %d albums", len(rec.BooksAsked), len(rec.AlbumsAsked))
+	}
+	l.now, l.free = l.now.Add(day), 36<<30
+	if got := l.wake(t); len(got) != 0 {
+		t.Errorf("no room, and asked for %v", got)
+	}
+	l.free, l.unread = 900<<30, true
+	if got := l.wake(t); len(got) != 0 {
+		t.Errorf("its history can't be read, and asked for %v", got)
 	}
 }

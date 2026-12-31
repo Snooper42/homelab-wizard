@@ -87,6 +87,8 @@ type Record struct {
 	StartedAgain map[string]time.Time `json:"startedAgain,omitempty"`
 	// AlbumsAsked is when Lidarr was last asked to look for each missing album, by its number there.
 	AlbumsAsked map[string]time.Time `json:"albumsAsked,omitempty"`
+	// BooksAsked is the same for ChaptarrNG's missing books.
+	BooksAsked map[string]time.Time `json:"booksAsked,omitempty"`
 }
 
 // Activity is one line of Tidy Up's Recent activity.
