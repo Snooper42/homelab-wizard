@@ -3,14 +3,14 @@ import { Row, Rows } from '../../parts/Row';
 import { Amount } from '../ui/Amount';
 import { Widget } from '../ui/Widget';
 import { PayMark } from '../Mark';
-import { dayShort, money, perMonth, todayISO } from '../money';
+import { dayShort, money, perMonth, seldom, todayISO } from '../money';
 import { paydaysAMonth } from './Goals';
 
 /** The payment that sets the money aside, by its name. */
 export const setAsideName = 'Set aside for bills';
 
 export function SetAsideWidget({ v, keep }: { v: finance.View; keep?: (plan: finance.Plan) => Promise<boolean> }) {
-  const bills = (v.plan.payments || []).filter((x) => ['3 months', 'year'].includes(x.schedule?.every) && !x.to && !x.card && x.amount > 0);
+  const bills = (v.plan.payments || []).filter((x) => seldom(x.schedule?.every) && !x.to && !x.card && x.amount > 0);
   const perYear = paydaysAMonth(v) * 12;
   if (!bills.length || perYear <= 0) return null;
   const yearly = (x: finance.Payment) => x.amount * perMonth(x.schedule) * 12;

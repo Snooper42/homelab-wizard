@@ -149,8 +149,9 @@ func TestARollbackThatPutsBackOnlyPartLeavesTheAppStopped(t *testing.T) {
 	if strings.Contains(log, "up --detach --no-deps --force-recreate ntfy") {
 		t.Fatalf("started on half put-back data:\n%s", log)
 	}
-	// Nor by the awake job, which starts what a job left stopped.
-	if r := stopped.Load(stopped.Path(root)); len(r) != 0 {
+	// Nor by the awake job, which starts what a job left stopped, nor by up at
+	// login, which starts all that isn't noted as stopped.
+	if r := stopped.Load(stopped.Path(root)); len(r) != 1 || r["ntfy"].Why != stopped.HalfPutBack || len(r.Due(time.Now().AddDate(1, 0, 0))) != 0 {
 		t.Fatalf("to be started on half put-back data: %+v", r)
 	}
 	if dirs, _ := filepath.Glob(filepath.Join(root, "recovery-staging", "rolled-back", "ntfy", "*", "*.tar.gz")); len(dirs) != 2 {

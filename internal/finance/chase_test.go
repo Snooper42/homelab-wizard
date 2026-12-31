@@ -105,3 +105,76 @@ func TestChaseReminders(t *testing.T) {
 		t.Errorf("turned off: %q", got)
 	}
 }
+
+// A yearly contract that needs notice: its last day to cancel is counted back from the day it renews, told of a week and
+// a day before, and no longer asked about once it is kept, until the renewal after.
+func TestLastDayToCancel(t *testing.T) {
+	gym := Payment{ID: "gym", Name: "Gym", Amount: 480, Notice: 30, Schedule: Schedule{Every: Yearly, Start: "2026-01-15"}}
+	at := func(x Payment, d string) (string, []string) {
+		p := Plan{Updated: d, Accounts: []Account{{ID: "chk", Name: "Checking", Kind: Checking, Balance: 1000}}, Payments: []Payment{x}}
+		v := ProjectWith(p, Ledger{}, date(d), 3)
+		by := ""
+		for _, c := range v.CancelBy {
+			by += c.By + " " + c.Renews
+		}
+		var said []string
+		for _, r := range Reminders(v, date(d), func(n float64) string { return fmt.Sprintf("$%.0f", n) }) {
+			if r.Kind == RemindChase || r.Kind == RemindRenewal {
+				said = append(said, r.Title+" / "+r.Body)
+			}
+		}
+		return by, said
+	}
+	for _, c := range []struct{ day, by, said string }{
+		{"2026-12-01", "2026-12-16 2027-01-15", ""},
+		{"2026-12-09", "2026-12-16 2027-01-15", "Last day to cancel Gym is in a week / Cancel by Wed, Dec 16, or it renews on Fri, Jan 15 for $480."},
+		{"2026-12-15", "2026-12-16 2027-01-15", "Last day to cancel Gym is tomorrow / Cancel by Wed, Dec 16, or it renews on Fri, Jan 15 for $480."},
+		{"2026-12-16", "2026-12-16 2027-01-15", ""},
+		{"2026-12-17", "", ""},
+		{"2027-01-08", "", ""}, // never "cancel before then": it is too late
+		{"2027-01-16", "2027-12-16 2028-01-15", ""},
+	} {
+		if by, said := at(gym, c.day); by != c.by || strings.Join(said, "|") != c.said {
+			t.Errorf("%s: %q %q", c.day, by, said)
+		}
+	}
+	kept := gym
+	kept.Kept = "2027-01-15"
+	if by, said := at(kept, "2026-12-09"); by != "" || len(said) != 0 {
+		t.Errorf("kept, asked again: %q %q", by, said)
+	}
+	if by, _ := at(kept, "2027-01-16"); by != "2027-12-16 2028-01-15" {
+		t.Errorf("the year after: %q", by)
+	}
+	ends := gym
+	ends.Schedule.Until = "2026-12-31"
+	if by, _ := at(ends, "2026-12-09"); by != "" {
+		t.Errorf("it ends before it renews: %q", by)
+	}
+}
+
+func TestCleanNotice(t *testing.T) {
+	clean := func(x Payment) (Payment, error) {
+		x.Name, x.Amount = "Gym", 40
+		p, err := Clean(Plan{Payments: []Payment{x}})
+		if err != nil {
+			return Payment{}, err
+		}
+		return p.Payments[0], nil
+	}
+	year := Schedule{Every: Yearly, Start: "2026-01-15"}
+	if x, err := clean(Payment{Notice: 30, Kept: "2027-01-15", Schedule: year}); err != nil || x.Notice != 30 || x.Kept != "2027-01-15" {
+		t.Errorf("%+v %v", x, err)
+	}
+	if x, err := clean(Payment{Notice: 30, Kept: "soon", Schedule: year}); err != nil || x.Kept != "" {
+		t.Errorf("%+v %v", x, err)
+	}
+	if x, err := clean(Payment{Notice: 30, Kept: "2027-01-15", Schedule: Schedule{Every: Monthly, Start: "2026-01-15"}}); err != nil || x.Notice != 0 || x.Kept != "" {
+		t.Errorf("a monthly one: %+v %v", x, err)
+	}
+	for _, n := range []int{-1, 181} {
+		if _, err := clean(Payment{Notice: n, Schedule: year}); err == nil {
+			t.Errorf("%d days' notice was kept", n)
+		}
+	}
+}

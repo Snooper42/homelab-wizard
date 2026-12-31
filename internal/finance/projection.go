@@ -305,6 +305,7 @@ func (pr *projection) readViews() {
 	v.Worth = worth(p, today)
 	v.WorthEstimated, v.WorthBack = worthBack(p, l, today)
 	v.Next = nextDays(p, today)
+	v.CancelBy = cancelBy(p, v.Next, today)
 	v.Last = lastDays(p, today)
 	v.Dues = dueDays(p, today)
 	pr.monthOn = today.AddDate(0, 1, 0)

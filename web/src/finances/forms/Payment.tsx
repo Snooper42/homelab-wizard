@@ -1,7 +1,7 @@
 import { useRef, useState } from 'preact/hooks';
 import { Segmented } from '../../parts/Segmented';
 import { brandName, brandOf, kindForBrand, Mark, ownKey, subTypeName, subTypes, suggestType } from '../Mark';
-import { dayLong as dayLongOf, money, owed, parseDay, todayISO } from '../money';
+import { dayLong as dayLongOf, money, owed, parseDay, seldom, todayISO } from '../money';
 import { siteFor } from '../sites';
 import { AccountSelect, Actions, BrandPick, type EditProps, Field, MoneyField, OwnLogo, ScheduleFields, categories, held, input, money2, num, takeDay, tick, useSaving, withLogo, hadLogo } from './shared';
 
@@ -23,6 +23,7 @@ export function PaymentForm(props: EditProps) {
   const [start, setStart] = useState(() => x?.schedule.start || takeDay() || todayISO());
   const [day2, setDay2] = useState(String(x?.schedule.day2 || 15));
   const [trial, setTrial] = useState(!!x?.trial);
+  const [notice, setNotice] = useState(x?.notice ? String(x.notice) : '');
   const [until, setUntil] = useState(x?.schedule.until || '');
   const [kind, setKind] = useState(x?.kind || 'home');
   const [from, setFrom] = useState(x?.from || checking || '');
@@ -40,6 +41,8 @@ export function PaymentForm(props: EditProps) {
   const [img, setImg] = useState(had);
   // A trial is a subscription's, until its first charge.
   const canTry = !comesIn && !card && (kind === 'subscriptions' || trial) && start >= todayISO();
+  // One that comes seldom may need notice to cancel; one paid each month is cancelled any time.
+  const canNotice = !comesIn && !card && seldom(every);
   const suggested = suggestType(brand, name);
   const { busy, keep, touched, watch } = useSaving(props);
   const [problem, setProblem] = useState('');
@@ -54,7 +57,8 @@ export function PaymentForm(props: EditProps) {
       schedule: { every, start, day2: every === 'twice a month' ? num(day2) : undefined, person: every === 'paycheck' ? person : undefined, until: until && every !== 'once' ? until : undefined },
       // From someone outside: out of none of the household's accounts, into checking unless another is picked.
       ...(comesIn ? { payer: payer.trim(), to: to && to !== checking ? to : undefined } : { from: from === checking ? undefined : from || undefined, to: to || undefined, card: card || undefined }),
-      type: kind === 'subscriptions' && type ? type : undefined, trial: (canTry && trial) || undefined };
+      type: kind === 'subscriptions' && type ? type : undefined, trial: (canTry && trial) || undefined,
+      notice: (canNotice && Math.round(num(notice))) || undefined, kept: (canNotice && num(notice) === x?.notice && x?.kept) || undefined };
     const list = (plan.payments || []).slice();
     const at = list.findIndex((q) => q.id === x?.id);
     if (at >= 0) list[at] = p; else list.push(p);
@@ -89,6 +93,7 @@ export function PaymentForm(props: EditProps) {
             <AccountSelect label="Goes into" value={to} set={setTo} accounts={accounts.filter((a) => a.id !== from && !held(a.kind))} none="Nowhere (a bill)" />
             <AccountSelect label="Pays off a card" value={card} set={setCard} accounts={accounts.filter((a) => a.kind === 'card')} none="No" />
           </>}
+        {canNotice && <Field label="Days’ notice to cancel"><input inputMode="numeric" value={notice} onInput={input(setNotice)} placeholder="None" title="Finances reminds you a week and a day before the last day to cancel" /></Field>}
         {canTry && <label class="fcheckbox wide" title="Finances reminds you two days before"><input type="checkbox" checked={trial} onClick={tick(setTrial)} /> Free trial until {dayLongOf(start)}</label>}
         <label class="fcheckbox wide"><input type="checkbox" checked={estimate} onClick={tick(setEstimate)} /> The amount changes each time (an estimate)</label>
       </div>

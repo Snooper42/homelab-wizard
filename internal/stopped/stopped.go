@@ -31,6 +31,9 @@ type Stop struct {
 	Restarts int    `json:"restarts,omitempty"`
 	// Freed is the memory it held when homelab put it to rest, in bytes: what its rest gives back.
 	Freed int64 `json:"freed,omitempty"`
+	// Was is the stop HalfPutBack took the place of, a person's say, which
+	// is theirs again after it.
+	Was *Stop `json:"was,omitempty"`
 }
 
 // KeptRestarting is the watchdog's stop of an app in a crash loop.
@@ -40,6 +43,11 @@ const KeptRestarting = "restarting"
 // copy before its update). The job starts it again itself; noted, one that
 // ended first (this machine restarted) doesn't leave the app down.
 const ForAJob = "job"
+
+// HalfPutBack is the stop of an app whose data a rollback is replacing: cut
+// short (the power went), what it holds is a mix of two days, for nothing
+// to start. It ends once the app has one day's data again (cutshort.go).
+const HalfPutBack = "half"
 
 // WithApp is a helper (a database, a cache) stopped with the only app that
 // needs it: it starts with that app again.

@@ -169,7 +169,7 @@ func (b *backupRun) plan() {
 		wake := false
 		if st, m := report.State(a.ID); !ok && st == detect.Stopped && m != nil && resting.Has(a.ID) {
 			why := resting[a.ID].Why
-			if wake = a.Meta.Dump == "postgres"; !wake && why != stopped.KeptRestarting || wake && why == stopped.WithApp {
+			if wake = a.Meta.Dump == "postgres"; !wake && why != stopped.KeptRestarting && why != stopped.HalfPutBack || wake && why == stopped.WithApp {
 				ctr, ok = m.Container, true
 			}
 		}

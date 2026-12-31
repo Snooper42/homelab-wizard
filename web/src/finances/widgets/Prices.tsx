@@ -3,7 +3,7 @@ import { useState } from 'preact/hooks';
 import { Row, Rows } from '../../parts/Row';
 import { Widget } from '../ui/Widget';
 import { PayMark } from '../Mark';
-import { dayShort, type Lookup, money } from '../money';
+import { dayShort, type Lookup, money, seldom } from '../money';
 
 /** A subscription's new price, from the last two it was paid. */
 export interface NewPrice { payment: string; was: number; now: number; last: string }
@@ -14,8 +14,7 @@ export function newPrices(v: finance.View): NewPrice[] {
   for (const x of v.plan.payments || []) {
     if (x.kind !== 'subscriptions' || x.estimate || x.card || x.payer || !(x.amount > 0)) continue;
     const [a, b] = (v.paid || []).filter((p) => p.payment === x.id).sort((p, q) => q.due.localeCompare(p.due));
-    const seldom = x.schedule.every === 'year' || x.schedule.every === '3 months';
-    if (a && (seldom || (b && Math.abs(a.amount - b.amount) < 0.005)) && Math.abs(a.amount - x.amount) >= 0.005) out.push({ payment: x.id, was: x.amount, now: a.amount, last: a.date });
+    if (a && (seldom(x.schedule.every) || (b && Math.abs(a.amount - b.amount) < 0.005)) && Math.abs(a.amount - x.amount) >= 0.005) out.push({ payment: x.id, was: x.amount, now: a.amount, last: a.date });
   }
   return out;
 }
@@ -42,7 +41,7 @@ export function PricesWidget({ v, L, keep }: { v: finance.View; L: Lookup; keep?
           const x = L.payment[p.payment];
           return <Row key={p.payment} lead={<PayMark x={x} />}
             title={sentence(() => `${x.name} is now ${money(p.now)}, was ${money(p.was)}`)}
-            sub={sentence(() => `Charged ${money(p.now)} on ${dayShort(p.last)}${['year', '3 months'].includes(x.schedule.every) ? '' : ' and the time before'}.${keep ? ' Update the plan?' : ''}`)}
+            sub={sentence(() => `Charged ${money(p.now)} on ${dayShort(p.last)}${seldom(x.schedule.every) ? '' : ' and the time before'}.${keep ? ' Update the plan?' : ''}`)}
             end={keep && <span class="fx-linkbtns">
               <button type="button" class="small" disabled={!!busy} onClick={() => update(p)}>{sentence(() => `Update to ${money(p.now)}`)}</button>
               <button type="button" class="small" disabled={!!busy} onClick={() => leave(p)}>{sentence(() => `Keep ${money(p.was)}`)}</button>

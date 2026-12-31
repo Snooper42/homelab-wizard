@@ -20,6 +20,8 @@ type View struct {
 	Since []Past `json:"since"`
 	// Back is what the household still waits to have back, the first due first.
 	Back []Owing `json:"back,omitempty"`
+	// CancelBy are the payments with a notice that can still be cancelled before they renew, the soonest first.
+	CancelBy []CancelBy `json:"cancelBy,omitempty"`
 	// PayIn are the paychecks the ledger has, each in place of its payday;
 	// PayDue the paydays of the last two weeks it has none for.
 	PayIn  []PayIn  `json:"payIn,omitempty"`

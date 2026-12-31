@@ -150,6 +150,12 @@ func (h *Homelab) Docker(ctx context.Context) (*docker.Client, error) {
 		h.Rows = NewAppRows(h.UI, progress.New(h.Catalog, h.EnvMap()))
 		c.Runner = rowsRunner{ExecRunner: docker.ExecRunner{Stdout: h.Rows, Stderr: h.Rows}, rows: h.Rows}
 	}
+	c.DependsOn = func(app string) []string {
+		if a, ok := h.Catalog.Get(app); ok {
+			return a.DependsOn
+		}
+		return nil
+	}
 	h.Client = c
 	return c, nil
 }

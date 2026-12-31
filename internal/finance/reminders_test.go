@@ -2,6 +2,7 @@ package finance
 
 import (
 	"fmt"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -43,6 +44,12 @@ func TestReminders(t *testing.T) {
 	p.Payments = append(p.Payments, Payment{ID: "hoa", Name: "HOA", Amount: 310, Schedule: Schedule{Every: Monthly, Start: "2026-01-01"}})
 	if rs := at(p, "2026-10-31"); len(rs) != 1 || rs[0].Title != "2 payments due tomorrow, $2155.00" || rs[0].Body != "Mortgage $1845.00, HOA $310.00." {
 		t.Errorf("two due: %+v", rs)
+	}
+	// Every two years is a renewal as well, and says which.
+	p = plan()
+	p.Payments = append(p.Payments, Payment{ID: "domain", Name: "Domain", Amount: 30, Schedule: Schedule{Every: TwoYears, Start: "2024-11-20"}})
+	if rs := at(p, "2026-11-13"); !strings.Contains(sent(rs), RemindRenewal) || !strings.HasPrefix(rs[slices.IndexFunc(rs, func(r Reminder) bool { return r.Kind == RemindRenewal })].Body, "Every 2 years, on Fri, Nov 20.") {
+		t.Errorf("every two years: %+v", rs)
 	}
 	// Nov 3: balances a week old, Lumora Pro renews Nov 10, and Alex's Nov 6 paycheck leaves checking under a high cushion.
 	p = plan()
