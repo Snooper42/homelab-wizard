@@ -564,6 +564,7 @@ Finances: picking a kind of payment no longer moves the page, and the Dashboard,
 - **An update waits for a running job.** Updating Homelab Wizard during the nightly backup, or another job, ended that job halfway. It now waits, says *Update waiting*, and goes on by itself.
 - **Three quiet gaps in the backups closed.** A night without the settings file (`.env`) is said to have failed, a copy cut short leaves the one before it whole, and the weekly check waits for Duplicati when it isn't running, where it skipped that week.
 - **Requests on the iPhone, iPad and Mac app.** Library › Requests searches for a film or a show, asks for it, and shows where each stands. It's read again every few seconds while it's open.
+- **A film or episode keeps its name when its smaller copy can't take its place:** if the last step fails, the original comes back from the Trash and the copy waits for the next try. Before, only the copy was left, under a temporary name.
 - **No logs on the iPhone, iPad and Mac app either.** An app's page has *Problems* in plain words, with *Copy for Help* and *Explain This*. A job says what happened instead of printing its output.
 - **What your apps have saved so far,** on Subscriptions: the sum since the first night recorded, a year at most. With your own media left out it starts once a week of nights has kept it apart.
 - **One accent, one look.** The accent picked in Settings › Appearance now colours Library, Finances and the sidebar too, which stayed purple. Glows and tints are gone, and buttons share one shape.
