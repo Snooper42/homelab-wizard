@@ -17,6 +17,7 @@ on:
   pull_request:
     paths:
       - tools/imagecheck/**
+      - .github/scripts/image-check-last.sh
       - .github/workflows/image-check.yml
 
 permissions:
@@ -68,6 +69,7 @@ jobs:
         env:
           ONLY: ${{ github.event_name == 'pull_request' && '2' || '0' }}
         run: |
+          set -o pipefail
           set -- -trivy "$RUNNER_TEMP/bin/trivy" -out image-check.json -only "$ONLY" -for 90m
           if [ -f last.json ]; then set -- "$@" -previous last.json; fi
           go run ./tools/imagecheck scan "$@" | tee -a "$GITHUB_STEP_SUMMARY"
@@ -76,6 +78,7 @@ jobs:
           name: image-check
           path: image-check.json
           retention-days: 7
+          if-no-files-found: error
 
   publish:
     needs: scan
