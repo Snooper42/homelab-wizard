@@ -275,3 +275,49 @@ func TestSQLiteCopiesNewestFirst(t *testing.T) {
 		t.Errorf("%v", got)
 	}
 }
+
+// A copy that can't be finished (a full drive, the power gone) leaves the one before it whole: written over it in place,
+// the only copy of .env was cut short.
+func TestCopyVerifiedKeepsTheCopyBeforeIt(t *testing.T) {
+	src, dst := filepath.Join(t.TempDir(), ".env"), filepath.Join(t.TempDir(), "secrets", "homelab.env")
+	write := func(s string) {
+		t.Helper()
+		if err := os.WriteFile(src, []byte(s), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	holds := func(want string) {
+		t.Helper()
+		if got, err := os.ReadFile(dst); err != nil || string(got) != want {
+			t.Errorf("the copy holds %q, %v; want %q", got, err, want)
+		}
+		if left, _ := os.ReadDir(filepath.Dir(dst)); len(left) != 1 {
+			t.Errorf("left beside it: %v", left)
+		}
+	}
+	write("night one")
+	if _, err := CopyVerified(src, dst); err != nil {
+		t.Fatal(err)
+	}
+	holds("night one")
+	write("night two")
+	was := copyInPlace
+	copyInPlace = func(string, string) error { return errors.New("no space left on device") }
+	_, err := CopyVerified(src, dst)
+	copyInPlace = was
+	if err == nil {
+		t.Error("said to be copied")
+	}
+	holds("night one")
+	// One the power cut short is in nobody's way.
+	if err := os.WriteFile(dst+".new", []byte("nig"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := CopyVerified(src, dst); err != nil {
+		t.Fatal(err)
+	}
+	holds("night two")
+	if fi, err := os.Stat(dst); err != nil || runtime.GOOS != "windows" && fi.Mode().Perm() != 0o600 {
+		t.Errorf("its mode: %v %v", fi, err)
+	}
+}
