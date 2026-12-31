@@ -7,7 +7,7 @@
 .newsgroup { --mark:var(--mac-grey); margin-top:18px; }
 .newsgroup.new { --mark:var(--tint-orange); } .newsgroup.improved { --mark:var(--tint-blue); } .newsgroup.fixed { --mark:var(--tint-green); }
 .newsgroup h3 { display:flex; align-items:center; gap:8px; margin:0 0 8px 2px; font-size:15px; font-weight:600; }
-.newsmark { display:grid; place-items:center; flex:none; width:22px; height:22px; border-radius:6px; background:linear-gradient(160deg, color-mix(in srgb, var(--mark) 82%, var(--white)), var(--mark)); }
+.newsmark { display:grid; place-items:center; flex:none; width:22px; height:22px; border-radius:6px; background:var(--mark); }
 .newsmark .icon { width:13px; height:13px; margin:0; fill:none; stroke:var(--white); stroke-width:2.5; }
 .newsgroup ul { margin:0; padding:0; list-style:none; border-radius:12px; background:var(--sunken); }
 .newsgroup li { padding:10px 14px; overflow-wrap:anywhere; }

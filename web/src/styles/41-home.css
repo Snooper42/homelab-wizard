@@ -29,9 +29,9 @@ html.companion #status:has(#statusNote .notice) #setupOnStatus { display:none; }
    sits on it (Start, an app's name, a hover's words) stays above that. */
 #tiles .ovcard { position:relative; }
 #tiles .ovcard .anthead { display:flex; align-items:center; gap:8px; }
-#tiles .ovcard .anthead > .warn { font-size:12.5px; }
+#tiles .ovcard .anthead > .warn { font-size:12px; }
 #tiles .ovcard .anthead > .icon { width:16px; height:16px; margin-left:auto; color:var(--muted); }
-#tiles .ovtitle::after { content:""; position:absolute; inset:0; border-radius:20px; }
+#tiles .ovtitle::after { content:""; position:absolute; inset:0; border-radius:16px; }
 #tiles .ovtitle:focus-visible { outline:none; }
 #tiles .ovtitle:focus-visible::after { outline:2px solid var(--accent); outline-offset:2px; }
 html #tiles .ovtitle:is(:hover, :active) { color:var(--text); text-decoration:none; }
@@ -64,13 +64,13 @@ html.lockfirst #finances > :not(#finPrivate, #finShared) { display:none !importa
 .mine { max-width:1100px; }
 .minehead { display:flex; align-items:center; gap:12px; margin:0 0 18px; }
 .minehead h1 { margin:0; flex:1; min-width:0; }
-.mine > .card { margin:0 0 16px; padding:16px 20px; border:1px solid var(--line); border-radius:20px; background:color-mix(in srgb, var(--panel) 78%, transparent); box-shadow:none; }
+.mine > .card { margin:0 0 16px; padding:16px 20px; border:1px solid var(--line); border-radius:16px; background:color-mix(in srgb, var(--panel) 78%, transparent); box-shadow:none; }
 .mine > .card h2 { margin:0 0 12px; padding:0; font-size:15px; }
 @media (prefers-contrast: more) { .mine > .card { background:var(--panel); border-color:var(--line-strong); } }
 .mine .card ul { list-style:none; margin:0; padding:0; }
 .mineapps ul { display:grid; grid-template-columns:repeat(auto-fill, minmax(104px, 1fr)); gap:18px 10px; margin:0 -8px !important; }
 .mineapp { display:flex; flex-direction:column; align-items:center; gap:6px; min-width:0; }
-.mineopen { display:flex; flex-direction:column; align-items:center; width:100%; min-width:0; padding:6px 2px; border:0; border-radius:14px; background:none; color:var(--text); font:inherit; cursor:pointer; }
+.mineopen { display:flex; flex-direction:column; align-items:center; width:100%; min-width:0; padding:6px 2px; border:0; border-radius:12px; background:none; color:var(--text); font:inherit; cursor:pointer; }
 .mineopen:hover:not(:disabled) { background:var(--hover); }
 .mineopen .appmark { width:60px; height:60px; margin:0 0 8px; }
 .mineapp.off .appmark { opacity:.45; }
@@ -160,26 +160,20 @@ html .updrows .updrest .fixrows { max-height:none; }
 .boxes .boxsub .bad { color:var(--bad); }
 /* On a phone, the drop-down over the page says its name already. */
 @media (max-width: 700px) { html.companion #statusPart .row.header h1 { position:absolute; width:1px; height:1px; margin:0; overflow:hidden; clip-path:inset(50%); } }
-/* Home in colour (the owner, Dec 23: "a lot of empty space... more lively"): each card a mark and a wash of its own colour,
+/* Home in colour (the owner, Dec 23: "a lot of empty space... more lively"): each card a mark of its own colour,
    three side by side on an iPad with its sidebar, and on a phone one short row each, its figure at the right. */
-.homemark { --mark:var(--tint-blue); display:inline-grid; place-items:center; flex:none; width:30px; height:30px; border-radius:8px; color:var(--white); background:linear-gradient(160deg, color-mix(in srgb, var(--mark) 82%, var(--white)), var(--mark)); box-shadow:0 2px 6px color-mix(in srgb, var(--mark) 30%, transparent); }
+.homemark { --mark:var(--tint-blue); display:inline-grid; place-items:center; flex:none; width:30px; height:30px; border-radius:8px; color:var(--white); background:var(--mark); }
 .homemark.backups, #statusBackups { --mark:var(--tint-green); } .homemark.machine, :is(#statusMac, #statusMachine) { --mark:#5856d6; } .homemark.setup, #setupOnStatusCard { --mark:var(--tint-orange); } #statusApps { --mark:var(--tint-blue); }
 .homemark .icon, #tiles .ovcard .homemark .icon { width:17px; height:17px; margin:0; fill:none; stroke:currentColor; stroke-width:2; color:var(--white); }
 #tiles .ovcard .anthead { gap:10px; }
 #tiles .antfig { margin-top:8px; }
-@media (prefers-contrast: no-preference) {
-  html #tiles .ovcard, html #status #setupOnStatusCard { background:radial-gradient(120% 130% at 0 0, color-mix(in srgb, var(--mark) 13%, transparent), transparent 62%), color-mix(in srgb, var(--panel) 82%, transparent); border-color:color-mix(in srgb, var(--mark) 18%, var(--line)); }
-}
-@media (prefers-color-scheme: dark) and (prefers-contrast: no-preference) {
-  html #tiles .ovcard, html #status #setupOnStatusCard { background:radial-gradient(120% 130% at 0 0, color-mix(in srgb, var(--mark) 24%, transparent), transparent 62%), var(--glow-04); border-color:color-mix(in srgb, var(--mark) 26%, var(--glow-1)); }
-}
 /* How a card stands (parts/StateMark): a thin line over a breath of its colour, no shine and no glow. All good is fainter still. */
 .statemark { --state:var(--ok); flex:none; display:inline-grid; }
 .statemark.warn { --state:var(--warn); } .statemark.bad { --state:var(--bad); }
 .statemark svg { width:20px; height:20px; fill:none; stroke:var(--state); stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
 .statemark .body { fill:color-mix(in srgb, var(--state) 12%, transparent); }
 .statemark.ok .body { fill:none; }
-#setupOnStatus #setupOnStatusCard { padding:14px 20px 16px; border-radius:20px; }
+#setupOnStatus #setupOnStatusCard { padding:14px 20px 16px; border-radius:16px; }
 #setupOnStatus #setupOnStatusCard h2 { display:flex; align-items:center; gap:10px; }
 #setupOnStatus #setupOnStatusCard h2 .n { color:var(--muted); font-size:13px; font-weight:500; }
 #setupOnStatusCard .setupnext { list-style:none; margin:6px 0 0; padding:0 0 0 40px; color:var(--muted); font-size:13px; }
@@ -250,7 +244,7 @@ html.companion #phoneReport { order:0; }
 .anttile.opens { position:relative; }
 .anttile.opens:hover { border-color:color-mix(in srgb, var(--violet) 45%, var(--cat-edge)); }
 .antopen { padding:0; border:0; background:none; color:inherit; font:inherit; cursor:default; }
-.antopen::after { content:""; position:absolute; inset:0; border-radius:20px; }
+.antopen::after { content:""; position:absolute; inset:0; border-radius:16px; }
 .antopen:hover { background:none; }
 .antopen:focus-visible { outline:none; }
 .antopen:focus-visible::after { outline:2px solid var(--accent); outline-offset:2px; }

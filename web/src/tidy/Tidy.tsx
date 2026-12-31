@@ -118,7 +118,7 @@ export function TidyScreen(p: TidyProps) {
     <>
       <div class="row header">
         {/* A section from the sidebar is titled with its name alone, as Home's pages are: no trail (parts/Crumbs.tsx). */}
-        <div><h1>{history ? 'History' : tab === 'overview' ? 'Library' : names[tab]}</h1>{d && tab === 'overview' && frontLead(d) && <p class="lead">{frontLead(d)}</p>}{d && tab !== 'overview' && pageLead(d, tab) && <p class="lead">{pageLead(d, tab)}</p>}</div>
+        <div><h1 class={!history && tab !== 'overview' ? 'tidysectname' : undefined}>{history ? 'History' : tab === 'overview' ? 'Library' : names[tab]}</h1>{d && tab === 'overview' && frontLead(d) && <p class="lead">{frontLead(d)}</p>}{d && tab !== 'overview' && pageLead(d, tab) && <p class="lead">{pageLead(d, tab)}</p>}</div>
         <div class="toolbar tidytools" hidden={tab === 'requests'}>
           {d && tab !== 'requests' && tab !== 'overview' && tab !== 'games' && tab !== 'podcasts' && lib(d, tab)?.found && <MoreMenu l={lib(d, tab)} job={job} act={act} />}
           {d && tab === 'games' && d.games?.found && <MoreMenu l={{ kind: 'games', folder: d.games.folder }} romm={d.games.romm === 'off' || d.games.romm === 'again'} job={job} act={act} />}

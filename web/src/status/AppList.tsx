@@ -4,7 +4,6 @@ import { keptRestarting, stoppedByItself, stoppedWords } from './stopFor';
 import { busy } from '../job/busy';
 import { heavyWords } from './memory';
 import { type RowMenuActions } from './RowMenu';
-import { type Seen } from './changed';
 import { hostOnlyWords, mirrored } from '../mirror';
 import { besides, openAt } from './openAt';
 
@@ -63,8 +62,6 @@ export interface AppListProps {
   weekUp: Record<string, number>;
   /** Each app's times down this week, oldest first (the watchdog's). */
   outages?: Record<string, health.Outage[]>;
-  /** Each app as Status last showed it before this visit (changed.ts): a row that changed since has a dot. */
-  seen?: Seen | null;
   batteryPaused: Set<string>;
   /** The apps stopped on purpose, and until when: nothing starts them by itself. */
   held: Record<string, stopped.Stop>;

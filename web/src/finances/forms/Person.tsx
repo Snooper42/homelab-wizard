@@ -63,7 +63,7 @@ export function PersonForm(props: EditProps) {
           <button type="button" class="small" aria-label={`Remove ${d.name || 'deduction'}`} onClick={() => setDeds(deds.filter((_, j) => j !== i))}>Remove</button>
         </div>
       ))}
-      <p><button type="button" class="small addded" onClick={() => setDeds([...deds, { name: '', amount: '', account: '' }])}>Add a deduction</button></p>
+      <p><button type="button" class="small addrow" onClick={() => setDeds([...deds, { name: '', amount: '', account: '' }])}>Add a deduction</button></p>
       <h3 class="formsub">Pay changes</h3>
       {!!changes.length && <div class="dedrow chghead" aria-hidden="true"><span>From</span><span>Take-home</span><span>Gross (optional)</span><span /></div>}
       {changes.map((c, i) => (
@@ -74,7 +74,7 @@ export function PersonForm(props: EditProps) {
           <button type="button" class="small" aria-label={`Remove the pay change${c.from ? ' from ' + c.from : ''}`} onClick={() => setChanges(changes.filter((_, j) => j !== i))}>Remove</button>
         </div>
       ))}
-      <p><button type="button" class="small addded addchange" onClick={() => setChanges([...changes, { from: '', net: '', gross: '' }])}>Add a raise or pay change</button></p>
+      <p><button type="button" class="small addrow addchange" onClick={() => setChanges([...changes, { from: '', net: '', gross: '' }])}>Add a raise or pay change</button></p>
       <Actions busy={busy} exists={!!e} remove={remove} close={props.close} problem={problem} touched={touched} />
     </form>
   );

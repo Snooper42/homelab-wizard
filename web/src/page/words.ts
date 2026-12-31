@@ -77,12 +77,6 @@ export function onInternet(a: { reach?: string }, entry?: { public?: boolean } |
   return a.reach ? a.reach === 'away' : !!entry?.public;
 }
 
-export function reachWords(a: { reach?: string; address?: string }, entry?: { public?: boolean } | null): string {
-  const outside = onInternet(a, entry);
-  return outside ? 'At home, and on the internet through the Cloudflare Tunnel'
-    : a.address ? 'Your own private network, not on the internet' : 'On this machine only';
-}
-
 /** An entry's line under its title: when, and who did it. */
 export function doneSub(e: history.Entry): string {
   const when = ago(e.at);

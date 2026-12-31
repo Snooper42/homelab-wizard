@@ -21,7 +21,7 @@ export function Rewards({ rows, set, categories }: { rows: RewardRow[]; set: (ro
           <button type="button" class="small" aria-label={`Remove reward ${i + 1}`} onClick={() => set(rows.filter((_, j) => j !== i))}>Remove</button>
         </div>
       ))}
-      <p><button type="button" class="small addded" onClick={() => set([...rows, { category: spend.find((c) => c.parent && !rows.some((r) => r.category === c.name))?.name || '', percent: '' }])}>Add a category</button></p>
+      <p><button type="button" class="small addrow" onClick={() => set([...rows, { category: spend.find((c) => c.parent && !rows.some((r) => r.category === c.name))?.name || '', percent: '' }])}>Add a category</button></p>
     </>
   );
 }
