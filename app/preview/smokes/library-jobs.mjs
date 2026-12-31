@@ -209,7 +209,7 @@ export const libraryJobsSmokes = [
         if ((await page.textContent('#tidyJob .jobhead')).trim() !== 'Lyrics updated — 2 songs upgraded to synced lyrics') throw new Error('the headline: ' + (await page.textContent('#tidyJob .jobhead')));
         // Its figures behind ⓘ beside the headline, not a row of chips under it (negative).
         if (await page.locator('#tidyJob .jobchips').count()) throw new Error('the chips are still under the headline');
-        await page.hover('#tidyJob .jobhead .jobmore');
+        await page.click('#tidyJob .jobhead .jobmore');
         await page.waitForSelector('#tidyJob .jobmore [role=tooltip] .jobfigs li', { timeout: 3000 });
         const figs = await page.$$eval('#tidyJob .jobfigs li', (ls) => ls.map((l) => [l.textContent.trim(), getComputedStyle(l.parentElement).fontVariantNumeric]));
         if (figs.map(([t]) => t).join(' · ') !== '13,933 checked · 10,963 synced · 440 plain · 673 instrumental · 1,826 no online match') throw new Error('the figures: ' + JSON.stringify(figs));

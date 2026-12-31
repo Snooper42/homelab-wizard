@@ -549,6 +549,8 @@ Finances: picking a kind of payment no longer moves the page, and the Dashboard,
 - **Finances' cards in a narrow window:** cards picked a third wide go two across, then one, as the window narrows, instead of staying three across with each name a letter a line.
 - **This Month on the Homelab app's Transactions reads the computer's month:** it took the phone's own date where the rest of Finances takes the computer's, said *-$0* when nothing had gone out, and showed three zeros on a month with nothing in it yet. Now it follows the computer's today, nothing out is $0, and an empty month says *Nothing yet this month.* At the largest text its heading no longer fills the screen.
 <!-- Lane A (the system side): add a line just below this one. -->
+- **Nothing pops up under the mouse.** The app's own bubbles are gone; an ⓘ opens when you press it.
+- **An app update shows the app's logo on Home,** and the *Lately* list is gone.
 - **Fewer downloads wait for you in Library.** An album's music video is filed beside its songs instead of being asked about as a film, and an album is recognised through accents, years and rip words in its folder's name. What was already waiting for one of those reasons is tried once more.
 - **Needs a look, tidier.** A row keeps the button that names the download; *Show*, *Leave it* and *Trash it* are under *More*.
 - **Missing albums come a few a day.** Lidarr was asked for every one on each wake, each a full download, which could fill a drive. Now it is ten a day at most, fewer when space is short, and none that would leave less than *Keep free for downloads*. One it already fetched isn't fetched again for 30 days, unless that download failed.
