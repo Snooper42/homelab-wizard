@@ -74,7 +74,7 @@ A rebuild or a move in checks each of these databases before its app starts. Whe
 
 An app with no database at that path yet (Uptime Kuma set up on MariaDB, say) is skipped.
 
-An app that is installed but stopped, or runs outside the homelab, makes the backup fail with an alert, rather than leaving last night's dump as the newest. Each dump has two hours to finish.
+An app you stopped in Homelab Wizard, or one asleep or resting, is copied as it is. One that stopped by itself, or runs outside the homelab, makes the backup fail with an alert, rather than leaving last night's dump as the newest. Each dump has two hours to finish.
 
 Named volumes that hold files rather than a database (MoneyMatter's attachments, Firefly III's uploads) are listed under `archive:` in the owning service. `homelab backup` tars each one through a throwaway Alpine container and keeps the archive only if it reads back completely.
 
@@ -106,7 +106,7 @@ A backup counts only once a restore has been proven. Monthly, click **Test a res
 ./homelab restore-test --auto
 ```
 
-It signs in to Duplicati with `DUPLICATI_PASSWORD`, picks a dozen files from `data/appdata` (spread across apps, unchanged for over a day so last night's backup holds them as they are, leaving out caches, logs, and live database side files), and asks Duplicati to restore them from the newest version of the Homelab AppData job into `recovery-staging/restore-test`. When the restore finishes it hashes each file against the live one, and removes the restore when they match. On a difference it fails and leaves the files there for a look. `--job "<name>"` tests another job whose source is `/source/appdata`.
+It signs in to Duplicati with `DUPLICATI_PASSWORD`, takes the job whose restore was tested longest ago (AppData, Stack Data, Infrastructure, Photos, Jellyfin, Calibre, or Files), picks a dozen files from the folder it backs up (spread across its folders, unchanged for over a day so the last backup holds them as they are, leaving out caches, logs, and live database side files), and asks Duplicati to restore them from the job's newest version into `recovery-staging/restore-test`. So one test proves one job; the next takes another. When the restore finishes it hashes each file against the live one, and removes the restore when they match. On a difference it fails and leaves the files there for a look. `--job "Homelab Photos"` picks the job. Homelab Databases and Homelab Secrets are never tested this way: their files are made anew each night, so there is nothing to compare them with.
 
 With [Kopia](<../services/system/Kopia.md>) installed as the second engine, `./homelab restore-test --auto --engine kopia` does the same from Kopia's newest snapshot of `/source/appdata`, signed in with `KOPIA_SERVER_PASSWORD`. Each engine's test is on record on its own, and each has its own monthly reminder. The Backups screen shows Kopia's line beside Duplicati's jobs (*Second copy (Kopia)*: where its repository is and its last test), with **Test Kopia's restore**.
 
@@ -146,7 +146,7 @@ Moving between kinds of computer (a Mac, Windows, Linux) works too: **Move in** 
 
 ## Rebuilding a lost machine
 
-When the machine is gone, install Homelab Wizard on a new one, choose **Set it up for me**, and on the Welcome press **Restore it from a backup**: choose the backup folder, type the Secrets passphrase (`DUPLICATI_SECRETS_PASSPHRASE`, on the recovery kit), and **Restore**. It (or `./homelab rebuild <backup folder>`) brings the homelab back from these backups alone: it restores Homelab Secrets, then the databases, the apps' data, and the stacks' data, starts each app on the version that wrote its data, and makes the backup jobs again. The photos, the Jellyfin library, and the books come back with their own jobs. [Disaster Recovery](<Disaster Recovery.md#scenario-full-mac-rebuild>) has the details, and the same by hand.
+When the machine is gone, install Homelab Wizard on a new one, choose **Set it up for me**, and on the Welcome press **Restore it from a backup**: choose the backup folder, type the Secrets passphrase (`DUPLICATI_SECRETS_PASSPHRASE`, on the recovery kit), and **Restore**. It (or `./homelab rebuild <backup folder>`) brings the homelab back from these backups alone: it restores Homelab Secrets, then the databases, the apps' data, and the stacks' data, starts each app on the version that wrote its data, and makes the backup jobs again. The photos, the Jellyfin library, the books, and the synced Files are not restored by it: its list of what is left names each one to restore from its own job in Duplicati. [Disaster Recovery](<Disaster Recovery.md#scenario-full-mac-rebuild>) has the details, and the same by hand.
 
 ## Recovery order
 
