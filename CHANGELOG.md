@@ -207,6 +207,7 @@ Notes are grouped as **New**, **Improved**, and **Fixed**, one line each, in pla
 - **Warned weeks before a disk fills:** the watchdog keeps each disk's free space once a day, and when one is filling fast enough to be full within two weeks, an alert says which, how fast, and about when, before a full disk can stop the apps or damage their databases.
 - **Gold Tier apps:** `homelab apps` marks the household's core apps (Immich, Vaultwarden, Paperless-ngx, Jellyfin, Navidrome, Seerr, Sonarr, Radarr, Prowlarr, AdGuard Home, Tailscale, Duplicati) as *gold* and every other as *experimental*, and `homelab apps --gold` lists only the core; `--json` gives each app's `tier`. Nothing is removed.
 <!-- Lane B (Library, Finances): add a line just below this one. -->
+- **Ready to watch:** an alert when a film or show you asked for can be played, once Jellyfin has it. What *Add a list* brought comes as one alert in the evening. Settings › Alerts turns it off.
 - **Play a title without Decypharr, to try it:** `homelab links play "part of a title"` plays one of the library's links from TorBox by itself while it runs. Nothing else changes: it is the first step to needing one app fewer.
 - **The last day to cancel:** a yearly bill or contract can say how many days' notice it needs. Finances reminds you a week and a day before the last day, and the Dashboard asks: Keep, or Cancelled.
 - **How close the forecast came.** Each time a paycheck passes, Finances › Paychecks shows what it said checking would hold beside what it did.

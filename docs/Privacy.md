@@ -28,12 +28,12 @@ Every outside address Homelab Wizard itself contacts. What each request carries,
 | You set up | Asks | It learns |
 |---|---|---|
 | Ad blocking (AdGuard Home) | Cloudflare and Quad9, for every name your devices look up that isn't blocked or yours | The names looked up, encrypted on the way. AdGuard Home's own page lets you pick another. When AdGuard Home stops answering, `1.1.1.1` and `9.9.9.9` are asked for a made-up name, to tell whose fault it is |
-| Alerts on the phone (ntfy) | `ntfy.sh`, to wake an iPhone | That an alert is waiting. Its words stay on your computer |
+| Alerts on the phone (ntfy) | `ntfy.sh`, to wake an iPhone | That an alert is waiting. Its words, a film's name among them, stay on your computer |
 | A domain | Cloudflare (`api.cloudflare.com`, and its resolver `1.1.1.1` every 15 minutes) | Your apps' names and home address, with your token |
 | A domain | The registry that keeps its ending's names (Verisign for `.com`), once a week, and daily in its last weeks, to see when it runs out. Which registry comes from a list at IANA (`data.iana.org`) | The name you bought, such as `example.com`. Never an app's address. IANA hears no name |
 | An outside heartbeat | The ping address you pasted, every 15 minutes | That the computer is up, and which checks fail, by name. A failing app's name can include your domain |
 | Backups | The cloud drive or folder you picked | Encrypted copies |
-| Alerts on the web page | Your browser's push service (Apple, Google, Mozilla or Microsoft) | That an alert was sent. Its words are encrypted |
+| Alerts on the web page | Your browser's push service (Apple, Google, Mozilla or Microsoft) | That an alert was sent. Its words, a film's name among them, are encrypted |
 | A bank connection | SimpleFIN Bridge or Plaid (`production.plaid.com`), once a day | Which account to read. Nothing of yours is sent but its key |
 | A Logo.dev key | Logo.dev (`img.logo.dev`), once per name | The name of a shop, service or payee. Never an amount or a person |
 | TorBox | TorBox (`api.torbox.app`), up to every minute | Which releases you want or play, with your key |

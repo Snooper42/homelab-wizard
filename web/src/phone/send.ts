@@ -31,6 +31,7 @@ export async function sendTo(t: app.SendTarget, link: string, title: string): Pr
 export function placeOf(link: string): { screen: string; app?: string; tab?: string } | null {
   const page = link.replace(/^homelab:\/\//, '');
   if (page === 'status' || page === 'backups' || page === 'finances') return { screen: page };
+  if (page === 'library') return { screen: 'tidy' };
   if (page.startsWith('finances/')) return { screen: 'finances', tab: page.slice(9) };
   if (/^app\/[a-z0-9][a-z0-9_-]*$/.test(page)) return { screen: 'app', app: page.slice(4) };
   return null;

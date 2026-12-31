@@ -125,6 +125,8 @@ A misspelt field is an error, said by `./homelab outside` (the same checks, now)
 
 Every alert the homelab's own jobs send (the watchdog, backups, the weekly summary) also shows as a notification on the machine running the homelab: Notification Center on a Mac, the desktop's notifications on Linux, a toast on Windows. So alerts reach someone before the phone is set up, and while ntfy itself is down. `DESKTOP_ALERTS=false` in Settings sends them to the phone only. Until **Set up the alert token** has run, the screen is the only place they go.
 
+*Ready to watch* says when a film or show asked for is in Jellyfin; what *Add a list* brought is told of together, once a day at most (`READY_ALERTS`).
+
 ## On an iPad, a phone or a browser
 
 The web page can receive the alerts itself: open the homelab there, then Settings › Alerts › *Notifications*. They come with the page closed and the device locked, in the browser's own way, encrypted so only that device can read them, and `homelab notify test` reaches it. An iPhone or iPad takes them once the page is on its Home Screen (Share › *Add to Home Screen*). They need the `https` address.

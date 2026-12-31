@@ -8,7 +8,7 @@ import { zoneName, zones } from './General';
 // uses, and how it behaves. Apps' own inputs and Setup's steps join them.
 export const everyday = new Set(['TZ', 'SHOW_LIBRARY', 'SHOW_FINANCES', 'HOMELAB_DOMAIN', 'MEDIA_ROOT', 'DOWNLOADS_ROOT', 'IMMICH_UPLOAD_LOCATION', 'BACKUP_DESTINATION',
   'JELLYFIN_DATA_DIR', 'SYNC_ROOT', 'DISK_WARN_PERCENT', 'DISK_CLEANUP', 'IMPORT_MIN_FREE_GB', 'DIGEST_GROWTH', 'KEEP_AWAKE', 'BATTERY_SAVER', 'PHONE_COMPANION', 'AUTO_DOMAIN', 'CLOUDFLARE_API_TOKEN', 'TUNNEL_TOKEN',
-  'ADGUARD_USER', 'ADGUARD_PASSWORD', 'HELPER_EMAIL', 'HEARTBEAT_URL', 'DESKTOP_ALERTS', 'QUIET_HOURS', 'UPDATES_PAUSED', 'AUTO_ROLLBACK', 'AUTO_HEAL',
+  'ADGUARD_USER', 'ADGUARD_PASSWORD', 'HELPER_EMAIL', 'HEARTBEAT_URL', 'DESKTOP_ALERTS', 'READY_ALERTS', 'QUIET_HOURS', 'UPDATES_PAUSED', 'AUTO_ROLLBACK', 'AUTO_HEAL',
   'UPDATE_CHANNEL', 'VAULTWARDEN_SIGNUPS_ALLOWED', 'DUPLICATI_SECRETS_PASSPHRASE', 'NTFY_PHONE_PASSWORD', 'TAILSCALE_AUTHKEY',
   'PROTONVPN_WIREGUARD_PRIVATE_KEY', 'PROTONVPN_SERVER_COUNTRIES', 'SEARCH_THROUGH_VPN', 'MEDIA_QUALITY', 'STALL_RESCUE_HOURS', 'QBITTORRENT_PASSWORD', 'TORBOX_API_KEY', 'HARDCOVER_API_KEY', 'SOULSEEK_USER', 'SOULSEEK_PASSWORD',
   'USENET_HOST', 'USENET_PORT', 'USENET_USER', 'USENET_PASSWORD', 'USENET_CONNECTIONS', 'TORRENT_DELAY_MINUTES', 'CROWDSEC_ENROLL_KEY',
@@ -33,7 +33,7 @@ const settingLabels = {
   // Storage protections (the owner, Dec 2): each with its own switch.
   DISK_WARN_PERCENT: 'Low space warning', DISK_CLEANUP: 'Weekly cleanup',
   IMPORT_MIN_FREE_GB: 'Keep free for downloads', DIGEST_GROWTH: 'Growth in the weekly summary', HOMELAB_DOMAIN: 'Domain', HOMELAB_BASELINE: 'Apps started with the homelab', AUTO_DOMAIN: 'Add subdomain automatically',
-  CLOUDFLARE_API_TOKEN: 'Cloudflare API token', TUNNEL_TOKEN: 'Cloudflare Tunnel token', DESKTOP_ALERTS: 'Desktop notifications', QUIET_HOURS: 'Quiet hours',
+  CLOUDFLARE_API_TOKEN: 'Cloudflare API token', TUNNEL_TOKEN: 'Cloudflare Tunnel token', DESKTOP_ALERTS: 'Desktop notifications', READY_ALERTS: 'Ready to watch', QUIET_HOURS: 'Quiet hours',
   HELPER_EMAIL: 'Backup contact email', HEARTBEAT_URL: 'Heartbeat ping URL', UPDATES_PAUSED: 'Pause nightly updates',
   VAULTWARDEN_SIGNUPS_ALLOWED: 'Vaultwarden sign-ups open', TAILSCALE_AUTHKEY: 'Tailscale auth key', TAILSCALE_HOST: `${thisMachine} on the tailnet`, TAILNET_ADMIN_APPS: 'Admin apps on the tailnet',
   PROTONVPN_WIREGUARD_PRIVATE_KEY: 'ProtonVPN WireGuard key', PROTONVPN_SERVER_COUNTRIES: 'ProtonVPN server countries', SEARCH_THROUGH_VPN: 'Search through the VPN', MEDIA_QUALITY: 'Film quality', STALL_RESCUE_HOURS: 'Replace a stuck download after', TORBOX_API_KEY: 'TorBox API key', HARDCOVER_API_KEY: 'Hardcover API key', CHAPTARRNG_SEERR_KEY: 'SeerrNG’s key for ChaptarrNG', ROMARRNG_API_KEY: 'ROMarrNG’s own key', ROMARRNG_SEERR_KEY: 'SeerrNG’s key for ROMarrNG', DECYPHARR_API_TOKEN: 'Decypharr sign-in token', SOULSEEK_USER: 'Soulseek user name', SOULSEEK_PASSWORD: 'Soulseek password', SLSKD_USER: 'slskd user name', SLSKD_PASSWORD: 'slskd password', SLSKD_API_KEY: 'slskd API key', READMEABOOK_USER: 'ReadMeABook user name', READMEABOOK_PASSWORD: 'ReadMeABook password', DROPPEDNEEDLE_USER: 'DroppedNeedle user name', DROPPEDNEEDLE_PASSWORD: 'DroppedNeedle password',
@@ -69,7 +69,7 @@ const settingBoxes: Record<string, string[]> = {
   Addresses: ['HOMELAB_DOMAIN', 'AUTO_DOMAIN'],
   Cloudflare: ['CLOUDFLARE_API_TOKEN', 'TUNNEL_TOKEN'],
   'Away from home': ['COMPANION_PROXY_KEY'],
-  'On this screen': ['DESKTOP_ALERTS', 'QUIET_HOURS'],
+  'On this screen': ['DESKTOP_ALERTS', 'READY_ALERTS', 'QUIET_HOURS'],
   'Push notifications': ['NTFY_PHONE_PASSWORD', 'NTFY_PORT', 'NTFY_PUBLISH_TOKEN', 'NTFY_PUBLISH_AUTH', 'NTFY_READ_TOKEN', 'WEB_PUSH_KEY'],
   'When something breaks': ['HELPER_EMAIL', 'HEARTBEAT_URL', 'OLLAMA_MODEL'],
   Updates: ['UPDATES_PAUSED', 'WATCHTOWER_SCHEDULE', 'UPDATE_CHANNEL', 'UPDATE_COPY_LIMIT', 'UPDATES_HELD'],

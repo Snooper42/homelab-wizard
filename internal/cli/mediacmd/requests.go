@@ -147,6 +147,7 @@ func (h *Cmd) tendRequests(ctx context.Context, now time.Time) error {
 	if err != nil {
 		return nil
 	}
+	h.sayReady(ctx, apps, len(waiting) > 0, now)
 	rec := loadRequests(h.Root)
 	before, _ := json.Marshal(rec)
 	keep := func() error {

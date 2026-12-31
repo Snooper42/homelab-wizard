@@ -43,7 +43,7 @@ const sentFor = 2 * time.Minute
 // with an action (a link never changes anything by itself, and a send asks
 // for no tap to confirm), nor anything but a page's name; only the pages a
 // phone has (no Tidy Up, no Setup, no Settings).
-var openLink = regexp.MustCompile(`^homelab://(status|backups|finances(/[a-z]{1,20})?|app/[a-z0-9][a-z0-9_-]{0,62})$`)
+var openLink = regexp.MustCompile(`^homelab://(status|backups|library|finances(/[a-z]{1,20})?|app/[a-z0-9][a-z0-9_-]{0,62})$`)
 
 // OpenLink reports whether link is one a send may carry.
 func OpenLink(link string) bool { return openLink.MatchString(link) }
