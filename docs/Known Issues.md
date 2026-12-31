@@ -3936,7 +3936,7 @@ Found on a Windows PC (October 2026): updating went round in a loop (the app clo
 
 **What changed:** with no room, or the drive away or read-only, a stopped download is left as it is, and so is what Decypharr couldn't finish. With room again, qBittorrent is told to go on with it, once a day at most. The release is blamed only if it stops again while others come in. Tried with stand-ins only, not with a real qBittorrent.
 
-**On the Mac**, only if the drive ever fills: the downloads that stopped are still in qBittorrent, and go on by themselves once there is room.
+**On the Mac**, only if the drive ever fills: the downloads that stopped are still in qBittorrent, and go on once there is room, unless a finished one there says its files are missing: that one is put right first.
 
 **Receipt:** `ISSUE-0320: still there with the drive full yes/no; went on by themselves yes/no`
 

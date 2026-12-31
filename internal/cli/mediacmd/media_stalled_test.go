@@ -392,3 +392,54 @@ func TestABrokenDownloadWakesTheApps(t *testing.T) {
 		t.Fatalf("not woken again after six hours:\n%s", log)
 	}
 }
+
+// Whatever stopped it (no room, the drive away, or read-only, which roomOn reads as away), the download stays while that
+// lasts and goes on after; with a finished one missing its files as well, it stays until that one is put right.
+func TestAStoppedDownloadGoesOnOnceTheDriveIsBack(t *testing.T) {
+	now := time.Now()
+	old := now.Add(-100 * time.Hour).Unix()
+	roomy := dlDrive{there: true, free: 200 << 30, keep: 50 << 30}
+	for name, was := range map[string]dlDrive{"full": {there: true, keep: 50 << 30}, "away or read-only": {keep: 50 << 30}} {
+		t.Run(name, func(t *testing.T) {
+			torrents := []map[string]any{{"hash": "aaa", "name": "Show S01E01", "state": "error", "progress": 0.4, "amount_left": 1 << 30, "last_activity": old, "added_on": old}}
+			lost := map[string]any{"hash": "bbb", "name": "Finished", "state": "missingFiles", "progress": 1, "last_activity": old, "added_on": old}
+			var mu sync.Mutex
+			var begun []string
+			srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				mu.Lock()
+				defer mu.Unlock()
+				switch r.URL.Path {
+				case "/api/v2/auth/login":
+					http.SetCookie(w, &http.Cookie{Name: "SID", Value: "s"})
+					w.Write([]byte("Ok."))
+				case "/api/v2/torrents/info":
+					json.NewEncoder(w).Encode(torrents)
+				case "/api/v2/torrents/start":
+					begun = append(begun, r.FormValue("hashes"))
+				default:
+					w.WriteHeader(http.StatusNotFound)
+				}
+			}))
+			defer srv.Close()
+			apps := map[string]wiring.App{"qbittorrent": {ID: "qbittorrent", Name: "qBittorrent", URL: srv.URL}}
+			started := map[string]time.Time{}
+			pass := func(d dlDrive) {
+				t.Helper()
+				if said := rescueStalledIn(context.Background(), apps, map[string]string{"QBITTORRENT_PASSWORD": "pw"}, now, false, d, started); len(said) != 0 {
+					t.Fatalf("said %q", said)
+				}
+			}
+			pass(was)
+			torrents = append(torrents, lost)
+			pass(roomy)
+			if len(begun) != 0 {
+				t.Fatalf("started again too soon: %v", begun)
+			}
+			torrents = torrents[:1]
+			pass(roomy)
+			if strings.Join(begun, ",") != "aaa" {
+				t.Fatalf("started again: %v", begun)
+			}
+		})
+	}
+}
