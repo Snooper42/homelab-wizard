@@ -133,12 +133,12 @@ func TestParseLibrary(t *testing.T) {
 	h1, h2 := strings.Repeat("ab", 20), strings.Repeat("CD", 20)
 	out := "/tv/Show/S01E01.strm\thttps://decypharr.example.net/stream/" + h1 + "/f1/S01E01.mkv?s=sig\n" +
 		"/tv/Show/S01E02.strm\thttps://decypharr.example.net/stream/" + h1 + "/f2/S01E02.mkv?s=sig\n" +
-		"/movies/Film/Film.strm\thttp://localhost:8283/stream/" + h2 + "/f9/Film.mkv?s=sig\n" +
+		"/movies/Film/Film.strm\thttp://localhost:8283/stream/" + h2 + "/f9/Film%20one.mkv?s=sig\n" +
 		"/movies/Other/Other.strm\thttp://example.com/live.m3u8\n" +
 		"/tv/Show/._S01E01.strm\thttps://decypharr.example.net/stream/" + h1 + "/f1/x?s=sig\n" +
 		"\n"
 	got := ParseLibrary([]byte(out))
-	if len(got) != 3 || got[0] != (LinkFile{"/tv/Show/S01E01.strm", h1}) || got[1].Hash != h1 || got[2] != (LinkFile{"/movies/Film/Film.strm", strings.ToLower(h2)}) {
+	if len(got) != 3 || got[0] != (LinkFile{"/tv/Show/S01E01.strm", h1, "S01E01.mkv"}) || got[1].Hash != h1 || got[2] != (LinkFile{"/movies/Film/Film.strm", strings.ToLower(h2), "Film one.mkv"}) {
 		t.Fatalf("%+v", got)
 	}
 }
