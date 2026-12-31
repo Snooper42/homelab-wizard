@@ -2328,6 +2328,7 @@ declare namespace stopped {
     why?: string;
     restarts?: number;
     freed?: number;
+    was?: stopped.Stop | null;
   }
 }
 
