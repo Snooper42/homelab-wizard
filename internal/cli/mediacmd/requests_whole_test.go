@@ -11,6 +11,7 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -52,7 +53,7 @@ func TestWholeFilesWaitForRoom(t *testing.T) {
 		t.Fatal(err)
 	}
 	var tagged, sent []string
-	held, made, qbitDown, left := false, false, false, int64(0)
+	held, links, made, qbitDown, left := false, true, false, false, int64(0)
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.Method != http.MethodGet && r.URL.Path != "/api/v2/auth/login" {
 			sent = append(sent, r.Method+" "+r.URL.Path)
@@ -83,9 +84,11 @@ func TestWholeFilesWaitForRoom(t *testing.T) {
 			_, _ = w.Write([]byte("[]"))
 		case "/api/v3/downloadclient/bulk":
 			var b struct {
+				IDs   []int  `json:"ids"`
 				Apply string `json:"applyTags"`
 			}
 			_ = json.NewDecoder(r.Body).Decode(&b)
+			links = links && !slices.Contains(b.IDs, 1) // Decypharr's own is never held
 			held = b.Apply == "add"
 			tagged = append(tagged, b.Apply)
 			_, _ = w.Write([]byte("[]"))
@@ -108,8 +111,13 @@ func TestWholeFilesWaitForRoom(t *testing.T) {
 		}
 	}
 	set("SONARR_PORT=" + port + "\nQBITTORRENT_PORT=" + port + "\nQBITTORRENT_PASSWORD=pw\nTORBOX_API_KEY=k\nIMPORT_MIN_FREE_GB=50\nWHOLE_FILES=true\nDOWNLOADS_ROOT=" + t.TempDir() + "\nMEDIA_ROOT=" + t.TempDir())
-	was, free := cli.CheckDisks, uint64(400<<30)
-	cli.CheckDisks = func([]diskspace.Location) []diskspace.Volume { return []diskspace.Volume{{Free: free, Total: 1 << 40}} }
+	was, free, unread := cli.CheckDisks, uint64(400<<30), false
+	cli.CheckDisks = func([]diskspace.Location) []diskspace.Volume {
+		if unread {
+			return nil
+		}
+		return []diskspace.Volume{{Free: free, Total: 1 << 40}}
+	}
 	t.Cleanup(func() { cli.CheckDisks = was })
 	ctr := func(service string, running bool) docker.FakeContainer {
 		return docker.FakeContainer{Name: service, Image: "x", Running: running, Health: "healthy", Project: "homelab_media_automation", Service: service}
@@ -121,8 +129,8 @@ func TestWholeFilesWaitForRoom(t *testing.T) {
 		if err := h.tendWhole(context.Background()); err != nil {
 			t.Fatal(err)
 		}
-		if got := loadRequests(root).Whole; got != want || held != hold || h.WholeLow() != (want == "low") {
-			t.Fatalf("%s: %q, held %v (%v)", what, got, held, tagged)
+		if got := loadRequests(root).Whole; got != want || held != hold || !links || h.WholeLow() != (want == "low") {
+			t.Fatalf("%s: %q, held %v, links go on %v (%v)", what, got, held, links, tagged)
 		}
 	}
 	clitest.FakeDocker(t, []docker.FakeContainer{ctr("sonarr", true)})
@@ -151,13 +159,17 @@ func TestWholeFilesWaitForRoom(t *testing.T) {
 	pass("qBittorrent doesn't say", "away", true)
 	qbitDown = false
 	pass("it does", "", false)
+	unread = true
+	pass("the drive's room can't be read", "away", true)
+	unread = false
+	pass("it can", "", false)
 	set("WHOLE_FILES=false")
 	pass("turned off", "off", true)
 	decypharr[0].Running = false
 	pass("Decypharr stopped", "off", true)
 	decypharr = nil
 	pass("Decypharr removed", "", false)
-	if got := strings.Join(tagged, " "); got != "add remove add remove add remove add remove" {
+	if got := strings.Join(tagged, " "); got != "add remove add remove add remove add remove add remove" {
 		t.Errorf("changed: %s", got)
 	}
 	for _, s := range sent { // what qBittorrent is already downloading is never touched
