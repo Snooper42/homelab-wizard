@@ -116,6 +116,16 @@ export const libraryFixSmokes = [
     await page.click('#fixUndoAll');
     await ran(page, 'fix undo albums; fix undo');
   } },
+  // The owner, Dec 31, on this window: "a bit ugly". Undo all and Try again stand by what they are about, and Done is alone.
+  { name: 'Library: what was tidied is one line each, and Done stands alone', screen: 'tidy', mock: fixMock(fixDone, { ...fixTidyNow, last: fixDone.last }), run: async (page) => {
+    await openFix(page);
+    if (await page.locator('#fixSheet .fixfoot button').count() !== 1) throw new Error('more than Done at the foot');
+    await page.waitForSelector('#fixNot #fixAgain', { timeout: 3000 });
+    await page.waitForSelector('#fixDone #fixUndoAll', { timeout: 3000 });
+    const tall = await page.$$eval('[aria-labelledby="fixDone"] .fixrow', (rs) => rs.map((r) => r.getBoundingClientRect().height));
+    if (!tall.length || tall.some((h) => h > 46)) throw new Error('rows ' + tall.join(', '));
+    await assertCleanLayout(page);
+  } },
   { name: 'Library: what Fix all could not fix is apart, with why, and is copied or tried again', screen: 'tidy', mock: fixMock(fixDone, { ...fixTidyNow, last: fixDone.last }), run: async (page) => {
     await openFix(page);
     await gone(page, '#fixFound', 'what is stuck is listed as found again');

@@ -21,7 +21,7 @@ The first time (no library anywhere, and no drive Tidy Up is waiting for), **Ove
 
 Otherwise **Overview** opens on your libraries, with **Find anything** over them (one search in every library), then **New** (covers of what came in the last month, newest first, no row when there's nothing), then the drive as one bar split by library, Games and Podcasts included. Over the libraries, only while there is something in it: what *Fix all* can tidy, and **Needs you**. The clock beside the title opens **History**: what was done, with Undo.
 
-**Folders and when…** opens **Drop anything here** at the top: the folders Tidy Up watches (Downloads and `DOWNLOADS_ROOT` until others are picked; **Add…** opens the folder picker, **Remove** is there while another is left, and one on a drive that's unplugged says *Not there now*), when it files what lands in them (*As things arrive*, every minute the folders change; *Once a day, 3 AM*; or *Only when I press it*, kept as `TIDY_INBOX_FOLDERS` and `TIDY_INBOX_WHEN`), and where your libraries live, with **Change where your libraries live…**. 
+**Folders and when…** opens **Folders** at the top: the folders Tidy Up watches (Downloads and `DOWNLOADS_ROOT` until others are picked; **Add…** opens the folder picker, **Remove** is there while another is left, and one on a drive that's unplugged says *Not there now*), when it files what lands in them (*On arrival*, every minute the folders change; *At 3 AM*; or *By hand*, kept as `TIDY_INBOX_FOLDERS` and `TIDY_INBOX_WHEN`), and where your libraries live, with **Change…** beside *Your libraries*. 
 
 ### Fix all
 
