@@ -507,6 +507,7 @@ Finances: picking a kind of payment no longer moves the page, and the Dashboard,
 - **Duplicati stays on the version the backups were proven with:** its image is pinned (`DUPLICATI_VERSION`, `v2.4.1.1_stable_2026-11-25-ls320`, what `:latest` is today), so the nightly update no longer moves it and a new machine or a rebuild runs the same one. A newer Duplicati is chosen by hand: change the version, `./homelab update duplicati`, then Backups › Test a restore.
 - **Finish setting up says how many are left:** on a phone's Status, the card reads *8 left* instead of *2 of 10 done · 8 left*, as the iPhone's *8 steps left*.
 <!-- Lane B (Library, Finances): add a line just below this one. -->
+- **Waiting for books is lighter:** each minute, ChaptarrNG handed over its last 1,000 lines of history, each with its book. Now it is asked only whether a book came, and gives the rest when one did, and once an hour.
 - **A series' books are named alike:** *River Saga 05 - The Salt Road* and *The Glass Harbor Book Four of 'The River Saga'* become *The Salt Road* and *The Glass Harbor*, each with its series and number. One called only *River Saga 12* gets its real title when Hardcover knows it.
 - **Fix all gets to the end.** What one fix leads to is done with it, so a second look finds nothing left. After it, what arrives is put right the same night, with no second press.
 - **New episodes and films keep getting better:** for two weeks after one comes out, *Best versions* looks for a better copy every 6 hours, not once a month (ISSUE-0315).

@@ -4017,7 +4017,15 @@ Found on a Windows PC (October 2026): updating went round in a loop (the app clo
 
 **On the Mac**, a day after the update: in ChaptarrNG, a book that came lately is no longer monitored, and Activity › History shows it grabbed once.
 
-**Receipt:** `ISSUE-0322: the book is monitored yes/no; grabbed ___ times`
+ChaptarrNG is asked each minute only whether a book came, and for its whole history once an hour. Whether the real one answers that is told by this, run twice, five minutes apart, with ChaptarrNG running and no new book:
+
+```sh
+grep books_read ~/Homelab/data/requests.json
+```
+
+**Expect:** the same time both times, unless an hour has passed since it.
+
+**Receipt:** `ISSUE-0322: the book is monitored yes/no; grabbed ___ times; books_read the same yes/no`
 
 ---
 

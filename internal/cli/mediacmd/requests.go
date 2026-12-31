@@ -54,6 +54,8 @@ type requestRecord struct {
 	Whole string `json:"whole,omitempty"`
 	// Books is when each book ChaptarrNG was told to stop looking for had been taken (requests_books.go).
 	Books map[int]time.Time `json:"books,omitempty"`
+	// BooksRead is when ChaptarrNG's history was last read in full, and all of it seen to.
+	BooksRead time.Time `json:"books_read,omitzero"`
 }
 
 type requestTry struct {
