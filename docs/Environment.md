@@ -138,7 +138,7 @@ Every new homelab starts in Home mode: `HOMELAB_DOMAIN` is empty, and a domain i
 | `TIDY_TDARR_REST`, `TIDY_ARR_REST` | `true` | Tdarr, and the download apps (Sonarr, Radarr, Lidarr, Prowlarr, Bazarr, FlareSolverr, qBittorrent, Gluetun), rest stopped while they have nothing to do, freeing their memory; `false` keeps them running |
 | `TIDY_KEEP_LANGUAGES` | `eng` | The audio and subtitle languages films and episodes keep (`eng`, `jpn`; names and short codes are read too); Tdarr removes the rest when it shrinks them |
 | `TIDY_VIDEO_CODEC` | `hevc` | What Tdarr shrinks video to: `hevc` (plays everywhere) or `av1` (smaller, newer players) |
-| `TIDY_SHRINK_LOSSLESS` | `true` | New lossless music (FLAC, WAV) is stored as 256k AAC, about a fifth of the size; `false` keeps it lossless |
+| `TIDY_SHRINK_LOSSLESS` | `true` | New lossless music (FLAC, WAV) is stored as 256k AAC, about a fifth of the size, and the original goes to the Trash (on a Mac's other drives, `.tidy-trash`, kept a week at most); `false` keeps it lossless |
 | `TIDY_LYRICS` | `embed` | Lyrics inside each song file (`embed`) or in a `.lrc` file beside it (`lrc`) |
 | `TIDY_MUSIC_ENGINE` | empty | Where beets runs: `local` (this computer, fastest) or `container`; empty picks `local` when Python can make its own environment here |
 | `PLEX_URL`, `PLEX_TOKEN`, `PLEX_PATH_MAP` | empty | A Plex server to tell about each new or changed file, its token, and how its folders map to this computer's (`/Volumes/Media=/data`) |
