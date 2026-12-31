@@ -5,6 +5,7 @@ import { osName } from '../core';
 import { hostOnlyJob, hostOnlyWords } from '../mirror';
 import { Address } from '../parts/Address';
 import { Hover } from '../parts/Hover';
+import { MenuButton, type MenuItem } from '../parts/MenuButton';
 import { Row, Rows } from '../parts/Row';
 import { Segmented } from '../parts/Segmented';
 import { Widget } from '../finances/ui/Widget';
@@ -130,10 +131,10 @@ export function NeedsLookWidget({ d, job, act, todos, waiting, pick }: { d: libr
     </>}
   </>;
   // What is still downloading or shared isn't thrown away from here. The only copy is asked about first.
-  const trash = (x: media.Need) => !x.waiting && !hostOnlyJob('inbox', 'discard') && (dupe(x)
-      ? <Go label="Trash it" job={job} title={`${x.name} goes to the Trash: the copy in your library stays`} onClick={() => act.run('inbox', 'discard', [x.path])} />
-      : <Go label="Trash it…" job={job} title={`${x.name} goes to the Trash`} onClick={() => act.ask({ title: 'Move it to the Trash?', lead: x.name, action: 'Move to Trash', go: () => act.run('inbox', 'discard', [x.path]) })} />);
-  return <NeedsYou d={d} needs={needs} job={job} act={act} todos={todos} pick={pick} blocked={(x) => !dupe(x) && /couldn't file/i.test(x.why)} buttons={buttons} trash={trash} />;
+  const trash = (x: media.Need): MenuItem | null => x.waiting || hostOnlyJob('inbox', 'discard') ? null : dupe(x)
+    ? { label: 'Trash it', onClick: () => act.run('inbox', 'discard', [x.path]) }
+    : { label: 'Trash it…', onClick: () => act.ask({ title: 'Move it to the Trash?', lead: x.name, action: 'Move to Trash', go: () => act.run('inbox', 'discard', [x.path]) }) };
+  return <NeedsYou d={d} needs={needs} job={job} act={act} todos={todos} pick={pick} dupe={dupe} blocked={(x) => !dupe(x) && /couldn't file/i.test(x.why)} buttons={buttons} trash={trash} />;
 }
 
 /** What Needs you's rows are, in the order to see to them: nothing goes on until the first are, the second only you can say. */
@@ -160,16 +161,27 @@ function Alike({ xs, job, act, end }: { xs: media.Need[]; job: TidyJob | null; a
 }
 
 /** Library's front page: everything waiting on you in one fold, by what's most pressing, for every kind of media or one. */
-function NeedsYou({ d, needs, job, act, todos, pick, blocked, buttons, trash }: { d: library.TidyUp; needs: media.Need[]; job: TidyJob | null; act: TidyActions; todos: Todo[]; pick?: (t: TidyTab) => void;
-  blocked: (x: media.Need) => boolean; buttons: (x: media.Need) => ComponentChildren; trash: (x: media.Need) => ComponentChildren }) {
+function NeedsYou({ d, needs, job, act, todos, pick, dupe, blocked, buttons, trash }: { d: library.TidyUp; needs: media.Need[]; job: TidyJob | null; act: TidyActions; todos: Todo[]; pick?: (t: TidyTab) => void;
+  dupe: (x: media.Need) => boolean; blocked: (x: media.Need) => boolean; buttons: (x: media.Need) => ComponentChildren; trash: (x: media.Need) => MenuItem | null }) {
   // What throws things away comes after the rest; the first chore to do then has the main button.
   const chores = [...todos.filter((t) => !t.go?.risky), ...todos.filter((t) => t.go?.risky)].map((t, i) => ({ t, i, rank: t.warn ? 0 : t.look ? 1 : 2 })).sort((x, y) => x.rank - y.rank || x.i - y.i);
   const main = chores.find(({ t }) => t.go && !t.go.quiet && !t.go.risky && !t.go.onHost)?.t;
   const leave = (x: media.Need) => <Go label="Leave it" job={job} title={`Leave ${x.name} where it is: it won't be filed`} onClick={() => act.run('inbox', 'leave', [x.path])} />;
-  const rest = (x: media.Need) => <>{trash(x)}{act.reveal && <button class="small" onClick={() => act.reveal!(x.path)}>{showIn}</button>}{leave(x)}</>;
+  // What it is stands on the row; what else can be done with it is one More, or its one button where there's only one.
+  const other = useContext(Elsewhere);
+  const rest = (x: media.Need) => {
+    const named = x.kind === 'music' || x.kind === 'movies' || x.kind === 'tv' || !!x.tomusic, bin = trash(x);
+    const out = !!bin && dupe(x);
+    const more: MenuItem[] = [...(act.reveal ? [{ label: showIn, onClick: () => act.reveal!(x.path) }] : []),
+      ...(named ? [{ label: 'Leave it', onClick: () => act.run('inbox', 'leave', [x.path]) }] : []), ...(bin && !out ? [bin] : [])];
+    return <>
+      {out && <Go label={bin!.label} job={job} onClick={bin!.onClick} />}
+      {(!named || more.length === 1 && !act.reveal) && leave(x)}
+      {more.length > (named && !act.reveal ? 1 : 0) && <MenuButton label="More" cls="small" menuLabel={`More for ${x.name}`} disabled={busy(job) || !!other} items={more} />}
+    </>;
+  };
   const end = (x: media.Need) => act.doing?.[x.path] ? <span class="muted tidyneedsgo" role="status">{act.doing[x.path]}</span>
-    // A film's five buttons take two lines in a narrow window: what names it, then what it's done with.
-    : <span class="tidyneedsgo">{buttons(x)}{act.reveal && (x.kind === 'movies' || x.kind === 'tv') ? <span class="tidyneedsgo">{rest(x)}</span> : rest(x)}</span>;
+    : <span class="tidyneedsgo">{buttons(x)}{rest(x)}</span>;
   // Downloads waiting for the same reason are one line, with one button for them all: the reason isn't said on each.
   const alike = new Map<string, media.Need[]>();
   for (const x of needs) { const k = [x.waiting ? 1 : 0, x.kind || '', x.why].join('|'); alike.set(k, [...(alike.get(k) || []), x]); }

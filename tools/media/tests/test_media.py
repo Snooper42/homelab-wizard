@@ -40,7 +40,7 @@ VENDORED = {
     "music_plan.py": "15caae18866d5b6258ef2412a482ebba30a6d815109eba6a2f34c011eb414a40",
     "music_setup.py": "db1da8d00216567eb9c8c735b841f9a37e0d7aac8681764b61c9944e012101d8",
     "music_swap.py": "676c79d49f59c834302f0e48a4a5f1cfc9a228a06ba5ed9ab454467ea9a68477",
-    "music_tags.py": "62dc7ea2a039bef61a1cae68c3398671236ec489931926fc741d017b6c25e0ac",
+    "music_tags.py": "f7ea252397eacd37e8cce7eb1a5c5c13a81bd7053ccb9af9752713644f0a7d36",
     "music_ui.py": "602de37a0a97e9e63c907e2f9af164f0899e42be0dca86ac4b14ce0cb115433a",
     "books_organizer.py": "62f50c2b41c09dd6d3245e929088c1d011a8c3c614d38ca27900f6a41ad7793e",
     "books_apply.py": "d677cb51a31a79369a4ee3a435fab8b6f9f03ae68ef0cfafdbd11bee35375a6c",

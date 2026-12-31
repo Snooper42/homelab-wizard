@@ -594,6 +594,9 @@ class NameTheseSongs(Base):
         self.assertEqual(self.by_name("Fleetwood Mac Rumours", right), "", "any folder's name")
         self.assertFalse(self.http_mock.called, "a folder that doesn't read like a rip is never looked up")
         self.assertEqual(self.by_name(folder, right, down=True), "", "offline")
+        self.assertEqual(self.by_name("Fleetwood Mac - Rumours (Special Edition jap) 1977 flac 16-44", right), RUMOURS, "an edition's name")
+        accent = {"id": RUMOURS, "title": "Rumours", "track-count": 3, "artist-credit": [{"name": "Fl\u00e9etwood Mac"}]}
+        self.assertEqual(self.by_name(folder, right, [accent]), RUMOURS, "an accent the folder leaves out")
         other = {"id": RUMOURS, "title": "Rumours", "track-count": 3, "artist-credit": [{"name": "A Tribute Band"}]}
         self.assertEqual(self.by_name(folder, right, [other]), "", "the same title by someone else")
 
@@ -602,6 +605,14 @@ class NameTheseSongs(Base):
                            ("Paper Lanterns Low Tide [320] kbps Someone[GRP]\u2b50", ("", "Paper Lanterns Low Tide", True)),
                            ("Paper Lanterns - Low Tide 320kbps", ("Paper Lanterns", "Low Tide", True)),
                            ("Low Tide (1991) [3CD Box Set] [EAC-FLAC]", ("", "Low Tide", True)),
+                           ("Bloc Party - A Weekend In The City 2007 only1joe FLAC-EAC", ("Bloc Party", "A Weekend In The City", True)),
+                           ("Boston - Don't Look Back (1978; 1994) [WV]", ("Boston", "Don't Look Back", False)),
+                           ("Charlie Puth - Nine Track Mind (Special Edition jap) 2016 flac 16-44", ("Charlie Puth", "Nine Track Mind (Special Edition jap)", True)),
+                           ("Celine Dion - The Colour Of My Love - 1993", ("Celine Dion", "The Colour Of My Love", False)),
+                           ("Christina Aguilera - My Kind Of Christmas(2000) [EAC - FLAC] (oan)", ("Christina Aguilera", "My Kind Of Christmas", True)),
+                           ("Paper Lanterns - 1989", ("Paper Lanterns", "1989", False)),
+                           ("Paper Lanterns - Live 1975", ("Paper Lanterns", "Live 1975", False)),
+                           ("Paper Lanterns - 1984 - FLAC", ("Paper Lanterns", "1984", True)),
                            ("David Bowie - \u2605", ("David Bowie", "\u2605", False)),
                            ("Ed Sheeran - \u00f7", ("Ed Sheeran", "\u00f7", False)),
                            ("new stuff", ("", "new stuff", False)), ("[Mum] birthday", ("", "birthday", False))):
