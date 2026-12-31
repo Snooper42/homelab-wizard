@@ -8,7 +8,7 @@ import { amountsHidden, asShown, dotted } from '../money';
 export const blank = (s: string): string => s.replace(/\d/g, '0');
 
 /** Words as wide as they were, with nothing to read in them: "Very good" and "Behind" say as much as a figure does. */
-const mute = (s: string): string => s.replace(/\d/g, '').replace(/[↑↓]/g, '↕').replace(/\p{L}+/gu, (w) => [...w].sort().join(''));
+const mute = (s: string): string => s.replace(/\d/g, '').replace(/[↑↓]/g, '↕').replace(/\p{L}+/gu, (w) => { const l = [...w].sort(), as = l.join(''); return as === w ? l.reverse().join('') : as; }); // "Up", in order, is "Up".
 /** The same, a figure's digits drawn by their style (.fx-n), so none is in the page's words. */
 const muted = (s: string): ComponentChildren => {
   const parts = s.split(/(\d+)/);
