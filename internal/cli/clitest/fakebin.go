@@ -316,6 +316,12 @@ func FakeDockerMain(d string, args []string) int {
 				return 0
 			}
 			fmt.Println(os.Getenv("FAKE_IMAGE_ID"))
+		case "tag":
+			// FAKE_TAG_FAILS: no image takes another name.
+			if os.Getenv("FAKE_TAG_FAILS") != "" {
+				fmt.Fprintln(os.Stderr, "Error response from daemon: no space left on device")
+				return 1
+			}
 		case "ls":
 			cat("images.txt")
 		}

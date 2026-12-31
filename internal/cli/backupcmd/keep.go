@@ -247,7 +247,17 @@ func (h *Cmd) jobDone(ids ...string) {
 func (h *Cmd) putBack(ctx context.Context, client *docker.Client, a *catalog.App, cp backup.UpdateCopy) (aside string, err error) {
 	// One cut short before: what the app holds now is a mix of two days, so
 	// its own data goes back first, or the mix would be set aside as today's.
-	if was, ok := backup.Unfinished(h.StagingDir(), a.ID); ok {
+	was, cut, err := h.cutShort(ctx, client, a)
+	switch {
+	case err != nil:
+		return "", err
+	case cut == ranSince:
+		// What it holds now is its own, and is set aside below; the earlier
+		// copy stays where it is.
+		if err := was.Finish(); err != nil {
+			return "", err
+		}
+	case cut == leftMixed:
 		if err := h.undoPutBack(ctx, client, a, was); err != nil {
 			return was.Dir, partly(err)
 		}
@@ -352,6 +362,35 @@ func partly(err error) error { return fmt.Errorf("%w: %w", errPartlyPutBack, err
 // errPutBackAgain marks a putBack that failed after it had changed the app's
 // data, and put all of today's back: the app holds what it did before.
 var errPutBackAgain = errors.New("today's data was put back")
+
+// What a rollback that was cut short while it replaced an app's data left.
+type cutState int
+
+const (
+	notCut    cutState = iota
+	leftMixed          // the app hasn't run since: a mix of two days
+	ranSince           // started by hand since: newer data than what was set aside
+)
+
+// cutShort is the copy set aside by a rollback of a that was cut short, and
+// whether the app has run since. If it has, that copy may be weeks older
+// than what the app holds, and must not replace it unasked.
+func (h *Cmd) cutShort(ctx context.Context, client *docker.Client, a *catalog.App) (backup.UpdateCopy, cutState, error) {
+	was, ok := backup.Unfinished(h.StagingDir(), a.ID)
+	if !ok {
+		return was, notCut, nil
+	}
+	containers, err := client.Containers(ctx)
+	if err != nil {
+		return was, notCut, err
+	}
+	for _, c := range containers {
+		if c.Service() == a.ID && c.Project() == a.Project() && (c.Running || c.StartedAt.After(was.When)) {
+			return was, ranSince, nil
+		}
+	}
+	return was, leftMixed, nil
+}
 
 // undone ends a rollback that failed on why with some of the app's data
 // changed: today's goes back in, also when it was interrupted. It is

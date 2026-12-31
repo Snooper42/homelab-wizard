@@ -1,6 +1,8 @@
 package main
 
 import (
+	"context"
+	"io"
 	"os"
 	"path/filepath"
 	"strings"
@@ -8,9 +10,12 @@ import (
 	"time"
 
 	"github.com/Snooper42/homelab-wizard/internal/backup"
+	"github.com/Snooper42/homelab-wizard/internal/catalog"
+	"github.com/Snooper42/homelab-wizard/internal/cli"
 	"github.com/Snooper42/homelab-wizard/internal/cli/clitest"
 	"github.com/Snooper42/homelab-wizard/internal/docker"
 	"github.com/Snooper42/homelab-wizard/internal/stopped"
+	"github.com/Snooper42/homelab-wizard/internal/ui"
 	"github.com/Snooper42/homelab-wizard/internal/updates"
 )
 
@@ -66,11 +71,19 @@ func TestARollbackThatFailsHalfwayPutsTodaysDataBack(t *testing.T) {
 	}
 }
 
+// cutApp is ntfy after a rollback was cut short: running or not, and last started then.
+func cutApp(t *testing.T, root string, running bool, started time.Time) (calls string) {
+	t.Helper()
+	c := ntfyWith(root, "sha256:new")
+	c.Running, c.StartedAt = running, started
+	return clitest.FakeDocker(t, []docker.FakeContainer{c})
+}
+
 // Ended while it replaced the app's data, or while it put today's back (the power, a kill): what the app holds is a
 // mix, and only the copy set aside first is today's.
 func TestARollbackCutShort(t *testing.T) {
 	cut := func(t *testing.T) (root, calls string, today backup.UpdateCopy) {
-		root, calls = toRollBack(t)
+		root, _ = toRollBack(t)
 		staging := filepath.Join(root, "recovery-staging")
 		cp, ok := backup.LatestCopy(staging, "ntfy")
 		if !ok {
@@ -91,7 +104,7 @@ func TestARollbackCutShort(t *testing.T) {
 		if err := today.Begin(); err != nil {
 			t.Fatal(err)
 		}
-		return root, calls, today
+		return root, cutApp(t, root, false, today.When.Add(-time.Hour)), today
 	}
 
 	t.Run("undo", func(t *testing.T) {
@@ -136,6 +149,38 @@ func TestARollbackCutShort(t *testing.T) {
 		}
 	})
 
+	// Started by hand after the cut, and used since: what was set aside is older than what it holds, and never
+	// replaces it unasked.
+	for name, running := range map[string]bool{"started since": true, "started since, and stopped": false} {
+		t.Run(name, func(t *testing.T) {
+			root, _, today := cut(t)
+			calls := cutApp(t, root, running, today.When.Add(30*time.Second))
+			out, code := homelabCmd(t, root, "", "rollback", "ntfy", "--undo", "--apply")
+			if code == 0 || !strings.Contains(out, "has run since") || !strings.Contains(out, filepath.Base(today.Dir)) || strings.Contains(clitest.ReadCalls(t, calls), "tar xzf") {
+				t.Fatalf("undo (exit %d):\n%s", code, out)
+			}
+			if out, code := homelabCmd(t, root, "", "rollback", "ntfy", "--apply"); code != 0 {
+				t.Fatalf("exit %d:\n%s", code, out)
+			}
+			log := clitest.ReadCalls(t, calls)
+			if aside, load := strings.LastIndex(log, "tar czf"), strings.Index(log, "tar xzf"); aside < 0 || load < aside || strings.Count(log, "tar xzf") != 2 {
+				t.Errorf("want what it holds set aside, then only the earlier copy loaded:\n%s", log)
+			}
+			if data, _ := os.ReadFile(filepath.Join(today.Dir, today.Mounts[0].Archive)); string(data) != "today" {
+				t.Errorf("the first copy: %q", data)
+			}
+		})
+	}
+
+	t.Run("the version alone", func(t *testing.T) {
+		root, calls, _ := cut(t)
+		out, code := homelabCmd(t, root, "", "rollback", "ntfy", "--image-only", "--apply")
+		log := clitest.ReadCalls(t, calls)
+		if code == 0 || !strings.Contains(out, "--undo") || strings.Contains(log, "image tag") || strings.Contains(log, " up ") {
+			t.Fatalf("started on a mix (exit %d):\n%s\n%s", code, out, log)
+		}
+	})
+
 	t.Run("and today's can't go back", func(t *testing.T) {
 		root, calls, today := cut(t)
 		t.Setenv("FAKE_LOAD_FAILS", "1")
@@ -177,5 +222,58 @@ func TestARollbackCutShortWhileSettingAside(t *testing.T) {
 	}
 	if log := clitest.ReadCalls(t, calls); strings.Contains(log, half) || strings.Index(log, "tar czf") > strings.Index(log, "tar xzf") {
 		t.Errorf("today's is set aside afresh first:\n%s", log)
+	}
+}
+
+// Ctrl-C during rollback --data, with some of it replaced: today's goes back, and the app runs again. Its start was
+// tried on the interrupted command's own time, so it stayed stopped.
+func TestAnInterruptedDataRestoreRunsAgain(t *testing.T) {
+	root, _ := toRollBack(t)
+	path := updates.HistoryPath(root)
+	hist := updates.LoadHistory(path)
+	hist.Apps["ntfy"] = &updates.Record{Ref: "binwiederhier/ntfy:latest", Current: "sha256:old", RolledBack: time.Now(), Updated: time.Now().Add(-time.Hour)}
+	if err := hist.Save(path); err != nil {
+		t.Fatal(err)
+	}
+	calls := clitest.FakeDocker(t, []docker.FakeContainer{ntfyWith(root, "sha256:old")})
+	ctx, stop := context.WithCancel(context.Background())
+	defer stop()
+	go func() { // interrupted once the first load has begun
+		for ctx.Err() == nil {
+			if data, _ := os.ReadFile(calls); strings.Contains(string(data), "tar xzf") {
+				stop()
+			}
+			time.Sleep(time.Millisecond)
+		}
+	}()
+	c, err := catalog.Load(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	h := &homelab{Homelab: &cli.Homelab{Root: root, EnvFile: filepath.Join(root, ".env"), UI: &ui.UI{Out: io.Discard}, Catalog: c}}
+	err = h.BackupCmd().Rollback(ctx, []string{"ntfy", "--data", "--apply"})
+	log := clitest.ReadCalls(t, calls)
+	if err == nil || !strings.Contains(err.Error(), "today's data was put back") {
+		t.Fatalf("%v\n%s", err, log)
+	}
+	if up := strings.LastIndex(log, "up --detach --no-deps ntfy"); up < strings.LastIndex(log, "tar xzf") {
+		t.Errorf("left stopped:\n%s", log)
+	}
+}
+
+// The earlier data is in, but its version can't be put under the app's name: the newer one must not start on it, and
+// --undo puts today's back.
+func TestARollbackWhoseVersionCantGoBackCanBeUndone(t *testing.T) {
+	root, _ := toRollBack(t)
+	calls := cutApp(t, root, true, time.Now().Add(-time.Hour))
+	t.Setenv("FAKE_TAG_FAILS", "1")
+	out, code := homelabCmd(t, root, "", "rollback", "ntfy", "--apply")
+	if log := clitest.ReadCalls(t, calls); code == 0 || !strings.Contains(out, "homelab rollback ntfy --undo") || strings.Contains(log, " start ntfy\n") || strings.Contains(log, " up ") {
+		t.Fatalf("exit %d:\n%s\n%s", code, out, log)
+	}
+	calls = cutApp(t, root, false, time.Now().Add(-time.Hour))
+	out, code = homelabCmd(t, root, "", "rollback", "ntfy", "--undo", "--apply")
+	if log := clitest.ReadCalls(t, calls); code != 0 || strings.Count(log, "tar xzf") != 2 || strings.LastIndex(log, " start ntfy\n") < strings.LastIndex(log, "tar xzf") {
+		t.Fatalf("undo (exit %d):\n%s\n%s", code, out, log)
 	}
 }
