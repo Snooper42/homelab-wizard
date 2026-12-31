@@ -327,11 +327,12 @@ type asked struct {
 	backup time.Time
 }
 
-// lacking is the files asked for that did not come back and should have. One
+// lacking is the files asked for that did not come back and should have, and
+// newer those let off. One
 // that may have come here since the backup (a weekly job's, or a file moved
 // in, which keeps its own time: its folder's says so) is let off, but not
 // when most are gone: a folder changes for many reasons.
-func (a asked) lacking(restored, original, prefix string) []string {
+func (a asked) lacking(restored, original, prefix string) (lacking, newer []string) {
 	var gone, should []string
 	older := 0
 	for _, f := range a.files {
@@ -345,15 +346,17 @@ func (a asked) lacking(restored, original, prefix string) []string {
 		}
 		if !since.file {
 			gone = append(gone, f)
-			if !since.folder {
-				should = append(should, f)
-			}
+		}
+		if since.file || since.folder {
+			newer = append(newer, f)
+		} else {
+			should = append(should, f)
 		}
 	}
 	if 2*len(gone) > older {
-		return gone
+		return gone, nil
 	}
-	return should
+	return should, newer
 }
 
 // changes is what changed of a file since a moment: itself (or it can't be
@@ -437,7 +440,8 @@ func (h *Cmd) checkRestore(restored, original string, sample int, started time.T
 		h.recordRestore(run)
 		return fmt.Errorf("%s", r.Summary())
 	}
-	if lacking := want.lacking(restored, original, r.Prefix); len(lacking) > 0 {
+	lacking, newer := want.lacking(restored, original, r.Prefix)
+	if len(lacking) > 0 {
 		for _, f := range lacking {
 			u.Fail("not in the restore: %s", f)
 		}
@@ -445,11 +449,17 @@ func (h *Cmd) checkRestore(restored, original string, sample int, started time.T
 		h.recordRestore(run)
 		return errors.New(run.Summary)
 	}
+	for _, f := range newer {
+		u.Info("not in the restore, and changed since the backup: %s", f)
+	}
+	if len(newer) > 0 { // let off, but said: a pass never hides them
+		run.Summary += fmt.Sprintf(", %d newer than the backup not restored", len(newer))
+	}
 	run.Passed = true
 	if run.Seconds > 0 {
-		u.OK("%s, in %s", r.Summary(), took(time.Duration(run.Seconds)*time.Second))
+		u.OK("%s, in %s", run.Summary, took(time.Duration(run.Seconds)*time.Second))
 	} else {
-		u.OK("%s", r.Summary())
+		u.OK("%s", run.Summary)
 	}
 	h.recordRestore(run)
 	return nil

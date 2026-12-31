@@ -218,7 +218,10 @@ func TestRestoreTestCountsWhatCameBack(t *testing.T) {
 		{"all of them", func(string) bool { return true }, "", true, "12 files checked"},
 		{"one of twelve", func(rel string) bool { return strings.HasPrefix(rel, "a/") }, "", false, "only 1 of 12 files came back"},
 		{"one missing", func(rel string) bool { return !strings.HasPrefix(rel, "a/") }, "", false, "only 11 of 12 files came back"},
-		{"one that came since", func(rel string) bool { return !strings.HasPrefix(rel, "a/") }, "a", true, "11 files checked"},
+		{"one that came since", func(rel string) bool { return !strings.HasPrefix(rel, "a/") }, "a", true, "11 files checked, all the same as now, 1 newer than the backup not restored"},
+		{"one that came since, and one that should be there", func(rel string) bool { return rel[0] > 'b' }, "a", false, "only 10 of 12 files came back"},
+		{"half missing, their folders changed", func(rel string) bool { return rel[0] > 'f' }, apps, true, "6 newer than the backup not restored"},
+		{"just over half missing, their folders changed", func(rel string) bool { return rel[0] > 'g' }, apps, false, "only 5 of 12 files came back"},
 		{"most missing, though their folders changed", func(rel string) bool { return strings.HasPrefix(rel, "a/") }, apps, false, "only 1 of 12 files came back"},
 	} {
 		t.Run(c.name, func(t *testing.T) {
