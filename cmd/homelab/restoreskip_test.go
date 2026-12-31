@@ -164,3 +164,98 @@ func TestRestoreTestThatStopsIsRecordedFailed(t *testing.T) {
 		t.Error("the last pass should stay the last pass")
 	}
 }
+
+// partFake is restoreFake for Homelab AppData alone, backed up at last, whose restore gives back only the files give
+// says yes to, and still says Completed.
+func partFake(t *testing.T, root string, last time.Time, give func(rel string) bool) string {
+	t.Helper()
+	staging := filepath.Join(root, "recovery-staging", "restore-test")
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch {
+		case r.URL.Path == "/api/v1/auth/login":
+			w.Write([]byte(`{"AccessToken":"tok"}`))
+		case r.URL.Path == "/api/v1/backups":
+			w.Write([]byte(`[{"Backup":{"ID":"3","Name":"Homelab AppData","Metadata":{"LastBackupFinished":"` + last.UTC().Format("20060102T150405Z") + `"}}}]`))
+		case strings.HasSuffix(r.URL.Path, "/restore"):
+			var req struct {
+				Paths []string `json:"paths"`
+			}
+			_ = json.NewDecoder(r.Body).Decode(&req)
+			for _, p := range req.Paths {
+				rel := strings.TrimPrefix(p, "/source/appdata/")
+				if !give(rel) {
+					continue
+				}
+				data, _ := os.ReadFile(filepath.Join(root, "data", "appdata", filepath.FromSlash(rel)))
+				dst := filepath.Join(staging, filepath.FromSlash(rel))
+				_ = os.MkdirAll(filepath.Dir(dst), 0o755)
+				_ = os.WriteFile(dst, data, 0o644)
+			}
+			w.Write([]byte(`{"Status":"OK","ID":9}`))
+		case r.URL.Path == "/api/v1/task/9":
+			w.Write([]byte(`{"Status":"Completed","ID":9}`))
+		default:
+			w.WriteHeader(http.StatusNotFound)
+		}
+	}))
+	t.Cleanup(srv.Close)
+	_, port, _ := net.SplitHostPort(strings.TrimPrefix(srv.URL, "http://"))
+	return port
+}
+
+// A restore that gives back only some of what was asked for says the backup lacks the rest: that is no pass, however
+// well those that came compare. What came here since the last backup can't be in it, and fails nothing.
+func TestRestoreTestCountsWhatCameBack(t *testing.T) {
+	const apps = "abcdefghijkl" // twelve, as many as a test asks for
+	backedUp := time.Now().Add(-2 * time.Hour)
+	for _, c := range []struct {
+		name   string
+		give   func(rel string) bool
+		since  string // the apps whose folder changed since the backup
+		passed bool
+		says   string
+	}{
+		{"all of them", func(string) bool { return true }, "", true, "12 files checked"},
+		{"one of twelve", func(rel string) bool { return strings.HasPrefix(rel, "a/") }, "", false, "only 1 of 12 files came back"},
+		{"one missing", func(rel string) bool { return !strings.HasPrefix(rel, "a/") }, "", false, "only 11 of 12 files came back"},
+		{"one that came since", func(rel string) bool { return !strings.HasPrefix(rel, "a/") }, "a", true, "11 files checked, all the same as now, 1 newer than the backup not restored"},
+		{"one that came since, and one that should be there", func(rel string) bool { return rel[0] > 'b' }, "a", false, "only 10 of 12 files came back"},
+		{"half missing, their folders changed", func(rel string) bool { return rel[0] > 'f' }, apps, true, "6 newer than the backup not restored"},
+		{"just over half missing, their folders changed", func(rel string) bool { return rel[0] > 'g' }, apps, false, "only 5 of 12 files came back"},
+		{"most missing, though their folders changed", func(rel string) bool { return strings.HasPrefix(rel, "a/") }, apps, false, "only 1 of 12 files came back"},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			root, _ := clitest.RepoCopy(t)
+			data := filepath.Join(root, "data", "appdata")
+			if err := os.RemoveAll(data); err != nil {
+				t.Fatal(err)
+			}
+			for _, a := range strings.Split(apps, "") {
+				settle(t, data, a+"/settings.json")
+				when := backedUp.Add(-time.Hour)
+				if strings.Contains(c.since, a) {
+					when = time.Now()
+				}
+				if err := os.Chtimes(filepath.Join(data, a), when, when); err != nil {
+					t.Fatal(err)
+				}
+			}
+			if err := os.Chtimes(data, backedUp.Add(-time.Hour), backedUp.Add(-time.Hour)); err != nil {
+				t.Fatal(err)
+			}
+			f, _ := os.OpenFile(filepath.Join(root, ".env"), os.O_APPEND|os.O_WRONLY, 0o600)
+			f.WriteString("DUPLICATI_PORT=" + partFake(t, root, backedUp, c.give) + "\nDUPLICATI_PASSWORD=pw\n")
+			f.Close()
+			out := &bytes.Buffer{}
+			h, err := newHomelab(&ui.UI{Out: out}, root)
+			if err != nil {
+				t.Fatal(err)
+			}
+			err = h.BackupCmd().RestoreTest(context.Background(), []string{"--auto"})
+			got := backup.LoadRestoreLog(h.BackupCmd().RestoreLogPath())
+			if len(got.History) != 1 || got.History[0].Passed != c.passed || !strings.Contains(got.History[0].Summary, c.says) || (err == nil) != c.passed {
+				t.Errorf("error %v, recorded %+v; want passed %v and %q\n%s", err, got.History, c.passed, c.says, out)
+			}
+		})
+	}
+}
