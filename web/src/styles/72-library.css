@@ -119,3 +119,6 @@
   #reqList button, #reqStopSheet button, #reqList select { min-height:44px; }
   #reqList select { font-size:16px; flex:1 1 auto; }
 }
+#tidy .reqhead { display:flex; align-items:center; justify-content:space-between; gap:12px; }
+#tidy .reqhead .linkbtn { margin-right:14px; }
+@media (max-width: 700px) { #tidy .reqhead .linkbtn { margin-block:-10px; } }

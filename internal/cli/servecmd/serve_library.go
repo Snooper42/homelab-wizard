@@ -195,6 +195,22 @@ func (h *Cmd) libraryMethods() map[string]companion.Method {
 			}
 			return requests.Kept(root), nil
 		}),
+		"RequestsLookMissing": change(func(_ context.Context, args []json.RawMessage) (any, error) {
+			var show int
+			if arg(args, 0, &show) != nil {
+				return nil, errors.New("Library didn't get which show")
+			}
+			if err := requests.LookMissing(root, show); err != nil {
+				return nil, err
+			}
+			return requests.Kept(root), nil
+		}),
+		"RequestsLookForAll": change(func(ctx context.Context, _ []json.RawMessage) (any, error) {
+			if err := requests.LookForAll(root, cli.WhoAsked(ctx), time.Now()); err != nil {
+				return nil, err
+			}
+			return requests.Kept(root), nil
+		}),
 		"TidyLetGo": read(func(context.Context, []json.RawMessage) (any, error) { return library.LetGo(root), nil }),
 		// Only a mark: what is let go moves on the host alone (companion.OnlyOnHostJobs).
 		"TidyDecide": change(func(_ context.Context, args []json.RawMessage) (any, error) {

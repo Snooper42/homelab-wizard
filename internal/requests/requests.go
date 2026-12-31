@@ -93,6 +93,8 @@ type List struct {
 	Rows    []Row  `json:"rows"`
 	// Lists are those being asked for, the one that goes on first.
 	Lists []Batch `json:"lists,omitempty"`
+	// Missing is the shows with episodes that aren't here, and aren't in Rows.
+	Missing []Missing `json:"missing,omitempty"`
 	// Trouble is why Seerr can't take a request now (Seerr…); empty when it can.
 	Trouble string `json:"trouble,omitempty"`
 }
@@ -318,7 +320,10 @@ func Kept(root string) List { return list(root, troubleOf(root)) }
 
 func list(root, trouble string) List {
 	k := load(root)
-	l := List{Rows: rows(k, wiring.LoadBest(wiring.BestPath(root)), time.Now()), Lists: batches(k), Trouble: trouble}
+	path := wiring.BestPath(root)
+	best := wiring.LoadBest(path)
+	l := List{Rows: rows(k, best, time.Now()), Lists: batches(k), Trouble: trouble}
+	l.Missing = missing(k, best, wiring.AskedFor(path), l.Rows)
 	b, _ := json.Marshal(l)
 	sum := sha256.Sum256(b)
 	l.Version = hex.EncodeToString(sum[:8])

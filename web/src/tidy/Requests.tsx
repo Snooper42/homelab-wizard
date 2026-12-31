@@ -1,13 +1,16 @@
 // Requests: one page to ask for a film or a show, and to see where everything asked for stands. The search is over it,
-// always; under it a list being asked for, what's on its way, what arrived, what's waited for and when it's looked for next, and what isn't out.
+// always; under it a list being asked for, what's on its way, what arrived, what's waited for and when it's looked for
+// next, episodes shows lack, and what isn't out.
 import type { ComponentChildren } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { clockText, dayText, never } from '../format';
+import { clockText, never } from '../format';
 import { errorText, go } from '../core';
 import { BoxRow } from '../settings/Box';
 import { whyWords } from './BestSheet';
 import { AddList, Lists } from './RequestLists';
+import { type Needs, MissingPart } from './RequestMissing';
 import { Poster } from './RequestPoster';
+import { day, inside, lookWords } from './requestDays';
 import { changeRequests, readRequests, useRequests } from './requestsLive';
 import { LibIcon } from './shared';
 
@@ -15,19 +18,7 @@ type Asked = requests.Row;
 const keyOf = (r: { kind: string; id: number }) => `${r.kind}-${r.id}`;
 
 /** What Seerr needs, from here: started, or its page opened. */
-export interface RequestActs { start?: () => void; open: () => void; add?: () => void }
-
-const days = (d: Date) => Math.round((new Date(d).setHours(0, 0, 0, 0) - new Date().setHours(0, 0, 0, 0)) / 86400_000);
-/** A day as it is said: Today, Yesterday, Tomorrow, Monday, Dec 12. */
-function day(t: string): string {
-  const d = new Date(t), n = days(d);
-  if (n === 0) return 'Today';
-  if (n === -1) return 'Yesterday';
-  if (n === 1) return 'Tomorrow';
-  if (n < 0 && n > -7) return dayText(d, { weekday: 'long' });
-  return dayText(d, { day: 'numeric', month: 'short', ...(Math.abs(n) < 180 ? {} : { year: 'numeric' }) });
-}
-const inside = (s: string) => (['Today', 'Yesterday', 'Tomorrow'].includes(s) ? s.toLowerCase() : s);
+export interface RequestActs { start?: () => void; open: () => void; add?: () => void; needs?: Needs }
 
 /** What its row says at the right. */
 function end(r: Asked): string {
@@ -41,9 +32,7 @@ function end(r: Asked): string {
     case 'refused': return 'Not taken';
     case 'nothing': return 'Nothing to request';
   }
-  if (r.look || never(r.next) || Date.parse(r.next!) < Date.now() + 60_000) return 'Looking';
-  const n = new Date(r.next!);
-  return `Again ${days(n) === 0 ? `at ${clockText(n)}` : inside(day(r.next!))}`;
+  return lookWords(r.next, r.look);
 }
 const note = (r: Asked) => (r.state === 'looking' ? whyWords[r.why || ''] : '');
 /** What happened so far, for a row pressed open. */
@@ -174,8 +163,9 @@ export function RequestsPage({ act }: { act: RequestActs }) {
         <Part id="reqComing" head="On the way" rows={of('coming')} />
         <Part id="reqArrived" head="Arrived" rows={of('arrived')} first={3} />
         <Part id="reqLooking" head="Waiting for a copy" rows={of('sending', 'approval', 'again', 'looking', 'refused', 'nothing').sort(by('next'))} />
+        <MissingPart shows={list.missing || []} running={!!list.lists?.some((b) => b.look)} needs={act.needs} />
         <Part id="reqSoon" head="Not out yet" rows={of('soon').sort(by('out'))} />
-        {!rows.length && !list.lists?.length && !trouble && <p class="muted reqsay">Nothing requested yet</p>}
+        {!rows.length && !list.lists?.length && !list.missing?.length && !trouble && <p class="muted reqsay">Nothing requested yet</p>}
       </>}
     </div>
   );

@@ -107,6 +107,12 @@ func AskFor(best string, keys ...string) error {
 	})
 }
 
+// AskedFor is what AskFor was asked, and no round took up since.
+func AskedFor(best string) []string {
+	b, _ := lockedfile.Read(forPath(best))
+	return strings.Fields(string(b))
+}
+
 // Asked is whether AskAgain or AskFor was, and no round began since.
 func Asked(best string) bool {
 	_, all := os.Stat(againPath(best))

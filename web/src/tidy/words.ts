@@ -181,3 +181,6 @@ export function filmWords(name: string): string {
     [sound, has('atmos') ? 'Atmos' : ''].filter(Boolean).join(' '),
   ].filter(Boolean).join(' · ');
 }
+
+/** Words joined with dots that break between them, never inside one. */
+export const phrases = (all: (string | false | null)[]) => all.filter((x) => x).map((x) => (x as string).replace(/ /g, '\u00a0')).join('\u00a0· ');

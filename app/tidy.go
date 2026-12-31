@@ -231,6 +231,16 @@ func (a *App) RequestsListDo(id, what string) (requests.List, error) {
 	return a.requested(requests.ListDo(a.root, id, what))
 }
 
+// RequestsLookMissing has a show's missing episodes looked for now.
+func (a *App) RequestsLookMissing(show int) (requests.List, error) {
+	return a.requested(requests.LookMissing(a.root, show))
+}
+
+// RequestsLookForAll has every missing episode looked for, a season at a time.
+func (a *App) RequestsLookForAll() (requests.List, error) {
+	return a.requested(requests.LookForAll(a.root, history.ThisComputer, time.Now()))
+}
+
 func (a *App) requested(err error) (requests.List, error) {
 	if err != nil {
 		return requests.List{Rows: []requests.Row{}}, err

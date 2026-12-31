@@ -1,4 +1,6 @@
 // Library's Requests page, for its smokes, the layout check and the pictures.
+import { best, bestMock } from './library-best.mjs';
+
 const at = (mins) => new Date(Date.now() + mins * 60_000).toISOString();
 const day = 24 * 60;
 let n = 0;
@@ -24,8 +26,21 @@ const list = { id: 'l1', name: 'Top 100 films, 1990s', kind: 'movies', done: 38,
 const running = { ...usual, lists: [list, { id: 'l2', name: 'Top 50 shows, 2010s, Science fiction and fantasy', kind: 'tv', done: 0, of: 42, left: 420 }] };
 const nineties = [['The Shawshank Redemption', 1994], ['Schindler’s List', 1993], ['Pulp Fiction', 1994], ['The Green Mile', 1999], ['Fight Club', 1999], ['Goodfellas', 1990], ['Se7en', 1995], ['The Silence of the Lambs', 1991], ['Léon: The Professional', 1994], ['American History X', 1998], ['The Usual Suspects', 1995], ['The Matrix', 1999]];
 const requestTop = [
-  ...Array.from({ length: 100 }, (_, i) => ({ kind: 'movies', id: 7000 + i, title: nineties[i]?.[0] || `Film ${i + 1}`, year: nineties[i]?.[1] || 1990 + (i % 10), poster: `/t${i}.jpg`, ...(i % 5 === 1 ? { state: 'here' } : i % 12 === 4 ? { state: 'looking' } : {}) })),
+  ...Array.from({ length: 100 }, (_, i) => ({ kind: 'movies', id: 7000 + i, title: nineties[i]?.[0] || `Film ${i + 1}`, year: nineties[i]?.[1] || 1990 + (i % 10), poster: `/t${i}.jpg`, ...(i % 5 === 1 ? { state: 'here' } : i === 88 ? { state: 'blocked' } : i % 12 === 4 ? { state: 'looking' } : {}) })),
   ...['Breaking Bad', 'Fargo'].map((title, i) => ({ kind: 'tv', id: 8000 + i, title, year: 2008 + i * 6, poster: `/s${i}.jpg`, ...(i ? { state: 'part' } : {}) })),
 ];
 
-export { hundreds, requestHits, requestTop, running, usual };
+const season = (n, episodes, why, more = {}) => ({ season: n, episodes, why, next: at(day), ...more });
+const missing = [
+  { id: 1, title: 'Bluey', poster: '/m1.jpg', seasons: [season(3, 1, undefined, { coming: true })] },
+  { id: 2, title: 'The Office', poster: '/m2.jpg', seasons: [season(6, 3, 'none')] },
+  { id: 3, title: 'Top Gear', seasons: [season(0, 12, 'none', { next: at(3 * day) }), season(14, 7, 'not-ready', { next: at(5 * day) }), season(15, 1, 'refused')] },
+  { id: 4, title: 'The Marvellous and Quite Unreasonably Long Adventures of a Show Nobody Could Name Shortly', seasons: [season(1, 2, 'drive-low')] },
+  ...Array.from({ length: 5 }, (_, i) => ({ id: 10 + i, title: `Show ${i + 1}`, poster: `/n${i}.jpg`, seasons: [season(1 + i, 1 + i, 'resting', { next: undefined })] })),
+];
+const gaps = { rows: usual.rows.slice(0, 4), missing };
+
+/** The page with Best versions off. */
+const bestOff = { ...bestMock({ ...best, on: false }), requests: { rows: usual.rows.slice(0, 4) } };
+
+export { bestOff, gaps, hundreds, requestHits, requestTop, running, usual };

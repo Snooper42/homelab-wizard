@@ -771,6 +771,7 @@ Answer: `On its side: all right but ___`
 | 8 | ✎ With another person's iPhone: Settings › People › **Add**, scan the code | Their name and apps alone; Finances asks for Face ID and shows 16 words. **They must keep those** | 0126 |
 | 9 | ✎ Library › Requests: search for a film you don't have and that isn't out yet, **Request**, close the page at once and open it again; then press it, **Remove request** | It is there once, and within a few seconds on the Mac too; removed, it goes from both | 0323 |
 | 10 | ✎ Library › Requests › **Add a list…**: Films, Top 50 and a decade; untick all but five you want, **Request 5 films**, close the page, and open it again after five minutes; then **Stop…**, **Stop**; then remove the ones you don't want with **Remove request** (one already on its way stays) | None is already in the library; two or three are requested by then; the list goes, and those stay | 0324 |
+| 11 | ✎ Library › Requests › **Missing episodes**: press a show you know and compare it with Sonarr; **Look now**; then **Look for all**, and after five minutes **Stop…**, **Stop** (what is found is fetched, and stays) | The same seasons and as many episodes as Sonarr shows missing; two or three seasons are looked for by then; the list goes | 0325 |
 
 Answer: `iPhone doing: all right but ___`
 
