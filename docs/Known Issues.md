@@ -256,6 +256,7 @@ Library and Finances from Dec 21, 2026 (Lane B, ISSUE-0200 to 0299); the table a
 | ISSUE-0318 | Decypharr's links are checked before they play, not yet seen on the real homelab | High | READY FOR MAC VERIFICATION |
 | ISSUE-0319 | The download apps rested with episodes still missing, and forgot what was tried | High | MERGED |
 | ISSUE-0320 | A full drive had good downloads deleted and their releases refused for good | High | MERGED |
+| ISSUE-0326 | Playing a title without Decypharr, not yet tried with TorBox or a player | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0325 | Requests › Missing episodes, not yet used on the real homelab | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0324 | Requests › Add a list, not yet used on the real homelab | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0323 | Library › Requests, not yet used on the real homelab or a real iPhone | Medium | READY FOR MAC VERIFICATION |
@@ -3938,6 +3939,38 @@ Found on a Windows PC (October 2026): updating went round in a loop (the app clo
 ---
 
 <!-- Lane B (Library, Finances): add an issue just below this one. -->
+
+## ISSUE-0326: Playing a title without Decypharr, not yet tried with TorBox or a player
+
+**What it is:** `homelab links play` plays one title of the library from TorBox by itself, for as long as it runs. No link, app or setting changes, and Decypharr goes on as it is. It is there to see how each player does before anything is switched to it. Tried with stand-ins only.
+
+**What the address gives away:** never the TorBox key, nor TorBox's own address. It is signed with a secret made for that run, so it opens nothing once the command ends. With `--on` it answers only on this computer's Tailscale address, never on the home network or the internet.
+
+**On the Mac**, with a film that plays now, once for each player: VLC on the Mac, and Infuse on the iPhone:
+
+1. In Terminal, with a part of the film's title:
+
+   ```sh
+   ./homelab links play "part of a title"
+   ```
+
+   For the iPhone, with Tailscale on both, and this Mac's Tailscale address in place of 100.x.y.z:
+
+   ```sh
+   ./homelab links play --on 100.x.y.z "part of a title"
+   ```
+
+2. Open the address it prints: VLC › File › Open Network; on the iPhone, Safari, then Share › Infuse.
+3. Play a minute, jump to the middle, then near the end, then back. Pause for two minutes, and go on.
+4. In Terminal, press Control-C.
+
+**Expect:** each jump plays within a few seconds, it goes on after the pause, and at the end Terminal says *Connections at once, at most:* and a number under 16. The address no longer opens.
+
+Paste back the line it prints at the end, and leave out the film's title and the address.
+
+**Receipt:** `ISSUE-0326: VLC jumps yes/no, after the pause yes/no, connections ___; Infuse jumps yes/no, after the pause yes/no, connections ___; anything else it said: ___`
+
+---
 
 ## ISSUE-0325: Requests › Missing episodes, not yet used on the real homelab
 

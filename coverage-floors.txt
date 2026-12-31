@@ -104,6 +104,7 @@ internal/maccheck 97
 internal/applist 83
 internal/stopped 92
 internal/storage 86
+internal/stream  88
 internal/sysmem 89
 internal/tailnet 93
 internal/ui 95

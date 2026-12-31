@@ -88,6 +88,8 @@ Every command that takes apps (`install`, `plan`, `start`, `stop`, `restart`, `u
 ./homelab links space                      # TV on the drive that could be TorBox links, by show
 ./homelab links space --start 12,40        # swap those shows' episodes, each once a link as good plays (--start all; --stop)
 ./homelab links space empty --apply        # delete what Sonarr's recycle bin holds, for good
+./homelab links play "part of a title"     # play one of the library's links without Decypharr, to try a player with
+                                           #   (--on this computer's Tailscale address, for a phone)
 ./homelab move out --to /Volumes/Drive/homelab.tar   # moving machines: back up, stop, pack it into one file
 ./homelab move in /Volumes/Drive/homelab.tar         # on the new machine: unpack, load the databases, start what ran
 ./homelab rebuild ~/ProtonDrive/Homelab\ Backups      # the machine is lost: restore .env and the data from Duplicati's backups, start what ran
