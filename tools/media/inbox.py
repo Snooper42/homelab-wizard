@@ -30,6 +30,7 @@ temporary folder, filed from there, and the temporary folder removed.
 Where things go:
   episodes and season packs (S01E04, 1x04, [Group] Show - 112)  → tv_organizer.py
   other videos                                                  → movies_organizer.py
+  a short video that came with an album                         → beside the album's songs (inbox_bonus.py)
   books: .epub, and .pdf books, anywhere in a download           → the Calibre library
   spoken word (an .m4b, or many long tracks, or "audiobook")     → audiobook_organizer.py
   other audio                                                   → music_tidy.py (beets)
@@ -44,7 +45,8 @@ behind once its media is filed (.nfo, .txt, samples, its empty folder) goes to t
 For apps: --events json prints one JSON object per line; exit codes 0 ok, 1 error.
 
 This file is the sweep, Library's organize, and the commands; inbox_classify.py says what a download
-is and whether it's ready, inbox_file.py files it through each engine, and inbox_needs.py keeps Needs a
+is and whether it's ready, inbox_file.py files it through each engine, inbox_bonus.py keeps an album's
+videos with it, and inbox_needs.py keeps Needs a
 look, naming by hand, Keep both, Leave it and Undo.
 """
 import os
@@ -56,6 +58,7 @@ from pathlib import Path
 import books_handoff
 import comics_inbox
 import games_file
+import inbox_bonus
 import inbox_check
 import inbox_file
 import media_common as mc
@@ -113,8 +116,9 @@ def stragglers(folder, minutes, holds=([], None)):
 
 
 # Raised when the sweep learns to place what it once couldn't: what waits for one of these reasons is tried once more.
-RULES = 2
-OLD_WORDS = ("These songs don't say which artist", "The library has ", "Already in your library, as other songs")
+RULES = 3
+OLD_WORDS = ("These songs don't say which artist", "The library has ", "Already in your library, as other songs",
+             "Radarr finds no film ", "Which album is it?")
 
 
 def look_again(tried):
@@ -176,7 +180,7 @@ def sweep(apply):
                     ui.warn("%s: %s" % (item.name, e))
                     failed.append(str(item))
                     continue
-            kinds = classify(work)
+            kinds, bonus = inbox_bonus.with_album(work, classify(work))
             if not kinds:
                 if zipped:
                     shutil.rmtree(str(work), ignore_errors=True)
@@ -191,6 +195,13 @@ def sweep(apply):
                 continue  # not media: an installer, a document. Left alone.
             all_ok = True
             inbox_file.next_up(item.name, looked - 1)
+            album, rest = inbox_bonus.left_behind(work, kinds) if apply else (None, [])
+            if album:
+                put = inbox_bonus.put_beside(rest, album)
+                filed.setdefault("music", []).append(str(album))
+                mc.note_filed(dict(describe("music", item.with_suffix("") if zipped else item, put, {}),
+                                   did=["came with this album, so it's kept beside it"]))
+                kinds = {}
             for kind, paths in kinds.items():
                 if kind == "books":
                     added, dupes = add_books(paths, apply, tried, waiting, item if zipped else None)
@@ -229,7 +240,8 @@ def sweep(apply):
                 if ok and files:
                     # A zip's songs go back, on Undo, into a folder of the zip's name beside where it was (the zip
                     # itself goes to the Trash once filed): before, an album filed from a zip had no Undo at all.
-                    mc.note_filed(describe(kind, item.with_suffix("") if zipped else item, files, res))
+                    entry = describe(kind, item.with_suffix("") if zipped else item, files, res)
+                    mc.note_filed(inbox_bonus.noted(entry, bonus) if kind == "music" else entry)
                 if not ok:
                     failed.append(str(item))
                     tried["failed"][str(item)] = item.stat().st_mtime
@@ -292,6 +304,9 @@ def organize(want, paths, apply):
             songs = [item] if item.is_file() else mc.walk_files(item, mc.MUSIC_EXT)
             if said_book(songs):  # length alone can't say; the person just did
                 kinds = {want: kinds["music"]}
+        bonus = []
+        if want in ("auto", "music"):
+            kinds, bonus = inbox_bonus.with_album(item, kinds)
         if want != "auto":
             kinds = {want: kinds[want]} if want in kinds else {}
         if not kinds:
@@ -322,7 +337,8 @@ def organize(want, paths, apply):
             filed.setdefault(kind, []).extend(res.get("filed") or [])
             done = res.get("songs_filed") or res.get("filed") or []
             if ok and done:
-                mc.note_filed(describe(kind, item, done, res))
+                entry = describe(kind, item, done, res)
+                mc.note_filed(inbox_bonus.noted(entry, bonus) if kind == "music" else entry)
             if not ok:
                 failed.append(str(item))
                 ui.warn("%s: %s" % (item.name, friendly_why(kind, res.get("why"))))

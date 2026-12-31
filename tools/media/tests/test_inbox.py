@@ -390,7 +390,7 @@ class InboxToday(Base):
         old, new = self.d / "old", self.d / "new"
         for d in (old, new):
             self.touch(d / "1.mp3")
-        tried = {"failed": {str(old): 1, str(new): 1}, "why": {str(old): {"why": "The library has 49 songs of this album"}, str(new): {"why": "Which album is it?"}}}
+        tried = {"failed": {str(old): 1, str(new): 1}, "why": {str(old): {"why": "The library has 49 songs of this album"}, str(new): {"why": "Part of an album you have: 1 of its 9 songs."}}}
         inbox.look_again(tried)
         self.assertEqual((list(tried["failed"]), list(tried["why"])), ([str(new)], [str(new)]))
         tried["failed"][str(old)], tried["why"][str(old)] = 1, {"why": "The library has 49 songs of this album"}
