@@ -143,7 +143,7 @@ export const homeUpdatesSmokes = [
     const during = await rows();
     if (JSON.stringify(during) !== JSON.stringify(before)) throw new Error(`Home moved while apps updated:\n${during.join('\n')}\nwas\n${before.join('\n')}`);
     // Navidrome's tile in its category says Updating, not Stopped.
-    await page.click('#statusPanelCard .ovrow[title*="Navidrome"]', { timeout: 5000 });
+    await page.click('#statusPanelCard .ovrow[data-key="media"]', { timeout: 5000 });
     const line = page.locator('#statusPart .cattile:has(.catname:text-is("Navidrome")) .catline');
     await line.waitFor({ timeout: 5000 });
     if (!/Updating/.test(await line.textContent()) || /Stopped/.test(await line.textContent())) throw new Error(`Navidrome's tile: ${await line.textContent()}`);
@@ -161,7 +161,7 @@ export const homeUpdatesSmokes = [
   // says an app is done, its tile says how it is, at once, with no new status from Docker to draw it again.
   { name: 'Updating goes from an app once the job is done with it', screen: 'status', run: async (page) => {
     await page.waitForSelector('#statusPanelCard .ovrow', { timeout: 8000 });
-    await page.click('#statusPanelCard .ovrow[title*="Navidrome"]', { timeout: 5000 });
+    await page.click('#statusPanelCard .ovrow[data-key="media"]', { timeout: 5000 });
     const line = page.locator('#statusPart .cattile:has(.catname:text-is("Navidrome")) .catline');
     await line.waitFor({ timeout: 5000 });
     const was = (await line.textContent()).trim();
