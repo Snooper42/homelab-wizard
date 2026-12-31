@@ -8,6 +8,7 @@ import (
 	"io/fs"
 	"math/rand"
 	"os"
+	"path"
 	"path/filepath"
 	"slices"
 	"strconv"
@@ -56,7 +57,7 @@ func (h *Cmd) RestoreTest(ctx context.Context, args []string) error {
 			pos[i] = filepath.Join(h.Root, p)
 		}
 	}
-	return h.checkRestore(pos[0], pos[1], *sample, time.Time{}, backup.RestoreRun{})
+	return h.checkRestore(pos[0], pos[1], *sample, time.Time{}, backup.RestoreRun{}, asked{})
 }
 
 // RestoreSource is where job j's files are on this machine, for a restore
@@ -266,6 +267,10 @@ func (h *Cmd) restoreJob(ctx context.Context, c *duplicati.Client, env map[strin
 	if err := h.hydrateBackup(ctx, folder); err != nil {
 		return fmt.Errorf("%s: %w", job, err)
 	}
+	last, err := lastRun(ctx, c, job)
+	if err != nil {
+		return err
+	}
 	h.UI.Step(1, 3, "Picking files to test")
 	files, err := backup.SampleFiles(original, 12, time.Now(), rand.New(rand.NewSource(time.Now().UnixNano())), skip...) // #nosec G404 -- picks which backed-up files to test, nothing secret
 	if err != nil {
@@ -293,11 +298,87 @@ func (h *Cmd) restoreJob(ctx context.Context, c *duplicati.Client, env map[strin
 		return err
 	}
 	h.UI.Step(3, 3, "Comparing them with the originals")
-	if err := h.checkRestore(staging, original, 0, started, backup.RestoreRun{Job: job}); err != nil {
+	if err := h.checkRestore(staging, original, 0, started, backup.RestoreRun{Job: job}, asked{files, last}); err != nil {
 		h.UI.Info("the restored files stay in %s for a look", h.Rel(staging))
 		return err
 	}
 	return ClearRestore(staging)
+}
+
+// lastRun is when job's last backup began.
+func lastRun(ctx context.Context, c *duplicati.Client, job string) (time.Time, error) {
+	jobs, err := c.Jobs(ctx, time.Now())
+	if err != nil {
+		return time.Time{}, err
+	}
+	for _, j := range jobs {
+		if strings.EqualFold(j.Name, job) && !j.LastFinished.IsZero() {
+			return j.LastFinished.Add(-time.Duration(j.Took) * time.Second), nil
+		}
+	}
+	return time.Time{}, nil // not run yet: Restore says so
+}
+
+// asked is what a restore test asked for: the files, and when the backup
+// they should be in began. Duplicati says Completed for a restore that left
+// some out, and one file of twelve read as a pass.
+type asked struct {
+	files  []string
+	backup time.Time
+}
+
+// lacking is the files asked for that did not come back and should have. One
+// that may have come here since the backup (a weekly job's, or a file moved
+// in, which keeps its own time: its folder's says so) is let off, but not
+// when most are gone: a folder changes for many reasons.
+func (a asked) lacking(restored, original, prefix string) []string {
+	var gone, should []string
+	older := 0
+	for _, f := range a.files {
+		since := changedAfter(original, f, a.backup)
+		if !since.file {
+			older++
+		}
+		rel := strings.TrimPrefix(f, filepath.ToSlash(prefix)+"/")
+		if isFile(filepath.Join(restored, filepath.FromSlash(rel))) || isFile(filepath.Join(restored, filepath.FromSlash(f))) {
+			continue
+		}
+		if !since.file {
+			gone = append(gone, f)
+			if !since.folder {
+				should = append(should, f)
+			}
+		}
+	}
+	if 2*len(gone) > older {
+		return gone
+	}
+	return should
+}
+
+// changes is what changed of a file since a moment: itself (or it can't be
+// read), or a folder it is in.
+type changes struct{ file, folder bool }
+
+func changedAfter(root, rel string, when time.Time) changes {
+	after := func(p string) bool {
+		fi, err := os.Stat(filepath.Join(root, filepath.FromSlash(p)))
+		return err != nil || fi.ModTime().After(when)
+	}
+	c := changes{file: after(rel)}
+	// One this account can't read, Duplicati, which runs as it, can't either.
+	if f, err := os.Open(filepath.Join(root, filepath.FromSlash(rel))); err != nil {
+		c.file = true
+	} else {
+		_ = f.Close()
+	}
+	for d := path.Dir(rel); !c.folder; d = path.Dir(d) {
+		c.folder = after(d)
+		if d == "." {
+			break
+		}
+	}
+	return c
 }
 
 // ClearRestore removes an earlier restore. A folder Kopia restored by
@@ -320,8 +401,9 @@ func ClearRestore(dir string) error {
 
 // checkRestore compares a restored folder with the original, reports, and
 // records the test, timed from started when the engine's restore was part
-// of it (zero for a restore made by hand); run names the job and engine.
-func (h *Cmd) checkRestore(restored, original string, sample int, started time.Time, run backup.RestoreRun) error {
+// of it (zero for a restore made by hand); run names the job and engine,
+// and want is what was asked for, where the engine may leave some out.
+func (h *Cmd) checkRestore(restored, original string, sample int, started time.Time, run backup.RestoreRun, want asked) error {
 	run.When = started
 	if started.IsZero() {
 		run.When = time.Now()
@@ -354,6 +436,14 @@ func (h *Cmd) checkRestore(restored, original string, sample int, started time.T
 	if len(r.Different) > 0 || r.Matched == 0 {
 		h.recordRestore(run)
 		return fmt.Errorf("%s", r.Summary())
+	}
+	if lacking := want.lacking(restored, original, r.Prefix); len(lacking) > 0 {
+		for _, f := range lacking {
+			u.Fail("not in the restore: %s", f)
+		}
+		run.Summary = fmt.Sprintf("only %d of %d files came back, %s", r.Restored, len(want.files), r.Summary())
+		h.recordRestore(run)
+		return errors.New(run.Summary)
 	}
 	run.Passed = true
 	if run.Seconds > 0 {
@@ -492,7 +582,7 @@ func (h *Cmd) kopiaRestoreTest(ctx context.Context) error {
 		}
 	}
 	h.UI.Step(3, 3, "Comparing them with the originals")
-	if err := h.checkRestore(staging, original, 0, started, run); err != nil {
+	if err := h.checkRestore(staging, original, 0, started, run, asked{}); err != nil {
 		h.UI.Info("the restored files stay in %s for a look", h.Rel(staging))
 		return err
 	}
