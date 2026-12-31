@@ -115,3 +115,4 @@ internal/wiring 79
 internal/proc 93
 mobile/finance 95
 internal/bootcheck 95
+tools/imagecheck 83
