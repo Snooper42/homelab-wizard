@@ -9,8 +9,6 @@
 #cliPanel:has(#cliApps li) #cliActions { justify-content:flex-end; }
 
 /* The restore test's Copy log beside Done, not in the middle of the row. */
-#backupCopy { margin-left:auto; }
-#backupCopy + #backupDone { margin-left:-4px; }
 
 /* A job at work before it can say how far: a moving bar, not its log (the owner, Dec 20). A job that didn't finish says
  * so in words, without a red rule across the panel. */

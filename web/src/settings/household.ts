@@ -46,10 +46,9 @@ const phonesActions: PhonesActions = {
 export const usedByPeople = (a: api.AppStatus, entry?: api.App) => !!(a.address || a.url) && a.id !== 'homepage' && entry?.kind !== 'helper'
   && (!['network', 'system', 'security'].includes(entry?.category || '') || a.id === 'vaultwarden');
 let peopleView: PeopleProps | null = null;
-let peopleLog = '';
 let shown: PeopleProps['shown'];
 function renderPeople() {
-  if (peopleView) mountPeople($('peopleCard'), { ...peopleView, log: peopleLog, shown });
+  if (peopleView) mountPeople($('peopleCard'), { ...peopleView, shown });
 }
 export async function loadPeople() {
   const card = $('peopleCard');
@@ -62,38 +61,25 @@ export async function loadPeople() {
   card.hidden = false;
   const catOf = Object.fromEntries((catalog?.apps || []).map((x) => [x.id, x]));
   const personal = st.apps.filter((a) => a.state === 'running' && usedByPeople(a, catOf[a.id]));
-  peopleLog = '';
   peopleView = { people: list || [], pocket: st.apps.some((a) => a.id === 'pocket-id' && a.state === 'running'), apps: personal.map((a) => ({ id: a.id, name: a.name })),
-    oneSignIn: st.apps.filter((a) => a.oneSignIn).map((a) => ({ id: a.id, name: a.name, on: a.oneSignIn === 'on' })), phones: phones || [], log: '', on: peopleActions, privateFinances };
+    oneSignIn: st.apps.filter((a) => a.oneSignIn).map((a) => ({ id: a.id, name: a.name, on: a.oneSignIn === 'on' })), phones: phones || [], on: peopleActions, privateFinances };
   renderPeople();
 }
 const peopleActions: PeopleActions = {
   act: async (action, who, mail = '', apps = []) => {
-    peopleLog = '';
-    renderPeople();
     let ok = true;
     // In its turn (job/queue.ts): the log says what it waits for meanwhile.
     await inTurn(`${action === 'add' ? 'Adding' : action === 'remove' ? 'Removing' : 'Changing'} ${who}`, async () => {
-      peopleLog = '';
-      const off = window.runtime.EventsOn('cli:log', (line) => { peopleLog += line + '\n'; renderPeople(); });
-      try { await go().PersonAction(action, who, mail, apps); } catch (e) { ok = false; showError(e); } finally { if (typeof off === 'function') off(); }
-    }, (behind) => { peopleLog = `${waitWords(behind)}…\n`; renderPeople(); });
+      try { await go().PersonAction(action, who, mail, apps); } catch (e) { ok = false; showError(e); }
+    });
     return ok;
   },
   connect: async (ids) => {
-    peopleLog = '';
-    renderPeople();
     let ok = true;
     await inTurn('One sign-in', async () => {
-      peopleLog = '';
-      const off = window.runtime.EventsOn('cli:log', (line) => { peopleLog += line + '\n'; renderPeople(); });
-      try { await go().Homelab('sso', ids.join(','), true); } catch (e) { ok = false; showError(e); } finally { if (typeof off === 'function') off(); }
-    }, (behind) => { peopleLog = `${waitWords(behind)}…\n`; renderPeople(); });
-    // What it printed stays: loadPeople starts a clean one.
-    const said = peopleLog;
+      try { await go().Homelab('sso', ids.join(','), true); } catch (e) { ok = false; showError(e); }
+    });
     await loadPeople();
-    peopleLog = said;
-    renderPeople();
     return ok;
   },
   openWelcome: (username) => { go().OpenWelcome(username).catch(showError); },

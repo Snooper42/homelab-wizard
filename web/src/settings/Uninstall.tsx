@@ -33,6 +33,23 @@ function choices(machine: string): Choice[] {
   ];
 }
 
+const lines = (said: string) => said.split('\n');
+/** The plan's rows: what goes for good is marked. */
+export const planLines = (plan: string) => lines(plan).flatMap((l, i) => {
+  // Every line but the title is said, marked or not: nothing goes that wasn't on the list.
+  const m = /^\s*(?:([•!]) +)?(\S.*)$/.exec(l);
+  if (!m || (!i && !m[1])) return [];
+  const text = m[2].replace('DELETE EVERYTHING ELSE', 'delete everything else').replace(/^DELETE/, 'delete');
+  return [{ text: text.charAt(0).toUpperCase() + text.slice(1), goes: m[1] === '!' }];
+});
+/** What only a person can take off, from the last words of the uninstall. */
+export const leftOver = (said: string) => {
+  const m = /Left for you: ([^\n]+?),?\n\s*and ([^\n]+)/.exec(said);
+  return m ? `Left for you: ${m[1].replace(/, or homelab uninstall --app/, '')}, and ${m[2]}` : '';
+};
+/** What couldn't be removed, each in its own words. */
+export const notGone = (said: string) => lines(said).flatMap((l) => /^\s*[!✗] +(.+)$/.exec(l)?.[1] || []);
+
 /** hostOnly: a mirror on another computer (rule 6: only someone at the Mac takes the homelab off it). */
 export function Uninstall({ machine, on, hostOnly }: { machine: string; on: UninstallActions; hostOnly?: boolean }) {
   const [o, setO] = useState<app.UninstallOptions>(none);
@@ -41,9 +58,8 @@ export function Uninstall({ machine, on, hostOnly }: { machine: string; on: Unin
   const [busy, setBusy] = useState(false);
   const [log, setLog] = useState('');
   const [result, setResult] = useState<'' | 'done' | 'failed'>('');
-  const logRef = useRef<HTMLPreElement>(null);
-  useEffect(() => { if (logRef.current) logRef.current.scrollTop = logRef.current.scrollHeight; }, [log]);
 
+  const last = lines(log.trim()).pop() || '', waits = last.startsWith('~') ? last.slice(1) : '';
   const phrase = o.everythingElse ? 'delete everything' : 'uninstall';
   const set = (key: keyof app.UninstallOptions, on: boolean) => {
     const next = { ...o, [key]: on };
@@ -103,7 +119,7 @@ export function Uninstall({ machine, on, hostOnly }: { machine: string; on: Unin
       {!plan && <button id="uninstallReview" class="btn" disabled={busy} onClick={review}>Review what goes…</button>}
       {plan && (
         <div class="uninstallconfirm">
-          <pre id="uninstallPlan">{plan}</pre>
+          <ul id="uninstallPlan">{planLines(plan).map((l) => <li key={l.text} class={l.goes ? 'bad' : ''}>{l.text}</li>)}</ul>
           {o.everythingElse && <p class="bad">Everything else in the container runtime goes too, the homelab’s or not, and cannot be brought back.</p>}
           <label class="check">Type <code>{phrase}</code> to go ahead:{' '}
             <input id="uninstallTyped" type="text" autocomplete="off" spellcheck={false} value={typed} disabled={busy} onInput={(e) => setTyped(e.currentTarget.value)} />
@@ -114,8 +130,10 @@ export function Uninstall({ machine, on, hostOnly }: { machine: string; on: Unin
           </div>
         </div>
       )}
-      {result === 'done' && <p id="uninstallDone" class="ok">{o.app ? 'Done. Homelab Wizard quits now.' : 'Done. What is left for you is under Show details.'}</p>}
-      {log && <details class="jobdetails"><summary>Show details</summary><pre id="uninstallLog" role="log" ref={logRef}>{log}</pre></details>}
+      {busy && waits && <p class="muted" role="status">{waits}</p>}
+      {result === 'done' && <p id="uninstallDone" class="ok">{o.app ? 'Done. Homelab Wizard quits now.' : 'Done.'}</p>}
+      {!!result && !!leftOver(log) && <p id="uninstallLeft">{leftOver(log)}</p>}
+      {result === 'failed' && !!notGone(log).length && <ul id="uninstallNotGone">{notGone(log).map((l) => <li key={l}>{l}</li>)}</ul>}
       {result === 'failed' && <p id="uninstallFailed" class="bad">Some of it could not be removed.</p>}
       <div class="actions"><button id="uninstallClose" class="small" disabled={busy} onClick={close}>Close</button></div>
     </div>

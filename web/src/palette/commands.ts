@@ -143,7 +143,6 @@ export function commands(): Command[] {
       if (running) own('restart', `Restart ${a.name}`, onStatus(() => m.act(a, 'restart')));
       if (running) own('stop', `Stop ${a.name}`, onStatus(() => m.act(a, 'stop')), `stop ${a.name}`);
     }
-    if (container(a)) own('logs', `${a.name}’s logs`, () => m.logs(a));
     if (url) own('copy', `Copy ${a.name}’s address`, () => m.copy(url).then(() => 'Address copied', () => 'Could not copy the address'));
   }
   return list;

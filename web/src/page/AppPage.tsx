@@ -21,7 +21,7 @@ import { DevicesDNS } from './DevicesDNS';
 import { Links } from './Links';
 import { Notes } from './Notes';
 import { Private, Stopped } from './Guards';
-import { Log } from './Log';
+import { Problems } from './Problems';
 import { AppPageActions, AppPageProps, Day } from './types';
 import { dayTone, doneSub, memory, onInternet, uptime, versionOf, weekShare, weekWords, weekdaysText, when } from './words';
 import { CopyButton, Switch } from './controls';
@@ -97,7 +97,7 @@ function Header({ p }: { p: AppPageProps }) {
             <p class="stopnext" role="note">{p.next[0]}{p.next[1] && <span class="change"> {p.next[1]}</span>}
               {p.next[1] && <span class="lookonly"> Start it from the computer: this phone can only look.</span>}</p>
           )}
-          {pending?.failed && <p class="rowerr" role="status">Could not {pending.action === 'rollback' ? 'roll back' : pending.action}: {pending.failed}{pending.log && <> <button type="button" class="linkbtn" onClick={on.details}>Details</button></>}</p>}
+          {pending?.failed && <p class="rowerr" role="status">Could not {pending.action === 'rollback' ? 'roll back' : pending.action}: {pending.failed}</p>}
         </div>
       </div>
       <div class="toolbar">
@@ -286,7 +286,7 @@ export function AppPage(p: AppPageProps) {
           {p.dns !== undefined && <DevicesDNS dns={p.dns} machine={p.machine} on={p.on} switching={p.relaySwitching || ''} />}
           {p.notes !== undefined && <Notes app={p.a.id} notes={p.notes} on={p.on} />}
           {p.links !== undefined && <Links links={p.links} check={p.on.checkLinks} />}
-          {p.entry?.kind !== 'native' && p.a.state !== 'missing' && p.a.state !== 'elsewhere' && <Log id={p.a.id} name={p.a.name} explainer={p.explainer} machine={p.machine} dozzle={p.dozzle} on={p.on} />}
+          {p.entry?.kind !== 'native' && p.a.state !== 'missing' && p.a.state !== 'elsewhere' && <Problems explainer={p.explainer} machine={p.machine} on={p.on} />}
           {p.stopped !== undefined && <Stopped stopped={p.stopped} clear={p.on.clearStopped} />}
           {p.privacy !== undefined && <Private privacy={p.privacy} connect={p.on.connect} givePassword={p.on.givePassword} busy={p.busy} />}
           <Updates p={p} />

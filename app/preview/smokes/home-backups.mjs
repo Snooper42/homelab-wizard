@@ -328,12 +328,11 @@ export const homeBackupsSmokes = [
     await page.waitForSelector('#backupProgress .step:has-text("Starting your apps · 2 of 3")', { timeout: 5000 });
     await page.waitForSelector('#backupTitle:has-text("Moved in")', { timeout: 5000 });
     if ((await page.locator('#moveNotBack strong').allTextContents()).join() !== "Photos,Jellyfin's library") throw new Error(await page.innerText('#moveNotBack'));
-    if (await page.$eval('#backupDetails', (d) => d.open)) throw new Error('the log is open');
     await assertCleanLayout(page);
     if (await page.evaluate(() => window.__MOCK.moved) !== 'on') throw new Error('it asked for the move file again');
     if (await page.locator('#moveOn').count() || !(await page.isVisible('#moveIn'))) throw new Error('Carry on stays after the end');
   } },
-  { name: 'Move out: its steps on one bar, the backup first, the log folded', screen: 'backups', mock: { moveSteps: [{ n: 1, total: 3, text: 'Backing up', percent: 60 }, { n: 3, total: 3, text: "Packing your apps' data" }] }, run: async (page) => {
+  { name: 'Move out: its steps on one bar, the backup first', screen: 'backups', mock: { moveSteps: [{ n: 1, total: 3, text: 'Backing up', percent: 60 }, { n: 3, total: 3, text: "Packing your apps' data" }] }, run: async (page) => {
     await page.click('#moveCard > summary', { timeout: 5000 });
     if (!/holds every password/.test(await page.innerText('#moveHow'))) throw new Error('it does not say what the move file holds');
     await assertCleanLayout(page);
@@ -344,7 +343,6 @@ export const homeBackupsSmokes = [
     await page.waitForSelector("#backupProgress .step:has-text(\"Packing your apps' data · 3 of 3\")", { timeout: 5000 });
     await assertCleanLayout(page);
     await page.waitForSelector('#backupTitle:has-text("Packed")', { timeout: 5000 });
-    if (await page.$eval('#backupDetails', (d) => d.open)) throw new Error('the log is open');
     if (await page.locator('#moveNotBack .boxrow').count()) throw new Error('what did not come, after moving out');
   } },
   { name: 'Test a restore', screen: 'backups', run: async (page) => {
@@ -352,8 +350,8 @@ export const homeBackupsSmokes = [
     await page.waitForSelector('#backupTitle:has-text("Restore test passed")', { timeout: 5000 });
   } },
   // A restore test with nothing to test yet (every job too few settled files) is Not ready yet, in the panel and on the
-  // card, never Passed above a failure (the owner, Dec 20); the log folded away, no red bar, no Copy log.
-  { name: 'Test a restore with nothing to test yet: Not ready yet, the card agrees, the log folded', screen: 'backups', mock: { restoreSkip: 'Homelab Stack Data: too few settled files yet' }, run: async (page) => {
+  // card, never Passed above a failure (the owner, Dec 20); no red bar.
+  { name: 'Test a restore with nothing to test yet: Not ready yet, the card agrees', screen: 'backups', mock: { restoreSkip: 'Homelab Stack Data: too few settled files yet' }, run: async (page) => {
     await page.click('#restoreTest');
     await page.waitForSelector('#backupTitle:text-is("Not ready yet")', { timeout: 5000 });
     // Passed 12 days ago, and nothing new to test since: not Not ready yet under Passed (negative).
@@ -361,23 +359,17 @@ export const homeBackupsSmokes = [
     if (await page.locator('#restoreTile .bksub:has-text("Not ready")').count()) throw new Error('Passed and Not ready yet on one card');
     if (await page.isVisible('#restoreTile .value.bad')) throw new Error('a skip reads as Failed on the card');
     if (await page.isVisible('#backupProgress')) throw new Error('the progress bar stays after the test');
-    if (await page.$eval('#backupDetails', (d) => d.open)) throw new Error('the log is open after a skip');
-    if (await page.isVisible('#backupCopy')) throw new Error('Copy log shows when nothing failed');
     if (!(await page.isVisible('#restoreTile .bksub .helptip'))) throw new Error('no ⓘ for why');
   } },
-  // A test that stops (Duplicati unreachable): Restore test failed in the panel and Failed on the card, the log folded
-  // with Copy log beside Done, and no red bar.
-  { name: 'A restore test that stops: Failed on the card and the panel, log folded, Copy log', screen: 'backups', mock: { homelabFails: { 'restore-test': 'Duplicati is not answering' } }, run: async (page) => {
+  // A test that stops (Duplicati unreachable): Restore test failed in the panel and Failed on the card, and
+  // no red bar.
+  { name: 'A restore test that stops: Failed on the card and the panel, no log', screen: 'backups', mock: { homelabFails: { 'restore-test': 'Duplicati is not answering' } }, run: async (page) => {
     await page.click('#restoreTest');
     await page.waitForSelector('#backupTitle:text-is("Restore test failed")', { timeout: 5000 });
     await page.waitForSelector('#restoreTile .value.bad:text-is("Failed")', { timeout: 5000 });
     if (await page.isVisible('#restoreTile .value:text-is("Passed")')) throw new Error('Passed shows beside a failed test');
-    if (await page.$eval('#backupDetails', (d) => d.open)) throw new Error('the log is open: details on a click');
     if (await page.isVisible('#backupProgress')) throw new Error('the red bar stays');
-    await page.waitForSelector('#backupCopy:visible:text-is("Copy log")', { timeout: 2000 });
-    // Beside Done, not floating mid-row; the card says why on ⓘ, not a toast over the page.
-    const [c, d] = await page.evaluate(() => ['backupCopy', 'backupDone'].map((id) => document.getElementById(id).getBoundingClientRect()));
-    if (d.left - c.right > 16) throw new Error(`Copy log is ${Math.round(d.left - c.right)}px from Done`);
+    // The card says why on ⓘ, not a toast over the page.
     if (await page.isVisible('#error:not([hidden])')) throw new Error('a toast repeats the failure');
     await page.waitForSelector('#restoreTile .bad:has-text("The test stopped") .helptip', { timeout: 2000 });
   } },
@@ -491,8 +483,7 @@ export const homeBackupsSmokes = [
     await page.waitForSelector('#backupTitle:has-text("Backup done")', { timeout: 5000 });
     await page.waitForSelector('#backupProgress:not([hidden]) .step:text-is("Done")', { timeout: 5000 });
     if (await page.isVisible('#cliProgress')) throw new Error('the command sheet took the backup steps');
-    // The owner, Nov 20: a finished job doesn't just sit there. Its log folds away, and Done takes the panel off.
-    if (await page.evaluate(() => document.querySelector('#backupDetails').open)) throw new Error('the log of a backup that went fine stays open');
+    // The owner, Nov 20: a finished job doesn't just sit there. Done takes the panel off.
     await page.click('#backupDone');
     await page.waitForSelector('#backupPanel', { state: 'hidden', timeout: 2000 });
   } },

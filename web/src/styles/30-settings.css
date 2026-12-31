@@ -59,7 +59,7 @@ html #settings .thismac .hostcard { margin:0; padding:0; border:0; background:no
 html #settings #updatesSettings > .alertlist > li { align-items:center; padding:7px 14px; min-height:44px; box-sizing:border-box; border-top:.5px solid var(--line); }
 html #settings #updatesSettings > .alertlist > li:first-child { border-top:0; }
 html #settings .thismac .reportrow { margin:0; padding:7px 14px; border-top:0; font-size:inherit; }
-html #settings .thismac :is(#reportLog, #reportActions:not(:empty)) { margin:0 14px 10px; }
+html #settings .thismac #reportActions:not(:empty) { margin:0 14px 10px; }
 /* People, Phones, Appearance, Alerts sent, the tailnet's devices: the title (and its count) a small heading over the
  * box, as on every other page; what was the card under it is the box (.cardbody: settings/Box.tsx). */
 html #settings .settingsmain > .card.alerts:not(.thismac) { margin:0 0 22px; padding:0; border:0; border-radius:0; background:none; box-shadow:none; }

@@ -38,7 +38,6 @@ export interface AppListActions {
   /** What a row's own menu does (a right-click, Shift+F10, or the context-menu key). */
   menu: RowMenuActions;
   /** The output of its last command (Start, Stop, Restart), in a sheet: after a failure. */
-  details: (a: api.AppStatus) => void;
   /** Its sign-in details (the ⚙): address, logins, keys, what opens the backups, each to copy. */
   signIn: (a: api.AppStatus) => void;
 }
@@ -51,8 +50,6 @@ export interface Pending {
   failed?: string;
   /** What it is doing within the action, in place of "Starting…" ("Downloading the app…"). */
   note?: string;
-  /** Its command's output is kept: Details shows it (after a failure). */
-  log?: boolean;
 }
 
 export interface AppListProps {

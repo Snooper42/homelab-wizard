@@ -70,7 +70,6 @@ html #settings #phonesCard .alertlist > li:has(> .deviceicon) > .grow { flex-bas
 .updrows .updrest .fixrows li { padding:7px 12px; }
 .updrows .updheld { margin:8px 0 0; font-size:13px; }
 #cliPanel:has(.updrows, .updlooking) #cliActions { justify-content:flex-end; }
-#cliPanel:has(.updrows:not(.ran), .updlooking) #cliDetails { display:none; }
 /* Update all sits beside the title, over the rows it updates (the owner's pick, Dec 22). */
 #cliPanel:has(.updrows:not(.moverows, .cleanrows) > .fixrows) #cliActions button.primary:not(:only-child) { position:absolute; top:22px; right:18px; }
 /* Settings' forms in one column (the Settings handoff, PR 3): a name, then every field at the same place and width,
@@ -103,8 +102,7 @@ html #settings > .savebar > #settingsTools { display:flex; align-items:center; j
   html #settings .setbox > .setting.toggle > input.switch { grid-column:2; grid-row:1; }
 }
 /* Alerts sent: output and long lists folded, an app a link to its log (the Settings handoff, PR 4). */
-#alertHistoryCard .alertout > pre { margin:4px 0 0; padding:8px 10px; max-height:240px; overflow:auto; border-radius:6px; background:var(--sunken); font:11.5px/1.45 var(--mono); white-space:pre-wrap; overflow-wrap:anywhere; }
-#alertHistoryCard :is(.alertout, .alertfold) > summary { cursor:pointer; color:var(--accent); width:max-content; }
+#alertHistoryCard .alertfold > summary { cursor:pointer; color:var(--accent); width:max-content; }
 #alertHistoryCard .alertfold > div { margin-top:2px; }
 #alertHistoryCard .applink { padding:0; font:inherit; }
 /* Quiet hours: its switch, then from and until, in the field's column and past it. */

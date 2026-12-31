@@ -39,15 +39,15 @@ export function moveStates(rows: MoveRow[], log: string, over: boolean): MoveRow
   });
 }
 
-const said = (r: MoveRow, logs: () => void) => {
+const said = (r: MoveRow) => {
   if (!r.ready) return <span class="muted">Stays</span>;
   if (r.state === 'in') return <span class="ok">Moved in ✓</span>;
-  if (r.state === 'back') return <><span class="muted">Put back</span> · <button type="button" class="linkbtn" onClick={logs}>Details</button></>;
+  if (r.state === 'back') return <span class="muted">Put back</span>;
   if (r.state === 'moving') return <span class="muted">Moving…</span>;
   return r.state === 'waiting' && r.on ? <span class="muted">Waiting</span> : null;
 };
 
-export function MoveInRows({ rows, others, tick, logs }: { rows: MoveRow[]; others: string[]; tick: (id: string, on: boolean) => void; logs: () => void }) {
+export function MoveInRows({ rows, others, tick }: { rows: MoveRow[]; others: string[]; tick: (id: string, on: boolean) => void }) {
   const ran = rows.some((r) => r.state), stay = others.length;
   return (
     <div class="updrows moverows">
@@ -57,7 +57,7 @@ export function MoveInRows({ rows, others, tick, logs }: { rows: MoveRow[]; othe
             <li key={r.id} data-key={r.id}>
               <AppMark id={r.id} name={r.name} icon="" small />
               <span class="fixname"><strong>{r.name}</strong><span class="muted" title={r.from}>{r.why && (!r.ready || r.state === 'back') ? r.why : r.from}</span></span>
-              <span class="fixdo">{said(r, logs) || <input type="checkbox" class="switch" role="switch" aria-label={`Move ${r.name} in`} checked={r.on} disabled={ran} onChange={(e) => tick(r.id, e.currentTarget.checked)} />}</span>
+              <span class="fixdo">{said(r) || <input type="checkbox" class="switch" role="switch" aria-label={`Move ${r.name} in`} checked={r.on} disabled={ran} onChange={(e) => tick(r.id, e.currentTarget.checked)} />}</span>
             </li>
           ))}
         </ul>

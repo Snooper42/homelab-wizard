@@ -33,7 +33,7 @@ func TestAppLinksMatchTheIPhoneApp(t *testing.T) {
 func TestButtonsForApps(t *testing.T) {
 	isApp := func(id string) bool { return id == "radarr" || id == "sonarr" }
 	one := DownButtons([]string{"radarr", "disk space (/)"}, isApp)
-	if len(one) != 2 || one[0] != (Action{"Restart", "homelab://app/radarr?do=restart"}) || one[1] != (Action{"Show Logs", "homelab://app/radarr?do=logs"}) {
+	if len(one) != 2 || one[0] != (Action{"Restart", "homelab://app/radarr?do=restart"}) || one[1] != (Action{"See why", "homelab://app/radarr"}) {
 		t.Fatalf("one app down: %+v", one)
 	}
 	if many := DownButtons([]string{"radarr", "sonarr"}, isApp); len(many) != 1 || many[0] != (Action{"Open Home", StatusLink}) {
@@ -42,7 +42,7 @@ func TestButtonsForApps(t *testing.T) {
 	if none := DownButtons([]string{"docker engine", "disk space (/)"}, isApp); none != nil {
 		t.Fatalf("no app down, no buttons: %+v", none)
 	}
-	if loop := StoppedButtons([]string{"radarr"}, isApp); len(loop) != 2 || loop[0].Label != "Show Logs" || loop[1] != (Action{"Start", "homelab://app/radarr?do=start"}) {
+	if loop := StoppedButtons([]string{"radarr"}, isApp); len(loop) != 2 || loop[0].Label != "See why" || loop[1] != (Action{"Start", "homelab://app/radarr?do=start"}) {
 		t.Fatalf("a stopped app: %+v", loop)
 	}
 }
@@ -56,7 +56,7 @@ func TestPublishButtons(t *testing.T) {
 	if err := c.Publish(context.Background(), "tunnel-watchdog", m); err != nil {
 		t.Fatal(err)
 	}
-	if want := "action=view, label=Restart, url=homelab://app/radarr?do=restart; action=view, label=Show Logs, url=homelab://app/radarr?do=logs"; got != want {
+	if want := "action=view, label=Restart, url=homelab://app/radarr?do=restart; action=view, label=See why, url=homelab://app/radarr"; got != want {
 		t.Fatalf("Actions header %q, want %q", got, want)
 	}
 	// Only the app's own links, and only what ntfy's header can carry: a
@@ -81,7 +81,7 @@ func TestPublishButtons(t *testing.T) {
 	c.WebPage = "https://homelab.example.test"
 	m.Actions = DownButtons([]string{"radarr"}, func(string) bool { return true })
 	if err := c.Publish(context.Background(), "tunnel-watchdog", m); err != nil ||
-		got != "action=view, label=Restart, url=https://homelab.example.test/#open=homelab%3A%2F%2Fapp%2Fradarr%3Fdo%3Drestart; action=view, label=Show Logs, url=https://homelab.example.test/#open=homelab%3A%2F%2Fapp%2Fradarr%3Fdo%3Dlogs" {
+		got != "action=view, label=Restart, url=https://homelab.example.test/#open=homelab%3A%2F%2Fapp%2Fradarr%3Fdo%3Drestart; action=view, label=See why, url=https://homelab.example.test/#open=homelab%3A%2F%2Fapp%2Fradarr" {
 		t.Fatalf("Actions header %q (%v)", got, err)
 	}
 	m.Actions = nil
