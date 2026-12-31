@@ -4,7 +4,7 @@ What Homelab Wizard does today, what has been tried on a real machine, and what 
 
 ## In one paragraph
 
-The homelab runs a real household on a Mac every day. The Mac's checklist was last run on **Nov 3, 2026: 13 of its 18 steps passed**, and the other five haven't been run yet. On **Dec 11 and 12** the owner checked the riskiest parts there: the nightly jobs under `launchd`, Duplicati's jobs and restores, backups into Proton Drive, and the apps' wiring all worked (v0.58.9 and v0.59.3). Every change to main ships as a release, over 600 since the checklist, each tested against stand-ins for Docker and the Mac's scheduler, and every night CI runs the homelab against a real Docker Engine on Linux. Neither proves the Mac, so about 260 newer fixes still wait for their check there. The Windows PC and the Steam Machine haven't had a step run yet.
+The homelab runs a real household on a Mac every day. The Mac's checklist was last run on **Nov 3, 2026: 13 of its 18 steps passed**, and the other five haven't been run yet. On **Dec 11 and 12** the owner checked the riskiest parts there: the nightly jobs under `launchd`, Duplicati's jobs and restores, backups into Proton Drive, and the apps' wiring all worked (v0.58.9 and v0.59.3). Every change to the app on main ships as a release, over 600 since the checklist, each tested against stand-ins for Docker and the Mac's scheduler, and every night CI runs the homelab against a real Docker Engine on Linux. Neither proves the Mac, so about 260 newer fixes still wait for their check there. The Windows PC and the Steam Machine haven't had a step run yet.
 
 ## What it does
 

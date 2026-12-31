@@ -97,7 +97,7 @@ An app's page has **Problems**: what went wrong in its log over the last day, in
 
 | Symptom | Fix |
 |---|---|
-| Backups shows a stale copy | The row says why from its app's state. Stopped: the nightly copy skips it; start it, and tonight's copy catches up. Running: the nightly job did not run or the dump failed: `./homelab schedule status`, then **Back up now** and read its output |
+| Backups shows a stale copy | The row says why from its app's state. Stopped by itself: the nightly copy skips it; start it, and tonight's copy catches up (one you stopped in Homelab Wizard is still copied). Running: the nightly job did not run or the dump failed: `./homelab schedule status`, then **Back up now** and read its output |
 | Backups shows a copy as *Paused* | Its app is stopped because the drive its folders are on is unplugged (the Hobbies drive): plug the drive in, the app starts, and the next nightly backup copies it again. Its last copies are kept meanwhile |
 | An off-site job failed or has not run for a week | Backups › Off-site jobs shows Duplicati's error. Most often the backup folder is missing or offline: the cloud drive's app is not running, or the drive is unplugged ([ISSUE-0003](<Known Issues.md#issue-0003-duplicati-writing-into-the-proton-drive-folder>)) |
 | Off-site jobs fail after months of working | The cloud drive may be full: its quota cannot be read from this machine ([ISSUE-0019](<Known Issues.md#issue-0019-a-cloud-drives-own-quota-cannot-be-read>)), so check the space left in the drive's own app |
@@ -108,7 +108,7 @@ An app's page has **Problems**: what went wrong in its log over the last day, in
 | healthchecks.io says the Mac is down, but it is up | The watchdog is not running: `./homelab schedule status`, and check `HEARTBEAT_URL` with **Test** |
 | An alert says to delete a plain vault export | A readable Bitwarden export is in `recovery-staging/secrets`: delete it and export again as a password-protected `.json` ([Backups](<Backups.md#password-vault-export>)) |
 | Backups has no **Test a restore** button | It appears once Off-site jobs lists the Homelab AppData job with a run (named exactly that, as in [Automation](<Automation.md#duplicati-off-site-backups>)) |
-| **Test a restore** fails | The log names the step. "no job named" means the job has another name: rename it, or run `./homelab restore-test --auto --job "<name>"`. On a difference, the restored files stay in `recovery-staging/restore-test` for a look; run the AppData job again in Duplicati and test again, and read Duplicati's log if it repeats |
+| **Test a restore** fails | The log names the step. The jobs must keep the names in [Automation](<Automation.md#duplicati-off-site-backups>): a renamed one is never tested, so rename it back. On a difference, the restored files stay in `recovery-staging/restore-test` for a look; run the job the log names again in Duplicati and test again (`--job "<name>"` picks the same one), and read Duplicati's log if it repeats |
 
 ## "homelab can run in the background" notices
 
@@ -120,4 +120,4 @@ Home says *Waiting for the Hobbies drive* (with your drive's name) for these. Do
 
 ## The laptop's battery runs down
 
-The homelab's apps run all the time inside the container runtime, whether or not anyone is signed in, and some work hard in the background. On battery, the battery saver pauses those (Home says *Paused on battery*) and starts them again on power; the rest keep running. The keep-awake job (`caffeinate -s`) only holds sleep off while plugged in. For the longest battery life, quit OrbStack while away from power; everything starts again when it opens. Home › **Analytics** names the apps working hardest right now; one that stays busy for hours (beyond a photo import or a library scan) is worth stopping if you don't use it. `pmset -g assertions` shows what holds sleep off.
+Most of the homelab's apps run all the time inside the container runtime, whether or not anyone is signed in, and some work hard in the background (a few sleep while nobody uses them, and the download apps rest by day). On battery, the battery saver pauses those (Home says *Paused on battery*) and starts them again on power; the rest keep running. The keep-awake job (`caffeinate -s`) only holds sleep off while plugged in. For the longest battery life, quit OrbStack while away from power; everything starts again when it opens. Home › **Analytics** names the apps working hardest right now; one that stays busy for hours (beyond a photo import or a library scan) is worth stopping if you don't use it. `pmset -g assertions` shows what holds sleep off.

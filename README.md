@@ -184,7 +184,7 @@ Each change is tested in CI on macOS, Windows, and Linux against stand-ins for D
 - **Proven on a Mac.** It runs a real household every day. 13 of the 18 steps of the Mac's checklist passed on Nov 3, 2026, and the nightly jobs, the off-site backups, and a restore were checked on the Mac on Dec 11 and 12. Most of what is newer has passed its tests but not yet its check there ([Known Issues](docs/Known%20Issues.md)).
 - **Built and tested, not yet tried on real machines:** Windows, Linux, and SteamOS. [Host › The same on every system](docs/Host.md#the-same-on-every-system) shows what each system has shown so far.
 - **On its way to 1.0:** the native iPhone and iPad app ([`apple-client/`](apple-client)), built with Xcode on your own Mac. Any phone or tablet can use the homelab's own web page instead, with alerts and a Face ID lock: Settings › **Devices** › **Pair a phone**.
-- **Releases** come out with each change to main, and the app updates itself from GitHub's Latest release ([Releasing](docs/Releasing.md)).
+- **Releases** come out with each change to the app on main, and the app updates itself from GitHub's Latest release ([Releasing](docs/Releasing.md)).
 
 What works today, in detail: [Where things stand](docs/Where%20Things%20Stand.md). Open problems: [Known Issues](docs/Known%20Issues.md). What changed in each version: [CHANGELOG](CHANGELOG.md).
 
@@ -222,7 +222,7 @@ Nothing on the computer is opened to the internet. By default the apps answer on
 <details>
 <summary><strong>What if the computer breaks?</strong></summary>
 
-The nightly backup holds the settings, passwords, documents, databases, and photos, so everything can be rebuilt elsewhere: on a new machine, the Welcome's **Restore it from a backup** (or `./homelab rebuild <backup folder>`) brings the homelab back from the backups alone, each app on the version that wrote its data. Backups › **Recovery kit** prints where the backups and passphrases are. Movies and music on the media drive are not backed up (too large) and can be obtained again. [Disaster Recovery](docs/Disaster%20Recovery.md) has each case.
+The nightly backup holds the settings, passwords, documents, databases, and photos, so everything can be rebuilt elsewhere: on a new machine, the Welcome's **Restore it from a backup** (or `./homelab rebuild <backup folder>`) brings the homelab back from the backups alone, each app on the version that wrote its data. If the photos, books, Jellyfin's library or synced files were lost too, it names each one to restore from its own backup. Backups › **Recovery kit** prints where the backups and passphrases are. Movies and music on the media drive are not backed up (too large) and can be obtained again. [Disaster Recovery](docs/Disaster%20Recovery.md) has each case.
 
 </details>
 
