@@ -132,3 +132,18 @@ export const markName = (replaces: string): string => {
   return w.join(' ');
 };
 export const shortName = (replaces: string): string => shortNames[replaces.trim().toLowerCase()] || replaces.replace(/\s*\(.*\)$/, '');
+
+/** What the apps have saved since the first record, at most the last 365 days (the record itself goes back little
+ * further): each day counts its yearly figure over 365, and a day with none the one before it. `since` is '' once a
+ * whole year is counted, and null is a record under a week old, which says too little. With your own media left out, only
+ * the nights that kept it apart count (a record from before that can't say). */
+export function savedSoFar(history: { date: string; annual: number; library?: number }[], countOwn: boolean, today: string): { total: number; since: string } | null {
+  const at = (day: string) => Date.parse(day + 'T12:00:00Z') / 864e5;
+  const pts = history.filter((p) => p.date <= today && (countOwn || p.library !== undefined))
+    .map((p) => ({ date: p.date, annual: p.annual - (countOwn ? 0 : p.library!) })).sort((a, b) => a.date.localeCompare(b.date));
+  if (!pts.length || at(today) - at(pts[0].date) < 6) return null;
+  const from = Math.max(at(pts[0].date), at(today) - 364);
+  let total = 0;
+  pts.forEach((p, i) => { total += Math.max(0, (pts[i + 1] ? at(pts[i + 1].date) : at(today) + 1) - Math.max(at(p.date), from)) * p.annual / 365; });
+  return { total, since: at(today) - at(pts[0].date) >= 364 ? '' : pts[0].date };
+}

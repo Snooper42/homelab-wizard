@@ -386,7 +386,8 @@ func (b *backupRun) nightly(ctx context.Context) {
 		u.Warn("recording tonight's results: %v", err)
 	}
 	// The day's yearly saving, as Status shows it, for the app's trend.
-	if err := savings.Record(savings.HistoryPath(h.Root), time.Now(), api.StatusOf(ctx, h.Catalog, b.containers, h.EnvMap(), false).Savings); err != nil {
+	st := api.StatusOf(ctx, h.Catalog, b.containers, h.EnvMap(), false)
+	if err := savings.Record(savings.HistoryPath(h.Root), time.Now(), st.Savings, st.SavingsLibrary); err != nil {
 		u.Warn("recording the savings: %v", err)
 	}
 	// What each person's photos and each app's folder take, for Status.

@@ -20,7 +20,7 @@ func TestRecordIsWholeAndLosesNoPoint(t *testing.T) {
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
-			if err := Record(path, day.AddDate(0, 0, -i), float64(100+i)); err != nil {
+			if err := Record(path, day.AddDate(0, 0, -i), float64(100+i), 0); err != nil {
 				t.Error(err)
 			}
 		}()
