@@ -12,7 +12,7 @@ import (
 
 // Changes reports whether the command line changes the homelab: Start,
 // Stop, and Restart always; one app's update (Update all only applied);
-// an automatic restore test; and anything else once applied. A plan a
+// an automatic restore test, and a night's check; and anything else once applied. A plan a
 // person answers yes to in a terminal takes its turn then (cli.GoAhead).
 func Changes(cmd string, args []string) bool {
 	switch cmd {
@@ -27,6 +27,8 @@ func Changes(cmd string, args []string) bool {
 		return !hasArg(args, "--all") || applied(args)
 	case "restore-test":
 		return hasArg(args, "--auto") || applied(args)
+	case "restore":
+		return len(args) > 0 && args[0] == "check"
 	case "up":
 		// The startup's up waits for the drive first, then takes its turn
 		// (RunInstall): waiting for a drive changes nothing.
@@ -83,6 +85,8 @@ func (h *Cmd) TurnWhat(cmd string, args []string) string {
 		return "a backup"
 	case cmd == "restore-test":
 		return "a restore test"
+	case cmd == "restore":
+		return "the check of a backup"
 	case cmd == "install" || cmd == "up":
 		return "installing apps"
 	case cmd == "fix":

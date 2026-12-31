@@ -102,6 +102,8 @@ Jobs (launchd on macOS, systemd user units on Linux, Task Scheduler on Windows):
   homelab outside watch|unwatch <container>
                                        have the watchdog alert when it stops, or no longer
   homelab restore                      the nights each off-site backup can go back to
+  homelab restore check <app> --night 2026-12-30
+                                       can the app go back to that night? Tries it to one side
   homelab restore-test --auto [--engine duplicati|kopia] | <restored> <original>
   homelab backup-check                 Duplicati's own check of each backup (weekly, on Sundays)
   homelab duplicati setup|jobs|run     create the backup jobs (passphrases in .env) / list / run one

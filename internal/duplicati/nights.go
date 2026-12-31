@@ -2,7 +2,9 @@ package duplicati
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
+	"fmt"
 	"net/http"
 	"sort"
 	"time"
@@ -65,7 +67,7 @@ func (c *Client) RestoreNight(ctx context.Context, job string, at time.Time, pat
 	if err != nil {
 		return err
 	}
-	if err := c.restore(ctx, id, when, paths, restorePath, wait); err != nil {
+	if err := c.restore(ctx, id, when, paths, restorePath, true, wait); err != nil {
 		return err
 	}
 	_, err = c.find(ctx, id, at)
@@ -84,4 +86,62 @@ func (c *Client) find(ctx context.Context, id string, at time.Time) (string, err
 		}
 	}
 	return "", ErrNightGone
+}
+
+// Held is one thing a night holds, at its path as Duplicati sees it.
+type Held struct {
+	Path string // a folder's ends in /
+	Size int64  // a file's
+	Dir  bool
+	Link bool
+}
+
+// heldPage is how many entries Held asks for at a time.
+var heldPage = 1000
+
+// Held is everything in folder (/source/appdata/memos/), at any depth, in
+// the version of the job named job made at exactly at; nothing when that
+// version has no such folder. It is what a restore is held against: Duplicati
+// says it completed for one that left links out (seen on 2.4.1.1).
+func (c *Client) Held(ctx context.Context, job string, at time.Time, folder string) ([]Held, error) {
+	id, err := c.jobID(ctx, job)
+	if err != nil {
+		return nil, err
+	}
+	when, err := c.find(ctx, id, at)
+	if err != nil {
+		return nil, err
+	}
+	var all []Held
+	for folders := []string{folder}; len(folders) > 0; folders = folders[1:] {
+		for page, pages := 0, 1; page < pages; page++ {
+			body, _ := json.Marshal(map[string]any{"BackupId": id, "Time": when, "Paths": []string{folders[0]}, "PageSize": heldPage, "Page": page})
+			var got struct {
+				Success  bool
+				Error    string
+				PageInfo struct{ Pages int }
+				Data     []struct {
+					Path                   string
+					Size                   int64
+					IsDirectory, IsSymlink bool
+				}
+			}
+			if err := c.call(ctx, http.MethodPost, "/api/v2/backup/list-folder", body, &got); err != nil {
+				return nil, err
+			}
+			if !got.Success {
+				return nil, fmt.Errorf("listing %s: %s", folders[0], got.Error)
+			}
+			if page == 0 {
+				pages = got.PageInfo.Pages // only the first page says
+			}
+			for _, e := range got.Data {
+				all = append(all, Held{Path: e.Path, Size: max(e.Size, 0), Dir: e.IsDirectory, Link: e.IsSymlink})
+				if e.IsDirectory {
+					folders = append(folders, e.Path)
+				}
+			}
+		}
+	}
+	return all, nil
 }
