@@ -6,15 +6,16 @@ import { Row, Rows } from '../parts/Row';
 import { AppPageActions } from './types';
 
 const pauses: [number, string, string][] = [[5, '5 min', '5 minutes'], [30, '30 min', '30 minutes'], [60, '1 hour', '1 hour']];
+const day = 86_400_000;
 const clock = (t: string) => new Date(t).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
 
 export function AdBlocking({ ads, on }: { ads: core.Blocking | null | 'reading'; on: AppPageActions }) {
   const [busy, setBusy] = useState(false), [wrong, setWrong] = useState('');
   const b = ads === 'reading' ? null : ads, until = b?.until || '';
-  // AdGuard Home ends the pause itself: the card asks again once it has.
+  // AdGuard Home ends the pause itself: the card asks again once it has, or in a day (a timer too long runs at once).
   useEffect(() => {
     if (!until) return;
-    const t = setTimeout(() => on.readAds?.(), Math.max(0, Date.parse(until) - Date.now()) + 1500);
+    const t = setTimeout(() => on.readAds?.(), Math.min(day, Math.max(0, Date.parse(until) - Date.now()) + 1500));
     return () => clearTimeout(t);
   }, [until]);
   const set = on.pauseAds && ((minutes: number) => {

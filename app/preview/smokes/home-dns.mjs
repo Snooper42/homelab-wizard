@@ -35,6 +35,23 @@ export const homeDnsSmokes = [
     await adsHas(page, 'Paused', 'Turn back on now');
     await adsHas(page, 'On', threePauses);
   } },
+  // A timer past 24.8 days fires at once: an end that far away, set elsewhere, must not have the page ask without stopping.
+  { name: "AdGuard Home's page: a pause that ends weeks from now isn't asked about over and over", screen: 'app:adguard-home', mock: { homeDNS: dnsReached }, run: async (page) => {
+    await adsHas(page, 'On', threePauses);
+    // Each answer's end is a second on, as one counted from what is left can be.
+    await page.evaluate(() => {
+      const go = window.go.main.App, end = Date.now() + 40 * 86400000;
+      let asked = 0;
+      const far = () => Promise.resolve({ on: false, until: new Date(end + 1000 * asked).toISOString() });
+      go.AdBlocking = () => { window.__MOCK.farAsked = ++asked; return far(); };
+      go.PauseAdBlocking = far;
+    });
+    await page.click('#appAds button:text-is("5 min")');
+    await adsHas(page, 'Paused', 'Turn back on now');
+    await page.waitForTimeout(1500);
+    const asked = await page.evaluate(() => window.__MOCK.farAsked || 0);
+    if (asked > 2) throw new Error(`asked ${asked} times in a moment`);
+  } },
   { name: "AdGuard Home's page: ad blocking off in AdGuard Home offers only Turn on", screen: 'app:adguard-home', mock: { homeDNS: dnsReached, ads: { on: false } }, run: async (page) => {
     await adsHas(page, 'Off', 'Turn on');
     await page.click('#appAds button:text-is("Turn on")');
