@@ -71,12 +71,12 @@ button.fx-holdbtn { cursor:pointer; }
 .fx-investaddhead h3 { margin:0; font-size:15px; }
 .fx-investaddgrid { display:grid; grid-template-columns:repeat(auto-fit, minmax(min(100%, 180px), 1fr)); gap:0 14px; }
 .fx-investaddgrid .field.wide { grid-column:1 / -1; }
-.fx-investadd select { width:100%; margin-top:4px; padding:7px 9px; border:1px solid var(--line-strong); border-radius:7px; background:var(--panel); color:var(--text); font:inherit; font-weight:400; }
+.fx-investadd select { width:100%; margin-top:4px; padding:7px 9px; border:1px solid var(--line-strong); border-radius:6px; background:var(--panel); color:var(--text); font:inherit; font-weight:400; }
 .fx-investadd label.field input { background:var(--panel); }
 .fx-investadd .moneyfield { background:var(--panel); }
 .fx-symbols { display:flex; flex-direction:column; gap:4px; margin:-4px 0 6px; }
 .fx-symbols > p { margin:0; font-size:13px; }
-button.fx-symbol { display:grid; grid-template-columns:5.5em minmax(0, 1fr) auto; align-items:center; gap:10px; width:100%; padding:7px 10px; border:1px solid var(--line); border-radius:7px; background:var(--panel); color:var(--text); font:inherit; text-align:left; cursor:pointer; }
+button.fx-symbol { display:grid; grid-template-columns:5.5em minmax(0, 1fr) auto; align-items:center; gap:10px; width:100%; padding:7px 10px; border:1px solid var(--line); border-radius:6px; background:var(--panel); color:var(--text); font:inherit; text-align:left; cursor:pointer; }
 button.fx-symbol:hover { border-color:var(--line-strong); }
 button.fx-symbol span { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; font-size:13px; }
 button.fx-symbol small { color:var(--muted); }

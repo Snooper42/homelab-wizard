@@ -381,7 +381,7 @@ export function TransactionForm(props: EditProps) {
             <button type="button" class="small" aria-label={`Remove part ${i + 1}`} onClick={() => setParts(parts.filter((_, j) => j !== i))}>Remove</button>
           </div>
         ))}
-        <p><button type="button" class="small addded" onClick={split}>Add a part</button></p>
+        <p><button type="button" class="small addrow" onClick={split}>Add a part</button></p>
       </>}
       {more && props.receipts && !!receipt && <>
         <h3 class="formsub">Receipt</h3>

@@ -80,7 +80,7 @@ export function CategoriesForm(props: EditProps) {
   return (
     <form class="finform fincats" onSubmit={submit}>
       <div class="formhead"><h2 id="finSheetTitle">Categories</h2></div>
-      <p class="fx-catadd"><button type="button" class="small addded" onClick={add}>Add a category</button></p>
+      <p class="fx-catadd"><button type="button" class="small addrow" onClick={add}>Add a category</button></p>
       <ul class="catlist fx-cats">
         {ordered.map((r) => {
           // With no icon of its own, its group's, as its transactions show.

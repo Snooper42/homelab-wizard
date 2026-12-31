@@ -8,8 +8,6 @@ let running = '';
 const waiting: Turn[] = [];
 const watchers: (() => void)[] = [];
 
-/** The job running now, by its title; "" when none. */
-export const jobNow = () => running;
 /** The jobs waiting their turn, first first. */
 export const jobsWaiting = () => waiting.map((t) => t.title);
 /** Calls fn whenever a job starts, ends, or joins the queue. */

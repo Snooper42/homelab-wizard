@@ -89,4 +89,3 @@ html #settings #updatesSettings > .alertlist strong { font-weight:400; }
 }
 /* What CrowdSec stopped today: "N more" under the five rows, opening them all. */
 #appStopped .stoppedmore { display:inline-block; margin:8px 0 0; font-size:13px; }
-#appStopped .cardhead #stoppedClear { margin-left:8px; }

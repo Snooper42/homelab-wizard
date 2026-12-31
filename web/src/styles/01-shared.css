@@ -13,7 +13,7 @@
   --person-0:#0f766e; --person-1:#6d28d9; --person-2:#b45309; --person-3:#be185d;
   --cat-1:#2a78d6; --cat-2:#eb6834; --cat-3:#1baf7a; --cat-4:#eda100; --cat-5:#e87ba4; --cat-6:#008300; --cat-7:#6250d6; --cat-8:#e34948;
   --cat-1-soft:#e1ecf9; --cat-1-ink:#2466b6; --cat-2-soft:#fceae3; --cat-2-ink:#aa4b26; --cat-3-soft:#dff4ec; --cat-3-ink:#137954; --cat-4-soft:#fcf2db; --cat-4-ink:#916300; --cat-5-soft:#fcedf2; --cat-5-ink:#9a526d; --cat-6-soft:#dbeedb; --cat-6-ink:#007900; --cat-7-soft:#e9e6f9; --cat-7-ink:#6250d6; --cat-8-soft:#fbe6e5; --cat-8-ink:#b93c3b;
-  --fin-accent:#6d4ae0; --fin-accent-ink:#5b3fd6; --fin-accent-soft:#efebfc; --fin-accent-text:#fff;
+  --fin-accent:var(--primary); --fin-accent-ink:var(--link); --fin-accent-soft:var(--accent-soft); --fin-accent-text:var(--primary-text);
   --auto-0:#1d4ed8; --auto-1:#047857; --auto-2:#b91c1c; --auto-3:#6d28d9; --auto-4:#c2410c; --auto-5:#0f766e; --auto-6:#be185d; --auto-7:#4338ca;
   --fin-in:#157a3a; --fin-in-soft:#e7f6ee; --fin-out:#c2410c; --fin-out-soft:#fdeee6;
   --fin-tip:#18181b; --fin-tip-text:#fafafa; --fin-tip-muted:#a1a1aa;
@@ -33,7 +33,6 @@
     --shadow:0 1px 2px rgba(0,0,0,.3);
     --cat-1:#3987e5; --cat-2:#d95926; --cat-3:#199e70; --cat-4:#c98500; --cat-5:#d55181; --cat-6:#008300; --cat-7:#9085e9; --cat-8:#e66767;
     --cat-1-soft:#1b3255; --cat-1-ink:#64a1eb; --cat-2-soft:#3e282b; --cat-2-ink:#e17d55; --cat-3-soft:#14373b; --cat-3-ink:#43b08a; --cat-4-soft:#3a3222; --cat-4-ink:#cf931d; --cat-5-soft:#3d263f; --cat-5-ink:#de779c; --cat-6-soft:#0e3122; --cat-6-ink:#4ea94e; --cat-7-soft:#2e3256; --cat-7-ink:#9d93ec; --cat-8-soft:#412b39; --cat-8-ink:#ea7e7e;
-    --fin-accent:#9c86f5; --fin-accent-ink:#b8a9ff; --fin-accent-soft:#251f3d; --fin-accent-text:#140c33;
     --fin-in:#5bd69c; --fin-in-soft:#12291e; --fin-out:#ff8a73; --fin-out-soft:#2f1a15;
     --fin-night:#0d0d0f; --fin-night-card:#17171a; --fin-night-sunken:#121215; --fin-night-line:#26262b; --fin-night-line-strong:#3a3a42;
     --fin-tip:#26262e; --fin-tip-text:#f4f4f5; --fin-tip-muted:#a1a1aa;
@@ -96,7 +95,7 @@ button.small { padding:4px 10px; font-size:13px; }
 select.finpick, select.untilpick, select.snoozepick, select.changepick { padding:4px 8px; border:1px solid var(--line-strong); border-radius:8px; background:var(--panel); color:var(--text); font:inherit; font-size:13px; line-height:1.3; }
 .btn:hover, button.small:hover { border-color:var(--accent); color:var(--link); }
 .btn:disabled, button.small:disabled { opacity:.5; cursor:default; border-color:var(--line-strong); color:var(--text); }
-button.primary { width:100%; margin-top:14px; padding:10px; border:0; border-radius:9px; background:var(--primary); color:var(--primary-text); font-weight:600; }
+button.primary { width:100%; margin-top:14px; padding:10px; border:0; border-radius:8px; background:var(--primary); color:var(--primary-text); font-weight:600; }
 button.primary:hover { filter:brightness(1.07); }
 button.primary:disabled { opacity:.45; cursor:default; filter:none; }
 button.primary.small { width:auto; margin:0; padding:6px 14px; font-size:13px; }

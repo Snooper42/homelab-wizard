@@ -245,10 +245,6 @@ export function ruled(t: finance.Transaction, r: finance.Rule): finance.Transact
 }
 
 /** One already in by the bank's wording kept in its note, on the account, day, and amount: whatever it was renamed since. */
-export function noted(t: Imported & { raw?: string }, account: string, ledger: finance.Transaction[]): boolean {
-  return ledger.some((q) => notedAs(t, account, q));
-}
-
 const notedAs = (t: Imported & { raw?: string }, account: string, q: finance.Transaction): boolean => {
   const said = t.raw || t.payee;
   return !!said && q.account === account && !q.to && q.date === t.date && Math.abs(q.amount - t.amount) < 0.005 && (q.note || '').includes(said);

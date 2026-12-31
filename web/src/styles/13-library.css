@@ -17,7 +17,7 @@
 .tidyinboxwhere { margin:12px 0 0; font-size:13px; }
 .tidyinboxwhere .linkbtn { padding:0; }
 .tidydrives { display:grid; grid-template-columns:repeat(auto-fill, minmax(240px, 1fr)); gap:12px; }
-.tidydrive { display:flex; gap:12px; align-items:flex-start; text-align:left; padding:14px 16px; border-radius:14px; border:2px solid transparent; background:var(--sunken); color:inherit; font:inherit; width:100%; }
+.tidydrive { display:flex; gap:12px; align-items:flex-start; text-align:left; padding:14px 16px; border-radius:12px; border:2px solid transparent; background:var(--sunken); color:inherit; font:inherit; width:100%; }
 .tidydrive.picked { border-color:var(--accent); }
 .tidydrive:disabled { opacity:.55; }
 .tidydrivetext { display:flex; flex-direction:column; gap:2px; min-width:0; flex:1; }
