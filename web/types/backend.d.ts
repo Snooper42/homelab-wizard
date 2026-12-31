@@ -2090,6 +2090,50 @@ declare namespace releases {
   }
 }
 
+declare namespace requests {
+  interface Found {
+    hits: requests.Hit[];
+    trouble?: string;
+  }
+  interface Hit {
+    kind: string;
+    id: number;
+    title: string;
+    year?: number;
+    poster?: string;
+    state?: string;
+  }
+  interface List {
+    version: string;
+    same?: boolean;
+    rows: requests.Row[];
+    trouble?: string;
+  }
+  interface Row {
+    kind: string;
+    id: number;
+    title: string;
+    year?: number;
+    poster?: string;
+    state: string;
+    why?: string;
+    next?: string;
+    out?: string;
+    done?: string;
+    asked?: string;
+    by?: string;
+    percent?: number;
+    look?: boolean;
+  }
+  interface Title {
+    kind: string;
+    id: number;
+    title: string;
+    year?: number;
+    poster?: string;
+  }
+}
+
 declare namespace savings {
   interface Free {
     replaces: string;
@@ -2352,6 +2396,7 @@ declare namespace wiring {
     quality?: string;
     better?: boolean;
     at: string;
+    id?: number;
   }
   interface BestStatus {
     key: boolean;
@@ -2364,6 +2409,7 @@ declare namespace wiring {
     app: string;
     name: string;
     out?: string;
+    id?: number;
   }
   interface BestWaiting {
     app: string;
@@ -2551,6 +2597,12 @@ interface Backend {
     ReleaseNotes(arg1: string): Promise<releases.Preview>;
     RemovePhone(arg1: string): Promise<companion.Phone[]>;
     RemoveStack(arg1: string): Promise<api.Catalog>;
+    Requests(arg1: string): Promise<requests.List>;
+    RequestsAsk(arg1: requests.Title): Promise<requests.List>;
+    RequestsFind(arg1: string): Promise<requests.Found>;
+    RequestsLook(arg1: string, arg2: number): Promise<requests.List>;
+    RequestsPoster(arg1: string): Promise<string>;
+    RequestsRemove(arg1: string, arg2: number): Promise<requests.List>;
     RestoreBackup(arg1: string, arg2: string): Promise<string[]>;
     RestoreFolder(): Promise<app.Restore>;
     RestoreLeft(): Promise<app.Restore>;

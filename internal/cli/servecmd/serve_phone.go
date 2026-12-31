@@ -307,10 +307,12 @@ type phoneCrash struct {
 
 // phoneLibrary is Library on the iPhone and iPad, to look at only: the front page, what came lately, and each
 // library's items with their covers. Every one is Library's own (libraryMethods), so the https rule holds; what
-// files, shrinks, sends or undoes is never among them.
+// files, shrinks, sends or undoes is never among them. Requests asks for a film or a show and takes the asking back, from
+// a phone that may make changes: no file is changed by either.
 func (h *Cmd) phoneLibrary() map[string]companion.Method {
 	all, out := h.libraryMethods(), map[string]companion.Method{}
-	for _, name := range []string{"TidyUp", "TidyNewest", "TidyItems", "TidyItem", "TidyItemCovers"} {
+	for _, name := range []string{"TidyUp", "TidyNewest", "TidyItems", "TidyItem", "TidyItemCovers",
+		"Requests", "RequestsFind", "RequestsPoster", "RequestsAsk", "RequestsRemove", "RequestsLook"} {
 		out[name] = all[name]
 	}
 	return out

@@ -5,9 +5,12 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"slices"
 	"sort"
 	"strings"
 	"time"
+
+	"github.com/Snooper42/homelab-wizard/internal/lockedfile"
 )
 
 // BestData is homelab links best --json's data (a versioned contract: add
@@ -88,14 +91,52 @@ func AskAgain(best string) error {
 	return os.WriteFile(againPath(best), nil, 0o600)
 }
 
-// Asked is whether AskAgain was, and no round began since.
-func Asked(best string) bool { _, err := os.Stat(againPath(best)); return err == nil }
+// forPath is the ask to look now for some titles only (AskFor), by their keys, one a line.
+func forPath(best string) string { return filepath.Join(filepath.Dir(best), "links-again-for") }
 
-// TakeAgain does as AskAgain asked, once. What is on its way is left alone.
+// AskFor has the next round look for these ("film-7", "season-3-2") now, and nothing else sooner than it would.
+func AskFor(best string, keys ...string) error {
+	return lockedfile.Update(forPath(best), 0o600, func(old []byte) ([]byte, bool) {
+		all := strings.Fields(string(old))
+		for _, k := range keys {
+			if !slices.Contains(all, k) {
+				all = append(all, k)
+			}
+		}
+		return []byte(strings.Join(all, "\n") + "\n"), len(all) > 0
+	})
+}
+
+// Asked is whether AskAgain or AskFor was, and no round began since.
+func Asked(best string) bool {
+	_, all := os.Stat(againPath(best))
+	_, some := os.Stat(forPath(best))
+	return all == nil || some == nil
+}
+
+// AskedAll is whether AskAgain was.
+func AskedAll(best string) bool { _, err := os.Stat(againPath(best)); return err == nil }
+
+// TakeAgain does as AskAgain and AskFor asked, once. What is on its way is left alone.
 func (b *Best) TakeAgain(best string) {
-	if Asked(best) && os.Remove(againPath(best)) == nil {
+	if _, err := os.Stat(forPath(best)); err == nil {
+		b.takeFor(best)
+	}
+	if AskedAll(best) && os.Remove(againPath(best)) == nil {
 		b.LookNow()
 	}
+}
+
+func (b *Best) takeFor(best string) {
+	_ = lockedfile.Update(forPath(best), 0o600, func(old []byte) ([]byte, bool) {
+		for _, k := range strings.Fields(string(old)) {
+			if t, ok := b.Titles[k]; ok && len(t.Sent) == 0 {
+				t.Looks, t.Next = 0, time.Time{}
+				b.Titles[k] = t
+			}
+		}
+		return nil, len(old) > 0
+	})
 }
 
 // LookNow makes every title still missing due.

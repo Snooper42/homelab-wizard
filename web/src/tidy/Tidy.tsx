@@ -28,6 +28,7 @@ import { videoLead } from './Video';
 import { GamesTab } from './Games';
 import { gamesNow } from './gamesFiling';
 import { Waiting } from './Waiting';
+import { RequestsPage } from './Requests';
 import { PodcastsTab, podcastsLead } from './Podcasts';
 import { arrange, useSideKept } from '../parts/sideOrder';
 
@@ -89,7 +90,7 @@ export function TidyScreen(p: TidyProps) {
   shutHistory = () => setPast(false);
   const asked = tabNow(p.tab);
   // A section hidden (or one this Mac doesn't send) opens Overview.
-  const tab: TidyTab = asked === 'overview' || !d || shown(d).includes(asked) ? asked : 'overview';
+  const tab: TidyTab = asked === 'overview' || !d || asked === 'requests' || shown(d).includes(asked) ? asked : 'overview';
   const history = past && tab === 'overview' && !!d;
   useEffect(() => { if (tab !== 'overview') setPast(false); }, [tab]);
   // A job this window didn't start holds the lock: followed as it goes (screens/tidy.ts asks every few seconds).
@@ -118,13 +119,13 @@ export function TidyScreen(p: TidyProps) {
       <div class="row header">
         {/* A section from the sidebar is titled with its name alone, as Home's pages are: no trail (parts/Crumbs.tsx). */}
         <div><h1>{history ? 'History' : tab === 'overview' ? 'Library' : names[tab]}</h1>{d && tab === 'overview' && frontLead(d) && <p class="lead">{frontLead(d)}</p>}{d && tab !== 'overview' && pageLead(d, tab) && <p class="lead">{pageLead(d, tab)}</p>}</div>
-        <div class="toolbar tidytools">
-          {d && tab !== 'overview' && tab !== 'games' && tab !== 'podcasts' && lib(d, tab)?.found && <MoreMenu l={lib(d, tab)} job={job} act={act} />}
+        <div class="toolbar tidytools" hidden={tab === 'requests'}>
+          {d && tab !== 'requests' && tab !== 'overview' && tab !== 'games' && tab !== 'podcasts' && lib(d, tab)?.found && <MoreMenu l={lib(d, tab)} job={job} act={act} />}
           {d && tab === 'games' && d.games?.found && <MoreMenu l={{ kind: 'games', folder: d.games.folder }} romm={d.games.romm === 'off' || d.games.romm === 'again'} job={job} act={act} />}
           {d && tab === 'podcasts' && d.podcastsFolder?.found && <MoreMenu l={{ kind: 'podcasts', folder: d.podcastsFolder.folder }} check={!!d.podcasts} job={job} act={act} />}
-          {act.choose && !organizing && !history && <button type="button" class="btn" title="Or drop files on Library" onClick={act.choose}>Choose files…</button>}
-          {!history && <button type="button" class={'btn tidyfoldersbtn' + (folders ? ' on' : '')} aria-expanded={folders} title="The folders watched, and when they're tidied" onClick={() => setFolders(!folders)}><span>Folders<span class="tidyandwhen"> and when…</span></span></button>}
-          {d && !history && !hostOnlyJob('inbox', 'scan') && <Elsewhere.Provider value={other ? jobTitle(other.kind, other.action, other.flags || []) : ''}><Go label="Tidy up now" job={job} onClick={() => act.run('inbox', 'scan', ['--apply'])} /></Elsewhere.Provider>}
+          {act.choose && tab !== 'requests' && !organizing && !history && <button type="button" class="btn" title="Or drop files on Library" onClick={act.choose}>Choose files…</button>}
+          {!history && tab !== 'requests' && <button type="button" class={'btn tidyfoldersbtn' + (folders ? ' on' : '')} aria-expanded={folders} title="The folders watched, and when they're tidied" onClick={() => setFolders(!folders)}><span>Folders<span class="tidyandwhen"> and when…</span></span></button>}
+          {d && !history && tab !== 'requests' && !hostOnlyJob('inbox', 'scan') && <Elsewhere.Provider value={other ? jobTitle(other.kind, other.action, other.flags || []) : ''}><Go label="Tidy up now" job={job} onClick={() => act.run('inbox', 'scan', ['--apply'])} /></Elsewhere.Provider>}
           {history && <button type="button" class="btn tidypastdone" title="Back to Library" onClick={() => setPast(false)}>Done</button>}
           {d && tab === 'overview' && !history && <button type="button" class="iconbtn tidypastbtn" aria-label="History" title="What was done, with Undo" onClick={() => { setFolders(false); setPast(true); }}>
             <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5M12 7.5V12l3 2" /></svg></button>}
@@ -135,6 +136,7 @@ export function TidyScreen(p: TidyProps) {
       {/* On a phone the sidebar's menu is one dropdown, as Home's is: each section with its icon and what waits there. */}
       <div class="tidytabs">{(d || p.waiting || p.error) && <SideDropdown label="Library's sections" here={tab} pick={(k) => { p.pick(k as TidyTab); setPast(false); if (k === 'overview' && needsCount(d)) openFold('tidyNeeds'); }}
         items={[{ key: 'overview', label: 'Overview', icon: sideIcons.overview, count: needsCount(d) },
+          { key: 'requests', label: 'Requests', icon: looks.requests.icon },
           ...shown(d).map((k) => ({ key: k as string, label: names[k], icon: looks[k].icon, total: d ? waitingIn(d, k, act, p.review, p.pick) : 0 }))]} />}</div>
       {other && otherHere && <RunningCard lock={other} now={p.running?.lock ? p.running.now : undefined} stop={() => p.act.stopElsewhere(other)} stopping={p.stoppingElsewhere === other.start} />}
       {d?.stale && !other && !job && (() => {
@@ -151,7 +153,7 @@ export function TidyScreen(p: TidyProps) {
       {!d ? (p.waiting ? <Waiting drive={p.waiting} /> : !p.error && <Empty>Reading…</Empty>) : (
         <Elsewhere.Provider value={other ? jobTitle(other.kind, other.action, other.flags || []) : ''}>
           <Demoted.Provider value={organizing || (!!job && (stateOf(job) === 'paused' || (stateOf(job) === 'failed' && jobHere && !!causeSetting(job) && (!onPhone() || (!!act.comicKey && causeSetting(job)!.name === 'Comic Vine')))))}><div class="finbody tidybody tidydrop">
-            {tab === 'games' ? <GamesTab d={d} job={job} act={act} /> : tab === 'podcasts' ? <PodcastsTab d={d} job={job} act={act} /> : history ? <History d={d} job={job} act={act} /> : tab === 'overview' || !lib(d, tab) ? <Overview d={d} job={job} act={act} review={p.review} pick={p.pick} placing={p.placing} folders={folders} phone={compact()} />
+            {tab === 'requests' && act.requests ? <RequestsPage act={act.requests} /> : tab === 'games' ? <GamesTab d={d} job={job} act={act} /> : tab === 'podcasts' ? <PodcastsTab d={d} job={job} act={act} /> : history ? <History d={d} job={job} act={act} /> : tab === 'overview' || !lib(d, tab) ? <Overview d={d} job={job} act={act} review={p.review} pick={p.pick} placing={p.placing} folders={folders} phone={compact()} />
               : <LibraryTab kind={tab} d={d} job={job} act={act} review={p.review} reviewError={p.reviewError} reloadReview={p.reloadReview} skip={p.skip} toggle={p.toggle} pick={p.pick} reviewing={p.reviewing} />}
           </div></Demoted.Provider>
         </Elsewhere.Provider>
@@ -200,7 +202,7 @@ function TidyMenu({ tab, pick, d, act, review }: MenuProps) {
   return (
     <>
       <ul class="finmenu tidymenu" aria-label="Library">
-        {arrange('library', '', ['overview', ...shown(d)] as TidyTab[], (k) => (k === 'overview' ? { key: k, label: 'Overview', icon: overviewIcon, keep: true } : { key: k, label: names[k], icon: looks[k].icon })).map((k) => k === 'overview' ? item(k, 'Overview', overviewIcon, needsCount(d) || undefined) : item(k, names[k], looks[k].icon, d && act ? waitingIn(d, k, act, review || null, pick) || undefined : undefined, d ? standing(d, k) || undefined : undefined))}
+        {arrange('library', '', ['overview', 'requests', ...shown(d)] as TidyTab[], (k) => (k === 'overview' ? { key: k, label: 'Overview', icon: overviewIcon, keep: true } : { key: k, label: names[k], icon: looks[k].icon })).map((k) => k === 'overview' ? item(k, 'Overview', overviewIcon, needsCount(d) || undefined) : item(k, names[k], looks[k].icon, d && act ? waitingIn(d, k, act, review || null, pick) || undefined : undefined, d ? standing(d, k) || undefined : undefined))}
       </ul>
       {dr && <div class="tidynavdrives">
         <p class="fx-caption">Drives</p>

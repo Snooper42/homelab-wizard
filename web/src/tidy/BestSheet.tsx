@@ -13,7 +13,7 @@ const kindOf = (app: string) => (app === 'sonarr' ? 'tv' : 'movies');
 export const seasonWords = (season?: number | null) => (season == null ? '' : season === 0 ? 'Specials' : `Season ${season}`);
 
 /** What keeps one from being there, in a few words. */
-const whyWords: Record<string, string> = {
+export const whyWords: Record<string, string> = {
   none: 'No copy yet', 'not-ready': 'Not on TorBox yet', refused: 'TorBox turned it down', resting: 'A search site is resting', 'no-answer': 'An app didn’t answer',
   'drive-low': 'No link, drive low',
 };

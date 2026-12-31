@@ -56,3 +56,43 @@
   html.companion #tidy .tidyth > button { display:flex; align-items:center; width:100%; height:100%; }
   html.companion #tidy .tidyth.r > button { justify-content:flex-end; }
 }
+/* Requests: the search over the page, then boxes of rows, each led by its poster. */
+#tidy .reqpage { display:flex; flex-direction:column; gap:18px; }
+#tidy .reqtop { display:flex; gap:10px; align-items:center; }
+#tidy .reqtop .catfind { flex:1 1 auto; width:auto; max-width:none; min-width:0; padding:9px 12px; margin:0; background:var(--panel); border:1px solid var(--line-strong); border-radius:10px; }
+#tidy .reqtop .catfind input { width:100%; min-width:0; }
+#tidy .reqpart { margin:0; }
+#tidy .reqpart ul { list-style:none; margin:0; padding:0; }
+#tidy .reqpart li + li { border-top:1px solid var(--line); }
+#tidy .reqpart .boxhead .muted { font-weight:400; }
+.reqart { flex:none; width:34px; height:51px; border-radius:5px; object-fit:cover; background:var(--sunken); }
+.reqart.blank { display:grid; place-items:center; }
+.reqart.blank .tidyicon { width:22px; height:22px; border-radius:6px; margin:0; }
+.reqart.blank .tidyicon svg { width:13px; height:13px; }
+#tidy .reqpart .boxname { min-width:0; }
+#tidy .reqpart .boxname strong { display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+#tidy .reqpart .boxend { display:flex; align-items:center; gap:10px; white-space:nowrap; }
+#tidy .reqsay { margin:0; padding:28px 0; text-align:center; }
+#tidy .reqacts { display:flex; gap:8px; }
+#tidy .tidytools[hidden] { display:none; }
+/* On a phone: every button a finger's height, and 16px in the fields, under which an iPhone zooms the page in. */
+@media (max-width: 700px) {
+  #tidy .reqpage button { min-height:44px; }
+  #tidy .reqpage .linkbtn { min-width:44px; }
+  #tidy .reqtop .catfind { min-height:44px; padding-block:6px; }
+  #tidy .reqtop .catfind input { font-size:16px; }
+}
+#tidy .reqtop input::-webkit-search-cancel-button { display:none; }
+#tidy .reqtop .reqclear { flex:none; display:grid; place-items:center; width:34px; height:34px; min-height:0; margin:-8px -9px -8px 0; padding:0; border:0; background:none; color:var(--muted); }
+#tidy .reqtop .reqclear svg { width:16px; height:16px; }
+#tidy .reqpart li:first-child > .boxrow { border-radius:10px 10px 0 0; } #tidy .reqpart li:last-child:not(.reqopen) > .boxrow { border-radius:0 0 10px 10px; } #tidy .reqpart li:only-child:not(.reqopen) > .boxrow { border-radius:10px; }
+#tidy .reqmore { padding:2px 14px 14px 58px; }
+#tidy .reqmore li { border:0; padding:3px 0; color:var(--muted); font-size:13px; }
+#tidy .reqmore .reqacts { display:flex; flex-wrap:wrap; gap:8px; margin-top:10px; }
+#tidy #tidyRequests { margin-bottom:12px; }
+#tidy .reqopen > .boxrow .boxchev { transform:rotate(90deg); }
+#tidy .reqwhy { margin:0; padding:0 14px 12px 58px; font-size:13px; }
+#tidy .reqmore .bad { margin:6px 0 0; font-size:13px; }
+@media (max-width: 700px) { #tidy .reqtop .reqclear { width:44px; height:44px; margin:-7px -13px -7px 0; } }
+#tidy .reqpart .boxfoot { margin:8px 14px -4px; }
+@media (max-width: 700px) { #tidy .reqpart .boxfoot { margin-block:0 -14px; } }

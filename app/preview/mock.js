@@ -888,6 +888,24 @@ try { if ((window.__MOCK || {}).tidyTab) localStorage.setItem('homelab.tidyTab',
     TidySets: () => later(M.tidySets ?? { sets: [], requests: true }),
     TidyGaps: () => (M.gapsFail ? Promise.reject(new Error("Audiobookshelf didn't answer")) : later(M.tidyGaps ?? { series: [], books: 0 })),
     TidyRequest: (id) => { if (M.requestFails) return Promise.reject(new Error(M.requestFails)); (M.tidyRequested ||= []).push(id); return later(null); },
+    // Requests: M.requests is what the homelab has ({ rows, trouble }), M.requestHits what a search finds; M.requestFails refuses a change.
+    // With M.requestDisk it is kept in this browser's storage, as the Mac keeps it on its disk: a page opened again reads it back.
+    ...(() => {
+      const disk = 'mock.requests';
+      const now = () => { const k = M.requestDisk && localStorage.getItem(disk); return k ? JSON.parse(k) : { rows: [], ...(M.requests || {}) }; };
+      const keep = (d) => { M.requests = d; if (M.requestDisk) localStorage.setItem(disk, JSON.stringify(d)); };
+      const all = () => { const d = now(); return { ...d, version: String([...JSON.stringify(d)].reduce((a, c) => (a * 31 + c.charCodeAt(0)) | 0, 7)) }; };
+      const change = (what, f) => { (M.requestCalls ||= []).push(what); if (M.requestFails) return Promise.reject(new Error(M.requestFails)); const d = now(); d.rows = f(d.rows); keep(d); return later(all()); };
+      const not = (kind, id) => (r) => r.kind !== kind || r.id !== id;
+      return {
+        Requests: (since) => { (M.requestReads ||= []).push(since); const l = all(); return later(since === l.version ? { version: l.version, same: true, rows: [] } : l); },
+        RequestsFind: (q) => { (M.requestSearches ||= []).push(q); return later({ hits: M.requestHits || [] }); },
+        RequestsPoster: (name) => { (M.requestPosters ||= []).push(name); return later(window.__tidyCover('movies', name)); },
+        RequestsAsk: (t) => change(['ask', t.kind, t.id], (rows) => (rows.some((r) => !not(t.kind, t.id)(r)) ? rows : [{ ...t, state: 'sending', asked: new Date().toISOString() }, ...rows])),
+        RequestsRemove: (kind, id) => change(['remove', kind, id], (rows) => rows.filter(not(kind, id))),
+        RequestsLook: (kind, id) => change(['look', kind, id], (rows) => rows.map((r) => (not(kind, id)(r) ? r : { ...r, look: true }))),
+      };
+    })(),
     // Keep or let go: none unless a smoke or a picture sets M.tidyLetGo; each mark is kept in M.tidyMarks.
     TidyLetGo: () => { const g = M.tidyLetGo, marks = M.tidyMarks ||= {};
       if (!g) return later({ cards: [], left: 0, size: 0, going: [] });

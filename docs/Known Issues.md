@@ -256,6 +256,7 @@ Library and Finances from Dec 21, 2026 (Lane B, ISSUE-0200 to 0299); the table a
 | ISSUE-0318 | Decypharr's links are checked before they play, not yet seen on the real homelab | High | READY FOR MAC VERIFICATION |
 | ISSUE-0319 | The download apps rested with episodes still missing, and forgot what was tried | High | MERGED |
 | ISSUE-0320 | A full drive had good downloads deleted and their releases refused for good | High | MERGED |
+| ISSUE-0323 | Library › Requests, not yet used on the real homelab or a real iPhone | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0322 | A book asked for could be downloaded again after Library filed it | Medium | MERGED |
 | ISSUE-0321 | Films and TV could fill the drive as whole files, though they come as links | High | MERGED |
 | ISSUE-0317 | Audiobook series set right in Audiobookshelf, not yet run on the real library | Medium | READY FOR MAC VERIFICATION; seen with ISSUE-0374 |
@@ -3935,6 +3936,28 @@ Found on a Windows PC (October 2026): updating went round in a loop (the app clo
 ---
 
 <!-- Lane B (Library, Finances): add an issue just below this one. -->
+
+## ISSUE-0323: Library › Requests, not yet used on the real homelab or a real iPhone
+
+**What it is:** a page to ask for films and shows, and to see where each stands. It works through Seerr, and stops Radarr or Sonarr looking for one you remove. Tried with stand-ins that follow the three apps' source of Dec 31, 2026, and in Chromium at an iPhone's size: not in Safari.
+
+**Verify**, once the update is in, on the iPhone:
+
+1. Open Homelab Wizard, then Library › Requests.
+2. Search for a film that isn't out yet and press *Request*. When it says *Requested*, close the page at once and open it again. (One that is found at once is on its way, and can't be removed.)
+3. Open Requests on the Mac too, and press the film there.
+4. Press *Remove request*, and look the film up in Radarr.
+
+**Expect:**
+
+1. What you asked for before is there, by name, with pictures. Pressing the search field doesn't zoom the page in.
+2. The film is there once.
+3. It is there within a few seconds, with your iPhone's name.
+4. It goes from both. Radarr still lists it, no longer monitored, and nothing was deleted.
+
+**Receipt:** `ISSUE-0323: earlier requests shown yes/no; there after closing yes/no; on the Mac in ___ s; removed yes/no, unmonitored in Radarr yes/no; zoomed in yes/no`
+
+---
 
 ## ISSUE-0322: A book asked for could be downloaded again after Library filed it
 

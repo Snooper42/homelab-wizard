@@ -41,6 +41,7 @@ Every outside address Homelab Wizard itself contacts. What each request carries,
 | Library, for music | LRCLIB (`lrclib.net`), MusicBrainz (`musicbrainz.org`), Cover Art Archive, iTunes, Amazon, AlbumArt.org and Last.fm; AcoustID, only with its `fpcalc` tool installed | Songs' and albums' titles, artists and lengths, from new music or a cleanup. AcoustID gets a song's sound fingerprint. Never a file |
 | Library, for books | Google Books and Open Library, and Hardcover (`api.hardcover.app`, `assets.hardcover.app`) with your key | A book's title, author and ISBN. Never a file |
 | Library, for comics, with your Comic Vine key | Comic Vine (`comicvine.gamespot.com`) | A series' name, and your key. Never a file |
+| Library > Requests | TMDB (`image.tmdb.org`), once for each small picture | Which films and shows the pictures are of. The computer asks, never your phone. A search goes to Seerr, on this computer, which asks TMDB itself |
 
 **Only when you click:**
 

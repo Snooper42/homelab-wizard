@@ -24,6 +24,7 @@ import (
 
 	"github.com/Snooper42/homelab-wizard/internal/lockedfile"
 	"github.com/Snooper42/homelab-wizard/internal/media"
+	"github.com/Snooper42/homelab-wizard/internal/requests"
 	"github.com/Snooper42/homelab-wizard/internal/wiring"
 )
 
@@ -114,6 +115,17 @@ func (h *Cmd) tendRequests(ctx context.Context, now time.Time) error {
 	key := seerrKey(seerr.ConfigDir)
 	if key == "" || seerr.URL == "" {
 		return nil
+	}
+	// What Library's Requests page kept and couldn't hand on itself.
+	if requests.Waiting(h.Root) {
+		if rest := media.LoadRecord(h.Root); rest.ArrResting && requests.LooksWait(h.Root) {
+			h.wakeArr(ctx, func(string) {}, true)
+			h.arrWhy(media.UpRequest)
+			if now, _, err := h.arrRunning(ctx); err == nil {
+				apps = now
+			}
+		}
+		requests.Carry(ctx, h.Root, requests.Apps(apps), now)
 	}
 	client := &http.Client{Timeout: 20 * time.Second}
 	read := func(filter string) ([]seerrAsked, error) {

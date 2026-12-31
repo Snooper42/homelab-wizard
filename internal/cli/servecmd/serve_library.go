@@ -20,6 +20,7 @@ import (
 	"github.com/Snooper42/homelab-wizard/internal/links"
 	"github.com/Snooper42/homelab-wizard/internal/media"
 	"github.com/Snooper42/homelab-wizard/internal/procattr"
+	"github.com/Snooper42/homelab-wizard/internal/requests"
 	"github.com/Snooper42/homelab-wizard/internal/settings"
 	"github.com/Snooper42/homelab-wizard/internal/wiring"
 )
@@ -111,6 +112,60 @@ func (h *Cmd) libraryMethods() map[string]companion.Method {
 				return nil, errors.New("Library didn't get which film")
 			}
 			return nil, library.Request(ctx, root, id)
+		}),
+		// Requests: asking and taking back change nothing in the library, so any device that may change things may.
+		"Requests": read(func(ctx context.Context, args []json.RawMessage) (any, error) {
+			var since string
+			if len(args) > 0 && arg(args, 0, &since) != nil {
+				since = ""
+			}
+			return requests.Read(ctx, root, since), nil
+		}),
+		"RequestsFind": read(func(ctx context.Context, args []json.RawMessage) (any, error) {
+			var query string
+			if err := arg(args, 0, &query); err != nil {
+				return nil, err
+			}
+			return requests.Find(ctx, root, query)
+		}),
+		"RequestsPoster": read(func(ctx context.Context, args []json.RawMessage) (any, error) {
+			var name string
+			if arg(args, 0, &name) != nil {
+				return "", nil
+			}
+			return requests.Poster(ctx, root, name), nil
+		}),
+		"RequestsAsk": change(func(ctx context.Context, args []json.RawMessage) (any, error) {
+			var t requests.Title
+			if err := arg(args, 0, &t); err != nil {
+				return nil, err
+			}
+			if err := requests.Ask(root, t, cli.WhoAsked(ctx), time.Now()); err != nil {
+				return nil, err
+			}
+			return requests.Read(ctx, root, ""), nil
+		}),
+		"RequestsRemove": change(func(ctx context.Context, args []json.RawMessage) (any, error) {
+			var kind string
+			var id int
+			if arg(args, 0, &kind) != nil || arg(args, 1, &id) != nil {
+				return nil, errors.New("Library didn't get which one")
+			}
+			if err := requests.Remove(root, kind, id, time.Now()); err != nil {
+				return nil, err
+			}
+			return requests.Read(ctx, root, ""), nil
+		}),
+		"RequestsLook": change(func(ctx context.Context, args []json.RawMessage) (any, error) {
+			var kind string
+			var id int
+			if arg(args, 0, &kind) != nil || arg(args, 1, &id) != nil {
+				return nil, errors.New("Library didn't get which one")
+			}
+			if err := requests.Look(root, kind, id, time.Now()); err != nil {
+				return nil, err
+			}
+			return requests.Read(ctx, root, ""), nil
 		}),
 		"TidyLetGo": read(func(context.Context, []json.RawMessage) (any, error) { return library.LetGo(root), nil }),
 		// Only a mark: what is let go moves on the host alone (companion.OnlyOnHostJobs).
