@@ -51,10 +51,12 @@ type lidarrHome struct {
 	now     time.Time
 	free    uint64
 	away    bool
+	unread  bool // its history can't be read
 	queue   []map[string]any
 	missing []map[string]any
-	names   []string // each command it was sent
-	albums  [][]int  // the albums of each search
+	history map[string][]map[string]any // by the kind of event
+	names   []string                    // each command it was sent
+	albums  [][]int                     // the albums of each search
 }
 
 func newLidarrHome(t *testing.T) *lidarrHome {
@@ -79,6 +81,19 @@ func newLidarrHome(t *testing.T) *lidarrHome {
 			page(l.queue)
 		case r.URL.Path == "/api/v1/wanted/missing":
 			page(l.missing)
+		case r.URL.Path == "/api/v1/history/since":
+			since, err := time.Parse(time.RFC3339, r.URL.Query().Get("date"))
+			if err != nil || l.unread {
+				w.WriteHeader(http.StatusInternalServerError)
+				return
+			}
+			out := []map[string]any{}
+			for _, e := range l.history[r.URL.Query().Get("eventType")] {
+				if !e["date"].(time.Time).Before(since) {
+					out = append(out, e)
+				}
+			}
+			_ = json.NewEncoder(w).Encode(out)
 		case r.URL.Path == "/api/v1/command":
 			var b struct {
 				Name     string
@@ -192,5 +207,28 @@ func TestNoAlbumsWhereTheDriveHasNoRoom(t *testing.T) {
 	l.away, l.free = false, 52<<30
 	if got := l.wake(t); len(got) != 2 {
 		t.Errorf("room for two: %v", got)
+	}
+}
+
+// Library files an album, and Lidarr may go on thinking it missing: each night fetched it whole again.
+func TestAnAlbumFetchedIsNotFetchedAgain(t *testing.T) {
+	l := newLidarrHome(t)
+	l.missing = l.missing[:4]
+	day := 24 * time.Hour
+	at := func(id int, ago time.Duration) map[string]any {
+		return map[string]any{"albumId": id, "date": l.now.UTC().Add(-ago)}
+	}
+	l.history = map[string][]map[string]any{
+		// 1 came; 2 failed; 3 failed, then came; 4 came long ago.
+		"grabbed":        {at(1, 2*day), at(2, 2*day), at(3, 5*day), at(3, day), at(4, 40*day)},
+		"downloadFailed": {at(2, day), at(3, 4*day)},
+	}
+	l.unread = true
+	if got := l.wake(t); len(got) != 0 {
+		t.Errorf("what it fetched can't be read, and it was asked for %v", got)
+	}
+	l.unread = false
+	if got := l.wake(t); !slices.Equal(got, []int{4, 2}) {
+		t.Errorf("asked for %v, want 4 and 2", got)
 	}
 }

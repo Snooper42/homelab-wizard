@@ -21,15 +21,18 @@ import (
 // own MissingAlbumSearch asks for every one at once, and a drive can fill in a night. So:
 //   - at most albumsADay a day (albumsDay), however often the apps wake, less what is still downloading;
 //   - only as many as there is room for above IMPORT_MIN_FREE_GB, at albumRoom each, and none where that can't be read;
+//   - none Lidarr fetched in the last albumsAgain, unless that download failed: Library files it, which Lidarr may not
+//     notice, and one filed a song short or as another edition stays missing there, to be fetched whole every time;
 //   - those never asked for first, then the ones asked longest ago, so that each has its turn.
 //
 // What Lidarr takes by itself from its search sites' newest, and an album someone searches for in Lidarr, isn't counted.
 const (
-	albumsADay = 10
-	albumsDay  = 22 * time.Hour // a little under a day: the night's wake is never to the second
-	albumRoom  = 1 << 30
-	albumPage  = 1000
-	albumPages = 50
+	albumsADay  = 10
+	albumsDay   = 22 * time.Hour // a little under a day: the night's wake is never to the second
+	albumRoom   = 1 << 30
+	albumsAgain = 30 * 24 * time.Hour
+	albumPage   = 1000
+	albumPages  = 50
 )
 
 // albumsAllowed is how many albums may be asked for now: asked is how many were in the last day, coming how many are
@@ -118,6 +121,31 @@ func missingAlbums(ctx context.Context, client *http.Client, url, key string) (m
 	return missing, queued, err
 }
 
+// fetchedAlbums are those Lidarr took a download of since, and that didn't fail after.
+func fetchedAlbums(ctx context.Context, client *http.Client, url, key string, since time.Time) (map[int]bool, error) {
+	last := map[string]map[int]time.Time{}
+	for _, event := range []string{"grabbed", "downloadFailed"} {
+		var events []struct {
+			AlbumID int       `json:"albumId"`
+			Date    time.Time `json:"date"`
+		}
+		if err := arrGet(ctx, client, url, "/api/v1/history/since?date="+since.UTC().Format(time.RFC3339)+"&eventType="+event, key, &events); err != nil {
+			return nil, err
+		}
+		last[event] = map[int]time.Time{}
+		for _, e := range events {
+			if e.Date.After(last[event][e.AlbumID]) {
+				last[event][e.AlbumID] = e.Date
+			}
+		}
+	}
+	fetched := map[int]bool{}
+	for id, at := range last["grabbed"] {
+		fetched[id] = at.After(last["downloadFailed"][id])
+	}
+	return fetched, nil
+}
+
 // searchAlbums has Lidarr look for the few missing albums whose turn it is.
 func (h *Cmd) searchAlbums(ctx context.Context, client *http.Client, a wiring.App, key string) {
 	env, now := h.EnvMap(), TickNow().UTC()
@@ -128,6 +156,10 @@ func (h *Cmd) searchAlbums(ctx context.Context, client *http.Client, a wiring.Ap
 	missing, queued, err := missingAlbums(ctx, client, a.URL, key)
 	if err != nil {
 		return // starting, or busy: the next wake asks
+	}
+	fetched, err := fetchedAlbums(ctx, client, a.URL, key, now.Add(-albumsAgain))
+	if err != nil {
+		return
 	}
 	rec := media.LoadRecord(h.Root)
 	// One no longer missing has had its turn, but counts for its day.
@@ -152,7 +184,7 @@ func (h *Cmd) searchAlbums(ctx context.Context, client *http.Client, a wiring.Ap
 		}
 	}
 	n := albumsAllowed(today, coming, free, uint64(wiring.ImportMinimumGB(env))<<30) // #nosec G115 -- never negative
-	missing = slices.DeleteFunc(missing, func(m lidarrAlbum) bool { _, on := queued[m.ID]; return on })
+	missing = slices.DeleteFunc(missing, func(m lidarrAlbum) bool { _, on := queued[m.ID]; return on || fetched[m.ID] })
 	slices.SortStableFunc(missing, func(x, y lidarrAlbum) int {
 		return cmp.Or(asked[strconv.Itoa(x.ID)].Compare(asked[strconv.Itoa(y.ID)]), y.ReleaseDate.Compare(x.ReleaseDate), cmp.Compare(x.ID, y.ID))
 	})
