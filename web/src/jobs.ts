@@ -1,7 +1,6 @@
-// The window running a job: its bar, a row per app, and Docker's lines
-// folded under Show details, never on show by themselves (the owner, Dec 20:
-// "no more log looking UI"): a moving bar says it works until steps or app
-// rows say how far.
+// The window running a job: its bar and a row per app, never the command's
+// own lines (the owner, Dec 31: no log anywhere in the app): a moving bar says
+// it works until steps or app rows say how far, and why when it didn't finish.
 import { mountJobApps, overall } from './job/Apps';
 import { catalog } from './screens/choose';
 import { $ } from './core';
@@ -35,16 +34,13 @@ export function startJob(box: string, own = false, only: string[] | null = null)
     p.querySelector('.step').textContent = 'Working…';
   }
 }
-/** A job window drawn empty (its rows, bar, and details) without taking the bar from the job that has it: a job waiting its turn (job/queue.ts). */
+/** A job window drawn empty (its rows and bar) without taking the bar from the job that has it: a job waiting its turn (job/queue.ts). */
 export function clearJob(box: string) {
   mountJobApps($(box + 'Apps'), []);
-  const d = $(box + 'Details');
-  if (d) { d.open = false; delete d.dataset.touched; d.querySelector('summary')!.textContent = 'Show details'; }
   const p = $(box + 'Progress');
   if (p) { p.hidden = true; p.classList.remove('busy', 'failed'); }
 }
 export function jobApp(u: progress.Update) {
-  const fresh = !jobRows[u.app];
   jobRows[u.app] = u;
   noteBusy(u);
   if (ownRows) return;
@@ -52,8 +48,6 @@ export function jobApp(u: progress.Update) {
   if (shown && !shown.has(u.app) && !u.failed && ['waiting', 'downloading', 'downloaded', 'building'].includes(u.stage)) { delete jobRows[u.app]; return; }
   const rows = Object.values(jobRows);
   mountJobApps($(jobBox + 'Apps'), rows);
-  const d = $(jobBox + 'Details');
-  if (d && fresh && !d.dataset.touched) d.open = false;
   if (jobSteps) return;
   const box = $(jobBox + 'Progress');
   if (!box) return;
@@ -64,11 +58,15 @@ export function jobApp(u: progress.Update) {
   box.querySelector('.step').textContent = rows.length === 1 ? rows[0].words : `${ready} of ${rows.length} apps ready`;
   mirror();
 }
-// Opening Show details by hand keeps it open.
-document.addEventListener('click', (e) => {
-  const d = (e.target as Element).closest?.('.jobdetails > summary')?.parentElement;
-  if (d) d.dataset.touched = '1';
-});
+/** A job waiting its turn says so on its bar. */
+export function jobWaits(box: string, words: string) {
+  const p = $(box + 'Progress');
+  if (!p) return;
+  p.hidden = false;
+  p.classList.remove('failed');
+  p.classList.add('busy');
+  p.querySelector('.step')!.textContent = words;
+}
 
 // The CLI's steps name apps by ID ("Updating navidrome, mealie-db"); the
 // window names them as people know them.
@@ -97,7 +95,8 @@ function jobAway(away: boolean) {
   mirror();
 }
 
-export function cliProgress(s) {
+/** Moves the bar: a step, done, or failed (why: what stopped it, in words, beside the bar). */
+export function cliProgress(s, why = '') {
   const box = $(jobBox + 'Progress');
   if (!s) { box.hidden = true; return; }
   const fill = box.querySelector('.fill'), step = box.querySelector('.step');
@@ -106,7 +105,7 @@ export function cliProgress(s) {
     fill.style.width = '100%';
     box.classList.remove('busy');
     box.classList.toggle('failed', s === 'failed');
-    step.textContent = s === 'done' ? 'Done' : "Didn't finish";
+    step.textContent = s === 'done' ? 'Done' : `Didn't finish${why ? `: ${why}` : ''}`;
     return;
   }
   const fetch = /^Checking /.test(s.text);

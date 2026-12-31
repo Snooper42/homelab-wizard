@@ -96,7 +96,7 @@ await step('Back up now runs to the end in its window', async () => {
   await page.waitForSelector('#backupPanel:not([hidden])', { timeout: 10000 });
   await page.waitForFunction(() => !/…$/.test(document.getElementById('backupTitle').textContent), null, { timeout: 15 * 60000 });
   const title = await page.textContent('#backupTitle');
-  if (title !== 'Backup done') throw new Error(`the window says "${title}": ${(await page.textContent('#backupLog')).trim().split('\n').slice(-5).join(' | ')}`);
+  if (title !== 'Backup done') throw new Error(`the window says "${title}": ${(await page.textContent('#backupProgress .step')).trim()}`);
 });
 
 await browser.close();

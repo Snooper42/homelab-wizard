@@ -48,7 +48,6 @@
       <div id="welcomePick"></div>
       <div id="welcomeProgress" class="progress" hidden><div class="track"><span class="fill"></span></div><p class="step" aria-live="polite"></p></div>
       <div id="welcomeApps" aria-live="polite"></div>
-      <details id="welcomeDetails" class="jobdetails" hidden><summary>Show details</summary><pre id="welcomeLog" role="log"></pre></details>
     </div>
   </section>
   <section id="choose" class="screen" hidden>
@@ -76,7 +75,6 @@
             <label class="field">Category <select id="cCategory"></select></label>
             <label class="field">What it does <input id="cDesc" placeholder="Sketches and diagrams"></label>
             <label class="field">Folders to keep (inside the container) <input id="cVolumes" placeholder="/config, /data" spellcheck="false"></label>
-            <pre id="cLog" hidden></pre>
             <div class="finactions"><span class="grow"></span><button id="cAdd" class="primary small">Add app</button></div>
           </div>
         </details>
@@ -91,7 +89,6 @@
         <button id="installBtn" class="primary" disabled>Install</button>
         <div id="installProgress" class="progress" hidden><div class="track"><span class="fill"></span></div><p class="step" aria-live="polite"></p></div>
         <div id="installApps" aria-live="polite"></div>
-        <details id="installDetails" class="jobdetails" hidden><summary>Show details</summary><pre id="installLog" role="log"></pre></details>
         <div id="started"></div>
         <div id="wiring"></div>
       </aside>
@@ -146,7 +143,7 @@
       <div class="toolbar"><button id="recoveryKit" class="btn">Recovery kit</button> <button id="openDuplicati" class="btn" hidden title="Browse the backups in Duplicati">Browse</button> <button id="backupNow" class="primary small">Back up now</button></div>
     </div>
     <div id="backupTiles" class="bkboard"></div>
-    <div id="backupPanel" class="panel" hidden><div class="row"><h2 id="backupTitle" aria-live="polite"></h2><button id="backupCopy" class="btn" hidden>Copy log</button><button id="backupDone" class="btn" hidden title="Takes the finished job off this screen">Done</button></div><div id="backupProgress" class="progress" hidden><div class="track"><span class="fill"></span></div><p class="step" aria-live="polite"></p></div><div id="backupApps" aria-live="polite"></div><div id="moveNotBack" class="boxes"></div><details id="backupDetails" class="jobdetails"><summary>Show details</summary><pre id="backupLog" role="log"></pre></details></div>
+    <div id="backupPanel" class="panel" hidden><div class="row"><h2 id="backupTitle" aria-live="polite"></h2><button id="backupDone" class="btn" hidden title="Takes the finished job off this screen">Done</button></div><div id="backupProgress" class="progress" hidden><div class="track"><span class="fill"></span></div><p class="step" aria-live="polite"></p></div><div id="backupApps" aria-live="polite"></div><div id="moveNotBack" class="boxes"></div></div>
     <div id="dupCard" class="card alerts"></div>
     <div id="copiesCard" class="card">
       <div class="row"><h2>Each app</h2></div>
@@ -177,7 +174,6 @@
     <div id="healthTiles" class="tiles health" role="group" aria-label="This machine" hidden></div>
     <div id="setupProgress" class="progress" hidden><div class="track"><span class="fill"></span></div><p class="step" aria-live="polite"></p></div>
     <div id="setupApps" aria-live="polite"></div>
-    <details id="setupDetails" class="jobdetails"><summary>Show details</summary><pre id="setupLog" role="log" hidden></pre></details>
     <p class="jobclear"><button id="setupClear" class="btn" hidden title="Takes the finished job's bar, apps, and log off this screen">Done</button></p>
     <p id="checkWait" class="muted" hidden>The rest of setting up shows here once your homelab is made.</p>
     <p id="firstApps" hidden>Next, pick your first apps: <button id="firstAppsGo" class="linkbtn">Find an app</button>. Each app's own steps join this list once it is installed.</p>
@@ -202,8 +198,7 @@
           <section class="setgroup"><h3 class="boxhead">Updates</h3><div class="setbox"><div id="versionRows"></div><div id="updatesSettings"></div></div></section>
           <section class="setgroup"><div class="setbox">
             <div class="boxrow reportrow"><span class="boxname">Help</span><span class="boxend">
-              <button id="report" class="small" title="Writes a file with doctor, status, and logs, with every password and token removed, to share when asking for help">Make a diagnostics report</button></span></div>
-            <pre id="reportLog" role="log" hidden></pre>
+              <button id="report" class="small" title="A file to share when asking for help, with every password and token removed">Make a diagnostics report</button></span></div>
             <div id="reportActions"></div>
           </div></section>
         </div>

@@ -13,7 +13,6 @@ export interface AppPageActions {
   /** start, stop, restart, or rollback. */
   act: (action: string) => void;
   /** The output of its last command, in a sheet (after a failure). */
-  details: () => void;
   /** Stop for a while: it starts again by itself at until. */
   stopFor: (until: string) => void;
   /** Update: what it brings first, then Update. */
@@ -39,8 +38,6 @@ export interface AppPageActions {
   /** Syncthing's and CouchDB's page, in this window only: make a vault (homelab notes add); true once made. */
   addNotes?: (name: string, via: string) => Promise<boolean>;
   copy: (text: string) => Promise<string>;
-  /** The end of its log: its last lines. */
-  logs: (lines: number) => Promise<string>;
   /** What went wrong in it over the last day, and the text to copy for help. */
   problems: () => Promise<api.LogReport>;
   /** What the button of a known problem does (logwatch.Fix); none on a device that only looks, and 'host' where it takes the homelab's own computer. */
@@ -108,8 +105,6 @@ export interface AppPageProps {
   backup: backup.Overview | null;
   /** The household members who use it; null when it is not one people sign in to. */
   people: people.Person[] | null;
-  /** Dozzle's address while it runs, for following the log live; "" when not (or on a phone). */
-  dozzle: string;
   /** The Ollama model that explains a log, "" when there is none. */
   explainer: string;
   /** This machine as the system calls it: "this Mac", "this PC". */
@@ -118,7 +113,7 @@ export interface AppPageProps {
   switching: Record<string, boolean>;
   /** The app's own icon as a data: URL (its favicon, kept by the Go side); "" for none. */
   icon: string;
-  /** The web page (homelab serve): its Dozzle is kept to the computer. */
+  /** The web page (homelab serve). */
   companion: boolean;
   /** The proxy's and CrowdSec's pages: what CrowdSec stopped ('reading' until it answers, null when it could not be read). Left out on other apps' pages. */
   stopped?: crowdsec.Protection | null | 'reading';

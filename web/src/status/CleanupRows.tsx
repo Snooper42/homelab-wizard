@@ -24,7 +24,7 @@ export function afterCleanup(rows: CleanupRow[], again: api.CleanupPlan | null):
   return rows.map((r) => ({ ...r, state: again && !left.has(r.name) ? 'removed' : 'kept' }));
 }
 
-export function CleanupRows({ rows, logs }: { rows: CleanupRow[]; logs: () => void }) {
+export function CleanupRows({ rows }: { rows: CleanupRow[] }) {
   const ran = rows.some((r) => r.state);
   return (
     <div class="updrows cleanrows">
@@ -36,7 +36,7 @@ export function CleanupRows({ rows, logs }: { rows: CleanupRow[]; logs: () => vo
               <span class="fixname"><strong>{r.appName}</strong><span class="muted">{r.image}</span></span>
               <span class="fixdo">
                 {r.state === 'removed' ? <span class="ok">Removed ✓</span>
-                  : r.state === 'kept' ? <><span class="muted">Not removed</span> · <button type="button" class="linkbtn" onClick={logs}>Details</button></>
+                  : r.state === 'kept' ? <span class="muted">Not removed</span>
                   : <span class="muted">Stopped</span>}
               </span>
             </li>

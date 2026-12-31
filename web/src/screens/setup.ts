@@ -17,7 +17,7 @@ import { showToSave } from '../status/commandSheet';
 import { drawSettings, form, renderGeneral, setSetupListed, settingsNavChanged, showSettings } from './settings';
 import { loadCatalog } from './choose';
 import { showWelcome } from './welcome';
-import { cliProgress, endJob, startJob } from '../jobs';
+import { cliProgress, endJob, jobWaits, startJob } from '../jobs';
 import { inTurn, waitWords } from '../job/queue';
 import { mountJobApps } from '../job/Apps';
 import { navigate, show } from '../app';
@@ -117,22 +117,19 @@ function drawHost() {
 
 function setupJob() {
   startJob('setup');
-  jobStarted($('setupDetails') as HTMLDetailsElement, $('setupClear'));
+  jobStarted($('setupClear'));
 }
-// Its log folds away when it went fine; Done (setupClear) takes it all off.
-function setupJobEnded(ok = true) {
+// Done (setupClear) takes it all off.
+function setupJobEnded(ok = true, why = '') {
   // One that ended without a step of its own (a drive not plugged in) kept its bar going at "Working…" beside Done.
-  if ($('setupProgress').classList.contains('busy')) cliProgress(ok ? 'done' : 'failed');
+  if ($('setupProgress').classList.contains('busy')) cliProgress(ok ? 'done' : 'failed', why);
   endJob();
-  jobFinished($('setupDetails') as HTMLDetailsElement, $('setupClear'), ok);
+  jobFinished($('setupClear'));
 }
 $('setupClear').onclick = () => {
   $('setupProgress').hidden = true;
   $('setupProgress').classList.remove('failed');
   mountJobApps($('setupApps'), []);
-  const log = $('setupLog');
-  log.hidden = true;
-  log.textContent = '';
   $('setupClear').hidden = true;
   setupNav();
 };
@@ -153,23 +150,18 @@ export async function setTrayAtLogin(on: boolean) { await hostActions.setTrayAtL
 const hostActions: HostActions = {
   background: async () => { try { return (await go().Background()) || []; } catch (e) { showError(e); throw e; } },
   whereBackground: () => whereBackgroundIs(),
-  jobsOff: () => { show('status'); cliFlow('Turn off the scheduled jobs', 'jobs-remove', '', 'Turn them off'); },
+  jobsOff: () => { show('status'); cliFlow('Turn off the scheduled jobs', 'Backups, updates and checks no longer run by themselves. Setup turns them on again.', 'jobs-remove', '', 'Turn them off'); },
   setTrayAtLogin: async (on) => { try { await go().SetTrayAtLogin(on); } catch (e) { showError(e); } await loadHost(); },
   setMenuEntry: async (on) => { try { await go().SetMenuEntry(on); } catch (e) { showError(e); } await loadHost(); },
   chooseRoot: () => chooseRoot(),
   goBack: async () => {
     navigate('setup'); // from Settings › This Mac: its progress shows on Setup
-    const log = $('setupLog');
-    log.hidden = false;
-    log.textContent = 'Going back…\n';
     try {
       await inTurn('Going back', async () => {
         setupJob();
-        log.textContent = 'Going back…\n';
-        const off = window.runtime.EventsOn('cli:log', (line) => { log.textContent += line + '\n'; log.scrollTop = log.scrollHeight; });
         let ok = false;
-        try { await go().Homelab('upgrade-back', '', true); ok = true; } finally { if (typeof off === 'function') off(); setupJobEnded(ok); }
-      }, (behind) => { log.textContent = `${waitWords(behind)}, then: going back…\n`; });
+        try { await go().Homelab('upgrade-back', '', true); ok = true; } finally { setupJobEnded(ok); }
+      }, (behind) => { jobWaits('setup', `${waitWords(behind)}, then: going back`); });
     } catch (e) { showError(e); }
     loadUpgrade(true);
   },
@@ -242,22 +234,21 @@ if (mirrored()) {
   window.runtime?.EventsOn?.('mirror:state', (s: app.MirrorInfo) => drawFoot({ mirror: { host: s.host || mirrorHost(), up: s.reachable } }));
 }
 
-// The diagnostics report, in Settings › This Mac: its log under the button.
+// The diagnostics report, in Settings › This Mac: its button says it is being made.
 $('report').onclick = async () => {
-  const log = $('reportLog'), btn = $('report');
+  const btn = $('report');
+  const label = btn.textContent;
   btn.disabled = true;
+  btn.textContent = 'Making the report…';
   mountReportActions($('reportActions'), null);
-  log.hidden = false;
-  log.textContent = 'Making the report (about a minute)…\n';
   let ok = true;
   await inTurn('Making the report', async () => {
-    log.textContent = 'Making the report (about a minute)…\n';
-    const off = window.runtime.EventsOn('cli:log', (line) => { log.textContent += line + '\n'; log.scrollTop = log.scrollHeight; });
-    try { await go().Homelab('report', '', false); } catch (e) { ok = false; showError(e); } finally { if (typeof off === 'function') off(); }
-  }, (behind) => { log.textContent = `${waitWords(behind)}, then: making the report…\n`; });
+    btn.textContent = 'Making the report…';
+    try { await go().Homelab('report', '', false); } catch (e) { ok = false; showError(e); } finally {  }
+  }, (behind) => { btn.textContent = `${waitWords(behind)}…`; });
   btn.disabled = false;
+  btn.textContent = label;
   if (ok) {
-    log.hidden = true; // went fine: the actions below say what's next
     const reveal = hostOS.startsWith('macOS') ? 'Show in Finder' : hostOS.startsWith('Windows') ? 'Show in Explorer' : 'Show the file';
     if (mirrored()) { mountReportActions($('reportActions'), 'hostOnly'); return; }
     mountReportActions($('reportActions'), { reveal, show: () => go().RevealReport().catch(showError), email: () => go().EmailReport().catch(showError) });
@@ -348,15 +339,12 @@ const checklistActions: ChecklistActions = {
   open: (url) => go().Open(url),
   save: (s) => savePasswords(s),
   closeSignups: async () => {
-    const log = $('setupLog');
-    log.hidden = false;
     try {
       await inTurn('Closing sign-ups', async () => {
         setupJob();
-        const off = window.runtime.EventsOn('cli:log', (line) => { log.textContent += line + '\n'; });
         let ok = false;
-        try { await go().Homelab('signups-close', '', true); ok = true; } finally { if (typeof off === 'function') off(); setupJobEnded(ok); }
-      }, (behind) => { log.textContent += `${waitWords(behind)}, then: closing sign-ups…\n`; });
+        try { await go().Homelab('signups-close', '', true); ok = true; } finally { setupJobEnded(ok); }
+      }, (behind) => { jobWaits('setup', `${waitWords(behind)}, then: closing sign-ups`); });
     } catch (e) { showError(e); }
   },
   markDone: async (s, done) => { try { stepsData.set(await go().MarkSetupDone(s.id, done)); } catch (err) { showError(err); } },
@@ -401,16 +389,12 @@ function runnable(steps) {
 // none is left or one fails.
 let runningAll = false;
 $('runAll').onclick = async () => {
-  const log = $('setupLog'), btn = $('runAll');
+  const btn = $('runAll');
   runningAll = true;
   btn.disabled = true;
-  log.hidden = false;
-  log.textContent = '';
-  // In its turn (job/queue.ts), all the steps as one: the log says what it waits for meanwhile.
+  // In its turn (job/queue.ts), all the steps as one: its bar says what it waits for meanwhile.
   await inTurn('Doing the setup steps', async () => {
     setupJob();
-    log.textContent = '';
-    const off = window.runtime.EventsOn('setup:log', (line) => { log.textContent += line + '\n'; log.scrollTop = log.scrollHeight; });
     const tried = new Set();
     let failing: setup.Step | null = null;
     try {
@@ -421,20 +405,16 @@ $('runAll').onclick = async () => {
         failing = next;
         delete failedSteps[next.id];
         btn.textContent = `Doing: ${nameOf(next)}…`;
-        log.textContent += `\n— ${nameOf(next)}\n`;
         stepsData.set(await doStep(next));
       }
-      log.textContent += '\nDone. What is left needs you: a setting to fill in, a choice, or a step only a person can do.\n';
       failing = null;
     } catch (e) {
       if (failing) failStep(failing, e);
       showError(e);
-      log.textContent += '\nStopped at a step that failed: the log above says why.\n';
     } finally {
-      if (typeof off === 'function') off();
       setupJobEnded(!failing);
     }
-  }, (behind) => { log.textContent = `${waitWords(behind)}, then: the steps I can do…\n`; });
+  }, (behind) => { jobWaits('setup', `${waitWords(behind)}, then: the steps I can do`); });
   runningAll = false;
   btn.disabled = false;
   loadSetup();
@@ -444,17 +424,12 @@ $('runAll').onclick = async () => {
 const doStep = (s: Step) => (s.forYou ? go().RunSetupStep!(s.id) : go().RunSetup(s.id));
 
 async function runStep(step: setup.Step, choice?: number) {
-  const log = $('setupLog');
-  log.hidden = false;
-  log.textContent = '';
   runningStep = step.id;
   delete failedSteps[step.id];
   renderSetup(lastSteps);
-  // In its turn (job/queue.ts): the log says what it waits for meanwhile.
+  // In its turn (job/queue.ts): its bar says what it waits for meanwhile.
   await inTurn(nameOf(step), async () => {
     setupJob();
-    log.textContent = '';
-    const off = window.runtime.EventsOn('setup:log', (line) => { log.textContent += line + '\n'; log.scrollTop = log.scrollHeight; });
     let ok = false;
     try {
       const steps = await (choice === undefined ? doStep(step) : go().RunSetupChoice(step.id, choice));
@@ -468,10 +443,9 @@ async function runStep(step: setup.Step, choice?: number) {
       loadSetup();
     } finally {
       runningStep = null;
-      if (typeof off === 'function') off();
       setupJobEnded(ok);
     }
-  }, (behind) => { log.textContent = `${waitWords(behind)}, then: ${nameOf(step)}…\n`; });
+  }, (behind) => { jobWaits('setup', `${waitWords(behind)}, then: ${nameOf(step)}`); });
 }
 
 let measuring: Promise<app.Disk[]> | null = null;

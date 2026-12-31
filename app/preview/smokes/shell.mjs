@@ -609,7 +609,7 @@ export const shellSmokes = [
   } },
   // A step that fails: why it failed, and what to do now, stay on the
   // screen after the red bar has gone (it goes after 6 seconds), beside
-  // the step, not only in a log folded under Show details.
+  // the step.
   { name: 'First run: a failed step still says why, and what next', screen: 'setup', mock: {
     setup: [{ id: 'backups', title: 'Back up to a drive', why: 'A copy of everything on a drive of its own.', state: 'todo', run: [['backup', 'setup', '--apply']], runLabel: 'Set up backups' }],
     runFails: { backups: 'the backup drive /Volumes/Backup is not plugged in' },
@@ -714,12 +714,11 @@ export const shellSmokes = [
     { id: 'c', title: 'Step C', why: 'x', state: 'waiting', run: [['c']] },
     { id: 'd', title: 'Step D', why: 'x', state: 'todo', settings: ['X'] }] }, run: async (page) => {
     await page.click('#runAll:has-text("Do the 2 I can do for you")', { timeout: 5000 });
-    await page.waitForSelector('#setupLog:has-text("What is left needs you")', { state: 'attached', timeout: 8000 });
+    await page.waitForFunction(() => window.__MOCK.ran?.length === 2, null, { timeout: 8000 });
     const ran = await page.evaluate(() => window.__MOCK.ran);
     if (ran.join() !== 'a,b') throw new Error(`ran ${ran}`);
-    // The owner, Nov 20: finished, its log folds away and Done takes the job off the screen.
+    // The owner, Nov 20: finished, Done takes the job off the screen.
     await page.waitForSelector('#setupClear:not([hidden]):text-is("Done")', { timeout: 5000 });
-    if (await page.evaluate(() => document.querySelector('#setupDetails').open)) throw new Error('the log of steps that went fine stays open');
     if (await page.isVisible('#runAll')) throw new Error('nothing is left to run');
   } },
   { name: "Setup's tiles: a stopped agent says so, and Start it starts it", screen: 'setup', mock: { health: { agent: 'stopped', lastCheck: '0001-01-01T00:00:00Z', power: 'battery', keptAwake: true } }, run: async (page) => {
@@ -814,7 +813,7 @@ export const shellSmokes = [
     await page.click('#restoreStart');
     await page.waitForSelector('#welcome h1:text-is("Your homelab is back")', { timeout: 8000 });
     if ((await page.locator('#welcomeNotBack strong').allTextContents()).join() !== 'Photos,Books') throw new Error(await page.innerText('#welcomeNotBack'));
-    if (await page.isVisible('#welcomeProgress') || await page.isVisible('#welcomeDetails')) throw new Error('the bar stays after the end');
+    if (await page.isVisible('#welcomeProgress')) throw new Error('the bar stays after the end');
     await clean();
     await shot('restore-back');
     await page.click('#welcomeDone');
@@ -967,7 +966,7 @@ export const shellSmokes = [
     await page.click('#welcomeStart');
     await page.waitForSelector('#welcome h1:text-is("Almost done")', { timeout: 15000 });
     if (await page.isVisible('#welcomeProgress') || await page.isVisible('#welcomeStart')) throw new Error('the bar or Start shows beside the download');
-    if (await page.locator('#welcomeApps > *').count() || await page.isVisible('#welcomeDetails')) throw new Error("the finished install's rows stay under the download");
+    if (await page.locator('#welcomeApps > *').count()) throw new Error("the finished install's rows stay under the download");
     if (/brew|native|yourself/i.test(await page.textContent('#welcome'))) throw new Error('the page talks of how the app runs');
     await page.waitForSelector('#welcomeByHand li:has-text("Download it, then open it once")');
     await page.click('#welcomeByHand li:has-text("Jellyfin") button:text-is("Download")');
