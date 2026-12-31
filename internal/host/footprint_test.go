@@ -125,3 +125,44 @@ func TestHomelabMemoryNeverHoldsUpItsCaller(t *testing.T) {
 	}
 	t.Error("no reading from this Mac's ps and top")
 }
+
+// Counted from its end, a reading of over a second was still fresh when Analytics asked 5 seconds after the last, so the
+// figures moved every 10.
+func TestHomelabMemoryIsAsOldAsWhenItsReadingBegan(t *testing.T) {
+	n, read := &footprintNow, footprintRead
+	idle := func() (time.Time, bool) {
+		n.Lock()
+		defer n.Unlock()
+		return n.at, !n.reading
+	}
+	settle := func() time.Time {
+		for range 1000 {
+			if at, ok := idle(); ok {
+				return at
+			}
+			time.Sleep(20 * time.Millisecond)
+		}
+		t.Fatal("the reading never ended")
+		return time.Time{}
+	}
+	settle() // one another test began
+	n.Lock()
+	last, at := n.last, n.at
+	n.at = time.Time{}
+	n.Unlock()
+	t.Cleanup(func() {
+		settle()
+		n.Lock()
+		defer n.Unlock()
+		footprintRead, n.last, n.at = read, last, at
+	})
+	let := make(chan struct{})
+	footprintRead = func() *Footprint { <-let; return &Footprint{} }
+	HomelabMemory()
+	asked := time.Now()
+	time.Sleep(50 * time.Millisecond)
+	close(let)
+	if got := settle(); got.IsZero() || got.After(asked) {
+		t.Errorf("read at %v, asked for by %v", got, asked)
+	}
+}

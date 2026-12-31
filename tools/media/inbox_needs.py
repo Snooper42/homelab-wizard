@@ -16,7 +16,7 @@ import music_tags
 import trash_restore
 from tv_organizer import parse_episode
 from video_engine import SAMPLE_RE
-from inbox_classify import classify, is_app_folder, leftovers_only, reads_like_music, unzip
+from inbox_classify import classify, held_by_torrent, is_app_folder, leftovers_only, reads_like_music, settled, torrent_holds, unzip
 from inbox_file import describe
 
 mo = mc.mo
@@ -264,11 +264,11 @@ def album_guess(path):
 def needs_list(tried):
     """What's waiting for a person: downloads an engine couldn't place, and what Undo put back; not what
     Leave it left, nor what's gone."""
-    out, left, why = [], tried.get("left") or {}, tried.get("why") or {}
+    out, left, why, waiting = [], tried.get("left") or {}, tried.get("why") or {}, tried.get("waiting") or {}
     for p in dict.fromkeys(list(tried.get("failed") or {}) + list(tried.get("kept") or {})):
         path = Path(p)
-        if p in left or not path.exists():
-            continue
+        if p in left or p in waiting or not path.exists():
+            continue  # one that failed, then went on downloading, is said once: as waiting, below
         w = why.get(p) or {}
         n = {"path": p, "name": path.name, "kind": w.get("kind") or "", "why": w.get("why") or "Couldn't file it.",
              "since": w.get("at") or ""}
@@ -282,7 +282,7 @@ def needs_list(tried):
     # What the sweep is waiting on, and has been for a while (a download that never finished, a torrent still
     # shared, qBittorrent unread): said here with its reason, rather than only as "2 waiting".
     seen = {n["path"] for n in out}
-    for p, w in (tried.get("waiting") or {}).items():
+    for p, w in waiting.items():
         path = Path(p)
         if p in left or p in seen or not path.exists():
             continue
@@ -410,6 +410,9 @@ def discard(path):
     one thing of a library's that Needs a look lists."""
     book = any(str(folder) == str(Path(path)) for folder, _, _ in music_books())
     item = Path(path) if book else waiting_item(path)
+    # One that failed, then went on downloading: the app's list may be from before that.
+    if not book and (not settled(item, 0)[0] or held_by_torrent(item, torrent_holds())):
+        mc.die("%s is still downloading or shared: it stays" % item.name)
     tried = mc.load_state("inbox", {"failed": {}})
     forget(tried, item)
     mc.trash(item)

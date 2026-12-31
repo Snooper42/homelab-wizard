@@ -40,9 +40,12 @@ type process struct {
 }
 
 const (
-	footprintFresh = 4 * time.Second // read again after this: Analytics asks every 5
+	footprintFresh = 4 * time.Second // read again this long after the last began: Analytics asks every 5
 	footprintKept  = 2 * time.Minute // and not shown once older than this
 )
+
+// footprintRead takes the reading; tests replace it.
+var footprintRead = readFootprint
 
 var footprintNow struct {
 	sync.Mutex
@@ -60,13 +63,14 @@ func HomelabMemory() *Footprint {
 	defer n.Unlock()
 	if !n.reading && time.Since(n.at) > footprintFresh {
 		n.reading = true
+		began := time.Now()
 		go func() {
-			f := readFootprint()
+			f := footprintRead()
 			n.Lock()
 			defer n.Unlock()
 			n.reading = false
 			if f != nil {
-				n.last, n.at = f, time.Now()
+				n.last, n.at = f, began // from its end, a slow one would be asked for only every other time
 			}
 		}()
 	}
