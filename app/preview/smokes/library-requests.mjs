@@ -1,5 +1,5 @@
 // Library's smokes for Requests: asking, what was asked for, taking it back, and that a page opened again has it all.
-import { hundreds, requestHits, usual } from '../fixtures/library-requests.mjs';
+import { hundreds, requestHits, requestTop, running, usual } from '../fixtures/library-requests.mjs';
 import { tidyTab } from '../fixtures/steps-library.mjs';
 
 const calls = (page) => page.evaluate(() => JSON.stringify(window.__MOCK.requestCalls || []));
@@ -15,7 +15,7 @@ export const libraryRequestsSmokes = [
     const text = await page.textContent('#requests');
     for (const w of ['64%', 'Ready soon', 'Today', 'No copy yet', 'Not on TorBox yet', 'Looking', 'Needs approval', 'Trying again', 'No date yet']) if (!text.includes(w)) throw new Error(`no ${w}: ${text}`);
     // Nothing leads to a part that isn't there yet.
-    if (/Add a list|Missing episodes|undefined|NaN|Invalid/.test(text)) throw new Error(text);
+    if (/Missing episodes|undefined|NaN|Invalid/.test(text)) throw new Error(text);
     if (await page.locator('#reqArrived li').count() !== 3) throw new Error('more than three arrived show');
     await page.click('#reqArrived button:text-is("Show all 4")');
     if (await page.locator('#reqArrived li').count() !== 4 || await page.locator('#reqArrived .linkbtn').count()) throw new Error('Show all');
@@ -103,5 +103,67 @@ export const libraryRequestsSmokes = [
     await page.waitForTimeout(300);
     const got = await page.evaluate(() => window.__MOCK.requestPosters.length);
     if (got > 60) throw new Error(`${got} pictures were fetched`);
+  } },
+  { name: 'Requests: Add a list: its picks, what is here and asked for left out, one unticked, and it runs', screen: 'tidy', mock: { requests: { rows: [] }, requestTop }, run: async (page) => {
+    await tidyTab(page, 'requests');
+    if (await page.evaluate(() => (window.__MOCK.requestPicks || []).length)) throw new Error('lists are read before one is wanted');
+    await page.click('#reqAdd', { timeout: 5000 });
+    await page.waitForSelector('#reqList .reqcount:text-is("20 in Library · 6 requested · 74 missing")', { timeout: 5000 });
+    if (await page.locator('#reqList li').count() !== 74) throw new Error('what is here is offered');
+    await page.selectOption('#reqList [aria-label="Years"]', '1990');
+    await page.selectOption('#reqList [aria-label="Genre"]', '80');
+    await page.waitForFunction(() => window.__MOCK.requestPicks.length === 3, null, { timeout: 5000 });
+    same(await page.evaluate(() => JSON.stringify(window.__MOCK.requestPicks.at(-1))), '{"kind":"movies","top":100,"decade":1990,"genre":80}', 'the picks');
+    await page.click('#reqList li:has-text("Pulp Fiction") input');
+    await page.click('#reqList button:text-is("Request 73 films")', { timeout: 5000 });
+    await page.waitForSelector('#requests .reqrun:has-text("Top 100 films, 1990s, Crime"):has-text("0 of 73 requested · about 2 hours left")', { timeout: 5000 });
+    await page.waitForSelector('#reqList', { state: 'hidden', timeout: 5000 });
+    const [what, , ids] = JSON.parse(await calls(page))[0];
+    if (what !== 'list' || ids.length !== 73 || ids.includes(7002) || ids.includes(7001)) throw new Error(JSON.stringify(ids));
+    if (await page.locator('#requests :text("Nothing requested yet")').count()) throw new Error('it says nothing is requested');
+  } },
+  { name: 'Requests: Add a list: shows are other genres, and a list that can’t be read or kept says so', screen: 'tidy', mock: { requests: { rows: [] }, requestTop, requestFails: 'The disk is full' }, run: async (page) => {
+    await tidyTab(page, 'requests');
+    await page.click('#reqAdd', { timeout: 5000 });
+    await page.selectOption('#reqList [aria-label="Genre"]', '27');
+    await page.click('#reqList [role=radio]:text-is("Shows")');
+    await page.waitForSelector('#reqList button:text-is("Request 2 shows")', { timeout: 5000 });
+    if (await page.locator('#reqList option:text-is("Horror")').count() || await page.inputValue('#reqList [aria-label="Genre"]') !== '0') throw new Error('a film’s genre is kept for shows');
+    await page.click('#reqList button:text-is("Request 2 shows")');
+    await page.waitForSelector('#reqList [role=alert]:has-text("The disk is full")', { timeout: 5000 });
+    if (await page.locator('#requests .reqrun').count()) throw new Error('it runs, and wasn’t kept');
+    await page.evaluate(() => { window.__MOCK.requestTopFails = 'Seerr didn’t answer'; });
+    await page.selectOption('#reqList [aria-label="How many"]', '50');
+    await page.waitForSelector('#reqList .reqcount:has-text("Seerr didn’t answer")', { timeout: 5000 });
+    if (await page.locator('#reqList li').count() || !await page.isDisabled('#reqList .actions .primary')) throw new Error('the last list can be requested under this one’s name');
+    await page.keyboard.press('Escape');
+    await page.waitForSelector('#reqList', { state: 'hidden', timeout: 5000 });
+  } },
+  { name: 'Requests: a list pauses, resumes, and is stopped only once asked', screen: 'tidy', mock: { requests: running }, run: async (page) => {
+    await tidyTab(page, 'requests');
+    const first = '#requests .reqrun:has-text("Top 100 films, 1990s")';
+    await page.waitForSelector(`${first}:has-text("38 of 71 requested · about 66 minutes left")`, { timeout: 5000 });
+    if (!(await page.textContent('#requests .reqrun:has-text("Top 50 shows")')).includes('0 of 42 requested · next')) throw new Error('the second isn’t next');
+    await page.click(`${first} button:text-is("Pause")`);
+    await page.waitForSelector(`${first}:has-text("paused") button:text-is("Resume")`, { timeout: 5000 });
+    if ((await page.textContent('#requests .reqrun:has-text("Top 50 shows")')).includes('next')) throw new Error('the second waits for a paused one');
+    await page.click(`${first} button:text-is("Resume")`);
+    await page.click(`${first} button:text-is("Stop…")`);
+    await page.waitForSelector('#reqStopSheet:has-text("The 38 already requested carry on. The other 33 won’t be requested.")', { timeout: 5000 });
+    await page.click('#reqStopSheet button:text-is("Keep going")');
+    await page.waitForSelector('#reqStopSheet', { state: 'hidden', timeout: 5000 });
+    if (!await page.locator(first).count()) throw new Error('Keep going stopped it');
+    await page.click(`${first} button:text-is("Stop…")`);
+    await page.click('#reqStopSheet button:text-is("Stop")');
+    await page.waitForSelector(first, { state: 'detached', timeout: 5000 });
+    await page.waitForSelector('#reqStopSheet', { state: 'hidden', timeout: 5000 });
+    same(await calls(page), '[["pause","l1"],["resume","l1"],["stop","l1"]]', 'what was sent');
+  } },
+  { name: 'Requests: a list that waits says for what', screen: 'tidy', mock: { requests: running }, run: async (page) => {
+    await tidyTab(page, 'requests');
+    for (const [held, words] of [['room', 'waiting for space'], ['drive', 'waiting for the drive'], ['seerr', 'waiting for Seerr'], ['torbox', 'waiting for TorBox until ']]) {
+      await page.evaluate(([held]) => { const r = window.__MOCK.requests; window.__MOCK.requests = { ...r, lists: [{ ...r.lists[0], held, until: held === 'torbox' ? new Date(Date.now() + 3600_000).toISOString() : undefined }] }; }, [held]);
+      await page.waitForSelector(`#requests .reqrun:has-text("38 of 71 requested · ${words}")`, { timeout: 6000 });
+    }
   } },
 ];

@@ -256,6 +256,7 @@ Library and Finances from Dec 21, 2026 (Lane B, ISSUE-0200 to 0299); the table a
 | ISSUE-0318 | Decypharr's links are checked before they play, not yet seen on the real homelab | High | READY FOR MAC VERIFICATION |
 | ISSUE-0319 | The download apps rested with episodes still missing, and forgot what was tried | High | MERGED |
 | ISSUE-0320 | A full drive had good downloads deleted and their releases refused for good | High | MERGED |
+| ISSUE-0324 | Requests › Add a list, not yet used on the real homelab | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0323 | Library › Requests, not yet used on the real homelab or a real iPhone | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0322 | A book asked for could be downloaded again after Library filed it | Medium | MERGED |
 | ISSUE-0321 | Films and TV could fill the drive as whole files, though they come as links | High | MERGED |
@@ -3936,6 +3937,30 @@ Found on a Windows PC (October 2026): updating went round in a loop (the app clo
 ---
 
 <!-- Lane B (Library, Finances): add an issue just below this one. -->
+
+## ISSUE-0324: Requests › Add a list, not yet used on the real homelab
+
+**What it is:** *Add a list…* on Library's Requests page asks for the best films or shows of some years and a genre, one at a time. The lists come from TMDB, through Seerr: the best average score with at least 300 votes for a film, 200 for a show. Tried with a stand-in that follows Seerr's source of Dec 31, 2026.
+
+**Not yet:** it requests up to five real films, so it waits until the hold on new requests is lifted.
+
+**Verify** after that, on the iPhone, with room on the drive:
+
+1. Library › Requests › *Add a list…*. Choose *Films*, *Top 50* and a decade, and look through the list.
+2. Untick all but five you want, and press *Request 5 films*. Close the page.
+3. After five minutes, open it again. Press *Pause*, wait three minutes, then press *Resume*.
+4. Press *Stop…*, then *Stop*.
+
+**Expect:**
+
+1. The films are ones you'd expect, and none is in your library already.
+2. The list is on the page, with *0 of 5 requested* or *1 of 5 requested*.
+3. Two or three are requested by then, and are in the parts under it. While it's paused, the number stays.
+4. The list goes. Those already requested stay.
+
+**Receipt:** `ISSUE-0324: good list yes/no; any already in the library yes/no; after 5 minutes ___ of 5; paused held yes/no; stopped yes/no`
+
+---
 
 ## ISSUE-0323: Library › Requests, not yet used on the real homelab or a real iPhone
 

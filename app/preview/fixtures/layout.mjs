@@ -11,7 +11,7 @@ import { findApp, installSheet, newStack, openSet, pick, settingsPage, stackPage
 import { finAdd, finTab } from './steps-finances.mjs';
 import { tidyHistory, tidyTab } from './steps-library.mjs';
 import { best, bestMock, bestNoKey, bestQuiet, space, spaceDone, spaceRunning, withSpace } from './library-best.mjs';
-import { requestHits, usual } from './library-requests.mjs';
+import { requestHits, requestTop, running, usual } from './library-requests.mjs';
 import { clean, explicitTidy } from './library-explicit.mjs';
 import { triedOne, tryMock, fixDone, fixFound, fixMock, fixPartly, fixUnlooked, openFix, startFix } from './library-fix.mjs';
 import { cleanupTidy, found as cleanupFound } from './library-cleanup.mjs';
@@ -411,6 +411,9 @@ const layoutScreens = [
   ...[['a row open', { requests: usual }, async (page) => { await page.click('#reqLooking li:nth-child(2) > button', { timeout: 5000 }); await page.waitForSelector('.reqmore', { timeout: 5000 }); }],
     ['a search', { requests: usual, requestHits }, async (page) => { await page.fill('#requests input', 'fargo', { timeout: 5000 }); await page.waitForSelector('#reqFound li', { timeout: 5000 }); }],
     ['nothing yet', { requests: { rows: [] } }, async (page) => { await page.waitForSelector('.reqsay', { timeout: 5000 }); }],
+    ['a list running', { requests: running }, async (page) => { await page.waitForSelector('.reqrun', { timeout: 5000 }); }],
+    ['Add a list', { requests: usual, requestTop }, async (page) => { await page.click('#reqAdd', { timeout: 5000 }); await page.waitForSelector('#reqList li', { timeout: 5000 }); }],
+    ['stopping a list', { requests: running }, async (page) => { await page.click('.reqrun button:text-is("Stop…")', { timeout: 5000 }); await page.waitForSelector('#reqStopSheet:not([hidden])', { timeout: 5000 }); }],
     ['Seerr stopped', { requests: { ...usual, trouble: 'stopped' } }, async (page) => { await page.waitForSelector('#reqTrouble', { timeout: 5000 }); }],
   ].flatMap(([w, mock, then]) => ['', 'The web page › '].map((on) => [`${on}Library › Requests, ${w}`, 'tidy', async (page) => { await tidyTab(page, 'requests'); await then(page); }, { mock, ...(on ? { phone: ['companion', 'can-change'] } : {}) }])),
   ['Library › TV, Best versions’ line', 'tidy', async (page) => { await tidyTab(page, 'TV'); await page.waitForSelector('#tidyBest', { timeout: 5000 }); }, { mock: bestMock(best) }],

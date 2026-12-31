@@ -312,7 +312,8 @@ type phoneCrash struct {
 func (h *Cmd) phoneLibrary() map[string]companion.Method {
 	all, out := h.libraryMethods(), map[string]companion.Method{}
 	for _, name := range []string{"TidyUp", "TidyNewest", "TidyItems", "TidyItem", "TidyItemCovers",
-		"Requests", "RequestsFind", "RequestsPoster", "RequestsAsk", "RequestsRemove", "RequestsLook"} {
+		"Requests", "RequestsFind", "RequestsPoster", "RequestsAsk", "RequestsRemove", "RequestsLook",
+		"RequestsTop", "RequestsAddList", "RequestsListDo"} {
 		out[name] = all[name]
 	}
 	return out

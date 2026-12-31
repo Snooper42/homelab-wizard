@@ -1,12 +1,14 @@
 // Requests: one page to ask for a film or a show, and to see where everything asked for stands. The search is over it,
-// always; under it what's on its way, what arrived, what's waited for and when it's looked for next, and what isn't out.
+// always; under it a list being asked for, what's on its way, what arrived, what's waited for and when it's looked for next, and what isn't out.
 import type { ComponentChildren } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { clockText, dayText, never } from '../format';
 import { errorText, go } from '../core';
 import { BoxRow } from '../settings/Box';
 import { whyWords } from './BestSheet';
-import { changeRequests, picture, readRequests, useRequests } from './requestsLive';
+import { AddList, Lists } from './RequestLists';
+import { Poster } from './RequestPoster';
+import { changeRequests, readRequests, useRequests } from './requestsLive';
 import { LibIcon } from './shared';
 
 type Asked = requests.Row;
@@ -14,25 +16,6 @@ const keyOf = (r: { kind: string; id: number }) => `${r.kind}-${r.id}`;
 
 /** What Seerr needs, from here: started, or its page opened. */
 export interface RequestActs { start?: () => void; open: () => void; add?: () => void }
-
-/** Its poster, asked for once it is near what is on the screen. */
-function Poster({ r }: { r: { kind: string; poster?: string } }) {
-  const [art, setArt] = useState('');
-  const at = useRef<HTMLSpanElement>(null);
-  useEffect(() => {
-    setArt('');
-    if (!r.poster || !at.current) return;
-    let gone = false;
-    const eye = new IntersectionObserver((seen) => {
-      if (!seen.some((x) => x.isIntersecting)) return;
-      eye.disconnect();
-      void picture(r.poster!).then((x) => { if (!gone) setArt(x); });
-    }, { rootMargin: '200px' });
-    eye.observe(at.current);
-    return () => { gone = true; eye.disconnect(); };
-  }, [r.poster]);
-  return art ? <img class="reqart" src={art} alt="" /> : <span ref={at} class="reqart blank" aria-hidden="true"><LibIcon kind={r.kind} /></span>;
-}
 
 const days = (d: Date) => Math.round((new Date(d).setHours(0, 0, 0, 0) - new Date().setHours(0, 0, 0, 0)) / 86400_000);
 /** A day as it is said: Today, Yesterday, Tomorrow, Monday, Dec 12. */
@@ -184,13 +167,15 @@ export function RequestsPage({ act }: { act: RequestActs }) {
           <label class="catfind"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="8" /><line x1="21" y1="21" x2="16.65" y2="16.65" /></svg>
             <input ref={box} type="search" enterkeyhint="search" autocomplete="off" autocorrect="off" spellcheck={false} maxLength={100} placeholder="Search films and shows" aria-label="Search films and shows" value={q} onInput={(e) => setQ(e.currentTarget.value)} onKeyDown={(e) => { if (e.key === 'Escape' && q) { e.stopPropagation(); setQ(''); } }} />
             {q && <button type="button" class="reqclear" aria-label="Clear" onClick={() => { setQ(''); box.current?.focus(); }}><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg></button>}</label>
+          <AddList added={() => setQ('')} />
         </div>}
+      <Lists lists={word && !trouble ? [] : list.lists || []} down={!!trouble} />
       {word && !trouble ? <Hits q={word} rows={rows} box={box} /> : <>
         <Part id="reqComing" head="On the way" rows={of('coming')} />
         <Part id="reqArrived" head="Arrived" rows={of('arrived')} first={3} />
         <Part id="reqLooking" head="Waiting for a copy" rows={of('sending', 'approval', 'again', 'looking', 'refused', 'nothing').sort(by('next'))} />
         <Part id="reqSoon" head="Not out yet" rows={of('soon').sort(by('out'))} />
-        {!rows.length && !trouble && <p class="muted reqsay">Nothing requested yet</p>}
+        {!rows.length && !list.lists?.length && !trouble && <p class="muted reqsay">Nothing requested yet</p>}
       </>}
     </div>
   );

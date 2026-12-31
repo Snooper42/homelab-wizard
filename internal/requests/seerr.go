@@ -425,32 +425,43 @@ func Find(ctx context.Context, root, query string) (Found, error) {
 		return out, nil
 	}
 	var got struct {
-		Results []struct {
-			ID     int    `json:"id"`
-			Type   string `json:"mediaType"`
-			Title  string `json:"title"`
-			Name   string `json:"name"`
-			Out    string `json:"releaseDate"`
-			Air    string `json:"firstAirDate"`
-			Poster string `json:"posterPath"`
-			Adult  bool   `json:"adult"`
-			Media  *struct {
-				Status int `json:"status"`
-			} `json:"mediaInfo"`
-		} `json:"results"`
+		Results []result `json:"results"`
 	}
 	// Seerr reads a "+" as itself.
 	if _, err := a.seerr.ask(ctx, http.MethodGet, "/api/v1/search?page=1&query="+url.PathEscape(query), nil, &got); err != nil {
 		return out, errors.New("The search didn't answer")
 	}
+	out.Hits = hits(root, got.Results, hitsMost)
+	return out, nil
+}
+
+// result is a film or a show as Seerr finds it.
+type result struct {
+	ID     int    `json:"id"`
+	Type   string `json:"mediaType"`
+	Title  string `json:"title"`
+	Name   string `json:"name"`
+	Out    string `json:"releaseDate"`
+	Air    string `json:"firstAirDate"`
+	Poster string `json:"posterPath"`
+	Adult  bool   `json:"adult"`
+	Genres []int  `json:"genreIds"`
+	Media  *struct {
+		Status int `json:"status"`
+	} `json:"mediaInfo"`
+}
+
+// hits is the first so many of them, each with where it stands here.
+func hits(root string, results []result, most int) []Hit {
+	out := []Hit{}
 	k := load(root)
 	states := map[string]string{}
 	for _, r := range rows(k, wiring.LoadBest(wiring.BestPath(root)), time.Now()) {
 		states[r.key()] = r.State
 	}
-	for _, r := range got.Results {
+	for _, r := range results {
 		kind := kinds[r.Type]
-		if kind == "" || r.Adult || len(out.Hits) == hitsMost {
+		if kind == "" || r.Adult || len(out) == most {
 			continue
 		}
 		h := Hit{Title: title(kind, r.ID, cmp.Or(r.Title, r.Name), cmp.Or(r.Out, r.Air), r.Poster)}
@@ -473,10 +484,10 @@ func Find(ctx context.Context, root, query string) (Found, error) {
 		}
 		if h.Title.Title != "" {
 			shown(h.Poster)
-			out.Hits = append(out.Hits, h)
+			out = append(out, h)
 		}
 	}
-	return out, nil
+	return out
 }
 
 // posterName is a picture's name at TMDB, as Seerr gives it: nothing else is ever fetched.
@@ -504,7 +515,7 @@ func shown(name string) {
 	defer latelyMu.Unlock()
 	if name != "" && !slices.Contains(lately, name) {
 		lately = append(lately, name)
-		lately = lately[max(0, len(lately)-200):]
+		lately = lately[max(0, len(lately)-2*listMost):]
 	}
 }
 

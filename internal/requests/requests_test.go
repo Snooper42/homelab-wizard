@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -35,7 +36,9 @@ type home struct {
 	eps     []map[string]any
 	calls   []string
 	deleted []string
-	hangs   chan struct{} // Seerr doesn't answer until it's closed
+	// discover is what Seerr's lists answer, or the status they fail with.
+	discover func(path string, q url.Values) any
+	hangs    chan struct{} // Seerr doesn't answer until it's closed
 }
 
 func newHome(t *testing.T) *home {
@@ -126,6 +129,13 @@ func (h *home) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			{"id": 10, "mediaType": "movie", "title": "Fargo Adult", "adult": true},
 			{"id": 11, "mediaType": "movie", "title": "Here", "mediaInfo": map[string]any{"status": 5}, "posterPath": "//evil/x.jpg"},
 		}})
+	case strings.HasPrefix(p, "api/v1/discover/"):
+		v := h.discover(p, r.URL.Query())
+		if code, ok := v.(int); ok {
+			w.WriteHeader(code)
+			return
+		}
+		say(v)
 	case strings.HasPrefix(p, "api/v3/movie/") && r.Method == http.MethodGet:
 		n, _ := strconv.Atoi(strings.TrimPrefix(p, "api/v3/movie/"))
 		if h.films[n] == nil {
