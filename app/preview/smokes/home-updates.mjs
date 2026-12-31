@@ -320,10 +320,12 @@ export const homeUpdatesSmokes = [
     if (runs !== 1) throw new Error(`it ran ${runs} times by itself`);
     await page.waitForSelector('#updateLine #updateNow', { timeout: 5000 });
   } },
-  { name: 'An update behind an install waits, says so, then names the apps it starts', screen: 'status', mock: { update: { ...update, app: false }, updateWaits: 500, updateApps: [
+  { name: 'An update behind another job waits, says so, then names the apps it starts', screen: 'status', mock: { update: { ...update, app: false }, updateWaits: 4000, updateApps: [
     { app: 'mealie', name: 'Mealie', stage: 'starting', words: 'Starting', percent: -1, done: false }, { app: 'vikunja', name: 'Vikunja', stage: 'waiting', words: 'Waiting for the apps it needs', percent: -1, done: false }] }, run: async (page) => {
     await page.click('#updateNow', { timeout: 5000 });
-    await page.waitForSelector('#updateLine:has-text("Update waiting"):has-text("goes on after the install")', { timeout: 5000 });
+    await page.waitForSelector('#updateLine:has-text("Update waiting"):has-text("Another job is still running")', { timeout: 5000 });
+    for (const [w, h] of [[1024, 720], [1280, 800]]) { await page.setViewportSize({ width: w, height: h }); await assertCleanLayout(page); }
+    if (await page.locator('#updateLine:has-text("after the install")').count()) throw new Error('it still says it waits for an install');
     const bar = () => page.$eval('#updateLine [role="progressbar"]', (e) => Number(e.getAttribute('aria-valuenow')));
     await page.waitForSelector('#updateLine .sub:has-text("Mealie: starting")', { timeout: 5000 });
     const first = await bar();
