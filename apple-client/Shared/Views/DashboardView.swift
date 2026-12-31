@@ -314,7 +314,7 @@ extension ScreenshotMode {
         switch shot {
         case nil: nil
         case "status", "app", "category", "subscriptions": .status(.all)
-        case "library", "library-movies", "library-item": .library
+        case "library", "library-requests", "library-movies", "library-item": .library
         case "backups": .backups
         case "setup": .setup
         case "settings", "settings-all", "phones", "storage", "updates": .settings

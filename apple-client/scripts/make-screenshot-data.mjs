@@ -67,6 +67,7 @@ const window = { __MOCK: M };
 const store = new Map();
 const context = vm.createContext({
   window, localStorage: { getItem: (k) => store.get(k) ?? null, setItem: (k, v) => store.set(k, String(v)), removeItem: (k) => store.delete(k) },
+  sessionStorage: { getItem: () => null, setItem: () => {}, removeItem: () => {} },
   Navigator: function Navigator() {}, structuredClone, setTimeout, clearTimeout, Promise, Date, JSON, Math, console, URL, encodeURIComponent, Object, Array, String, Number, Boolean, Set, Map, Error,
 });
 context.Navigator.prototype = {};
@@ -153,6 +154,19 @@ answers.TidyNewest = (await App.TidyNewest()).map((n) => ({ ...n, art: cover(n.k
 answers.TidyItems = await App.TidyItems('movies', '', 'added', 0, 24, '');
 answers.TidyItemCovers = Object.fromEntries(answers.TidyItems.items.map((it) => [it.id, cover('movies', it.id)]));
 answers.TidyItem = { ...(await App.TidyItem('tv', 'Severance')), folder: '', art: cover('tv', 'Severance') };
+// Requests: what was asked for and where each stands, and what a search finds, every picture made up.
+const asked = (id, kind, title, year, state, more = {}) => ({ kind, id, title, year, poster: `/p${id}.png`, state, asked: ago((id + 1) * day), ...more });
+answers.Requests = { version: 'sample', rows: [
+  asked(1, 'movies', 'The Truman Show', 1998, 'coming', { percent: 64, by: 'iPhone' }), asked(2, 'tv', 'Severance', 2022, 'coming'),
+  asked(3, 'movies', 'Paddington 2', 2017, 'arrived', { done: ago(3 * hour) }), asked(4, 'tv', 'Slow Horses', 2022, 'arrived', { done: ago(2 * day) }),
+  asked(5, 'movies', 'Lost Highway', 1997, 'looking', { why: 'none', next: ago(-2 * day) }), asked(6, 'movies', 'Akira', 1988, 'looking', { why: 'not-ready', next: ago(-60e3) }),
+  asked(7, 'movies', 'The Batman Part II', 2027, 'soon', { out: ago(-280 * day) }),
+] };
+answers.RequestsFind = { hits: [
+  { kind: 'movies', id: 21, title: 'Fargo', year: 1996, poster: '/p21.png', state: 'here' }, { kind: 'tv', id: 22, title: 'Fargo', year: 2014, poster: '/p22.png', state: 'part' },
+  { kind: 'movies', id: 23, title: 'Fargo Express', year: 1933, poster: '/p23.png' },
+] };
+answers.RequestsPoster = cover('movies', 'Requests');
 // What the computer answers (the contract the iPhone's tests read): every call, Phones and Setup with them.
 // Adding an app: RomM's page, with what comes with it.
 answers.Plan = await App.Plan(['romm']);

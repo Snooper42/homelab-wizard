@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -13,6 +14,7 @@ import (
 	"github.com/Snooper42/homelab-wizard/internal/progress"
 	"github.com/Snooper42/homelab-wizard/internal/selfupdate"
 	"github.com/Snooper42/homelab-wizard/internal/tray"
+	"github.com/Snooper42/homelab-wizard/internal/turn"
 	"github.com/Snooper42/homelab-wizard/internal/upgrade"
 )
 
@@ -312,6 +314,83 @@ func TestUpdateNowWaitsForAnInstall(t *testing.T) {
 		t.Fatal(err)
 	}
 	a.install.Unlock()
+}
+
+// The app's new build restarts the background agent, which would end the nightly backup it runs halfway: the update waits
+// for the job that has the turn, says so (on a phone too, however long), and then keeps the turn, so no other starts.
+func TestTheAppsUpdateWaitsForARunningJob(t *testing.T) {
+	a, w := testApp(t)
+	helpers := newerBuild(t)
+	sayWait = 5 * time.Millisecond
+	t.Cleanup(func() { sayWait = 5 * time.Minute })
+	a.checkAppUpdate()
+	a.upgradeMu.Lock()
+	a.lastUpgrade = &upgrade.Check{Version: "0.15.0"}
+	a.upgradeMu.Unlock()
+	if s := a.UpdateState(); s.State != "ready" || !s.App || s.Files != 0 {
+		t.Fatalf("before: %+v", s)
+	}
+	backup, err := turn.Hold(context.Background(), a.root, "the nightly backup")
+	if err != nil {
+		t.Fatal(err)
+	}
+	done := make(chan error, 1)
+	go func() { done <- a.UpdateNow() }()
+	waits := func() (n int) {
+		for _, e := range w.sent("update:step") {
+			if e.(UpdateStep).Step == "wait" {
+				n++
+			}
+		}
+		return n
+	}
+	for deadline := time.Now().Add(10 * time.Second); waits() < 3; time.Sleep(time.Millisecond) {
+		select {
+		case err := <-done:
+			t.Fatalf("it did not wait: %v, put in place %d times", err, len(*helpers))
+		default:
+		}
+		if time.Now().After(deadline) {
+			t.Fatalf("it does not go on saying it waits: %v", w.sent("update:step"))
+		}
+	}
+	if f := selfupdate.LoadFound(); f.Step != "wait" {
+		t.Errorf("a phone is told %q", f.Step)
+	}
+	if len(*helpers) != 0 || w.quitting() {
+		t.Fatal("put in place while the job ran")
+	}
+	if _, err := os.Stat(updatedPath()); err == nil {
+		t.Error("said to be updated while it waited")
+	}
+	backup()
+	if err := <-done; err != nil {
+		t.Fatal(err)
+	}
+	if len(*helpers) != 1 {
+		t.Fatalf("put in place %d times", len(*helpers))
+	}
+	if first, ok := turn.First(a.root); !ok || first.What != "updating Homelab Wizard" {
+		t.Errorf("the turn, as the app closes: %+v %v", first, ok)
+	}
+	w.waitQuit(t)
+}
+
+// One that fails gives its turn back, so the night's jobs still run.
+func TestAFailedAppUpdateGivesItsTurnBack(t *testing.T) {
+	a, _ := testApp(t)
+	newerBuild(t)
+	a.checkAppUpdate()
+	a.upgradeMu.Lock()
+	a.lastUpgrade = &upgrade.Check{Version: "0.15.0"}
+	a.upgradeMu.Unlock()
+	selfupdate.StartHelper = func(*exec.Cmd) error { return errors.New("no helper") }
+	if err := a.UpdateNow(); err == nil {
+		t.Fatal("said to be done")
+	}
+	if first, ok := turn.First(a.root); ok {
+		t.Errorf("still has the turn: %+v", first)
+	}
 }
 
 // Updated to … shows within the hour after the update, not later.
