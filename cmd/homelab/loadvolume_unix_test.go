@@ -86,3 +86,31 @@ func TestLoadScriptReadsTheArchiveFirst(t *testing.T) {
 		t.Error("the loading folder was left")
 	}
 }
+
+// A drive with no room left ends the copy in the middle of a file (here by a limit on a file's size, as the write fails
+// the same way): the folder keeps every whole file it had, and once there is room the same archive goes in.
+func TestLoadScriptWithNoRoomLeft(t *testing.T) {
+	dir := t.TempDir()
+	if err := os.WriteFile(filepath.Join(dir, "app.db"), []byte("whole"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	photo := strings.Repeat("0123456789abcdef", 64<<10) // 1 MB
+	archive := tarOf(t, map[string]string{"app.db": photo})
+	load := func(limit string) error {
+		c := exec.Command("sh", "-c", limit+backupcmd.LoadScript, "sh", dir)
+		c.Stdin = bytes.NewReader(archive)
+		return c.Run()
+	}
+	if err := load("ulimit -f 100\n"); err == nil {
+		t.Fatal("a file that couldn't be written whole read as put back")
+	}
+	if got := listing(t, dir); got != "app.db=whole" {
+		t.Fatalf("holds %.80q", got)
+	}
+	if err := load(""); err != nil {
+		t.Fatal(err)
+	}
+	if got := listing(t, dir); got != "app.db="+photo {
+		t.Fatalf("with room again it holds %.80q", got)
+	}
+}

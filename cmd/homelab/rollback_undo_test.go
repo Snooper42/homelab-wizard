@@ -149,3 +149,33 @@ func TestARollbackCutShort(t *testing.T) {
 		}
 	})
 }
+
+// Ended while it set today's data aside: nothing of the app's was replaced, so there is nothing to undo, the awake job
+// starts it again, and what was half set aside is never taken for a copy of today's.
+func TestARollbackCutShortWhileSettingAside(t *testing.T) {
+	root, calls := toRollBack(t)
+	staging := filepath.Join(root, "recovery-staging")
+	half := filepath.Join(staging, backup.RolledBackFolder, "ntfy", "20260101-000000")
+	if err := os.MkdirAll(half, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(half, "1-ntfy.tar.gz"), []byte("hal"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := stopped.NoteForAJob(stopped.Path(root), time.Now(), "ntfy"); err != nil {
+		t.Fatal(err)
+	}
+	if out, code := homelabCmd(t, root, "", "rollback", "ntfy", "--undo", "--apply"); code == 0 || !strings.Contains(out, "nothing to undo") || strings.Contains(clitest.ReadCalls(t, calls), "tar xzf") {
+		t.Fatalf("undo (exit %d):\n%s", code, out)
+	}
+	if held := stopped.Load(stopped.Path(root)); len(held) != 1 {
+		t.Errorf("the awake job no longer starts it: %v", held)
+	}
+	t.Setenv("FAKE_LOAD_FAILS_AT", "1")
+	if out, code := homelabCmd(t, root, "", "rollback", "ntfy", "--apply"); code == 0 || !strings.Contains(out, "today's data was put back") {
+		t.Fatalf("exit %d:\n%s", code, out)
+	}
+	if log := clitest.ReadCalls(t, calls); strings.Contains(log, half) || strings.Index(log, "tar czf") > strings.Index(log, "tar xzf") {
+		t.Errorf("today's is set aside afresh first:\n%s", log)
+	}
+}
