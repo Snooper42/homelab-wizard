@@ -50,6 +50,11 @@ func (h *Cmd) StartWhenDue(ctx context.Context, client *docker.Client, container
 	report := detect.Analyze(h.Catalog, containers)
 	due := r.Due(now)
 	for _, id := range r.IDs() {
+		if r[id].Why == stopped.HalfPutBack {
+			st, _ := report.State(id)
+			h.Backup().HalfPutBack(id, st == detect.Running)
+			continue
+		}
 		// Its app was started without it (in Docker, say): it comes back too.
 		if r[id].Why == stopped.WithApp && !slices.Contains(due, id) && slices.ContainsFunc(h.Catalog.Apps, func(a *catalog.App) bool {
 			st, _ := report.State(a.ID)

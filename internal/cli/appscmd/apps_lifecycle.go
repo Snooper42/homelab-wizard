@@ -89,6 +89,11 @@ func (h *Cmd) Lifecycle(action string) func(context.Context, []string) error {
 		if err != nil {
 			return err
 		}
+		if action == "start" || action == "restart" || action == "update" {
+			if apps, err = h.Backup().ToStart(ctx, client, apps, o.asItIs); err != nil {
+				return err
+			}
+		}
 		asked := apps
 		var with []string // the helpers that go, or come back, with them
 		switch action {
@@ -204,8 +209,8 @@ func (h *Cmd) Lifecycle(action string) func(context.Context, []string) error {
 
 // lifecycleOpts are the flags of one lifecycle command.
 type lifecycleOpts struct {
-	apply, all, nightly, check, ready bool
-	until                             string
+	apply, all, nightly, check, ready, asItIs bool
+	until                                     string
 }
 
 // lifecycleFlags reads a lifecycle command's flags: --apply always, --until
@@ -222,6 +227,8 @@ func lifecycleFlags(action string, args []string) (lifecycleOpts, []string, erro
 	if action == "start" {
 		// --ready: only done once its page answers, for one woken to be opened.
 		fs.BoolVar(&o.ready, "ready", false, "")
+		// --as-it-is: on data a rollback cut short left half of each day.
+		fs.BoolVar(&o.asItIs, "as-it-is", false, "")
 	}
 	if action == "update" {
 		fs.BoolVar(&o.all, "all", false, "")
@@ -561,6 +568,9 @@ func (h *Cmd) markStopped(action string, ids, with []string, end time.Time) {
 				s := stopped.Stop{Since: time.Now().Truncate(time.Second), Until: end}
 				if slices.Contains(with, id) {
 					s.Why = stopped.WithApp
+				}
+				if r[id].Why == stopped.HalfPutBack { // still so; theirs after
+					s = stopped.Stop{Since: r[id].Since, Why: stopped.HalfPutBack, Was: &s}
 				}
 				r[id] = s
 			case "start", "restart", "update", "remove":
