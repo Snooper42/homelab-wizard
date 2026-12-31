@@ -14,6 +14,7 @@ import (
 	"net/url"
 	"path"
 	"regexp"
+	"sort"
 	"strings"
 	"sync"
 	"time"
@@ -189,26 +190,36 @@ type Snapshot struct {
 	StartTime time.Time `json:"startTime"`
 }
 
-// Latest is the newest snapshot of the folder at source (as Kopia sees it,
-// /source/appdata).
-func (c *Client) Latest(ctx context.Context, source string) (Snapshot, error) {
+// Snapshots are the ones kept of the folder at source (as Kopia sees it,
+// /source/appdata), newest first.
+func (c *Client) Snapshots(ctx context.Context, source string) ([]Snapshot, error) {
 	q := url.Values{"userName": {Owner}, "host": {Host}, "path": {source}}
 	var r struct {
 		Snapshots []Snapshot `json:"snapshots"`
 	}
 	if err := c.do(ctx, "GET", "snapshots?"+q.Encode(), nil, &r); err != nil {
-		return Snapshot{}, err
+		return nil, err
 	}
-	var newest Snapshot
+	var kept []Snapshot
 	for _, s := range r.Snapshots {
-		if s.StartTime.After(newest.StartTime) {
-			newest = s
+		if s.RootID != "" {
+			kept = append(kept, s)
 		}
 	}
-	if newest.RootID == "" {
+	sort.SliceStable(kept, func(i, j int) bool { return kept[i].StartTime.After(kept[j].StartTime) })
+	return kept, nil
+}
+
+// Latest is the newest of Snapshots.
+func (c *Client) Latest(ctx context.Context, source string) (Snapshot, error) {
+	kept, err := c.Snapshots(ctx, source)
+	if err != nil {
+		return Snapshot{}, err
+	}
+	if len(kept) == 0 {
 		return Snapshot{}, fmt.Errorf("Kopia has no snapshot of %s yet", source)
 	}
-	return newest, nil
+	return kept[0], nil
 }
 
 // Find is the object of the file or folder at rel (slash-separated) under
