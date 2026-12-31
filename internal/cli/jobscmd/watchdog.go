@@ -285,7 +285,7 @@ func (w *watchRun) engineChecks(ctx context.Context) error {
 		apps = slices.DeleteFunc(apps, func(r health.Result) bool { return slices.Contains(loops, r.Name) })
 		h.Alert(ctx, "tunnel-watchdog", notify.Message{
 			Title:    "Homelab: stopped an app that kept restarting",
-			Body:     strings.Join(lines, "\n\n") + "\n\nIt stays stopped until you start it again, from Home or homelab start, once its log says what to fix (with Settings › Notifications › Restart an app that stops answering off, Docker keeps restarting it instead).",
+			Body:     strings.Join(lines, "\n\n") + "\n\nIt stays stopped until you start it again, from Home or homelab start, once what stops it is put right (with Settings › Notifications › Restart an app that stops answering off, Docker keeps restarting it instead).",
 			Priority: 4,
 			Tags:     []string{"octagonal_sign"},
 			Actions:  notify.StoppedButtons(loops, h.isApp),
