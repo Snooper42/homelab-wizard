@@ -1,3 +1,4 @@
+import { sentence, veil } from './ui/veil';
 import { ArrangedBoard, Place } from './Arrange';
 import { type JSX } from 'preact';
 import { useState } from 'preact/hooks';
@@ -15,7 +16,7 @@ import { YearsWidget } from './widgets/Years';
 import { ScoresWidget } from './widgets/Scores';
 import { LoansWidget } from './widgets/Loans';
 import { firstKept, grouped, groups, rateOf, todayOf, type WorthMonth, worthByMonth, worthOf, worthOn, worthStart } from './model';
-import { amountsHidden, compact, daysBetween, dayShort, type Lookup, money, moneyIn, monthName, owed, parseDay, tick, whole } from './money';
+import { amountsHidden, compact, daysBetween, dayShort, type Lookup, money, moneyIn, monthName, owed, parseDay, tick, whole, dotted } from './money';
 import { useWhose } from './whose';
 
 export interface NetWorthProps {
@@ -58,7 +59,7 @@ export function detailOf(v: finance.View, a: finance.Account): string {
     // Kept in another currency: its own figure first, as the bank shows it.
     a.currency && moneyIn(Math.abs(todayOf(v, a)) / rate, a.currency),
     loan ? `${money(todayOf(v, a) - todayOf(v, loan))} equity`
-      : a.original && amountsHidden() ? '' : a.original ? `${Math.round(Math.max(0, Math.min(1, (a.original - todayOf(v, a) / rate) / a.original)) * 100)}% of ${a.currency ? moneyIn(a.original, a.currency).replace(/\.\d\d$/, '') : whole(a.original)} paid`
+      : a.original ? `${dotted(String(Math.round(Math.max(0, Math.min(1, (a.original - todayOf(v, a) / rate) / a.original)) * 100)))}% of ${a.currency ? moneyIn(a.original, a.currency).replace(/\.\d\d$/, '') : whole(a.original)} paid`
       : a.kind === 'card' && a.pending ? `${moneyIn(a.pending, a.currency)} pending` : '',
   ].filter(Boolean).join(' · ');
 }
@@ -107,8 +108,8 @@ export function NetWorth({ v: all, L, edit, open, keep, group, setGroup, phone }
   const sorted = (list: finance.Account[]) => [...list].sort((a, b) => Math.abs(worthOf(v, b)) - Math.abs(worthOf(v, a)));
   const row = (a: finance.Account) => {
     const w = worthOf(v, a), d = w - worthOn(v, a, start.date);
-    return <Row key={a.id} lead={<AcctMark a={a} />} title={a.name} sub={<span title={boughtFor(a) || undefined}>{detailOf(v, a) || ago(a.updated, v.today)}</span>}
-      end={Math.abs(d) >= 0.5 && !amountsHidden() ? <span class={'fx-change ' + (d > 0 ? 'fx-in' : 'fx-out')} title={`Since ${dayShort(start.date)}`}><span aria-hidden="true">{(d > 0) === (w >= 0) ? '↑ ' : '↓ '}</span>{compact(Math.abs(d))}<span class="fx-hidden"> {w >= 0 ? (d > 0 ? 'more' : 'less') : d > 0 ? 'less owed' : 'more owed'} since {dayShort(start.date)}</span></span> : undefined}
+    return <Row key={a.id} lead={<AcctMark a={a} />} title={a.name} sub={<span title={boughtFor(a) || undefined}>{sentence(() => detailOf(v, a) || ago(a.updated, v.today))}</span>}
+      end={Math.abs(d) >= 0.5 ? veil(() => <span class={'fx-change ' + (d > 0 ? 'fx-in' : 'fx-out')} title={`Since ${dayShort(start.date)}`}><span aria-hidden="true">{(d > 0) === (w >= 0) ? '↑ ' : '↓ '}</span>{compact(Math.abs(d))}<span class="fx-hidden"> {w >= 0 ? (d > 0 ? 'more' : 'less') : d > 0 ? 'less owed' : 'more owed'} since {dayShort(start.date)}</span></span>) : undefined}
       when={<Amount value={Math.abs(w)} form="full" />} whenPlain
       onOpen={open ? () => open(a.id) : edit ? () => edit('account', a.id) : undefined} openLabel={open ? 'open' : 'edit'} />;
   };

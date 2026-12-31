@@ -350,7 +350,21 @@ html nav button.finmenuitem .icon { background:none; box-shadow:none; color:inhe
 .fx-balances button.fx-balhead:focus-visible { outline:2px solid var(--link); outline-offset:2px; }
 .fx-balheadrow .iconbtn { width:24px; height:24px; margin:-4px -4px -4px 0; color:inherit; }
 .fx-balheadrow .iconbtn svg { width:14px; height:14px; }
-.fx-amount.fx-masked { letter-spacing:.08em; color:var(--muted); }
+/* Amounts hidden, a figure keeps its own width (its digits' room, data-size) with the dots over it, and what can't be said keeps
+   its room, empty: nothing on the page moves (ui/veil.tsx). */
+.fx-amount.fx-masked { position:relative; display:inline-block; white-space:pre; color:var(--muted); }
+.fx-masked::before { content:attr(data-size); visibility:hidden; }
+.fx-masked::after { content:attr(data-cents); visibility:hidden; font-size:.62em; }
+.fx-dots { position:absolute; left:0; top:0; letter-spacing:.06em; }
+/* A column of figures ends them on one line; anywhere else they start where the figure did. */
+:is(.when, td, .fx-acctsumof, .fx-balance, .fx-right, .fx-num, .fx-workrow, .fx-safebtn, .fx-tiprow, .fx-tiptotal, .fx-tiphead, .fx-budgetleft, .fx-legendvalue) .fx-dots { left:auto; right:0; }
+.fx-sentence { display:grid; }
+.fx-sentence > span { grid-area:1/1; }
+.fx-room { visibility:hidden; }
+.fx-veil { visibility:hidden !important; }
+.fx-veilin { display:contents; }
+/* A chart's room, with nothing drawn: a score's line (120), and its dates (24). */
+.fx-chartroom { height:144px; }
 .btn.fx-eye[aria-pressed="true"] { background:var(--accent-soft); color:var(--link); }
 @media (max-width: 700px) { .btn.fx-eye .fx-eyelabel { display:none; } }
 .fx-balance { all:unset; box-sizing:border-box; display:flex; align-items:center; gap:9px; padding:6px 10px; border-radius:8px; font-size:13px; color:inherit; cursor:pointer; }

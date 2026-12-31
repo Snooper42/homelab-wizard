@@ -1,3 +1,4 @@
+import { covered } from '../ui/veil';
 import { useState } from 'preact/hooks';
 import { Empty } from '../../parts/Empty';
 import { Row, Rows } from '../../parts/Row';
@@ -10,7 +11,7 @@ import { counted, asSpent, kindName, month, surplus, tracked } from '../model';
 import { byMonth } from '../reportData';
 import type { showTransactions } from '../Transactions';
 import { kindHueOf, ledgerMonths, monthFlow, savedHue, typicalFlow } from '../flowData';
-import { amountsHidden, dayShort, type Lookup, money, monthName, whole } from '../money';
+import { amountsHidden, dayShort, type Lookup, money, monthName, whole, dotted } from '../money';
 
 function LastMonths({ v, ledger, open }: { v: finance.View; ledger?: finance.Ledger | null; open?: (f: Parameters<typeof showTransactions>[0]) => void }) {
   if (!ledger?.transactions.length) return null;
@@ -45,9 +46,9 @@ export function CashFlowWidget({ v, L, open, ledger, showIn }: { v: finance.View
       <Stat value={<Amount value={m.left} sign tone="auto" />} caption="Left in a typical month" />
       <SplitBar label="A typical month's pay" parts={[{ label: 'Spent', value: m.spent, color: 'out' }, { label: 'Saved', value: m.saved, color: 'save' }, { label: 'Left', value: Math.max(0, m.left), color: 'in' }]} />
       <Tiles items={[
-        { label: 'Income', value: whole(m.in) },
-        { label: 'Spent', value: whole(m.spent), tone: 'out' },
-        { label: 'Saved', value: m.in && !amountsHidden() ? `${Math.round(((m.saved + m.viaPay) / (m.in + m.viaPay)) * 100)}%` : whole(m.saved), tone: 'save' },
+        { label: 'Income', value: <Amount value={m.in} form="whole" /> },
+        { label: 'Spent', value: <Amount value={m.spent} form="whole" />, tone: 'out' },
+        { label: 'Saved', value: m.in ? covered(() => `${Math.round(((m.saved + m.viaPay) / (m.in + m.viaPay)) * 100)}%`) : <Amount value={m.saved} form="whole" />, tone: 'save' },
       ]} />
       <LastMonths v={v} ledger={ledger} open={showIn} />
     </Widget>
@@ -94,7 +95,7 @@ export function MoneyFlowWidget({ v, L, ledger, edit, title = 'Money flow' }: { 
     if (p === typical && !months.length) return null;
   }
   const node = f.nodes.find((n) => n.id === picked);
-  const share = (n: number, of: string) => (f.income > 0.005 && !amountsHidden() ? `${Math.round((n / f.income) * 100)}% ${of}` : '');
+  const share = (n: number, of: string) => (f.income > 0.005 ? dotted(`${Math.round((n / f.income) * 100)}%`) + ` ${of}` : '');
   const go = (i: number) => { setPeriod(periods[i]); setPicked(''); };
   const items = node ? [...node.items].sort((a, b) => Math.abs(b.amount) - Math.abs(a.amount)) : [];
   const many = 40;

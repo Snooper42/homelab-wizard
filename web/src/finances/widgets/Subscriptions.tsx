@@ -63,7 +63,7 @@ export function SubscriptionsSummary({ v, L, edit }: SubscriptionsProps) {
       </p>}
       {types.length > 1 && <div class="fx-subtypes">
         <SplitBar size="sm" label="Subscriptions by type, a year" parts={types.map((t, i) => ({ label: subTypeName(t.type), value: t.year, color: i + 1 }))} />
-        <Legend layout="inline" items={types.map((t, i) => ({ label: subTypeName(t.type), color: i + 1, value: whole(t.year) }))} />
+        <Legend layout="inline" items={types.map((t, i) => ({ label: subTypeName(t.type), color: i + 1, value: <Amount value={t.year} form="whole" /> }))} />
       </div>}
       <Rows kind="fx-rows">
         {subs.map(({ x, month, year, due }) => (

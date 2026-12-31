@@ -1178,6 +1178,7 @@ declare namespace finance {
     calendarKey?: string;
     calendarAmounts?: boolean;
     hideAmounts?: boolean;
+    said?: finance.Said[];
     holdingsRead?: string;
     readByHand?: boolean;
     rev?: string;
@@ -1211,6 +1212,13 @@ declare namespace finance {
     max?: number;
     account?: string;
     tag?: string;
+  }
+  interface Said {
+    last: string;
+    on: string;
+    left: number;
+    in: number;
+    out: number;
   }
   interface SavedReport {
     name: string;

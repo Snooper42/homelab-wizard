@@ -1,3 +1,4 @@
+import { veil } from '../ui/veil';
 import { useState } from 'preact/hooks';
 import { Segmented } from '../../parts/Segmented';
 import { Amount, Stat } from '../ui/Amount';
@@ -38,7 +39,7 @@ export function CheckingWidget({ v, L, sel, openDay }: { v: finance.View; L: Loo
       open={openDay && (() => openDay(v.today))} openLabel="Open the calendar"
       actions={<Segmented label="How far ahead" value={span} pick={setSpan} options={[['31', '30 days'], ['93', '3 months']]} />}>
       <Stat value={<Amount value={now} />} caption="Today"
-        aside={<div class="fx-right"><Amount value={values[low]} form="full" tone={values[low] < cushion ? 'out' : ''} /><div class="fx-sub">lowest, {dayLong(days[low].date)}{values[low] < cushion && !amountsHidden() ? `, under your ${compact(cushion)} cushion` : ''}</div></div>} />
+        aside={<div class="fx-right"><Amount value={values[low]} form="full" tone={values[low] < cushion ? 'out' : ''} /><div class="fx-sub">lowest, {dayLong(days[low].date)}{veil(() => values[low] < cushion && `, under your ${compact(cushion)} cushion`)}</div></div>} />
       <AreaChart values={values} xLabels={xLabels} marks={marks} height={300} threshold={cushion || undefined} format={tick} onPick={openDay && ((i) => openDay(days[i].date))}
         band={from >= 0 && to > from ? { from, to } : undefined}
         label={`Checking each day from ${dayShort(days[0].date)} to ${dayShort(days[days.length - 1].date)}: ${money(now)} today, lowest ${money(values[low])} on ${dayShort(days[low].date)}. The paycheck's payments list every number.${openDay ? ' A day clicked opens it on the calendar.' : ''}`}
@@ -51,7 +52,7 @@ export function CheckingWidget({ v, L, sel, openDay }: { v: finance.View; L: Loo
         {/* Only the marks the chart has: no big bill in the stretch, no key for one. */}
         {marks.some((m) => m.tone === 'in') && <li><Dot color="in" /><span class="fx-legendlabel">Paycheck</span></li>}
         {marks.some((m) => m.tone === 'out') && <li><Dot color="out" /><span class="fx-legendlabel">Bill of {compact(bigBill)} or more</span></li>}
-        {!!cushion && <li><Dot color="out" shape="dash" /><span class="fx-legendlabel">{compact(cushion)} cushion</span></li>}
+        {!!cushion && <li><Dot color="out" shape="dash" /><span class="fx-legendlabel"><Amount value={cushion} form="compact" /> cushion</span></li>}
         {from >= 0 && v.periods.some((x) => x.pay) && <li><Dot color="accent" shape="square" /><span class="fx-legendlabel">The paycheck picked</span></li>}
       </ul>
     </Widget>

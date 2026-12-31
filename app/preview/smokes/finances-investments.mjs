@@ -102,8 +102,10 @@ export const financesInvestmentsSmokes = [
     const shares = [...(await mix()).matchAll(/(\d+)%/g)].map((m) => +m[1]);
     if (shares.length < 2 || Math.abs(shares.reduce((a, b) => a + b, 0) - 100) > shares.length) throw new Error('the shares: ' + await mix());
     await page.click('#finRoot .fx-eye');
-    await page.waitForFunction(() => document.querySelector('.fx-mix .fx-legend')?.textContent.includes('•••'), null, { timeout: 5000 });
-    if (/\d/.test(await mix()) || await page.locator('.fx-mix .fx-split').count()) throw new Error('hidden, the mix still says: ' + await mix());
+    await page.waitForFunction(() => document.querySelector('.fx-mix .fx-legend')?.textContent.includes('••'), null, { timeout: 5000 });
+    // The bar keeps its place, every part of it as long as the next.
+    const long = await page.$$eval('.fx-mix .fx-split > span', (l) => l.map((x) => Math.round(x.getBoundingClientRect().width)));
+    if (/\d/.test(await mix()) || Math.max(...long) - Math.min(...long) > 1) throw new Error(`hidden, the mix still says: ${await mix()}, ${long}`);
   } },
   { name: 'Finances: Investments list each holding with its price and trend, and no share bar', screen: 'finances', run: async (page) => {
     await finTab(page, 'Investments', { timeout: 5000 });
