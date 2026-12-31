@@ -159,7 +159,7 @@ export const libraryFixSmokes = [
   } },
   // The owner (Dec 27): "115" alone didn't say what would change, and the misfiled books couldn't be seen from an iPad.
   ...[['on the Mac', {}], ['from a phone', { phone: ['companion', 'can-change'] }]].map(([where, at]) => (
-    { name: `Library: Fix all shows what each number would change, ${where}`, screen: 'tidy', ...at, mock: { ...fixMock({ found: [{ id: 'films-twice', kind: 'movies', n: 1 }, { id: 'books', kind: 'books', n: 115 }], count: 116, needs: [{ id: 'books-held', kind: 'books', n: 1 }] }), fixRows }, run: async (page) => {
+    { name: `Library: Fix all shows what each number would change, ${where}`, screen: 'tidy', ...at, mock: { ...fixMock({ found: [{ id: 'films-twice', kind: 'movies', n: 1 }, { id: 'books', kind: 'books', n: 115 }], count: 116, needs: [{ id: 'books-held', kind: 'books', n: 2 }] }), fixRows }, run: async (page) => {
       await openFix(page);
       await gone(page, '#fixSheet .fixchanges', 'a list opened by itself');
       await page.click('#fixSheet [data-part="books"]');
@@ -174,11 +174,21 @@ export const libraryFixSmokes = [
       await page.click('#fixSheet [data-part="films-twice"]');
       await page.waitForSelector('#fixSheet .fixchanges li:has-text("To the Trash"):has-text("Kept Night Ferry (2011) 1080p.mkv")', { timeout: 3000 });
       await page.click('#fixSheet [data-part="books-held"]');
-      await page.waitForSelector('#fixSheet .fixchanges li:has-text("A Field Guide to Lighthouses")', { timeout: 3000 });
+      await page.waitForSelector('#fixSheet .fixchanges li:has-text("A Field Guide to Lighthouses"):has-text("Its file says “Salt and Stone” by Bo Quill")', { timeout: 3000 });
+      // "and 8 more" stood alone, with no book named (the owner, Dec 29).
+      await gone(page, '#fixSheet .fixpart:has([data-part="books-held"]) :text("more")', 'books counted and not named');
+      await assertCleanLayout(page);
       await gone(page, '#fixSheet :text("Only on the Mac")', 'the misfiled books are still only on the Mac');
       if (await runs(page)) throw new Error('looking ran something');
       if (process.env.SMOKE_SHOTS) await page.screenshot({ path: `${process.env.SMOKE_SHOTS}/fixrows-${where.includes('phone') ? 'phone' : 'mac'}-${process.env.THEME}.png` });
     } })),
+  { name: 'Library: Fix all, a list that is not there yet says when, never a number alone', screen: 'tidy', mock: { ...fixMock({ found: [], count: 0, needs: [{ id: 'books-held', kind: 'books', n: 8 }] }), fixRows: {} }, run: async (page) => {
+    await openFix(page);
+    await page.click('#fixSheet [data-part="books-held"]');
+    await page.waitForSelector('#fixSheet .fixsay:text-is("Listed after the next check")', { timeout: 3000 });
+    await gone(page, '#fixSheet :text("and 8 more")', 'a number with no names');
+    await assertCleanLayout(page);
+  } },
   ...[['on the Mac', {}], ['from a phone', { phone: ['companion', 'can-change'] }]].map(([where, at]) => (
     { name: `Library: Fix all lists each audiobook’s series, old to new, ${where}`, screen: 'tidy', ...at, mock: { ...fixMock({ found: [{ id: 'series', kind: 'audiobooks', n: 3 }], count: 3, needs: [] }), fixRows }, run: async (page) => {
       await openFix(page);

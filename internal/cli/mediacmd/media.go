@@ -51,7 +51,7 @@ const mediaUsage = `homelab media: Library, your music, books, films, TV, and au
                                            file a download Tidy Up couldn't place, as you name it
   homelab media inbox leave <path>...      leave downloads be: Tidy Up never files them
   homelab media inbox keep <path>          songs already in the library: file them all the same
-  homelab media inbox discard <path>       songs already in the library: the download to %[1]s
+  homelab media inbox discard <path>       a download Needs you lists: to %[1]s
   homelab media inbox music <path>         an album taken for an audiobook: its songs into music
   homelab media inbox organize <library> <path>... [--apply]
                                            file files you chose into music, movies, tv, books,

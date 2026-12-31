@@ -20,6 +20,8 @@ type saved struct {
 	Done    map[string]bool `json:"done"`
 	Skipped map[string]bool `json:"skipped,omitempty"`
 	Since   time.Time       `json:"since,omitzero"`
+	// Asked is what was wrong the last time an app could be asked, by step (Remember).
+	Asked map[string]Asked `json:"asked,omitempty"`
 }
 
 func load(root string) saved {

@@ -39,15 +39,19 @@ func (c *Catalog) HelpersLeft(ids, here []string) []*App {
 			}
 			for _, d := range a.DependsOn {
 				h, ok := c.byID[d]
-				if !ok || h.native != nil || !h.Internal() || h.File != a.File || slices.Contains(going, d) || !slices.Contains(here, d) {
+				if !ok || h.native != nil || !h.Internal() || h.File != a.File || slices.Contains(going, d) {
 					continue
 				}
 				needed := slices.ContainsFunc(here, func(other string) bool {
 					o, ok := c.byID[other]
 					return ok && !slices.Contains(going, other) && slices.Contains(o.DependsOn, d)
 				})
-				if !needed {
-					going, out, more = append(going, d), append(out, h), true
+				if needed {
+					continue
+				}
+				// One with no container left still leads to its own: a database behind a part that is gone.
+				if going, more = append(going, d), true; slices.Contains(here, d) {
+					out = append(out, h)
 				}
 			}
 		}

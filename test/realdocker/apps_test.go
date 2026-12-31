@@ -725,7 +725,8 @@ func fireflyImported(l *lab, tok string) error {
 	}
 	var seen []string
 	for range 20 {
-		if err := request("GET", l.url("firefly-iii")+"/api/v1/transactions?limit=50", nil, &found, "Authorization", "Bearer "+tok, "Accept", "application/vnd.api+json"); err != nil {
+		// Said, not left out: Firefly III 6.7.25 answers an empty list without a type (default was its own until then).
+		if err := request("GET", l.url("firefly-iii")+"/api/v1/transactions?limit=50&type=default", nil, &found, "Authorization", "Bearer "+tok, "Accept", "application/vnd.api+json"); err != nil {
 			return err
 		}
 		seen = seen[:0]

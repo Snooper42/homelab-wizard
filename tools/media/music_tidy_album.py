@@ -144,20 +144,29 @@ SURE_SECONDS = 4
 
 def album_by_name(item, files):
     """The MusicBrainz id of the album a download's own name says it is, or "": the same artist and title, as many
-    songs, and every song its length. Anything less sure is the person's to pick. Only the two names are sent."""
-    artist, album = music_tags.parse_folder_name(item.name) if item.is_dir() else ("", "")
-    lengths = {f: song_length(f) for f in files} if artist and album and len(files) > 1 else {}
+    songs, and every song its length. Anything less sure is the person's to pick. Only the two names are sent, and a name
+    with no dash between them only when it reads like a rip's ("[FLAC]", "320 kbps"): never any folder's."""
+    artist, album, rip = music_tags.parse_download_name(item.name) if item.is_dir() else ("", "", False)
+    lengths = {f: song_length(f) for f in files} if album and (artist or rip) and len(files) > 1 else {}
     if not lengths or not all(lengths.values()):
         return ""
     quote = lambda s: s.replace("\\", "\\\\").replace('"', '\\"')
-    q = urllib.parse.urlencode({"query": 'release:"%s" AND artist:"%s"' % (quote(album), quote(artist)), "fmt": "json", "limit": "25"})
+    words = " ".join(re.findall(r"\w+", album.casefold()))
+    if not artist and not words:
+        return ""
+    ask = 'release:"%s" AND artist:"%s"' % (quote(album), quote(artist)) if artist else "release:(%s) AND artist:(%s)" % (words, words)
+    q = urllib.parse.urlencode({"query": ask, "fmt": "json", "limit": "25"})
     try:
         found = mc.http_json("GET", MUSICBRAINZ + "/release/?" + q, headers={"User-Agent": USER_AGENT}, timeout=30)
     except RuntimeError as e:
         ui.to_log("NOTE   album by name: %s" % e)
         return ""
+    def named(by, title):
+        if artist:
+            return music_tags.album_key(title) == music_tags.album_key(album) and music_tags.akey(by) == music_tags.akey(artist)
+        return bool(by and title) and music_tags.akey(by + title) == music_tags.akey(album)
     alike = [r for r in (found or {}).get("releases") or [] if MBID_RE.match(r.get("id") or "") and r.get("track-count") == len(files)
-             and music_tags.album_key(r.get("title")) == music_tags.album_key(album) and music_tags.akey(credit(r.get("artist-credit"))) == music_tags.akey(artist)]
+             and named(credit(r.get("artist-credit")), r.get("title") or "")]
     for r in alike[:3]:
         time.sleep(1.1)  # MusicBrainz allows one question a second
         try:

@@ -41,6 +41,9 @@ type Album struct {
 	Country string `json:"country,omitempty"`
 }
 
+// albumWords are a name's words, lower case and without marks, so none is read as part of the question.
+var albumWords = regexp.MustCompile(`[\p{L}\p{N}]+`)
+
 // maxAlbums is how many the sheet shows: enough for the editions that
 // differ, few enough to read.
 const maxAlbums = 8
@@ -59,6 +62,10 @@ func FindAlbums(ctx context.Context, client *http.Client, artist, album string) 
 	q := `release:"` + luceneQuote(album) + `"`
 	if artist != "" {
 		q += ` AND artist:"` + luceneQuote(artist) + `"`
+	} else if w := albumWords.FindAllString(strings.ToLower(album), -1); len(w) > 1 {
+		// A download's name often runs the two together ("Paper Lanterns Harbour Lights"): some words are the artist's.
+		words := strings.Join(w, " ")
+		q += " OR (release:(" + words + ") AND artist:(" + words + "))"
 	}
 	u := MusicBrainz + "/release/?" + url.Values{"query": {q}, "fmt": {"json"}, "limit": {"25"}}.Encode()
 	if client == nil {

@@ -2,8 +2,8 @@
 import { status } from '../fixtures/home.mjs';
 import { assertCleanLayout } from '../fixtures/layout.mjs';
 
-const names = ['docker engine', 'vikunja', 'paperless', 'vaultwarden', 'vaultwarden backup', 'duplicati Homelab Photos', 'disk space (Hobbies)', 'drive health (Hobbies)', 'website certificate', 'home dns', 'crowdsec bouncer', 'requests arriving'];
-const run = { lastRun: new Date().toISOString(), checks: names.length, names, failing: [], pending: 0, week: {} };
+const names = ['docker engine', 'vikunja', 'paperless', 'vaultwarden', 'vaultwarden backup', 'duplicati Homelab Photos', 'disk space (photos)', 'drive health (Hobbies)', 'website certificate', 'home dns', 'crowdsec bouncer', 'requests arriving'];
+const run = { lastRun: new Date().toISOString(), checks: names.length, names, shown: { 'disk space (photos)': 'Hobbies' }, failing: [], pending: 0, week: {} };
 const well = { ...status, apps: status.apps.filter((a) => a.state === 'running' && !['unhealthy', 'restarting'].includes(a.health) && !a.notAnswering) };
 const wrong = { ...run, failing: [{ name: 'website certificate', problem: 'it runs out in 5 days', since: new Date().toISOString(), found: true }] };
 const openIt = async (page) => {
@@ -23,7 +23,7 @@ export const homeTestSmokes = [
       await page.click('#testSheet .testkind:has-text("Drives")');
       await page.waitForSelector('#testSheet .testnames:has-text("Hobbies: health, Hobbies: space")', { timeout: 3000 });
       const said = await page.textContent('#testSheet');
-      if (/duplicati|docker engine \(|vaultwarden backup/.test(said)) throw new Error(`a check's own name shows: ${said}`);
+      if (/photos: space|duplicati|docker engine \(|vaultwarden backup/.test(said)) throw new Error(`a check's own name shows: ${said}`);
       if (at.phone) { if (await page.locator('#testCopy').count()) throw new Error('Copy result on a phone, whose computer it is not'); await assertCleanLayout(page); } else {
         for (const [w, h] of sizes) { await page.setViewportSize({ width: w, height: h }); await assertCleanLayout(page); }
         await page.click('#testCopy');

@@ -16,7 +16,7 @@ import music_tags
 import trash_restore
 from tv_organizer import parse_episode
 from video_engine import SAMPLE_RE
-from inbox_classify import classify, is_app_folder, leftovers_only, reads_like_music, unzip
+from inbox_classify import classify, held_by_torrent, is_app_folder, leftovers_only, reads_like_music, settled, torrent_holds, unzip
 from inbox_file import describe
 
 mo = mc.mo
@@ -127,7 +127,7 @@ def parts_back(entry, parts):
 
 # ============================================================== music filed as an audiobook
 MUSIC_BOOK = "It's music, not a book."
-MUSIC_BOOK_GONE = "It's music, not a book, and its songs aren't in the Trash any more. Get the album again, then remove this one."
+MUSIC_BOOK_GONE = "It's music, not a book, and its songs are gone."
 
 
 def music_books():
@@ -256,7 +256,7 @@ def friendly_why(kind, text):
 
 def album_guess(path):
     """The artist and album a folder's name says, and how many songs it holds: what Choose album starts from."""
-    artist, album = music_tags.parse_folder_name(path.name if path.is_dir() else path.stem)
+    artist, album, _ = music_tags.parse_download_name(path.name if path.is_dir() else path.stem)
     songs = len(mc.walk_files(path, mc.MUSIC_EXT)) if path.is_dir() else 1
     return {k: v for k, v in (("artist", artist), ("album", album), ("songs", songs)) if v}
 
@@ -264,11 +264,11 @@ def album_guess(path):
 def needs_list(tried):
     """What's waiting for a person: downloads an engine couldn't place, and what Undo put back; not what
     Leave it left, nor what's gone."""
-    out, left, why = [], tried.get("left") or {}, tried.get("why") or {}
+    out, left, why, waiting = [], tried.get("left") or {}, tried.get("why") or {}, tried.get("waiting") or {}
     for p in dict.fromkeys(list(tried.get("failed") or {}) + list(tried.get("kept") or {})):
         path = Path(p)
-        if p in left or not path.exists():
-            continue
+        if p in left or p in waiting or not path.exists():
+            continue  # one that failed, then went on downloading, is said once: as waiting, below
         w = why.get(p) or {}
         n = {"path": p, "name": path.name, "kind": w.get("kind") or "", "why": w.get("why") or "Couldn't file it.",
              "since": w.get("at") or ""}
@@ -282,7 +282,7 @@ def needs_list(tried):
     # What the sweep is waiting on, and has been for a while (a download that never finished, a torrent still
     # shared, qBittorrent unread): said here with its reason, rather than only as "2 waiting".
     seen = {n["path"] for n in out}
-    for p, w in (tried.get("waiting") or {}).items():
+    for p, w in waiting.items():
         path = Path(p)
         if p in left or p in seen or not path.exists():
             continue
@@ -406,11 +406,19 @@ def keep_both(path):
 
 
 def discard(path):
-    """Trash it: a download that's in the library already goes to the Trash (Undo, or the Trash itself, puts it back)."""
-    item = waiting_item(path)
+    """Trash it: a download goes to the Trash (the Trash itself puts it back). So does music filed as an audiobook, the
+    one thing of a library's that Needs a look lists."""
+    book = any(str(folder) == str(Path(path)) for folder, _, _ in music_books())
+    item = Path(path) if book else waiting_item(path)
+    # One that failed, then went on downloading: the app's list may be from before that.
+    if not book and (not settled(item, 0)[0] or held_by_torrent(item, torrent_holds())):
+        mc.die("%s is still downloading or shared: it stays" % item.name)
     tried = mc.load_state("inbox", {"failed": {}})
     forget(tried, item)
     mc.trash(item)
+    if book:
+        mc.remove_empty_dirs(item.parent, keep_root=False)
+        mc.Servers().ping(item, "audiobooks")
     save(tried)
     ui.ok(mc.trash_words("%s went to %TRASH%") % item.name)
     ui.result(action="discard", ok=True, path=str(item))

@@ -93,13 +93,16 @@ export function NeedsLookWidget({ d, job, act, todos, waiting, pick }: { d: libr
     act.ask({
       title: 'Which album is this?', action: 'File them', lead: x.name,
       fields: [{ key: 'artist', label: 'Artist', optional: true }, { key: 'album', label: 'Album' }],
-      start: x.artist && x.album ? { artist: x.artist, album: x.album } : undefined,
+      start: x.album ? { artist: x.artist || '', album: x.album } : undefined,
       find: {
         label: 'Look it up', what: 'Albums found', best: () => fits,
         run: (v) => act.albums(v.artist, v.album).then((list) => {
           const off = (a: media.Album) => (x.songs ? Math.abs(a.songs - x.songs) : 0);
-          const by = [...list].sort((a, b) => off(a) - off(b));
-          fits = x.songs && by[0]?.songs === x.songs ? by[0].id : '';
+          // With no artist typed, the two may be one name ("Paper Lanterns Harbour Lights"): an album that is just that comes
+          // first, and the rest stay the closest first, for some only share a word.
+          const key = (s: string) => s.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ''), whole = (a: media.Album) => key(a.artist + a.title) === key(v.album) || key(a.title) === key(v.album);
+          const by = [...list].sort((a, b) => v.artist.trim() ? off(a) - off(b) : Number(whole(b)) - Number(whole(a)) || (whole(a) ? off(a) - off(b) : 0));
+          fits = x.songs && by[0]?.songs === x.songs && (v.artist.trim() || whole(by[0])) ? by[0].id : '';
           return by.map((a) => ({ id: a.id, title: a.title, sub: [a.artist, a.year, count(a.songs, 'song'), [a.format, a.country].filter(Boolean).join(', ')].filter(Boolean).join(' · ') }));
         }),
         none: 'No album by that name. Check the spelling, or leave the artist out.',
@@ -119,7 +122,6 @@ export function NeedsLookWidget({ d, job, act, todos, waiting, pick }: { d: libr
   const buttons = (x: media.Need) => <>
     {x.kind === 'music' && (dupe(x) ? <>
       <Go label="Keep both" job={job} title={`File ${x.name} beside the copy you have`} onClick={() => act.run('inbox', 'keep', [x.path])} />
-      {!hostOnlyJob('inbox', 'discard') && <Go label="Trash it" job={job} title={`${x.name} goes to the Trash: the copy in your library stays`} onClick={() => act.run('inbox', 'discard', [x.path])} />}
     </> : <Go label="Choose album…" job={job} onClick={() => album(x)} />)}
     {x.tomusic && <Go label="Move to Music" job={job} title="Its songs come back from the Trash and are filed as the album" onClick={() => act.run('inbox', 'music', [x.path])} />}
     {(x.kind === 'movies' || x.kind === 'tv') && <>
@@ -127,7 +129,11 @@ export function NeedsLookWidget({ d, job, act, todos, waiting, pick }: { d: libr
       <Go label="It's an episode…" job={job} onClick={() => episode(x)} />
     </>}
   </>;
-  return <NeedsYou d={d} needs={needs} job={job} act={act} todos={todos} pick={pick} blocked={(x) => !dupe(x) && /couldn't file/i.test(x.why)} buttons={buttons} />;
+  // What is still downloading or shared isn't thrown away from here. The only copy is asked about first.
+  const trash = (x: media.Need) => !x.waiting && !hostOnlyJob('inbox', 'discard') && (dupe(x)
+      ? <Go label="Trash it" job={job} title={`${x.name} goes to the Trash: the copy in your library stays`} onClick={() => act.run('inbox', 'discard', [x.path])} />
+      : <Go label="Trash it…" job={job} title={`${x.name} goes to the Trash`} onClick={() => act.ask({ title: 'Move it to the Trash?', lead: x.name, action: 'Move to Trash', go: () => act.run('inbox', 'discard', [x.path]) })} />);
+  return <NeedsYou d={d} needs={needs} job={job} act={act} todos={todos} pick={pick} blocked={(x) => !dupe(x) && /couldn't file/i.test(x.why)} buttons={buttons} trash={trash} />;
 }
 
 /** What Needs you's rows are, in the order to see to them: nothing goes on until the first are, the second only you can say. */
@@ -154,14 +160,16 @@ function Alike({ xs, job, act, end }: { xs: media.Need[]; job: TidyJob | null; a
 }
 
 /** Library's front page: everything waiting on you in one fold, by what's most pressing, for every kind of media or one. */
-function NeedsYou({ d, needs, job, act, todos, pick, blocked, buttons }: { d: library.TidyUp; needs: media.Need[]; job: TidyJob | null; act: TidyActions; todos: Todo[]; pick?: (t: TidyTab) => void;
-  blocked: (x: media.Need) => boolean; buttons: (x: media.Need) => ComponentChildren }) {
+function NeedsYou({ d, needs, job, act, todos, pick, blocked, buttons, trash }: { d: library.TidyUp; needs: media.Need[]; job: TidyJob | null; act: TidyActions; todos: Todo[]; pick?: (t: TidyTab) => void;
+  blocked: (x: media.Need) => boolean; buttons: (x: media.Need) => ComponentChildren; trash: (x: media.Need) => ComponentChildren }) {
   // What throws things away comes after the rest; the first chore to do then has the main button.
   const chores = [...todos.filter((t) => !t.go?.risky), ...todos.filter((t) => t.go?.risky)].map((t, i) => ({ t, i, rank: t.warn ? 0 : t.look ? 1 : 2 })).sort((x, y) => x.rank - y.rank || x.i - y.i);
   const main = chores.find(({ t }) => t.go && !t.go.quiet && !t.go.risky && !t.go.onHost)?.t;
   const leave = (x: media.Need) => <Go label="Leave it" job={job} title={`Leave ${x.name} where it is: it won't be filed`} onClick={() => act.run('inbox', 'leave', [x.path])} />;
+  const rest = (x: media.Need) => <>{trash(x)}{act.reveal && <button class="small" onClick={() => act.reveal!(x.path)}>{showIn}</button>}{leave(x)}</>;
   const end = (x: media.Need) => act.doing?.[x.path] ? <span class="muted tidyneedsgo" role="status">{act.doing[x.path]}</span>
-    : <span class="tidyneedsgo">{buttons(x)}{act.reveal && <button class="small" onClick={() => act.reveal!(x.path)}>{showIn}</button>}{leave(x)}</span>;
+    // A film's five buttons take two lines in a narrow window: what names it, then what it's done with.
+    : <span class="tidyneedsgo">{buttons(x)}{act.reveal && (x.kind === 'movies' || x.kind === 'tv') ? <span class="tidyneedsgo">{rest(x)}</span> : rest(x)}</span>;
   // Downloads waiting for the same reason are one line, with one button for them all: the reason isn't said on each.
   const alike = new Map<string, media.Need[]>();
   for (const x of needs) { const k = [x.waiting ? 1 : 0, x.kind || '', x.why].join('|'); alike.set(k, [...(alike.get(k) || []), x]); }

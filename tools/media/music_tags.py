@@ -189,6 +189,21 @@ def parse_folder_name(name):
     return (m.group(1).strip(), m.group(2).strip()) if m else ("", n)
 
 
+# What a download's name says of the files and who shared them, after the album: "[320] kbps Someone", "- FLAC".
+RIP_END_RE = re.compile(r"(?i)\s*(?:\b\d{2,4}\s*|\b)kbps\b.*$|\s+-\s+(?:flac|mp3|m4a|aac|alac|wav|lossless)$")
+RIP_TAG_RE = re.compile(r"(?i)[\[{(][^\])}]*(?:flac|mp3|m4a|aac|alac|\bwav\b|\b320\b|\bv0\b|lossless|kbps|\d ?-?bit)[^\])}]*[\])}]")
+STAMP_RE = re.compile("(?<=[\\w)!?.'\"])\\s*[\u2600-\u27bf\u2b50\ufe0f\U0001f300-\U0001faff]+$")  # not the album called \u2605: a dash is before it
+
+
+def parse_download_name(name):
+    """A download's name as (artist, album, whether it reads like a rip's): 'Paper Lanterns - Low Tide - FLAC' ->
+    ('Paper Lanterns', 'Low Tide', True). With no dash between the two, the artist is "" and the album is both."""
+    plain = STAMP_RE.sub("", re.sub(r"\s+", " ", re.sub(r"\[[^\]]*\]|\{[^}]*\}", " ", name)).strip())
+    cut = RIP_END_RE.sub("", plain).strip()
+    artist, album = parse_folder_name(cut or plain)
+    return artist, album, bool(RIP_TAG_RE.search(name)) or bool(cut) and cut != plain
+
+
 # ============================================================== reading
 def _raw_keys(tags, key):
     """Matching keys for a free-form tag across ID3 / MP4 / Vorbis / APE."""

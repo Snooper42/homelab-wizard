@@ -88,11 +88,13 @@ func driveChecks(disks []diskhealth.Disk) []health.Result {
 }
 
 // diskChecks is one watchdog check per disk the homelab writes to, failing
-// while its free space is under the threshold.
-func diskChecks(vols []diskspace.Volume, advice string) []health.Result {
+// while its free space is under the threshold. Its name is a key, by the first
+// folder on the disk (no two disks share a folder): what fails, alerts and is
+// snoozed is kept by it, so it stays. machine ("this Mac") names it for people.
+func diskChecks(vols []diskspace.Volume, advice, machine string) []health.Result {
 	var results []health.Result
 	for _, v := range vols {
-		r := health.Result{Name: "disk space (" + v.Names[0] + ")", Status: 200}
+		r := health.Result{Name: "disk space (" + v.Names[0] + ")", Shown: v.Shown(machine), Status: 200}
 		if v.Low() {
 			r.Err = fmt.Errorf("%s holds %s, %s: %s", v.Path, v.Label(), v.Describe(), advice)
 		}
@@ -104,10 +106,10 @@ func diskChecks(vols []diskspace.Volume, advice string) []health.Result {
 // RunwayChecks is one watchdog check per disk, failing while it is filling
 // fast enough to be full within diskspace.RunwayWarnDays. A disk already Low
 // has its own failing check, so it is not alerted twice.
-func RunwayChecks(hist diskspace.History, vols []diskspace.Volume, now time.Time) []health.Result {
+func RunwayChecks(hist diskspace.History, vols []diskspace.Volume, machine string, now time.Time) []health.Result {
 	var results []health.Result
 	for _, v := range vols {
-		r := health.Result{Name: "disk runway (" + v.Names[0] + ")", Status: 200}
+		r := health.Result{Name: "disk runway (" + v.Names[0] + ")", Shown: v.Shown(machine), Status: 200}
 		if days, per, ok := diskspace.Runway(hist[v.Names[0]], now); ok && days <= diskspace.RunwayWarnDays && !v.Low() {
 			r.Err = errors.New(diskspace.RunwayWords(v.Label(), days, per, now))
 		}
@@ -455,7 +457,7 @@ func (w *watchRun) disks(ctx context.Context) {
 		}
 		cancel()
 	}
-	w.results = append(w.results, diskChecks(vols, advice)...)
+	w.results = append(w.results, diskChecks(vols, advice, h.Host.Machine)...)
 	// Getting full (DISK_WARN_PERCENT, 15%): a heads-up, once, before the red.
 	if w.engineUp && w.scheduled {
 		h.AlertFilling(ctx, vols, env)
@@ -468,7 +470,7 @@ func (w *watchRun) disks(ctx context.Context) {
 	if err := diskspace.Record(diskHist, diskspace.Reclaimable(vols, media.TidyTrashBytes), time.Now()); err != nil {
 		h.UI.Warn("could not keep today's free space: %v", err)
 	}
-	w.results = append(w.results, RunwayChecks(diskspace.LoadHistory(diskHist), vols, time.Now())...)
+	w.results = append(w.results, RunwayChecks(diskspace.LoadHistory(diskHist), vols, h.Host.Machine, time.Now())...)
 }
 
 // saveState keeps the results in the watchdog's state, under its lock:

@@ -917,7 +917,7 @@ export const settingsGeneralSmokes = [
     const hobbies = page.locator('#storageDisks .disk', { hasText: 'Hobbies' });
     await hobbies.locator('.storagebar.parts').waitFor({ timeout: 5000 });
     const legend = await hobbies.locator('.dlegend li .dname').allTextContents();
-    if (legend.join('|') !== 'Movies|TV|Music|Books|Photos|Downloads|Other') throw new Error('Hobbies legend: ' + legend.join('|'));
+    if (legend.join('|') !== 'Movies|TV|Music|Books|Photos|Downloads|Trash|Other') throw new Error('Hobbies legend: ' + legend.join('|'));
     // Tight, as the iPad's Storage (the owner, Dec 20): what's used of what, what's free in its part, names only in the
     // legend, each size on hover.
     if ((await hobbies.locator('.dhead span').textContent()) !== '2.0 TB of 3.6 TB used') throw new Error('Hobbies says ' + (await hobbies.locator('.dhead span').textContent()));

@@ -15,6 +15,14 @@ export function formatMem(bytes: number): string {
   return bytes > 0 ? '<1 MB' : '0 MB';
 }
 
+/** Memory on its own screen, as the computer's own monitor writes it (the owner, Dec 29: 277 MB read as 0.1 GB): "277 MB",
+ * "4.12 GB", in 1024s. */
+export function heldText(bytes: number): string {
+  const mb = bytes / 2 ** 20;
+  if (mb >= 1023.5) return `${(mb / 1024).toFixed(2)} GB`;
+  return mb >= 1 ? `${Math.round(mb)} MB` : bytes > 0 ? '<1 MB' : '0 MB';
+}
+
 /** Each helper's app: the first that depends on it, or else the one its name starts as (immich-machine-learning,
  * which no app lists, to immich-server). A helper with neither is left out. */
 export function helperOwners(catalog: api.Catalog | null): Record<string, string> {

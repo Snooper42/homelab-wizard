@@ -162,20 +162,8 @@ func Setup(ctx context.Context, root string) []setup.Step {
 		if c, err := Catalog(root); err == nil {
 			in.Secrets, in.Kept = Secrets(root, c, &st), kept.Load(root)
 		}
-		in.Private = func() (bool, string, bool) {
-			p, err := DownloadsPrivate(ctx, root)
-			if err != nil {
-				return false, "Can't check: " + err.Error(), false
-			}
-			return p.Private, p.Said, p.Fix == "wire"
-		}
-		in.Sites = func() (int, string, string) {
-			s, err := SearchSites(ctx, root)
-			if err != nil {
-				return 0, "Can't check: " + err.Error(), ""
-			}
-			return s.Working, s.Said, s.Open
-		}
+		in.Private = func() setup.Asked { return askPrivate(ctx, root) }
+		in.Sites = func() setup.Asked { return askSites(ctx, root) }
 	} else {
 		in.RuntimeErr = err
 		// Before the homelab folder exists, the runtime is checked on its own.
