@@ -269,12 +269,13 @@ func Rotate(dir, prefix string, keep int) ([]string, error) {
 	return removed, nil
 }
 
-// copyInPlace is os.Rename, which a test makes fail.
-var copyInPlace = os.Rename
+// copyInPlace is keep, which a test makes fail.
+var copyInPlace = keep
 
 // CopyVerified copies src to dst (mode 0600) and confirms the copy hashes
 // the same as the source. It is written beside dst and put in its place once
-// whole, so one that fails halfway leaves the copy before it.
+// whole and on the disk, so one cut short, by a full drive or a power cut,
+// leaves the copy before it.
 func CopyVerified(src, dst string) (hash string, err error) {
 	data, err := os.ReadFile(src)
 	if err != nil {
@@ -292,7 +293,15 @@ func CopyVerified(src, dst string) (hash string, err error) {
 			_ = os.Remove(tmp)
 		}
 	}()
-	if err := os.WriteFile(tmp, data, 0o600); err != nil {
+	f, err := os.OpenFile(tmp, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o600)
+	if err != nil {
+		return "", err
+	}
+	_, err = f.Write(data)
+	if serr := syncClose(f); err == nil {
+		err = serr
+	}
+	if err != nil {
 		return "", err
 	}
 	want, err := HashFile(src)
