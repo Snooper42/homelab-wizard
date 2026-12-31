@@ -55,6 +55,18 @@ struct RequestsTests {
         #expect(try row(#""state":"later than this app""#).state == .looking)
     }
 
+    /// Never "A film", as if it were one's name.
+    @Test func aNameNotKnownYet() throws {
+        func name(_ kind: String, _ more: String = "") throws -> String? {
+            try read(RequestRow.self, #"{"kind":"\#(kind)","id":7,"title":"","state":"looking"\#(more)}"#).name
+        }
+        #expect(try name("movies") == nil)
+        #expect(try name("tv") == nil)
+        #expect(try name("movies", #","unknown":true"#) == "Unknown film")
+        #expect(try name("tv", #","unknown":true"#) == "Unknown show")
+        #expect(try row(#""state":"looking""#).name == "Heat")
+    }
+
     @Test func whereOneStands() throws {
         #expect(try end(#""state":"coming","percent":64"#) == "64%")
         #expect(try end(#""state":"coming""#) == "Ready soon")

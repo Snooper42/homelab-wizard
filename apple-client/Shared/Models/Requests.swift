@@ -33,6 +33,8 @@ struct RequestRow: Decodable, Identifiable, Equatable, Sendable {
     let percent: Int
     /// Look Now was pressed, and hasn't been done yet.
     let look: Bool
+    /// Seerr has no name for it.
+    let unknown: Bool
 
     var id: RequestKey { key }
 
@@ -52,9 +54,14 @@ struct RequestRow: Decodable, Identifiable, Equatable, Sendable {
         by = c.read("by", or: "")
         percent = c.read("percent", or: 0)
         look = c.read("look", or: false)
+        unknown = c.read("unknown", or: false)
     }
 
-    var name: String { title.isEmpty ? (key.kind == .tv ? "A show" : "A film") : title }
+    /// Nil while the computer still looks it up.
+    var name: String? {
+        if !title.isEmpty { return title }
+        return unknown ? (key.kind == .tv ? "Unknown show" : "Unknown film") : nil
+    }
     var canLook: Bool { state == .looking || state == .again }
     /// One on its way still comes, so it isn't taken off the page.
     var canRemove: Bool { state != .coming && state != .arrived }
