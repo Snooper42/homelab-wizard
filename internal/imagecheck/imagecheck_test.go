@@ -1,6 +1,7 @@
 package imagecheck
 
 import (
+	"runtime"
 	"slices"
 	"strings"
 	"testing"
@@ -61,6 +62,36 @@ func TestOf(t *testing.T) {
 	for _, at := range []time.Time{now.Add(22 * 24 * time.Hour), now.Add(-3 * 24 * time.Hour)} {
 		if got := l.Of("postgres:18", []string{"sha256:b0"}, at); got.Checked {
 			t.Errorf("at %s: %+v", at, got)
+		}
+	}
+}
+
+// One index covers both platforms: the answer is always this computer's own.
+func TestAnIndexIsReadForThisComputer(t *testing.T) {
+	other := map[string]string{"arm64": "amd64"}[runtime.GOARCH]
+	if other == "" {
+		other = "arm64"
+	}
+	file := `{"version":1,"madeAt":"2026-12-31T06:49:11Z","images":[{"image":"docker.io/library/postgres:18","platforms":{
+"` + runtime.GOARCH + `":{"newest":"sha256:a1","builds":[{"index":"sha256:a0","digest":"sha256:a1","checkedAt":"2026-12-31T06:43:35Z","critical":0},
+ {"index":"sha256:b0","digest":"sha256:b1","checkedAt":"2026-12-31T06:43:35Z","critical":1,"fixedByUpdate":["CVE-1"]},
+ {"index":"sha256:c0","digest":"sha256:c1","notScanned":true}]},
+"` + other + `":{"newest":"sha256:a2","builds":[{"index":"sha256:a0","digest":"sha256:a2","checkedAt":"2026-12-31T06:43:35Z","critical":0},
+ {"index":"sha256:b0","digest":"sha256:b2","checkedAt":"2026-12-31T06:43:35Z","critical":1,"fixedByUpdate":["CVE-2"]},
+ {"index":"sha256:c0","digest":"sha256:c2","checkedAt":"2026-12-31T06:43:35Z","critical":1,"fixedByUpdate":["CVE-2"]}]}}}]}`
+	l, err := Parse([]byte(file))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for range 50 { // a map gives its keys in any order
+		if got := l.Of("postgres:18", []string{"postgres@sha256:b0"}, now); !slices.Equal(got.Fixes, []string{"CVE-1"}) {
+			t.Fatalf("got %+v", got)
+		}
+		if got := l.Of("postgres:18", []string{"postgres@sha256:c0"}, now); got.Checked {
+			t.Fatalf("its own build wasn't scanned: %+v", got)
+		}
+		if got := l.Of("postgres:18", []string{"postgres@sha256:b2"}, now); !slices.Equal(got.Fixes, []string{"CVE-2"}) {
+			t.Fatalf("the other platform's build, run here: %+v", got)
 		}
 	}
 }

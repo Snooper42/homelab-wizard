@@ -6,6 +6,8 @@ package imagecheck
 import (
 	"encoding/json"
 	"errors"
+	"maps"
+	"runtime"
 	"slices"
 	"strings"
 	"time"
@@ -69,15 +71,17 @@ func (l List) Of(ref string, digests []string, now time.Time) Answer {
 		if image.Image != ref || image.NotScanned {
 			continue
 		}
-		// Every platform, not only this computer's: a Mac runs the amd64 build of an app that has no other.
-		for _, p := range image.Platforms {
+		// This computer's own platform first, as an index covers them all; then
+		// the rest, as a Mac runs the amd64 build of an app that has no other.
+		for _, arch := range order(image.Platforms, runtime.GOARCH) {
+			p := image.Platforms[arch]
 			i := slices.IndexFunc(p.Builds, func(b build) bool { return b.is(digests) })
 			if i < 0 {
 				continue
 			}
 			b := p.Builds[i]
 			if b.NotScanned || b.Critical == nil || !known(b.CheckedAt) {
-				continue
+				return Answer{} // not another platform's answer for this one
 			}
 			if len(b.FixedByUpdate) == 0 {
 				return Answer{Checked: true}
@@ -90,6 +94,15 @@ func (l List) Of(ref string, digests []string, now time.Time) Answer {
 		}
 	}
 	return Answer{}
+}
+
+// order is the platforms by name, with own first when it is there.
+func order(ps map[string]platform, own string) []string {
+	names := slices.Sorted(maps.Keys(ps))
+	if i := slices.Index(names, own); i > 0 {
+		names = slices.Insert(slices.Delete(names, i, i+1), 0, own)
+	}
+	return names
 }
 
 // is: one of the digests is this build's, its index's or its platform's own.
