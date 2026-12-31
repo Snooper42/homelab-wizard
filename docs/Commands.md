@@ -58,6 +58,7 @@ Every command that takes apps (`install`, `plan`, `start`, `stop`, `restart`, `u
 ./homelab rollback <app>         # back to the image before its last update (kept a week), with its data from just before; holds its updates
 ./homelab rollback <app> --image-only  # the earlier image on today's data
 ./homelab rollback <app> --data  # after a rollback that kept today's data: put back the copy from before the update
+./homelab rollback <app> --undo  # after a rollback cut short halfway (the power, a crash): today's data goes back in, and the app starts
 ./homelab remove <app>           # remove it and the helpers only it needs; data stays, and it stays removed
 ./homelab logs <app> -f
 ./homelab problems               # errors that keep coming back, in every app's log, and saved keys that no longer work
