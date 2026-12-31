@@ -68,7 +68,7 @@ func (l List) Of(ref string, digests []string, now time.Time) Answer {
 	}
 	ref = fullName(ref)
 	for _, image := range l.Images {
-		if image.Image != ref || image.NotScanned {
+		if fullName(image.Image) != ref || image.NotScanned { // the list keeps a pinned image's @sha256:…
 			continue
 		}
 		// This computer's own platform first, as an index covers them all; then
