@@ -109,7 +109,7 @@ export const financesBillsSmokes = [
     if (!now.includes('2,512') || !after.includes('2,557')) throw new Error(`checking now ${now}, after the paycheck ${after}`);
     // The redesign's lead card (docs/Redesign.md): "After payday, Nov 6" under the chart; whose paycheck is in its working.
     if (!(await page.textContent('#finAfterPay .fx-caption')).includes('After payday')) throw new Error('the figure does not say after payday');
-    await page.hover('#finAfterPay');
+    await page.click('#finAfterPay');
     const card = '.fx-clear .hovercard:has(.fx-working):visible';
     await page.waitForSelector(card, { timeout: 5000 });
     const text = await page.textContent(card);

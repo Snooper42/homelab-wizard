@@ -40,7 +40,7 @@ function Figure({ value, caption, tip, id }: { value: number; caption: string; t
   const { on, card, show } = useHoverCard<HTMLButtonElement>(tip, { wide: true });
   return (
     <div class="fx-clearfig">
-      <button type="button" class="fx-clearbtn" id={id} {...on} onClick={() => show(true)}>
+      <button type="button" class="fx-clearbtn" id={id} {...on} onClick={show}>
         <span class="fx-caption">{caption}</span>
         <span class="fx-figure"><Amount value={value} form="full" tone={value < 0 ? 'out' : ''} /></span>
         <span class="sr">How it adds up</span>

@@ -27,7 +27,6 @@ import { nav, same as samePlace, settle, Trail, type Place } from './history';
 import { mountShellNav, mountWayBack, shellNavChanged } from './parts/Crumbs';
 import { mountSideGrip } from './parts/SideGrip';
 import { fadeMore } from './parts/sideFade';
-import { mountTips } from './parts/Tips';
 import { mountTitleBar } from './parts/titlebar';
 import { mountSideEdit } from './parts/SideEdit';
 import { mountCalcButton, toggleCalculator } from './parts/Calculator';
@@ -253,7 +252,6 @@ $$('nav button[data-screen]').forEach((b) => {
 wireNavMenus();
 wireHomeColumn();
 wireReport(); $('addFiles').onclick = toggleDrop;
-mountTips();
 mountTitleBar();
 
 let textSize = 1;

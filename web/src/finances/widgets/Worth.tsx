@@ -5,11 +5,8 @@ import { Amount, Delta, Stat } from '../ui/Amount';
 import { AreaChart } from '../ui/charts';
 import { Dot } from '../ui/Legend';
 import { Widget } from '../ui/Widget';
-import { Icon } from '../../Icon';
 import { grouped, netWorth, worthOf, worthByMonth } from '../model';
 import { compact, daysBetween, dayShort, money, tick } from '../money';
-import { ago } from '../Worth';
-import { useHoverCard } from '../../parts/Hover';
 import { AcctMark } from '../Mark';
 
 export function NetWorthWidget({ v, open }: { v: finance.View; open: () => void }) {
@@ -53,12 +50,8 @@ export interface BalancesGo {
 /** An icon button in the tree's header, its words in a card under it, kept inside the sidebar (no title of the system's,
  * which opens where the pointer is and over the header). */
 function HeadButton({ label, cls, pressed, expanded, onClick, children }: { label: string; cls: string; pressed?: boolean; expanded?: boolean; onClick: () => void; children: ComponentChildren }) {
-  const { on, card } = useHoverCard<HTMLButtonElement>(label);
   return (
-    <>
-      <button type="button" class={'iconbtn ' + cls} aria-label={label} aria-pressed={pressed} aria-expanded={expanded} {...on} onClick={onClick}>{children}</button>
-      {card}
-    </>
+    <button type="button" class={'iconbtn ' + cls} aria-label={label} title={label} aria-pressed={pressed} aria-expanded={expanded} onClick={onClick}>{children}</button>
   );
 }
 
@@ -121,41 +114,14 @@ export const updatedOn = (a: finance.Account): string | undefined => a.updated |
 /** Older than this (days), an account's balance is marked on the hover. */
 export const staleDays = 30;
 
-/** A group's accounts on hover: each with its balance and how long since it was updated, a dot on one older than a month. */
-export function GroupAccounts({ v, accounts }: { v: finance.View; accounts: finance.Account[] }) {
-  const stale = (a: finance.Account) => { const d = updatedOn(a); return !!d && daysBetween(d, v.today) > staleDays; };
-  const old = accounts.filter(stale);
-  return (
-    <>
-      <span class="fx-hoveraccts">
-        {accounts.map((a) => {
-          const d = updatedOn(a), late = stale(a);
-          return (
-            <span key={a.id} class={'fx-hoveracct' + (late ? ' stale' : '')}>
-              <span class="fx-hovername">{late && <span class="fx-staledot" aria-hidden="true" />}{a.name}</span>
-              <Amount value={worthOf(v, a)} form="whole" />
-              <span class="fx-hoverwhen">{ago(d, v.today)}{late ? ', over a month ago' : ''}</span>
-            </span>
-          );
-        })}
-      </span>
-      {!!old.length && <span class="outfoot">{old.length === 1 ? 'One is' : `${old.length} are`} over a month old: Update balances on Finances</span>}
-    </>
-  );
-}
-
-/** One group in the sidebar: a click opens Net worth on it; resting on it, or Tab, shows its accounts. */
+/** One group in the sidebar: a click opens Net worth on it, with its accounts. */
 function Balance({ v, g, open }: { v: finance.View; g: ReturnType<typeof grouped>[number]; open: (group: string) => void }) {
-  const { on, card } = useHoverCard<HTMLButtonElement>(<GroupAccounts v={v} accounts={g.accounts} />, { side: 'right' });
   return (
-    <>
-      <button type="button" class="fx-balance" {...on} onClick={() => open(g.key)}>
-        <Dot color={g.color} />
-        <span class="fx-legendlabel">{g.name}</span>
-        <Amount value={g.total} form="compact" tone={g.total < 0 ? 'out' : ''} />
-      </button>
-      {card}
-    </>
+    <button type="button" class="fx-balance" onClick={() => open(g.key)}>
+      <Dot color={g.color} />
+      <span class="fx-legendlabel">{g.name}</span>
+      <Amount value={g.total} form="compact" tone={g.total < 0 ? 'out' : ''} />
+    </button>
   );
 }
 

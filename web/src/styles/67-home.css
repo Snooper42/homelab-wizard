@@ -98,6 +98,8 @@ nav[aria-label="Screens"] > button .count.working::after { border-color:color-mi
 #homeColumn .fixname { display:flex; flex-direction:column; }
 #homeColumn #homeNeeds li::before { content:''; flex:none; width:8px; height:8px; border-radius:50%; background:var(--warn); }
 #homeColumn #homeNeeds li.quiet::before { background:var(--accent); }
+#homeColumn #homeNeeds li:has(> .ovlogos)::before { display:none; }
+#homeColumn .ovlogos { width:auto; padding-right:4px; }
 #homeColumn .fixdo { flex:none; font-size:13px; }
 #homeColumn :is(.needshow, .needstoken) { flex:1 0 100%; box-sizing:border-box; padding-left:20px; font-size:13px; }
 .homebar { flex:none; width:90px; height:4px; border-radius:2px; background:var(--line); overflow:hidden; }

@@ -47,12 +47,12 @@ export const settingsGeneralSmokes = [
     }
     // The ⓘ opens on hover (and a tap), with how it works.
     await settingsPage(page, 'Storage');
-    await page.hover('#setting-DISK_CLEANUP .helptip');
+    await page.click('#setting-DISK_CLEANUP .helptip');
     await page.waitForSelector('#setting-DISK_CLEANUP .helptip .hovercard:not([hidden]):has-text("Once a week")', { timeout: 3000 });
     // A Setup step still to do is a word on its row, its why on hover.
     const todo = page.locator('#setting-BACKUP_DESTINATION .rowword');
     if ((await todo.innerText()) !== 'To do') throw new Error(`Backups go to's Setup step: ${await todo.innerText()}`);
-    await todo.hover();
+    await todo.click();
     await page.waitForSelector('#setting-BACKUP_DESTINATION .rowword .hovercard:not([hidden]):has-text("Backups leave this machine")', { timeout: 3000 });
     // A setting with a few known values is a pop-up of them, named.
     await settingsPage(page, 'Other apps');
