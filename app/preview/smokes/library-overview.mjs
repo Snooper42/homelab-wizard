@@ -632,7 +632,7 @@ export const libraryOverviewSmokes = [
         const row = '#tidy .tidyneeds li:has(strong:text-is("Lyrics"))';
         await page.waitForSelector(`${row}:has-text("Checked 5 hours ago") button:text-is("Check again")`, { timeout: 5000 });
         if (await page.locator(`${row} .muted:has-text("time-synced")`).count()) throw new Error('the counts are still a line under Lyrics');
-        await page.hover(`${row} .tidyhint`);
+        await page.click(`${row} .tidyhint`);
         const tip = page.locator(`${row} .tidyhint [role=tooltip]`);
         await tip.waitFor({ state: 'visible', timeout: 3000 });
         if ((await tip.textContent()) !== '13,700 songs time-synced · 228 plain · none with two languages on one line') throw new Error('ⓘ says ' + (await tip.textContent()));

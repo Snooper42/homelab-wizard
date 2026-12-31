@@ -18,6 +18,7 @@ Notes are grouped as **New**, **Improved**, and **Fixed**, one line each, in pla
 - **Library on the iPhone and iPad:** a tab of its own with your music, films, shows, books and games: what came lately, how the drive is filled, a search across all of them, and a page for each with its cover, files and missing episodes. **Open** starts it in Jellyfin, Navidrome or its own app. It only looks; nothing there changes a file.
 - **Storage with logos and fewer words:** on the iPhone and iPad, Settings › Storage shows each app's logo beside its folder's size, and says when it was measured (*5 hours ago*) instead of *Each app's folder, as the nightly backup measured it… Photos and films on their own drive aren't counted.* An app whose logo ships under its part's name (Immich, MoneyMatter) shows it everywhere, as on the computer.
 <!-- Lane A (the system side): add a line just below this one. -->
+- **Bazarr no longer reports to Google Analytics:** *Connect apps* turns it off, and leaves its other settings alone.
 - **Eleven more apps no longer report to their makers:** Changedetection.io, Docmost, Duplicati, Lidarr, Navidrome, Pocket ID, Prowlarr, Radarr, Sonarr, Stirling PDF and Tailscale. Each restarts once with this update; if Tailscale is your only way in to the computer, have another ready first. The Privacy page names the few that still do, and where to turn it off.
 - **Test everything answers more by itself.** Copy result also says whether every app still reads its drive, the apps behind the VPN came back, Homelab Wizard opened by itself after a restart, and Library stayed tidy, in fixed words with no name in them.
 - **See what resting gives back:** Home › Analytics › Memory lists the apps at rest and the memory each gave back, and says what a running download app is up for (*For a request*, *Downloading*, *Nightly look*).
@@ -550,6 +551,8 @@ Finances: picking a kind of payment no longer moves the page, and the Dashboard,
 - **Finances' cards in a narrow window:** cards picked a third wide go two across, then one, as the window narrows, instead of staying three across with each name a letter a line.
 - **This Month on the Homelab app's Transactions reads the computer's month:** it took the phone's own date where the rest of Finances takes the computer's, said *-$0* when nothing had gone out, and showed three zeros on a month with nothing in it yet. Now it follows the computer's today, nothing out is $0, and an empty month says *Nothing yet this month.* At the largest text its heading no longer fills the screen.
 <!-- Lane A (the system side): add a line just below this one. -->
+- **Nothing pops up under the mouse.** The app's own bubbles are gone; an ⓘ opens when you press it.
+- **An app update shows the app's logo on Home,** and the *Lately* list is gone.
 - **Upgrading a database no longer loses what was written meanwhile.** Its apps now stop before their data is copied, not after, and if a step fails before anything has changed they start again by themselves.
 - **Fewer downloads wait for you in Library.** An album's music video is filed beside its songs instead of being asked about as a film, and an album is recognised through accents, years and rip words in its folder's name. What was already waiting for one of those reasons is tried once more.
 - **Needs a look, tidier.** A row keeps the button that names the download; *Show*, *Leave it* and *Trash it* are under *More*.
@@ -564,6 +567,7 @@ Finances: picking a kind of payment no longer moves the page, and the Dashboard,
 - **Analytics moves twice as often:** its figures are read every 5 seconds while you look at them, not every 10.
 - **Memory in finer numbers:** *277 MB* and *4.12 GB*, as Activity Monitor writes them. The list adds up too: a stopped app whose database is still up is in it, as *Helpers only*.
 - **A removed app leaves nothing running.** Its database could stay up when the part between the two was already gone.
+- **A restore test passes only when its files came back.** One that got back 1 of the 12 files it asked for was called *Passed*. It now fails and names the missing ones.
 - **An app's key is read from its own folder only.** Where a key's file is a link to somewhere else, Connect apps, Downloads and Sign-in details say so instead of using it.
 - **A rebuild no longer stops at a link in an app's folder.** Every file had come back, but Duplicati's warning was taken for a failure. The link comes back too, and any other warning is said while the rebuild goes on.
 - **An export says what it leaves out before you make it:** passwords, sign-in tokens and keys, and the apps that hold only those.

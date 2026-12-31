@@ -138,7 +138,7 @@ export const libraryPlacesSmokes = [
     const row = page.locator('#tidy .tidyneeds li:has(strong:text-is("Audiobooks: folder not found"))');
     await row.first().waitFor({ timeout: 5000 });
     if (await page.locator('#tidy :text("drive not plugged in")').count()) throw new Error('it says the drive is unplugged, with the drive plugged in');
-    await row.first().locator('.tidyhint').hover();
+    await row.first().locator('.tidyhint').click();
     await row.first().locator('[role=tooltip]').waitFor({ state: 'visible', timeout: 3000 });
     if ((await row.first().locator('[role=tooltip]').textContent()) !== 'Its drive is plugged in: moved or renamed?') throw new Error('ⓘ says ' + (await row.first().locator('[role=tooltip]').textContent()));
     if (await page.$('#tidy .tidyplaces')) throw new Error('where the libraries live shows before Choose another is pressed');
@@ -152,7 +152,7 @@ export const libraryPlacesSmokes = [
     if ((await notice.locator('.muted').textContent()) !== '/Volumes/Hobbies/audiobooks') throw new Error('under it: ' + (await notice.locator('.muted').textContent()));
     if (await notice.locator(':text("could not be found")').count()) throw new Error('the long sentence is still on the notice');
     await page.mouse.move(0, 0);
-    await notice.locator('.tidyhint').hover();
+    await notice.locator('.tidyhint').click();
     await notice.locator('[role=tooltip]').waitFor({ state: 'visible', timeout: 3000 });
     if ((await notice.locator('[role=tooltip]').textContent()) !== "Its drive is plugged in: moved or renamed? Nothing here runs until it's found.") throw new Error('ⓘ says ' + (await notice.locator('[role=tooltip]').textContent()));
     // Its notice says it all: no card of "Plug in its drive…" or "Nothing yet" below it (Library audit L5).
