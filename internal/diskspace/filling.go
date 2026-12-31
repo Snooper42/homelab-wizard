@@ -51,8 +51,9 @@ func (v Volume) Named(machine string) string {
 
 // DriveName is an external drive by its own name ("Hobbies"; "Drive E:" on
 // Windows), or "" for a disk of this computer's own.
-func (v Volume) DriveName() string {
-	drive := ExternalDrive(v.Path)
+func (v Volume) DriveName() string { return driveName(ExternalDrive(v.Path)) }
+
+func driveName(drive string) string {
 	switch {
 	case drive == "":
 		return ""

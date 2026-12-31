@@ -4,7 +4,7 @@ import { hostSystem } from '../mirror';
 const systemAndOther = { mac: 'macOS and other', windows: 'Windows and other', linux: 'System and other' }[hostSystem];
 
 /** Each kind's colour from the categorical palette (style.css .c1–.c8); what isn't measured is grey. */
-export const colour: Record<string, string> = { apps: 'c1', movies: 'c2', photos: 'c3', books: 'c4', backups: 'c5', downloads: 'c6', tv: 'c7', music: 'c8',
+export const colour: Record<string, string> = { apps: 'c1', movies: 'c2', photos: 'c3', books: 'c4', backups: 'c5', downloads: 'c6', tv: 'c7', music: 'c8', trash: 'trash',
   // Library's own kinds (its drive bar): never shown beside apps, photos or backups.
   audiobooks: 'c3', comics: 'c5' };
 

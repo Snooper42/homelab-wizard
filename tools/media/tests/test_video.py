@@ -741,7 +741,9 @@ class Collect(Base):
             Path(cmd[cmd.index("-o") + 1]).write_text("synced")
             return mock.Mock(returncode=0, stdout="", stderr="")
         with mock.patch.object(mc, "which", return_value="ffsubsync"), mock.patch.object(mc, "run", side_effect=fake_run):
-            tv_organizer.TV().collect()
+            with mock.patch.object(mc, "trash_original", side_effect=mc.trash) as original:
+                tv_organizer.TV().collect()
+        original.assert_called_once_with(orig)  # where Library empties it, not a Mac drive's own Trash
         self.assertEqual(self.trashed, [str(orig)])
         self.assertTrue(orig.exists(), "the new copy took its place")
         self.assertFalse(out.exists())

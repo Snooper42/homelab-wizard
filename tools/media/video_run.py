@@ -338,7 +338,7 @@ class VideoRun:
             final = mc.unique_path(final)
         incoming = final.with_name(final.stem + ".tidy-new" + final.suffix)
         mc.move_file(out, incoming)
-        mc.trash(original)
+        mc.trash_original(original)
         os.replace(str(incoming), str(final))
         synced = mc.sync_subtitles(final)
         servers.ping(final, self.kind)
