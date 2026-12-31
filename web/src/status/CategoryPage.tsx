@@ -62,7 +62,7 @@ const plainOf = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, ''
 /** What Find an app matches an app by: its name, what it does, its other names, and what it replaces. */
 const wordsOf = (x: api.App) => plainOf([x.name, x.description, ...(x.aliases || []), ...(x.replaces || [])].join(' '));
 
-const doing: Record<string, string> = { start: 'Starting…', stop: 'Stopping…', restart: 'Restarting…', update: 'Updating…', rollback: 'Rolling back…' };
+const doing: Record<string, string> = { start: 'Starting…', stop: 'Stopping…', restart: 'Restarting…', update: 'Updating…', rollback: 'Rolling back…', undo: 'Undoing…' };
 
 /** A tile's dot and its one live line: what its button is doing, else its state (how long it's been up when well). */
 export function tileLine(a: api.AppStatus, p: Pick<AppListProps, 'pending' | 'batteryPaused' | 'held'> & Partial<Pick<AppListProps, 'memory' | 'catalog'>>, now = Date.now()): [string, string] {

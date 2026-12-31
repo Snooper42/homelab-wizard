@@ -132,8 +132,8 @@ export function showToSave(secrets: kept.Secret[], done: () => void) {
   }));
 }
 
-export const actionTitle = { start: 'Starting', stop: 'Stopping', restart: 'Restarting', update: 'Updating', rollback: 'Rolling back' };
-const quiet = new Set(['start', 'stop', 'restart']);
+export const actionTitle = { start: 'Starting', stop: 'Stopping', restart: 'Restarting', update: 'Updating', rollback: 'Rolling back', undo: 'Undoing the roll back of' };
+const quiet = new Set(['start', 'stop', 'restart', 'undo']);
 const downloading = /\b(Pulling|Downloading|Download complete|Extracting|Pull complete)\b/;
 export async function runAppAction(a, action, until?: string) {
   if (quiet.has(action)) return runQuietly(a, action, until);

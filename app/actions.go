@@ -346,8 +346,9 @@ func (a *App) RecoveryKit() error {
 }
 
 // AppAction starts, stops, restarts, updates, or rolls back one app
-// (homelab start|stop|restart|update|rollback), sending its output as
-// "cli:log" events.
+// (homelab start|stop|restart|update|rollback), or undoes a rollback that was
+// cut short (homelab rollback --undo), sending its output as "cli:log" events.
+// A phone has no undo: it replaces the app's data.
 func (a *App) AppAction(id, action string) error {
 	args := []string{action, id}
 	switch action {
@@ -356,6 +357,8 @@ func (a *App) AppAction(id, action string) error {
 		args = []string{"start", "--ready", id}
 	case "rollback":
 		args = append(args, "--apply")
+	case "undo":
+		args = []string{"rollback", id, "--undo", "--apply"}
 	default:
 		return fmt.Errorf("unknown action %q", action)
 	}

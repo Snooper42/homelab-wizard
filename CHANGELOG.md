@@ -575,6 +575,7 @@ Finances: picking a kind of payment no longer moves the page, and the Dashboard,
 <!-- Lane A (the system side): add a line just below this one. -->
 - **A Roll back that fails halfway puts today's data back,** and the app runs again; it was left stopped. One cut short by a crash or the power says how to undo it: `homelab rollback <app> --undo`.
 - **A job's log keeps its older half** when two of the homelab's agents trim it at the same moment, as one hands over to the next. Most of it could be lost.
+- **A Roll back that fails halfway puts today's data back,** and the app runs again; it was left stopped. One cut short by a crash or the power says how to undo it: `homelab rollback <app> --undo`, or *Undo the roll back* on the app's page. Until then nothing starts it.
 - **An update waits for a running job.** Updating Homelab Wizard during the nightly backup, or another job, ended that job halfway. It now waits, says *Update waiting*, and goes on by itself.
 - **Three quiet gaps in the backups closed.** A night without the settings file (`.env`) is said to have failed, a copy cut short leaves the one before it whole, and the weekly check waits for Duplicati when it isn't running, where it skipped that week.
 - **Requests on the iPhone, iPad and Mac app.** Library › Requests searches for a film or a show, asks for it, and shows where each stands. It's read again every few seconds while it's open.

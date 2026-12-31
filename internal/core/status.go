@@ -66,6 +66,7 @@ func status(ctx context.Context, root string, of func(context.Context, *catalog.
 		st.Stopped = r
 		for i, a := range st.Apps {
 			st.Apps[i].Asleep = a.State == "stopped" && r[a.ID].Why == asleep.Why
+			st.Apps[i].HalfPutBack = a.State == "stopped" && r[a.ID].Why == stopped.HalfPutBack
 		}
 	}
 	return st, nil

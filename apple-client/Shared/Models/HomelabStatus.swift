@@ -117,7 +117,7 @@ struct AppStatus: Codable, Sendable, Equatable, Identifiable, Hashable {
         default: break
         }
         if state == "missing" { return true }
-        if state == "stopped" { return stoppedOnPurpose == nil || stoppedOnPurpose?.keptRestarting == true }
+        if state == "stopped" { return stoppedOnPurpose == nil || stoppedOnPurpose?.needsLook == true }
         return false
     }
 

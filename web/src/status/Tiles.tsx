@@ -6,7 +6,7 @@ import { thisMachine } from '../core';
 import { theHost } from '../mirror';
 import { diskBytes, purgeableWords } from '../format';
 import { Card } from '../parts/Card';
-import { keptRestarting } from './stopFor';
+import { stopNeedsLook } from './stopFor';
 import { dismiss, isDismissed, reason } from './dismissed';
 import { type State } from '../parts/StateMark';
 import { StateButton, type Trouble } from '../parts/StatePop';
@@ -54,7 +54,7 @@ export function fixAction(apps: api.AppStatus[]): { verb: string; more: string }
 }
 /** What Home shows in amber: what Fix repairs, less the warnings closed with × (status/dismissed.ts). */
 export const attention = (a: api.AppStatus) => needsFix(a) && !isDismissed(a);
-export const troubled = (a: api.AppStatus, held: Record<string, stopped.Stop> = {}) => a.health === 'unhealthy' || a.health === 'restarting' || !!a.notAnswering || a.state === 'missing' || (a.state === 'stopped' && (!held[a.id] || keptRestarting(held[a.id])));
+export const troubled = (a: api.AppStatus, held: Record<string, stopped.Stop> = {}) => a.health === 'unhealthy' || a.health === 'restarting' || !!a.notAnswering || a.state === 'missing' || (a.state === 'stopped' && (!held[a.id] || stopNeedsLook(held[a.id])));
 
 export interface LastNight { copied: number; of: number; skipped: string[]; notYet?: string[]; at: string }
 

@@ -132,6 +132,18 @@ struct StopChoiceTests {
         #expect(AppAction.groupTargets(.start, in: status.apps).isEmpty)
     }
 
+    @Test func anAppHalfRolledBackIsUndoneAtTheComputer() throws {
+        let status = try JSONDecoder.homelab().decode(HomelabStatus.self, from: Data(#"""
+        {"apps":[{"id":"ntfy","name":"ntfy","state":"stopped","updatedAt":"2026-11-05T14:00:00Z"}],
+         "stopped":{"ntfy":{"since":"2026-11-05T14:00:00Z","why":"half"}}}
+        """#.utf8))
+        let app = status.apps[0]
+        #expect(app.detailLine == "Stopped: its roll back was cut short")
+        #expect(app.needsAttention)
+        #expect(AppAction.available(for: app).isEmpty)
+        #expect(app.stoppedNext()?.todo == "Undo the roll back on the computer.")
+    }
+
     @Test func needsALookAsTheComputerCountsIt() throws {
         let apps = try JSONDecoder.homelab().decode(HomelabStatus.self, from: Data(#"""
         {"apps":[{"id":"a","name":"A","state":"stopped"},

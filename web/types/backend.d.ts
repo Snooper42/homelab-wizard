@@ -53,6 +53,7 @@ declare namespace api {
     upFor?: string;
     oneSignIn?: string;
     asleep?: boolean;
+    halfPutBack?: boolean;
     reach?: string;
     waitingFor?: string;
     stoppedAt?: string;
