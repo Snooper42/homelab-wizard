@@ -1,6 +1,7 @@
 """file: new music from the inbox, shrunk if lossless, compared with the library's copy, filed by beets,
 its genres set and its lyrics added."""
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -114,8 +115,38 @@ def shrink_lossless(files):
 
 
 def album_key(files):
-    t = mc.media_facts(mc.ffprobe(files[0]))["tags"]
-    return (t.get("album_artist") or t.get("albumartist") or t.get("artist") or "").strip(), (t.get("album") or "").strip()
+    """The artist and album the songs say: the first song that says both, for one with no tags isn't all of them."""
+    first = None
+    for f in files:
+        t = mc.media_facts(mc.ffprobe(f))["tags"]
+        said = (t.get("album_artist") or t.get("albumartist") or t.get("artist") or "").strip(), (t.get("album") or "").strip()
+        if all(said):
+            return said
+        first = first or said
+    return first
+
+
+def videos_among(files):
+    """The .mp4s that are music videos: an .mp4 can be a song too, and only what's in it tells."""
+    out = []
+    for f in files:
+        try:
+            if f.suffix.lower() == ".mp4" and mc.media_facts(mc.ffprobe(f))["video_codec"]:
+                out.append(f)
+        except RuntimeError:
+            pass
+    return out
+
+
+def past_videos(videos, layer):
+    """A beets settings layer (on top of layer's own, if any) that leaves an album's videos where they are."""
+    import yaml
+    conf = (yaml.safe_load(Path(layer).read_text(encoding="utf-8")) or {}) if layer else {}
+    base = yaml.safe_load((beets_dir() / "config.yaml").read_text(encoding="utf-8")).get("ignore") or []
+    conf["ignore"] = base + [re.sub(r"([\[*?])", r"[\1]", v.name) for v in videos]
+    p = beets_dir() / "past-videos.yaml"
+    p.write_text(yaml.safe_dump(conf, allow_unicode=True), encoding="utf-8")
+    return p
 
 
 def song_facts(f):
@@ -234,6 +265,8 @@ def file_music(args):
         album_id = picked
         files = [item] if item.is_file() else mc.walk_files(item, mo.AUDIO_EXT)
         files = [f for f in files if f.suffix.lower() in mo.AUDIO_EXT]
+        videos = videos_among(files) if item.is_dir() else []
+        files = [f for f in files if f not in videos]
         if not files:
             continue
         if album_id:
@@ -310,11 +343,15 @@ def file_music(args):
             beet("rm", "-f", *exact)
             replaced += 1
         try:
+            layer = skip_unmatched() if by_sound else None
+            if videos:
+                layer = past_videos(videos, layer)
+            with_layer = ["-c", str(layer)] if layer else []
             if by_sound:
-                beet("-c", str(skip_unmatched()), "import", str(item))
+                beet(*with_layer, "import", str(item))
             else:
                 # The album the person picked: beets takes that one, not a guess of its own.
-                beet(*(["import"] + (["--search-id", album_id] if album_id else []) + [str(item)]))
+                beet(*(with_layer + ["import"] + (["--search-id", album_id] if album_id else []) + [str(item)]))
         except BaseException:
             put_back(aside)  # beets stopped (crashed, timed out, its container gone): the library keeps what it had
             raise
