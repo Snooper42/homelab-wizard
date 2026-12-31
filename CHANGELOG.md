@@ -23,6 +23,7 @@ Notes are grouped as **New**, **Improved**, and **Fixed**, one line each, in pla
 - **A warning before your domain runs out:** an alert from 30 days before, with the date, and Settings › Access says until when it's yours. Only the name you bought is sent, to its own registry, once a week.
 - **Quit and Stop says what it would cut short:** with a backup or an update running, the question names it.
 - **Pause ad blocking:** AdGuard Home's page pauses it for 5 minutes, 30 minutes or 1 hour, says when it's back, and has **Turn back on now**. It comes back by itself, even with the app closed.
+- **Links of your own on Home:** add any site under Your own apps, and open it from Home. It can alert you when it stops, or just be a link, and *On everyone’s Home* gives it to your household too. *Bring over from Homepage* adds your bookmarks.
 - **Watch any address,** on Home › Your own apps: a site, a port, your router or a NAS. It says how fast it answers, and alerts you when it stops, as for an app. *Bring over from Uptime Kuma* adds what that watched.
 - **What your apps have saved so far,** on Subscriptions: the sum since the first night recorded, a year at most. With your own media left out it starts once a week of nights has kept it apart.
 - **Bazarr no longer reports to Google Analytics:** *Connect apps* turns it off, and leaves its other settings alone.

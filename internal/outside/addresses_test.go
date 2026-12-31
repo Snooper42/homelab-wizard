@@ -48,7 +48,7 @@ func TestAddressesKept(t *testing.T) {
 		t.Fatal(err)
 	}
 	list, err := Addresses(root)
-	if err != nil || len(list) != 2 || list[0] != (Address{"My router", "192.168.1.254"}) {
+	if err != nil || len(list) != 2 || list[0] != (Address{Name: "My router", Address: "192.168.1.254"}) {
 		t.Fatalf("kept: %+v %v", list, err)
 	}
 	if fi, err := os.Stat(addressesFile(root)); err != nil || (runtime.GOOS != "windows" && fi.Mode().Perm() != 0o600) {
@@ -175,6 +175,60 @@ func TestCertificateAway(t *testing.T) {
 		"example.com": false, "8.8.8.8": false, "local.example.com": false} {
 		if atHome(host) != want {
 			t.Errorf("%s at home: %v", host, !want)
+		}
+	}
+}
+
+// A link is only opened: nothing asks it, and it may have what is after ?.
+func TestLinks(t *testing.T) {
+	root := t.TempDir()
+	defer func(p func(context.Context, string) string, d time.Duration) { ping, again = p, d }(ping, again)
+	again = 0
+	asked := 0
+	site := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		asked++
+		w.WriteHeader(http.StatusBadGateway)
+	}))
+	defer site.Close()
+	ctx, at := context.Background(), time.Date(2026, 12, 31, 12, 0, 0, 0, time.UTC)
+
+	if err := AddAddresses(root, []Address{{Name: "School", Address: "https://example.org/page?id=7#top", Quiet: true, Everyone: true}, {Name: "Site", Address: site.URL}}); err != nil {
+		t.Fatal(err)
+	}
+	for _, a := range []Address{{Name: "a", Address: "192.168.1.1", Quiet: true}, {Name: "b", Address: "nas.local:445", Everyone: true}, {Name: "c", Address: "javascript://x/%0aalert(1)", Quiet: true},
+		{Name: "d", Address: "https://me:secret@example.org/", Quiet: true}, {Name: "e", Address: "https://example.org/?key=secret"}, {Name: "f", Address: "file:///etc/passwd", Quiet: true}} {
+		if err := AddAddresses(root, []Address{a}); err == nil || strings.Contains(err.Error(), "secret") {
+			t.Errorf("%s: %v", a.Address, err)
+		}
+	}
+	if got := CheckAddresses(ctx, root, "", at); len(got) != 1 || got[0].OK() || asked != 2 {
+		t.Errorf("checked: %+v, asked %d times", got, asked)
+	}
+	// Its alerts turned off, what was wrong with it goes too.
+	if err := AddAddresses(root, []Address{{Name: "site", Address: site.URL, Quiet: true}}); err != nil {
+		t.Fatal(err)
+	}
+	if got := CheckAddresses(ctx, root, "", at); len(got) != 0 {
+		t.Errorf("still checked: %+v", got)
+	}
+	for _, o := range Others(root, nil, nil) {
+		if o.Watched || o.Wrong != "" || o.Since != nil || o.Everyone != (o.Name == "School") {
+			t.Errorf("row: %+v", o)
+		}
+	}
+	if data, _ := os.ReadFile(seenFile(root)); strings.Contains(string(data), "Site") {
+		t.Errorf("still kept: %s", data)
+	}
+	// A new address keeps who sees it; one that no longer opens doesn't.
+	for address, want := range map[string]int{"https://example.net": 1, "192.168.1.1": 0} {
+		if err := AddAddresses(root, []Address{{Name: "School", Address: "https://example.org", Everyone: true}}); err != nil {
+			t.Fatal(err)
+		}
+		if err := AddAddress(root, "school", address); err != nil {
+			t.Fatal(err)
+		}
+		if got, err := Links(root); err != nil || len(got) != want {
+			t.Errorf("%s: links %+v %v", address, got, err)
 		}
 	}
 }

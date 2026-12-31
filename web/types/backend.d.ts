@@ -2046,6 +2046,8 @@ declare namespace outside {
   interface Address {
     name: string;
     address: string;
+    quiet?: boolean;
+    everyone?: boolean;
   }
   interface Kuma {
     found: outside.Address[];
@@ -2064,6 +2066,7 @@ declare namespace outside {
     wrong?: string;
     watched?: boolean;
     listed?: boolean;
+    everyone?: boolean;
   }
 }
 
@@ -2623,6 +2626,7 @@ interface Backend {
     History(arg1: string, arg2: string, arg3: number): Promise<history.Entry[]>;
     HomeDNS(): Promise<dnsguard.Devices>;
     Homelab(arg1: string, arg2: string, arg3: boolean): Promise<void>;
+    HomepageLinks(): Promise<outside.Kuma>;
     Host(): Promise<app.HostInfo>;
     Install(arg1: string[], arg2: Record<string, string>): Promise<api.Started[]>;
     InstallAppUpdate(): Promise<void>;

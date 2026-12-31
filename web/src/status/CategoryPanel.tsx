@@ -4,7 +4,7 @@ import { Card } from '../parts/Card';
 import { Icon } from '../Icon';
 import { attention, fixAction, troubleLine } from './Tiles';
 import { dismiss } from './dismissed';
-import { OtherMark, othersLine, othersWrong } from './Others';
+import { openSite, OtherMark, othersLine, othersWrong } from './Others';
 
 export interface PanelRow { id: string; label: string; apps: api.AppStatus[]; stopped: string[];
   /** What its line says in place of its apps' names while none stopped (Media automation's, arr item 8). */
@@ -13,6 +13,13 @@ export interface PanelRow { id: string; label: string; apps: api.AppStatus[]; st
   others?: outside.Other[] }
 
 /** still: a wall screen's, where nothing is pressed: each row is its words, no button (its buttons are never shown). */
+/** Your own sites, one press away. */
+const Links = ({ links }: { links: outside.Other[] }) => (
+  <Card kind="ovlinks" id="statusLinks">
+    <ul>{links.map((o) => <li key={o.name}><button type="button" title={o.address} onClick={() => openSite(o.address!)}><OtherMark o={o} /><span>{o.name}</span></button></li>)}</ul>
+  </Card>
+);
+
 export function CategoryPanel({ rows, icons, open, fix, still }: PanelProps) {
   const act = fix;
   if (!rows.length) return null;
@@ -64,5 +71,5 @@ export function CategoryPanel({ rows, icons, open, fix, still }: PanelProps) {
   );
 }
 
-interface PanelProps { rows: PanelRow[]; icons?: Record<string, string>; open: (id: string) => void; fix?: (apps: api.AppStatus[]) => void; still?: boolean }
-export const mountCategoryPanel = (el: Element, p: PanelProps | null) => render(p && <CategoryPanel {...p} />, el);
+interface PanelProps { rows: PanelRow[]; icons?: Record<string, string>; open: (id: string) => void; fix?: (apps: api.AppStatus[]) => void; still?: boolean; links?: outside.Other[] }
+export const mountCategoryPanel = (el: Element, p: PanelProps | null) => render(p && <><CategoryPanel {...p} />{!p.still && !!p.links?.length && <Links links={p.links} />}</>, el);

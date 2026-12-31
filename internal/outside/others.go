@@ -38,6 +38,8 @@ type Other struct {
 	// because its stack is in data/outside.json, so only that file ends it.
 	Watched bool `json:"watched,omitempty"`
 	Listed  bool `json:"listed,omitempty"`
+	// Everyone: a site the household's members have on their Home too.
+	Everyone bool `json:"everyone,omitempty"`
 }
 
 // Others are the containers of a machine that aren't the homelab's: those

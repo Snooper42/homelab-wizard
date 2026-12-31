@@ -72,7 +72,7 @@ func TestFromKuma(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := Kuma{Found: []Address{{"Blog", "https://blog.example.com/"}, {"Blog 2", "https://second.example.com"}, {"NAS", "nas.local:445"}, {"Router", "192.168.1.1"}, {"Bot", "localhost:9000"}},
+	want := Kuma{Found: []Address{{Name: "Blog", Address: "https://blog.example.com/"}, {Name: "Blog 2", Address: "https://second.example.com"}, {Name: "NAS", Address: "nas.local:445"}, {Name: "Router", Address: "192.168.1.1"}, {Name: "Bot", Address: "localhost:9000"}},
 		Apps: 2, Already: 1, Left: []string{"Script", "Other container", "Must be off", "With a key"}}
 	if !reflect.DeepEqual(got, want) {
 		t.Errorf("got  %+v\nwant %+v", got, want)
@@ -86,7 +86,7 @@ func TestFromKuma(t *testing.T) {
 		t.Fatal(err)
 	}
 	// All or none.
-	if err := AddAddresses(root, []Address{{"Good", "example.org"}, {"Bad", "ftp://x"}}); err == nil {
+	if err := AddAddresses(root, []Address{{Name: "Good", Address: "example.org"}, {Name: "Bad", Address: "ftp://x"}}); err == nil {
 		t.Error("took a bad one")
 	}
 	if list, _ := Addresses(root); !reflect.DeepEqual(list, got.Found) {

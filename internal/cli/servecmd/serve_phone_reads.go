@@ -331,6 +331,11 @@ func (h *Cmd) phoneReads() map[string]companion.Method {
 			v, err := core.UptimeKuma(ctx, root)
 			return v, nil, err
 		}},
+		// Homepage's bookmarks that could be links: names and addresses. Only for one who may add them.
+		"HomepageLinks": {Private: true, Change: true, Call: func(context.Context, []json.RawMessage) (any, []string, error) {
+			v, err := core.HomepageLinks(root)
+			return v, nil, err
+		}},
 		"WatchAddresses": {Private: true, Change: true, Call: func(ctx context.Context, args []json.RawMessage) (any, []string, error) {
 			var list []outside.Address
 			if len(args) < 1 || json.Unmarshal(args[0], &list) != nil {

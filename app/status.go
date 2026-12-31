@@ -432,6 +432,9 @@ func (a *App) UptimeKuma() (outside.Kuma, error) {
 	return core.UptimeKuma(a.ctx, a.root)
 }
 
+// HomepageLinks are Homepage's bookmarks that could be links of your own (Home › Your own apps).
+func (a *App) HomepageLinks() (outside.Kuma, error) { return core.HomepageLinks(a.root) }
+
 // WatchAddresses has the watchdog check several addresses at once: what UptimeKuma found.
 func (a *App) WatchAddresses(list []outside.Address) error {
 	return core.WatchAddresses(a.ctx, a.root, list)

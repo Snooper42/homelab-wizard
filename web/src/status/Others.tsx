@@ -4,7 +4,7 @@
 import { useEffect, useState } from 'preact/hooks';
 import { AppMark, shippedLogo } from '../parts/AppMark';
 import { Box, BoxRow } from '../settings/Box';
-import { showError } from '../core';
+import { go, showError } from '../core';
 import { upFor } from './upFor';
 
 export const capital = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
@@ -63,23 +63,38 @@ export function Others({ others: all, change, watch }: { others: outside.Other[]
 /** An address as its row says it: https://example.com is example.com. */
 const short = (address = '') => address.replace(/^https?:\/\//, '').replace(/\/$/, '');
 
-function AddressRow({ o, change, set }: { o: outside.Other; change: boolean; set: SetAddress }) {
-  const [busy, setBusy] = useState(false);
-  const drop = async () => { setBusy(true); try { await set(o.name, ''); } catch (err) { showError(err); setBusy(false); } };
-  const long = o.since ? upFor(o.since).replace(/^Up /, '') : '';
-  return (
-    <BoxRow id={o.name} name={o.name} lead={<OtherMark o={o} />}
-      sub={o.wrong ? <span class="bad">{capital(o.wrong)}{long && ` · ${long}`}</span> : <span title={long && `Answering for ${long}`}>{short(o.address)}{o.checked ? ` · ${o.ms || 1} ms` : ' · not checked yet'}</span>}
-      end={change && <button type="button" class="small" disabled={busy} aria-label={`Stop watching ${o.name}`} onClick={drop}>Remove</button>} />
-  );
+/** A site opens in the browser; a port or a device doesn't. */
+export const isSite = (address = '') => /^https?:\/\//.test(address);
+export const openSite = (address: string) => { Promise.resolve(go().Open(address)).catch(showError); };
+
+function AddressRow({ o, change, set, save }: { o: outside.Other; change: boolean; set: SetAddress; save: SaveAddresses }) {
+  const [busy, setBusy] = useState(false), [open, setOpen] = useState(false);
+  const run = async (what: () => Promise<void>) => { setBusy(true); try { await what(); } catch (err) { showError(err); } setBusy(false); };
+  const drop = () => run(() => set(o.name, ''));
+  const flip = (to: Partial<outside.Address>) => run(() => save([{ name: o.name, address: o.address!, quiet: !o.watched, everyone: !!o.everyone, ...to }]));
+  const long = o.since ? upFor(o.since).replace(/^Up /, '') : '', site = isSite(o.address), more = `address-${o.name}`;
+  const remove = <button type="button" class="small" disabled={busy} aria-label={`Remove ${o.name}`} onClick={drop}>Remove</button>;
+  return (<>
+    <BoxRow id={o.name} lead={<OtherMark o={o} />}
+      name={site ? <button type="button" class="linkbtn sitename" title={o.address} onClick={() => openSite(o.address!)}>{o.name}</button> : o.name}
+      sub={o.wrong ? <span class="bad">{capital(o.wrong)}{long && ` · ${long}`}</span>
+        : <span title={long && `Answering for ${long}`}>{short(o.address)}{!o.watched ? '' : o.checked ? ` · ${o.ms || 1} ms` : ' · not checked yet'}</span>}
+      end={change && (site ? <button type="button" class="small" aria-expanded={open} aria-controls={open ? more : undefined} aria-label={`Edit ${o.name}`} onClick={() => setOpen(!open)}>{open ? 'Done' : 'Edit'}</button> : remove)} />
+    {open && change && site && <div class="siteedit" id={more} role="group" aria-label={o.name}>
+      <BoxRow name={<label for={`${more}-alerts`}>Alert me when it stops</label>} end={<input type="checkbox" class="switch" role="switch" id={`${more}-alerts`} disabled={busy} checked={!!o.watched} onChange={() => flip({ quiet: !!o.watched })} />} />
+      <BoxRow name={<label for={`${more}-everyone`}>On everyone’s Home</label>} end={<input type="checkbox" class="switch" role="switch" id={`${more}-everyone`} disabled={busy} checked={!!o.everyone} onChange={() => flip({ everyone: !o.everyone })} />} />
+      <BoxRow name={<span class="muted">{short(o.address)}</span>} end={remove} />
+    </div>}
+  </>);
 }
 
 export type SetAddress = (name: string, address: string) => Promise<void>;
-/** Uptime Kuma's list, while it is installed: read, and what was ticked added. */
-export interface FromKuma { read: () => Promise<outside.Kuma>; add: (list: outside.Address[]) => Promise<void> }
+export type SaveAddresses = (list: outside.Address[]) => Promise<void>;
+/** Another app's list, while it is installed (Uptime Kuma's, Homepage's bookmarks): read, and what was ticked added. */
+export interface FromApp { id: string; name: string; read: () => Promise<outside.Kuma> }
 
-/** What Uptime Kuma watches beside the homelab's own apps: all ticked, and nothing is added before Add. */
-function KumaList({ from, close }: { from: FromKuma; close: () => void }) {
+/** What an app has that isn't here yet: all ticked, and nothing is added before Add. */
+function BringOver({ from, save, close }: { from: FromApp; save: SaveAddresses; close: () => void }) {
   const [kuma, setKuma] = useState<outside.Kuma | null>(null);
   const [off, setOff] = useState<Set<string>>(new Set());
   const [busy, setBusy] = useState(false);
@@ -88,12 +103,12 @@ function KumaList({ from, close }: { from: FromKuma; close: () => void }) {
   useEffect(() => { from.read().then(setKuma, said); }, []);
   const found = kuma?.found || [], picked = found.filter((a) => !off.has(a.name)), left = kuma?.left || [];
   const flip = (name: string) => { const next = new Set(off); if (!next.delete(name)) next.add(name); setOff(next); };
-  const add = async () => { setBusy(true); setProblem(''); try { await from.add(picked); close(); } catch (err) { said(err); setBusy(false); } };
+  const add = async () => { setBusy(true); setProblem(''); try { await save(picked); close(); } catch (err) { said(err); setBusy(false); } };
   const known = (kuma?.apps || 0) + (kuma?.already || 0);
-  const notes = [known && `${known} more ${known === 1 ? 'is' : 'are'} watched already`, left.length && `Stays behind: ${left.join(', ')}`].filter(Boolean);
+  const notes = [known && `${known} more ${known === 1 ? 'is' : 'are'} here already`, left.length && `Stays behind: ${left.join(', ')}`].filter(Boolean);
   return (
-    <div class="boxes" id="fromKuma">
-      <Box head="From Uptime Kuma" foot={<>
+    <div class="boxes" id="bringOver">
+      <Box head={`From ${from.name}`} foot={<>
         {problem && <span class="bad" role="alert">{problem}</span>}
         <button type="button" class="small" disabled={busy} onClick={close}>{found.length ? 'Cancel' : 'Done'}</button>
         {!!found.length && <button type="button" class="small primary" disabled={busy || !picked.length} onClick={add}>{busy ? 'Checking…' : `Add ${picked.length}`}</button>}
@@ -108,20 +123,22 @@ function KumaList({ from, close }: { from: FromKuma; close: () => void }) {
   );
 }
 
-/** Addresses of your own the watchdog asks: a site, a port, a router. The last row adds one, in place. */
-export function Addresses({ list, change, set, kuma }: { list: outside.Other[]; change: boolean; set: SetAddress; kuma?: FromKuma }) {
-  const [over, setOver] = useState(false);
+/** Addresses of your own: a site to open, and any of them for the watchdog to ask (a port, a router). The last row adds one, in place. */
+export function Addresses({ list, change, set, save, from = [] }: { list: outside.Other[]; change: boolean; set: SetAddress; save: SaveAddresses; from?: FromApp[] }) {
+  const [over, setOver] = useState<FromApp | null>(null);
   const [adding, setAdding] = useState(false);
   const [name, setName] = useState('');
   const [address, setAddress] = useState('');
+  const [alerts, setAlerts] = useState(true);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState('');
   if (!list.length && !change) return null;
-  const close = () => { setAdding(false); setName(''); setAddress(''); setProblem(''); };
+  const close = () => { setAdding(false); setName(''); setAddress(''); setAlerts(true); setProblem(''); };
   const add = async (e: Event) => {
     e.preventDefault();
     setBusy(true); setProblem('');
-    try { await set(name.trim(), address.trim()); close(); } catch (err: any) { setProblem(capital(String(err?.message || err))); }
+    const site = isSite(address.trim());
+    try { await (site && !alerts ? save([{ name: name.trim(), address: address.trim(), quiet: true }]) : set(name.trim(), address.trim())); close(); } catch (err: any) { setProblem(capital(String(err?.message || err))); }
     setBusy(false);
   };
   const field = { autocomplete: 'off', spellcheck: false, disabled: busy, required: true };
@@ -132,15 +149,16 @@ export function Addresses({ list, change, set, kuma }: { list: outside.Other[]; 
         <button type="button" class="small" disabled={busy} onClick={close}>Cancel</button>
         <button type="submit" class="small primary" disabled={busy || !name.trim() || !address.trim()}>{busy ? 'Checking…' : 'Add'}</button>
       </>}>
-        {list.map((o) => <AddressRow key={o.name} o={o} change={change} set={set} />)}
+        {list.map((o) => <AddressRow key={o.name} o={o} change={change} set={set} save={save} />)}
         {adding ? <>
           <BoxRow name={<label for="addressName">Name</label>} end={<input id="addressName" placeholder="My router" maxLength={60} {...field} autoFocus value={name} onInput={(e) => setName(e.currentTarget.value)} />} />
           <BoxRow name={<label for="addressAt">Address</label>} end={<input id="addressAt" placeholder="https://example.com or 192.168.1.1" autocapitalize="off" {...field} value={address} onInput={(e) => setAddress(e.currentTarget.value)} />} />
-        </> : change && <BoxRow id="addaddress" name="Watch an address" lead={plainMark('M12 5v14M5 12h14')} onOpen={() => setAdding(true)} />}
-        {change && kuma && !adding && !over && <BoxRow id="fromkuma" name="Bring over from Uptime Kuma" lead={<AppMark id="uptime-kuma" name="Uptime Kuma" icon="" small />} onOpen={() => setOver(true)} />}
+          {isSite(address.trim()) && <BoxRow name={<label for="addressAlerts">Alert me when it stops</label>} end={<input type="checkbox" class="switch" role="switch" id="addressAlerts" disabled={busy} checked={alerts} onChange={() => setAlerts(!alerts)} />} />}
+        </> : change && <BoxRow id="addaddress" name="Add a link or address" lead={plainMark('M12 5v14M5 12h14')} onOpen={() => setAdding(true)} />}
+        {change && !adding && !over && from.map((f) => <BoxRow key={f.id} id={`from-${f.id}`} name={`Bring over from ${f.name}`} lead={<AppMark id={f.id} name={f.name} icon="" small />} onOpen={() => setOver(f)} />)}
       </Box>
     </form>
-    {change && kuma && over && <KumaList from={kuma} close={() => setOver(false)} />}
+    {change && over && <BringOver from={over} save={save} close={() => setOver(null)} />}
   </>);
 }
 

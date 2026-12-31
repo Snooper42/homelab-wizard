@@ -104,9 +104,11 @@ Between the watchdog's runs, the background job looks each minute at every app's
 
 ### Addresses of your own
 
-**Home › Your own apps › Watch an address** has it asked every minute, and alerts when it misses three in a row, as for an app. Type a site (`https://example.com`), a device and port (`nas.local:445`), or a device alone (`192.168.1.1`), which is pinged. It is asked once when you add it.
+**Home › Your own apps › Add a link or address** has it asked every minute, and alerts when it misses three in a row, as for an app. Type a site (`https://example.com`), a device and port (`nas.local:445`), or a device alone (`192.168.1.1`), which is pinged. It is asked once when you add it.
 
 A site that answers with an error of its own (HTTP 500 and up) or whose certificate isn't valid counts as down. On your home network a certificate the device signed itself is fine. The address shows on your devices, so one with a password, or anything after a `?`, is refused.
+
+A site also opens from Home. Turn off *Alert me when it stops* and it is only a link, never asked; *On everyone’s Home* puts it on the household members’ Home too. **Bring over from Homepage** lists the bookmarks in its `bookmarks.yaml` to add as links.
 
 **Bring over from Uptime Kuma** lists what it watches beside your apps, from its last nightly copy, for you to tick and add. Uptime Kuma isn't changed. What stays behind is named: push and DNS monitors, ones that should be down, another container's name, and an address with a password or a `?`. A keyword monitor comes over as a plain address: whether it answers, not what it says.
 

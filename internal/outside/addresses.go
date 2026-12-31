@@ -31,6 +31,38 @@ import (
 type Address struct {
 	Name    string `json:"name"`
 	Address string `json:"address"`
+	// Quiet: a link to open and no more. It is never asked, so nothing is
+	// said when it stops; only a site can be one.
+	Quiet bool `json:"quiet,omitempty"`
+	// Everyone: a site the household's members have on their own Home too.
+	Everyone bool `json:"everyone,omitempty"`
+}
+
+// Site says an address opens in a browser.
+func (a Address) Site() bool { return strings.Contains(a.Address, "://") }
+
+// check is what is wrong with it as typed. A link that is only opened may
+// have what comes after ?, as many pages are found by it; one that is
+// checked is named in alerts, so it may not (kind).
+func (a Address) check() error {
+	if !a.Quiet && !a.Everyone {
+		_, err := kind(a.Address)
+		return err
+	}
+	if !a.Site() {
+		return errors.New("only a site can be opened: https://example.com")
+	}
+	if !a.Quiet {
+		_, err := kind(a.Address)
+		return err
+	}
+	u, err := url.Parse(a.Address)
+	if err != nil {
+		return errors.New("type a site: https://example.com")
+	}
+	u.RawQuery, u.Fragment, u.RawFragment, u.ForceQuery = "", "", "", false
+	_, err = kind(u.String())
+	return err
 }
 
 // Seen is how an address was at its last check.
@@ -135,29 +167,42 @@ func kind(address string) (string, error) {
 // AddAddress has an address watched, or gives the one of that name a new
 // address.
 func AddAddress(root, name, address string) error {
-	return AddAddresses(root, []Address{{Name: name, Address: address}})
+	a := Address{Name: name, Address: address}
+	list, err := Addresses(root)
+	if err != nil {
+		return err
+	}
+	// Who sees it stays as it was, while it is still a site.
+	was := slices.IndexFunc(list, func(b Address) bool { return strings.EqualFold(b.Name, strings.Join(strings.Fields(name), " ")) })
+	a.Everyone = was >= 0 && list[was].Everyone && a.Site()
+	return AddAddresses(root, []Address{a})
 }
 
 // AddAddresses is AddAddress for several: all of them, or none.
 func AddAddresses(root string, more []Address) error {
 	more = slices.Clone(more)
 	for i, a := range more {
-		a = Address{Name: strings.Join(strings.Fields(a.Name), " "), Address: strings.TrimSpace(a.Address)}
+		a.Name, a.Address = strings.Join(strings.Fields(a.Name), " "), strings.TrimSpace(a.Address)
 		if a.Name == "" {
 			return errors.New("give it a name")
 		}
 		if len([]rune(a.Name)) > maxName {
 			return fmt.Errorf("its name can have %d letters at most", maxName)
 		}
-		if _, err := kind(a.Address); err != nil {
+		if err := a.check(); err != nil {
 			return err
 		}
 		more[i] = a
 	}
-	return changeAddresses(root, func(list []Address) ([]Address, error) {
+	var hushed []string
+	err := changeAddresses(root, func(list []Address) ([]Address, error) {
 		for _, a := range more {
 			if i := slices.IndexFunc(list, func(b Address) bool { return strings.EqualFold(b.Name, a.Name) }); i >= 0 {
-				list[i].Address = a.Address
+				a.Name = list[i].Name
+				if a.Quiet && !list[i].Quiet {
+					hushed = append(hushed, a.Name)
+				}
+				list[i] = a
 				continue
 			}
 			list = append(list, a)
@@ -167,6 +212,13 @@ func AddAddresses(root string, more []Address) error {
 		}
 		return list, nil
 	})
+	// No longer checked: an alert it had open is over.
+	for _, name := range hushed {
+		if err == nil {
+			err = forget(root, name)
+		}
+	}
+	return err
 }
 
 // RemoveAddress stops watching one; whether it was watched.
@@ -182,11 +234,21 @@ func RemoveAddress(root, name string) (bool, error) {
 	if err != nil || !had {
 		return had, err
 	}
-	// Its last check, and what the watchdog kept of it, go with it.
+	return true, forget(root, name)
+}
+
+// forget lets go of an address's last check, and what the watchdog kept of it.
+func forget(root, name string) error {
 	if err := saveSeen(root, func(all map[string]Seen) { delete(all, name) }); err != nil {
-		return true, err
+		return err
 	}
-	return true, health.UpdateState(health.StatePath(root), func(s *health.State) { s.Forget(CheckName(name)) })
+	return health.UpdateState(health.StatePath(root), func(s *health.State) { s.Forget(CheckName(name)) })
+}
+
+// Links are the sites the household's members have on their Home.
+func Links(root string) ([]Address, error) {
+	list, err := Addresses(root)
+	return slices.DeleteFunc(list, func(a Address) bool { return !a.Everyone || !a.Site() }), err
 }
 
 func changeAddresses(root string, change func([]Address) ([]Address, error)) error {
@@ -232,6 +294,7 @@ func CheckAddresses(ctx context.Context, root, only string, now time.Time) []hea
 	if only != "" {
 		list = slices.DeleteFunc(list, func(a Address) bool { return !strings.EqualFold(a.Name, only) })
 	}
+	list = slices.DeleteFunc(list, func(a Address) bool { return a.Quiet })
 	if len(list) == 0 {
 		return nil
 	}
@@ -381,8 +444,8 @@ func addressRows(root string) []Other {
 	seen := lastSeen(root)
 	out := make([]Other, 0, len(list))
 	for _, a := range list {
-		o := Other{Name: a.Name, Address: a.Address, State: "running", Watched: true}
-		if s, ok := seen[a.Name]; ok && s.Address == a.Address {
+		o := Other{Name: a.Name, Address: a.Address, State: "running", Watched: !a.Quiet, Everyone: a.Everyone}
+		if s, ok := seen[a.Name]; ok && !a.Quiet && s.Address == a.Address {
 			since, checked := s.Since, s.Checked
 			o.Since, o.Checked, o.Ms, o.Wrong = &since, &checked, s.Ms, s.Wrong
 			if s.Wrong != "" {

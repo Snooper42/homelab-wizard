@@ -1,7 +1,7 @@
 import { ago, bytes } from '../format';
 import { hostData, healthData } from './setup';
 import { attention, mountTiles, troubled } from '../status/Tiles';
-import { othersWrong } from '../status/Others';
+import { isSite, othersWrong } from '../status/Others';
 import { forgetMended, onDismiss } from '../status/dismissed';
 import { machineNow, onMachine } from '../status/machine';
 import { mountWallCard } from '../status/WallCard';
@@ -233,7 +233,9 @@ function renderAppList(st: api.Status) {
 export function drawPanel() {
   const rows = state.statusParts.filter((p) => p.id !== 'pinned' && p.apps.length + (p.others?.length || 0) > 0);
   $('statusAppsHead').hidden = !rows.length;
-  mountCategoryPanel($('statusPanel'), !rows.length ? null : {
+  const links = (state.lastStatus?.others || []).filter((o) => isSite(o.address));
+  mountCategoryPanel($('statusPanel'), !rows.length && !links.length ? null : {
+    links,
     rows: rows.map((p) => ({ id: p.id, label: p.label, apps: p.apps, others: p.others, stopped: p.apps.filter((a) => state.lastStatus && troubled(a, state.lastStatus.stopped)).map((a) => a.name), summary: summaries[p.id] })),
     icons, open: (id) => pickStatusPart(id), fix: fixGroup, still: document.documentElement.classList.contains('kiosk'),
   });

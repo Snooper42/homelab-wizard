@@ -6,6 +6,7 @@ import (
 	"path/filepath"
 	"strings"
 
+	"github.com/Snooper42/homelab-wizard/internal/appdata"
 	"github.com/Snooper42/homelab-wizard/internal/outside"
 )
 
@@ -61,6 +62,16 @@ func ownPlaces(root string) (func(host string, port int) bool, error) {
 		}
 		return hosts[host]
 	}, nil
+}
+
+// HomepageLinks are the bookmarks of the household's Homepage that Links
+// could have, from its bookmarks.yaml.
+func HomepageLinks(root string) (outside.Kuma, error) {
+	have, err := outside.Addresses(root)
+	if err != nil {
+		return outside.Kuma{}, err
+	}
+	return outside.FromHomepage(appdata.Path(root, "homepage", "bookmarks.yaml"), have)
 }
 
 // WatchAddresses has the watchdog check several at once, what UptimeKuma
