@@ -15,7 +15,9 @@ import (
 	"testing"
 	"time"
 
+	"github.com/Snooper42/homelab-wizard/internal/cli"
 	"github.com/Snooper42/homelab-wizard/internal/cli/clitest"
+	"github.com/Snooper42/homelab-wizard/internal/diskspace"
 	"github.com/Snooper42/homelab-wizard/internal/docker"
 	"github.com/Snooper42/homelab-wizard/internal/media"
 	"github.com/Snooper42/homelab-wizard/internal/stopped"
@@ -43,7 +45,7 @@ func TestRescueStalled(t *testing.T) {
 		"radarr": {{"id": 7, "downloadId": "EEE", "title": "A Film (2024)"}},
 	}
 	var mu sync.Mutex
-	var deleted []string
+	var deleted, begun []string
 	serve := func(app string) *httptest.Server {
 		return httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			mu.Lock()
@@ -54,6 +56,8 @@ func TestRescueStalled(t *testing.T) {
 				w.Write([]byte("Ok."))
 			case r.URL.Path == "/api/v2/torrents/info":
 				json.NewEncoder(w).Encode(torrents)
+			case r.URL.Path == "/api/v2/torrents/resume" && r.Method == http.MethodPost: // qBittorrent 4's; 5's start isn't there
+				begun = append(begun, r.FormValue("hashes"))
 			case r.URL.Path == "/api/v3/queue" && r.Method == http.MethodGet:
 				if r.Header.Get("X-Api-Key") != app+"-key" {
 					w.WriteHeader(http.StatusUnauthorized)
@@ -95,8 +99,9 @@ func TestRescueStalled(t *testing.T) {
 		"radarr":      {ID: "radarr", Name: "Radarr", URL: rad.URL, ConfigDir: keyDir("radarr-key")},
 	}
 	env := map[string]string{"QBITTORRENT_PASSWORD": "pw"}
+	roomy, started := dlDrive{there: true, free: 200 << 30, keep: 50 << 30}, map[string]time.Time{}
 
-	said := rescueStalledIn(context.Background(), apps, env, now, false, true)
+	said := rescueStalledIn(context.Background(), apps, env, now, false, roomy, started)
 	if strings.Join(deleted, ",") != "sonarr:1,radarr:7" {
 		t.Fatalf("removed %v", deleted)
 	}
@@ -104,24 +109,55 @@ func TestRescueStalled(t *testing.T) {
 		t.Fatalf("said %q", said)
 	}
 	// Again: nothing more (the app has dropped them from its queue).
-	if again := rescueStalledIn(context.Background(), apps, env, now, false, true); len(again) != 0 || len(deleted) != 2 {
+	if again := rescueStalledIn(context.Background(), apps, env, now, false, roomy, started); len(again) != 0 || len(deleted) != 2 {
 		t.Fatalf("second run: %q, removed %v", again, deleted)
 	}
-	// One that broke partway goes too, unless a finished one is in trouble as well: then it's the drive.
+	// One that stopped in error partway: qBittorrent couldn't write it, which is no fault of the release. With a finished
+	// one in trouble, no room, or the drive away or read-only, it stays exactly as it is.
 	queues["sonarr"] = append(queues["sonarr"], map[string]any{"id": 9, "downloadId": "FFF", "title": "Show S01E09"})
-	torrents = append(torrents, map[string]any{"hash": "fff", "name": "Show S01E09", "state": "error", "progress": 0.4, "last_activity": ago(100), "added_on": ago(200)},
-		map[string]any{"hash": "111", "name": "Finished", "state": "missingFiles", "progress": 1, "last_activity": ago(100), "added_on": ago(200)})
-	if said := rescueStalledIn(context.Background(), apps, env, now, false, true); len(said) != 0 || len(deleted) != 2 {
-		t.Fatalf("with the drive away: %q, removed %v", said, deleted)
+	broken := map[string]any{"hash": "fff", "name": "Show S01E09", "state": "error", "progress": 0.4, "amount_left": 1 << 30, "last_activity": ago(100), "added_on": ago(200)}
+	torrents = append(torrents, broken, map[string]any{"hash": "111", "name": "Finished", "state": "missingFiles", "progress": 1, "last_activity": ago(100), "added_on": ago(200)})
+	torrents[2]["state"] = "queuedDL" // that one waits its turn from here on
+	at := now
+	pass := func(what string, d dlDrive, removed, begins int) []string {
+		t.Helper()
+		said := rescueStalledIn(context.Background(), apps, env, at, false, d, started)
+		if len(deleted) != 2+removed || len(said) != removed || len(begun) != begins {
+			t.Fatalf("%s: said %q, removed %v, started again %v", what, said, deleted, begun)
+		}
+		return said
+	}
+	pass("a finished one in trouble", roomy, 0, 0)
+	torrents = torrents[:len(torrents)-1]
+	pass("full", dlDrive{there: true, free: 0, keep: 50 << 30}, 0, 0)
+	pass("less than the apps leave free", dlDrive{there: true, free: 36 << 30, keep: 50 << 30}, 0, 0)
+	pass("away or read-only", dlDrive{}, 0, 0)
+	pass("less room than it still needs", dlDrive{there: true, free: 50<<30 + 1<<20, keep: 50 << 30}, 0, 0)
+	// Room again: started again, once.
+	pass("room again", roomy, 0, 1)
+	if begun[0] != "fff" {
+		t.Fatalf("started again: %v", begun)
+	}
+	at = now.Add(7 * time.Hour)
+	pass("stopped again, and nothing else came in since", roomy, 0, 1)
+	at = now.Add(25 * time.Hour)
+	pass("a day later", roomy, 0, 2)
+	// Stopped once more while another comes in: the release is to blame.
+	torrents[1]["last_activity"] = at.Add(time.Hour).Unix()
+	at = at.Add(2 * time.Hour)
+	pass("just started again", roomy, 0, 2)
+	at = at.Add(5 * time.Hour)
+	if said := pass("the release is to blame", roomy, 1, 2); !strings.Contains(said[0], "“Show S01E09” broke, so Sonarr is looking for another") || deleted[2] != "sonarr:9" {
+		t.Fatalf("broken: %q, removed %v", said, deleted)
 	}
 	torrents = torrents[:len(torrents)-1]
-	if said := rescueStalledIn(context.Background(), apps, env, now, false, true); len(said) != 1 || !strings.Contains(said[0], "“Show S01E09” broke, so Sonarr is looking for another") || deleted[len(deleted)-1] != "sonarr:9" {
-		t.Fatalf("broken: %q, removed %v", said, deleted)
+	if said := rescueStalledIn(context.Background(), apps, env, at, false, roomy, started); len(said) != 0 || len(deleted) != 3 || len(started) != 0 {
+		t.Fatalf("gone: said %q, removed %v, still remembered %v", said, deleted, started)
 	}
 	deleted = deleted[:2]
 	// Turned off: nothing is touched.
 	queues["sonarr"] = append(queues["sonarr"], map[string]any{"id": 1, "downloadId": "AAA", "title": "Show S01E01"})
-	if said := rescueStalledIn(context.Background(), apps, map[string]string{"QBITTORRENT_PASSWORD": "pw", "STALL_RESCUE_HOURS": "0"}, now, false, true); len(said) != 0 || len(deleted) != 2 {
+	if said := rescueStalledIn(context.Background(), apps, map[string]string{"QBITTORRENT_PASSWORD": "pw", "STALL_RESCUE_HOURS": "0"}, now, false, roomy, started); len(said) != 0 || len(deleted) != 2 {
 		t.Fatalf("off: %q, removed %v", said, deleted)
 	}
 }
@@ -153,7 +189,7 @@ func TestRescueWhatDecypharrGaveUpOn(t *testing.T) {
 		}
 		return out
 	}
-	run := func(t *testing.T, best, drive bool, token string) (said, deleted []string) {
+	run := func(t *testing.T, best bool, d dlDrive, token string) (said, deleted []string) {
 		var mu sync.Mutex
 		serve := func(app string, records []map[string]any) wiring.App {
 			dir := t.TempDir()
@@ -181,10 +217,11 @@ func TestRescueWhatDecypharrGaveUpOn(t *testing.T) {
 		}
 		apps := map[string]wiring.App{"decypharr": serve("decypharr", nil), // no qBittorrent here at all
 			"sonarr": serve("sonarr", queue("a1", "a2", "a3", "a4", "a5", "a6", "a7")), "lidarr": serve("lidarr", queue("b1", "b2", "b3"))}
-		said = rescueStalledIn(context.Background(), apps, map[string]string{"DECYPHARR_API_TOKEN": token}, now, best, drive)
+		said = rescueStalledIn(context.Background(), apps, map[string]string{"DECYPHARR_API_TOKEN": token}, now, best, d, map[string]time.Time{})
 		return said, deleted
 	}
-	said, deleted := run(t, false, true, "dtoken")
+	roomy := dlDrive{there: true, free: 1 << 40}
+	said, deleted := run(t, false, roomy, "dtoken")
 	if got := strings.Join(deleted, " "); got != "sonarr:1:false lidarr:3:false" {
 		t.Errorf("removed %s", got)
 	}
@@ -192,7 +229,7 @@ func TestRescueWhatDecypharrGaveUpOn(t *testing.T) {
 		t.Errorf("said %s", got)
 	}
 	// Best versions looks for films and episodes itself: Sonarr isn't to pick one first. Music is still Lidarr's.
-	said, deleted = run(t, true, true, "dtoken")
+	said, deleted = run(t, true, roomy, "dtoken")
 	if got := strings.Join(deleted, " "); got != "sonarr:1:true lidarr:3:false" {
 		t.Errorf("with Best versions: removed %s", got)
 	}
@@ -200,12 +237,17 @@ func TestRescueWhatDecypharrGaveUpOn(t *testing.T) {
 		t.Errorf("with Best versions: said %q", said)
 	}
 	for name, got := range map[string]func() ([]string, []string){
-		"the drive away":    func() ([]string, []string) { return run(t, false, false, "dtoken") },
-		"Decypharr says no": func() ([]string, []string) { return run(t, false, true, "wrong") },
+		"the drive away":    func() ([]string, []string) { return run(t, false, dlDrive{}, "dtoken") },
+		"the drive full":    func() ([]string, []string) { return run(t, false, dlDrive{there: true, free: 1 << 20}, "dtoken") },
+		"Decypharr says no": func() ([]string, []string) { return run(t, false, roomy, "wrong") },
 	} {
 		if said, deleted := got(); len(said)+len(deleted) != 0 {
 			t.Errorf("%s: said %q, removed %v", name, said, deleted)
 		}
+	}
+	// Little room: a link still fits, an album doesn't.
+	if _, deleted := run(t, false, dlDrive{there: true, free: 36 << 30, keep: 50 << 30}, "dtoken"); strings.Join(deleted, " ") != "sonarr:1:false" {
+		t.Errorf("little room: removed %v", deleted)
 	}
 }
 
@@ -283,6 +325,18 @@ func TestABrokenDownloadWakesTheApps(t *testing.T) {
 		}
 	}
 	rest(now)
+	// Full: nothing would come of it, and what broke broke for that.
+	disks := cli.CheckDisks
+	t.Cleanup(func() { cli.CheckDisks = disks })
+	cli.CheckDisks = func([]diskspace.Location) []diskspace.Volume {
+		return []diskspace.Volume{{Free: 1 << 20, Total: 1 << 40}}
+	}
+	if log := pass(false, now, now); strings.Contains(log, "start") {
+		t.Fatalf("woken with the drive full:\n%s", log)
+	}
+	cli.CheckDisks = func([]diskspace.Location) []diskspace.Volume {
+		return []diskspace.Volume{{Free: 1 << 39, Total: 1 << 40}}
+	}
 	if log := pass(false, now, now); !strings.Contains(log, "start sonarr") || removed != 0 {
 		t.Fatalf("not woken for it (%d removed):\n%s", removed, log)
 	}

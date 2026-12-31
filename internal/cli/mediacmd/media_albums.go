@@ -45,6 +45,16 @@ func albumsAllowed(asked, coming int, free, keep uint64) int {
 	return max(min(albumsADay-asked, room)-coming, 0)
 }
 
+// roomOn is the free space on the drive a folder is on. False where that can't be told, or nothing can be written there:
+// a drive that is away or read-only.
+func roomOn(path string) (uint64, bool) {
+	vols := cli.CheckDisks([]diskspace.Location{{Name: "folder", Path: path}})
+	if len(vols) == 0 || diskspace.MissingDrive([]string{path}) != "" || diskspace.ReadOnly(path) {
+		return 0, false
+	}
+	return vols[0].Free, true
+}
+
 // albumFree is the least free space where an album is written: downloads, then the library. False where either can't be
 // read, as a drive that is away can't.
 func (h *Cmd) albumFree(env map[string]string) (uint64, bool) {
@@ -53,11 +63,11 @@ func (h *Cmd) albumFree(env map[string]string) (uint64, bool) {
 		if l.Name != "downloads" && l.Name != "media" {
 			continue
 		}
-		vols := cli.CheckDisks([]diskspace.Location{l})
-		if len(vols) == 0 {
+		room, ok := roomOn(l.Path)
+		if !ok {
 			return 0, false
 		}
-		free = append(free, vols[0].Free)
+		free = append(free, room)
 	}
 	if len(free) == 0 {
 		return 0, false

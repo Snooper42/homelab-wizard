@@ -113,6 +113,7 @@ type Torrent struct {
 	// CompletionOn is when it finished; Category is the folder name of the app that asked for it.
 	CompletionOn int64  `json:"completion_on"`
 	Category     string `json:"category"`
+	AmountLeft   int64  `json:"amount_left"` // bytes still to come
 }
 
 // Stopped is whether qBittorrent is doing nothing with it: paused or
@@ -145,8 +146,8 @@ func (t Torrent) Stuck(now time.Time, after time.Duration) bool {
 // ErrNoQbitPassword: qBittorrent can't be read without its Web UI password.
 var ErrNoQbitPassword = fmt.Errorf("no QBITTORRENT_PASSWORD")
 
-// QbitList signs in to qBittorrent's Web API and lists its torrents.
-func QbitList(ctx context.Context, client *http.Client, base string, env map[string]string) ([]Torrent, error) {
+// qbitSignIn signs in to qBittorrent's Web API.
+func qbitSignIn(ctx context.Context, client *http.Client, base string, env map[string]string) (*http.Cookie, error) {
 	password := env["QBITTORRENT_PASSWORD"]
 	if password == "" {
 		return nil, ErrNoQbitPassword
@@ -155,7 +156,6 @@ func QbitList(ctx context.Context, client *http.Client, base string, env map[str
 	if user == "" {
 		user = "admin"
 	}
-	base = strings.TrimRight(base, "/")
 	form := url.Values{"username": {user}, "password": {password}}
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, base+"/api/v2/auth/login", strings.NewReader(form.Encode()))
 	if err != nil {
@@ -173,13 +173,54 @@ func QbitList(ctx context.Context, client *http.Client, base string, env map[str
 	if sid == nil {
 		return nil, fmt.Errorf("qBittorrent's sign-in answered %d %s", resp.StatusCode, strings.TrimSpace(string(body)))
 	}
-	req, err = http.NewRequestWithContext(ctx, http.MethodGet, base+"/api/v2/torrents/info", nil)
+	return sid, nil
+}
+
+// QbitStart starts these torrents again, by hash (one that stopped in error doesn't go on by itself).
+func QbitStart(ctx context.Context, client *http.Client, base string, env map[string]string, hashes []string) error {
+	base = strings.TrimRight(base, "/")
+	sid, err := qbitSignIn(ctx, client, base, env)
+	if err != nil {
+		return err
+	}
+	for _, name := range []string{"start", "resume"} { // qBittorrent 5's name for it, then 4's
+		req, err := http.NewRequestWithContext(ctx, http.MethodPost, base+"/api/v2/torrents/"+name, strings.NewReader(url.Values{"hashes": {strings.Join(hashes, "|")}}.Encode()))
+		if err != nil {
+			return err
+		}
+		req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+		req.Header.Set("Referer", base)
+		req.AddCookie(sid)
+		resp, err := client.Do(req)
+		if err != nil {
+			return err
+		}
+		resp.Body.Close()
+		switch resp.StatusCode {
+		case http.StatusOK, http.StatusNoContent:
+			return nil
+		case http.StatusNotFound:
+		default:
+			return fmt.Errorf("qBittorrent answered %d", resp.StatusCode)
+		}
+	}
+	return fmt.Errorf("qBittorrent can't start a torrent this way")
+}
+
+// QbitList signs in to qBittorrent's Web API and lists its torrents.
+func QbitList(ctx context.Context, client *http.Client, base string, env map[string]string) ([]Torrent, error) {
+	base = strings.TrimRight(base, "/")
+	sid, err := qbitSignIn(ctx, client, base, env)
+	if err != nil {
+		return nil, err
+	}
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, base+"/api/v2/torrents/info", nil)
 	if err != nil {
 		return nil, err
 	}
 	req.AddCookie(sid)
 	req.Header.Set("Referer", base)
-	resp, err = client.Do(req)
+	resp, err := client.Do(req)
 	if err != nil {
 		return nil, err
 	}

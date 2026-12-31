@@ -29,3 +29,6 @@ func volumeID(path string) string {
 	}
 	return strings.ToUpper(filepath.VolumeName(path))
 }
+
+// ReadOnly isn't known here: false.
+func ReadOnly(string) bool { return false }
