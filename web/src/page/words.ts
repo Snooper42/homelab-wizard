@@ -70,13 +70,6 @@ export function weekWords(days: Day[], outages?: health.Outage[], now = Date.now
   return [`Up ${share}%`, `It didn't answer ${n} of its checks on ${missed.map((d) => d.weekday).join(', ')}`];
 }
 
-/** Where an app can be reached, from what it is now: its Reach it away from home (a.reach), the same the switch
- * below shows, never the catalog's default (the owner, Nov 29: Vaultwarden's Address said "on the internet" above
- * its switch saying "Home only"). An app without the switch is as the catalog publishes it. */
-export function onInternet(a: { reach?: string }, entry?: { public?: boolean } | null): boolean {
-  return a.reach ? a.reach === 'away' : !!entry?.public;
-}
-
 /** An entry's line under its title: when, and who did it. */
 export function doneSub(e: history.Entry): string {
   const when = ago(e.at);

@@ -24,8 +24,8 @@ import { Notes } from './Notes';
 import { Private, Stopped } from './Guards';
 import { Problems } from './Problems';
 import { AppPageActions, AppPageProps, Day } from './types';
-import { dayTone, doneSub, memory, onInternet, uptime, versionOf, weekShare, weekWords, weekdaysText, when } from './words';
-import { CopyButton, Switch } from './controls';
+import { dayTone, doneSub, memory, uptime, versionOf, weekShare, weekWords, weekdaysText, when } from './words';
+import { CopyIcon, Switch } from './controls';
 import { thisMachine } from '../core';
 import { onlyThere, openAt } from '../status/openAt';
 const doing: Record<string, string> = { start: 'Starting…', stop: 'Stopping…', restart: 'Restarting…', update: 'Updating…', rollback: 'Rolling back…' };
@@ -135,8 +135,8 @@ function Facts({ p }: { p: AppPageProps }) {
   const late = !!o && !never(last) && Date.now() - new Date(last).getTime() > (o.staleAfterHours || 30) * 36e5;
   return (
     <div class="tiles facts">
-      <Tile label="Address" value={url ? <a href={url} onClick={(e) => { e.preventDefault(); on.open(url); }}><Address text={url.replace(/^https?:\/\//, '')} /></a> : <span class="muted">{there ? `Only on the ${thisMachine.replace('This ', '')}` : 'None'}</span>}
-        sub={<>{there ? '' : url ? onInternet(a, entry) && 'Also on the internet' : 'No web page'}{url && <CopyButton text={url} copy={on.copy} />}</>} />
+      <Tile label="Address" value={url ? <span class="addrline"><a href={url} onClick={(e) => { e.preventDefault(); on.open(url); }}><Address text={url.replace(/^https?:\/\//, '')} /></a><CopyIcon text={url} what="Copy address" copy={on.copy} /></span> : <span class="muted">{there ? `Only on the ${thisMachine.replace('This ', '')}` : 'None'}</span>}
+        sub={there || url ? '' : 'No web page'} />
       <Tile label="Memory" value={a.state !== 'running' ? <span class="muted">—</span> : usage ? memory(usage.mem) : <span class="muted">{usage === null ? 'Not measured' : '…'}</span>}
         sub={a.state === 'elsewhere' ? 'Not measured' : a.state !== 'running' ? 'Not running' : ''} />
       <Tile label="This week" value={days.some((d) => d.all) ? weekValue : <span class="muted">{weekValue}</span>} tone={weekShare(days) < 0.99 ? 'warn' : ''} title={weekWhy || undefined} sub={<Week days={days} outages={p.outages} />} />
