@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/Snooper42/homelab-wizard/internal/host"
+	"github.com/Snooper42/homelab-wizard/internal/turn"
 	"github.com/wailsapp/wails/v2/pkg/runtime"
 )
 
@@ -66,6 +67,44 @@ func TestQuitAsksOnce(t *testing.T) {
 	}
 	if a.Screen() != "" {
 		t.Fatal("Screen")
+	}
+}
+
+// Quit and Stop ends what the homelab is in the middle of, the agent's nightly backup too: the question names it, from
+// the window and the tray, and either answer still works. With no job, nothing is added.
+func TestQuitNamesTheJobItWouldEnd(t *testing.T) {
+	a, w := testApp(t, running("homelab_security", "ntfy"))
+	said, answer := "", "Cancel"
+	messageDialog = func(_ context.Context, o runtime.MessageDialogOptions) (string, error) {
+		said = o.Message
+		return answer, nil
+	}
+	for what, want := range map[string]string{
+		"a backup":           "A backup is still running and would be left half done.",
+		"the nightly update": "The nightly update is still running",
+		"Updating Immich":    "“Updating Immich” is still running",
+	} {
+		release, err := turn.Hold(context.Background(), a.root, what)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !a.beforeClose(context.Background()) || !strings.HasPrefix(said, want) || !strings.Contains(said, "offline, on "+host.Current().Machine) {
+			t.Errorf("during %s: %q", what, said)
+		}
+		release()
+	}
+	if !a.beforeClose(context.Background()) || strings.Contains(said, "still running") {
+		t.Errorf("with no job: %q", said)
+	}
+	release, err := turn.Hold(context.Background(), a.root, "a backup")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer release()
+	answer = "Quit and Stop"
+	a.quitIfAsked()
+	if !strings.HasPrefix(said, "A backup is still running") || !w.quitting() {
+		t.Errorf("from the tray, quit %v: %q", w.quitting(), said)
 	}
 }
 
