@@ -1,6 +1,7 @@
 // Investments' one trend line, and which accounts it adds up (the owner, Dec 2026: "one trend line that I can choose to only
 // show one, two together, all three"). It starts at the first day every picked account had a real balance, so an account
 // that came later is no cliff in it.
+import { veil } from '../ui/veil';
 import { useState } from 'preact/hooks';
 import { Segmented } from '../../parts/Segmented';
 import { Amount } from '../ui/Amount';
@@ -134,7 +135,7 @@ export function InvestTrend({ v, accounts, follow }: { v: finance.View; accounts
   return (
     <section class="fx-trend" aria-label="Trend">
       <div class="fx-trendhead">
-        <span class="fx-trendby">{values.length ? <><Amount value={by} form="whole" sign tone="auto" />{!amountsHidden() && share && put === undefined && <span class={by < 0 ? 'fx-out' : 'fx-in'}> {by < 0 ? '−' : '+'}{share}</span>} <span class="fx-sub">since {dayShort(days[0])}</span></> : <span class="fx-sub">The line starts with the next balance</span>}</span>
+        <span class="fx-trendby">{values.length ? <><Amount value={by} form="whole" sign tone="auto" />{veil(() => share && put === undefined && <span class={by < 0 ? 'fx-out' : 'fx-in'}> {by < 0 ? '−' : '+'}{share}</span>)} <span class="fx-sub">since {dayShort(days[0])}</span></> : <span class="fx-sub">The line starts with the next balance</span>}</span>
         {values.length > 1 && !!cards.length && !asked && <button type="button" class="small fx-askcompare" onClick={() => ask(true)}>Compare</button>}
         <Segmented label="How far back" value={ranges.some(([k]) => k === range) ? range : '1y'} options={ranges} pick={(k) => { setRange(k); localStorage.setItem(saved, k); }} />
       </div>
@@ -151,8 +152,8 @@ export function InvestTrend({ v, accounts, follow }: { v: finance.View; accounts
           return <button key={c.symbol} type="button" class={'fx-comparecard ' + hue(c.color)} data-symbol={c.symbol} aria-pressed={c.on} onClick={() => tick(c)}
             title={`The same money in ${c.name} instead, by its price alone: the dividends it paid are not counted.`}>
             <i aria-hidden="true" /><span>{c.label}</span>
-            {!amountsHidden() && c.by !== undefined && <b class={c.by < 0 ? 'fx-out' : 'fx-in'}>{c.by < 0 ? '−' : '+'}{Math.abs(c.by * 100).toFixed(1)}%</b>}
-            <small>{c.same ? <><Amount value={Math.abs(apart)} form="whole" /> {apart < 0 ? 'behind' : 'ahead'}</> : c.on && c.by === undefined ? `No price on ${dayShort(days[0])}` : c.symbol}</small>
+            {veil(() => c.by !== undefined && <b class={c.by < 0 ? 'fx-out' : 'fx-in'}>{c.by < 0 ? '−' : '+'}{Math.abs(c.by * 100).toFixed(1)}%</b>)}
+            <small>{c.same ? <><Amount value={Math.abs(apart)} form="whole" /> {amountsHidden() ? 'apart' : apart < 0 ? 'behind' : 'ahead'}</> : c.on && c.by === undefined ? `No price on ${dayShort(days[0])}` : c.symbol}</small>
           </button>;
         })}
         {!more && cards.some((c, i) => i >= fewCards && !c.on) && <button type="button" class="small" onClick={() => setMore(true)}>More</button>}

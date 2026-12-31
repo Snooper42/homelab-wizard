@@ -209,7 +209,7 @@ function draw() {
     exportFile,
     // A month's page: opened in the browser to print (it prints itself); on a phone, shared or downloaded.
     printMonth: async (name, html) => (phone ? exportFile(name, html) : `Opened ${await go().PrintFinances(name, html)} to print`),
-    toggleHidden: v && !v.readOnly ? toggleHideAmounts : undefined,
+    toggleHidden: v && !v.readOnly ? () => toggleHideAmounts(true) : undefined,
     readReceipt: receipts.read,
     readCardPicture: cardPictures.read,
     readCardPrices: () => go().FinancesCardPrices(),
@@ -503,11 +503,11 @@ function setSince(key: string, state: SinceState) {
 }
 
 // The menu's item and the window's own shortcut can both see one ⌘⇧H: a
-// second toggle this soon after the first is the same press.
+// second toggle this soon after the first is the same press. The eye is only ever clicked, so each click counts.
 let toggled = 0;
-export function toggleHideAmounts() {
+export function toggleHideAmounts(clicked = false) {
   const v = financesData.value;
-  if (!v || v.readOnly || Date.now() - toggled < 400) return;
+  if (!v || v.readOnly || (!clicked && Date.now() - toggled < 400)) return;
   toggled = Date.now();
   const plan = { ...v.plan, hideAmounts: !v.plan.hideAmounts || undefined };
   financesData.set({ ...v, plan });

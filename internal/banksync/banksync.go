@@ -355,7 +355,7 @@ func merge(root string, read simplefin.Read, gone func(string) bool, was map[str
 			}
 		}
 		if again.Balances+again.Pending > 0 {
-			if _, err = finance.Save(finance.Path(root), p); errors.Is(err, finance.ErrChanged) {
+			if _, err = finance.Save(finance.Path(root), finance.Remember(p, l, now)); errors.Is(err, finance.ErrChanged) {
 				continue
 			}
 		}

@@ -1,3 +1,4 @@
+import { covered, veil } from '../ui/veil';
 import type { ComponentChildren } from 'preact';
 import { useState } from 'preact/hooks';
 import { Rows, Row } from '../../parts/Row';
@@ -10,10 +11,7 @@ import { AcctMark, Mark, PayMark, Who } from '../Mark';
 import { kindName, todayOf, wantsUpdate } from '../model';
 import { ago } from '../Worth';
 import { updatedOn } from './Worth';
-import { amountsHidden, compact, dayLong, dayShort, type Lookup, money, payOn, signed } from '../money';
-
-/** How many payments show before Show all. */
-const shown = 5;
+import { compact, dayLong, dayShort, type Lookup, money, payOn } from '../money';
 
 /** Accounts that stand on their own in the row; the cards go together, the collectibles too, and a loan, home, or car is Net worth's. */
 const ownTile = ['checking', 'savings', 'investment', 'retirement'];
@@ -73,9 +71,9 @@ function tiles(v: finance.View, L: Lookup, i: number): Tile[] {
   return out;
 }
 
-export function PaycheckWidget({ v, L, sel, edit, open, update, pick, brief }: { /** The phone's Dashboard: the first few, and no accounts (Paychecks, a tap away, has them all). */ brief?: boolean; /** Steps to the paycheck before or after (Paychecks): its bar shows too. */ pick?: (i: number) => void; v: finance.View; L: Lookup; sel: number; edit?: (what: 'payment', id: string) => void; /** Types checking's balance in again. */ update?: (id: string) => void; /** Shows Paychecks, every period ahead. */ open?: () => void }) {
+export function PaycheckWidget({ v, L, sel, edit, open, update, pick, brief, phone }: { /** One column: the first few payments, the rest a tap away, so it isn't a long scroll. */ phone?: boolean; /** The phone's Dashboard: the first few, and no accounts (Paychecks, a tap away, has them all). */ brief?: boolean; /** Steps to the paycheck before or after (Paychecks): its bar shows too. */ pick?: (i: number) => void; v: finance.View; L: Lookup; sel: number; edit?: (what: 'payment', id: string) => void; /** Types checking's balance in again. */ update?: (id: string) => void; /** Shows Paychecks, every period ahead. */ open?: () => void }) {
   const [all, setAll] = useState(false);
-  const few = brief ? 4 : shown;
+  const few = brief ? 4 : phone ? 3 : Infinity;
   const i = Math.min(sel, v.periods.length - 1);
   const p = v.periods[i];
   if (!p) return null;
@@ -84,6 +82,8 @@ export function PaycheckWidget({ v, L, sel, edit, open, update, pick, brief }: {
   const row = brief ? [] : tiles(v, L, i);
   // Everything here starts from checking: a week old, it asks for it again.
   const checking = update && (v.plan.accounts || []).find((a) => a.id === v.checking && wantsUpdate(v, a));
+  const own = L.account[v.checking] && <AcctMark a={L.account[v.checking]} />;
+  const left = (amount: ComponentChildren, after?: number) => (brief ? amount : <span class="fx-whenstack">{amount}{after !== undefined && <span class="fx-sub"><Amount value={after} form="full" /> left</span>}</span>);
   return (
     <Widget title={p.now ? 'Until the next paycheck' : 'This paycheck'} kind="fx-paycheck" span="all" open={open} openLabel="Open Paychecks"
       actions={<>{checking && <button type="button" class="small fx-updatechk" title={`${checking.name}, ${ago(updatedOn(checking), v.today)}`} onClick={() => update!(checking.id)}>Update checking</button>}
@@ -98,8 +98,8 @@ export function PaycheckWidget({ v, L, sel, edit, open, update, pick, brief }: {
               <span class="fx-acctname">{t.lead}<span>{t.name}</span></span>
               <Amount value={t.after * sign} form="full" />
               <span class="fx-acctnote">
-                {Math.abs(d) >= 0.005 ? <span class={d < 0 ? 'fx-out' : 'fx-in'}>{signed(d)}</span> : <span class="fx-sub">No change</span>}
-                {t.in >= 0.005 && <span class="fx-gotin">{t.owes ? `${compact(t.in)} paid` : `${compact(t.in)} in`}</span>}
+                {Math.abs(d) >= 0.005 ? <span class={d < 0 ? 'fx-out' : 'fx-in'}><Amount value={d} form="full" sign /></span> : <span class="fx-sub">No change</span>}
+                {t.in >= 0.005 && <span class="fx-gotin">{covered(() => `${compact(t.in)} ${t.owes ? 'paid' : 'in'}`)}</span>}
               </span>
             </li>
           );
@@ -107,7 +107,7 @@ export function PaycheckWidget({ v, L, sel, edit, open, update, pick, brief }: {
       </ul>}
       {!brief && <Stat value={<Amount value={p.left} tone={p.left < 0 ? 'out' : p.left < cushion ? 'warn' : ''} />}
         caption={<>{p.now ? `Checking on ${dayShort(p.last)}, before the next paycheck` : `Checking on ${dayShort(p.last)}, after its bills`}
-          {amountsHidden() ? '' : p.left < 0 ? <span class="fx-out">, short {money(-p.left)}</span> : p.left < cushion ? <span>, under your {compact(cushion)} cushion</span> : ''}</>}
+          {veil(() => (p.left < 0 ? <span class="fx-out">, short {money(-p.left)}</span> : p.left < cushion ? <span>, under your {compact(cushion)} cushion</span> : ''))}</>}
         aside={!p.now && <Delta value={p.in - p.out} />} />}
       {!p.now && !brief && (() => {
         const day = v.days?.find((d) => d.date === p.pay!.date);
@@ -118,18 +118,20 @@ export function PaycheckWidget({ v, L, sel, edit, open, update, pick, brief }: {
         return parts.length > 1 && <div class="fx-goes"><SplitBar label="Where it goes" parts={parts} /><Legend layout="inline" items={parts.map((x) => ({ label: x.label, color: x.color, value: <Amount value={x.value} form="whole" /> }))} /></div>;
       })()}
       <Rows kind="fx-rows">
+        {!brief && <Row lead={own} title={p.now ? 'In checking today' : 'In checking before it'} when={<Amount value={p.carried} form="full" />} whenPlain />}
         {!p.now && <Row lead={<Who name={L.person[p.pay!.people[0]]?.name} n={L.order[p.pay!.people[0]] ?? 0} />} title={`${names(p.pay!.people, L)}'s paycheck`} sub={dayLong(p.pay!.date)}
-          when={<Amount value={p.pay!.amount} sign tone="in" form="full" />} whenPlain />}
+          when={left(<Amount value={p.pay!.amount} sign tone="in" form="full" />, p.carried + p.pay!.amount)} whenPlain />}
         {rows.map((r, k) => {
           const x = L.payment[r.payment];
           const src = L.account[x?.from];
           const via = x?.payer ? 'from ' + x.payer : r.outside || r.into ? (src?.kind === 'card' ? 'on ' : 'from ') + (src?.name || 'another account') : kindName(x?.kind || 'other');
           return <Row key={k} lead={<PayMark x={x} />}
             title={<>{x?.name || r.payment}{r.estimate && <span class="fx-sub"> (about)</span>}</>} sub={`${dayShort(r.date)} · ${via}`}
-            when={<Amount value={r.into ? r.amount : -r.amount} sign={r.into} tone={r.into ? 'in' : ''} form="full" />} whenPlain
+            when={left(<Amount value={r.into ? r.amount : -r.amount} sign={r.into} tone={r.into ? 'in' : ''} form="full" />, r.outside ? undefined : r.after)} whenPlain
             onOpen={edit && x ? () => edit('payment', x.id) : undefined} openLabel={x ? 'edit' : undefined} />;
         })}
         {!p.rows.length && <li><Empty>Nothing to pay before the next paycheck.</Empty></li>}
+        {!brief && <Row lead={own} title={<strong>Left on {dayShort(p.last)}</strong>} when={<strong><Amount value={p.left} form="full" tone={p.left < 0 ? 'out' : ''} /></strong>} whenPlain />}
       </Rows>
       {p.rows.length > few && <p class="actions fx-more"><button type="button" class="small" onClick={() => setAll(!all)}>{all ? 'Show fewer' : `Show all ${p.rows.length} payments`}</button></p>}
     </Widget>

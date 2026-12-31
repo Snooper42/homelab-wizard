@@ -1,3 +1,4 @@
+import { veil } from '../ui/veil';
 import { CardFigure, Chip } from '../../parts/Card';
 import { Amount } from '../ui/Amount';
 import { Widget } from '../ui/Widget';
@@ -23,9 +24,9 @@ export function ThisMonthWidget({ v, ledger }: { v: finance.View; ledger: financ
         <CardFigure figure={<Amount value={sum((t) => t.amount > 0)} form="whole" tone="in" />} label="Money in" />
         <CardFigure figure={<Amount value={outNow} form="whole" tone="out" />} label="Money out"
           // With nothing in this month yet, there is nothing to have done well.
-          chip={before.length && thisMonth.length && !amountsHidden() ? <span class="fx-txvs"><Chip dir={same ? 'flat' : outNow > outBefore ? 'up' : 'down'} good={same ? null : outNow < outBefore}
+          chip={before.length && thisMonth.length ? veil(() => <span class="fx-txvs"><Chip dir={same ? 'flat' : outNow > outBefore ? 'up' : 'down'} good={same ? null : outNow < outBefore}
             value={same ? 'the same' : `${outNow > outBefore ? '+' : '−'}${money(Math.abs(outNow - outBefore))}`}
-            words={`vs ${dayShort(lastMonthDay)} last month (${money(outBefore)})`} /></span> : undefined} />
+            words={`vs ${dayShort(lastMonthDay)} last month (${money(outBefore)})`} /></span>) : undefined} />
         {/* What's kept, as Reports says it, with how many transactions it is. */}
         <CardFigure figure={<Amount value={sum(() => true)} form="whole" sign tone="auto" />} label={<>Kept<span class="fx-kepton"> · {plural(thisMonth.length, 'transaction')}</span></>} />
       </div>

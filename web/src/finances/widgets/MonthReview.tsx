@@ -37,10 +37,10 @@ export function MonthReviewWidget({ v, ledger, open, openYear, see }: { v: finan
       <div class="fx-stats">
         <Stat size="sm" value={<Amount value={sum.in} form="whole" tone="in" />} caption="Money in" />
         <Stat size="sm" value={<Amount value={sum.out} form="whole" tone="out" />} caption="Money out" />
-        <Stat size="sm" value={<Amount value={kept} form="whole" sign tone="auto" />} caption={kept < 0 ? 'More out than in' : 'Kept'} />
+        <Stat size="sm" value={<Amount value={kept} form="whole" sign tone="auto" />} caption={kept < 0 && !amountsHidden() ? 'More out than in' : 'Kept'} />
         {worth && <Stat size="sm" value={<Amount value={worth.to - worth.from} form="whole" sign tone="auto" />} caption="Net worth" />}
       </div>
-      {!!most.length && !amountsHidden() && <p class="fx-sub fx-mostchanged"><span>Against {against!.name}</span>
+      {!!most.length && <p class="fx-sub fx-mostchanged"><span>Against {against!.name}</span>
         {most.map((c) => <span key={c.name} class="fx-keep">{c.name} <Delta value={c.now - c.then} downIsGood /></span>)}</p>}
     </Widget>
   );
@@ -71,7 +71,7 @@ function YearReview({ v, ledger, open, see, redraw }: { v: finance.View; ledger:
       <div class="fx-stats">
         <Stat size="sm" value={<Amount value={sum.in} form="whole" tone="in" />} caption="Money in" />
         <Stat size="sm" value={<Amount value={sum.out} form="whole" tone="out" />} caption="Money out" />
-        <Stat size="sm" value={<Amount value={kept} form="whole" sign tone="auto" />} caption={kept < 0 ? 'More out than in' : 'Kept'} />
+        <Stat size="sm" value={<Amount value={kept} form="whole" sign tone="auto" />} caption={kept < 0 && !amountsHidden() ? 'More out than in' : 'Kept'} />
         {worth && <Stat size="sm" value={<Amount value={worth.to - worth.from} form="whole" sign tone="auto" />} caption="Net worth" />}
       </div>
       <HighlightRows list={list} see={see} />

@@ -1,4 +1,4 @@
-import { amountsHidden } from '../money';
+import { amountsHidden, dotted } from '../money';
 import { useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { type Hue, hue } from './Legend';
 
@@ -110,7 +110,7 @@ export function Sankey({ nodes, links, label, money, pick, picked, height }: {
               onMouseEnter={() => setOn({ node: p.id })} onFocus={() => setOn({ node: p.id })} onBlur={() => setOn(null)}
               onClick={() => pick?.(p.id)}>
               <span class="fx-sname">{p.label}</span>
-              <span class="fx-samt">{money(p.value)}{p.share < 0.9995 && !amountsHidden() && <span class="fx-spct"> ({pct(p.share)})</span>}</span>
+              <span class="fx-samt">{money(p.value)}{p.share < 0.9995 && <span class="fx-spct"> ({dotted(pct(p.share))})</span>}</span>
             </button>
           );
         })}

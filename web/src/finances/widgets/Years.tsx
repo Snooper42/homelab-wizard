@@ -1,3 +1,4 @@
+import { veil } from '../ui/veil';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { Segmented } from '../../parts/Segmented';
 import { month } from '../model';
@@ -106,8 +107,8 @@ export function YearsWidget({ v, L, edit, keep }: { v: finance.View; L: Lookup; 
     </>}>
       <Stat value={<Amount value={Math.round(end / 1000) * 1000} form="whole" />} caption={`About, in ${start + +years}, in today’s money`} aside={<div class="fx-right" role="status">
         {held ? <><strong>{events.find((e) => e.id === held.id)?.name}</strong><div class="fx-sub">{said(held.on)}</div></>
-          : full.out !== undefined && !amountsHidden() ? <><strong class="fx-out">Money runs out</strong><div class="fx-sub">{said(monthOn(v.today, full.out))}</div></>
-          : next && !amountsHidden() ? <><strong>{tick(next.to)}</strong><div class="fx-sub">about {said(monthOn(v.today, next.n))}</div></> : null}
+          : veil(() => (full.out !== undefined ? <><strong class="fx-out">Money runs out</strong><div class="fx-sub">{said(monthOn(v.today, full.out))}</div></>
+          : next ? <><strong>{tick(next.to)}</strong><div class="fx-sub">about {said(monthOn(v.today, next.n))}</div></> : null))}
       </div>} />
       <div ref={box} class="fx-yearsplot" style={{ paddingTop: `${tall * 30 + 4}px` }}>
         <AreaChart values={net} beside={bare?.at.map((x) => x.net)} height={240} format={tick} xLabels={labels}
@@ -128,12 +129,12 @@ export function YearsWidget({ v, L, edit, keep }: { v: finance.View; L: Lookup; 
             {bare && <div class="fx-tiprow"><span>Without the events</span><Amount value={bare.at[i].net} form="whole" /></div>}
           </>; }} />
       </div>
-      <p class="fx-sub">An estimate. {!amountsHidden() && <>{compact(low.at[months].net)} to {compact(high.at[months].net)} at {a.growth - 2}% to {a.growth + 2}% growth{bare ? '; dashed is without the events' : ''}.</>}{beyond > 0 && ` ${beyond} not shown: past, or further out.`}</p>
+      <p class="fx-sub">An estimate. {veil(() => <span>{compact(low.at[months].net)} to {compact(high.at[months].net)} at {a.growth - 2}% to {a.growth + 2}% growth{bare ? '; dashed is without the events' : ''}.</span>)}{beyond > 0 && ` ${beyond} not shown: past, or further out.`}</p>
       {keep && open && <div class="fx-fireset">
-        {!amountsHidden() && <>
+        {veil(() => <>
           <label>Put by {currencySign()}<input class="wide" inputmode="decimal" aria-label="Put by a month" value={String(Math.round(a.put))} onChange={(e) => set('fireSave', (e.target as HTMLInputElement).value, 0, 1e9)} /> a month</label>
           <label>Spending {currencySign()}<input class="wide" inputmode="decimal" aria-label="Spending a month" value={String(Math.round(a.spend))} onChange={(e) => set('fireSpend', (e.target as HTMLInputElement).value, 1, 1e9)} /> a month</label>
-        </>}
+        </>)}
         <label title="After rising prices">Growth <input inputmode="decimal" aria-label="Growth a year after rising prices, %" value={String(a.growth)} onChange={(e) => set('growth', (e.target as HTMLInputElement).value, -10, 20)} />% a year</label>
         <span class="fx-sub">Shared with Financial independence. Homes hold their price, cars lose 12% a year, loans are paid as planned.</span>
         {problem && <span class="formerr bad" role="alert">{problem}</span>}

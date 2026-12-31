@@ -1,6 +1,6 @@
 import type { ComponentChildren } from 'preact';
 import { useLayoutEffect, useRef, useState } from 'preact/hooks';
-import { amountsHidden, whole } from '../money';
+import { amountsHidden, whole, dotted } from '../money';
 import { type Hue, hue } from './Legend';
 
 /** Round steps for an axis from lo to hi, about count of them, zero among them when it is in range. */
@@ -230,7 +230,7 @@ export function RingWithRows({ slices, center, size = 150, label, children }: { 
             return el;
           })}
         </svg>
-        <div class="fx-donutcenter">{on ? <><strong>{whole(on.value)}</strong><span class="fx-donutname">{on.label}</span>{!amountsHidden() && <span>{share(on.value)}</span>}</> : center}</div>
+        <div class="fx-donutcenter">{on ? <><strong>{whole(on.value)}</strong><span class="fx-donutname">{on.label}</span><span>{dotted(share(on.value))}</span></> : center}</div>
       </div>
       {children}
     </div>

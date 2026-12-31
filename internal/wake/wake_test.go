@@ -72,6 +72,16 @@ func (z *sleeper) run(t *testing.T) {
 		if err := <-done; err != nil {
 			t.Error(err)
 		}
+		// A start still going writes in the folder about to be removed.
+		s.mu.Lock()
+		var going []*start
+		for _, st := range s.starting {
+			going = append(going, st)
+		}
+		s.mu.Unlock()
+		for _, st := range going {
+			<-st.done
+		}
 		if len(load(z.root).Addrs) != 0 {
 			t.Error("still says it answers, after it ended")
 		}

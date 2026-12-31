@@ -1,3 +1,4 @@
+import { sentence } from './ui/veil';
 import { useState } from 'preact/hooks';
 import { Empty } from '../parts/Empty';
 import { Row, Rows } from '../parts/Row';
@@ -94,11 +95,11 @@ export function AccountRow({ v, a, all, open, update }: { v: finance.View; a: fi
   const said = day ? ago(day, v.today).replace(/^updated /i, '') : '';
   const when = said ? said[0].toUpperCase() + said.slice(1) : '';
   // When it was updated: said of one getting old, and of one with nothing else to say.
-  const detail = detailOf(v, a), sub = detail && !late ? detail : [when, detail].filter(Boolean).join(' · ');
+  const detail = () => detailOf(v, a), sub = sentence(() => (detail() && !late ? detail() : [when, detail()].filter(Boolean).join(' · ')));
   const { values } = balanceSeries(v, a, all, trendDays);
   const moved = values.some((x) => Math.abs(x - values[0]) >= 0.5);
   const w = worthOf(v, a);
-  const row = <Row lead={<AcctMark a={a} />} title={a.name} sub={boughtFor(a) ? <span title={boughtFor(a)}>{sub}</span> : sub} subTone={late ? 'warn' : ''}
+  const row = <Row lead={<AcctMark a={a} />} title={a.name} sub={<span title={boughtFor(a) || undefined}>{sub}</span>} subTone={late ? 'warn' : ''}
     end={moved ? <span class="fx-accttrend" title={`Last ${trendDays} days`}><Spark values={values} w={96} h={24} title={`${a.name}, last ${trendDays} days`} /></span> : undefined}
     when={<Amount value={Math.abs(w)} form="full" />} whenPlain
     onOpen={() => open(a.id)} openLabel="open" />;

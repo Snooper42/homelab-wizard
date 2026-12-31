@@ -1,3 +1,4 @@
+import { sentence } from './ui/veil';
 import { RecurringWidget } from './widgets/Recurring';
 import { Blank } from './ui/Blank';
 import { Suggest } from './forms/Suggest';
@@ -75,7 +76,7 @@ function LinksWidget({ v, L, ledger, save }: { v: finance.View; L: Lookup; ledge
         {list.map((t) => {
           const g = found.get(t.id)!, x = L.payment[g.payment];
           return <Row key={t.id} lead={<TxMark t={t} categories={v.categories} />} title={txTitle(t, L)}
-            sub={`${dayLong(t.date)} · looks like ${x?.name || g.payment}, planned ${money(x?.amount || 0)} for ${dayShort(g.due)}`}
+            sub={sentence(() => `${dayLong(t.date)} · looks like ${x?.name || g.payment}, planned ${money(x?.amount || 0)} for ${dayShort(g.due)}`)}
             when={<Amount value={t.amount} sign={t.amount > 0} tone={t.amount > 0 ? 'in' : ''} form="full" />} whenPlain
             end={<span class="fx-linkbtns">
               <button type="button" class="small" disabled={busy} aria-label={`Link ${t.payee || 'it'} on ${dayLong(t.date)} to ${x?.name}`} onClick={() => link([t.id])}>Link</button>
@@ -551,7 +552,7 @@ export function Transactions({ unread, v, L, ledger, edit, readReceipt, saveLedg
             </>}
             {problem && <span class="formerr bad" role="alert">{problem}</span>}
           </div>}
-          {runs && !!shown.length && <p class="fx-sub fx-txrunning">After each day, what {acct!.name} {owed(acct!.kind) ? 'owed' : 'held'}: worked from the {moneyIn(acct!.balance, acct!.currency)} typed in on {dayShort(acct!.updated!)} through these transactions.</p>}
+          {runs && !!shown.length && <p class="fx-sub fx-txrunning">{sentence(() => <>After each day, what {acct!.name} {owed(acct!.kind) ? 'owed' : 'held'}: worked from the {moneyIn(acct!.balance, acct!.currency)} typed in on {dayShort(acct!.updated!)} through these transactions.</>)}</p>}
           {!!shown.length && <p class="fx-sub fx-txsummary"><span class="sr"><strong>{shown.length.toLocaleString('en-US')}</strong> {shown.length === 1 ? 'transaction' : 'transactions'}</span>
             <span>In <Amount value={shown.filter((t) => !moved(t) && partOf(t) > 0).reduce((s, t) => s + partOf(t), 0)} form="full" tone="in" /></span>
             <span>Out <Amount value={shown.filter((t) => !moved(t) && partOf(t) < 0).reduce((s, t) => s + partOf(t), 0)} form="full" /></span>

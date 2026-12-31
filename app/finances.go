@@ -47,7 +47,7 @@ func (a *App) ledger() finance.Ledger {
 // SaveFinances keeps the plan (in data/finance.json, which the nightly
 // backup takes off-site encrypted) and reads it forward again.
 func (a *App) SaveFinances(p finance.Plan) (finance.View, error) {
-	saved, err := finance.Save(finance.Path(a.root), p)
+	saved, err := finance.Save(finance.Path(a.root), finance.Remember(p, a.ledger(), time.Now()))
 	if err != nil {
 		return finance.View{}, err
 	}

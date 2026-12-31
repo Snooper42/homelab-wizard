@@ -1,3 +1,4 @@
+import { sentence } from './ui/veil';
 import { ArrangedBoard, Place } from './Arrange';
 import { Blank } from './ui/Blank';
 import { Crumbs } from '../parts/Crumbs';
@@ -97,7 +98,7 @@ export function AccountPage({ v, L, ledger, id, done, edit, update, toTx, editTx
           <AreaChart values={values} xLabels={[0, Math.round(days / 2), days].map((i) => ({ i, label: i === days ? 'Today' : dayShort(steps[i]) }))} zero={false} height={180} format={compact}
             label={`${a.name}, ${owes ? 'owed' : 'held'} at the end of each day over the last ${spans.find(([k]) => k === span)![1].toLowerCase()}: lowest ${money(values[low])} on ${dayShort(steps[low])}, ${money(values[values.length - 1])} today`}
             tip={(i) => <><strong>{dayShort(steps[i])}</strong><br />{money(values[i])}</>} />
-          <p class="fx-sub">{runs ? `Lowest ${money(values[low])}, ${dayShort(steps[low])}. Worked from the balance typed in ${dayShort(a.updated!)} through its transactions.` : 'From the balances typed in over time.'}</p>
+          <p class="fx-sub">{sentence(() => runs ? `Lowest ${money(values[low])}, ${dayShort(steps[low])}. Worked from the balance typed in ${dayShort(a.updated!)} through its transactions.` : 'From the balances typed in over time.')}</p>
         </Widget>
         {(a.kind === 'investment' || a.kind === 'retirement') && <Place id="holdings" title="Holdings"><AccountHoldings v={v} a={a} invest={invest} all={toInvestments} /></Place>}
         {a.kind === 'collectible' && <Place id="cards" title="Cards"><AccountCards v={v} a={a} open={openCard} all={toCollection} add={addCard} read={readCard} /></Place>}

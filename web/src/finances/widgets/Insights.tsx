@@ -1,3 +1,4 @@
+import {  } from '../ui/veil';
 import { Rows, Row } from '../../parts/Row';
 import { Amount } from '../ui/Amount';
 import { Widget } from '../ui/Widget';

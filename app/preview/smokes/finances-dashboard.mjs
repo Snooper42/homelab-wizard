@@ -1040,7 +1040,7 @@ export const financesDashboardSmokes = [
     await page.waitForSelector('#finSheet', { state: 'hidden', timeout: 5000 });
   } },
   // The owner, Dec 23: "Most screens should have this customizability if possible and feasible."
-  ...[['Reports', 'finances.reports', 'flow', 'fx-reportsum'], ['Net worth', 'finances.worth', 'moved', 'fx-worthchart'], ['Budgets', 'finances.budgets', 'budgets', 'month'], ['Goals', 'finances.goals', 'fire', 'goals'], ['Paychecks', 'finances.pay.forecast', 'check', 'forecast']].map(([name, key, second, first]) => (
+  ...[['Reports', 'finances.reports', 'flow', 'fx-reportsum'], ['Net worth', 'finances.worth', 'moved', 'fx-worthchart'], ['Budgets', 'finances.budgets', 'budgets', 'month'], ['Goals', 'finances.goals', 'fire', 'goals'], ['Paychecks', 'finances.pay.forecast', 'forecast', 'addup']].map(([name, key, second, first]) => (
   { name: `Finances: ${name} is arranged as the Dashboard is, and only that page`, screen: 'finances', mock: { ledger: ledgerMonths }, run: async (page) => {
     await finTab(page, name);
     const ids = () => page.$$eval('#finRoot .fx-board.arranged > .fx-slot', (l) => l.filter((x) => x.querySelector('.card')).map((x) => x.dataset.card));
