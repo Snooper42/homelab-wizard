@@ -11,7 +11,9 @@ import (
 
 	"github.com/Snooper42/homelab-wizard/internal/cli"
 	"github.com/Snooper42/homelab-wizard/internal/core"
+	"github.com/Snooper42/homelab-wizard/internal/docker"
 	"github.com/Snooper42/homelab-wizard/internal/lockedfile"
+	"github.com/Snooper42/homelab-wizard/internal/stopped"
 )
 
 // StoppedApps is what homelab quit stopped, kept in scripts/logs/stopped.json
@@ -162,6 +164,22 @@ func (h *Cmd) startStopped(ctx context.Context) (int, error) {
 	if err != nil {
 		h.UI.Warn("%s: %v", h.Rel(h.stoppedFile()), err)
 		return 0, os.Remove(h.stoppedFile())
+	}
+	if len(s.Containers) > 0 {
+		client, err := h.Docker(ctx)
+		if err != nil {
+			return 0, err
+		}
+		// Rolled back meanwhile, and cut short: not on half of each day.
+		cs, err := client.Containers(ctx)
+		if err != nil {
+			return 0, err
+		}
+		s.Containers = slices.DeleteFunc(s.Containers, func(name string) bool {
+			return slices.ContainsFunc(cs, func(c docker.Container) bool {
+				return (c.Name == name || c.ID == name) && stopped.CutShort(h.Root, c.Service())
+			})
+		})
 	}
 	started := len(s.Containers)
 	if len(s.Containers) > 0 {

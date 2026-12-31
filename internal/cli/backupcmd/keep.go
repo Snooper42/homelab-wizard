@@ -254,7 +254,7 @@ func (h *Cmd) putBack(ctx context.Context, client *docker.Client, a *catalog.App
 	case cut == ranSince:
 		// What it holds now is its own, and is set aside below; the earlier
 		// copy stays where it is.
-		if err := was.Finish(); err != nil {
+		if err := h.wholeAgain(a, was); err != nil {
 			return "", err
 		}
 	case cut == leftMixed:
@@ -325,11 +325,12 @@ func (h *Cmd) putBack(ctx context.Context, client *docker.Client, a *catalog.App
 	}
 	// From here on, what fails has changed the app's data: the caller must
 	// not start it on what is half put back (errPartlyPutBack), and nor may
-	// the awake job, should this end here.
-	if err := stopped.JobDone(stopped.Path(h.Root), a.ID); err != nil {
+	// anything else, should this end here: not up at the next login.
+	if err := stopped.HoldHalf(stopped.Path(h.Root), time.Now(), a.ID); err != nil {
 		return aside, err
 	}
 	if err := today.Begin(); err != nil {
+		_ = stopped.HalfDone(stopped.Path(h.Root), a.ID)
 		return aside, err
 	}
 	defer func() {
@@ -376,9 +377,15 @@ const (
 // whether the app has run since. If it has, that copy may be weeks older
 // than what the app holds, and must not replace it unasked.
 func (h *Cmd) cutShort(ctx context.Context, client *docker.Client, a *catalog.App) (backup.UpdateCopy, cutState, error) {
-	was, ok := backup.Unfinished(h.StagingDir(), a.ID)
+	was, ok, err := backup.Unfinished(h.StagingDir(), a.ID)
+	if err != nil {
+		return was, notCut, fmt.Errorf("the last rollback of %s was cut short, so its data is a mix of two days, and it is left as it is: %w", a.Name(), err)
+	}
 	if !ok {
 		return was, notCut, nil
+	}
+	if was.Ran() {
+		return was, ranSince, nil
 	}
 	containers, err := client.Containers(ctx)
 	if err != nil {
@@ -386,10 +393,91 @@ func (h *Cmd) cutShort(ctx context.Context, client *docker.Client, a *catalog.Ap
 	}
 	for _, c := range containers {
 		if c.Service() == a.ID && c.Project() == a.Project() && (c.Running || c.StartedAt.After(was.When)) {
-			return was, ranSince, nil
+			// Kept, as Docker forgets it once the container is made again.
+			if err := was.NoteRan(); err != nil {
+				return was, notCut, err
+			}
+			return was, ranSince, stopped.HalfDone(stopped.Path(h.Root), a.ID)
 		}
 	}
 	return was, leftMixed, nil
+}
+
+// wholeAgain ends what Begin and HoldHalf began: a holds one day's data, so
+// it may be started again.
+func (h *Cmd) wholeAgain(a *catalog.App, aside backup.UpdateCopy) error {
+	if err := aside.Finish(); err != nil {
+		return err
+	}
+	return stopped.HalfDone(stopped.Path(h.Root), a.ID)
+}
+
+// AsItIs lets a run on what it holds, a mix of two days, because someone at
+// the computer said so. What was set aside stays, and where it is, is said.
+func (h *Cmd) AsItIs(a *catalog.App) error {
+	was, ok, _ := backup.Unfinished(h.StagingDir(), a.ID) // one that can't be read too
+	if !ok {
+		return nil
+	}
+	if err := h.wholeAgain(a, was); err != nil {
+		return err
+	}
+	h.UI.Warn("%s runs on a mix of two days; what it held before is in %s", a.Name(), h.Rel(was.Dir))
+	return nil
+}
+
+// ToStart is apps, about to be started or updated, less those whose rollback
+// was cut short and those that need one of them; an error if that is all of
+// them. With asItIs, someone at the computer has them run on what they hold.
+func (h *Cmd) ToStart(ctx context.Context, client *docker.Client, apps []*catalog.App, asItIs bool) ([]*catalog.App, error) {
+	var refuse func(a *catalog.App, seen map[string]bool) error
+	refuse = func(a *catalog.App, seen map[string]bool) error {
+		if seen[a.ID] {
+			return nil
+		}
+		seen[a.ID] = true
+		if _, cut, err := h.cutShort(ctx, client, a); err != nil {
+			return err
+		} else if cut == leftMixed {
+			return &stopped.CutShortError{App: a.ID}
+		}
+		for _, id := range a.DependsOn {
+			if d, ok := h.Catalog.Get(id); ok {
+				if err := refuse(d, seen); err != nil {
+					return err
+				}
+			}
+		}
+		return nil
+	}
+	var on []*catalog.App
+	var refused []error
+	for _, a := range apps {
+		if asItIs {
+			if err := h.AsItIs(a); err != nil {
+				return nil, err
+			}
+		}
+		if err := refuse(a, map[string]bool{}); err != nil {
+			refused = append(refused, err)
+			continue
+		}
+		on = append(on, a)
+	}
+	if len(on) == 0 {
+		return nil, errors.Join(refused...)
+	}
+	for _, err := range refused {
+		h.UI.Warn("%v", err)
+	}
+	return on, nil
+}
+
+// theirs says whether a person, or a job of its own, has the app stopped:
+// what a rollback leaves as it found it.
+func (h *Cmd) theirs(id string) bool {
+	s, ok := stopped.Load(stopped.Path(h.Root))[id]
+	return ok && s.Why != stopped.ForAJob && s.Why != stopped.HalfPutBack
 }
 
 // undone ends a rollback that failed on why with some of the app's data
@@ -422,7 +510,7 @@ func (h *Cmd) undoPutBack(ctx context.Context, client *docker.Client, a *catalog
 		if !ok {
 			return fmt.Errorf("%s is not in the catalog any more", d.App)
 		}
-		ctr, err := h.containerOf(ctx, client, db)
+		ctr, err := h.databaseUp(ctx, client, db)
 		if err != nil {
 			return err
 		}
@@ -430,7 +518,23 @@ func (h *Cmd) undoPutBack(ctx context.Context, client *docker.Client, a *catalog
 			return fmt.Errorf("loading %s's dump: %w\n%s", d.App, err, lastLines(out, 5))
 		}
 	}
-	return today.Finish()
+	return h.wholeAgain(a, today)
+}
+
+// databaseUp is a PostgreSQL's container, started if it isn't running (after
+// the computer restarted, up leaves out what only a stopped app needs), and
+// taking connections.
+func (h *Cmd) databaseUp(ctx context.Context, client *docker.Client, db *catalog.App) (string, error) {
+	ctr, err := h.containerOf(ctx, client, db)
+	if err != nil {
+		if err := client.Compose(ctx, h.Project(db.File), db.Profiles, "up", "--detach", "--no-deps", db.ID); err != nil {
+			return "", err
+		}
+		if ctr, err = h.containerOf(ctx, client, db); err != nil {
+			return "", err
+		}
+	}
+	return ctr, pgReady(ctx, client, ctr, 2*time.Minute)
 }
 
 // CopyUpdating copies the data of each app whose image the pull just
@@ -544,5 +648,32 @@ func (h *Cmd) BackAfterFailedUp(ctx context.Context, client *docker.Client, copi
 	}
 	if err := updates.SaveChanges(path, was, hist); err != nil {
 		h.UI.Warn("could not save the update history: %v", err)
+	}
+}
+
+// HalfPutBack looks after the note that an app's data is half put back
+// (stopped.HalfPutBack), when no job runs. Running, it was started outside
+// the homelab (Docker Desktop): that is kept, as Docker forgets it, and the
+// note goes. With no mark beside the copy, the rollback ended between the
+// two, with one day's data: the app is the awake job's to start, or as the
+// person who had stopped it left it.
+func (h *Cmd) HalfPutBack(id string, running bool) {
+	path := stopped.Path(h.Root)
+	was, cut, err := backup.Unfinished(h.StagingDir(), id)
+	switch {
+	case running && cut && err == nil:
+		if err := was.NoteRan(); err != nil {
+			h.UI.Warn("%s: %v", id, err)
+			return
+		}
+	case cut || running && err != nil:
+		return
+	}
+	err = stopped.HalfDone(path, id)
+	if err == nil && !running {
+		err = stopped.NoteForAJob(path, time.Now(), id)
+	}
+	if err != nil {
+		h.UI.Warn("could not keep which apps were stopped on purpose: %v", err)
 	}
 }

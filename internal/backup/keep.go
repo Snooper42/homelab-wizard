@@ -2,10 +2,14 @@ package backup
 
 import (
 	"encoding/json"
+	"errors"
+	"fmt"
 	"os"
 	"path/filepath"
 	"sort"
 	"time"
+
+	"github.com/Snooper42/homelab-wizard/internal/stopped"
 )
 
 // UpdateCopy is what the homelab keeps of an app's own data just before it
@@ -52,9 +56,8 @@ type CopiedDump struct {
 // by the rollback).
 const (
 	CopiesFolder     = "before-update"
-	RolledBackFolder = "rolled-back"
+	RolledBackFolder = stopped.RolledBackFolder
 	copyFile         = "copy.json"
-	unfinishedFile   = "unfinished"
 )
 
 // CopyStamp names a copy's folder by its time.
@@ -95,29 +98,48 @@ func writeSynced(path string, data []byte) error {
 // back: from here on the app's own is being replaced. Finish takes the mark
 // away, once the app has one day's data again, whichever.
 func (c UpdateCopy) Begin() error {
-	return writeSynced(filepath.Join(c.Dir, unfinishedFile), []byte(c.App+"\n"))
+	return writeSynced(filepath.Join(c.Dir, stopped.UnfinishedFile), []byte(c.App+"\n"))
 }
 
 // Finish is Begin's end.
 func (c UpdateCopy) Finish() error {
-	if err := os.Remove(filepath.Join(c.Dir, unfinishedFile)); err != nil && !os.IsNotExist(err) {
+	if err := os.Remove(filepath.Join(c.Dir, stopped.UnfinishedFile)); err != nil && !os.IsNotExist(err) {
 		return err
 	}
 	return nil
 }
 
+// NoteRan keeps that the app was started since Begin, by something other than
+// the homelab: Docker forgets it once the container is made again.
+func (c UpdateCopy) NoteRan() error {
+	return writeSynced(filepath.Join(c.Dir, stopped.RanFile), []byte(c.App+"\n"))
+}
+
+// Ran is NoteRan's note.
+func (c UpdateCopy) Ran() bool {
+	_, err := os.Stat(filepath.Join(c.Dir, stopped.RanFile))
+	return err == nil
+}
+
 // Unfinished is the copy of an app's data set aside by a rollback that was
 // cut short while it replaced it; the oldest, should there be more: a later
-// one was made of a mix.
-func Unfinished(staging, app string) (UpdateCopy, bool) {
-	marks, _ := filepath.Glob(filepath.Join(staging, RolledBackFolder, app, "*", unfinishedFile))
-	var oldest UpdateCopy
+// one was made of a mix. One whose record can't be read is an error, with
+// its folder: the app's data is a mix all the same.
+func Unfinished(staging, app string) (c UpdateCopy, ok bool, err error) {
+	marks, _ := filepath.Glob(filepath.Join(staging, RolledBackFolder, app, "*", stopped.UnfinishedFile))
 	for _, m := range marks {
-		if c, err := loadCopy(filepath.Dir(m)); err == nil && (oldest.Dir == "" || c.When.Before(oldest.When)) {
-			oldest = c
+		this, err := loadCopy(filepath.Dir(m))
+		if err == nil && (this.App != app || this.When.IsZero()) {
+			err = errors.New("it is not whole")
+		}
+		if err != nil {
+			return UpdateCopy{App: app, Dir: filepath.Dir(m)}, true, fmt.Errorf("the record of what %s held, set aside in %s, can't be read: %w", app, filepath.Dir(m), err)
+		}
+		if !ok || this.When.Before(c.When) {
+			c, ok = this, true
 		}
 	}
-	return oldest, oldest.Dir != ""
+	return c, ok, nil
 }
 
 func loadCopy(dir string) (UpdateCopy, error) {

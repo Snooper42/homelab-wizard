@@ -29,6 +29,9 @@ type Client struct {
 	// into a row per app (internal/progress). Set it only where
 	// JSONProgress says Compose can.
 	Progress string
+	// DependsOn are the apps that start with one (the catalog's); nil: none
+	// are known.
+	DependsOn func(app string) []string
 	// API is the engine's API, for the reads (api.go); nil uses the CLI.
 	API *dockerapi.Client
 }
