@@ -30,13 +30,17 @@ type askedFor struct {
 	radarrUp bool
 	retried  []string
 	searched []string
+	all      []map[string]any // the whole list, for the page and Ready to watch
 }
 
 func (a *askedFor) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	switch p := r.URL.Path; {
 	case p == "/api/v1/request" && r.Header.Get("X-Api-Key") == "seerr-key":
 		want := map[string]int{"processing": 2, "failed": 4}[r.URL.Query().Get("filter")]
-		out := []map[string]any{}
+		out := append([]map[string]any{}, a.all...)
+		if want != 0 {
+			out = out[:0]
+		}
 		for id, s := range a.status {
 			if s == want {
 				out = append(out, map[string]any{"id": id, "type": "movie", "createdAt": a.created})

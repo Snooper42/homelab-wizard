@@ -74,7 +74,7 @@ var phoneConnects = map[string]bool{
 // so a setting added later is the computer's until it is put here.
 var PhoneEveryday = map[string]bool{
 	"TZ": true, "SHOW_LIBRARY": true, "SHOW_FINANCES": true, "KEEP_AWAKE": true, "BATTERY_SAVER": true,
-	"DESKTOP_ALERTS": true, "QUIET_HOURS": true, "WATCHTOWER_SCHEDULE": true, "UPDATE_COPY_LIMIT": true,
+	"DESKTOP_ALERTS": true, "READY_ALERTS": true, "QUIET_HOURS": true, "WATCHTOWER_SCHEDULE": true, "UPDATE_COPY_LIMIT": true,
 	"AUTO_ROLLBACK": true, "AUTO_HEAL": true, "UPDATES_HELD": true, "OLLAMA_MODEL": true, "SPEEDTEST_SCHEDULE": true,
 	"TIDY_UP": true, "TIDY_INBOX": true, "TIDY_INBOX_WHEN": true, "TIDY_SCRUB": true, "TIDY_TDARR_REST": true,
 	"TIDY_ARR_REST": true, "TIDY_KEEP_LANGUAGES": true, "TIDY_VIDEO_CODEC": true, "TIDY_SHRINK_LOSSLESS": true,

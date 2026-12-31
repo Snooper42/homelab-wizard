@@ -1118,7 +1118,7 @@ try { if ((window.__MOCK || {}).tidyTab) localStorage.setItem('homelab.tidyTab',
     // The form as a phone gets it (serve_phone.go's listPhoneSettings): every setting, and the ones it may not change.
     const desk = app.Settings, deskSave = app.SaveSettings;
     // PhoneEveryday, as TestThePreviewsPhoneSettings keeps it: all but these stay the computer's.
-    const everyday = ['TZ', 'SHOW_LIBRARY', 'SHOW_FINANCES', 'KEEP_AWAKE', 'BATTERY_SAVER', 'DESKTOP_ALERTS', 'QUIET_HOURS', 'WATCHTOWER_SCHEDULE', 'UPDATE_COPY_LIMIT', 'AUTO_ROLLBACK', 'AUTO_HEAL',
+    const everyday = ['TZ', 'SHOW_LIBRARY', 'SHOW_FINANCES', 'KEEP_AWAKE', 'BATTERY_SAVER', 'DESKTOP_ALERTS', 'READY_ALERTS', 'QUIET_HOURS', 'WATCHTOWER_SCHEDULE', 'UPDATE_COPY_LIMIT', 'AUTO_ROLLBACK', 'AUTO_HEAL',
       'UPDATES_HELD', 'OLLAMA_MODEL', 'SPEEDTEST_SCHEDULE', 'TIDY_UP', 'TIDY_INBOX', 'TIDY_INBOX_WHEN', 'TIDY_SCRUB', 'TIDY_TDARR_REST', 'TIDY_ARR_REST',
       'TIDY_KEEP_LANGUAGES', 'TIDY_VIDEO_CODEC', 'TIDY_SHRINK_LOSSLESS', 'TIDY_LYRICS', 'TIDY_MUSIC_ENGINE', 'PAPERLESS_OCR_LANGUAGE', 'PROTONVPN_SERVER_COUNTRIES'];
     const phoneForm = (list) => ({ settings: list, computerOnly: (list || []).filter((x) => x.secret || !everyday.includes(x.key)).map((x) => x.key) });

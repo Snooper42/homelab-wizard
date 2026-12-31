@@ -112,8 +112,9 @@ type item struct {
 	Title
 	At   time.Time `json:"at"`
 	By   string    `json:"by,omitempty"`
-	Sent time.Time `json:"sent,omitzero"` // Seerr has it
-	Err  string    `json:"err,omitempty"` // Refused or Nothing
+	List bool      `json:"list,omitempty"` // from Add a list
+	Sent time.Time `json:"sent,omitzero"`  // Seerr has it
+	Err  string    `json:"err,omitempty"`  // Refused or Nothing
 	// Tries and Next: handing it on failed, and is tried again.
 	Tries int       `json:"tries,omitempty"`
 	Next  time.Time `json:"next,omitzero"`
