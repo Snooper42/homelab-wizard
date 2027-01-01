@@ -12,13 +12,10 @@ import (
 	"testing"
 )
 
-// scripts/signing-cert.sh's certificate, used as release.yml uses it, on two
-// builds of one app: both have the same signer, so macOS takes the second for
-// the first and keeps what was allowed. Signed ad hoc, as without it, neither
-// has a lasting one. codesign itself checks the second build against the
-// requirement macOS remembers of the first.
-func TestTheSigningCertificateLastsForReal(t *testing.T) {
-	ctx, dir := context.Background(), t.TempDir()
+// madeSigner is scripts/signing-cert.sh's certificate in a keychain of the test's own, by the name codesign takes.
+func madeSigner(t *testing.T) string {
+	t.Helper()
+	dir := t.TempDir()
 	run := func(name string, args ...string) string {
 		t.Helper()
 		out, err := exec.Command(name, args...).CombinedOutput()
@@ -59,7 +56,24 @@ func TestTheSigningCertificateLastsForReal(t *testing.T) {
 	run("security", "import", cert, "-k", kc, "-P", secret("MACOS_CERT_PASSWORD"), "-T", "/usr/bin/codesign")
 	run("security", "set-key-partition-list", "-S", "apple-tool:,apple:,codesign:", "-s", "-k", "made-up", kc)
 	run("security", append([]string{"list-keychains", "-d", "user", "-s", kc}, before...)...)
+	return secret("MACOS_SIGN_IDENTITY")
+}
 
+// scripts/signing-cert.sh's certificate, used as release.yml uses it, on two
+// builds of one app: both have the same signer, so macOS takes the second for
+// the first and keeps what was allowed. Signed ad hoc, as without it, neither
+// has a lasting one. codesign itself checks the second build against the
+// requirement macOS remembers of the first.
+func TestTheSigningCertificateLastsForReal(t *testing.T) {
+	ctx, signer := context.Background(), madeSigner(t)
+	run := func(name string, args ...string) string {
+		t.Helper()
+		out, err := exec.Command(name, args...).CombinedOutput()
+		if err != nil {
+			t.Fatalf("%s: %v\n%s", name, err, out)
+		}
+		return strings.TrimSpace(string(out))
+	}
 	build := func(program, signer string) string {
 		app := filepath.Join(t.TempDir(), "Homelab Wizard.app")
 		if err := os.MkdirAll(filepath.Join(app, "Contents", "MacOS"), 0o755); err != nil {
@@ -73,7 +87,6 @@ func TestTheSigningCertificateLastsForReal(t *testing.T) {
 		run("codesign", "--force", "--sign", signer, app)
 		return app
 	}
-	signer := secret("MACOS_SIGN_IDENTITY")
 	one, two := build("/bin/echo", signer), build("/bin/cat", signer)
 	req := requirementOf(ctx, one)
 	if req == "" || req != requirementOf(ctx, two) {
