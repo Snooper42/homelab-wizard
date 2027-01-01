@@ -6,10 +6,12 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/Snooper42/homelab-wizard/internal/backup"
 	"github.com/Snooper42/homelab-wizard/internal/cli/clitest"
 	"github.com/Snooper42/homelab-wizard/internal/docker"
+	"github.com/Snooper42/homelab-wizard/internal/stopped"
 	"github.com/Snooper42/homelab-wizard/internal/storage"
 )
 
@@ -77,6 +79,37 @@ func TestBackupFailsWhenADatabaseIsStopped(t *testing.T) {
 	}
 	if _, code := homelabCmd(t, root, "", "backup", "--apply", "--keep", "0"); code == 0 {
 		t.Fatal("--keep 0 would delete the dump just made")
+	}
+}
+
+// An SQLite app that stopped by itself (or in Docker Desktop) is copied as it is, for its file is still: that is no failed
+// backup. One the watchdog stopped because it kept restarting is not, so that what it may be damaging doesn't push out
+// its good copies.
+func TestBackupCopiesAnSQLiteAppThatStopped(t *testing.T) {
+	calls := clitest.FakeDocker(t, []docker.FakeContainer{
+		{Name: "bazarr", Image: "lscr.io/linuxserver/bazarr", Running: false, Project: "homelab_media_automation", Service: "bazarr"},
+	})
+	root, _ := clitest.RepoCopy(t)
+	copies := func() int {
+		made, _ := filepath.Glob(filepath.Join(root, "recovery-staging", "databases", "bazarr", "bazarr-*.sqlite.gz"))
+		return len(made)
+	}
+	out, code := homelabCmd(t, root, "", "backup", "--apply")
+	if nights := backup.LoadNights(backup.NightsPath(root)); code != 0 || copies() != 1 || !strings.Contains(out, "bazarr is not running: its database is copied as it is") || len(nights) != 1 || nights[0].Apps["bazarr"] != backup.NightCopied {
+		t.Fatalf("exit %d, %d copies, nights %+v:\n%s", code, copies(), nights, out)
+	}
+	if log := clitest.ReadCalls(t, calls); strings.Contains(log, " start bazarr") || strings.Contains(log, " up ") {
+		t.Errorf("it was started for its copy:\n%s", log)
+	}
+
+	if err := stopped.Update(stopped.Path(root), func(r stopped.Record) bool {
+		r["bazarr"] = stopped.Stop{Since: time.Now(), Why: stopped.KeptRestarting}
+		return true
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if out, code := homelabCmd(t, root, "", "backup", "--apply"); code == 0 || copies() != 1 || !strings.Contains(out, "bazarr is not running: not backed up") {
+		t.Errorf("one that kept restarting: exit %d, %d copies:\n%s", code, copies(), out)
 	}
 }
 
