@@ -376,6 +376,20 @@ func (a *App) AppAction(id, action string) error {
 	return a.stream(core.CLI(a.root, args...), "cli:log")
 }
 
+// DeleteAside deletes one copy of what an app held before a roll back
+// (homelab rollback <app> --delete <copy>), which the page asked about first.
+// Only at the computer (companion.OnlyOnHost).
+func (a *App) DeleteAside(app, id string) error {
+	if app == "" || id == "" {
+		return errors.New("say which copy")
+	}
+	if err := a.turnBusy("cli:log"); err != nil {
+		return err
+	}
+	defer a.install.Unlock()
+	return a.stream(core.CLI(a.root, "rollback", "--delete="+id, "--apply", "--", app), "cli:log")
+}
+
 // StopUntil stops one app for a while (homelab stop id --until until):
 // until is a time the window picked (an hour from now, 9 PM tonight), and
 // the awake job starts it again then. Sends its output as "cli:log".

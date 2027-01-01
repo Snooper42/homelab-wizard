@@ -142,6 +142,12 @@ const backups = {
     return { date, apps: { ...Object.fromEntries(dumped.map(([id]) => [id, 'copied'])), mealie: k >= 11 ? 'stopped' : 'copied', 'moneymatter-backend': 'copied' } };
   }),
 };
+// What roll backs set aside; Vikunja's was cut short.
+const asides = [
+  { app: 'vikunja', name: 'Vikunja', id: '20261231-053100', when: hoursAgo(20), size: 31e6, needed: true },
+  { app: 'memos', name: 'Memos', id: '20261230-053100', when: hoursAgo(44), size: 240 * 1024 ** 2 },
+  { app: 'ntfy', name: 'ntfy', id: '20261202-053100', when: hoursAgo(30 * 24), size: 24e3 },
+];
 const duplicatiJobs = [
   ['Homelab AppData', 6.7, '3.311 GiB'], ['Homelab Databases', 7.1, '412 MB'], ['Homelab Infrastructure', 3 * 24, '18.4 MB'],
   ['Homelab Photos', 11, '286 GB'], ['Homelab Secrets', 7.1, '1.20 MB'], ['Homelab Stack Data', 6.6, '96.2 MB'],
@@ -353,7 +359,7 @@ const firstSteps = [{ id: 'started', title: 'The homelab is started', do: 'Start
 const byHand = { jellyfin: 'runs natively on this Mac, so you install it yourself: see https://jellyfin.org/downloads/server' };
 /** The settings with the domain's end so many days off, as its registry said it (settings.Setting.ends). */
 export const domainEnds = (days) => settings.map((s) => (s.key === 'HOMELAB_DOMAIN' ? { ...s, set: true, value: 'example.com', ends: new Date(Date.now() + days * 86400000).toISOString() } : s));
-export { alertLogRich, byHand, firstSteps, freeSoftware, noEngineSteps, linksBroken, linksDown, linksHeld, linksNone, linksPlaying, linksUnchecked, linksUnprotected, playerDown, playerLost, playerOff, playerOn, notesAsked, notesNone, notesView, actionLog, alertLog, alerts, apps, backups, blocked, cliLog, cliPreview, cliSteps, crashed, dnsOnMac, dnsReached, dnsUnreached, done, dumped, duplicatiJobs, envFor, fillingDisks, health, help, history, host, installed, logs, longWeek, memoryHigh, ownStack, pageMock, pastedRead, people, phones, protection, qbit, redDot, runningToo, sampleIcon, savingsHistory, savingsRows, section, settings, setup, status, stoppedByItself, tests, tinyIcon, lastUpdate, update, upgrade, usage, usageSeries, watchdog, withOwnStack, withWallos , otherContainers, ownAddresses };
+export { alertLogRich, byHand, firstSteps, freeSoftware, noEngineSteps, linksBroken, linksDown, linksHeld, linksNone, linksPlaying, linksUnchecked, linksUnprotected, playerDown, playerLost, playerOff, playerOn, notesAsked, notesNone, notesView, actionLog, alertLog, alerts, apps, asides, backups, blocked, cliLog, cliPreview, cliSteps, crashed, dnsOnMac, dnsReached, dnsUnreached, done, dumped, duplicatiJobs, envFor, fillingDisks, health, help, history, host, installed, logs, longWeek, memoryHigh, ownStack, pageMock, pastedRead, people, phones, protection, qbit, redDot, runningToo, sampleIcon, savingsHistory, savingsRows, section, settings, setup, status, stoppedByItself, tests, tinyIcon, lastUpdate, update, upgrade, usage, usageSeries, watchdog, withOwnStack, withWallos , otherContainers, ownAddresses };
 /** What homelab problems says of a proxy whose certificate stopped renewing. */
 export const logTrouble = { app: 'vikunja', name: 'Vikunja', help: 'Vikunja: running, healthy\n\nWrong in the last day:\n- Cloudflare refused the token\n', problems: [
   { known: 'cloudflare-token', title: 'Cloudflare refused the token', text: 'Unknown X-Auth-Key or X-Auth-Email, Invalid access token (code 9109)', count: 24, first: hoursAgo(23), last: hoursAgo(0.4), repeating: true, fix: { label: 'Open Settings', go: 'setting:CLOUDFLARE_API_TOKEN' } },
