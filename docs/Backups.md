@@ -74,6 +74,8 @@ A rebuild or a move in checks each of these databases before its app starts. Whe
 
 An app with no database at that path yet (Uptime Kuma set up on MariaDB, or one installed but never opened, say) is skipped, and the rest of the night goes on.
 
+Home Assistant gets no such copy: its history can grow to several GB, and seven would be kept. Only its live files are backed up, so its database can come back damaged. A backup made in Home Assistant itself (Settings › System › Backups) holds a sound one, once you turn those on.
+
 An app you stopped in Homelab Wizard, or one asleep or resting, is copied as it is. One that stopped by itself, or runs outside the homelab, makes the backup fail with an alert, rather than leaving last night's dump as the newest. Each dump has two hours to finish.
 
 Named volumes that hold files rather than a database (MoneyMatter's attachments, Firefly III's uploads) are listed under `archive:` in the owning service. `homelab backup` tars each one through a throwaway Alpine container and keeps the archive only if it reads back completely.
