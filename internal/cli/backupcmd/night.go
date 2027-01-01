@@ -352,8 +352,8 @@ func (h *Cmd) fetchNight(ctx context.Context, c *duplicati.Client, n *night, hel
 		}
 		// This account's only, one made before too; n.dir stays so whatever comes back in it.
 		for _, d := range []string{h.StagingDir("night"), n.dir, dir} {
-			if err := os.Chmod(d, 0o700); err != nil { // #nosec G302 -- a folder
-				return "", err
+			if err := onlyThisAccount(d); err != nil {
+				return "", fmt.Errorf("keeping other accounts out of %s: %w", h.Rel(d), err)
 			}
 		}
 		h.giveToPUID(h.StagingDir("night"), n.dir, dir)
