@@ -52,13 +52,16 @@ func gz(t *testing.T, s string) string {
 	return b.String()
 }
 
+// nightAt is that minute past 5 AM here, as Duplicati gives it. The zone is the machine's own: changing time.Local races
+// with the servers of tests before this one.
+func nightAt(day, minute int) string {
+	return time.Date(2026, 12, day, 5, minute, 0, 0, time.Local).UTC().Format("2006-01-02T15:04:05-07:00")
+}
+
 func newNights(t *testing.T) (*fakeNights, string) {
 	t.Helper()
-	local := time.Local
-	time.Local = time.FixedZone("EST", -5*3600)
-	t.Cleanup(func() { time.Local = local })
 	f := &fakeNights{
-		at: map[string]string{"Homelab AppData": "2026-12-30T10:30:00+00:00", "Homelab Stack Data": "2026-12-30T10:30:00+00:00", "Homelab Databases": "2026-12-30T10:00:00+00:00"},
+		at: map[string]string{"Homelab AppData": nightAt(30, 30), "Homelab Stack Data": nightAt(30, 30), "Homelab Databases": nightAt(30, 0)},
 		holds: map[string]map[string]string{
 			"Homelab AppData": {
 				"/source/appdata/memos/memos_prod.db":  "SQLite format 3\x00torn",
@@ -288,8 +291,8 @@ func TestANightThatIsNotWholeIsRefused(t *testing.T) {
 		{"no dump of that night", "memos", func(_ *testing.T, f *fakeNights, _ string) {
 			delete(f.holds["Homelab Databases"], "/staging/databases/memos/memos-20261230-033000.sqlite.gz")
 		}, "the copy of its database: none from that night"},
-		{"databases of another night", "memos", func(_ *testing.T, f *fakeNights, _ string) { f.at["Homelab Databases"] = "2026-12-28T10:00:00+00:00" }, "Homelab Databases has nothing from that night"},
-		{"no files of that night", "memos", func(_ *testing.T, f *fakeNights, _ string) { f.at["Homelab AppData"] = "2026-12-29T10:30:00+00:00" }, "Homelab AppData has no backup from that night"},
+		{"databases of another night", "memos", func(_ *testing.T, f *fakeNights, _ string) { f.at["Homelab Databases"] = nightAt(28, 0) }, "Homelab Databases has nothing from that night"},
+		{"no files of that night", "memos", func(_ *testing.T, f *fakeNights, _ string) { f.at["Homelab AppData"] = nightAt(29, 30) }, "Homelab AppData has no backup from that night"},
 		{"not installed then", "memos", func(_ *testing.T, f *fakeNights, _ string) {
 			f.holds["Homelab AppData"] = map[string]string{"/source/appdata/mealie/mealie.db": "x"}
 		}, "holds nothing of data/appdata/memos"},
