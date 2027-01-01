@@ -33,6 +33,18 @@ func (a *App) Links() (LinksView, error) {
 	return LinksView(v), err
 }
 
+// PlayerFilms is the library's links a few words name, and with none the ones the homelab plays itself (homelab links
+// stream --find).
+func (a *App) PlayerFilms(words string) (links.Films, error) {
+	ctx, cancel := context.WithTimeout(a.ctx, time.Minute)
+	defer cancel()
+	out, err := core.CLIContext(ctx, a.root, "--json", "links", "stream", "--find="+words).Output()
+	if err != nil {
+		return links.Films{}, fmt.Errorf("the links: %w", err)
+	}
+	return links.ReadFilms(out)
+}
+
 // BestVersions is how links best stands (homelab links best --status --json):
 // on or off, what it's looking for, and what arrived lately.
 func (a *App) BestVersions() (wiring.BestData, error) { return a.best("--status") }

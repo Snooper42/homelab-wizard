@@ -296,6 +296,14 @@ try { if ((window.__MOCK || {}).tidyTab) localStorage.setItem('homelab.tidyTab',
     ClearStopped: () => { M.protection = { ...M.protection, todayGroups: [], cleared: new Date().toISOString() }; return later(M.protection); },
     // Decypharr's Links card: none (it can't be read) unless a case gives it; linksMs holds it back.
     Links: () => (M.links ? later(M.links, M.linksMs) : Promise.reject(new Error('Decypharr is not running'))),
+    // Try one film: the library's links (films), as homelab links stream --find answers; Homelab's player-move and
+    // player-back give one to the player or take it back. filmsMs holds the look back.
+    PlayerFilms: async (words) => {
+      await later(null, M.filmsMs ?? 100);
+      if (!M.films) throw new Error('the drive is away');
+      const hit = M.films.filter((f) => (words ? f.name.toLowerCase().includes(words.toLowerCase()) : f.own));
+      return { films: structuredClone(hit.slice(0, 20)), more: Math.max(0, hit.length - 20) };
+    },
     // Best versions: none unless a case gives it (best); bestFails: why it can't be turned on.
     BestVersions: () => (M.best ? later(M.best) : Promise.reject(new Error('Decypharr is not running'))),
     LookAgain: () => {
@@ -747,6 +755,10 @@ try { if ((window.__MOCK || {}).tidyTab) localStorage.setItem('homelab.tidyTab',
         // As homelab restore-test does: a test that stops is on record as failed.
         if (action === 'restore-test') M.backups = { ...M.backups, restoreTest: { ...M.backups.restoreTest, history: [...(M.backups.restoreTest.history || []), { when: new Date().toISOString(), passed: false, summary: 'The test stopped: ' + M.homelabFails[action] }] } };
         throw new Error(M.homelabFails[action]);
+      }
+      if (/^player-(move|back)$/.test(action) && M.films) {
+        M.films = M.films.map((f) => (f.path === target ? { ...f, own: action === 'player-move' } : f));
+        M.links = { ...M.links, player: { ...M.links.player, links: M.films.filter((f) => f.own).length } };
       }
       if (action === 'restore-test' && M.restoreSkip) M.backups = { ...M.backups, restoreTest: { ...M.backups.restoreTest, lastSkipped: new Date().toISOString(), skipReason: M.restoreSkip } };
       if (apply && action === 'fix') M.fixPlan = M.fixPlanAfter || { runtime: true, items: [] };

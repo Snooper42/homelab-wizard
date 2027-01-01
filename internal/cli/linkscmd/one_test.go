@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"errors"
+	"fmt"
 	"maps"
 	"net/http"
 	"net/http/httptest"
@@ -32,6 +33,9 @@ type oneHome struct {
 	has  map[string]int64 // what TorBox has in the release
 	sent string           // what the player sends of it
 	lost bool             // Decypharr has let the release go
+
+	theirs map[string]string // the link files Decypharr keeps of its own
+	unread error
 }
 
 func newOneHome(t *testing.T) *oneHome {
@@ -71,7 +75,8 @@ func (h *oneHome) decypharrs(base string) string {
 }
 
 func (h *oneHome) mover() mover {
-	return mover{signer: h.s, secret: playsWith, files: func(context.Context, string) (map[string]int64, error) { return h.has, nil }}
+	return mover{signer: h.s, secret: playsWith, files: func(context.Context, string) (map[string]int64, error) { return h.has, nil },
+		theirs: func(context.Context) (map[string]string, error) { return h.theirs, h.unread }}
 }
 
 // One film goes to the homelab's own player, and back to what it was. No other link changes, and nothing kept can play it.
@@ -199,6 +204,84 @@ func TestAMoveCutShortLeavesTheFilmPlayable(t *testing.T) {
 	}
 }
 
+// With the record of it lost, the way back is Decypharr's own link file for that film, and no other's.
+func TestTheWayBackIsFoundAgain(t *testing.T) {
+	h := newOneHome(t)
+	was := maps.Clone(h.files)
+	if err := h.cmd.moveWith(t.Context(), h.mover(), "heat", true); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Remove(playedPath(h.s.root)); err != nil {
+		t.Fatal(err)
+	}
+	other := func(hash, id, name string) string {
+		return "http://links.example.org/stream/" + strings.Repeat(hash, 40) + "/" + id + "/" + name + "?s=old"
+	}
+	h.theirs = map[string]string{
+		"/downloads/strm/Heat/Heat.strm":    was[heat],
+		"/downloads/strm/Again/Heat.strm":   was[heat], // the same file, listed twice
+		"/downloads/strm/Heat/Sample.strm":  other("a", "0000000000000002", "Sample.mkv"),
+		"/downloads/strm/Heat 2/Heat.strm":  other("b", "0000000000000003", "Heat.mkv"),
+		"/downloads/strm/Ours/Heat.strm":    h.files[heat],
+		"/downloads/strm/Notes/readme.strm": "https://example.org/other",
+	}
+	if err := h.cmd.backWith(t.Context(), h.mover(), "heat", true); err != nil || !maps.Equal(was, h.files) {
+		t.Errorf("back: %v, %v", err, h.files)
+	}
+
+	// Two files of that name there: which one it was can't be told.
+	if err := h.cmd.moveWith(t.Context(), h.mover(), "heat", true); err != nil {
+		t.Fatal(err)
+	}
+	_ = os.Remove(playedPath(h.s.root))
+	h.theirs["/downloads/strm/Heat/Extras/Heat.strm"] = other("a", "0000000000000004", "Heat.mkv")
+	now := h.files[heat]
+	if err := h.cmd.backWith(t.Context(), h.mover(), "heat", true); err == nil || h.files[heat] != now {
+		t.Errorf("a guess: %v, %s", err, h.files[heat])
+	}
+}
+
+// The app finds a film by a few words, then gives its whole path, which names that link alone. With no words: the ones to
+// take back.
+func TestFilmsAreFoundByName(t *testing.T) {
+	h := newOneHome(t)
+	longer := "/movies/Heat (1995)/Heat (1995).strm.old/Heat (1995) again.strm"
+	h.files[longer] = h.files[heat]
+	for i := range filmsAtMost + 1 {
+		h.files[fmt.Sprintf("/movies/Many/Many %02d.strm", i)] = h.files[ronin]
+	}
+	names := func(words string) (string, int) {
+		t.Helper()
+		d, err := h.mover().films(t.Context(), words)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var out []string
+		for _, f := range d.Films {
+			out = append(out, fmt.Sprint(f.Name, f.Own))
+		}
+		return strings.Join(out, "|"), d.More
+	}
+	if got, _ := names(" HEAT "); got != "Heat (1995)false|Heat (1995) againfalse" {
+		t.Error(got)
+	}
+	if got, more := names("many"); strings.Count(got, "|") != filmsAtMost-1 || more != 1 {
+		t.Errorf("%s, %d more", got, more)
+	}
+	if got, _ := names(""); got != "" {
+		t.Errorf("none moved yet: %s", got)
+	}
+	if err := h.cmd.moveWith(t.Context(), h.mover(), heat, true); err != nil {
+		t.Fatal(err)
+	}
+	if got, _ := names(""); got != "Heat (1995)true" {
+		t.Errorf("to take back: %s", got)
+	}
+	if !strings.Contains(h.out.String(), "skip ahead twice") {
+		t.Errorf("no word of how to check it: %s", h.out)
+	}
+}
+
 // Whatever isn't sure leaves the link as it was, and says why.
 func TestAFilmThatIsNotSureStays(t *testing.T) {
 	for says, not := range map[string]func(h *oneHome, m *mover){
@@ -230,8 +313,12 @@ func TestAFilmThatIsNotSureStays(t *testing.T) {
 		})
 	}
 	for says, not := range map[string]func(h *oneHome){
-		"Decypharr doesn't play it any more": func(h *oneHome) { h.lost = true },
-		"isn't known any more":               func(h *oneHome) { _ = os.Remove(playedPath(h.s.root)) },
+		"Decypharr doesn't play it any more":     func(h *oneHome) { h.lost = true },
+		"is lost, and Decypharr doesn't have it": func(h *oneHome) { _ = os.Remove(playedPath(h.s.root)) },
+		"own links can't be read now": func(h *oneHome) {
+			_ = os.Remove(playedPath(h.s.root))
+			h.unread = errors.New("the drive is away")
+		},
 	} {
 		t.Run("back, "+says, func(t *testing.T) {
 			h := newOneHome(t)

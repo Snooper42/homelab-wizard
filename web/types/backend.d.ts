@@ -1877,6 +1877,15 @@ declare namespace library {
 }
 
 declare namespace links {
+  interface Film {
+    path: string;
+    name: string;
+    own: boolean;
+  }
+  interface Films {
+    films: links.Film[];
+    more: number;
+  }
   interface Player {
     on: boolean;
     running: boolean;
@@ -2695,6 +2704,7 @@ interface Backend {
     PersonAction(arg1: string, arg2: string, arg3: string, arg4: string[]): Promise<void>;
     Phones(): Promise<companion.Phone[]>;
     Plan(arg1: string[], arg2: Record<string, string>): Promise<api.Plan>;
+    PlayerFilms(arg1: string): Promise<links.Films>;
     PrintFinances(arg1: string, arg2: string): Promise<string>;
     PrivateFinances(): Promise<Record<string, string>>;
     Protection(): Promise<crowdsec.Protection>;

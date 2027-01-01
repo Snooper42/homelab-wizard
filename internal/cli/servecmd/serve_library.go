@@ -287,6 +287,17 @@ func (h *Cmd) libraryMethods() map[string]companion.Method {
 			}
 			return links.ReadView(out)
 		}),
+		"PlayerFilms": read(func(ctx context.Context, args []json.RawMessage) (any, error) {
+			var words string
+			if err := arg(args, 0, &words); err != nil {
+				return nil, err
+			}
+			out, err := h.linksJSON(ctx, "stream", "--find="+words)
+			if err != nil {
+				return nil, fmt.Errorf("the links: %w", err)
+			}
+			return links.ReadFilms(out)
+		}),
 		// Best versions (homelab links best), as the desktop app runs it.
 		"BestVersions": read(func(ctx context.Context, _ []json.RawMessage) (any, error) { return h.bestVersions(ctx, "--status") }),
 		"LookAgain":    change(func(ctx context.Context, _ []json.RawMessage) (any, error) { return h.bestVersions(ctx, "--again") }),

@@ -1,6 +1,13 @@
 // An app's page: what it is given (AppPageProps) and what it does (AppPageActions).
 import { type Pending } from '../status/AppList';
 
+/** Try one film (Decypharr's page): each says why when it fails. */
+export interface FilmsDo {
+  find: (words: string) => Promise<links.Films>;
+  move: (f: links.Film) => Promise<void>;
+  back: (f: links.Film) => Promise<void>;
+}
+
 /** What the page does; screens/apppage.ts runs each. */
 export interface AppPageActions {
   back: () => void;
@@ -32,6 +39,8 @@ export interface AppPageActions {
   namesTailnet?: () => void;
   checkLinks?: () => Promise<void>;
   playerOff?: () => Promise<void>;
+  /** The homelab's own player: find a film, give it that film or take it back; none on a device that only looks. */
+  films?: FilmsDo;
   /** AdGuard Home's page: ad blocking paused for so many minutes, 0 turns it on now; none on a device that only looks. */
   pauseAds?: (minutes: number) => Promise<void>;
   /** AdGuard Home's page: ask again whether it blocks ads. */

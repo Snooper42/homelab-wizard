@@ -414,6 +414,13 @@ func (h *Cmd) webHomelab(phone companion.Method) companion.Method {
 			// Decypharr's links looked at again, and what TorBox dropped fetched again (its page's Links card).
 			log, err := h.phoneRun(ctx, "links", "check", "--apply")
 			return nil, log, err
+		case "player-move", "player-back":
+			// One link to the homelab's own player, or back: each is undone by the other. Turning the player on or off isn't here.
+			if target == "" {
+				return nil, nil, errors.New("choose a film first")
+			}
+			log, err := h.phoneRun(ctx, "links", "stream", map[string]string{"player-move": "--move=", "player-back": "--back="}[action]+target, "--apply")
+			return nil, log, err
 		case "drives-reconnect":
 			log, err := h.phoneRun(ctx, "drives", "reconnect", "--apply")
 			return nil, log, err
