@@ -7,6 +7,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"sync"
 	"testing"
@@ -210,7 +211,7 @@ func TestThePageHasWhatIsComingUp(t *testing.T) {
 	if l := Read(t.Context(), root, first.Version); l.Same || len(l.Upcoming) != 1 || l.Upcoming[0].Title != "Severance" {
 		t.Errorf("%+v", l)
 	}
-	if fi, err := os.Stat(upcomingPath(root)); err != nil || fi.Mode().Perm() != 0o600 {
+	if fi, err := os.Stat(upcomingPath(root)); err != nil || (runtime.GOOS != "windows" && fi.Mode().Perm() != 0o600) { // Windows has no such bits
 		t.Errorf("%v, %v", fi, err)
 	}
 }
