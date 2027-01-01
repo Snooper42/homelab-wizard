@@ -74,9 +74,10 @@ function Header({ p }: { p: AppPageProps }) {
     return () => clearTimeout(t);
   }, [sure]);
   const stop = (
-    <button class={'btn change' + (sure ? ' danger confirm' : '')} title="Stop it; its data is kept, and nothing starts it again by itself until you do" disabled={busy}
+    <button class={'btn change twice' + (sure ? ' danger confirm' : '')} data-or={sure ? 'Stop' : 'Sure?'} aria-label={sure ? 'Click again to stop' : undefined} title="Stop it; its data is kept, and nothing starts it again by itself until you do" disabled={busy}
       onBlur={() => setSure(false)} onClick={() => { if (!sure) { setSure(true); return; } setSure(false); on.act('stop'); }}>
-      {sure ? 'Click again to stop' : 'Stop'}
+      {/* As wide asked again as before: wider, it sent the key to a second row and the page moved (the owner, Jan 1). */}
+      {sure ? 'Sure?' : 'Stop'}
     </button>
   );
   return (

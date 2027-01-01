@@ -167,6 +167,9 @@ export const homeAppPageSmokes = [
   { name: 'CrowdSec’s page on a quiet day', screen: 'app:crowdsec', mock: { protection: { ...protection, today: [], todayCount: 0, todayGroups: [], bannedNow: 0 } }, run: async (page) => {
     await page.locator('#appStopped').getByText(/^Nothing yet today; 14 this week, the last /).waitFor({ timeout: 5000 });
   } },
+  { name: 'CrowdSec’s page on a quiet week says today too, as its title does', screen: 'app:crowdsec', mock: { protection: { ...protection, today: [], todayCount: 0, todayGroups: [], bannedNow: 0, week: 0, recent: [] } }, run: async (page) => {
+    await page.locator('#appStopped').getByText('Nothing today or this week.', { exact: true }).waitFor({ timeout: 5000 });
+  } },
   { name: 'The proxy’s page when CrowdSec can’t be read', screen: 'app:nginx-proxy-manager', mock: { protection: null }, run: async (page) => {
     await page.locator('#appStopped').getByText('CrowdSec can\'t be read: it and the proxy need to be running.').waitFor({ timeout: 5000 });
   } },
@@ -312,13 +315,60 @@ export const homeAppPageSmokes = [
   { name: 'Stop on an app’s page asks for a second click', screen: 'app:vikunja', mock: pageMock, run: async (page) => {
     const stop = page.locator('#app .pagehead .btngroup button:text-is("Stop")');
     await stop.click({ timeout: 5000 });
-    await page.waitForSelector('#app .pagehead button.confirm:text-is("Click again to stop")', { timeout: 1000 });
+    await page.waitForSelector('#app .pagehead button.confirm[aria-label="Click again to stop"]', { timeout: 1000 });
     if (await page.evaluate(() => window.__MOCK.calls.AppAction)) throw new Error('one click on Stop stopped the app');
     await page.keyboard.press('Tab');
     await page.waitForSelector('#app .pagehead .btngroup button:text-is("Stop")', { timeout: 1000 });
     await stop.click();
-    await page.click('#app .pagehead button:text-is("Click again to stop")');
+    await page.click('#app .pagehead button[aria-label="Click again to stop"]');
     await page.waitForFunction(() => window.__MOCK.calls.AppAction === 1, null, { timeout: 5000 });
+  } },
+  // The owner, Jan 1: "The status screen moves a lot when you click stop." Asked again, nothing on the page moves.
+  { name: 'Stop asks again in its own place: nothing on the page moves, at any phone’s width or text size', screen: 'app:vikunja', phone: ['companion', 'can-change'], mock: pageMock, run: async (page) => {
+    // Its words in its middle, and no wider than the longer of them needs.
+    const middle = async (b) => { const m = await b.evaluate((e) => { const r = document.createRange(); r.selectNodeContents(e); const w = r.getBoundingClientRect(), q = e.getBoundingClientRect(); return { off: (w.left + w.right - q.left - q.right) / 2, high: (w.top + w.bottom - q.top - q.bottom) / 2, spare: q.width - w.width }; }); if (Math.abs(m.off) > 1.5 || Math.abs(m.high) > 1 || m.spare > 44) throw new Error(`its words: ${JSON.stringify(m)}`); };
+    await middle(page.locator('#app .pagehead .btngroup > button').nth(1));
+    const places = () => page.$$eval('#app .pagehead, #app .pagehead button, #app .tiles.facts > .tile, #app .pagecard', (l) => l.filter((e) => e.checkVisibility())
+      .map((e) => { const r = e.getBoundingClientRect(); return [e.id || e.getAttribute('aria-label')?.replace(/^Click again.*/, 'Stop') || e.textContent.slice(0, 24), ...[r.left, r.top, r.width, r.height].map((n) => Math.round(n * 2) / 2)].join(' '); }));
+    for (const width of [360, 375, 390, 402, 430, 820]) {
+      for (const zoom of [1, 1.2, 1.5]) {
+        await page.setViewportSize({ width, height: 844 });
+        await page.evaluate((z) => document.documentElement.style.setProperty('--zoom', String(z)), zoom);
+        await page.waitForTimeout(60);
+        const stop = page.locator('#app .pagehead .btngroup > button').nth(1);
+        const names = (l) => l.map((x) => x.replace(/^(Stop|Sure\?) /, 'Stop '));
+        const before = names(await places());
+        await stop.click();
+        await page.waitForSelector('#app .pagehead button.confirm', { timeout: 1000 });
+        const after = names(await places());
+        const moved = after.filter((x, i) => x !== before[i]);
+        if (moved.length || after.length !== before.length) throw new Error(`${width}px, text at ${zoom * 100}%: ${moved.slice(0, 4).join('; ')}`);
+        if (zoom === 1) await middle(stop);
+        if (await stop.getAttribute('aria-label') !== 'Click again to stop' || await stop.innerText() !== 'Sure?') throw new Error('it does not ask');
+        if (await stop.evaluate((b) => { const i = document.createElement('i'); i.style.color = 'var(--bad)'; b.after(i); const same = getComputedStyle(i).color === getComputedStyle(b).color; i.remove(); return !same; })) throw new Error('asked again, it is not red');
+        await stop.evaluate((b) => b.blur());
+        await page.waitForSelector('#app .pagehead button.confirm', { state: 'detached', timeout: 1000 });
+      }
+    }
+  } },
+  // "the centering on the copy symbol also is weird too": it stood at the far edge, away from an address of two lines.
+  { name: 'The copy sign is right after an address’s last word, on one line or two, and Problems’ is at its card’s edge', screen: 'app:vikunja', phone: ['companion', 'can-change'], mock: { ...pageMock, logProblems: { vikunja: logTrouble },
+    status: { ...status, apps: status.apps.map((a) => (a.id === 'vikunja' ? { ...a, url: 'https://vikunja-tasks-and-lists.a-rather-long-homelab-name.example.com', address: 'vikunja-tasks-and-lists.a-rather-long-homelab-name.example.com' } : a)) } }, run: async (page) => {
+    for (const width of [360, 390, 430, 820]) {
+      await page.setViewportSize({ width, height: 844 });
+      await page.waitForTimeout(60);
+      const m = await page.$eval('#app .addrline', (l) => {
+        const words = [...l.querySelector('a').childNodes].filter((n) => n.nodeType === 3), r = document.createRange(); r.selectNodeContents(words.at(-1));
+        const last = [...r.getClientRects()].at(-1), b = l.querySelector('.copyicon').getBoundingClientRect(), s = l.querySelector('.copyicon svg').getBoundingClientRect();
+        return { gap: s.left - last.right, off: (s.top + s.bottom - last.top - last.bottom) / 2, out: b.right - l.getBoundingClientRect().right };
+      });
+      if (m.gap < 2 || m.gap > 12 || Math.abs(m.off) > 2 || m.out > 1) throw new Error(`${width}px: ${JSON.stringify(m)}`);
+      const edge = await page.$eval('#helpCopy', (b) => { const card = b.closest('.card, .pagecard'), c = card.getBoundingClientRect(); return c.right - parseFloat(getComputedStyle(card).paddingRight) - b.querySelector('svg').getBoundingClientRect().right; });
+      if (Math.abs(edge) > 2) throw new Error(`${width}px: Problems' copy sign is ${edge}px off its card's edge`);
+    }
+    await page.evaluate(() => { navigator.clipboard.writeText = (t) => { window.__copied = t; return Promise.resolve(); }; });
+    await page.click('#app .addrline .copyicon');
+    await page.waitForSelector('#app .addrline .copyicon.copied', { timeout: 2000 });
   } },
   { name: 'Stop for a while on an app’s page', screen: 'app:vikunja', mock: pageMock, run: async (page) => {
     const btn = page.locator('.pagehead button:has-text("Stop for a while")');
@@ -347,7 +397,7 @@ export const homeAppPageSmokes = [
   // pointer is on it.
   { name: 'Undo: ⌘Z after a Stop, and the note’s 10 seconds', screen: 'app:vikunja', run: async (page) => {
     await page.click('#app .pagehead .btngroup button:text-is("Stop")', { timeout: 5000 });
-    await page.click('#app .pagehead button:text-is("Click again to stop")');
+    await page.click('#app .pagehead button[aria-label="Click again to stop"]');
     await page.waitForSelector('.undonote .undowords:text-is("Stopped Vikunja")', { timeout: 5000 });
     if (await page.isVisible('#cliPanel')) throw new Error('a sheet opened for a Stop: it runs on the row now');
     const mac = await page.evaluate(() => /Mac/.test(navigator.platform));
@@ -356,7 +406,7 @@ export const homeAppPageSmokes = [
     if (await page.isVisible('.undonote')) throw new Error('the note stayed after ⌘Z');
     await page.waitForSelector('#app .pagehead .btngroup button:text-is("Stop")', { timeout: 5000 });
     await page.click('#app .pagehead .btngroup button:text-is("Stop")');
-    await page.click('#app .pagehead button:text-is("Click again to stop")');
+    await page.click('#app .pagehead button[aria-label="Click again to stop"]');
     const note = page.locator('.undonote');
     await note.waitFor({ timeout: 5000 });
     await note.hover();
@@ -507,7 +557,7 @@ export const homeAppPageSmokes = [
   { name: 'A failed action puts the page and the row back and says why', screen: 'app:vikunja', mock: { actionDelay: 500, actionError: 'the container runtime stopped answering' }, run: async (page) => {
     await openAppPage(page, 'Vikunja');
     await page.click('#app button:text-is("Stop")', { timeout: 5000 });
-    await page.click('#app button:text-is("Click again to stop")', { timeout: 1000 });
+    await page.click('#app button[aria-label="Click again to stop"]', { timeout: 1000 });
     await page.waitForSelector('#app .pill:has-text("Stopping…")', { timeout: 300 });
     await page.waitForSelector('#app .rowerr:has-text("Could not stop: the container runtime stopped answering")', { timeout: 5000 });
     await page.waitForSelector('#statusPart .cattile:has(.catname:text-is("Vikunja")) .catline.bad:has-text("Could not stop")', { state: 'attached', timeout: 2000 });

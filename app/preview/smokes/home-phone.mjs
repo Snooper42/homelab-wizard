@@ -788,6 +788,47 @@ export const homePhoneSmokes = [
     await page.setViewportSize({ width: 382, height: 580 });
     if (!(await bar())) throw new Error('the bar did not come back');
   } },
+  // The owner, Jan 1: on the Home Screen the bar stood in the middle of the screen, as if the keyboard were still open.
+  { name: 'From the Home Screen, the page is whole again once the keyboard has gone, though the phone keeps the smaller height', screen: 'status', phone: ['companion', 'can-change'], run: async (page) => {
+    const tall = () => page.evaluate(() => Math.round(document.body.getBoundingClientRect().height));
+    const size = (height, width = 382) => page.setViewportSize({ width, height });
+    const settled = (want, what) => page.waitForFunction((h) => Math.abs(document.body.getBoundingClientRect().height - h) < 2, want, { timeout: 3000 }).catch(async () => { throw new Error(`${what}: ${await tall()}, not ${want}`); });
+    const type = async () => { await size(580); await settled(580, 'before'); await page.locator('main input[type=search]:visible, main input[placeholder*="Find"]:visible').first().click(); await size(300); await settled(300, 'typing'); };
+    // In Safari the toolbar comes and goes: what it shows is the height, whatever it was.
+    await type();
+    await page.evaluate(() => document.activeElement.blur());
+    await page.waitForTimeout(900);
+    if (await tall() !== 300) throw new Error('in Safari the page is taller than what shows: ' + await tall());
+    await page.evaluate(() => Object.defineProperty(navigator, 'standalone', { value: true }));
+    await type();
+    await page.evaluate(() => document.activeElement.blur());
+    await settled(580, 'after the keyboard');
+    const foot = await page.evaluate(() => document.querySelector('nav').getBoundingClientRect().bottom);
+    if (Math.abs(foot - 580) > 2) throw new Error(`the bar ends at ${foot}`);
+    // The phone says its real height later, or is turned, or typed on again: that is the height.
+    await size(580); await settled(580, 'once it has said so');
+    await page.waitForTimeout(2200);
+    await size(400); await settled(400, 'a smaller window');
+    await type(); await page.evaluate(() => document.activeElement.blur()); await settled(580, 'again');
+    await size(382, 580); await settled(382, 'turned');
+    // With bigger text, the same.
+    await page.evaluate(() => document.documentElement.style.setProperty('--zoom', '1.2'));
+    const foot2 = () => page.evaluate(() => Math.round(document.querySelector('nav').getBoundingClientRect().bottom));
+    await size(580); await page.waitForTimeout(100); const was = await foot2();
+    await page.locator('main input[type=search]:visible, main input[placeholder*="Find"]:visible').first().click(); await size(300);
+    await page.evaluate(() => document.activeElement.blur()); await page.waitForTimeout(1000);
+    if (await foot2() !== was) throw new Error(`bigger text: the bar ends at ${await foot2()}, not ${was}`);
+  } },
+  { name: 'A field’s ring is the app’s own colour, not the browser’s', screen: 'settings', phone: ['companion', 'can-change'], run: async (page) => {
+    await page.waitForSelector('#settings.active', { timeout: 5000 });
+    const ring = await page.evaluate(() => ['text', 'password', 'number', 'select', 'textarea'].map((t) => {
+      const e = document.createElement(/select|textarea/.test(t) ? t : 'input'); if (e.tagName === 'INPUT') e.type = t;
+      document.querySelector('#settings').append(e); e.focus();
+      const probe = document.createElement('i'); probe.style.color = 'var(--accent)'; document.body.append(probe);
+      const cs = getComputedStyle(e), out = [t, cs.outlineStyle, cs.outlineColor === getComputedStyle(probe).color]; e.remove(); probe.remove(); return out.join(' ');
+    }).filter((x) => !/ solid true$/.test(x)));
+    if (ring.length) throw new Error(ring.join('; '));
+  } },
   // The owner, Dec 24: every version of the app on every phone. A stack's name broke in the middle of a word, a paired
   // device's lists were cut, an app's facts had a line down the left, and Update stood alone on the left.
   ...[
