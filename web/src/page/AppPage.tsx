@@ -15,7 +15,7 @@ import { Row, Rows } from '../parts/Row';
 import { Segmented } from '../parts/Segmented';
 import { Sheet } from '../parts/Sheet';
 import { Tile, whyOf } from '../status/Tiles';
-import { stopChoices } from '../status/stopFor';
+import { stopChoices, keepsYouIn } from '../status/stopFor';
 import { dismiss, isDismissed, reason } from '../status/dismissed';
 import { AdBlocking } from './AdBlocking';
 import { DevicesDNS } from './DevicesDNS';
@@ -105,7 +105,7 @@ function Header({ p }: { p: AppPageProps }) {
         {container && (a.state === 'running'
           ? <>
             {/* Stop's own ▾ holds Stop for a while (the owner, Dec 18: a clock alone said nothing of what it did). */}
-            <span class="btngroup" role="group" aria-label="Run">{run('restart', 'Restart', 'Restart it')}{stop}
+            <span class="btngroup" role="group" aria-label="Run">{run('restart', 'Restart', 'Restart it')}{!keepsYouIn(a.id) && stop}
               <MenuButton label={<span class="sr">Stop for a while</span>} title="Stop for a while" menuLabel={`Stop ${a.name} for a while`} disabled={busy}
                 cls="btn change caret" items={stopChoices().map((c) => ({ label: c.label, onClick: () => on.stopFor(c.until) }))} foot="It starts again by itself then." />
             </span>

@@ -581,6 +581,7 @@ Finances: picking a kind of payment no longer moves the page, and the Dashboard,
 
 ### Fixed
 
+- **A phone can't lock itself out:** Nginx Proxy Manager, AdGuard Home and Tailscale can't be stopped for good from a phone or another computer, which may reach the homelab through them. **Restart** and **Stop for a while** stay, and the homelab's own computer can still stop them.
 <!-- The iPhone and iPad app (lane 4): add a line just below this one. -->
 - **A budget added on the iPhone rolls over from now:** with *Rolls Over* on, it also carried last month's leftover, from before there was a budget.
 - **Only what's wrong on a category's row:** on the iPhone and iPad an app that runs but doesn't answer says *Navidrome not answering*, not *stopped*, as on the Mac.

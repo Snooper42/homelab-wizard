@@ -340,6 +340,14 @@ export const homeAppPageSmokes = [
       if (off.length) throw new Error(`${width} wide, ${across} across: ${off.join(', ')}`);
     }
   } },
+  // The owner, Jan 1: stopped the proxy from the phone, away from home, and was locked out.
+  ...[true, false].map((phone) => ({ name: phone ? 'A phone can’t stop what it comes in through, only for a while' : 'The computer can still stop the proxy', screen: 'app:adguard-home', phone: phone ? ['companion', 'can-change'] : undefined, run: async (page) => {
+    await page.waitForSelector('.pagehead .btngroup', { timeout: 5000 });
+    const words = await page.$$eval('.pagehead .btngroup button', (l) => l.map((b) => b.textContent.trim()).filter((t) => t !== '▾'));
+    const want = phone ? 'Restart' : 'Restart, Stop';
+    if (words.filter((w) => !w.startsWith('Stop for a while')).join(', ') !== want) throw new Error(`it offers ${words.join(', ')}, not ${want}`);
+    if (!words.some((w) => w.startsWith('Stop for a while'))) throw new Error('no Stop for a while');
+  } })),
   // On an app's page, Stop for a while opens its times under it; the one picked stops the app until then.
   // Stop on an app's page asks for a second click, as a group's Stop does; it goes back to Stop when the focus leaves it.
   { name: 'Stop on an app’s page asks for a second click', screen: 'app:vikunja', mock: pageMock, run: async (page) => {
