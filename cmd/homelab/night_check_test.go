@@ -5,7 +5,9 @@ import (
 	"compress/gzip"
 	"context"
 	"encoding/json"
+	"fmt"
 	"io"
+	"io/fs"
 	"net"
 	"net/http"
 	"net/http/httptest"
@@ -22,6 +24,7 @@ import (
 	"github.com/Snooper42/homelab-wizard/internal/cli/backupcmd"
 	"github.com/Snooper42/homelab-wizard/internal/cli/clitest"
 	"github.com/Snooper42/homelab-wizard/internal/docker"
+	"github.com/Snooper42/homelab-wizard/internal/envfile"
 	"github.com/Snooper42/homelab-wizard/internal/turn"
 	"github.com/Snooper42/homelab-wizard/internal/ui"
 )
@@ -278,6 +281,47 @@ func TestANightIsCheckedToOneSide(t *testing.T) {
 func TestAnAppOfTheLibraryIsCheckedWithoutTheLibrary(t *testing.T) {
 	f, calls := newNights(t)
 	t.Setenv("FAKE_SQLITE", "/night/folder-1/logs.db=damaged")
+
+	// Nothing there may be written, moved, or handed to a container: the same
+	// names, sizes and times after.
+	env, err := envfile.Load(filepath.Join(f.root, ".env"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	media := env.Map()["MEDIA_ROOT"]
+	film := filepath.Join(media, "tv", "Some Show", "one.mkv")
+	if err := os.MkdirAll(filepath.Dir(film), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(film, []byte("an episode"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	library := func() (seen []string) {
+		err := filepath.WalkDir(media, func(p string, d fs.DirEntry, err error) error {
+			if err != nil {
+				return err
+			}
+			st, err := d.Info()
+			if err == nil {
+				seen = append(seen, fmt.Sprint(p, " ", st.Mode(), " ", st.Size(), " ", st.ModTime().UnixNano()))
+			}
+			return err
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return seen
+	}
+	before := library()
+	defer func() {
+		if after := library(); !slices.Equal(before, after) {
+			t.Errorf("the library changed:\n%s\nwas:\n%s", strings.Join(after, "\n"), strings.Join(before, "\n"))
+		}
+		if log := clitest.ReadCalls(t, calls); strings.Contains(log, media) || strings.Contains(log, filepath.ToSlash(media)) || strings.Contains(log, "--volumes-from sonarr") {
+			t.Errorf("a container was given the library:\n%s", log)
+		}
+	}()
+
 	out, code := f.check(t, "sonarr")
 	if code != 0 || !strings.Contains(out, "Sonarr can go back to Wed, Dec 30 2026, 5:30 AM") || !strings.Contains(out, "its library and downloads would stay as now: after going back, Sonarr knows that as it was that night") {
 		t.Fatalf("exit %d:\n%s", code, out)
