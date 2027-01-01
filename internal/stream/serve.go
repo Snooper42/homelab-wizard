@@ -73,7 +73,15 @@ func (s *Server) Files(ctx context.Context, hash string) (map[string]int64, erro
 	for _, f := range r.files {
 		files[f.path] = f.size
 	}
+	if err != nil {
+		err = plain(err)
+	}
 	return files, err
+}
+
+// Missing is whether Files failed for want of that release alone, and not because TorBox can't be asked.
+func Missing(err error) bool {
+	return errors.Is(err, errGone) || errors.Is(err, errLost) || errors.Is(err, errSoon)
 }
 
 // HTTP is the server to listen with. A film takes hours, so there is no limit on the whole of an answer; each write has

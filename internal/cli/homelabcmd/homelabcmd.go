@@ -167,6 +167,8 @@ Links (Decypharr, films and shows from TorBox):
   homelab links unstick [--apply]      when nothing requested arrives: test the search sites, check TorBox's key and restart Decypharr
   homelab links stream [--on | --off | --move <title> | --back <title> | --find <words>] [--apply]
                                        play TorBox's films and shows without Decypharr; --move gives it one title's link, --back returns it
+  homelab links stream [--move-all [--apply] | --stop | --back-all [--apply]]
+                                       the rest: ten, and after a day a few at a time while nothing plays; --back-all returns every one now
   homelab links play <title> [--on <address>]
                                        play one title without Decypharr, to try a player with
   homelab drives reconnect [--apply]   when apps can't read a drive the Mac can: restart OrbStack, every app with it
