@@ -9,6 +9,15 @@ try { if ((window.__MOCK || {}).tidyTab) localStorage.setItem('homelab.tidyTab',
 // app.go binds is answered here from that data.
 (() => {
   const M = window.__MOCK;
+  // Settings › Alerts as it starts: every kind told of, two devices, the one asking first on the web page.
+  const alertView = () => (M.alertSettings ??= {
+    kinds: [['down', 'Something stops', 'An app, a public address or a check fails.', 1, 0], ['back', 'Back to normal', 'What had stopped works again.', 0, 1], ['updates', 'Updates', 'What the nightly updates did, and one undone.', 0, 1],
+      ['backups', 'Backups', 'A backup that failed, and the monthly reminders.', 1, 1], ['drives', 'Drives and memory', 'A drive filling up, or memory nearly full.', 0, 1], ['library', 'Library', 'Broken links, and downloads that need a look.', 0, 1],
+      ['ready', 'Ready to watch', 'Something you asked for has arrived.', 0, 1], ['finances', 'Finances', 'Bills due, paydays, and a bank to sign in to.', 0, 0], ['weekly', 'Weekly summary', 'The homelab\'s week, on Sundays.', 0, 0]]
+      .map(([id, name, says, serious, canWait]) => ({ id, name, says, serious: !!serious, canWait: !!canWait, choice: {} })),
+    screen: true, screenSound: false, quiet: '22-7', summaryHour: 18, mayChange: !document.documentElement.classList.contains('companion') || document.documentElement.classList.contains('can-change'),
+    devices: [...(document.documentElement.classList.contains('companion') ? [{ id: 'me', name: 'My iPhone', on: true, me: true }] : []), { id: 'ipad', name: 'Kitchen iPad', on: true }],
+  });
   // Made-up albums (and films, books…) for a library's page, and their covers (the Mac serves real ones at /covers/…).
   const tidyAlbums = [['OK Computer', 'Radiohead', '1997', 12, 12], ['Blue', 'Joni Mitchell', '1971', 10, 10], ['Rumours', 'Fleetwood Mac', '1977', 11, 0], ['Illmatic', 'Nas', '1994', 10, 10], ['Kind of Blue', 'Miles Davis', '1959', 5, 0], ['Discovery', 'Daft Punk', '2001', 14, 14], ['Abbey Road', 'The Beatles', '1969', 17, 17], ['Ctrl', 'SZA', '2017', 14, 6], ['In Rainbows', 'Radiohead', '2007', 10, 10], ['Lemonade', 'Beyoncé', '2016', 12, 12], ['Grace', 'Jeff Buckley', '1994', 10, 10], ['Hounds of Love', 'Kate Bush', '1985', 12, 0], ['Remain in Light', 'Talking Heads', '1980', 8, 8], ['Blonde', 'Frank Ocean', '2016', 17, 17], ['Horses', 'Patti Smith', '1975', 8, 8], ['Pet Sounds', 'The Beach Boys', '1966', 13, 13]];
   const tidyMadeUp = (kind, n) => Array.from({ length: n }, (_, i) => {
@@ -289,6 +298,20 @@ try { if ((window.__MOCK || {}).tidyTab) localStorage.setItem('homelab.tidyTab',
     AlertLog: () => later(M.alertLog || []),
     // This device's notifications (serve_phone_push.go): M.pushed what SetPush was sent, M.pushFails its answer.
     Push: (make) => { if (make) M.pushKey = 'BCVxsr7N_eNgVRqvHtD0zTZsEc6-VV-JvLexhqUzORcxaOzi6-AYWXvTBHm4bjyPjs7Vd8pZGH6SRpkNtoIAiw4'; return later({ on: !!M.pushSub, key: M.pushKey }); },
+    // Settings › Alerts (internal/alertset): M.alertSets what was sent, M.alertFails its refusal.
+    AlertSettings: () => later(alertView()),
+    SetAlerts(c) {
+      (M.alertSets ??= []).push(c);
+      if (M.alertFails) return Promise.reject(new Error(M.alertFails));
+      const v = alertView();
+      if (c.choice) v.kinds.find((k) => k.id === c.kind).choice = c.choice;
+      for (const k of ['screen', 'screenSound', 'quiet', 'summaryHour']) if (c[k] !== undefined) v[k] = c[k];
+      if (c.pause !== undefined) v.pausedUntil = c.pause ? new Date(Date.now() + (c.pause < 0 ? 8 : c.pause) * 3600e3).toISOString() : undefined;
+      if (c.alerts) Object.assign(v.devices.find((d) => d.id === c.device), c.alerts);
+      return later(JSON.parse(JSON.stringify(v)));
+    },
+    SetMyAlerts(a) { (M.alertSets ??= []).push({ mine: a }); Object.assign(alertView().devices.find((d) => d.me), a); return later(JSON.parse(JSON.stringify(alertView()))); },
+    TestAlert: (kind) => { (M.alertTests ??= []).push(kind); return later(null); },
     SetPush: (sub, quiet) => { (M.pushed ??= []).push({ endpoint: sub?.endpoint || null, quiet: !!quiet }); if (sub && M.pushFails) return Promise.reject(new Error(M.pushFails)); M.pushSub = sub; return later(null); },
     // privacy: qBittorrent's page's Downloads are private (wiring.Privacy); none: it can't be read.
     DownloadsPrivate: () => (M.privacy ? later(M.privacy) : Promise.reject(new Error('qBittorrent is not installed'))),

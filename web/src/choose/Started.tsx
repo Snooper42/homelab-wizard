@@ -16,7 +16,7 @@ export function Started({ started, also = [], open, close }: { started: api.Star
   const title = !started.length ? 'Installed' : one ? `${one.name} is ready` : `${started.length} apps are ready`;
   return (
     <div class="ready">
-      <h2 class="readyhead"><span class="ok" aria-hidden="true">✓</span>{title}</h2>
+      <h2 class="readyhead">{title}</h2>
       {!!also.length && <p class="muted" id="alsoStarted">With {also.map((x) => x.name).join(', ')} · Running</p>}
       {one?.next && <p class="muted startednext">{one.next}</p>}
       {started.length > 1 && (
@@ -52,7 +52,7 @@ function SeerrSignIn({ send }: { send: (user: string, password: string) => void 
     </form>
   );
 }
-const marks: Record<string, [string, string]> = { done: ['✓', 'ok'], already: ['✓', 'ok'], manual: ['!', 'warn'], failed: ['✗', 'bad'] };
+const marks: Record<string, [string, string]> = { manual: ['!', 'warn'], failed: ['✗', 'bad'] };
 
 /** Connected for you: each link as it finishes, with what is still going on. */
 export function Wiring({ links, note, fix, close }: { links: WireLink[]; note: string; fix?: (name: string, user?: string, password?: string) => void; close?: () => void }) {
@@ -76,7 +76,7 @@ export function Wiring({ links, note, fix, close }: { links: WireLink[]; note: s
       <p class="muted">{note}</p>
       {fold && (
         <details class="okLinks">
-          <summary><span class="ok">✓ </span>{fine.length} connected</summary>
+          <summary>{fine.length} connected</summary>
           <ul class="links">{fine.map(item)}</ul>
         </details>
       )}

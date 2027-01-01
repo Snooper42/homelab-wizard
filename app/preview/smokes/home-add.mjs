@@ -845,7 +845,7 @@ export const homeAddSmokes = [
         gluetunWords: /tunnel that|traffic is forced/.test(document.querySelector('#started').textContent),
       };
     });
-    if (card.head !== '✓qBittorrent is ready' || card.also !== 'With Gluetun · Running' || card.buttons.at(-1) !== 'Done') throw new Error('the card: ' + JSON.stringify(card));
+    if (card.head !== 'qBittorrent is ready' || card.also !== 'With Gluetun · Running' || card.buttons.at(-1) !== 'Done') throw new Error('the card: ' + JSON.stringify(card));
     if (card.plan || card.install || card.bar || card.rows || card.inputs || card.nothing || card.gluetunWords) throw new Error('left in the card: ' + JSON.stringify(card));
   } },
   // Usability task 3, item 18: picking Frigate, the plan says where its recordings go and the room there; once it's
@@ -960,7 +960,7 @@ export const homeAddSmokes = [
     if (await page.$$eval('#installApps li:not(.done)', (l) => l.length)) throw new Error('an app row did not finish');
     if (await page.$$eval('#installProgress .step', (e) => e[0].textContent) !== 'Done') throw new Error('the bar did not end on Done');
     // Several apps: a row each with its Open, and the bar and rows give way to the card.
-    if (!/^✓\d+ apps are ready$/.test(await page.textContent('#started .readyhead'))) throw new Error(`the card's head: ${await page.textContent('#started .readyhead')}`);
+    if (!/^\d+ apps are ready$/.test(await page.textContent('#started .readyhead'))) throw new Error(`the card's head: ${await page.textContent('#started .readyhead')}`);
     if (!(await page.locator('#started .readyapps li').count())) throw new Error('no row per app ready');
     if (await page.isVisible('#installProgress') || await page.isVisible('#installApps li') || await page.isVisible('#installBtn')) throw new Error('the bar, rows or Install stayed with the card');
   } },

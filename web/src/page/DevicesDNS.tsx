@@ -49,7 +49,7 @@ export function DNSSetup({ d, machine, on, close }: { d: dnsguard.Devices; machi
       <ol class="dnssteps">
         {steps.map(([title, body], i) => (
           <li key={i} class={i === step ? 'now' : i < step ? 'done' : ''} aria-current={i === step ? 'step' : undefined}>
-            <span class="dnsbadge" aria-hidden="true">{i < step ? '✓' : i + 1}</span>
+            <span class="dnsbadge" aria-hidden="true">{i + 1}</span>
             <div class="dnsstep">
               <strong>{title}</strong>
               {i === step && <div class="dnsbody">{body}</div>}

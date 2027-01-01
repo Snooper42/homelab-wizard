@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -36,7 +37,9 @@ type pushed struct {
 	Title  string `json:"title"`
 	Body   string `json:"body,omitempty"`
 	Link   string `json:"link,omitempty"`   // the page a tap opens, homelab://…
-	Silent bool   `json:"silent,omitempty"` // the quiet hours
+	Silent bool   `json:"silent,omitempty"` // the quiet hours, or a kind without a sound
+	// NoBadge: the icon doesn't count it.
+	NoBadge bool `json:"noBadge,omitempty"`
 }
 
 // maxPushBody keeps a long list readable, and under what a push server takes.
@@ -44,10 +47,17 @@ const maxPushBody = 900
 
 // ForDevice is m as device d may be told it, false for not at all: the alerts are the owner's, so a member's
 // device, a wall screen and one paired without encryption hear none. An amount of money only goes where
-// Finances may be seen; any other device hears its plain line.
+// Finances may be seen; any other device hears its plain line. What the device itself chose (its Alerts) counts too.
 func ForDevice(d companion.Device, m notify.Message) (notify.Message, bool) {
-	if d.Push == nil || d.Person != "" || d.Kiosk || d.Unencrypted {
+	if d.Push == nil || d.Person != "" || d.Kiosk || d.Unencrypted || slices.Contains(d.Alerts.Muted, string(m.Kind)) {
 		return m, false
+	}
+	if d.Alerts.Private {
+		m.Title, m.Body = "Homelab Wizard", "An alert"
+		if k, ok := notify.KindNamed(m.Kind); ok {
+			m.Body = k.Name
+		}
+		return m, true
 	}
 	if m.Kept != "" && !companion.FinancesAllow(d.Finances, companion.FinancesView) {
 		m.Title, m.Body = m.Kept, ""
@@ -77,13 +87,18 @@ func pushText(d companion.Device, topic string, m notify.Message) []byte {
 	if !companion.MayOpen(d, link, nil) {
 		link = notify.StatusLink
 	}
-	data, _ := json.Marshal(pushed{Title: m.Title, Body: body, Link: link, Silent: m.Priority > 0 && m.Priority <= 2})
+	data, _ := json.Marshal(pushed{Title: m.Title, Body: body, Link: link, Silent: m.Silent(), NoBadge: d.Alerts.NoBadge})
 	return data
 }
 
 // Push sends m to every device that turned notifications on and may be told it. One whose push server
 // can't be reached now is kept and sent once it answers (PushUnsent); one turned off there is forgotten.
 func (h *Homelab) Push(ctx context.Context, topic string, m notify.Message) (sent int) {
+	return h.pushEach(ctx, topic, func(d companion.Device) (notify.Message, bool) { return ForDevice(d, m) })
+}
+
+// pushEach sends each device what tell says it hears.
+func (h *Homelab) pushEach(ctx context.Context, topic string, tell func(d companion.Device) (notify.Message, bool)) (sent int) {
 	key := h.EnvMap()[PushKeyName]
 	if key == "" {
 		return 0
@@ -92,7 +107,7 @@ func (h *Homelab) Push(ctx context.Context, topic string, m notify.Message) (sen
 	var wg sync.WaitGroup
 	var mu sync.Mutex
 	for _, d := range store.Devices() {
-		told, ok := ForDevice(d, m)
+		told, ok := tell(d)
 		if !ok {
 			continue
 		}
@@ -174,7 +189,7 @@ func (h *Homelab) PushUnsent(ctx context.Context, now time.Time) int {
 	store := companion.NewStore(companion.StorePath(h.Root))
 	return notify.SendUnpushed(h.Root, env[notify.QuietHoursKey], now, func(device, topic string, m notify.Message) error {
 		for _, d := range store.Devices() {
-			if d.ID == device && d.Push != nil {
+			if d.ID == device && d.Push != nil && !slices.Contains(d.Alerts.Muted, string(m.Kind)) {
 				return h.pushTo(ctx, store, key, d, topic, m)
 			}
 		}

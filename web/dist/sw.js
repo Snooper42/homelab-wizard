@@ -25,13 +25,14 @@ self.addEventListener('fetch', (e) => {
   }, () => caches.open(CACHE).then((c) => c.match(req, { ignoreSearch: true })).then((kept) => kept || Response.error())));
 });
 
-// An alert (internal/cli/push.go): shown always, as Safari asks of every one sent; the icon counts those not looked at.
+// An alert (internal/cli/push.go): shown always, as Safari asks of every one sent; the icon counts those not looked at, unless this
+// device was told not to (Settings › Alerts).
 self.addEventListener('push', (e) => {
   let m = {};
   try { m = e.data.json() || {}; } catch (err) { /* nothing in it */ }
   e.waitUntil(self.registration.showNotification(m.title || 'Homelab Wizard', { body: m.body || '', icon: 'icon-192.png', silent: !!m.silent, data: { link: m.link || '' } })
     .then(() => self.registration.getNotifications())
-    .then((all) => self.navigator.setAppBadge?.(all.length))
+    .then((all) => !m.noBadge && self.navigator.setAppBadge?.(all.length))
     .catch(() => {}));
 });
 

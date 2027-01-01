@@ -96,8 +96,20 @@ type Device struct {
 	PersonName string `json:"personName,omitempty"`
 	// Push is where its browser takes notifications, once turned on there; nil: off.
 	Push *webpush.Subscription `json:"push,omitempty"`
+	// Alerts is what it chose of them; the zero value: every one, whole, counted on its icon.
+	Alerts DeviceAlerts `json:"alerts,omitzero"`
 	// Lock is its Face ID lock, once turned on there; nil: off.
 	Lock *Lock `json:"lock,omitempty"`
+}
+
+// DeviceAlerts is what a device chose of the alerts that come to it (Settings › Alerts).
+type DeviceAlerts struct {
+	// Muted are the kinds (notify.Kind) that don't come to it.
+	Muted []string `json:"muted,omitempty"`
+	// Private: what an alert says isn't shown, only what it is about.
+	Private bool `json:"private,omitempty"`
+	// NoBadge: no count on the icon.
+	NoBadge bool `json:"noBadge,omitempty"`
 }
 
 // Phone is a paired phone as the screens show it (no token hash).
@@ -587,6 +599,11 @@ func (s *Store) SetPush(id string, sub *webpush.Subscription) (Device, error) {
 		d.Push = sub
 		return nil
 	})
+}
+
+// SetAlerts keeps what a device chose of the alerts.
+func (s *Store) SetAlerts(id string, a DeviceAlerts) (Device, error) {
+	return s.change(id, func(d *Device) error { d.Alerts = a; return nil })
 }
 
 // DropPush turns a device's notifications off, if they are still sub: a browser that takes no more.

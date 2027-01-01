@@ -76,7 +76,7 @@ function Flip({ id, on, yes, no, turnOn, turnOff, set }: { id: string; on: boole
   const [busy, setBusy] = useState(false);
   return (
     <>
-      {on ? <span class="ok">{yes}</span> : <span class="muted">{no}</span>}{' '}
+      {on ? <span class="muted">{yes}</span> : <span class="muted">{no}</span>}{' '}
       <button class="small" id={id} disabled={busy} onClick={async () => { setBusy(true); await set(!on); setBusy(false); }}>{on ? turnOff : turnOn}</button>
     </>
   );
@@ -142,7 +142,7 @@ export function Host({ i, menu, on, remote }: HostProps) {
       {!remote && <Fact k="Background jobs"><Background on={on} /></Fact>}
       {menu?.available && (
         <Fact k="App menu">
-          <Flip id="menuEntry" on={menu.added} yes="✓ in the app menu" no="opened from its file" turnOn="Add to the app menu" turnOff="Remove" set={on.setMenuEntry} />
+          <Flip id="menuEntry" on={menu.added} yes="in the app menu" no="opened from its file" turnOn="Add to the app menu" turnOff="Remove" set={on.setMenuEntry} />
         </Fact>
       )}
       {/* A phone or browser isn't told the folder: no row, not an empty one. */}

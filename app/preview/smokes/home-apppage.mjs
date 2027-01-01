@@ -305,7 +305,7 @@ export const homeAppPageSmokes = [
     if ((await page.evaluate(() => window.__MOCK.clipboard)) !== 'homelab@example.com') throw new Error('the email was not copied');
     await page.click('#cliActions .signin:has-text("Password") button');
     // The copy shows on the button itself, saying where to paste it; the password went to the clipboard, not the page.
-    await page.waitForSelector('#cliActions .signin:has-text("Password") button.copied:has-text("✓ Copied")');
+    await page.waitForSelector('#cliActions .signin:has-text("Password") button.copied:has-text("Copied")');
     if (!(await page.evaluate(() => window.__MOCK.copiedSettings || [])).includes('NPM_API_PASSWORD')) throw new Error('the password was not copied by the computer');
     if (await page.locator('#cliActions .signin:has-text("Email") button.copied').count()) throw new Error('only the last copy is highlighted');
   } },

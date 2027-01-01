@@ -162,3 +162,19 @@ html #settings.listed #settingsPick .frontlist .sq > .icon { width:18px; height:
   html.companion #settings .setbox > .setting > .quietpick > .switch { margin:0; }
   html.companion #settings .setbox > .setting > .quietpick > select { flex:1 1 40%; min-height:36px; }
 }
+/* Alerts (Alerts.tsx): a kind's choices, or a device's, under its row, set in from it; each keeps as it's changed. */
+#alertsCard { margin-bottom:22px; }
+.alertmore + .alertmore, .boxrow + .alertmore, .alertmore + .boxrow { border-top:.5px solid var(--line); }
+html #settings .alertopen { border-top:.5px solid var(--line); background:var(--sunken); }
+html #settings .alertopen > .boxrow, html #settings .alertopen > .alertmore > .boxrow { padding-left:28px; }
+html #settings .alertopen .alertopen > .boxrow { padding-left:42px; }
+html #settings .alertopen > .boxrow + .boxrow { border-top:.5px solid var(--line); }
+#settings .alertmore:last-child > .alertopen { border-radius:0 0 10px 10px; }
+#settings .alertmore > .boxrow[aria-expanded="true"] .boxchev { transform:rotate(90deg); }
+html #settings :is(.alertboard, #ownCard, #alertHistoryCard .cardhead) select { width:auto; max-width:100%; margin:0; padding:5px 9px; box-sizing:border-box; border:1px solid var(--line-strong); border-radius:6px; background:var(--sunken); color:var(--text); font:inherit; }
+@media (max-width: 700px) { html.companion #settings :is(.alertboard, #ownCard, #alertHistoryCard .cardhead) select { min-height:38px; } }
+#settings .alerthours, #settings .alerttest { display:flex; align-items:center; gap:8px; }
+html #settings .alertgear { flex:none; width:34px; height:34px; margin:0; font-size:17px; }
+html.companion #settings .alertgear { width:44px; height:44px; margin:-4px -8px -4px 0; font-size:19px; }
+/* Two hours side by side, whole on the narrowest phone. */
+#settings .boxrow:has(.alerthours, .alerttest) .boxend { max-width:100%; }

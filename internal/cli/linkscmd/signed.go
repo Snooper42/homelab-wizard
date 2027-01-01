@@ -384,7 +384,7 @@ func (h *Cmd) signLinks(ctx context.Context, w *wiring.Wirer, now time.Time) err
 		h.Record("settings", "decypharr", history.ThisComputer, did)
 	}
 	if went.Late != "" {
-		h.Alert(ctx, cli.DigestTopic, notify.Message{Title: "Homelab: links open at the old address", Body: lateWhy(went.Late), Priority: 4, Tags: []string{"link"}})
+		h.Alert(ctx, cli.DigestTopic, notify.Message{Kind: notify.KindLibrary, Title: "Homelab: links open at the old address", Body: lateWhy(went.Late), Priority: 4, Tags: []string{"link"}})
 	}
 	if merr != nil {
 		h.warn("Links' address: %v", merr) // their signatures are still looked at
@@ -394,10 +394,10 @@ func (h *Cmd) signLinks(ctx context.Context, w *wiring.Wirer, now time.Time) err
 	case did.On:
 		h.Record("settings", "decypharr", history.ThisComputer, "Decypharr's links are checked before they play")
 	case did.Back:
-		h.Alert(ctx, cli.DigestTopic, notify.Message{Title: "Homelab: link check turned back", Body: "A link didn't play with it on. It's tried again tomorrow.", Priority: 3, Tags: []string{"link"}})
+		h.Alert(ctx, cli.DigestTopic, notify.Message{Kind: notify.KindLibrary, Title: "Homelab: link check turned back", Body: "A link didn't play with it on. It's tried again tomorrow.", Priority: 3, Tags: []string{"link"}})
 	}
 	if did.KeptOff != "" {
-		h.Alert(ctx, cli.DigestTopic, notify.Message{Title: "Homelab: link protection is off", Body: did.KeptOff + " They play as before, and nothing needs doing.", Priority: 2, Tags: []string{"link"}})
+		h.Alert(ctx, cli.DigestTopic, notify.Message{Kind: notify.KindLibrary, Title: "Homelab: link protection is off", Body: did.KeptOff + " They play as before, and nothing needs doing.", Priority: 2, Tags: []string{"link"}})
 	}
 	if err != nil {
 		return fmt.Errorf("Links: %w", err)

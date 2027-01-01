@@ -18,7 +18,7 @@ html.companion:not(.can-change) .pagecard .switchstate { display:inline; }
 #appDNS .dnssteps li.now { border-color:var(--accent); background:var(--accent-soft); }
 #appDNS .dnsbadge { flex:none; width:26px; height:26px; border-radius:50%; display:grid; place-items:center; font-size:13px; font-weight:700; background:var(--line); color:var(--text); }
 #appDNS .dnssteps li.now .dnsbadge { background:var(--accent); color:var(--accent-text); }
-#appDNS .dnssteps li.done .dnsbadge { background:var(--ok); color:var(--white); }
+#appDNS .dnssteps li.done .dnsbadge { background:var(--line); color:var(--muted); }
 #appDNS .dnsstep { display:flex; flex-direction:column; gap:6px; min-width:0; padding-top:3px; }
 #appDNS .dnsbody { display:flex; flex-direction:column; gap:6px; font-size:13px; line-height:1.45; }
 #appDNS .dnsok { color:var(--ok); display:inline-flex; gap:6px; align-items:center; flex-wrap:wrap; }

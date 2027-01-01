@@ -38,6 +38,7 @@ type unsent struct {
 	Device   string    `json:"device,omitempty"`
 	At       time.Time `json:"at"`
 	Topic    string    `json:"topic"`
+	Kind     Kind      `json:"kind,omitempty"`
 	Title    string    `json:"title"`
 	Body     string    `json:"body,omitempty"`
 	Priority int       `json:"priority,omitempty"`
@@ -73,7 +74,7 @@ func keepUnsent(path, device, topic string, m Message, at time.Time) error {
 	return lockedfile.Update(path, 0o600, func(old []byte) ([]byte, bool) {
 		var list []unsent
 		_ = json.Unmarshal(old, &list)
-		list = append(list, unsent{Device: device, At: at, Topic: topic, Title: m.Title, Body: m.Body, Priority: m.Priority, Tags: m.Tags, Actions: m.Actions})
+		list = append(list, unsent{Device: device, At: at, Topic: topic, Kind: m.Kind, Title: m.Title, Body: m.Body, Priority: m.Priority, Tags: m.Tags, Actions: m.Actions})
 		if len(list) > unsentMax {
 			list = list[len(list)-unsentMax:]
 		}
@@ -117,7 +118,7 @@ func sendUnsent(path, why, quietHours string, now time.Time, send func(u unsent,
 			if u.Body != "" {
 				body = u.Body + "\n\n" + body
 			}
-			m := Hush(Message{Title: u.Title, Body: body, Priority: u.Priority, Tags: u.Tags, Actions: u.Actions}, quietHours, now)
+			m := Hush(Message{Title: u.Title, Body: body, Priority: u.Priority, Tags: u.Tags, Actions: u.Actions, Kind: u.Kind}, quietHours, now)
 			if err := send(u, m); later(err) {
 				away[u.Device] = true
 				left = append(left, u)

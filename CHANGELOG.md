@@ -9,6 +9,7 @@ Notes are grouped as **New**, **Improved**, and **Fixed**, one line each, in pla
 ### New
 
 <!-- The iPhone and iPad app (lane 4): add a line just below this one. -->
+- **Choose your alerts, kind by kind:** Settings › Alerts has nine kinds, from *Something stops* to *Weekly summary*. Each has its own choices: on or off, on the computer, on phones, with a sound, and right away or in one daily summary. Pause them all for a while, choose what each device hears, and hide the details on one others can see.
 - **Requests on the iPhone, iPad and Mac app.** Library › Requests searches for a film or a show, asks for it, and shows where each stands. It's read again every few seconds while it's open.
 - **From what was spent** on the iPhone and iPad: *Add a Budget* lists a typical month for each group without one; tap it and its category and amount are filled in.
 - **Look around before you pair:** the iPhone and iPad app opens a sample homelab from its first screen, every page filled with made-up data. Nothing is sent, and **Pair Yours** leaves it.
@@ -416,6 +417,7 @@ Finances: picking a kind of payment no longer moves the page, and the Dashboard,
 
 ### Improved
 
+- **No more green checks:** Save goes once it has saved, a finished row says so in words, and a copy button says *Copied*.
 - **Transactions on an iPhone, tidier:** opened from a card, it has no second way back above the heading; the pages' menu is right there. With amounts hidden, In, Out and Together stand on one line, and each day's total at its edge.
 - **Buttons in Safari keep together:** the two halves of **Add** had a gap between them on an iPhone.
 - **Settings › Devices, a row each:** what a device may do in a few words, and a gear that opens its access, Finances, how long, and Remove. Three lists stood open under every one.

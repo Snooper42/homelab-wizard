@@ -279,7 +279,7 @@ export function Inputs({ keys, meta, values, label, input, open }: InputsProps) 
           return (
             <div class="field setrow" key={k} data-key={k}>
               <span class="fieldName">{label(k)}</span>
-              <span class="setstate ok"><Icon name="check" /> Set</span>
+              <span class="setstate">Set</span>
               <button type="button" class="linkbtn small" onClick={() => setChanging({ ...changing, [k]: true })}>Change</button>
             </div>
           );

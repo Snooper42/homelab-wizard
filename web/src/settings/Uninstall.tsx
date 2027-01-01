@@ -131,7 +131,7 @@ export function Uninstall({ machine, on, hostOnly }: { machine: string; on: Unin
         </div>
       )}
       {busy && waits && <p class="muted" role="status">{waits}</p>}
-      {result === 'done' && <p id="uninstallDone" class="ok">{o.app ? 'Done. Homelab Wizard quits now.' : 'Done.'}</p>}
+      {result === 'done' && <p id="uninstallDone">{o.app ? 'Done. Homelab Wizard quits now.' : 'Done.'}</p>}
       {!!result && !!leftOver(log) && <p id="uninstallLeft">{leftOver(log)}</p>}
       {result === 'failed' && !!notGone(log).length && <ul id="uninstallNotGone">{notGone(log).map((l) => <li key={l}>{l}</li>)}</ul>}
       {result === 'failed' && <p id="uninstallFailed" class="bad">Some of it could not be removed.</p>}

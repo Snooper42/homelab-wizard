@@ -455,7 +455,7 @@ html.companion .finform input[type=date]::-webkit-date-and-time-value { text-ali
 .fx-tapsteps { margin:0 0 12px; padding-left:20px; display:flex; flex-direction:column; gap:8px; }
 .fx-tapgot { display:flex; align-items:center; gap:8px; color:var(--muted); }
 .fx-tapgot.ok, .fx-tapgot.warn { color:var(--text); }
-.fx-tapgot.ok svg { color:var(--ok); }
+.fx-tapgot.ok svg { color:var(--muted); }
 .fx-tapgot.warn svg { color:var(--warn); }
 .fx-tapgot svg { flex:none; }
 .fx-taprow { display:flex; align-items:center; gap:8px; margin-top:6px; }

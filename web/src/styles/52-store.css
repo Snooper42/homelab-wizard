@@ -6,7 +6,6 @@ aside.plan.installed > #started { order:-1; }
 aside.plan.installed > #installDetails { order:1; margin-top:12px; }
 #started .ready { display:flex; flex-direction:column; gap:6px; }
 #started .readyhead { display:flex; align-items:center; gap:8px; margin:4px 0 0; font-size:17px; font-weight:600; text-transform:none; letter-spacing:-.01em; color:var(--text); }
-#started .readyhead .ok { font-size:16px; }
 #started .ready > p { margin:0; }
 #started .readyapps { list-style:none; margin:6px 0 0; padding:0; }
 #started .readyapps li { display:flex; align-items:center; gap:10px; margin:0; padding:6px 0; border-top:1px solid var(--line); }

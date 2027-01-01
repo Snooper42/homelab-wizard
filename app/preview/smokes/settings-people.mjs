@@ -59,12 +59,12 @@ export const settingsPeopleSmokes = [
   // very device: asked once from the tap, off again, why not where a browser can't, and what went wrong.
   { name: 'The web page: Settings › Alerts turns them on and off for this device', screen: 'settings', phone: ['companion', 'can-change'], run: async (page) => {
     await withPush(page, {});
-    const sw = page.locator('#ownCard .switch');
+    const sw = page.locator('#ownCard .switch').first();
     await sw.waitFor({ timeout: 5000 });
     if ((await page.textContent('#ownCard .boxhead')) !== 'On this browser') throw new Error('it is named ' + await page.textContent('#ownCard .boxhead'));
     // First on the page, and the computer's own notifications are said to be the computer's.
     const heads = await page.$$eval('#settings .boxhead', (hs) => hs.filter((h) => h.checkVisibility()).map((h) => h.textContent));
-    if (heads[0] !== 'On this browser' || !/^On the \w+$/.test(heads[1]) || heads.includes('On this screen')) throw new Error('the headings: ' + heads.join(', '));
+    if (heads.slice(0, 2).join() !== 'On this browser,What to tell you' || !heads.some((h) => /^On this (Mac|PC|machine)$/.test(h))) throw new Error('the headings: ' + heads.join(', '));
     await page.waitForFunction(() => !document.querySelector('#ownCard .switch').disabled);
     if (await sw.isChecked()) throw new Error('on before it was asked for');
     if (await page.evaluate(() => window.__PUSH.asked)) throw new Error('the browser was asked before a tap');
@@ -72,6 +72,14 @@ export const settingsPeopleSmokes = [
     await page.waitForFunction(() => { const b = document.querySelector('#ownCard .switch'); return b.checked && !b.disabled; }, null, { timeout: 5000 });
     const sent = await page.evaluate(() => window.__MOCK.pushed);
     if (JSON.stringify(sent) !== '[{"endpoint":"https://web.push.apple.com/one","quiet":false}]') throw new Error('the homelab was sent ' + JSON.stringify(sent));
+    // On, what this device hears is its own to choose, and a test comes here.
+    await page.click('#ownCard [aria-label^="Show details on"]');
+    await page.click('#ownCard .alertmore > .boxrow');
+    await page.click('#ownCard [aria-label^="Weekly summary on"]');
+    const mine = await page.evaluate(() => JSON.stringify(window.__MOCK.alertSets));
+    if (mine !== '[{"mine":{"muted":[],"private":true}},{"mine":{"muted":["weekly"],"private":true}}]' && mine !== '[{"mine":{"private":true}},{"mine":{"muted":["weekly"],"private":true}}]') throw new Error('this device sent ' + mine);
+    await page.click('#ownCard .alerttest button');
+    await page.waitForSelector('#ownCard .alerttest [role=status]:text-is("Sent")', { timeout: 3000 });
     // The browser gave it another address since: sent on quietly as the page opens.
     await page.evaluate(() => { localStorage.setItem('homelab.companion.push', 'https://web.push.apple.com/before'); });
     await sw.click();
