@@ -2194,6 +2194,8 @@ declare namespace people {
     apps?: string[];
     shares?: string[];
     lockFinances?: boolean;
+    until?: string;
+    accounts: string[];
   }
 }
 

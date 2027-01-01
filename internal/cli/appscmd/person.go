@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"cmp"
 	"context"
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -44,6 +45,7 @@ func (h *Cmd) PersonCmd(ctx context.Context, args []string) error {
 	admin := fs.Bool("admin", false, "")
 	appList := fs.String("apps", "", "")
 	all := fs.Bool("all", false, "")
+	until := fs.String("until", "", "")
 	deleteFinances := fs.Bool("delete-finances", false, "")
 	apply := cli.ApplyFlag(fs)
 	pos, err := cli.ParseFlags(fs, args)
@@ -53,6 +55,11 @@ func (h *Cmd) PersonCmd(ctx context.Context, args []string) error {
 	r := &personRun{h: h, u: h.UI, pos: pos, path: people.Path(h.Root),
 		email: *email, username: *username, appList: *appList,
 		admin: *admin, deleteFinances: *deleteFinances, apply: *apply}
+	if *until != "" {
+		if r.until, err = guestUntil(*until, time.Now()); err != nil {
+			return err
+		}
+	}
 	if r.list, err = people.Load(r.path); err != nil {
 		return err
 	}
@@ -63,9 +70,13 @@ func (h *Cmd) PersonCmd(ctx context.Context, args []string) error {
 		return h.personApps(ctx, r.list, pos, *all)
 	case "share":
 		return h.Serve().PersonShare(r.list, pos)
+	case "until":
+		return r.setUntil()
+	case "end":
+		return r.end(ctx)
 	case "add", "remove", "welcome", "password":
 	default:
-		return fmt.Errorf("usage: homelab person [list] | add \"<name>\" --email <address> [--apps <ids>] | apps <name> [<ids>|--all] | share <name> [bills,subscriptions,budgets|none] | welcome <name> | password <name> | remove <name> [--delete-finances]")
+		return fmt.Errorf("usage: homelab person [list] | add \"<name>\" --email <address> [--apps <ids>] [--until 7d|<day>] | until <name> 7d|<day>|never | apps <name> [<ids>|--all] | share <name> [bills,subscriptions,budgets|none] | welcome <name> | password <name> | remove <name> [--delete-finances]")
 	}
 	if len(pos) != 1 {
 		return fmt.Errorf("usage: homelab person %s \"<name>\"", sub)
@@ -97,6 +108,7 @@ type personRun struct {
 
 	email, username, appList     string
 	admin, deleteFinances, apply bool
+	until                        time.Time
 
 	env    map[string]string
 	api    *sso.PocketID
@@ -112,7 +124,10 @@ func (r *personRun) listPeople() error {
 	var rows [][]string
 	for _, p := range r.list {
 		state := "added " + p.Added.Local().Format("2 Jan 2006")
-		if !p.Active() {
+		if !p.Until.IsZero() {
+			state += ", until " + p.Until.Local().Format("2 Jan 2006 15:04")
+		}
+		if p.Gone() {
 			state = r.u.Dim("removed " + p.Removed.Local().Format("2 Jan 2006") + " (data kept)")
 		}
 		if at, ok := private[p.Username]; ok {
@@ -134,7 +149,8 @@ func (r *personRun) add(ctx context.Context) error {
 	if !people.Valid(user) {
 		return fmt.Errorf("%q is not a username: use small letters and digits, with . - or _ between them, such as anna or anna.smith", user)
 	}
-	if _, ok := people.Find(r.list, user); ok {
+	was, known := people.Find(r.list, user)
+	if known && !r.list[was].Gone() {
 		return fmt.Errorf("%s is in the household already (homelab person welcome %s makes a new sign-in link)", user, user)
 	}
 	uses, err := r.h.householdIDs(cli.SplitList(r.appList))
@@ -143,6 +159,9 @@ func (r *personRun) add(ctx context.Context) error {
 	}
 	r.u.Title("Add " + name)
 	r.u.Info("a Pocket ID account %q%s, with a sign-in link that works for 7 days", user, map[bool]string{true: " (an administrator)", false: ""}[r.admin])
+	if !r.until.IsZero() {
+		r.u.Info("until %s: their sign-in, their phone and the accounts made for them end then by themselves", r.until.Format("Mon 2 Jan 15:04"))
+	}
 	r.u.Info("a welcome page with their apps: %s", r.h.Rel(people.WelcomePath(r.h.Root, user)))
 	r.h.planAccounts(r.env, people.Person{Apps: uses}, "an account %q in %s, with one password for them, on the welcome page", user)
 	if err := r.h.GoAhead(r.apply, "\nAdd them?"); err != nil {
@@ -153,17 +172,157 @@ func (r *personRun) add(ctx context.Context) error {
 	if r.email != "" {
 		pu.Email = &r.email
 	}
+	if known {
+		back, err := r.back(ctx, r.list[was], uses)
+		if !errors.Is(err, sso.ErrNotFound) {
+			if err != nil {
+				return err
+			}
+			return r.h.welcome(ctx, r.api, r.issuer, *back, r.h.AppAccounts(ctx, r.env, *back, "back", accounts.NewPassword()))
+		}
+		// Deleted in Pocket ID since: added as anyone new.
+		r.list = slices.Delete(r.list, was, was+1)
+	}
 	made, err := r.api.CreateUser(ctx, pu)
 	if err != nil {
 		return err
 	}
-	p := people.Person{Username: user, Name: name, Email: r.email, PocketID: made.ID, Added: time.Now(), Apps: uses, LockFinances: true}
+	p := people.Person{Username: user, Name: name, Email: r.email, PocketID: made.ID, Added: time.Now(), Apps: uses, LockFinances: true, Until: r.until}
 	r.list = append(r.list, p)
 	if err := people.Save(r.path, r.list); err != nil {
 		return err
 	}
 	r.h.Media().AfterChange(ctx)
-	return r.h.welcome(ctx, r.api, r.issuer, p, r.h.AppAccounts(ctx, r.env, p, "add", accounts.NewPassword()))
+	accts := r.h.AppAccounts(ctx, r.env, p, "add", accounts.NewPassword())
+	p.Accounts = []string{}
+	if err := r.made(&p, accts); err != nil {
+		return err
+	}
+	return r.h.welcome(ctx, r.api, r.issuer, p, accts)
+}
+
+// back lets in again someone who was removed, or whose access ran out: the
+// same Pocket ID account, so their photos and documents are theirs still.
+func (r *personRun) back(ctx context.Context, p people.Person, uses []string) (*people.Person, error) {
+	if err := r.api.SetDisabled(ctx, p.PocketID, false); err != nil {
+		return nil, err
+	}
+	err := r.change(p.Username, func(q *people.Person) {
+		q.Removed, q.Until, q.Apps = time.Time{}, r.until, uses
+		q.Name, q.Email = r.pos[0], cmp.Or(r.email, q.Email)
+		p = *q
+	})
+	r.h.Media().AfterChange(ctx)
+	return &p, err
+}
+
+// made keeps which accounts the homelab made for p just now.
+func (r *personRun) made(p *people.Person, accts []people.Account) error {
+	for _, a := range accts {
+		if a.Made != "" && !slices.Contains(p.Accounts, a.Made) {
+			p.Accounts = append(p.Accounts, a.Made)
+		}
+	}
+	return r.change(p.Username, func(q *people.Person) { q.Accounts = p.Accounts })
+}
+
+// change reads the household again, changes one person, and saves it, so
+// what another command wrote meanwhile stays.
+func (r *personRun) change(username string, with func(*people.Person)) error {
+	list, err := people.Load(r.path)
+	if err != nil {
+		return err
+	}
+	i, ok := people.Find(list, username)
+	if !ok {
+		return fmt.Errorf("%s is not in the household (homelab person list)", username)
+	}
+	with(&list[i])
+	r.list = list
+	return people.Save(r.path, list)
+}
+
+// guestUntil reads when a guest's access ends: 7d or 2w from now, or a day
+// (2027-01-09), to its end.
+func guestUntil(s string, now time.Time) (time.Time, error) {
+	if day, err := time.ParseInLocation(time.DateOnly, s, now.Location()); err == nil {
+		end := day.AddDate(0, 0, 1)
+		if !now.Before(end) {
+			return time.Time{}, fmt.Errorf("%s has passed", s)
+		}
+		return end, nil
+	}
+	d, err := servecmd.ParseFor(s)
+	if err != nil {
+		return time.Time{}, fmt.Errorf("until when? 12h, 7d, 2w, or a day such as %s", now.AddDate(0, 0, 7).Format(time.DateOnly))
+	}
+	return now.Add(d).Truncate(time.Second), nil
+}
+
+// setUntil changes when a guest's access ends, or that it doesn't. Once it
+// has run out it is too late: what was turned off stays off.
+func (r *personRun) setUntil() error {
+	if len(r.pos) != 2 {
+		return fmt.Errorf("usage: homelab person until <name> 12h|7d|2w|<day>|never")
+	}
+	var until time.Time
+	if r.pos[1] != "never" {
+		var err error
+		if until, err = guestUntil(r.pos[1], time.Now()); err != nil {
+			return err
+		}
+	}
+	i, ok := people.Find(r.list, r.pos[0])
+	if !ok || !r.list[i].Active() {
+		return fmt.Errorf("%s is not in the household (homelab person list)", r.pos[0])
+	}
+	p := r.list[i]
+	if err := r.change(p.Username, func(q *people.Person) { q.Until = until }); err != nil {
+		return err
+	}
+	if until.IsZero() {
+		r.u.OK("%s stays until you remove them", p.Name)
+	} else {
+		r.u.OK("%s's access ends by itself on %s", p.Name, until.Format("Mon 2 Jan 15:04"))
+	}
+	return nil
+}
+
+// end turns off the access of every guest whose time has run out (the
+// watchdog's, every round): their sign-in and the accounts made for them.
+// Someone it couldn't finish with stays due, and is tried again. Their
+// Finances and what they have in the apps stay, as Remove keeps them.
+func (r *personRun) end(ctx context.Context) error {
+	due := people.Overdue(r.list, time.Now())
+	if len(due) == 0 {
+		return nil
+	}
+	env := r.h.EnvMap()
+	api, _, apiErr := r.h.pocketIDAPI(ctx, env)
+	var errs []error
+	for _, p := range due {
+		err := apiErr
+		if err == nil {
+			// One already deleted in Pocket ID signs in no more either.
+			if err = api.SetDisabled(ctx, p.PocketID, true); errors.Is(err, sso.ErrNotFound) {
+				err = nil
+			}
+		}
+		if err = errors.Join(err, r.h.endAccounts(ctx, env, p)); err != nil {
+			errs = append(errs, fmt.Errorf("%s: %w", p.Name, err))
+			continue
+		}
+		if err := r.change(p.Username, func(q *people.Person) { q.Removed = time.Now() }); err != nil {
+			errs = append(errs, err)
+			continue
+		}
+		_ = os.Remove(people.WelcomePath(r.h.Root, p.Username))
+		_ = os.Remove(people.SheetPath(r.h.Root, p.Username))
+		r.h.Record("settings", "", "", p.Name+"'s access ended, as you set it to")
+		r.u.OK("%s's access has ended; their data stays", p.Name)
+	}
+	r.h.Media().AfterChange(ctx)
+	return errors.Join(errs...)
 }
 
 // welcome makes a new sign-in link and welcome page.
@@ -201,13 +360,18 @@ func (r *personRun) password(ctx context.Context) error {
 	if set == 0 {
 		return fmt.Errorf("no app took the new password (above)")
 	}
+	if p.Accounts != nil {
+		if err := r.made(&p, accts); err != nil {
+			return err
+		}
+	}
 	return r.h.welcome(ctx, r.api, r.issuer, p, accts)
 }
 
 // remove turns a person's sign-in off; their data stays.
 func (r *personRun) remove(ctx context.Context) error {
 	i, ok := people.Find(r.list, r.pos[0])
-	if !ok || !r.list[i].Active() {
+	if !ok || r.list[i].Gone() {
 		return fmt.Errorf("%s is not in the household (homelab person list)", r.pos[0])
 	}
 	p := r.list[i]
@@ -293,12 +457,16 @@ func (h *Cmd) planAccounts(env map[string]string, p people.Person, what, usernam
 // their logins in the apps with a password of their own.
 func (h *Cmd) welcome(ctx context.Context, api *sso.PocketID, issuer string, p people.Person, accts []people.Account) error {
 	u := h.UI
-	link, err := api.SignInLink(ctx, issuer, p.PocketID, signInFor)
+	works := signInFor
+	if !p.Until.IsZero() {
+		works = min(works, time.Until(p.Until).Truncate(time.Second)) // a guest's link never outlives their stay
+	}
+	link, err := api.SignInLink(ctx, issuer, p.PocketID, works)
 	if err != nil {
 		return err
 	}
 	env := h.EnvMap()
-	w := people.Welcome{Person: p, SignIn: link, Until: time.Now().Add(signInFor), Issuer: issuer, Tailnet: env["HOMELAB_DOMAIN"] == "", Accounts: accts}
+	w := people.Welcome{Person: p, SignIn: link, Until: time.Now().Add(works), Issuer: issuer, Tailnet: env["HOMELAB_DOMAIN"] == "", Accounts: accts}
 	if client, err := h.Docker(ctx); err == nil {
 		if containers, err := client.Containers(ctx); err == nil {
 			report := detect.Analyze(h.Catalog, containers)
@@ -353,7 +521,7 @@ func (h *Cmd) welcome(ctx context.Context, api *sso.PocketID, issuer string, p p
 	if len(with) > 0 {
 		u.Printf("  %s\n", u.Dim("Their "+strings.Join(with, " and ")+" password is on it and nowhere else: the homelab does not keep it."))
 	}
-	u.Printf("  %s\n", u.Dim("Send it to them, or open it and print it. Their sign-in link works once, for 7 days."))
+	u.Printf("  %s\n", u.Dim("Send it to them, or open it and print it. Their sign-in link works once, until "+w.Until.Format("Mon 2 Jan")+"."))
 	u.Printf("  %s\n", u.Dim("For the fridge, without passwords or the link: "+h.Rel(sheet)))
 	return nil
 }

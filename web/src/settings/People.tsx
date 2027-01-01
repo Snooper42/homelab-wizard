@@ -3,7 +3,7 @@
 import { useState } from 'preact/hooks';
 import { render } from '../parts/guard';
 import { Box, BoxRow } from './Box';
-import { AppsPick, PersonSheet, type PersonActions } from './PersonSheet';
+import { AppsPick, EndsPick, PersonSheet, endPicked, endText, endsAt, type PersonActions } from './PersonSheet';
 
 export interface PeopleActions extends PersonActions {
   installPocket: () => void;
@@ -39,6 +39,7 @@ function AddPerson({ apps, on }: { apps: { id: string; name: string }[]; on: Peo
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [picked, setPicked] = useState<string[]>([]);
+  const [until, setUntil] = useState('');
   const [busy, setBusy] = useState(false);
   const [times, setTimes] = useState(0);
   const add = async () => {
@@ -46,12 +47,12 @@ function AddPerson({ apps, on }: { apps: { id: string; name: string }[]; on: Peo
     if (!who) { document.getElementById('personName')?.focus(); return; }
     // Pocket ID takes nobody without an address, and the apps know them by it.
     const mail = document.getElementById('personEmail') as HTMLInputElement;
-    if (!mail.reportValidity()) return;
+    if (!mail.reportValidity() || !endPicked(until, 'personEnds')) return;
     setBusy(true);
-    const ok = await on.act('add', who, email.trim(), picked);
+    const ok = await on.act('add', who, email.trim(), until && until !== 'never' ? [...picked, 'until=' + until] : picked);
     setBusy(false);
     if (!ok) return;
-    setName(''); setEmail(''); setPicked([]); setTimes(times + 1);
+    setName(''); setEmail(''); setPicked([]); setUntil(''); setTimes(times + 1);
     on.added(who);
   };
   return (
@@ -59,6 +60,7 @@ function AddPerson({ apps, on }: { apps: { id: string; name: string }[]; on: Peo
       <BoxRow name={<label for="personName">Name</label>} end={<input id="personName" placeholder="Anna Smith" autocomplete="off" spellcheck={false} value={name} onInput={(e) => setName(e.currentTarget.value)} />} />
       <BoxRow name={<label for="personEmail">Email</label>} end={<input id="personEmail" type="email" required placeholder="anna@example.com" autocomplete="off" spellcheck={false} value={email} onInput={(e) => setEmail(e.currentTarget.value)} />} />
       {!!apps.length && <AppsPick key={times} id="personApps" apps={apps} value={picked} set={setPicked} />}
+      <EndsPick key={'until' + times} id="personEnds" value={until} set={setUntil} />
     </Box>
   );
 }
@@ -92,8 +94,9 @@ export function People({ people, pocket, oneSignIn, apps, phones, on, privateFin
       {!!here.length && <Box head="Household" id="household">
         {here.map((p) => {
           const n = phones.filter((x) => x.person === p.username).length;
+          const ends = endsAt(p);
           return <BoxRow key={p.username} lead={<span class="initial" aria-hidden="true">{p.name.charAt(0).toUpperCase()}</span>} name={p.name}
-            sub={p.apps?.length ? several(p.apps.length, 'app', 'apps') : 'Every app'} end={<span class="muted">{n ? several(n, 'phone', 'phones') : 'No phone yet'}</span>} onOpen={() => on.open(p.username)} />;
+            sub={(p.apps?.length ? several(p.apps.length, 'app', 'apps') : 'Every app') + (ends ? (ends.getTime() > Date.now() ? ', until ' + endText(ends) : ', ended') : '')} end={<span class="muted">{n ? several(n, 'phone', 'phones') : 'No phone yet'}</span>} onOpen={() => on.open(p.username)} />;
         })}
       </Box>}
       <AddPerson apps={apps} on={on} />

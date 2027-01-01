@@ -179,6 +179,8 @@ The household (Pocket ID accounts):
 
 ```bash
 ./homelab person add "Anna Smith" --email anna@example.com   # account, first sign-in link, welcome page
+./homelab person add "Sam Lee" --email sam@example.com --apps jellyfin --until 7d   # a guest: their access ends by itself (12h, 2w, or a day: 2027-01-09)
+./homelab person until sam 2w      # longer, sooner, or never (they stay)
 ./homelab person                   # who is in the household
 ./homelab person welcome anna      # a new sign-in link and welcome page
 ./homelab person password anna     # a new password in Jellyfin and Navidrome, on a fresh welcome page

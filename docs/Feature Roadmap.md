@@ -163,7 +163,7 @@ Few, clear, and useful when they come.
 
 The homelab as something a family uses, not one person.
 
-- **Guest access** (M, *Idea*): a guest's sign-in to chosen apps (Jellyfin, an Immich album) that ends on a date.
+- **Guest access** (M, *Built*): a guest's sign-in to chosen apps that ends by itself on a date (Settings › People, *Access ends*, or `homelab person add … --until 7d`).
 - **A printable welcome sheet** (S, *Built*, #446): each person's apps, addresses, and QR codes on one page for the fridge, linked from their welcome page, with no sign-in link or password on it.
 - **Each person's apps** (S, *Built*): a person's welcome page lists only the apps they use, with their phone app for each (`homelab person apps <name> <app>…`).
 - **What's new for the family** (S, *Idea*): a short page in plain words when an app they use gains something (a new player in Navidrome), not the technical notes.

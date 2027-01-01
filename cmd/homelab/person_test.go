@@ -8,9 +8,11 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
+	"time"
 
 	"github.com/Snooper42/homelab-wizard/internal/cli"
 	"github.com/Snooper42/homelab-wizard/internal/cli/appscmd"
@@ -335,4 +337,144 @@ func TestPersonFromTheWebPage(t *testing.T) {
 	if _, name := kept(); err != nil || name != "anna" {
 		t.Fatalf("with one: %v\n%s", err, strings.Join(lines, "\n"))
 	}
+}
+
+// A guest's access ends by itself: their sign-in and the accounts the
+// homelab made for them, never one that was there before, and what could
+// not be turned off is tried again.
+func TestGuestEnds(t *testing.T) {
+	quietDesktop(t)
+	clitest.FakeDocker(t, []docker.FakeContainer{
+		{Name: "pocket-id", Image: "ghcr.io/pocket-id/pocket-id:v2", Running: true, Project: "homelab_security", Service: "pocket-id"},
+		{Name: "navidrome", Image: "deluan/navidrome:latest", Running: true, Project: "homelab_media", Service: "navidrome"},
+	})
+	users := map[string]map[string]any{}
+	pocket, _ := url.Parse(fakePocketID(t, users).URL)
+	var mu sync.Mutex
+	nd := map[string]string{"homelab": "nd-admin"}
+	down := false
+	ndSrv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		mu.Lock()
+		defer mu.Unlock()
+		var body map[string]any
+		_ = json.NewDecoder(r.Body).Decode(&body)
+		switch {
+		case down:
+			w.WriteHeader(500)
+		case r.URL.Path == "/auth/login":
+			_, _ = w.Write([]byte(`{"id":"homelab","token":"t","isAdmin":true}`))
+		case r.Method == "GET" && r.URL.Path == "/api/user":
+			var list []map[string]string
+			for name := range nd {
+				list = append(list, map[string]string{"id": name, "userName": name})
+			}
+			_ = json.NewEncoder(w).Encode(list)
+		case r.Method == "GET":
+			_ = json.NewEncoder(w).Encode(map[string]string{"userName": strings.TrimPrefix(r.URL.Path, "/api/user/")})
+		default:
+			nd[body["userName"].(string)] = body["password"].(string)
+		}
+	}))
+	defer ndSrv.Close()
+	ndURL, _ := url.Parse(ndSrv.URL)
+	password := func(who string) string { mu.Lock(); defer mu.Unlock(); return nd[who] }
+	setDown := func(is bool) { mu.Lock(); defer mu.Unlock(); down = is }
+	off := func() bool { usersMu.Lock(); defer usersMu.Unlock(); return users["u-1"]["disabled"] == true }
+
+	start := func(t *testing.T) string {
+		usersMu.Lock()
+		clear(users)
+		usersMu.Unlock()
+		root, _ := clitest.RepoCopy(t, "HOMELAB_DOMAIN=example.com", "POCKET_ID_PORT="+pocket.Port(), "POCKET_ID_API_KEY=the-api-key-0123456789",
+			"NAVIDROME_ADMIN_USER=homelab", "NAVIDROME_ADMIN_PASSWORD=nd-admin", "NAVIDROME_PORT="+ndURL.Port())
+		if out, code := homelabCmd(t, root, "", "person", "add", "Sam Lee", "--email", "sam@example.com", "--until", "7d", "--apply"); code != 0 || !strings.Contains(out, "end then by themselves") {
+			t.Fatalf("add (exit %d):\n%s", code, out)
+		}
+		return root
+	}
+	runOut := func(t *testing.T, root string) {
+		list, err := people.Load(people.Path(root))
+		if err != nil {
+			t.Fatal(err)
+		}
+		list[0].Until = time.Now().Add(-time.Minute)
+		if err := people.Save(people.Path(root), list); err != nil {
+			t.Fatal(err)
+		}
+	}
+	guest := func(t *testing.T, root string) people.Person {
+		list, err := people.Load(people.Path(root))
+		if err != nil || len(list) != 1 {
+			t.Fatalf("%+v %v", list, err)
+		}
+		return list[0]
+	}
+
+	t.Run("in time, then not", func(t *testing.T) {
+		root := start(t)
+		if g := guest(t, root); !g.Active() || len(g.Accounts) != 1 || g.Accounts[0] != "navidrome" || time.Until(g.Until) < 6*24*time.Hour {
+			t.Fatalf("added: %+v", g)
+		}
+		if out, code := homelabCmd(t, root, "", "person", "end"); code != 0 || !guest(t, root).Active() || off() {
+			t.Fatalf("ended early (exit %d):\n%s", code, out)
+		}
+		if out, code := homelabCmd(t, root, "", "person", "until", "sam", "never"); code != 0 || !guest(t, root).Until.IsZero() {
+			t.Fatalf("until never (exit %d):\n%s", code, out)
+		}
+		if out, code := homelabCmd(t, root, "", "person", "until", "sam", "2020-01-01"); code == 0 || !strings.Contains(out, "has passed") {
+			t.Fatalf("a day gone by (exit %d):\n%s", code, out)
+		}
+		runOut(t, root)
+		if guest(t, root).Active() {
+			t.Error("let in past their time, before anything was turned off")
+		}
+		// Navidrome doesn't answer: their sign-in is off, and they stay due.
+		before := password("sam")
+		setDown(true)
+		if out, code := homelabCmd(t, root, "", "person", "end"); code == 0 || !off() || guest(t, root).Gone() {
+			t.Fatalf("with Navidrome down (exit %d):\n%s", code, out)
+		}
+		setDown(false)
+		if out, code := homelabCmd(t, root, "", "person", "end"); code != 0 || !guest(t, root).Gone() || password("sam") == before {
+			t.Fatalf("the second try (exit %d):\n%s", code, out)
+		}
+		if _, err := os.Stat(people.WelcomePath(root, "sam")); err == nil {
+			t.Error("their welcome page stayed")
+		}
+		// Back for another stay: the same accounts on again, a new password, a new end.
+		shut := password("sam")
+		if out, code := homelabCmd(t, root, "", "person", "add", "Sam Lee", "--email", "sam@example.com", "--until", "2w", "--apply"); code != 0 || off() {
+			t.Fatalf("back (exit %d):\n%s", code, out)
+		}
+		if g := guest(t, root); !g.Active() || time.Until(g.Until) < 13*24*time.Hour || password("sam") == shut {
+			t.Errorf("back: %+v", g)
+		}
+		if page, err := os.ReadFile(people.WelcomePath(root, "sam")); err != nil || !strings.Contains(string(page), "<code>"+password("sam")+"</code>") {
+			t.Errorf("their new password is not on their new page (%v)", err)
+		}
+		// The watchdog ends it by itself, and a check fails for as long as it can't.
+		runOut(t, root)
+		setDown(true)
+		for range 2 { // confirmed on its second failing run
+			_, _ = homelabCmd(t, root, "", "watchdog")
+		}
+		if got := failingNow(root); !slices.Contains(got, "Sam Lee's access") || !off() {
+			t.Errorf("failing now: %v", got)
+		}
+		setDown(false)
+		_, _ = homelabCmd(t, root, "", "watchdog")
+		if got := failingNow(root); slices.Contains(got, "Sam Lee's access") || !guest(t, root).Gone() {
+			t.Errorf("after the next round, failing: %v, %+v", got, guest(t, root))
+		}
+	})
+	t.Run("an account that was there before", func(t *testing.T) {
+		mu.Lock()
+		nd["sam"] = "somebody-else"
+		mu.Unlock()
+		root := start(t)
+		runOut(t, root)
+		if out, code := homelabCmd(t, root, "", "person", "end"); code != 0 || !guest(t, root).Gone() || password("sam") != "somebody-else" {
+			t.Fatalf("exit %d, password %q:\n%s", code, password("sam"), out)
+		}
+	})
 }
