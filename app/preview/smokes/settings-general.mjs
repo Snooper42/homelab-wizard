@@ -1125,6 +1125,12 @@ export const settingsGeneralSmokes = [
     const ran = await page.evaluate(() => window.__MOCK.homelabFor);
     if (JSON.stringify(ran) !== '[["sso","vikunja"]]') throw new Error('ran ' + JSON.stringify(ran));
   } })),
+  // Read before the page listened, the choices never showed, now and then (Jan 1): an effect runs only after the next frame.
+  { name: 'Settings › Alerts: choices that arrive before the page listens show all the same', screen: 'settings', phone: ['companion', 'can-change'], mock: { alertsJustAfter: true }, run: async (page) => {
+    await webSettingsPage(page, 'Alerts');
+    await page.waitForSelector('#alertKinds', { timeout: 5000 });
+    await page.waitForSelector('#alertHistoryCard .alertlist li .badge', { timeout: 5000 });
+  } },
   // A folding phone turned (594 px) or open (669 px): Quiet hours on one line, each hour whole (the first was an arrow alone).
   { name: 'Settings › Alerts on a phone turned on its side: quiet hours on one line, each whole', screen: 'settings', phone: ['companion', 'can-change'], run: async (page) => {
     await page.setViewportSize({ width: 594, height: 368 });
