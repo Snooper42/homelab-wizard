@@ -21,8 +21,7 @@ struct TransactionReviewSections: View {
         if let undo = finances.reviewUndo {
             Section {
                 HStack {
-                    Label(undo.words, systemImage: "checkmark.circle.fill")
-                        .foregroundStyle(Theme.success)
+                    Text(undo.words)
                     Spacer(minLength: 8)
                     Button("Undo") { act { await finances.undoReview() } }
                         .buttonStyle(.bordered)

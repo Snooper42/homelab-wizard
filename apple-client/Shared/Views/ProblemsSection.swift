@@ -12,8 +12,8 @@ struct ProblemsSection: View {
         Section {
             if let report = model?.report {
                 if report.rows.isEmpty {
-                    Label("No Problems Today", systemImage: "checkmark.circle.fill")
-                        .foregroundStyle(Theme.success)
+                    Text("No Problems Today")
+                        .foregroundStyle(.secondary)
                 }
                 ForEach(report.rows) { row in
                     Label {

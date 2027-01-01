@@ -443,7 +443,7 @@ struct StateShapeTests {
 
     @Test func circleTriangleCross() throws {
         let up = try app(#"{"id":"a","name":"A","state":"running"}"#)
-        #expect(up.symbolName == "checkmark.circle.fill")
+        #expect(up.symbolName == "circle.fill")
         // Stopped, and nobody stopped it on purpose: to look at.
         let stopped = try app(#"{"id":"a","name":"A","state":"stopped"}"#)
         #expect(stopped.needsAttention && !stopped.isDown)

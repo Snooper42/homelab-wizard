@@ -2681,7 +2681,7 @@ private struct FinanceInvestmentsPage: View {
         if finances.investmentsSaid != nil || finances.investmentsProblem != nil || !finances.investmentsUnmatched.isEmpty {
             VStack(alignment: .leading, spacing: 6) {
                 if let said = finances.investmentsSaid {
-                    Label { Text(verbatim: said) } icon: { Image(systemName: "checkmark.circle.fill").foregroundStyle(Theme.success) }
+                    Text(verbatim: said)
                 }
                 if let problem = finances.investmentsProblem {
                     Label { Text(verbatim: problem) } icon: { Image(systemName: "exclamationmark.triangle.fill") }
@@ -4872,12 +4872,7 @@ private struct TransactionDetailView: View {
             Section {
                 if let id = t.payment, let name = finances.plan?.paymentTitle(id) {
                     LabeledContent("Paid") {
-                        Label {
-                            Text(verbatim: name)
-                        } icon: {
-                            Image(systemName: "checkmark.circle.fill")
-                        }
-                        .foregroundStyle(Theme.success)
+                        Text(verbatim: name)
                     }
                 }
                 LabeledContent("Account") {

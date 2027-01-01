@@ -191,8 +191,7 @@ private struct WatchdogCard: View {
         }
         if let lastRun = summary.lastRun {
             if summary.failing.isEmpty {
-                Label(summary.checks == 1 ? "The check passes" : "All \(summary.checks) checks pass", systemImage: "checkmark.seal.fill")
-                    .foregroundStyle(Theme.success)
+                Text(summary.checks == 1 ? "The check passes" : "All \(summary.checks) checks pass")
             } else {
                 Label("\(summary.failing.count) failing", systemImage: "xmark.seal.fill")
                     .foregroundStyle(Theme.danger)

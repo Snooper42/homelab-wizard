@@ -245,7 +245,7 @@ Each phone sees Finances at the level it was paired with: none, the money card, 
 |---|---|---|---|---|---|
 | Alerts on the phone (ntfy) | — | the ntfy app, on any phone | the ntfy app, or this app while it's open (**Alerts From**) | the same | `AlertLog` |
 | Alerts on the computer's screen | yes (`DESKTOP_ALERTS`) | — | — | — | |
-| Each kind of alert: on or off, where, its sound, at once or in the daily summary; a pause; what each device hears; a test | yes | yes, from a device that may make changes; one that only looks chooses for itself | not yet | not yet | `AlertSettings`, `SetAlerts`, `SetMyAlerts`, `TestAlert` |
+| Each kind of alert: on or off, where, its sound, at once or in the daily summary; a pause; what each device hears; a test | yes | yes, from a device that may make changes; one that only looks chooses for itself | yes, but for a test, on a device that may make changes | yes | `AlertSettings`, `SetAlerts`, `SetMyAlerts`, `TestAlert` |
 | Buttons on alerts (Restart, See why, Start) | — | yes, with a domain or Tailscale's addresses: they open its page over https, See why the app's page with its problems, Restart and Start their button at the bottom, for a tap; without either they open the iPhone app | yes: the app's page with the action waiting for a tap and Face ID | yes: the same, in the split view | |
 | Quiet hours, the memory alert, the weekly integrity check | yes, set on the computer, for every phone | yes | yes | yes | |
 | Alerts while the phone is locked | — | yes, on each device that turns them on in Settings › Alerts (an iPhone or iPad from its Home Screen icon); the ntfy app too | the ntfy app (push from this app needs the paid Apple program) | the same | `Push`, `SetPush` |
