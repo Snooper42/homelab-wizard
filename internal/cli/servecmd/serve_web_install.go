@@ -183,7 +183,7 @@ func (h *Cmd) webInstallMethods() map[string]companion.Method {
 		}
 		home, _ := os.UserHomeDir()
 		w := wiring.New(c, containers, core.Env(root), home)
-		w.JellyfinAdmin, w.Docker, w.Stopped = admin, client, stopped.Path(h.Root)
+		w.JellyfinAdmin, w.Docker, w.Stopped, w.Log = admin, client, stopped.Path(h.Root), h.EndOfLog(client)
 		// As an install: a phone that locks its screen or loses the link doesn't leave the apps half connected.
 		ctx, cancel := toTheEnd(ctx, 30*time.Minute)
 		defer cancel()
