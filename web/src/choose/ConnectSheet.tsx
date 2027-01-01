@@ -152,7 +152,7 @@ function Body(p: ConnectSheetProps) {
   const [showDone, setShowDone] = useState(false);
   // What needs you owns the top: Connected folds while something does.
   const doneOpen = showDone || !trouble.length;
-  const head = p.running ? `${nDone} connected…` : [nDone ? `${nDone} connected` : '', trouble.length ? `${trouble.length} need${trouble.length === 1 ? 's' : ''} attention` : ''].filter(Boolean).join(' · ');
+  const head = p.running ? `${nDone} so far` : [nDone ? `${nDone} connected` : '', trouble.length ? `${trouble.length} need${trouble.length === 1 ? 's' : ''} attention` : ''].filter(Boolean).join(' · ');
   return (
     <>
       <div class="connecthead">

@@ -32,14 +32,16 @@ func Rebase(line, base string) string {
 
 // MovedLibrary is the library's links by where they open.
 type MovedLibrary struct {
-	Links int      // Decypharr's
+	Links int      // Decypharr's, and the homelab's own
 	Old   []Resign // the homelab's own that open elsewhere, and how they should be
+	Own   []Resign // those the homelab plays itself that open elsewhere
 	Left  int      // of an address that isn't known to be the homelab's: they stay
 }
 
 // ParseMoved reads ReadLibraryScript's output against the address links open at. One at another address is the
-// homelab's own when its signature is of Decypharr's secret, or ours says its address was the homelab's.
-func ParseMoved(out []byte, secret, address string, ours func(base string) bool) MovedLibrary {
+// homelab's own when its signature is of Decypharr's secret, or ours says its address was the homelab's. One the homelab
+// plays itself goes to the player's address, and stays while it has none.
+func ParseMoved(out []byte, secret, address string, ours func(base string) bool, own Own) MovedLibrary {
 	var l MovedLibrary
 	address = strings.TrimRight(address, "/")
 	for _, line := range strings.Split(string(out), "\n") {
@@ -52,6 +54,12 @@ func ParseMoved(out []byte, secret, address string, ours func(base string) bool)
 			continue
 		}
 		l.Links++
+		if own.Has(body) {
+			if now := Rebase(body, own.Address); own.Address != "" && !strings.EqualFold(Base(now), base) {
+				l.Own = append(l.Own, Resign{p, body, now})
+			}
+			continue
+		}
 		if strings.EqualFold(base, address) {
 			continue
 		}

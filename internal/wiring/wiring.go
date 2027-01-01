@@ -119,6 +119,8 @@ type Wirer struct {
 	notUp   map[string]error
 	retryIn time.Duration     // pause between attempts to save; 5s unless a test sets it
 	fixes   map[string]string // a step's one-click fix, by its text (Link.Fix)
+	// comicBack is until when Kapowarr may be away: a changed proxy restarts it (comicrequests.go).
+	comicBack time.Time
 	// needleToken is DroppedNeedle's sign-in for the run (droppedneedle.go).
 	needleToken string
 	// bookToken is ReadMeABook's (readmeabook.go).
@@ -398,6 +400,7 @@ func (w *Wirer) Plan() []Link {
 // Apply makes each link, reporting each one as it finishes.
 func (w *Wirer) Apply(ctx context.Context, progress func(Link)) []Link {
 	w.keys, w.notUp, w.needleToken, w.bookToken = map[string]string{}, map[string]error{}, "", ""
+	w.comicBack = time.Time{}
 	defer func() { w.JellyfinAdmin = nil }() // used by every sign-in of this run, then forgotten
 	links := []Link{}
 	failedWith := map[string]string{} // each app's first failure, by app

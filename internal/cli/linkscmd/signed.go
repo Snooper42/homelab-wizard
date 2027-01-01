@@ -132,7 +132,8 @@ func secretMark(secret string) string {
 type signer struct {
 	root, conf, base string // the homelab; Decypharr's /app folder, and its address here
 	household        string // where the household's players are to reach it
-	expect           int    // how many links the last check found
+	own              links.Own
+	expect           int // how many links the last check found
 	read             func(ctx context.Context) ([]byte, error)
 	write            func(ctx context.Context, some []links.Resign) error
 	tell             func(ctx context.Context, paths []string) error
@@ -176,7 +177,7 @@ func (s signer) round(ctx context.Context, now time.Time) (did signed, err error
 	}
 	look := func() (links.SignedLibrary, error) {
 		out, err := s.read(ctx)
-		return links.ParseSigned(out, set.Secret, s.ours()), err
+		return links.ParseSigned(out, set.Secret, s.ours(), s.own), err
 	}
 	l, err := look()
 	if err != nil || l.Links < s.expect-s.expect/10 {
@@ -333,22 +334,18 @@ func (s signer) proven(ctx context.Context, some []string, before []int) bool {
 	return true
 }
 
-// signLinks is one round for this homelab.
-func (h *Cmd) signLinks(ctx context.Context, w *wiring.Wirer, now time.Time) error {
-	a, ok := w.Apps["decypharr"]
-	if !ok || a.ConfigDir == "" || h.JobRunning() {
-		return nil
-	}
-	env := h.EnvMap()
+// signer is this homelab's, with its own Decypharr a.
+func (h *Cmd) signer(a wiring.App, env map[string]string, now time.Time) signer {
 	j := jellyfin{port: env["JELLYFIN_PORT"], key: strings.TrimSpace(env["JELLYFIN_API_KEY"])}
-	s := signer{
-		root: h.Root, conf: a.ConfigDir, base: a.URL, household: a.Household, read: h.readLibrary, write: h.resign,
+	own := h.ownLinks(env)
+	return signer{
+		own: own, root: h.Root, conf: a.ConfigDir, base: a.URL, household: a.Household, read: h.readLibrary, write: h.resign,
 		tell: func(ctx context.Context, paths []string) error { return h.tellResigned(ctx, j, paths) },
 		jellyfin: func(ctx context.Context, secret string) (int, bool, error) {
 			if j.key == "" {
 				return 0, false, nil
 			}
-			n, err := j.oldLinks(ctx, secret)
+			n, err := j.oldLinks(ctx, secret, own)
 			return n, true, err
 		},
 		calm: func(ctx context.Context) bool {
@@ -371,6 +368,15 @@ func (h *Cmd) signLinks(ctx context.Context, w *wiring.Wirer, now time.Time) err
 			return client.WhileStopped(ctx, c.Name, do)
 		},
 	}
+}
+
+// signLinks is one round for this homelab.
+func (h *Cmd) signLinks(ctx context.Context, w *wiring.Wirer, now time.Time) error {
+	a, ok := w.Apps["decypharr"]
+	if !ok || a.ConfigDir == "" || h.JobRunning() {
+		return nil
+	}
+	s := h.signer(a, h.EnvMap(), now)
 	s.expect = 1 // none at all, before any check: the drive may be away
 	if last := links.LoadReport(links.CheckPath(h.Root)); last != nil {
 		s.expect = last.Links
@@ -474,8 +480,8 @@ func (h *Cmd) tellResigned(ctx context.Context, j jellyfin, paths []string) erro
 // jellyfinPage is how many titles Jellyfin is asked for at a time.
 const jellyfinPage = 200
 
-// oldLinks is how many of the addresses Jellyfin plays aren't signed with this secret.
-func (j jellyfin) oldLinks(ctx context.Context, secret string) (int, error) {
+// oldLinks is how many of the addresses Jellyfin plays from Decypharr aren't signed with this secret.
+func (j jellyfin) oldLinks(ctx context.Context, secret string, own links.Own) (int, error) {
 	old := 0
 	for at := 0; ; at += jellyfinPage {
 		var page struct {
@@ -488,7 +494,7 @@ func (j jellyfin) oldLinks(ctx context.Context, secret string) (int, error) {
 		}
 		for _, it := range page.Items {
 			for _, m := range it.MediaSources {
-				if _, how := links.Sign(m.Path, secret); how == links.Old || how == links.Unsignable {
+				if _, how := links.Sign(m.Path, secret); !own.Has(m.Path) && (how == links.Old || how == links.Unsignable) {
 					old++
 				}
 			}
