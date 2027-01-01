@@ -104,6 +104,8 @@ Jobs (launchd on macOS, systemd user units on Linux, Task Scheduler on Windows):
   homelab outside watch <name> <address>
                                        the same for a site, a port (nas.local:445) or a device; unwatch <name>
   homelab restore                      the nights each off-site backup can go back to
+  homelab restore check <app> --night 2026-12-30
+                                       can the app go back to that night? Tries it to one side
   homelab restore-test --auto [--engine duplicati|kopia] | <restored> <original>
   homelab backup-check                 Duplicati's own check of each backup (weekly, on Sundays)
   homelab duplicati setup|jobs|run     create the backup jobs (passphrases in .env) / list / run one
@@ -161,6 +163,8 @@ Links (Decypharr, films and shows from TorBox):
                                        episodes as each has a link as good that plays (old files to Sonarr's recycle bin)
   homelab links space empty [--apply]  what Sonarr's recycle bin holds; --apply deletes it for good
   homelab links unstick [--apply]      when nothing requested arrives: test the search sites, check TorBox's key and restart Decypharr
+  homelab links stream [--on | --off] [--apply]
+                                       play TorBox's films and shows without Decypharr; no link moves to it by itself
   homelab links play <title> [--on <address>]
                                        play one title without Decypharr, to try a player with
   homelab drives reconnect [--apply]   when apps can't read a drive the Mac can: restart OrbStack, every app with it
@@ -293,7 +297,7 @@ func (h *Homelab) JobsCmd() *jobscmd.Cmd {
 		Homelab:      h.Homelab,
 		Backup:       h.BackupCmd,
 		Domain:       h.DomainCmd,
-		Links:        func() *linkscmd.Cmd { return &linkscmd.Cmd{Homelab: h.Homelab} },
+		Links:        h.LinksCmd,
 		Serve:        h.ServeCmd,
 		AlertFilling: h.CareCmd().AlertFilling,
 		StartApps:    h.AppsCmd().StartApps,
@@ -303,6 +307,17 @@ func (h *Homelab) JobsCmd() *jobscmd.Cmd {
 				return fmt.Errorf("homelab %s ended with %d", args[0], code)
 			}
 			return nil
+		},
+	}
+}
+
+// LinksCmd is homelab links (internal/cli/linkscmd) on this homelab, with what its player needs of the other commands.
+func (h *Homelab) LinksCmd() *linkscmd.Cmd {
+	return &linkscmd.Cmd{
+		Homelab: h.Homelab,
+		Jobs:    func() error { return h.JobsCmd().Optional() },
+		Addresses: func(ctx context.Context) error {
+			return h.DomainCmd().DomainSetup(ctx, []string{"--auto", "--apps", "decypharr"})
 		},
 	}
 }
@@ -451,7 +466,7 @@ func Run(ctx context.Context, u *ui.UI, args []string) int {
 		"adguard":      h.DomainCmd().AdguardCmd,
 		"media":        h.MediaCmd().Media,
 		"notes":        (&notescmd.Cmd{Homelab: h.Homelab}).Notes,
-		"links":        (&linkscmd.Cmd{Homelab: h.Homelab}).Links,
+		"links":        h.LinksCmd().Links,
 		"history":      h.AppsCmd().History,
 		"finances":     h.ServeCmd().Finances,
 	}

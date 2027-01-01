@@ -321,7 +321,7 @@ export function AppPage(p: AppPageProps) {
           {p.ads !== undefined && <AdBlocking ads={p.ads} on={p.on} />}
           {p.dns !== undefined && <DevicesDNS dns={p.dns} machine={p.machine} on={p.on} switching={p.relaySwitching || ''} />}
           {p.notes !== undefined && <Notes app={p.a.id} notes={p.notes} on={p.on} />}
-          {p.links !== undefined && <Links links={p.links} check={p.on.checkLinks} />}
+          {p.links !== undefined && <Links links={p.links} check={p.on.checkLinks} playerOff={p.on.playerOff} />}
           {p.entry?.kind !== 'native' && p.a.state !== 'missing' && p.a.state !== 'elsewhere' && <Problems explainer={p.explainer} machine={p.machine} on={p.on} />}
           {p.stopped !== undefined && <Stopped stopped={p.stopped} clear={p.on.clearStopped} />}
           {p.privacy !== undefined && <Private privacy={p.privacy} connect={p.on.connect} givePassword={p.on.givePassword} busy={p.busy} />}

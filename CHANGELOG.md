@@ -19,6 +19,7 @@ Notes are grouped as **New**, **Improved**, and **Fixed**, one line each, in pla
 - **Library on the iPhone and iPad:** a tab of its own with your music, films, shows, books and games: what came lately, how the drive is filled, a search across all of them, and a page for each with its cover, files and missing episodes. **Open** starts it in Jellyfin, Navidrome or its own app. It only looks; nothing there changes a file.
 - **Storage with logos and fewer words:** on the iPhone and iPad, Settings › Storage shows each app's logo beside its folder's size, and says when it was measured (*5 hours ago*) instead of *Each app's folder, as the nightly backup measured it… Photos and films on their own drive aren't counted.* An app whose logo ships under its part's name (Immich, MoneyMatter) shows it everywhere, as on the computer.
 <!-- Lane A (the system side): add a line just below this one. -->
+- **Check a night before you need it:** `homelab restore check memos --night 2026-12-30` tries one app's backup to one side.
 - **See the nights you can go back to:** `homelab restore` lists every one Duplicati and Kopia still keep.
 - **A warning before your domain runs out:** an alert from 30 days before, with the date, and Settings › Access says until when it's yours. Only the name you bought is sent, to its own registry, once a week.
 - **Quit and Stop says what it would cut short:** with a backup or an update running, the question names it.
@@ -212,6 +213,7 @@ Notes are grouped as **New**, **Improved**, and **Fixed**, one line each, in pla
 - **Warned weeks before a disk fills:** the watchdog keeps each disk's free space once a day, and when one is filling fast enough to be full within two weeks, an alert says which, how fast, and about when, before a full disk can stop the apps or damage their databases.
 - **Gold Tier apps:** `homelab apps` marks the household's core apps (Immich, Vaultwarden, Paperless-ngx, Jellyfin, Navidrome, Seerr, Sonarr, Radarr, Prowlarr, AdGuard Home, Tailscale, Duplicati) as *gold* and every other as *experimental*, and `homelab apps --gold` lists only the core; `--json` gives each app's `tier`. Nothing is removed.
 <!-- Lane B (Library, Finances): add a line just below this one. -->
+- **The homelab's own player, to try later:** `homelab links stream` is the next step to needing one app fewer. It is off, no link uses it, and it waits for a try on a real homelab.
 - **Ready to watch:** an alert when a film or show you asked for can be played, once Jellyfin has it. What *Add a list* brought comes as one alert in the evening. Settings › Alerts turns it off.
 - **Fill the gaps**, while arranging the Dashboard, closes the holes between your cards.
 - **A card's payment in one click:** in *Update balances*, a card that owes less than expected offers **Add a payment**: out of checking, into that card, with the card's logo. One already in checking is linked instead of added twice.

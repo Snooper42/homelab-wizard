@@ -110,6 +110,8 @@ func TestTurnWhat(t *testing.T) {
 		{"backup", []string{"--apply"}, true},
 		{"fix", []string{"-y"}, true},
 		{"restore-test", []string{"--auto"}, true},
+		{"restore", nil, false},
+		{"restore", []string{"check", "memos", "--night", "2026-12-30"}, true},
 		{"status", nil, false},
 		{"media", []string{"inbox", "--apply"}, false},
 		{"agent", nil, false},

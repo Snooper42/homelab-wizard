@@ -126,7 +126,7 @@ func TestDomainSetupEndToEnd(t *testing.T) {
 	root, _ := clitest.RepoCopy(t, "IMMICH_PORT="+immichURL.Port(),
 		"NPM_ADMIN_PORT="+npmURL.Port(), "NPM_API_EMAIL=homelab@example.com", "NPM_API_PASSWORD=npm-pw",
 		"ADGUARD_PORT="+agURL.Port(), "ADGUARD_USER=admin", "ADGUARD_PASSWORD=ag-pw",
-		"TUNNEL_TOKEN="+token, "CLOUDFLARE_API_TOKEN=cf-token", "HOMELAB_DOMAIN=example.com")
+		"TUNNEL_TOKEN="+token, "CLOUDFLARE_API_TOKEN=cf-token", "HOMELAB_DOMAIN=example.com", "STREAM=on")
 
 	out, code := homelabCmd(t, root, "", "domain", "setup", "Example.com", "--ip", "192.168.1.10", "--dry-run", "--ssl=false")
 	if code != 0 || !strings.Contains(out, "http://photos.example.com") || !strings.Contains(out, "AdGuard Home: *.example.com → 192.168.1.10") {
@@ -221,6 +221,10 @@ func TestDomainSetupEndToEnd(t *testing.T) {
 	}
 	if !public["photos.example.com"] || public["passwords.example.com"] || public["uptime.example.com"] || public["npm.example.com"] {
 		t.Errorf("only public apps not kept home only belong in the tunnel: %v", public)
+	}
+	// The homelab's own player is for home and the tailnet, whatever else is on the internet.
+	if hosts["stream.example.com"] != "host.docker.internal" || public["stream.example.com"] || dns["stream.example.com"] != "" {
+		t.Errorf("the player: proxied to %q, in the tunnel %v, in the internet's DNS %q", hosts["stream.example.com"], public["stream.example.com"], dns["stream.example.com"])
 	}
 	if hosts["passwords.example.com"] != "vaultwarden" {
 		t.Error("a home-only app still opens at home through the proxy")

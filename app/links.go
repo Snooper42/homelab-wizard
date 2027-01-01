@@ -18,6 +18,7 @@ import (
 type LinksView struct {
 	Installed bool          `json:"installed"`
 	Links     *links.Status `json:"links,omitempty"`
+	Player    *links.Player `json:"player,omitempty"`
 }
 
 // Links reads how Decypharr's link files stand (homelab links --json).
