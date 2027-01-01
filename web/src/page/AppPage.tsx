@@ -2,7 +2,7 @@ import { AppMark } from '../parts/AppMark';
 import { Crumbs } from '../parts/Crumbs';
 import { type ComponentChildren } from 'preact';
 import { render } from '../parts/guard';
-import { useEffect, useLayoutEffect, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { ActionLink } from '../ActionLink';
 import { ago, dayText, never } from '../format';
 import { Icon } from '../Icon';
@@ -276,31 +276,32 @@ function More({ p }: { p: AppPageProps }) {
   );
 }
 
-/** Whether the page has two columns: #app is over 824px (.pagecols, 11-shared.css). */
+/** Whether the page's cards stand in two columns, as the styles have it at this width (.pagecols), and its ref. */
 function useTwoColumns() {
-  const el = document.getElementById('app');
+  const cols = useRef<HTMLDivElement>(null);
   const [two, setTwo] = useState(true);
   useLayoutEffect(() => {
+    const el = cols.current;
     if (!el) return;
-    const read = (width: number) => { if (width) setTwo(width > 824); };
-    const own = getComputedStyle(el);
-    read(el.clientWidth - parseFloat(own.paddingLeft) - parseFloat(own.paddingRight));
-    const watch = new ResizeObserver(([e]) => read(e.contentRect.width));
+    // Hidden, it has no tracks to count: what was last seen stands.
+    const read = () => { if (el.offsetWidth) setTwo(getComputedStyle(el).gridTemplateColumns.split(' ').length > 1); };
+    read();
+    const watch = new ResizeObserver(read);
     watch.observe(el);
     return () => watch.disconnect();
   }, []);
-  return two;
+  return [cols, two] as const;
 }
 
 export function AppPage(p: AppPageProps) {
   // Beside each other, Updates is under Settings, so that neither side stands empty; in one column it keeps its place.
-  const two = useTwoColumns();
+  const [cols, two] = useTwoColumns();
   return (
     <div class="apppage">
       <Crumbs trail={p.on.from ? [{ label: 'Home', go: p.on.overview || p.on.back }, p.on.from] : [{ label: 'Home', go: p.on.back }]} here={p.a.name} />
       <Header p={p} />
       <Facts p={p} />
-      <div class="pagecols">
+      <div class="pagecols" ref={cols}>
         <div class="pagecol">
           {p.ads !== undefined && <AdBlocking ads={p.ads} on={p.on} />}
           {p.dns !== undefined && <DevicesDNS dns={p.dns} machine={p.machine} on={p.on} switching={p.relaySwitching || ''} />}

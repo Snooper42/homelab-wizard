@@ -156,7 +156,7 @@ export const homeAppPageSmokes = [
     const columns = () => page.$$eval('#app .pagecol', (cols) => cols.map((c) => [...c.children].map((x) => x.id)));
     const beside = await columns();
     if (beside[0].includes('appUpdates') || beside[1].indexOf('appUpdates') !== beside[1].indexOf('appSettings') + 1) throw new Error(JSON.stringify(beside));
-    await page.setViewportSize({ width: 700, height: 800 });
+    await page.setViewportSize({ width: 590, height: 800 });
     await page.waitForFunction(() => document.querySelector('#app .pagecol').contains(document.getElementById('appUpdates')), null, { timeout: 3000 });
     const [first, second] = await columns();
     if (first.indexOf('appUpdates') !== first.indexOf('appDone') - 1 || second.includes('appUpdates')) throw new Error(JSON.stringify([first, second]));
