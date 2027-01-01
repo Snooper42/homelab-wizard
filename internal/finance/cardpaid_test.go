@@ -85,15 +85,37 @@ func TestCardPaymentRecordedSettlesAPlannedOne(t *testing.T) {
 	}
 }
 
-// Paid in the app after the balances were typed that day, the app lowers
-// both balances too: checking ends the day where it said it would.
+// Paid in the app after the balances were typed that day, it comes out of
+// them: checking ends the day where it said it would, and the card is paid.
 func TestPaidAfterTypingEndsTheDayTheSame(t *testing.T) {
+	tx := Transaction{ID: "t1", Date: "2026-11-20", At: "2026-11-20T18:00:00Z", Account: "chk", To: "visa", Amount: -300, Payment: CardID("visa")}
 	p := cardPaid()
-	p.Accounts[0].Balance, p.Accounts[2].Balance = 700, 0
-	tx := Transaction{ID: "t1", Date: "2026-11-20", Account: "chk", To: "visa", Amount: -300, Payment: CardID("visa")}
-	before := ProjectWith(cardPaid(), Ledger{}, date("2026-11-20"), Ahead).Days[0].Balance
-	after := ProjectWith(p, Ledger{Transactions: []Transaction{tx}}, date("2026-11-20"), Ahead).Days[0].Balance
-	if before != 700 || after != before {
-		t.Errorf("checking ends the day at %v before paying and %v after, want 700 both", before, after)
+	before := ProjectWith(p, Ledger{}, date("2026-11-20"), Ahead)
+	after := ProjectWith(p, Ledger{Transactions: []Transaction{tx}}, date("2026-11-20"), Ahead)
+	if before.Days[0].Balance != 700 || after.Days[0].Balance != 700 || after.Start["chk"] != 700 || after.Start["visa"] != 0 {
+		t.Errorf("before %v, after %v: checking %v, card %v", before.Days[0].Balance, after.Days[0].Balance, after.Start["chk"], after.Start["visa"])
+	}
+}
+
+// What is bought later the day a card was typed in goes on top of it; what
+// was there before it was typed, or has no moment, is in it already.
+func TestBoughtTheDayItWasTyped(t *testing.T) {
+	for _, c := range []struct {
+		name, typed, added, day string
+		want                    float64
+	}{
+		{"added after", "2026-11-20T12:00:00Z", "2026-11-20T18:00:00Z", "2026-11-20", 340},
+		{"typed again after", "2026-11-20T19:00:00Z", "2026-11-20T18:00:00Z", "2026-11-20", 300},
+		{"typed before moments were kept", "", "2026-11-20T18:00:00Z", "2026-11-20", 340},
+		{"with no moment", "2026-11-20T12:00:00Z", "", "2026-11-20", 300},
+		{"from the day before", "2026-11-20T12:00:00Z", "2026-11-20T18:00:00Z", "2026-11-19", 300},
+		{"the next day, as ever", "2026-11-20T12:00:00Z", "", "2026-11-21", 340},
+	} {
+		p := cardPaid()
+		p.Accounts[2].TypedAt, p.Accounts[2].PaidEach = c.typed, false
+		tx := Transaction{ID: "t1", Date: c.day, At: c.added, Account: "visa", Amount: -40, Payee: "Lunch"}
+		if got := ProjectWith(p, Ledger{Transactions: []Transaction{tx}}, date("2026-11-21"), Ahead).Start["visa"]; got != c.want {
+			t.Errorf("%s: the card owes %v, want %v", c.name, got, c.want)
+		}
 	}
 }

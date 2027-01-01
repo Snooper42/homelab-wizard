@@ -841,6 +841,7 @@ declare namespace finance {
     detail?: string;
     whose?: string;
     updated?: string;
+    typedAt?: string;
     history?: finance.Point[];
     paidEach?: boolean;
     spend?: number;
@@ -1289,6 +1290,7 @@ declare namespace finance {
     back?: number;
     backBy?: string;
     review?: boolean;
+    at?: string;
     tap?: string;
     unsure?: boolean;
   }

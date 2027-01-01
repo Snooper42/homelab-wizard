@@ -99,7 +99,7 @@ export function AccountForm(props: EditProps) {
     const owesNow = read ? read.owed : num(balance);
     const retyped = !a || owesNow !== a.balance || (kind === 'card' && num(pending) !== (a.pending || 0));
     // What this form doesn't show stays: its balance over time, its bank's link, what it holds.
-    const next: finance.Account = { ...a, id: a?.id || '', kind, name: name.trim() || (real ? named(kind, brandName(real)) : ''), institution: brand || undefined, balance: owesNow, detail: detail.trim() || undefined, whose: whose || undefined, updated: retyped ? todayISO() : a?.updated,
+    const next: finance.Account = { ...a, id: a?.id || '', kind, name: name.trim() || (real ? named(kind, brandName(real)) : ''), institution: brand || undefined, balance: owesNow, detail: detail.trim() || undefined, whose: whose || undefined, updated: retyped ? todayISO() : a?.updated, typedAt: retyped ? new Date().toISOString() : a?.typedAt,
       pending: kind === 'card' ? num(pending) : undefined, rate: kind === 'savings' || kind === 'loan' || kind === 'card' ? num(rate) || undefined : undefined, original: kind === 'loan' ? num(original) : undefined,
       firstDue: kind === 'loan' && firstDue ? firstDue : undefined, payment: kind === 'loan' && num(payment) > 0 ? num(payment) : undefined,
       term: kind === 'loan' && num(term) > 0 ? Math.round(num(term)) : undefined, charge: kind === 'loan' && num(charge) > 0 ? num(charge) : undefined,

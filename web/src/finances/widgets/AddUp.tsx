@@ -49,7 +49,7 @@ export function PostPayWidget({ v, L, update }: { v: finance.View; L: Lookup; up
         <Line title="Bills" sub={`${plural(s.bills.reduce((t, x) => t + x.times, 0), 'payment')} by ${dayShort(s.date)}`} parts={s.bills} minus />
         <Line title="Savings and investments" parts={s.saved} minus />
         {s.cards.map((c) => { const a = card(c.id), pending = a.pending || 0;
-          return <Row key={c.id} lead={<AcctMark a={a} size="sm" />} title={c.name} sub={pending > 0 ? sentence(() => `Owes now, ${money(pending)} of it pending`) : 'Owes now'}
+          return <Row key={c.id} lead={<AcctMark a={a} size="sm" />} title={c.name} sub={pending > 0 ? sentence(() => `${money(pending)} pending`) : 'Owes now'}
             onOpen={update && (() => update(c.id))} openLabel="type what it owes" when={<Amount value={-c.amount} form="full" />} whenPlain />; })}
       </Rows>
     </Widget>

@@ -98,35 +98,10 @@ export function maybePaid(v: finance.View, ledger: finance.Ledger | null | undef
     .sort((a, b) => off(a) - off(b) || b.date.localeCompare(a.date)).slice(0, 4);
 }
 
-/** What paying these does to the balances typed in: a payment made on the day its account was typed in, which that balance
- *  doesn't have (View.Since, not said to be in it), leaves it now. Any other day the transaction moves the balance by itself. */
-export function movedBy(v: finance.View, plan: finance.Plan, added: finance.Transaction[]): Record<string, number> {
-  const out: Record<string, number> = {}, left = (v.since || []).filter((s) => s.payment && !s.inBalance);
-  for (const t of added) {
-    const at = left.findIndex((s) => {
-      const x = allPayments(plan).find((p) => p.id === s.payment);
-      return !!x && (t.payment ? t.payment === x.id : !!t.to && t.to === x.card && t.account === accountOf(v, x));
-    });
-    if (at < 0) continue;
-    left.splice(at, 1);
-    const from = plan.accounts?.find((a) => a.id === t.account);
-    for (const [id, sum] of [[t.account, t.amount], [t.to, -t.amount]] as const) {
-      const a = id && plan.accounts?.find((q) => q.id === id);
-      if (!a || (a.updated || plan.updated) !== t.date) continue;
-      out[a.id] = (out[a.id] || 0) + (sum * (from ? rateOf(plan, from) : 1)) / rateOf(plan, a);
-    }
-  }
-  return out;
-}
-
-/** The plan with each balance moved so: a debt goes down by what is paid into it, what has posted first, then what is pending. */
-export function withMoved(plan: finance.Plan, by: Record<string, number>): finance.Plan {
-  const r = (n: number) => Math.round(n * 100) / 100;
-  return { ...plan, accounts: plan.accounts?.map((a) => {
-    const sum = by[a.id] || 0;
-    if (!sum) return a;
-    if (!owed(a.kind)) return { ...a, balance: r(a.balance + sum) };
-    const posted = Math.max(0, a.balance - sum), over = Math.max(0, sum - a.balance);
-    return { ...a, balance: r(posted), pending: a.pending ? r(Math.max(0, a.pending - over)) : a.pending };
-  }) };
-}
+/** The moment one is added now, kept with it: a balance typed in earlier that day doesn't have it. None for a bill the household
+ *  said that balance has (View.Since), nor for a paycheck, which a balance typed on payday is taken to hold. */
+export const addedAt = (t: finance.Transaction, v: { today: string; since?: finance.Past[] }): string | undefined => {
+  if (t.pay) return undefined;
+  const s = t.payment && v.since?.find((q) => q.payment === t.payment);
+  return s ? (s.inBalance ? undefined : new Date().toISOString()) : t.date === v.today ? new Date().toISOString() : undefined;
+};

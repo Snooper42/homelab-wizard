@@ -278,8 +278,11 @@ type Account struct {
 	Detail string `json:"detail,omitempty"`
 	// Whose is the person (Earner.ID) it belongs to; "" is everyone's.
 	Whose string `json:"whose,omitempty"`
-	// Updated is the day the balance was last typed in (YYYY-MM-DD).
+	// Updated is the day the balance was last typed in (YYYY-MM-DD), and
+	// TypedAt the moment (RFC 3339, UTC): what is added later that day
+	// (Transaction.At) comes on top of it.
 	Updated string `json:"updated,omitempty"`
+	TypedAt string `json:"typedAt,omitempty"`
 	// History is the balance on each day one was typed in, oldest first:
 	// what was there, or for a card or loan what was owed (pending
 	// included). Clean keeps it, from Updated and the balance.

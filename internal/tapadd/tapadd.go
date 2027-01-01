@@ -204,7 +204,7 @@ func keep(root string, t Tap, amount float64, now time.Time) error {
 		if account == "" {
 			return errors.New("add an account in Finances first")
 		}
-		l.Transactions = append(l.Transactions, finance.Transaction{Date: now.Format("2006-01-02"), Account: account, Amount: -amount, Payee: t.Shop, Tap: t.Card, Unsure: !sure, Review: true})
+		l.Transactions = append(l.Transactions, finance.Transaction{Date: now.Format("2006-01-02"), At: now.UTC().Format(time.RFC3339), Account: account, Amount: -amount, Payee: t.Shop, Tap: t.Card, Unsure: !sure, Review: true})
 		if _, err = finance.SaveLedger(finance.LedgerPath(root), l, p); err == nil || !errors.Is(err, finance.ErrChanged) || try == 4 {
 			return err
 		}

@@ -86,7 +86,7 @@ export function BalancesForm(props: EditProps) {
       if (w?.plan) next = w.plan(next);
       if (w?.coming) more[a.id] = w.coming;
     }
-    const typedIn = (a: finance.Account) => ({ ...a, updated: today,
+    const typedIn = (a: finance.Account) => ({ ...a, updated: today, typedAt: new Date().toISOString(),
       balance: Math.round((read(a.id, est(a)) + (a.kind === 'card' ? 0 : more[a.id] || 0)) * 100) / 100,
       pending: a.kind === 'card' ? Math.max(0, Math.round((read(a.id + ':p', a.pending || 0) - (more[a.id] || 0)) * 100) / 100) : a.pending });
     if (due.length) next = answered(next, due1, props.since);

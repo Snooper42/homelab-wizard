@@ -6,7 +6,7 @@ import { PayMark, Who } from '../Mark';
 import { showUndo } from '../../status/UndoNote';
 import { startWith } from '../forms/shared';
 import { dayLong, dayShort, daysBetween, type Lookup, money, amountsHidden } from '../money';
-import { maybePaid, movedBy, recurringDue, skipKey, transactionOf, type Waiting, withMoved } from '../recurring';
+import { addedAt, maybePaid, recurringDue, skipKey, transactionOf, type Waiting } from '../recurring';
 
 export interface RecurringProps {
   v: finance.View;
@@ -55,21 +55,12 @@ export function RecurringWidget({ v, L, ledger, saveLedger, keep, edit }: Recurr
     line.current = next;
   };
   const add = (ws: Waiting[]) => {
-    let had = new Set<string>(), by: Record<string, number> = {}, was: finance.Account[] = [];
-    run(ws, ws.length === 1 ? `${nameOf(ws[0])} added` : `${ws.length} added`, async () => {
-      const l = now.current.ledger!, made = ws.map((w) => transactionOf(v, l, w));
+    let had = new Set<string>();
+    run(ws, ws.length === 1 ? `${nameOf(ws[0])} added` : `${ws.length} added`, () => {
+      const l = now.current.ledger!;
       had = new Set(l.transactions.map((t) => t.id));
-      if (!(await saveLedger!({ ...l, transactions: [...l.transactions, ...made] }))) return false;
-      // Paid the day the balances were typed: they go down with it.
-      by = keep ? movedBy(v, now.current.plan, made) : {};
-      was = now.current.plan.accounts || [];
-      return !Object.keys(by).length || keep!(withMoved(now.current.plan, by));
-    }, async () => {
-      // Back to what each was, unless it was typed in again since.
-      if (Object.keys(by).length) {
-        const then = withMoved({ ...now.current.plan, accounts: was }, by).accounts!, p = now.current.plan;
-        await keep!({ ...p, accounts: p.accounts?.map((a) => (by[a.id] && then.some((q) => q.id === a.id && q.balance === a.balance && (q.pending || 0) === (a.pending || 0)) ? { ...a, balance: was.find((q) => q.id === a.id)!.balance, pending: was.find((q) => q.id === a.id)!.pending } : a)) });
-      }
+      return saveLedger!({ ...l, transactions: [...l.transactions, ...ws.map((w) => { const t = transactionOf(v, l, w); return { ...t, at: addedAt(t, v) }; })] });
+    }, () => {
       const l = now.current.ledger!;
       return saveLedger!({ ...l, transactions: l.transactions.filter((t) => had.has(t.id) || !ws.some((w) => (w.person ? t.pay === w.person && t.date === w.due : t.payment === w.payment && (t.date === w.due || t.date === v.today)))) });
     });
