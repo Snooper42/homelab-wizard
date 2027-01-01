@@ -34,6 +34,7 @@ func main() {
 	http.HandleFunc("/end", func(http.ResponseWriter, *http.Request) {
 		go func() { time.Sleep(200 * time.Millisecond); os.Exit(3) }()
 	})
-	fmt.Fprintln(os.Stderr, http.ListenAndServe(os.Args[len(os.Args)-1], nil))
+	srv := &http.Server{Addr: os.Args[len(os.Args)-1], ReadHeaderTimeout: 10 * time.Second}
+	fmt.Fprintln(os.Stderr, srv.ListenAndServe())
 	os.Exit(1)
 }
