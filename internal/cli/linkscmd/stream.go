@@ -92,7 +92,7 @@ func (h *Cmd) streamSwitch(ctx context.Context, args []string) error {
 	case d.Moving:
 		h.UI.Info("The rest are on their way, a few at a time")
 	case d.Why != "":
-		h.UI.Warn("Moving stopped by itself: %s", d.Why)
+		h.UI.Warn("%s", stoppedWords(d.Why))
 	}
 	return nil
 }
@@ -258,6 +258,29 @@ func (h *Cmd) streamOff(ctx context.Context, apply bool) error {
 		// A link from before a move to another address is known by its signature alone.
 		return errors.New("it stays on: .env has lost STREAM_SECRET, so which links need it can't be told. Put that line back from a backup of .env")
 	}
+	if err := h.unused(ctx, env); err != nil {
+		return err
+	}
+	h.UI.Info("No link uses the homelab's own player. It stops, and its address goes.")
+	if err := h.GoAhead(apply, "\nTurn it off?"); err != nil {
+		return err
+	}
+	// Links on the move may have gone to it since that count.
+	if err := errors.Join(h.noMore(), h.settled(ctx)); err != nil {
+		return err
+	}
+	if err := h.unused(ctx, env); err != nil {
+		return err
+	}
+	if err := errors.Join(h.streamStop(ctx), h.forgetMoving()); err != nil {
+		return err
+	}
+	h.UI.OK("Off")
+	return nil
+}
+
+// unused is an error that says why the player can't be turned off, while a link needs it.
+func (h *Cmd) unused(ctx context.Context, env map[string]string) error {
 	n, lost, _, err := h.streamed(ctx, env)
 	switch {
 	case err != nil:
@@ -267,14 +290,6 @@ func (h *Cmd) streamOff(ctx context.Context, apply bool) error {
 	case n > 0:
 		return fmt.Errorf("it stays on: %d of your links play only through it. homelab links stream --back-all returns them to Decypharr", n)
 	}
-	h.UI.Info("No link uses the homelab's own player. It stops, and its address goes.")
-	if err := h.GoAhead(apply, "\nTurn it off?"); err != nil {
-		return err
-	}
-	if err := errors.Join(h.streamStop(ctx), h.forgetMoving()); err != nil {
-		return err
-	}
-	h.UI.OK("Off")
 	return nil
 }
 

@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"maps"
 	"os"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
@@ -308,5 +309,184 @@ func TestNoWayBackIsLostToAnother(t *testing.T) {
 	}
 	if b, _ := os.ReadFile(playedPath(root)); string(b) != "{cut sho" {
 		t.Errorf("written over: %s", b)
+	}
+}
+
+// duds has TorBox say another size for those films than the player sends: they never open there as they should.
+func (h *oneHome) duds(m *mover, which func(hash string) bool) {
+	has := m.files
+	m.files = func(ctx context.Context, hash string) (map[string]int64, error) {
+		if which(hash) {
+			return map[string]int64{"Heat (1995)/Heat.mkv": 7}, nil
+		}
+		return has(ctx, hash)
+	}
+}
+
+// One film that never opens is put aside for a day at a time, and stops nothing, however often it is tried. Three are,
+// too, once each has been tried; three new ones in a row stop it, and asked for again it goes on past them.
+func TestOneDudStopsNothing(t *testing.T) {
+	h := newOneHome(t)
+	h.fill(25)
+	h.start()
+	m := h.mover()
+	dud := map[string]bool{fmt.Sprintf("%040x", 9): true}
+	h.duds(&m, func(hash string) bool { return dud[hash] })
+	for range 8 {
+		if did := h.some(m, 25*time.Hour); did.Stopped != "" {
+			t.Fatalf("one dud stopped it: %+v", did)
+		}
+	}
+	if r := loadMoving(h.s.root); h.gone() != 25 || len(r.Stays) != 1 || !r.Done {
+		t.Fatalf("%d went, %+v", h.gone(), r)
+	}
+	later := func(n int) {
+		h.files[fmt.Sprintf("/movies/Later %d/Later.strm", n)], _ = links.Sign(fmt.Sprintf("http://links.example.org/stream/%040x/0000000000000001/Heat.mkv", 1000+n), h.secret)
+	}
+	later(0)
+	if h.some(m, 25*time.Hour); h.gone() != 26 {
+		t.Error("what is filed later doesn't follow")
+	}
+	for n := 1; n <= 2; n++ { // one more that doesn't open, and one that does, each time
+		dud[fmt.Sprintf("%040x", 1000+10*n)] = true
+		later(10 * n)
+		h.some(m, 25*time.Hour)
+		later(10*n + 1)
+		h.some(m, 25*time.Hour)
+	}
+	for range 3 { // all three again, and nothing opens in between
+		if did := h.some(m, 25*time.Hour); did.Stopped != "" || h.gone() != 28 || len(loadMoving(h.s.root).Stays) != 3 {
+			t.Fatalf("three known ones: %+v, %d gone", did, h.gone())
+		}
+	}
+	for n := 30; n < 33; n++ {
+		dud[fmt.Sprintf("%040x", 1000+n)] = true
+		later(n)
+	}
+	if did := h.some(m, 25*time.Hour); did.Stopped != stopFailed {
+		t.Errorf("three new ones in a row: %+v", did)
+	}
+	later(40)
+	h.start()
+	if did := h.some(m, 0); did.Stopped != "" || h.gone() != 29 {
+		t.Errorf("asked for again: %+v, %d gone", did, h.gone())
+	}
+}
+
+// Many that can't go are looked at again after the ones never looked at, the longest ago first.
+func TestTheNeverTriedGoFirst(t *testing.T) {
+	h := newOneHome(t)
+	h.fill(60)
+	h.start()
+	m := h.mover()
+	m.files = func(_ context.Context, hash string) (map[string]int64, error) {
+		if hash == fmt.Sprintf("%040x", 60) {
+			return h.has, nil
+		}
+		return map[string]int64{"x/Other.mkv": 6}, nil
+	}
+	read := m.read
+	m.read = func(ctx context.Context) ([]byte, error) { // in the library's order, as it is read for real
+		out, err := read(ctx)
+		lines := strings.SplitAfter(string(out), "\n")
+		slices.Sort(lines)
+		return []byte(strings.Join(lines, "")), err
+	}
+	for range 3 { // a day apart, so that every one looked at may be looked at again
+		h.some(m, 25*time.Hour)
+	}
+	if h.gone() != 2 {
+		t.Errorf("the one that can go is never reached: %d gone", h.gone())
+	}
+	h.some(m, 25*time.Hour)
+	for p, at := range loadMoving(h.s.root).Stays {
+		if h.now.Sub(at) > 80*time.Hour {
+			t.Errorf("%s wasn't looked at for %v", p, h.now.Sub(at))
+		}
+	}
+}
+
+// Going back leaves none behind: neither those a round moved while the question was open, nor those a round is writing
+// when the answer comes. Turned on again by neither.
+func TestBackAllLeavesNoneBehind(t *testing.T) {
+	t.Run("while it asks", func(t *testing.T) {
+		h := newOneHome(t)
+		h.fill(25)
+		h.start()
+		m, read, once := h.mover(), h.s.read, false
+		m.read = func(ctx context.Context) ([]byte, error) {
+			out, err := read(ctx)
+			if !once {
+				once = true
+				h.some(h.mover(), 0)
+			}
+			return out, err
+		}
+		if err := h.cmd.allBackWith(t.Context(), m, true); err != nil || h.gone() != 0 || loadMoving(h.s.root).On {
+			t.Errorf("%v, %d left behind", err, h.gone())
+		}
+	})
+	t.Run("while a round writes", func(t *testing.T) {
+		h := newOneHome(t)
+		h.fill(25)
+		h.start()
+		var one sync.Mutex // the stand-in's files
+		read, write := h.s.read, h.s.write
+		h.s.read = func(ctx context.Context) ([]byte, error) { one.Lock(); defer one.Unlock(); return read(ctx) }
+		h.s.write = func(ctx context.Context, some []links.Resign) error {
+			one.Lock()
+			defer one.Unlock()
+			return write(ctx, some)
+		}
+		m, back := h.mover(), make(chan error, 1)
+		other := h.mover()
+		m.write = func(ctx context.Context, some []links.Resign) error {
+			go func() { back <- h.cmd.allBackWith(t.Context(), other, true) }()
+			for loadMoving(h.s.root).On {
+				time.Sleep(5 * time.Millisecond)
+			}
+			select {
+			case <-back:
+				t.Error("it says they are all back while ten are on their way")
+				back <- nil
+			case <-time.After(500 * time.Millisecond):
+			}
+			return h.s.write(ctx, some)
+		}
+		h.some(m, 0)
+		if err := <-back; err != nil || h.gone() != 0 || loadMoving(h.s.root).On {
+			t.Errorf("%v, %d left behind, on %v", err, h.gone(), loadMoving(h.s.root).On)
+		}
+	})
+}
+
+// A round cut off while it wrote holds nothing up for good, and who waits for it can be stopped.
+func TestACutOffRoundHoldsNothingUp(t *testing.T) {
+	h := newOneHome(t)
+	h.fill(2)
+	busy := func(since time.Time) {
+		if err := changeMoving(h.s.root, func(r *moving) bool { *r = moving{Busy: since}; return true }); err != nil {
+			t.Fatal(err)
+		}
+	}
+	busy(time.Now().Add(-2 * manyWrites))
+	if err := h.cmd.settled(t.Context()); err != nil {
+		t.Error(err)
+	}
+	busy(time.Now())
+	ctx, stop := context.WithTimeout(t.Context(), 300*time.Millisecond)
+	defer stop()
+	if err := h.cmd.allBackWith(ctx, h.mover(), true); !errors.Is(err, context.DeadlineExceeded) || h.gone() != 1 {
+		t.Errorf("%v, %d gone", err, h.gone())
+	}
+}
+
+// What it says when it stops: the ones that went may not play only when it was one of them that didn't.
+func TestStoppedSaysHowToGoBack(t *testing.T) {
+	if s := stoppedWords(stopFirst); !strings.Contains(s, "may not play") || !strings.Contains(s, "--back-all") {
+		t.Error(s)
+	}
+	if s := stoppedWords(stopFailed); strings.Contains(s, "may not play") {
+		t.Error(s)
 	}
 }

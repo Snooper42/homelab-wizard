@@ -31,6 +31,7 @@ const (
 	manyNew    = 4 * time.Hour    // all there: how often for new ones
 	manyFails  = 3                // one after the other, and it stops
 	backAtOnce = 25
+	manyWrites = 5 * time.Minute // a round that has been writing for longer was cut off
 )
 
 // Why it stopped by itself.
@@ -51,21 +52,55 @@ type moving struct {
 	Why   string               `json:"why,omitempty"`   // it stopped by itself
 	Done  bool                 `json:"done,omitempty"`  // every one that can go is there
 	Stays map[string]time.Time `json:"stays,omitempty"` // those that can't go, and when that was seen
+	Busy  time.Time            `json:"busy,omitzero"`   // a round is writing its links, since then
 }
 
 func movingPath(root string) string { return filepath.Join(root, "data", "links-moving.json") }
 
 // loadMoving is off where there is no record, or none that can be read.
-func loadMoving(root string) (r moving) {
-	if b, err := lockedfile.Read(movingPath(root)); err != nil || json.Unmarshal(b, &r) != nil {
+func loadMoving(root string) moving {
+	b, err := lockedfile.Read(movingPath(root))
+	if err != nil {
+		return moving{}
+	}
+	return readMoving(b)
+}
+
+func readMoving(b []byte) (r moving) {
+	if json.Unmarshal(b, &r) != nil {
 		return moving{}
 	}
 	return r
 }
 
-func (r moving) save(root string) error {
-	data, _ := json.Marshal(r)
-	return errors.Join(os.MkdirAll(filepath.Join(root, "data"), 0o755), lockedfile.Write(movingPath(root), append(data, '\n'), 0o600))
+// changeMoving changes the record as it is now, with nobody else changing it meanwhile. One that can't be read is
+// as none.
+func changeMoving(root string, change func(r *moving) bool) error {
+	return lockedfile.Update(movingPath(root), 0o600, func(old []byte) ([]byte, bool) {
+		r := readMoving(old)
+		if !change(&r) {
+			return nil, false
+		}
+		data, _ := json.Marshal(r)
+		return append(data, '\n'), true
+	})
+}
+
+// keep saves what a round knows, if the record is still the one it began with (was: when the round before it was).
+// Stopped or asked for anew meanwhile, it isn't put back: only that the round writes no more is.
+func (r moving) keep(root string, was time.Time) (kept bool, err error) {
+	err = changeMoving(root, func(cur *moving) bool {
+		if !cur.Tried.Equal(was) {
+			return false
+		}
+		if kept = cur.On; kept {
+			*cur = r
+		} else {
+			cur.Busy = time.Time{}
+		}
+		return true
+	})
+	return kept && err == nil, err
 }
 
 func (r moving) due(now time.Time) bool {
@@ -108,22 +143,22 @@ func (m mover) some(ctx context.Context, now time.Time) (did went, err error) {
 	if !rec.due(now) || !m.calm(ctx) {
 		return did, nil
 	}
+	was := rec.Tried
 	rec.Tried = now
-	if err := rec.save(m.root); err != nil {
+	if kept, err := rec.keep(m.root, was); !kept {
 		return did, err // not kept, it would be done every minute
+	}
+	stop := func(why string) (went, error) {
+		rec.On, rec.Why = false, why
+		kept, err := rec.keep(m.root, now)
+		if kept {
+			did.Stopped = why
+		}
+		return did, err
 	}
 	found, line, err := m.library(ctx)
 	if err != nil {
 		return did, err
-	}
-	// Stopped meanwhile, or all sent back, it isn't started again by this round's end.
-	asked := func() bool { return loadMoving(m.root).On }
-	stop := func(why string) (went, error) {
-		if !asked() {
-			return did, nil
-		}
-		rec.On, rec.Why, did.Stopped = false, why, why
-		return did, rec.save(m.root)
 	}
 	if !rec.Ten.IsZero() && !rec.Went {
 		for _, p := range rec.First {
@@ -140,24 +175,30 @@ func (m mover) some(ctx context.Context, now time.Time) (did went, err error) {
 	if !rec.Went {
 		room = min(room, manyFirst-rec.Moved)
 	}
+	// Those never looked at first, then the ones looked at longest ago: many that can't go keep none waiting.
+	slices.SortStableFunc(found, func(a, b links.LinkFile) int { return rec.Stays[a.Path].Compare(rec.Stays[b.Path]) })
 	var going []links.Resign
 	left, away, looked := false, false, 0
 	stays := map[string]time.Time{}
 	for _, l := range found {
-		if at, ok := rec.Stays[l.Path]; ok && !m.own.Has(line[l.Path]) {
-			if gap := now.Sub(at); gap >= 0 && gap < manyAgain {
-				stays[l.Path] = at
-				continue
-			}
-		}
 		if m.own.Has(line[l.Path]) {
 			continue
 		}
-		if len(going) >= room || looked >= manyLook || away || rec.Fails >= manyFails {
-			left = true
-			if at, ok := rec.Stays[l.Path]; ok {
+		at, before := rec.Stays[l.Path]
+		if gap := now.Sub(at); before && gap >= 0 && gap < manyAgain {
+			stays[l.Path] = at
+			continue
+		}
+		// later leaves it for another round.
+		later := func() {
+			if before {
 				stays[l.Path] = at
+			} else {
+				left = true
 			}
+		}
+		if len(going) >= room || looked >= manyLook || away || rec.Fails >= manyFails {
+			later()
 			continue
 		}
 		looked++
@@ -170,39 +211,47 @@ func (m mover) some(ctx context.Context, now time.Time) (did went, err error) {
 		case errors.Is(err, errStays):
 			stays[l.Path] = now
 		case errors.Is(err, errShut):
-			rec.Fails++
-			left = true
+			stays[l.Path] = now
+			if !before { // the same one again says nothing new of the player
+				rec.Fails++
+			}
 		default: // TorBox can't be asked, or a setting read: no fault of the link's
-			away, left = true, true
+			away = true
+			later()
 		}
 	}
 	rec.Stays = stays
-	if !asked() {
-		return did, nil
-	}
-	done, werr := m.give(ctx, going)
-	for _, r := range going {
-		if !slices.Contains(done, r.Path) {
-			stays[r.Path] = now // it couldn't be written
+	var werr error
+	if len(going) > 0 {
+		rec.Busy = time.Now() // who stops it, or sends them back, waits for these
+		if kept, err := rec.keep(m.root, now); !kept {
+			return did, err
 		}
-	}
-	rec.Moved += len(done)
-	if !rec.Went {
-		rec.First = append(rec.First, done...)
-		if rec.Moved >= manyFirst {
-			rec.Ten = now
+		var done []string
+		done, werr = m.give(ctx, going)
+		rec.Busy = time.Time{}
+		for _, r := range going {
+			if !slices.Contains(done, r.Path) {
+				stays[r.Path] = now // it couldn't be written
+			}
+		}
+		rec.Moved += len(done)
+		if !rec.Went {
+			rec.First = append(rec.First, done...)
+			if rec.Moved >= manyFirst {
+				rec.Ten = now
+			}
 		}
 	}
 	if rec.Fails >= manyFails {
 		did, err := stop(stopFailed)
 		return did, errors.Join(werr, err)
 	}
-	did.Done = !left && !rec.Done
+	first := !left && !rec.Done
 	rec.Done = !left
-	if !asked() {
-		return went{}, werr
-	}
-	return did, errors.Join(werr, rec.save(m.root))
+	kept, err := rec.keep(m.root, now)
+	did.Done = first && kept
+	return did, errors.Join(werr, err)
 }
 
 // opens is whether a link of the homelab's own plays at the household's address.
@@ -250,9 +299,18 @@ func (h *Cmd) sayMoved(ctx context.Context, did went) error {
 	}
 	if did.Stopped != "" {
 		h.Record("settings", "decypharr", history.ThisComputer, "Moving links stopped: "+did.Stopped)
-		h.Alert(ctx, cli.DigestTopic, notify.Message{Kind: notify.KindLibrary, Title: "Homelab: moving links stopped", Body: "It stopped by itself: " + did.Stopped + ". The rest still play through Decypharr.", Priority: 4, Tags: []string{"link"}})
+		h.Alert(ctx, cli.DigestTopic, notify.Message{Kind: notify.KindLibrary, Title: "Homelab: moving links stopped", Body: stoppedWords(did.Stopped), Priority: 4, Tags: []string{"link"}})
 	}
 	return nil
+}
+
+// stoppedWords is why it stopped, and what that means for the ones that went.
+func stoppedWords(why string) string {
+	s := "It stopped by itself: " + why + ". The rest still play through Decypharr."
+	if why == stopFirst {
+		s += " The ones that moved may not play. To send them back: homelab links stream --back-all --apply"
+	}
+	return s
 }
 
 // moveAll is homelab links stream --move-all.
@@ -290,7 +348,11 @@ func (h *Cmd) allWith(ctx context.Context, m mover, apply bool) error {
 	if err := h.GoAhead(apply, "\nMove them?"); err != nil {
 		return err
 	}
-	if err := (moving{On: true}).save(m.root); err != nil {
+	// Those that couldn't go stay put aside: asked for again after a stop, it goes on past them.
+	if err := changeMoving(m.root, func(r *moving) bool {
+		*r = moving{On: true, Stays: r.Stays, Busy: r.Busy}
+		return true
+	}); err != nil {
 		return err
 	}
 	h.Record("settings", "decypharr", h.Who(), "Links started to move from Decypharr")
@@ -300,18 +362,40 @@ func (h *Cmd) allWith(ctx context.Context, m mover, apply bool) error {
 
 // stopMoving is homelab links stream --stop: what has moved stays, and nothing more goes.
 func (h *Cmd) stopMoving() error {
-	rec := loadMoving(h.Root)
-	if !rec.On {
+	if !loadMoving(h.Root).On {
 		h.UI.Info("Nothing is moving")
 		return nil
 	}
-	rec.On = false
-	if err := rec.save(h.Root); err != nil {
+	if err := h.noMore(); err != nil {
 		return err
 	}
 	h.Record("settings", "decypharr", h.Who(), "Moving links stopped")
 	h.UI.OK("Stopped. What has moved stays; homelab links stream --back-all returns it")
 	return nil
+}
+
+// noMore is that no round begins. One under way may still be writing its last few: see settled.
+func (h *Cmd) noMore() error {
+	return changeMoving(h.Root, func(r *moving) bool {
+		on := r.On
+		r.On = false
+		return on
+	})
+}
+
+// settled waits for a round that is writing its links, so that a look after it sees them all.
+func (h *Cmd) settled(ctx context.Context) error {
+	for {
+		busy := loadMoving(h.Root).Busy
+		if gap := time.Since(busy); busy.IsZero() || gap < 0 || gap > manyWrites {
+			return nil
+		}
+		select {
+		case <-ctx.Done():
+			return ctx.Err()
+		case <-time.After(200 * time.Millisecond):
+		}
+	}
 }
 
 // backAll is homelab links stream --back-all.
@@ -326,17 +410,20 @@ func (h *Cmd) backAll(ctx context.Context, apply bool) error {
 // allBackWith returns every link to Decypharr, now and not by and by: it is for when something is wrong. Cut short, it
 // goes on where it was when it is asked again.
 func (h *Cmd) allBackWith(ctx context.Context, m mover, apply bool) error {
-	found, line, err := m.library(ctx)
+	look := func() (its []links.LinkFile, line map[string]string, err error) {
+		found, line, err := m.library(ctx)
+		for _, l := range found {
+			if m.own.Has(line[l.Path]) {
+				its = append(its, l)
+			}
+		}
+		return its, line, err
+	}
+	its, _, err := look()
 	if err != nil {
 		return err
 	}
-	var its []links.LinkFile
-	for _, l := range found {
-		if m.own.Has(line[l.Path]) {
-			its = append(its, l)
-		}
-	}
-	if len(its) == 0 {
+	if rec := loadMoving(h.Root); len(its) == 0 && !rec.On && rec.Busy.IsZero() {
 		h.UI.Info("Decypharr plays them all")
 		return h.forgetMoving()
 	}
@@ -344,32 +431,53 @@ func (h *Cmd) allBackWith(ctx context.Context, m mover, apply bool) error {
 	if err := h.GoAhead(apply, "\nGo back?"); err != nil {
 		return err
 	}
-	if err := h.forgetMoving(); err != nil { // or they would go again
+	// More may have gone since that look, and a round may be writing some now. None begins after this.
+	if err := errors.Join(h.noMore(), h.settled(ctx)); err != nil {
 		return err
 	}
-	n := 0
+	n, tried := 0, map[string]bool{}
 	var errs error
-	for at := 0; at < len(its); at += backAtOnce {
-		var some []links.Resign
-		for _, l := range its[at:min(at+backAtOnce, len(its))] {
-			if r, err := m.back(ctx, l, line[l.Path]); err == nil {
-				some = append(some, r)
+	for {
+		var line map[string]string
+		if its, line, err = look(); err != nil {
+			return errors.Join(errs, err)
+		}
+		var next []links.LinkFile
+		for _, l := range its {
+			if !tried[l.Path] {
+				next = append(next, l)
+				tried[l.Path] = true
 			}
+		}
+		if len(next) == 0 {
+			break // a fresh look, and nothing in it that can go back
+		}
+		all := n + len(its)
+		for part := range slices.Chunk(next, backAtOnce) {
+			var some []links.Resign
+			for _, l := range part {
+				if r, err := m.back(ctx, l, line[l.Path]); err == nil {
+					some = append(some, r)
+				}
+				if ctx.Err() != nil {
+					return ctx.Err()
+				}
+			}
+			done, err := m.change(ctx, some)
+			n += len(done)
+			errs = errors.Join(errs, err)
 			if ctx.Err() != nil {
 				return ctx.Err()
 			}
+			h.UI.Info("%d of %d", n, all)
 		}
-		done, err := m.change(ctx, some)
-		n += len(done)
-		errs = errors.Join(errs, err)
-		if ctx.Err() != nil {
-			return ctx.Err()
-		}
-		h.UI.Info("%d of %d", n, len(its))
 	}
 	h.Record("settings", "decypharr", h.Who(), fmt.Sprintf("%d links play through Decypharr again", n))
-	if n < len(its) {
-		return errors.Join(fmt.Errorf("%d of %d stay with the homelab's player: Decypharr doesn't play them any more, or they couldn't be written", len(its)-n, len(its)), errs)
+	if err := h.forgetMoving(); err != nil {
+		return err
+	}
+	if len(its) > 0 {
+		return errors.Join(fmt.Errorf("%d of %d stay with the homelab's player: Decypharr doesn't play them any more, or they couldn't be written", len(its), n+len(its)), errs)
 	}
 	h.UI.OK("Decypharr plays them all again")
 	return nil

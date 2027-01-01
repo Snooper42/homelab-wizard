@@ -209,6 +209,25 @@ func TestStreamIsOnOnlyWhereItWorks(t *testing.T) {
 		t.Errorf("Decypharr's alone: %+v", d)
 	}
 
+	// One that a round is just writing keeps it on too: it waits for it, and counts again.
+	if err := changeMoving(root, func(r *moving) bool { *r = moving{On: true, Busy: time.Now()}; return true }); err != nil {
+		t.Fatal(err)
+	}
+	wrote := make(chan error, 1)
+	go func() {
+		for loadMoving(root).On {
+			time.Sleep(5 * time.Millisecond)
+		}
+		time.Sleep(time.Second)
+		err := os.WriteFile(film, []byte(stream.Address(want.Address, hash, "Heat.mkv", secret)+"\n"), 0o644)
+		wrote <- errors.Join(err, changeMoving(root, func(r *moving) bool { r.Busy = time.Time{}; return true }))
+	}()
+	refused(turn("--off", "--apply"), "1 of your links play only through it")
+	if err := <-wrote; err != nil || loadMoving(root).On {
+		t.Errorf("%v; still moving: %v", err, loadMoving(root).On)
+	}
+	write(decypharrs)
+
 	// The drive away, its folder reads as empty: no proof that no link needs it.
 	if err := links.SaveReport(links.CheckPath(root), links.Report{CheckedAt: time.Now(), Links: 1, Playing: 1}); err != nil {
 		t.Fatal(err)
