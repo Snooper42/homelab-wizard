@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { guides, hoursAgo } from './base.mjs';
-import { asides, backups, domainEnds, duplicatiJobs, logTrouble, alertLogRich, byHand, firstSteps, setup, noEngineSteps, dnsOnMac, dnsReached, dnsUnreached, fillingDisks, host, linksBroken, linksDown, linksHeld, linksNone, linksPlaying, linksUnchecked, linksUnprotected, playerDown, playerLost, playerOn, lastUpdate, notesAsked, notesNone, notesView, otherContainers, pastedRead, runningToo, status, update, upgrade, usageSeries, watchdog, withOwnStack, ownAddresses } from './home.mjs';
+import { asides, backups, domainEnds, duplicatiJobs, logTrouble, alertLogRich, byHand, firstSteps, setup, noEngineSteps, dnsOnMac, dnsReached, dnsUnreached, fillingDisks, host, linksBroken, linksDown, linksHeld, linksNone, linksPlaying, linksUnchecked, linksUnprotected, playerDown, playerLost, playerOn, lastUpdate, notesAsked, notesNone, notesView, otherContainers, pastedRead, runningToo, status, update, upgrade, usageSeries, watchdog, withOwnStack, ownAddresses, films, playerNew } from './home.mjs';
 import { finances, insightLedger, ledger as ledgerData, reviewLedger, financesPending, financesTwo } from './finances.mjs';
 import { openUpdateAllRunning, storeGuide, updateAllRunning, wiredLinks, openUpdateAllGetting, updateFour } from '../smokes/home-add.mjs';
 import { tidy, absMatched, absTidy, gamesBiosTidy, gamesFiled, gamesToFile, gamesUnseen, comicsBooks, comicsChecked, comicsFiled, comicsLeft, comicsNoKey, comicsNoTagger, comicsUnchecked, arrNeeds, mirrorTidyBusy, podsBehind, podsDown, podsUp, tidyAway } from './library.mjs';
@@ -342,6 +342,7 @@ const layoutScreens = [
   ['The web page › Home', 'status', async (page) => { await toStatusPart(page, 'overview'); await page.waitForSelector('#statusApps', { timeout: 8000 }); }, { phone: ['companion', 'can-change'] }],
   ["The web page › Home, a card's mark open", 'status', async (page) => { await toStatusPart(page, 'overview'); await page.click('#statusMachine .statebtn', { timeout: 8000 }); await page.waitForSelector('.statepop', { timeout: 5000 }); }, { phone: ['companion', 'can-change'] }],
   ['Settings › Storage', 'settings', async (page) => { await page.click('#settingsNav .pagebtn[data-page="Storage"]', { timeout: 5000 }); await page.waitForSelector('#setting-DISK_CLEANUP', { state: 'visible', timeout: 5000 }); }],
+  ['Settings › Storage › emptying Library’s trash', 'settings', async (page) => { await settingsPage(page, 'Storage'); await page.click('#storageDisks .heldlist button', { timeout: 5000 }); await page.waitForSelector('#trashSheet:not([hidden])', { timeout: 5000 }); }],
   // Every page of Settings (the owner, Dec 2: said little, as System Settings does).
   // Settings › Apps (the Settings handoff, PR 1): the installed apps, then those not installed.
   ['Settings › Duplicati', 'settings', async (page) => { await settingsPage(page, 'Duplicati'); await page.waitForSelector('#setting-DUPLICATI_PORT', { state: 'visible', timeout: 5000 }); }],
@@ -576,6 +577,12 @@ const layoutScreens = [
   ...[['on', playerOn, '1,462 links'], ['not answering', playerDown, 'Not answering'], ['with links it can’t play', playerLost, '3 don’t play']].map(([state, links, says]) =>
     [`Decypharr's page, the homelab's own player ${state}`, 'app:decypharr', async (page) => { await page.waitForSelector(`#appLinks li:has-text("Play without Decypharr") :text-is("${says}")`, { timeout: 5000 }); },
       { mock: { status: runningToo('decypharr', 'sonarr', 'radarr'), links } }]),
+  ...[['opened', '', films, 'No films tried yet'], ['found', 'a', films, 'Heat (1995)'], ['not found', 'zzz', films, 'Not found'], ['the library away', '', undefined, 'The library can’t be read right now.']].map(([state, words, list, says]) =>
+    [`Decypharr's page, Try one film, ${state}`, 'app:decypharr', async (page) => {
+      await page.click('#filmsOpen', { timeout: 5000 });
+      if (words) { await page.fill('#filmsSheet input', words); await page.keyboard.press('Enter'); }
+      await page.locator('#filmsSheet').getByText(says, { exact: true }).waitFor({ timeout: 5000 });
+    }, { mock: { status: runningToo('decypharr', 'sonarr', 'radarr'), links: playerNew, films: list } }]),
   ["Decypharr's page, Links, none yet", 'app:decypharr', async (page) => { await page.waitForSelector('#appLinks .linksword:text-is("Not yet")', { timeout: 5000 }); },
     { mock: { status: runningToo('decypharr', 'sonarr', 'radarr'), links: linksNone } }],
   ["Decypharr's page, Links, not answering", 'app:decypharr', async (page) => {

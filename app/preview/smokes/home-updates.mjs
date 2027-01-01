@@ -513,6 +513,13 @@ export const homeUpdatesSmokes = [
     await page.click('#cliActions button:text-is("Check again")');
     await page.waitForFunction(() => window.__MOCK.calls.UpdatePlan === 2, null, { timeout: 5000 });
   } },
+  // What an update closes is said on its row, those first; an update that closes none says nothing (negative).
+  { name: 'Update apps: an update that closes a security hole says so, first', screen: 'status', mock: { updatePlan: { apps: [{ id: 'mealie', name: 'Mealie', news: '', image: 'ready' }, { id: 'vikunja', name: 'Vikunja', news: '', image: 'ready', fixes: ['CVE-2026-1'] }, { id: 'navidrome', name: 'Navidrome', news: '', image: 'ready', fixes: ['CVE-2026-1', 'CVE-2026-2'] }], held: [] } }, run: async (page) => {
+    await openUpdates(page);
+    const rows = await page.$$eval('#cliApps .updrows > .fixrows > li .fixname', (l) => l.map((e) => [...e.children].map((c) => c.textContent).join(': ')));
+    if (rows.join(' | ') !== 'Navidrome: Closes 2 critical security holes | Vikunja: Closes a critical security hole | Mealie') throw new Error(`rows: ${rows.join(' | ')}`);
+    await assertCleanLayout(page);
+  } },
   // Nothing to update: it says so, and there's nothing to press but Close (the owner, Dec 22; it offered Update all).
   { name: 'Update apps with every app up to date', screen: 'status', mock: { updatePlan: { apps: [{ id: 'vikunja', name: 'Vikunja', news: 'current' }, { id: 'mealie', name: 'Mealie', news: 'current' }], held: [] } }, run: async (page) => {
     await openUpdates(page);

@@ -28,6 +28,9 @@ type UpdateApp struct {
 	// Image is what its registry says, whatever its releases do: ImageReady (a pull brings another image than the one it
 	// runs), ImageCurrent (the same one), or "" (the registry didn't answer, or the image is built here).
 	Image string `json:"image,omitempty"`
+	// Fixes are the critical security holes (CVE-…) in the image it runs that the newest one closes, with Image
+	// "ready" and the daily image check in hand. None is not a promise that it has none.
+	Fixes []string `json:"fixes,omitempty"`
 }
 
 // What UpdateApp.Image says.

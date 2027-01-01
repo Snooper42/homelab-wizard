@@ -208,3 +208,25 @@ func TestValidUsernames(t *testing.T) {
 		}
 	}
 }
+
+func TestAGuestsTimeRunsOut(t *testing.T) {
+	now := time.Now()
+	list := []Person{
+		{Username: "stays"},
+		{Username: "guest", Until: now.Add(time.Hour)},
+		{Username: "over", Until: now.Add(-time.Second)},
+		{Username: "done", Until: now.Add(-time.Hour), Removed: now},
+	}
+	for who, want := range map[string]bool{"stays": true, "guest": true, "over": false, "done": false} {
+		i, _ := Find(list, who)
+		if list[i].Active() != want {
+			t.Errorf("%s let in: %v", who, !want)
+		}
+	}
+	if due := Overdue(list, now); len(due) != 1 || due[0].Username != "over" {
+		t.Errorf("due: %+v", due)
+	}
+	if _, err := Args("until", "anna", "", nil); err == nil {
+		t.Error("until with no time was taken")
+	}
+}

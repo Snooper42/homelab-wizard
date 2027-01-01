@@ -16,6 +16,7 @@ import (
 	"github.com/Snooper42/homelab-wizard/internal/docker"
 	"github.com/Snooper42/homelab-wizard/internal/envfile"
 	"github.com/Snooper42/homelab-wizard/internal/health"
+	"github.com/Snooper42/homelab-wizard/internal/history"
 	"github.com/Snooper42/homelab-wizard/internal/notify"
 	"github.com/Snooper42/homelab-wizard/internal/stopped"
 	"github.com/Snooper42/homelab-wizard/internal/updates"
@@ -102,6 +103,7 @@ func (h *Cmd) TrackUpdates(ctx context.Context, client *docker.Client, container
 				notes = append(notes, fmt.Sprintf("%s has been %s since its update, and going back failed: %v", a.Name(), why, err))
 				continue
 			}
+			h.Record("rollback", a.ID, history.Watchdog, "Went back to the version from before its update, which did not run well")
 			note := fmt.Sprintf("%s was %s after its update, so it went back to the image it ran before", a.Name(), why)
 			switch {
 			case cp != nil:

@@ -493,6 +493,32 @@ extension NetworkRuleTests {
         #expect(Self.appActions().isEmpty) // nothing sent before confirming
     }
 
+    @Test @MainActor func aRestartAsksFirstWhileSomebodyPlays() async {
+        StubProtocol.reset { request in
+            (200, [:], Self.json(request.url?.path == "/api/call/Playing" ? #"{"result":2}"# : #"{"result":null,"log":[]}"#), nil)
+        }
+        let vm = actions(canChange: true)
+        let app = Self.apps(#"[{"id":"navidrome","name":"Navidrome","state":"running"}]"#)[0]
+        await vm.readPlaying(app)
+        #expect(vm.playing["navidrome"] == 2)
+        vm.request(.restart, on: app)
+        #expect(vm.confirmation?.button == "Restart Navidrome")
+        #expect(vm.confirmation?.message == "2 playing now: that stops.")
+        vm.confirmation = nil
+        vm.request(.stop, on: app)
+        #expect(vm.confirmation?.message == "2 playing now: that stops. Navidrome stays stopped until you start it again.")
+        #expect(Self.appActions().isEmpty)
+    }
+
+    @Test @MainActor func whatPlaysIsAskedOnlyOfAComputerThatSaysIt() async {
+        StubProtocol.reset { _ in (200, [:], Self.json(#"{"result":2}"#), nil) }
+        let vm = actions(canChange: true)
+        let app = Self.apps(#"[{"id":"navidrome","name":"Navidrome","state":"running"}]"#)[0]
+        await vm.watchPlaying(app)
+        #expect(StubProtocol.requests.isEmpty)
+        #expect(vm.playing.isEmpty)
+    }
+
     @Test @MainActor func aLookOnlyDeviceSendsNoAction() async {
         StubProtocol.reset { _ in (200, [:], Self.json(#"{"result":null}"#), nil) }
         let vm = actions(canChange: false)

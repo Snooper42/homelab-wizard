@@ -2,7 +2,10 @@ package appscmd
 
 import (
 	"context"
+	"errors"
 	"fmt"
+	"maps"
+	"regexp"
 	"slices"
 	"strings"
 	"time"
@@ -130,20 +133,21 @@ func (h *Cmd) Lifecycle(action string) func(context.Context, []string) error {
 		}
 		// With --all, one project that fails to update leaves the others
 		// to go ahead; the failures are listed at the end.
-		var failed, updated, done []string
+		var updated, done []string
+		failed := notMoved{}
 		if action == "update" {
 			// Every image is fetched first; only the apps it changed are
 			// dumped, copied and started again (the owner, Dec 21: Update
 			// all dumped all 15 databases and restarted every app when
 			// AdGuard alone had a new image).
-			var notFetched []string
+			var notFetched notMoved
 			if apps, notFetched, err = h.fetchUpdates(ctx, client, apps, o.all); err != nil {
 				return err
 			}
-			failed = append(failed, notFetched...)
-			var waiting []string
+			maps.Copy(failed, notFetched)
+			var waiting notMoved
 			apps, waiting = h.tunnelUp(ctx, client, apps)
-			failed = append(failed, waiting...)
+			maps.Copy(failed, waiting)
 			if len(apps) == 0 && len(waiting) > 0 {
 				h.UI.Printf("Nothing else to update.\n")
 			} else if len(apps) == 0 {
@@ -155,8 +159,8 @@ func (h *Cmd) Lifecycle(action string) func(context.Context, []string) error {
 		projects := h.ByProject(apps)
 		for i, pa := range projects {
 			h.UI.Step(i+1, len(projects), "%s %s", stepVerb[action], strings.Join(pa.IDs, ", "))
-			ups, notCopied, err := h.lifecycleProject(ctx, client, action, pa)
-			failed = append(failed, notCopied...)
+			ups, left, err := h.lifecycleProject(ctx, client, action, pa)
+			maps.Copy(failed, left)
 			updated = append(updated, ups...)
 			if err != nil {
 				if !o.all {
@@ -164,9 +168,7 @@ func (h *Cmd) Lifecycle(action string) func(context.Context, []string) error {
 					h.noteLifecycle(action, o.nightly, done, updated, asked)
 					return err
 				}
-				h.UI.Warn("%s: %v", strings.Join(pa.IDs, ", "), err)
-				failed = append(failed, pa.IDs...)
-				continue
+				continue // said, each with its own reason
 			}
 			if action != "update" {
 				done = append(done, pa.IDs...)
@@ -198,7 +200,7 @@ func (h *Cmd) Lifecycle(action string) func(context.Context, []string) error {
 			h.NightlyAlert(ctx, updated, failed)
 		}
 		if len(failed) > 0 {
-			return fmt.Errorf("not updated: %s (the rest were)", strings.Join(failed, ", "))
+			return fmt.Errorf("not updated: %s (the rest were)", strings.Join(slices.Sorted(maps.Keys(failed)), ", "))
 		}
 		if o.ready {
 			return h.waitReady(ctx, apps)
@@ -327,15 +329,20 @@ func (h *Cmd) emitUpdatePlan(ctx context.Context, ids []string, fresh bool) erro
 	known := map[string]releases.Preview{}
 	// The registries and the releases asked at once: each has its own wait.
 	images := make(chan map[string]string, 1)
+	holes := make(chan func(string) []string, 1)
 	go func() { images <- h.imageStatesNow(ctx, ids, fresh) }()
+	go func() { holes <- h.closedHoles(ctx) }()
 	if h.Previews != nil && len(ids) > 0 {
 		for _, p := range h.Previews(ctx, ids) {
 			known[p.App] = p
 		}
 	}
-	states := <-images
+	states, closed := <-images, <-holes
 	for _, id := range ids {
 		u := api.UpdateApp{ID: id, Name: h.AppName(id), Image: states[id]}
+		if u.Image == api.ImageReady {
+			u.Fixes = closed(id)
+		}
 		if p, ok := known[id]; ok {
 			u.Running, u.Page = p.Running, p.Page
 			switch {
@@ -387,24 +394,51 @@ func (h *Cmd) lifecycleApps(action string, tokens []string, o lifecycleOpts) ([]
 }
 
 // lifecycleProject runs one action on one compose project's apps. For update
-// it returns the apps updated and those whose data could not be copied first
-// (left on their old images), as well as any error.
-func (h *Cmd) lifecycleProject(ctx context.Context, client *docker.Client, action string, pa cli.ProjectApps) (updated, notCopied []string, err error) {
+// it returns the apps updated and those left on their old images, with why
+// (their data could not be copied first, or the new one did not start), as
+// well as any error.
+func (h *Cmd) lifecycleProject(ctx context.Context, client *docker.Client, action string, pa cli.ProjectApps) (updated []string, left notMoved, err error) {
 	p := h.Project(pa.File)
 	run := func(args ...string) error { return client.Compose(ctx, p, pa.Profiles, args...) }
 	switch action {
 	case "update":
+		containers, _ := client.Containers(ctx)
+		// Compose's up of an app brings up what it needs too, on its new
+		// image: one that needs an app left behind (its copy failed, or it
+		// didn't start) isn't started, or it would move that one as well.
+		needs := func(id string, left map[string]error) error {
+			if via := h.needsOneOf(id, left, containers); via != "" {
+				return needsErr(h.AppName(via))
+			}
+			return nil
+		}
 		// The new images are here (fetchUpdates): a copy of each app's
 		// data before it moves to its new one.
-		ids, notCp, copied := h.Backup().CopyUpdating(ctx, client, pa.IDs)
-		notCopied = notCp
-		if len(ids) > 0 {
-			if err = run(append([]string{"up", "--detach"}, ids...)...); err == nil {
-				updated = ids
-			} else {
-				// Stopped for their copies, and not started on the new
-				// images: back on the ones they ran, not left stopped.
-				h.Backup().BackAfterFailedUp(ctx, client, copied, err)
+		ids, notCopied, copied := h.Backup().CopyUpdating(ctx, client, h.neededFirst(pa.IDs, containers), needs)
+		left = notCopied
+		var notUp notMoved
+		updated, notUp = eachAlone(ctx, ids, func(ids []string) error { return run(append([]string{"up", "--detach"}, ids...)...) }, needs)
+		for _, id := range ids { // what others need, first
+			why := notUp[id]
+			if why == nil {
+				continue
+			}
+			// Stopped for its copy, and not started on the new image: back
+			// on the one it ran, not left stopped. Its nightly updates are
+			// held only when the fault is its own.
+			if neededDown.MatchString(why.Error()) {
+				why = fmt.Errorf("%w: %w", errNeededDown, why)
+			}
+			own := !errors.As(why, new(needsErr)) && !errors.Is(why, errNotTried) && !errors.Is(why, errNeededDown)
+			if ctr, ok := copied[id]; ok {
+				h.Backup().BackAfterFailedUp(ctx, client, map[string]docker.Container{id: ctr}, why, own)
+			}
+			if left[id] = why; own {
+				left[id] = fmt.Errorf("%w: %w", errNewNotUp, why)
+			}
+			h.UI.Warn("%s: %v", id, left[id])
+			if err == nil {
+				err = why
 			}
 		}
 	case "remove":
@@ -414,35 +448,152 @@ func (h *Cmd) lifecycleProject(ctx context.Context, client *docker.Client, actio
 	default:
 		err = run(append([]string{action}, pa.IDs...)...)
 	}
-	return updated, notCopied, err
+	return updated, left, err
+}
+
+// notMoved are the apps an update left on their old images, each with why.
+type notMoved map[string]error
+
+var (
+	errNewNotUp = errors.New("its new image did not start")
+	errNoTunnel = errors.New("its VPN isn't connected")
+	// errNotTried: the lot failed, and there was no time to try it by itself.
+	errNotTried   = errors.New("it was not tried by itself")
+	errNeededDown = errors.New("an app it needs isn't running well")
+)
+
+// neededDown is Compose not starting an app because one it needs isn't well.
+var neededDown = regexp.MustCompile(`(?i)dependency failed to start|dependency .* (?:is unhealthy|failed)`)
+
+// needsErr is the name of an app left behind that another needs.
+type needsErr string
+
+func (e needsErr) Error() string { return "it needs " + string(e) + ", which wasn't updated" }
+
+// needsOneOf is the app in left that id needs, itself or through another: by
+// its compose file, or for the network its container lives in.
+func (h *Cmd) needsOneOf(id string, left notMoved, containers []docker.Container) string {
+	for _, d := range h.allNeeds(id, containers) {
+		if left[d] != nil {
+			return d
+		}
+	}
+	return ""
+}
+
+// allNeeds are the apps of its project that id needs, directly or not.
+func (h *Cmd) allNeeds(id string, containers []docker.Container) []string {
+	var all []string
+	for next := []string{id}; len(next) > 0; next = next[1:] {
+		a, ok := h.Catalog.Get(next[0])
+		if !ok {
+			continue
+		}
+		for _, d := range append([]string{sharesWith(a, containers)}, a.DependsOn...) {
+			if d != "" && d != id && !slices.Contains(all, d) {
+				all, next = append(all, d), append(next, d)
+			}
+		}
+	}
+	return all
+}
+
+// neededFirst is ids with each after the ones it needs.
+func (h *Cmd) neededFirst(ids []string, containers []docker.Container) []string {
+	out := make([]string, 0, len(ids))
+	for _, id := range ids {
+		needs := h.allNeeds(id, containers)
+		for _, d := range slices.Backward(needs) {
+			if slices.Contains(ids, d) && !slices.Contains(out, d) {
+				out = append(out, d)
+			}
+		}
+		if !slices.Contains(out, id) {
+			out = append(out, id)
+		}
+	}
+	return out
+}
+
+// aloneFor is how long one project's apps are tried each by itself: a registry
+// that keeps every one waiting doesn't hold the night up for hours.
+var aloneFor = 15 * time.Minute
+
+// eachAlone runs do on all of ids at once and, when that fails, on each by
+// itself: Compose stops at the first that fails, and one app's image that
+// couldn't be fetched, or didn't start, held back every app of its project.
+// not, when there is one, says why an app isn't to be tried, given the ones
+// that failed before it.
+func eachAlone(ctx context.Context, ids []string, do func(ids []string) error, not func(id string, failed map[string]error) error) (done []string, failed notMoved) {
+	failed = notMoved{}
+	if len(ids) == 0 {
+		return nil, failed
+	}
+	err := do(ids)
+	if err == nil {
+		return ids, failed
+	}
+	began := time.Now()
+	for _, id := range ids {
+		if len(ids) == 1 {
+			failed[id] = err
+			continue
+		}
+		var why error
+		if not != nil {
+			why = not(id, failed)
+		}
+		switch {
+		case why != nil:
+		case ctx.Err() != nil || time.Since(began) >= aloneFor:
+			why = fmt.Errorf("%w: %w", errNotTried, err)
+		default:
+			why = do([]string{id})
+		}
+		if why != nil {
+			failed[id] = why
+		} else {
+			done = append(done, id)
+		}
+	}
+	return done, failed
 }
 
 // fetchUpdates fetches the apps' images (and builds the built ones),
 // project by project, before anything is stopped or dumped, quietly, so
 // the job's rows are only the apps that then move. It returns the apps
 // whose image changed, or that have no container yet; one whose image
-// can't be read goes ahead, dumped as before. With all, a project whose
-// images can't be fetched is left out (notFetched); without, it stops.
-func (h *Cmd) fetchUpdates(ctx context.Context, client *docker.Client, apps []*catalog.App, all bool) (moving []*catalog.App, notFetched []string, err error) {
+// can't be read goes ahead, dumped as before. With all, an app whose image
+// can't be fetched is left out (notFetched); without, it stops.
+func (h *Cmd) fetchUpdates(ctx context.Context, client *docker.Client, apps []*catalog.App, all bool) (moving []*catalog.App, notFetched notMoved, err error) {
+	notFetched = notMoved{}
 	projects := h.ByProject(apps)
 	for i, pa := range projects {
 		h.UI.Step(i+1, len(projects), "Checking %s", strings.Join(pa.IDs, ", "))
 		p := h.Project(pa.File)
-		err := client.Compose(ctx, p, pa.Profiles, append([]string{"pull", "--ignore-buildable", "--quiet"}, pa.IDs...)...)
-		if err == nil && len(pa.Built) > 0 {
-			err = client.Compose(ctx, p, pa.Profiles, append([]string{"build", "--pull", "--quiet"}, pa.Built...)...)
+		fetch := func(ids []string) error {
+			err := client.Compose(ctx, p, pa.Profiles, append([]string{"pull", "--ignore-buildable", "--quiet"}, ids...)...)
+			built := slices.DeleteFunc(slices.Clone(pa.Built), func(id string) bool { return !slices.Contains(ids, id) })
+			if err == nil && len(built) > 0 {
+				err = client.Compose(ctx, p, pa.Profiles, append([]string{"build", "--pull", "--quiet"}, built...)...)
+			}
+			return err
 		}
-		if err != nil {
-			if !all {
+		if !all {
+			if err := fetch(pa.IDs); err != nil {
 				return nil, nil, err
 			}
-			h.UI.Warn("%s: %v", strings.Join(pa.IDs, ", "), err)
-			notFetched = append(notFetched, pa.IDs...)
+			continue
 		}
+		_, left := eachAlone(ctx, pa.IDs, fetch, nil)
+		for _, id := range slices.Sorted(maps.Keys(left)) {
+			h.UI.Warn("%s: %v", id, left[id])
+		}
+		maps.Copy(notFetched, left)
 	}
 	containers, cerr := client.Containers(ctx)
 	for _, a := range apps {
-		if slices.Contains(notFetched, a.ID) {
+		if notFetched[a.ID] != nil {
 			continue
 		}
 		if cerr != nil || h.newImage(ctx, client, containers, a) {
@@ -456,7 +607,8 @@ func (h *Cmd) fetchUpdates(ctx context.Context, client *docker.Client, apps []*c
 // (network_mode: service:gluetun) while that one is unhealthy: they couldn't
 // start again until it is, so they were stopped and copied for nothing, and
 // it read as if their own update were bad. One updated along with it goes on.
-func (h *Cmd) tunnelUp(ctx context.Context, client *docker.Client, apps []*catalog.App) (going []*catalog.App, waiting []string) {
+func (h *Cmd) tunnelUp(ctx context.Context, client *docker.Client, apps []*catalog.App) (going []*catalog.App, waiting notMoved) {
+	waiting = notMoved{}
 	containers, err := client.Containers(ctx)
 	if err != nil {
 		return apps, nil
@@ -468,7 +620,7 @@ func (h *Cmd) tunnelUp(ctx context.Context, client *docker.Client, apps []*catal
 		})
 		if down && !slices.ContainsFunc(apps, func(o *catalog.App) bool { return o.ID == via }) {
 			h.UI.Warn("%s: %s isn't connected, so it was left as it is", a.ID, h.AppName(via))
-			waiting = append(waiting, a.ID)
+			waiting[a.ID] = errNoTunnel
 			continue
 		}
 		going = append(going, a)
@@ -614,8 +766,9 @@ func (h *Cmd) noteLifecycle(action string, nightly bool, done, updated []string,
 
 // NightlyAlert tells the phone what the nightly update did, as Watchtower
 // did before the agent ran it: the apps on a newer version, and the ones
-// that could not be updated. A night with nothing new sends nothing.
-func (h *Cmd) NightlyAlert(ctx context.Context, updated, failed []string) {
+// that could not be updated, each with why and what to press. A night with
+// nothing new sends nothing.
+func (h *Cmd) NightlyAlert(ctx context.Context, updated []string, failed map[string]error) {
 	if len(updated) == 0 && len(failed) == 0 {
 		return
 	}
@@ -636,8 +789,27 @@ func (h *Cmd) NightlyAlert(ctx context.Context, updated, failed []string) {
 		lines = append(lines, "Updated: "+name(updated)+". Each one's data was copied first; homelab rollback <app> goes back for a week.")
 	}
 	if len(failed) > 0 {
-		m.Title, m.Priority, m.Tags = "Homelab: the nightly update did not finish", 4, []string{"warning"}
-		lines = append(lines, "Not updated: "+name(failed)+". They run as before; homelab update <app> tries again and says why.")
+		m.Title, m.Priority, m.Tags = fmt.Sprintf("Homelab: %d apps weren't updated", len(failed)), 4, []string{"warning"}
+		if len(failed) == 1 {
+			m.Title = "Homelab: 1 app wasn't updated"
+		}
+		held, again := updates.Held(h.EnvMap()), false
+		var whys []string
+		by := map[string][]string{} // the apps of each reason
+		for _, id := range slices.Sorted(maps.Keys(failed)) {
+			why := notMovedWhy(failed[id], slices.Contains(held, id))
+			if by[why] == nil {
+				whys = append(whys, why)
+			}
+			by[why] = append(by[why], id)
+			again = again || !errors.Is(failed[id], errNewNotUp)
+		}
+		for _, why := range whys {
+			lines = append(lines, name(by[why])+": "+why+".")
+		}
+		if again {
+			lines = append(lines, "To try again: Home › More… › Update apps.")
+		}
 	}
 	m.Body = strings.Join(lines, "\n")
 	h.Alert(ctx, "watchtower", m)

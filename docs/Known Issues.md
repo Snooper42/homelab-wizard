@@ -3150,7 +3150,7 @@ The Settings handoff, PR 3: Library's page shows its everyday settings in four b
 
 The Settings handoff, PR 4: *Quiet hours* became a switch and two hour pickers writing what `.env` has always held (`22-7`, or `off`; a value the watchdog can't read shows as off). *Alerts sent* lost its *Homelab:* prefixes and its `homelab logs …` lines, marks a down alert red even once it cleared, names each app as a link to its log, folds crash output and long update lists, and filters by kind. Proved against the preview only.
 
-**Verify on the Mac (READY FOR MAC VERIFICATION, from v0.67.1):** open Settings › Alerts. Set Quiet hours from 11 PM to 6 AM, Save, and run `grep QUIET_HOURS .env`: it reads `QUIET_HOURS=23-6`, and `HEARTBEAT_URL` and the ntfy password lines are unchanged. In *Alerts sent*, click an app's name in a watchdog alert: its page opens at its log. Click *Errors*: only red ones show.
+**Verify on the Mac (READY FOR MAC VERIFICATION, from v0.67.1):** open Settings › Alerts. Turn *Quiet hours* on, from 11 PM to 6 AM (from v0.82.2 each choice is kept at once, with no Save), and run `grep QUIET_HOURS .env`: it reads `QUIET_HOURS=23-6`, and `HEARTBEAT_URL` and the ntfy password lines are unchanged. In *Alerts sent*, click an app's name in a watchdog alert: its page opens at its log. Choose *Problems* in the list beside the title: only red ones show.
 
 ---
 
@@ -3955,7 +3955,7 @@ Found on a Windows PC (October 2026): updating went round in a loop (the app clo
 
 Nor whether Nginx Proxy Manager keeps the player's addresses out of its logs, as it is told to: one is all it takes to play that film. The same lines did so in a plain nginx. This is looked at before the player is turned on for use.
 
-**One film at a time:** once it is on, `homelab links stream --move "part of a title"` gives it one title's link, and `--back` returns it to Decypharr. Either changes the link only after the film has opened where it is to go. The checks that sign Decypharr's links again leave the player's alone, and a new domain moves both kinds. Checked with stand-ins too.
+**One film at a time:** once it is on, `homelab links stream --move "part of a title"` gives it one title's link, and `--back` returns it to Decypharr. Either changes the link only after the film has opened where it is to go. The checks that sign Decypharr's links again leave the player's alone, and a new domain moves both kinds. Checked with stand-ins too. If the record of the way back is lost, `--back` finds it again in Decypharr's own link files, and leaves the film as it is when it can't be sure which file it was. Decypharr's page has both, as **Try one film**, at the computer and on a phone that may make changes.
 
 **Leave it off for now.** ISSUE-0326 comes first: how each player does with TorBox. The steps for this one are written here once that is known.
 

@@ -1,6 +1,7 @@
 package linkscmd
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"errors"
@@ -9,11 +10,12 @@ import (
 	"path"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strings"
 	"time"
 
+	"github.com/Snooper42/homelab-wizard/internal/cli"
 	"github.com/Snooper42/homelab-wizard/internal/decypharrconf"
-	"github.com/Snooper42/homelab-wizard/internal/history"
 	"github.com/Snooper42/homelab-wizard/internal/links"
 	"github.com/Snooper42/homelab-wizard/internal/lockedfile"
 	"github.com/Snooper42/homelab-wizard/internal/stream"
@@ -25,6 +27,7 @@ type mover struct {
 	signer
 	secret string // the player's
 	files  func(ctx context.Context, hash string) (map[string]int64, error)
+	theirs func(ctx context.Context) (map[string]string, error) // the link files Decypharr keeps of its own
 }
 
 // played is kept in data/links-player.json: how each link the homelab plays itself read at Decypharr, by its release and
@@ -122,15 +125,44 @@ func (m mover) back(ctx context.Context, link links.LinkFile, line string) (link
 		return links.Resign{}, err
 	}
 	was := kept[playsKey(line)]
+	if was == "" {
+		if was, err = m.again(ctx, link); err != nil {
+			return links.Resign{}, err
+		}
+	}
 	set, err := decypharrconf.ReadLinks(m.conf)
-	if was == "" || err != nil || m.opensAt() == "" {
-		return links.Resign{}, errors.New("how Decypharr played it isn't known any more, so it stays")
+	if err != nil || m.opensAt() == "" {
+		return links.Resign{}, errors.New("Decypharr's settings can't be read, so it stays")
 	}
 	now, _ := links.Sign(links.Rebase(was, m.opensAt()), set.Secret)
 	if v, err := links.Probe(ctx, nil, m.base, now); err != nil || v.Size == 0 {
 		return links.Resign{}, errors.New("Decypharr doesn't play it any more, so it stays")
 	}
 	return links.Resign{Path: link.Path, Was: line, Now: now}, nil
+}
+
+// again finds how Decypharr plays a link whose record is lost: it numbers each file by chance, and its own link file for
+// the same one has that number. One it doesn't have, or has twice, can't be told.
+func (m mover) again(ctx context.Context, link links.LinkFile) (string, error) {
+	all, err := m.theirs(ctx)
+	if err != nil {
+		return "", fmt.Errorf("the record of how it played is lost, and Decypharr's own links can't be read now: %w", err)
+	}
+	found := map[string]string{}
+	for p, line := range all {
+		for _, l := range links.ParseLibrary([]byte(p + "\t" + line)) {
+			if l.Hash == link.Hash && l.Name == link.Name && !m.own.Has(line) {
+				found[playsKey(line)] = strings.TrimSpace(links.Unsigned(line))
+			}
+		}
+	}
+	if len(found) != 1 {
+		return "", errors.New("the record of how it played is lost, and Decypharr doesn't have it any more, so it stays")
+	}
+	for _, was := range found {
+		return was, nil
+	}
+	return "", nil
 }
 
 // change writes that link, and is nil only once it reads as it should. What Jellyfin isn't told it finds by itself.
@@ -157,7 +189,67 @@ func (h *Cmd) mover(ctx context.Context) (mover, error) {
 		return mover{}, errors.New("Decypharr isn't running in the homelab")
 	}
 	s := stream.New(TorBoxAPI, func() stream.Keys { return stream.Keys{TorBox: env["TORBOX_API_KEY"]} }, func(string) {})
-	return mover{signer: h.signer(a, env, time.Now()), secret: env["STREAM_SECRET"], files: s.Files}, nil
+	return mover{signer: h.signer(a, env, time.Now()), secret: env["STREAM_SECRET"], files: s.Files,
+		theirs: func(ctx context.Context) (map[string]string, error) { return h.folder(ctx, decypharrconf.StrmDir) }}, nil
+}
+
+// filmsAtMost is how many a search answers with.
+const filmsAtMost = 20
+
+// films is the links a few words name, by name, and with no words the ones the homelab plays itself.
+func (m mover) films(ctx context.Context, words string) (links.Films, error) {
+	d := links.Films{Films: []links.Film{}}
+	out, err := m.read(ctx)
+	if err != nil {
+		return d, err
+	}
+	words = strings.ToLower(strings.TrimSpace(words))
+	for line := range strings.Lines(string(out)) {
+		p, body, _ := strings.Cut(line, "\t")
+		if len(links.ParseLibrary([]byte(line))) == 0 {
+			continue
+		}
+		name, own := strings.TrimSuffix(path.Base(p), ".strm"), m.own.Has(body)
+		if words == "" && own || words != "" && strings.Contains(strings.ToLower(name), words) {
+			d.Films = append(d.Films, links.Film{Path: p, Name: name, Own: own})
+		}
+	}
+	slices.SortFunc(d.Films, func(a, b links.Film) int {
+		return cmp.Or(strings.Compare(strings.ToLower(a.Name), strings.ToLower(b.Name)), strings.Compare(a.Path, b.Path))
+	})
+	if n := len(d.Films); n > filmsAtMost {
+		d.Films, d.More = d.Films[:filmsAtMost], n-filmsAtMost
+	}
+	return d, nil
+}
+
+// findFilms is homelab links stream --find <words>: which link --move and --back would take.
+func (h *Cmd) findFilms(ctx context.Context, words string) error {
+	m, err := h.mover(ctx)
+	if err != nil {
+		return err
+	}
+	d, err := m.films(ctx, words)
+	if err != nil {
+		return err
+	}
+	if h.UI.JSON {
+		cli.Emit(h.UI, "links-films", d)
+		return nil
+	}
+	if len(d.Films) == 0 {
+		h.UI.Info("None")
+		return nil
+	}
+	var rows [][]string
+	for _, f := range d.Films {
+		rows = append(rows, []string{f.Name, map[bool]string{true: "The homelab", false: "Decypharr"}[f.Own]})
+	}
+	h.UI.Table([]string{"Name", "Played by"}, rows)
+	if d.More > 0 {
+		h.UI.Info("And %d more: say more of the name", d.More)
+	}
+	return nil
 }
 
 // moveOne is homelab links stream --move <title>.
@@ -201,8 +293,9 @@ func (h *Cmd) moveWith(ctx context.Context, m mover, words string, apply bool) e
 	if err := m.change(ctx, r); err != nil {
 		return fmt.Errorf("%s: %w", name, err)
 	}
-	h.Record("settings", "decypharr", history.ThisComputer, "1 link plays without Decypharr")
+	h.Record("settings", "decypharr", h.Who(), "1 link plays without Decypharr")
 	h.UI.OK("%s plays without Decypharr", name)
+	h.UI.Info("To check it: play it in Infuse and in Jellyfin, skip ahead twice, and stop.")
 	h.UI.Info("To go back: homelab links stream --back %q --apply", name)
 	return nil
 }
@@ -236,7 +329,7 @@ func (h *Cmd) backWith(ctx context.Context, m mover, words string, apply bool) e
 	if err := m.change(ctx, r); err != nil {
 		return fmt.Errorf("%s: %w", name, err)
 	}
-	h.Record("settings", "decypharr", history.ThisComputer, "1 link plays through Decypharr again")
+	h.Record("settings", "decypharr", h.Who(), "1 link plays through Decypharr again")
 	h.UI.OK("Decypharr plays %s again", name)
 	return nil
 }

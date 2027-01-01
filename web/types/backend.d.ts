@@ -237,6 +237,7 @@ declare namespace api {
     releases?: number;
     page?: string;
     image?: string;
+    fixes?: string[];
   }
   interface UpdatePlan {
     apps: api.UpdateApp[];
@@ -285,6 +286,7 @@ declare namespace app {
     grew?: string;
     purgeable?: number;
     parts?: diskspace.Part[];
+    held?: diskspace.Held[];
     fullIn?: number;
   }
   interface Download {
@@ -750,6 +752,10 @@ declare namespace custom {
 }
 
 declare namespace diskspace {
+  interface Held {
+    bytes: number;
+    library?: boolean;
+  }
   interface Part {
     kind: string;
     name: string;
@@ -1947,6 +1953,15 @@ declare namespace library {
 }
 
 declare namespace links {
+  interface Film {
+    path: string;
+    name: string;
+    own: boolean;
+  }
+  interface Films {
+    films: links.Film[];
+    more: number;
+  }
   interface Player {
     on: boolean;
     running: boolean;
@@ -2179,6 +2194,8 @@ declare namespace people {
     apps?: string[];
     shares?: string[];
     lockFinances?: boolean;
+    until?: string;
+    accounts: string[];
   }
 }
 
@@ -2690,6 +2707,7 @@ interface Backend {
     DuplicatiJobs(): Promise<duplicati.Job[]>;
     EmailReport(): Promise<void>;
     EmptyRecycleBin(): Promise<wiring.BestData>;
+    EmptyTrash(arg1: string): Promise<void>;
     ExplainLogs(arg1: string): Promise<string>;
     Explainer(): Promise<string>;
     ExportFinances(arg1: string, arg2: string): Promise<string>;
@@ -2774,6 +2792,7 @@ interface Backend {
     PersonAction(arg1: string, arg2: string, arg3: string, arg4: string[]): Promise<void>;
     Phones(): Promise<companion.Phone[]>;
     Plan(arg1: string[], arg2: Record<string, string>): Promise<api.Plan>;
+    PlayerFilms(arg1: string): Promise<links.Films>;
     Playing(arg1: string): Promise<number>;
     PrintFinances(arg1: string, arg2: string): Promise<string>;
     PrivateFinances(): Promise<Record<string, string>>;

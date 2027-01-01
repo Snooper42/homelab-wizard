@@ -33,6 +33,8 @@ type Service interface {
 	SetPassword(ctx context.Context, id, password string) error
 	// Disable keeps the account and its history but lets no one sign in.
 	Disable(ctx context.Context, id string) error
+	// Enable takes Disable back; the account needs a new password after.
+	Enable(ctx context.Context, id string) error
 }
 
 // ErrNoAccess is a key or login the app refused.

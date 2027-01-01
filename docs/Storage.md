@@ -41,6 +41,7 @@
 | `data/growth.json` | the nightly backup | Each app folder's and each library's size, one reading a day for two weeks, for what grew this week (Home's *getting full*, the Sunday summary). Safe to delete: it starts again |
 | `data/disk-filling.json` | the watchdog | The disks already said to be getting full, so each is said once. Safe to delete: each is said once more |
 | `data/updates.json` | the watchdog, `homelab rollback` | The image each app ran before its update, kept a week (`homelab-rollback/<app>:previous`); its data from just before is in `recovery-staging/before-update` |
+| `data/image-check.json` | **Update apps**, once a day | The project's daily list of critical security holes in the catalog's images, as last fetched and proven, to say which an update closes. Safe to delete: it is fetched again |
 | `data/people.json`, `data/people/<name>.html` | `homelab person` | The household, and each person's welcome page |
 | `data/sso/<app>.env` | `homelab sso setup` | An app's Pocket ID sign-in settings |
 | `data/phones.json` | `homelab phone` | Paired phones, with what each may do (make changes, see or change Finances) |
@@ -52,6 +53,7 @@
 | `data/finance.json` | Finances (the app, and phones allowed to change them) | The household's money plan: who gets paid, the accounts with each balance typed in kept by its day (for net worth over time), the payments that repeat, the currency and bank holidays |
 | `data/homelab-rebuild.json` | `homelab rebuild` | Which backup folder a rebuild restores from, and once every file is back, while it runs, so running it again carries on; `homelab-rebuild-done.json` once it is done |
 | `data/icons/<app>` | the app's page | The app's own icon (its home screen icon or favicon, asked of the app on this machine once a week; empty when it has none) |
+| `data/links-player.json` | `homelab links stream --move`, Decypharr's page › **Try one film** | How each link the homelab plays itself read at Decypharr, without its signature, so it can go back. In every nightly copy. Lost, the way back is asked of Decypharr's own link files instead, while it still has the release |
 | `data/setup.json` | Setup | Steps marked done by hand |
 | `data/alerts-off.json` | `homelab notify off\|on <app>` (an app's page › **Tell me if it stops**, or a phone) | The apps the watchdog still checks and shows on Home but does not alert about. It used to be `ALERTS_OFF` in `.env`: the first install or `homelab notify` after an upgrade moves it here and takes the key out |
 | `data/home-only.json` | `homelab away off\|on <app>` (an app's page › **Reach it away from home**, or a phone); a new install of a public app adds it | The public apps kept off the internet: Set up the domain leaves them out of the tunnel and Cloudflare's DNS, and `homelab away off` removes the tunnel rule and DNS record the homelab made for one. Never a `.env` key |

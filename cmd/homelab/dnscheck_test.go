@@ -10,6 +10,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/Snooper42/homelab-wizard/internal/cli/appscmd"
 	"github.com/Snooper42/homelab-wizard/internal/cli/clitest"
 	"github.com/Snooper42/homelab-wizard/internal/cli/domaincmd"
 	"github.com/Snooper42/homelab-wizard/internal/docker"
@@ -25,6 +26,8 @@ func init() {
 	domainend.Ask = func(context.Context, string) (time.Time, error) {
 		return time.Time{}, errors.New("no registry in the tests")
 	}
+	// Nor the daily image check.
+	appscmd.ImageCheck = func(context.Context) ([]byte, error) { return nil, errors.New("no image check in the tests") }
 	// Nor is this machine's own address read: a test that needs one says
 	// what it is (fakeLAN).
 	domaincmd.LanAddress = func() (string, error) { return "", errors.New("no home network in the tests") }

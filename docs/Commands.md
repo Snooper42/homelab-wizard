@@ -19,6 +19,7 @@ Everything runs from a terminal in the homelab folder: `./homelab` on macOS and 
 ./homelab fix           # repair what usually goes wrong (the plan first): runtime, apps down or unwell, settings not yet applied, CrowdSec's bouncer, a full disk, jobs
 ./homelab migrate       # move apps from homelab_core into their category's project (backup first)
 ./homelab report        # a file to share when asking for help: secrets, tokens, your account name, and email addresses removed (--stdout: print it)
+./homelab media empty-trash Hobbies  # delete Library's trash on a drive for good, by the drive's name (asks first)
 ./homelab media         # Library: each library, and the engines (music, books, movies, tv, audiobooks)
 ./homelab upgrade       # the newest homelab files from GitHub (fast-forward only), then up (the app's Update now)
 ./homelab homepage      # Homepage's list of apps, from what runs (also after each install)
@@ -96,6 +97,7 @@ Every command that takes apps (`install`, `plan`, `start`, `stop`, `restart`, `u
 ./homelab links stream                     # whether the homelab plays TorBox's files itself, without Decypharr (off)
 ./homelab links stream --move "part of a title"   # once that is on: that one title plays without Decypharr (--apply)
 ./homelab links stream --back "part of a title"   # and gives it back to Decypharr (--apply)
+./homelab links stream --find "words"      # the films of that name, and which player has each (no words: the ones the homelab plays itself)
 ./homelab move out --to /Volumes/Drive/homelab.tar   # moving machines: back up, stop, pack it into one file
 ./homelab move in /Volumes/Drive/homelab.tar         # on the new machine: unpack, load the databases, start what ran
 ./homelab rebuild ~/ProtonDrive/Homelab\ Backups      # the machine is lost: restore .env and the data from Duplicati's backups, start what ran
@@ -177,6 +179,8 @@ The household (Pocket ID accounts):
 
 ```bash
 ./homelab person add "Anna Smith" --email anna@example.com   # account, first sign-in link, welcome page
+./homelab person add "Sam Lee" --email sam@example.com --apps jellyfin --until 7d   # a guest: their access ends by itself (12h, 2w, or a day: 2027-01-09)
+./homelab person until sam 2w      # longer, sooner, or never (they stay)
 ./homelab person                   # who is in the household
 ./homelab person welcome anna      # a new sign-in link and welcome page
 ./homelab person password anna     # a new password in Jellyfin and Navidrome, on a fresh welcome page

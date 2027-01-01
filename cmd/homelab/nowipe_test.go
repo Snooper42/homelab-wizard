@@ -72,6 +72,19 @@ func TestThePlayerIsTurnedOnAtTheComputer(t *testing.T) {
 			}
 		}
 	}
+	// The web page may have one film tried and taken back, of one that is named; the iPhone's own app has neither.
+	for _, action := range []string{"player-move", "player-back"} {
+		args := []json.RawMessage{json.RawMessage(`"` + action + `"`), json.RawMessage(`""`), json.RawMessage(`true`)}
+		if _, _, err := h.ServeCmd().ServedMethods()["Homelab"].Call(context.Background(), args); err == nil || !strings.Contains(err.Error(), "choose a film") {
+			t.Errorf("%s of none: %v", action, err)
+		}
+		if _, _, err := h.ServeCmd().PhoneMethods()["Homelab"].Call(context.Background(), args); err == nil || !strings.Contains(err.Error(), "on the computer") {
+			t.Errorf("%s from the iPhone's app: %v", action, err)
+		}
+	}
+	if m := h.ServeCmd().ServedMethods()["PlayerFilms"]; m.Change || m.Member || !m.Private {
+		t.Errorf("finding a film: change %v, member %v, private %v; want a look for the owner's own devices", m.Change, m.Member, m.Private)
+	}
 	// Settings neither shows its switch and its links' secret nor takes them: the links that need them would stop.
 	list, err := settings.List(root)
 	if err != nil {
@@ -94,7 +107,7 @@ func TestThePlayerIsTurnedOnAtTheComputer(t *testing.T) {
 }
 
 // It is off in a new homelab, and one thing alone turns it on: homelab links stream --on, typed at the computer.
-// The app only turns it off. No install, update or Connect apps does either.
+// The app turns it off, and the app and the web page give it one film or take one back. No install, update or Connect apps does either.
 func TestOnlyItsSwitchTurnsThePlayerOn(t *testing.T) {
 	root, _ := clitest.RepoCopy(t)
 	h, err := newHomelab(&ui.UI{Out: &strings.Builder{}}, root)
@@ -105,7 +118,33 @@ func TestOnlyItsSwitchTurnsThePlayerOn(t *testing.T) {
 		t.Errorf("a new homelab has %d jobs, want the agent alone", n)
 	}
 	turns := regexp.MustCompile(`SetEnv\("STREAM"|"STREAM", "on"|"links", "stream"|player-on`)
-	want := map[string]int{"internal/cli/linkscmd/stream.go": 2, "app/actions.go": 1}
+	// Each other place that runs the command says on its line which of these it does: one film there or back, or a look.
+	// Turning it off is the app's own, at the computer. What is left counts.
+	film := regexp.MustCompile(`"links", "stream", ("--find="|map\[string\]string\{"player-move": "--move=", "player-back": "--back="\})`)
+	off := regexp.MustCompile(`"links", "stream", "--off"`)
+	left := func(file, src string) int {
+		n := len(turns.FindAllString(src, -1)) - len(film.FindAllString(src, -1))
+		if file == "app/actions.go" {
+			n -= len(off.FindAllString(src, -1))
+		}
+		return n
+	}
+	for _, c := range []struct {
+		file, line string
+		want       int
+	}{
+		{"app/actions.go", `[]string{"links", "stream", "--off"}`, 0},
+		{"internal/cli/servecmd/serve_web.go", `h.phoneRun(ctx, "links", "stream", "--off", "--apply")`, 1},
+		{"internal/cli/servecmd/serve_web.go", `h.phoneRun(ctx, "links", "stream", "--on", "--apply")`, 1},
+		{"app/actions.go", `[]string{"links", "stream", "--on"}`, 1},
+		{"app/actions.go", `[]string{"links", "stream", flag}`, 1},
+		{"web/src/screens/apppage.ts", `go().Homelab('player-on', '', true)`, 1},
+	} {
+		if n := left(c.file, c.line); n != c.want {
+			t.Errorf("%s in %s counts %d, want %d", c.line, c.file, n, c.want)
+		}
+	}
+	want := map[string]int{"internal/cli/linkscmd/stream.go": 2}
 	got := map[string]int{}
 	for _, dir := range []string{"app", "cmd", "internal", "web/src"} {
 		err := filepath.WalkDir(filepath.Join(clitest.RepoDir(), dir), func(p string, d os.DirEntry, err error) error {
@@ -122,8 +161,8 @@ func TestOnlyItsSwitchTurnsThePlayerOn(t *testing.T) {
 				return nil
 			}
 			src, err := os.ReadFile(p)
-			if n := len(turns.FindAll(src, -1)); n > 0 {
-				rel, _ := filepath.Rel(clitest.RepoDir(), p)
+			rel, _ := filepath.Rel(clitest.RepoDir(), p)
+			if n := left(filepath.ToSlash(rel), string(src)); n != 0 {
 				got[filepath.ToSlash(rel)] = n
 			}
 			return err
