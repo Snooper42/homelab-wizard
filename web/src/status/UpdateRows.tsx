@@ -154,7 +154,7 @@ export function UpdateRows({ view, load, open, update, page }: UpdateRowsProps) 
   const summary = [view.current.length ? `${view.current.length} ${view.rows.length ? 'other ' : ''}${view.current.length === 1 ? 'app is' : 'apps are'} up to date` : '',
     view.unknown.length ? `${view.unknown.length} couldn’t be checked` : ''].filter(Boolean).join(' · ');
   const end = (r: UpdateRow) => {
-    if (r.state === 'updated') return <span class="ok">Updated ✓</span>;
+    if (r.state === 'updated') return <span class="muted">Updated</span>;
     if (r.state === 'same') return <span class="muted">Already up to date</span>;
     const stopped = r.state === 'failed' && /^It stopped/.test(r.why || '');
     return <button type="button" class={'small' + (single ? ' primary' : '')} aria-label={`${stopped ? 'Open' : r.state === 'failed' ? 'Try again' : 'Update'} ${r.name}`}
@@ -178,7 +178,6 @@ export function UpdateRows({ view, load, open, update, page }: UpdateRowsProps) 
           ))}
         </ul>
       ) : <div class="updclear">
-        {!view.unknown.length && <span class="fixtick" aria-hidden="true">✓</span>}
         <span class="muted">{view.unknown.length ? 'Some apps couldn’t be checked right now' : view.one ? 'Checked just now' : 'Checked in the last hour'}</span>
       </div>}
       {summary && !view.one && (

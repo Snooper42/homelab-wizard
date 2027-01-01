@@ -128,6 +128,8 @@ Immich also keeps its own nightly database backups in `IMMICH_UPLOAD_LOCATION/ba
 
 ## Scenario: Vaultwarden
 
+To know first whether a night is good: `./homelab restore check vaultwarden --night 2026-12-30`. It changes nothing.
+
 1. `./homelab stop vaultwarden`
 2. Restore `data/appdata/vaultwarden` from **Homelab AppData** (into `/staging/restore`, then copy).
 3. `./homelab start vaultwarden`; sign in on the web vault before trusting the phone apps.

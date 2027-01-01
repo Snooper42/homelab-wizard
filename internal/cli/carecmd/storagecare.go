@@ -65,6 +65,7 @@ func (h *Cmd) AlertFilling(ctx context.Context, vols []diskspace.Volume, env map
 		title, body := fillingWords(v, h.Host.Machine, grew)
 		h.UI.Warn("%s: %s", title, body)
 		h.Alert(ctx, "tunnel-watchdog", notify.Message{
+			Kind:  notify.KindDrives,
 			Title: "Homelab: " + title,
 			Body:  body,
 			Tags:  []string{"floppy_disk"},

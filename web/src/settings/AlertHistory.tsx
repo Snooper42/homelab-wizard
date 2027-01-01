@@ -4,10 +4,10 @@ import { useState } from 'preact/hooks';
 import { ago, clockText, dayText } from '../format';
 import { CardHead } from '../parts/Card';
 import { Row, Rows, type Tone } from '../parts/Row';
-import { Segmented } from '../parts/Segmented';
+import { useAlerts } from './alertState';
 
-/** Who sent it, in words. */
-const topicName: Record<string, string> = { watchtower: 'Updates', 'duplicati-alerts': 'Backups', 'uptime-kuma': 'Uptime Kuma', 'tunnel-watchdog': 'Watchdog' };
+/** What an alert is about: its kind, or by who sent it for one kept before alerts had kinds. */
+export const kindOf = (a: history.Alert) => a.kind || ({ watchtower: 'updates', 'duplicati-alerts': 'backups' } as Record<string, string>)[a.topic] || 'down';
 
 /** When a snooze ends, in words: "3:40 PM" today, "Sat 9:15 AM" after. */
 const wakeText = (t: string) => {
@@ -105,13 +105,9 @@ function Message({ body, name, page }: { body: string; name: (id: string) => str
   );
 }
 
-/** What a filter keeps. */
-const filters: [string, (a: history.Alert) => boolean][] = [
-  ['All', () => true],
-  ['Errors', (a) => (a.priority || 0) >= 4],
-  ['Watchdog', (a) => a.topic === 'tunnel-watchdog'],
-  ['Updates', (a) => a.topic === 'watchtower'],
-];
+/** The filter for what went wrong, of any kind. */
+const problems = 'problems';
+const keeps = (filter: string) => (a: history.Alert) => !filter || (filter === problems ? (a.priority || 0) >= 4 : kindOf(a) === filter);
 
 export interface AlertHistoryProps {
   /** Every alert the computer kept (internal/history), newest first; null while read. */
@@ -135,16 +131,17 @@ const step = 8;
  * still fails; a filter by kind over them, a page at a time. */
 export function AlertHistory({ alerts, problem, watch, snooze, name, page }: AlertHistoryProps) {
   const [shownCount, setShownCount] = useState(step);
-  const [filter, setFilter] = useState('All');
-  const keep = filters.find(([f]) => f === filter)![1];
-  const kept = (alerts || []).filter(keep);
+  const [filter, setFilter] = useState('');
+  const { view } = useAlerts();
+  const kinds = view?.kinds || [];
+  const kept = (alerts || []).filter(keeps(filter));
   const shown = kept.slice(0, shownCount);
-  const counts = Object.fromEntries(filters.map(([f, k]) => [f, (alerts || []).filter(k).length]));
+  // What there is to show, each with its count; the kinds none came of left out.
+  const choices = [[problems, 'Problems'], ...kinds.map((k) => [k.id, k.name])].map(([id, name]) => [id!, name!, (alerts || []).filter(keeps(id!)).length] as const).filter(([, , n]) => n);
   return (
     <>
-      {/* A filter by kind, each with its count, as Finances' lists have it; the kinds there are none of left out. */}
       <CardHead title="Alerts sent">{alerts && alerts.length > 0
-        ? <Segmented label="Show" value={filter} pick={(f) => { setFilter(f); setShownCount(step); }} options={filters.filter(([f]) => f === 'All' || counts[f]).map(([f]) => [f, `${f} ${counts[f]}`])} />
+        ? <select aria-label="Show" value={filter} onChange={(e) => { setFilter(e.currentTarget.value); setShownCount(step); }}><option value="">All alerts</option>{choices.map(([id, name, n]) => <option key={id} value={id}>{`${name} (${n})`}</option>)}</select>
         : undefined}</CardHead>
       <CardBody>
       {problem ? <p class="muted">{problem}</p>
@@ -158,7 +155,7 @@ export function AlertHistory({ alerts, problem, watch, snooze, name, page }: Ale
                     return (
                       <Row key={a.id} dot={alertTone(a)} title={alertTitle(a.title)}
                         sub={<>{a.body && <Message body={a.body} name={name} page={page} />}{fate && <div class="fate">{fate}</div>}</>}
-                        end={<>{snoozable(a, watch).map((c) => <SnoozePick key={c} check={c} until={watch?.snoozed?.[c]} snooze={snooze} />)}<span class="badge">{topicName[a.topic] || a.topic}</span></>} when={ago(a.at)} />
+                        end={<>{snoozable(a, watch).map((c) => <SnoozePick key={c} check={c} until={watch?.snoozed?.[c]} snooze={snooze} />)}{kinds.length > 0 && <span class="badge">{kinds.find((k) => k.id === kindOf(a))?.name}</span>}</>} when={ago(a.at)} />
                     );
                   })}
                 </Rows>

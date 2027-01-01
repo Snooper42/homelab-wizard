@@ -4551,6 +4551,1172 @@
     }
    }
   ],
+  "postPay": [
+   {
+    "date": "2026-11-04",
+    "checks": 1,
+    "now": 3184.62,
+    "pay": [
+     {
+      "id": "alex",
+      "name": "Alex's paycheck",
+      "times": 1,
+      "amount": 2350
+     }
+    ],
+    "other": [],
+    "bills": [
+     {
+      "id": "mortgagepay",
+      "name": "Mortgage",
+      "times": 1,
+      "amount": 1845
+     },
+     {
+      "id": "netflix",
+      "name": "Netflix",
+      "times": 1,
+      "amount": 17.99
+     }
+    ],
+    "saved": [
+     {
+      "id": "save",
+      "name": "Savings",
+      "times": 1,
+      "amount": 200
+     }
+    ],
+    "cards": [
+     {
+      "id": "visa",
+      "name": "Freedom Card",
+      "times": 1,
+      "amount": 842.17
+     },
+     {
+      "id": "amex",
+      "name": "Gold Card",
+      "times": 1,
+      "amount": 316.4
+     }
+    ],
+    "left": 2313.06,
+    "savings": {
+     "now": 14250,
+     "then": 14450
+    }
+   },
+   {
+    "date": "2026-11-18",
+    "checks": 2,
+    "now": 3184.62,
+    "pay": [
+     {
+      "id": "alex",
+      "name": "Alex's paycheck",
+      "times": 2,
+      "amount": 4700
+     }
+    ],
+    "other": [],
+    "bills": [
+     {
+      "id": "mortgagepay",
+      "name": "Mortgage",
+      "times": 1,
+      "amount": 1845
+     },
+     {
+      "id": "carpay",
+      "name": "Car payment",
+      "times": 1,
+      "amount": 412
+     },
+     {
+      "id": "insurance",
+      "name": "Geico",
+      "times": 1,
+      "amount": 142
+     },
+     {
+      "id": "electric",
+      "name": "Electric",
+      "times": 1,
+      "amount": 128
+     },
+     {
+      "id": "internet",
+      "name": "Xfinity",
+      "times": 1,
+      "amount": 70
+     },
+     {
+      "id": "netflix",
+      "name": "Netflix",
+      "times": 1,
+      "amount": 17.99
+     },
+     {
+      "id": "spotify",
+      "name": "Spotify",
+      "times": 1,
+      "amount": 11.99
+     }
+    ],
+    "saved": [
+     {
+      "id": "save",
+      "name": "Savings",
+      "times": 2,
+      "amount": 400
+     }
+    ],
+    "cards": [
+     {
+      "id": "visa",
+      "name": "Freedom Card",
+      "times": 1,
+      "amount": 842.17
+     },
+     {
+      "id": "amex",
+      "name": "Gold Card",
+      "times": 1,
+      "amount": 316.4
+     }
+    ],
+    "left": 3699.07,
+    "savings": {
+     "now": 14250,
+     "then": 14650
+    }
+   },
+   {
+    "date": "2026-11-25",
+    "checks": 3,
+    "now": 3184.62,
+    "pay": [
+     {
+      "id": "alex",
+      "name": "Alex's paycheck",
+      "times": 2,
+      "amount": 4700
+     },
+     {
+      "id": "jordan",
+      "name": "Jordan's paycheck",
+      "times": 1,
+      "amount": 2600
+     }
+    ],
+    "other": [],
+    "bills": [
+     {
+      "id": "mortgagepay",
+      "name": "Mortgage",
+      "times": 1,
+      "amount": 1845
+     },
+     {
+      "id": "carpay",
+      "name": "Car payment",
+      "times": 1,
+      "amount": 412
+     },
+     {
+      "id": "insurance",
+      "name": "Geico",
+      "times": 1,
+      "amount": 142
+     },
+     {
+      "id": "electric",
+      "name": "Electric",
+      "times": 1,
+      "amount": 128
+     },
+     {
+      "id": "phones",
+      "name": "Verizon",
+      "times": 1,
+      "amount": 95
+     },
+     {
+      "id": "internet",
+      "name": "Xfinity",
+      "times": 1,
+      "amount": 70
+     },
+     {
+      "id": "netflix",
+      "name": "Netflix",
+      "times": 1,
+      "amount": 17.99
+     },
+     {
+      "id": "spotify",
+      "name": "Spotify",
+      "times": 1,
+      "amount": 11.99
+     }
+    ],
+    "saved": [
+     {
+      "id": "save",
+      "name": "Savings",
+      "times": 2,
+      "amount": 400
+     }
+    ],
+    "cards": [
+     {
+      "id": "visa",
+      "name": "Freedom Card",
+      "times": 1,
+      "amount": 842.17
+     },
+     {
+      "id": "amex",
+      "name": "Gold Card",
+      "times": 1,
+      "amount": 316.4
+     }
+    ],
+    "left": 6204.07,
+    "savings": {
+     "now": 14250,
+     "then": 14650
+    }
+   },
+   {
+    "date": "2026-12-02",
+    "checks": 4,
+    "now": 3184.62,
+    "pay": [
+     {
+      "id": "alex",
+      "name": "Alex's paycheck",
+      "times": 3,
+      "amount": 7050
+     },
+     {
+      "id": "jordan",
+      "name": "Jordan's paycheck",
+      "times": 1,
+      "amount": 2600
+     }
+    ],
+    "other": [],
+    "bills": [
+     {
+      "id": "mortgagepay",
+      "name": "Mortgage",
+      "times": 2,
+      "amount": 3690
+     },
+     {
+      "id": "carpay",
+      "name": "Car payment",
+      "times": 1,
+      "amount": 412
+     },
+     {
+      "id": "insurance",
+      "name": "Geico",
+      "times": 1,
+      "amount": 142
+     },
+     {
+      "id": "electric",
+      "name": "Electric",
+      "times": 1,
+      "amount": 128
+     },
+     {
+      "id": "phones",
+      "name": "Verizon",
+      "times": 1,
+      "amount": 95
+     },
+     {
+      "id": "internet",
+      "name": "Xfinity",
+      "times": 1,
+      "amount": 70
+     },
+     {
+      "id": "netflix",
+      "name": "Netflix",
+      "times": 1,
+      "amount": 17.99
+     },
+     {
+      "id": "spotify",
+      "name": "Spotify",
+      "times": 1,
+      "amount": 11.99
+     }
+    ],
+    "saved": [
+     {
+      "id": "save",
+      "name": "Savings",
+      "times": 3,
+      "amount": 600
+     },
+     {
+      "id": "rothpay",
+      "name": "Roth IRA",
+      "times": 1,
+      "amount": 250
+     }
+    ],
+    "cards": [
+     {
+      "id": "visa",
+      "name": "Freedom Card",
+      "times": 1,
+      "amount": 842.17
+     },
+     {
+      "id": "amex",
+      "name": "Gold Card",
+      "times": 1,
+      "amount": 316.4
+     }
+    ],
+    "left": 6259.07,
+    "savings": {
+     "now": 14250,
+     "then": 14850
+    }
+   },
+   {
+    "date": "2026-12-16",
+    "checks": 5,
+    "now": 3184.62,
+    "pay": [
+     {
+      "id": "alex",
+      "name": "Alex's paycheck",
+      "times": 4,
+      "amount": 9400
+     },
+     {
+      "id": "jordan",
+      "name": "Jordan's paycheck",
+      "times": 1,
+      "amount": 2600
+     }
+    ],
+    "other": [],
+    "bills": [
+     {
+      "id": "mortgagepay",
+      "name": "Mortgage",
+      "times": 2,
+      "amount": 3690
+     },
+     {
+      "id": "carpay",
+      "name": "Car payment",
+      "times": 2,
+      "amount": 824
+     },
+     {
+      "id": "insurance",
+      "name": "Geico",
+      "times": 2,
+      "amount": 284
+     },
+     {
+      "id": "internet",
+      "name": "Xfinity",
+      "times": 2,
+      "amount": 140
+     },
+     {
+      "id": "electric",
+      "name": "Electric",
+      "times": 1,
+      "amount": 128
+     },
+     {
+      "id": "phones",
+      "name": "Verizon",
+      "times": 1,
+      "amount": 95
+     },
+     {
+      "id": "netflix",
+      "name": "Netflix",
+      "times": 2,
+      "amount": 35.98
+     },
+     {
+      "id": "spotify",
+      "name": "Spotify",
+      "times": 2,
+      "amount": 23.98
+     }
+    ],
+    "saved": [
+     {
+      "id": "save",
+      "name": "Savings",
+      "times": 4,
+      "amount": 800
+     },
+     {
+      "id": "rothpay",
+      "name": "Roth IRA",
+      "times": 1,
+      "amount": 250
+     }
+    ],
+    "cards": [
+     {
+      "id": "visa",
+      "name": "Freedom Card",
+      "times": 1,
+      "amount": 842.17
+     },
+     {
+      "id": "amex",
+      "name": "Gold Card",
+      "times": 1,
+      "amount": 316.4
+     }
+    ],
+    "left": 7755.09,
+    "savings": {
+     "now": 14250,
+     "then": 15050
+    }
+   },
+   {
+    "date": "2026-12-24",
+    "checks": 6,
+    "now": 3184.62,
+    "pay": [
+     {
+      "id": "alex",
+      "name": "Alex's paycheck",
+      "times": 4,
+      "amount": 9400
+     },
+     {
+      "id": "jordan",
+      "name": "Jordan's paycheck",
+      "times": 2,
+      "amount": 5200
+     }
+    ],
+    "other": [],
+    "bills": [
+     {
+      "id": "mortgagepay",
+      "name": "Mortgage",
+      "times": 2,
+      "amount": 3690
+     },
+     {
+      "id": "carpay",
+      "name": "Car payment",
+      "times": 2,
+      "amount": 824
+     },
+     {
+      "id": "insurance",
+      "name": "Geico",
+      "times": 2,
+      "amount": 284
+     },
+     {
+      "id": "electric",
+      "name": "Electric",
+      "times": 2,
+      "amount": 256
+     },
+     {
+      "id": "phones",
+      "name": "Verizon",
+      "times": 2,
+      "amount": 190
+     },
+     {
+      "id": "internet",
+      "name": "Xfinity",
+      "times": 2,
+      "amount": 140
+     },
+     {
+      "id": "netflix",
+      "name": "Netflix",
+      "times": 2,
+      "amount": 35.98
+     },
+     {
+      "id": "spotify",
+      "name": "Spotify",
+      "times": 2,
+      "amount": 23.98
+     }
+    ],
+    "saved": [
+     {
+      "id": "save",
+      "name": "Savings",
+      "times": 4,
+      "amount": 800
+     },
+     {
+      "id": "rothpay",
+      "name": "Roth IRA",
+      "times": 1,
+      "amount": 250
+     }
+    ],
+    "cards": [
+     {
+      "id": "visa",
+      "name": "Freedom Card",
+      "times": 1,
+      "amount": 842.17
+     },
+     {
+      "id": "amex",
+      "name": "Gold Card",
+      "times": 1,
+      "amount": 316.4
+     }
+    ],
+    "left": 10132.09,
+    "savings": {
+     "now": 14250,
+     "then": 15050
+    }
+   },
+   {
+    "date": "2026-12-30",
+    "checks": 7,
+    "now": 3184.62,
+    "pay": [
+     {
+      "id": "alex",
+      "name": "Alex's paycheck",
+      "times": 5,
+      "amount": 11750
+     },
+     {
+      "id": "jordan",
+      "name": "Jordan's paycheck",
+      "times": 2,
+      "amount": 5200
+     }
+    ],
+    "other": [],
+    "bills": [
+     {
+      "id": "mortgagepay",
+      "name": "Mortgage",
+      "times": 2,
+      "amount": 3690
+     },
+     {
+      "id": "carpay",
+      "name": "Car payment",
+      "times": 2,
+      "amount": 824
+     },
+     {
+      "id": "insurance",
+      "name": "Geico",
+      "times": 2,
+      "amount": 284
+     },
+     {
+      "id": "electric",
+      "name": "Electric",
+      "times": 2,
+      "amount": 256
+     },
+     {
+      "id": "phones",
+      "name": "Verizon",
+      "times": 2,
+      "amount": 190
+     },
+     {
+      "id": "internet",
+      "name": "Xfinity",
+      "times": 2,
+      "amount": 140
+     },
+     {
+      "id": "netflix",
+      "name": "Netflix",
+      "times": 2,
+      "amount": 35.98
+     },
+     {
+      "id": "spotify",
+      "name": "Spotify",
+      "times": 2,
+      "amount": 23.98
+     }
+    ],
+    "saved": [
+     {
+      "id": "save",
+      "name": "Savings",
+      "times": 5,
+      "amount": 1000
+     },
+     {
+      "id": "rothpay",
+      "name": "Roth IRA",
+      "times": 2,
+      "amount": 500
+     }
+    ],
+    "cards": [
+     {
+      "id": "visa",
+      "name": "Freedom Card",
+      "times": 1,
+      "amount": 842.17
+     },
+     {
+      "id": "amex",
+      "name": "Gold Card",
+      "times": 1,
+      "amount": 316.4
+     }
+    ],
+    "left": 12032.09,
+    "savings": {
+     "now": 14250,
+     "then": 15250
+    }
+   },
+   {
+    "date": "2027-01-13",
+    "checks": 8,
+    "now": 3184.62,
+    "pay": [
+     {
+      "id": "alex",
+      "name": "Alex's paycheck",
+      "times": 6,
+      "amount": 14100
+     },
+     {
+      "id": "jordan",
+      "name": "Jordan's paycheck",
+      "times": 2,
+      "amount": 5200
+     }
+    ],
+    "other": [],
+    "bills": [
+     {
+      "id": "mortgagepay",
+      "name": "Mortgage",
+      "times": 3,
+      "amount": 5535
+     },
+     {
+      "id": "carpay",
+      "name": "Car payment",
+      "times": 2,
+      "amount": 824
+     },
+     {
+      "id": "insurance",
+      "name": "Geico",
+      "times": 3,
+      "amount": 426
+     },
+     {
+      "id": "electric",
+      "name": "Electric",
+      "times": 2,
+      "amount": 256
+     },
+     {
+      "id": "internet",
+      "name": "Xfinity",
+      "times": 3,
+      "amount": 210
+     },
+     {
+      "id": "phones",
+      "name": "Verizon",
+      "times": 2,
+      "amount": 190
+     },
+     {
+      "id": "netflix",
+      "name": "Netflix",
+      "times": 3,
+      "amount": 53.97
+     },
+     {
+      "id": "spotify",
+      "name": "Spotify",
+      "times": 2,
+      "amount": 23.98
+     }
+    ],
+    "saved": [
+     {
+      "id": "save",
+      "name": "Savings",
+      "times": 6,
+      "amount": 1200
+     },
+     {
+      "id": "rothpay",
+      "name": "Roth IRA",
+      "times": 2,
+      "amount": 500
+     }
+    ],
+    "cards": [
+     {
+      "id": "visa",
+      "name": "Freedom Card",
+      "times": 1,
+      "amount": 842.17
+     },
+     {
+      "id": "amex",
+      "name": "Gold Card",
+      "times": 1,
+      "amount": 316.4
+     }
+    ],
+    "left": 12107.1,
+    "savings": {
+     "now": 14250,
+     "then": 15450
+    }
+   },
+   {
+    "date": "2027-01-26",
+    "checks": 9,
+    "now": 3184.62,
+    "pay": [
+     {
+      "id": "alex",
+      "name": "Alex's paycheck",
+      "times": 6,
+      "amount": 14100
+     },
+     {
+      "id": "jordan",
+      "name": "Jordan's paycheck",
+      "times": 3,
+      "amount": 7800
+     }
+    ],
+    "other": [],
+    "bills": [
+     {
+      "id": "mortgagepay",
+      "name": "Mortgage",
+      "times": 3,
+      "amount": 5535
+     },
+     {
+      "id": "carpay",
+      "name": "Car payment",
+      "times": 3,
+      "amount": 1236
+     },
+     {
+      "id": "insurance",
+      "name": "Geico",
+      "times": 3,
+      "amount": 426
+     },
+     {
+      "id": "electric",
+      "name": "Electric",
+      "times": 3,
+      "amount": 384
+     },
+     {
+      "id": "phones",
+      "name": "Verizon",
+      "times": 3,
+      "amount": 285
+     },
+     {
+      "id": "internet",
+      "name": "Xfinity",
+      "times": 3,
+      "amount": 210
+     },
+     {
+      "id": "netflix",
+      "name": "Netflix",
+      "times": 3,
+      "amount": 53.97
+     },
+     {
+      "id": "spotify",
+      "name": "Spotify",
+      "times": 3,
+      "amount": 35.97
+     }
+    ],
+    "saved": [
+     {
+      "id": "save",
+      "name": "Savings",
+      "times": 6,
+      "amount": 1200
+     },
+     {
+      "id": "rothpay",
+      "name": "Roth IRA",
+      "times": 2,
+      "amount": 500
+     }
+    ],
+    "cards": [
+     {
+      "id": "visa",
+      "name": "Freedom Card",
+      "times": 1,
+      "amount": 842.17
+     },
+     {
+      "id": "amex",
+      "name": "Gold Card",
+      "times": 1,
+      "amount": 316.4
+     }
+    ],
+    "left": 14060.11,
+    "savings": {
+     "now": 14250,
+     "then": 15450
+    }
+   },
+   {
+    "date": "2027-01-27",
+    "checks": 10,
+    "now": 3184.62,
+    "pay": [
+     {
+      "id": "alex",
+      "name": "Alex's paycheck",
+      "times": 7,
+      "amount": 16450
+     },
+     {
+      "id": "jordan",
+      "name": "Jordan's paycheck",
+      "times": 3,
+      "amount": 7800
+     }
+    ],
+    "other": [],
+    "bills": [
+     {
+      "id": "mortgagepay",
+      "name": "Mortgage",
+      "times": 3,
+      "amount": 5535
+     },
+     {
+      "id": "carpay",
+      "name": "Car payment",
+      "times": 3,
+      "amount": 1236
+     },
+     {
+      "id": "insurance",
+      "name": "Geico",
+      "times": 3,
+      "amount": 426
+     },
+     {
+      "id": "electric",
+      "name": "Electric",
+      "times": 3,
+      "amount": 384
+     },
+     {
+      "id": "phones",
+      "name": "Verizon",
+      "times": 3,
+      "amount": 285
+     },
+     {
+      "id": "internet",
+      "name": "Xfinity",
+      "times": 3,
+      "amount": 210
+     },
+     {
+      "id": "netflix",
+      "name": "Netflix",
+      "times": 3,
+      "amount": 53.97
+     },
+     {
+      "id": "spotify",
+      "name": "Spotify",
+      "times": 3,
+      "amount": 35.97
+     }
+    ],
+    "saved": [
+     {
+      "id": "save",
+      "name": "Savings",
+      "times": 7,
+      "amount": 1400
+     },
+     {
+      "id": "rothpay",
+      "name": "Roth IRA",
+      "times": 3,
+      "amount": 750
+     }
+    ],
+    "cards": [
+     {
+      "id": "visa",
+      "name": "Freedom Card",
+      "times": 1,
+      "amount": 842.17
+     },
+     {
+      "id": "amex",
+      "name": "Gold Card",
+      "times": 1,
+      "amount": 316.4
+     }
+    ],
+    "left": 15960.11,
+    "savings": {
+     "now": 14250,
+     "then": 15650
+    }
+   },
+   {
+    "date": "2027-02-10",
+    "checks": 11,
+    "now": 3184.62,
+    "pay": [
+     {
+      "id": "alex",
+      "name": "Alex's paycheck",
+      "times": 8,
+      "amount": 18800
+     },
+     {
+      "id": "jordan",
+      "name": "Jordan's paycheck",
+      "times": 3,
+      "amount": 7800
+     }
+    ],
+    "other": [],
+    "bills": [
+     {
+      "id": "mortgagepay",
+      "name": "Mortgage",
+      "times": 4,
+      "amount": 7380
+     },
+     {
+      "id": "carpay",
+      "name": "Car payment",
+      "times": 3,
+      "amount": 1236
+     },
+     {
+      "id": "insurance",
+      "name": "Geico",
+      "times": 3,
+      "amount": 426
+     },
+     {
+      "id": "electric",
+      "name": "Electric",
+      "times": 3,
+      "amount": 384
+     },
+     {
+      "id": "phones",
+      "name": "Verizon",
+      "times": 3,
+      "amount": 285
+     },
+     {
+      "id": "internet",
+      "name": "Xfinity",
+      "times": 4,
+      "amount": 280
+     },
+     {
+      "id": "netflix",
+      "name": "Netflix",
+      "times": 4,
+      "amount": 71.96
+     },
+     {
+      "id": "spotify",
+      "name": "Spotify",
+      "times": 3,
+      "amount": 35.97
+     }
+    ],
+    "saved": [
+     {
+      "id": "save",
+      "name": "Savings",
+      "times": 8,
+      "amount": 1600
+     },
+     {
+      "id": "rothpay",
+      "name": "Roth IRA",
+      "times": 3,
+      "amount": 750
+     }
+    ],
+    "cards": [
+     {
+      "id": "visa",
+      "name": "Freedom Card",
+      "times": 1,
+      "amount": 842.17
+     },
+     {
+      "id": "amex",
+      "name": "Gold Card",
+      "times": 1,
+      "amount": 316.4
+     }
+    ],
+    "left": 16177.12,
+    "savings": {
+     "now": 14250,
+     "then": 15850
+    }
+   },
+   {
+    "date": "2027-02-24",
+    "checks": 12,
+    "now": 3184.62,
+    "pay": [
+     {
+      "id": "alex",
+      "name": "Alex's paycheck",
+      "times": 9,
+      "amount": 21150
+     },
+     {
+      "id": "jordan",
+      "name": "Jordan's paycheck",
+      "times": 3,
+      "amount": 7800
+     }
+    ],
+    "other": [],
+    "bills": [
+     {
+      "id": "mortgagepay",
+      "name": "Mortgage",
+      "times": 4,
+      "amount": 7380
+     },
+     {
+      "id": "carpay",
+      "name": "Car payment",
+      "times": 4,
+      "amount": 1648
+     },
+     {
+      "id": "insurance",
+      "name": "Geico",
+      "times": 4,
+      "amount": 568
+     },
+     {
+      "id": "electric",
+      "name": "Electric",
+      "times": 4,
+      "amount": 512
+     },
+     {
+      "id": "phones",
+      "name": "Verizon",
+      "times": 4,
+      "amount": 380
+     },
+     {
+      "id": "internet",
+      "name": "Xfinity",
+      "times": 4,
+      "amount": 280
+     },
+     {
+      "id": "netflix",
+      "name": "Netflix",
+      "times": 4,
+      "amount": 71.96
+     },
+     {
+      "id": "spotify",
+      "name": "Spotify",
+      "times": 4,
+      "amount": 47.96
+     }
+    ],
+    "saved": [
+     {
+      "id": "save",
+      "name": "Savings",
+      "times": 9,
+      "amount": 1800
+     },
+     {
+      "id": "rothpay",
+      "name": "Roth IRA",
+      "times": 3,
+      "amount": 750
+     }
+    ],
+    "cards": [
+     {
+      "id": "visa",
+      "name": "Freedom Card",
+      "times": 1,
+      "amount": 842.17
+     },
+     {
+      "id": "amex",
+      "name": "Gold Card",
+      "times": 1,
+      "amount": 316.4
+     }
+    ],
+    "left": 17538.13,
+    "savings": {
+     "now": 14250,
+     "then": 16050
+    }
+   }
+  ],
   "paydays": [
    {
     "date": "2026-11-04",

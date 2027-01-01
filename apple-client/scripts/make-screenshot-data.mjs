@@ -118,6 +118,8 @@ answers.Setup = [
 ];
 // An app's page › Who Uses It (serve.go's AppPeople): made-up names only.
 answers.AppPeople = { household: true, people: [{ name: 'Alex' }, { name: 'Sam' }, { name: 'Jordan' }] };
+// AdGuard Home's page › Ad Blocking.
+answers.AdBlocking = { on: true };
 // An app's page › Sign-in Details (signinphone.go's SignInDetails): made-up rows, labels only (never a value).
 answers.SignInDetails = [
   { app: 'vikunja', key: 'VIKUNJA_PASSWORD', label: 'Vikunja: password', section: 'sign-in', saved: true },

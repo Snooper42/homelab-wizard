@@ -173,8 +173,6 @@ struct AwaySentCard: View {
 
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: 10) {
-            Image(systemName: "checkmark.circle.fill")
-                .foregroundStyle(Theme.success)
             Text(verbatim: line)
                 .font(.subheadline.weight(.semibold))
                 .foregroundStyle(Theme.ink)

@@ -45,7 +45,7 @@ struct StatusOverviewTests {
     @Test func aCategorySaysHowManyRun() throws {
         let s = try JSONDecoder.homelab().decode(HomelabStatus.self, from: Data(#"{"apps":[{"id":"a","name":"A","state":"running"},{"id":"b","name":"B","state":"running"},{"id":"c","name":"C","state":"stopped"}]}"#.utf8))
         let all = AppGroup(label: "Media", apps: Array(s.apps.prefix(2)))
-        #expect(all.runningPill?.words == "✓ 2 running")
+        #expect(all.runningPill?.words == "2 running")
         #expect(all.runningPill?.fine == true)
         let one = AppGroup(label: "Media", apps: s.apps)
         #expect(one.runningPill?.words == "2 of 3 running")

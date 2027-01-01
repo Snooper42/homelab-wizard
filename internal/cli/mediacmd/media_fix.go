@@ -427,7 +427,7 @@ func (x *fixer) apply(ctx context.Context) error {
 		if n := len(st.Stuck); n > 0 {
 			said += fmt.Sprintf(", %d need a look", n)
 		}
-		x.h.Alert(ctx, cli.DigestTopic, notify.Message{Title: "Library is tidied", Body: said, Priority: 2, Tags: []string{"sparkles"}})
+		x.h.Alert(ctx, cli.DigestTopic, notify.Message{Kind: notify.KindLibrary, Title: "Library is tidied", Body: said, Priority: 2, Tags: []string{"sparkles"}})
 	}
 	x.result(true, map[string]any{"fixed": fixed, "stuck": len(st.Stuck)})
 	return nil

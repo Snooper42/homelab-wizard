@@ -2,7 +2,6 @@
 #tidy :is(#tidyFix, #tidyFixed) { display:flex; align-items:center; gap:14px; padding:14px 20px; margin:0 0 16px; }
 #tidy .fixmark { width:34px; height:34px; border-radius:8px; display:grid; place-items:center; flex:none; font-size:17px; background:color-mix(in srgb, var(--accent) 14%, transparent); color:var(--accent); }
 #tidy .fixmark.warn { background:color-mix(in srgb, var(--warn) 16%, transparent); color:var(--warn); font-weight:700; }
-#tidy .fixmark.ok { background:color-mix(in srgb, var(--ok) 16%, transparent); color:var(--ok); }
 #tidy .fixwords { display:flex; flex-direction:column; flex:1 1 auto; min-width:0; font-size:13px; }
 #tidy .fixwords strong { font-size:15px; }
 #tidy :is(#tidyFix, #tidyFixed) > button { flex:none; }
@@ -27,7 +26,6 @@
 #fixSheet .fixname > span { font-size:12px; }
 #fixSheet .fixnot > span { display:inline-flex; gap:14px; }
 #fixSheet .fixend { display:inline-flex; align-items:center; gap:14px; flex:none; font-size:12px; font-variant-numeric:tabular-nums; }
-#fixSheet .fixtick { color:var(--ok); font-weight:700; }
 #fixSheet .fixfoot { display:flex; align-items:center; gap:8px; padding:12px 20px; border-top:1px solid var(--line); }
 #fixSheet .fixfoot .grow { flex:1; }
 #fixSheet .fixnote { font-size:12px; }

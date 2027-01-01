@@ -41,7 +41,7 @@ export function moveStates(rows: MoveRow[], log: string, over: boolean): MoveRow
 
 const said = (r: MoveRow) => {
   if (!r.ready) return <span class="muted">Stays</span>;
-  if (r.state === 'in') return <span class="ok">Moved in ✓</span>;
+  if (r.state === 'in') return <span class="muted">Moved in</span>;
   if (r.state === 'back') return <span class="muted">Put back</span>;
   if (r.state === 'moving') return <span class="muted">Moving…</span>;
   return r.state === 'waiting' && r.on ? <span class="muted">Waiting</span> : null;
@@ -61,7 +61,7 @@ export function MoveInRows({ rows, others, tick }: { rows: MoveRow[]; others: st
             </li>
           ))}
         </ul>
-      ) : <div class="fixclear"><span class="fixtick" aria-hidden="true">✓</span>Every app here is the homelab's</div>}
+      ) : <div class="fixclear">Every app here is the homelab's</div>}
       {rows.length > 0 && !ran && <p class="updheld muted">Nothing is deleted <Hover label="i" cls="helptip" tip="Each app is stopped, its data copied, then started here. The old one stays, stopped, with its own data, and runs again if the new one doesn't start." /></p>}
       {stay > 0 && !ran && <p class="updheld muted moveothers">{stay} {stay === 1 ? 'other container stays' : 'other containers stay'} as {stay === 1 ? 'it is' : 'they are'} <Hover label="i" cls="helptip" tip={`Not in the Store: ${others.join(', ')}`} /></p>}
     </div>

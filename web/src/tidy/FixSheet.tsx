@@ -67,7 +67,7 @@ function standing(p: FixProps): { mark: string; tone: string; title: string; sub
   const stuck = (f.stuck || []).length;
   const sub = [done ? `${done.toLocaleString()} fixed` : '', left ? `${left.toLocaleString()} ${left === 1 ? 'needs' : 'need'} you` : ''].filter(Boolean).join(' · ');
   if (stuck) return { mark: '!', tone: ' warn', title: `${stuck.toLocaleString()} couldn’t be fixed`, sub: sub || 'Everything else is tidy', go: show };
-  return { mark: '✓', tone: ' ok', title: 'Library is tidy', sub: sub || 'Nothing to fix', go: f.last || left ? show : null };
+  return { mark: '✦', tone: ' ok', title: 'Library is tidy', sub: sub || 'Nothing to fix', go: f.last || left ? show : null };
 }
 
 /** past: History's, which says what the last one did. The front page's goes once nothing is left for it to say. */
@@ -78,7 +78,7 @@ export function FixCard(p: FixProps & { past?: boolean }) {
     if (!done || running(p)) return null;
     return (
       <Card kind="fixcard" id="tidyFixed">
-        <span class="fixmark ok" aria-hidden="true">✓</span>
+        <span class="fixmark" aria-hidden="true">✦</span>
         <span class="fixwords"><strong>{done.toLocaleString()} fixed</strong><span class="muted">Fix all, {ago(p.fix.last!.at)}</span></span>
         <button type="button" class="small" onClick={p.open}>Show…</button>
       </Card>
@@ -98,8 +98,6 @@ export function FixCard(p: FixProps & { past?: boolean }) {
 const Row = ({ kind, name, sub, faded, children }: { kind: string; name: string; sub?: string; faded?: boolean; children?: ComponentChildren }) => (
   <li class={'fixrow' + (faded ? ' faded' : '')}><LibIcon kind={kind} /><span class="fixname"><strong>{name}</strong>{sub && <span class="muted">{sub}</span>}</span><span class="muted fixend">{children}</span></li>
 );
-
-const Tick = ({ label = 'Done' }: { label?: string }) => <span class="fixtick" role="img" aria-label={label}>✓</span>;
 
 const rowsShown = 40;
 /** One thing it would set right: its name, whose or where it is, and each change, old to new. */
@@ -144,7 +142,7 @@ function Tried(p: FixProps) {
   return <section aria-labelledby="fixTried"><h3 id="fixTried">Tried</h3><ul class="fixlist">{tried.map((x) => (
     <li key={x.id} class="fixrow fixtried" data-tried={x.id}><LibIcon kind={x.kind} />
       <span class="fixname">{x.row && <ul class="fixchanges"><Change r={x.row} /></ul>}
-        {x.checked ? <span class="muted"><span class="fixtick" aria-hidden="true">✓</span> Checked</span> : <span class="warn">{x.why || 'Couldn’t be checked'}</span>}</span>
+        {x.checked ? <span class="muted">Checked</span> : <span class="warn">{x.why || 'Couldn’t be checked'}</span>}</span>
       <span class="muted fixend">{x.undo && mayChange() && <button type="button" class="linkbtn" aria-label={`Undo ${words[x.id]}, the one tried`} disabled={p.busy} onClick={() => p.run('untry', x.id)}>Undo</button>}</span>
     </li>))}</ul></section>;
 }
@@ -165,8 +163,8 @@ function Going(p: FixProps) {
   const more = Object.keys(parts).filter((id) => !listed.some((x) => x.id === id)).map((id) => ({ id, kind: kindOf(id), n: single(p) ? 1 : 0 }));
   return <ul class="fixlist">{[...listed, ...more].map((x) => {
     const s = parts[x.id];
-    const end = s?.state === 'done' ? <>{(undoing ? x.n : s.done).toLocaleString()} <Tick /></> : s?.state === 'failed' ? <span class="warn">Not done</span>
-      : s?.state === 'looked' && !x.n ? <Tick label="Checked" />
+    const end = s?.state === 'done' ? <>{(undoing ? x.n : s.done).toLocaleString()} done</> : s?.state === 'failed' ? <span class="warn">Not done</span>
+      : s?.state === 'looked' && !x.n ? <>Checked</>
       : x.id === on ? <>{s?.state === 'waiting' ? 'Waiting' : s?.of && s.done < s.of ? `${s.done.toLocaleString()} of ${s.of.toLocaleString()}` : ''} <span class="spinner" aria-hidden="true" /></> : x.n ? x.n.toLocaleString() : '';
     return <Row key={x.id} kind={x.kind} name={words[x.id] || x.id} sub={s?.state === 'failed' ? s.why : x.id === on ? s?.doing : undefined} faded={!s && x.id !== on}>{end}</Row>;
   })}</ul>;
@@ -224,7 +222,7 @@ function Body(p: FixProps) {
           <Stuck rows={stuck} more={not} again={!f.count && change && <button type="button" class="linkbtn" id="fixAgain" disabled={p.busy} onClick={() => p.run('all')}>Try again</button>} />
           {!!ended.length && <section aria-labelledby="fixDone"><h3 id="fixDone" class="fixnot">{last!.stopped ? 'Fixed before it stopped' : 'Fixed'}{!f.count && change && ended.filter((x) => x.undo).length > 1 && <button type="button" class="linkbtn" id="fixUndoAll" disabled={p.busy} onClick={() => p.run('undo')}>Undo all</button>}</h3><ul class="fixlist">{ended.map((x) => (
             <Row key={x.id} kind={x.kind} name={words[x.id] || x.id}>
-              <span>{x.done.toLocaleString()}{x.checked && <> <Tick label="Checked" /></>}</span>
+              <span>{x.done.toLocaleString()}{x.checked && ' checked'}</span>
               {x.undone ? 'Put back' : x.undo && change ? <button type="button" class="linkbtn" aria-label={`Undo ${words[x.id]}`} disabled={p.busy} onClick={() => p.run('undo', x.id)}>Undo</button> : null}
             </Row>))}</ul></section>}
           {!f.count && !ended.length && !f.tried?.length && !not.length && !f.needs.length && !stuck.length && <p class="muted">Nothing to fix.</p>}

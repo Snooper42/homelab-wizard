@@ -201,6 +201,24 @@ actor APIClient {
         try await call("AlertLog", as: [KeptAlert].self)
     }
 
+    /// What was chosen for each kind of alert, and by each device (Settings › Alerts).
+    func alertSettings() async throws -> AlertSettings {
+        try await call("AlertSettings", as: AlertSettings.self)
+    }
+
+    /// Makes one change to them (SetAlerts) and returns what is so then. This
+    /// is a change, so it goes to the computer directly, never through the tunnel.
+    func setAlerts(_ change: [String: JSONValue]) async throws -> AlertSettings {
+        let (request, endpoint) = try callRequest("SetAlerts", [.object(change)])
+        Log.network.notice("SetAlerts")
+        let data = try await send(request, to: endpoint, using: actionSession)
+        do {
+            return try JSONDecoder.homelab().decode(CallEnvelope<AlertSettings>.self, from: data).result
+        } catch {
+            throw APIError.decoding
+        }
+    }
+
     /// When Homelab Wizard last stopped unexpectedly: who and when, nil with none (or on a wall screen).
     func lastCrash() async throws -> CrashNote? {
         try await call("LastCrash", as: CrashNote?.self)
@@ -238,6 +256,24 @@ actor APIClient {
     func appPeople(appID: String) async throws -> AppPeople {
         guard AppStatus.isValidID(appID) else { throw APIError.invalidAppID }
         return try await call("AppPeople", [.string(appID)], as: AppPeople.self)
+    }
+
+    /// Whether AdGuard Home blocks ads now: the owner's phones over https.
+    func adBlocking() async throws -> AdBlocking {
+        try await call("AdBlocking", as: AdBlocking.self)
+    }
+
+    /// Pauses it, or turns it on with nil, and returns what is so then. A
+    /// change, so it goes to the computer directly, never through the tunnel.
+    func pauseAdBlocking(_ pause: AdPause?) async throws -> AdBlocking {
+        let (request, endpoint) = try callRequest("PauseAdBlocking", [.number(Double(pause?.rawValue ?? 0))])
+        Log.network.notice("PauseAdBlocking")
+        let data = try await send(request, to: endpoint, using: actionSession)
+        do {
+            return try JSONDecoder.homelab().decode(CallEnvelope<AdBlocking>.self, from: data).result
+        } catch {
+            throw APIError.decoding
+        }
     }
 
     /// An app's Sign-in details, labels only, never a value (`SignInDetails`).
