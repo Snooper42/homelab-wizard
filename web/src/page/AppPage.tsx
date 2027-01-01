@@ -123,6 +123,31 @@ function Header({ p }: { p: AppPageProps }) {
   );
 }
 
+/** An address and its copy sign, side by side. Of two lines, a link is as wide as its room, not its words, and the
+ * sign stood far from them (the owner, Jan 1): it's given the width of its longest line. */
+function AddressLine({ url, on }: { url: string; on: AppPageActions }) {
+  const line = useRef<HTMLSpanElement>(null), link = useRef<HTMLAnchorElement>(null);
+  const text = url.replace(/^https?:\/\//, '');
+  useLayoutEffect(() => {
+    const a = link.current, room = line.current;
+    if (!a || !room) return;
+    const fit = () => {
+      a.style.width = '';
+      const box = a.getBoundingClientRect(), words = document.createRange();
+      if (!box.width) return;
+      words.selectNodeContents(a);
+      const lines = [...words.getClientRects()], longest = Math.max(...lines.map((r) => r.right)) - Math.min(...lines.map((r) => r.left));
+      // In the page's own pixels, whatever its text size; a pixel over, so that no line breaks anew.
+      if (longest < box.width - 2) a.style.width = `${Math.ceil(longest * a.offsetWidth / box.width) + 1}px`;
+    };
+    fit();
+    const watch = new ResizeObserver(fit);
+    watch.observe(room);
+    return () => watch.disconnect();
+  }, [text]);
+  return <span class="addrline" ref={line}><a ref={link} href={url} onClick={(e) => { e.preventDefault(); on.open(url); }}><Address text={text} /></a><CopyIcon text={url} what="Copy address" copy={on.copy} /></span>;
+}
+
 function Facts({ p }: { p: AppPageProps }) {
   const { a, entry, usage, disk, days, backup: o, on } = p;
   const url = openAt({ ...a, start: '' }), there = onlyThere(a);
@@ -137,7 +162,7 @@ function Facts({ p }: { p: AppPageProps }) {
   const late = !!o && !never(last) && Date.now() - new Date(last).getTime() > (o.staleAfterHours || 30) * 36e5;
   return (
     <div class="tiles facts">
-      <Tile label="Address" value={url ? <span class="addrline"><a href={url} onClick={(e) => { e.preventDefault(); on.open(url); }}><Address text={url.replace(/^https?:\/\//, '')} /></a><CopyIcon text={url} what="Copy address" copy={on.copy} /></span> : <span class="muted">{there ? `Only on the ${thisMachine.replace('This ', '')}` : 'None'}</span>}
+      <Tile label="Address" value={url ? <AddressLine url={url} on={on} /> : <span class="muted">{there ? `Only on the ${thisMachine.replace('This ', '')}` : 'None'}</span>}
         sub={there || url ? '' : 'No web page'} />
       <Tile label="Memory" value={a.state !== 'running' ? <span class="muted">—</span> : usage ? memory(usage.mem) : <span class="muted">{usage === null ? 'Not measured' : '…'}</span>}
         sub={a.state === 'elsewhere' ? 'Not measured' : a.state !== 'running' ? 'Not running' : ''} />

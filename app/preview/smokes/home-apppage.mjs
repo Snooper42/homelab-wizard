@@ -352,17 +352,18 @@ export const homeAppPageSmokes = [
     }
   } },
   // "the centering on the copy symbol also is weird too": it stood at the far edge, away from an address of two lines.
-  { name: 'The copy sign is right after an address’s last word, on one line or two, and Problems’ is at its card’s edge', screen: 'app:vikunja', phone: ['companion', 'can-change'], mock: { ...pageMock, logProblems: { vikunja: logTrouble },
+  { name: 'The copy sign is right beside an address, level with its first line, on one line or more, and Problems’ is at its card’s edge', screen: 'app:vikunja', phone: ['companion', 'can-change'], mock: { ...pageMock, logProblems: { vikunja: logTrouble },
     status: { ...status, apps: status.apps.map((a) => (a.id === 'vikunja' ? { ...a, url: 'https://vikunja-tasks-and-lists.a-rather-long-homelab-name.example.com', address: 'vikunja-tasks-and-lists.a-rather-long-homelab-name.example.com' } : a)) } }, run: async (page) => {
     for (const width of [360, 390, 430, 820]) {
       await page.setViewportSize({ width, height: 844 });
       await page.waitForTimeout(60);
       const m = await page.$eval('#app .addrline', (l) => {
-        const words = [...l.querySelector('a').childNodes].filter((n) => n.nodeType === 3), r = document.createRange(); r.selectNodeContents(words.at(-1));
-        const last = [...r.getClientRects()].at(-1), b = l.querySelector('.copyicon').getBoundingClientRect(), s = l.querySelector('.copyicon svg').getBoundingClientRect();
-        return { gap: s.left - last.right, off: (s.top + s.bottom - last.top - last.bottom) / 2, out: b.right - l.getBoundingClientRect().right };
+        const r = document.createRange(); r.selectNodeContents(l.querySelector('a'));
+        const q = [...r.getClientRects()], s = l.querySelector('.copyicon svg').getBoundingClientRect();
+        return { lines: new Set(q.map((x) => Math.round(x.top))).size, gap: s.left - Math.max(...q.map((x) => x.right)), off: (s.top + s.bottom - q[0].top - q[0].bottom) / 2, out: l.querySelector('.copyicon').getBoundingClientRect().right - l.getBoundingClientRect().right };
       });
-      if (m.gap < 2 || m.gap > 12 || Math.abs(m.off) > 2 || m.out > 1) throw new Error(`${width}px: ${JSON.stringify(m)}`);
+      if (m.lines < 2 || m.gap < 2 || m.gap > 14 || Math.abs(m.off) > 2 || m.out > 1) throw new Error(`${width}px: ${JSON.stringify(m)}`);
+      await assertCleanLayout(page);
       const edge = await page.$eval('#helpCopy', (b) => { const card = b.closest('.card, .pagecard'), c = card.getBoundingClientRect(); return c.right - parseFloat(getComputedStyle(card).paddingRight) - b.querySelector('svg').getBoundingClientRect().right; });
       if (Math.abs(edge) > 2) throw new Error(`${width}px: Problems' copy sign is ${edge}px off its card's edge`);
     }

@@ -48,11 +48,13 @@
 #appAds .adsfor button { white-space:nowrap; }
 #appAds .adswrong { margin:8px 0 0; font-size:13px; color:var(--bad); }
 /* The copy sign right after an app's address, however long that is: no taller than its line; on a phone, 44px of it press, up over the label. */
-/* It takes no width of its own (the address keeps room at its right), so it never goes to a line alone nor to the far edge. */
-.addrline { display:block; min-width:0; padding-right:28px; }
-.addrline > .copyicon { position:relative; width:24px; height:24px; margin:-4px -28px -4px 4px; border-radius:6px; font-size:15px; vertical-align:middle; }
+/* Its lines about as long as each other, and the sign level with the first. */
+.addrline { display:flex; align-items:flex-start; gap:4px; min-width:0; }
+.addrline > a { min-width:0; text-wrap:balance; }
+.addrline > .copyicon { position:relative; flex:none; width:24px; height:24px; margin:-1px 0; border-radius:6px; font-size:15px; }
 .addrline > .copyicon.copied { color:var(--ok); }
-html.companion main .addrline > .copyicon { width:28px; height:24px; margin-left:0; }
+html.companion main .addrline { gap:0; }
+html.companion main .addrline > .copyicon { width:28px; height:24px; }
 html.companion main .addrline > .copyicon::after { content:''; position:absolute; inset:-17px -1px -5px -17px; }
 /* Problems: the errors without a name in one row; pressed, each one's own times under its words. */
 .problems > li.problemfold { display:block; }
