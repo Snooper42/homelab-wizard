@@ -241,6 +241,21 @@ func TestARemovalTheStreamFindsSaysToPairAgain(t *testing.T) {
 	}
 }
 
+// The computer asleep or away: the stream finds it out, and the pairing stays.
+func TestAMacTheStreamCantReachIsAwayAndStaysPaired(t *testing.T) {
+	h := newTestHost(t, false)
+	a, _ := mirrorTestApp(t)
+	pairTestMirror(t, a, h, false, "")
+	if _, err := a.MirrorCall("Status", nil); err != nil || !a.MirrorState().Reachable {
+		t.Fatalf("while it is there: %v, %+v", err, a.MirrorState())
+	}
+	h.srv.Close()
+	a.followOnce(hostMirror.get())
+	if s := a.MirrorState(); s.Reachable || !s.Connected {
+		t.Errorf("away: %+v", s)
+	}
+}
+
 // A wrong code says the Mac's reason and keeps nothing.
 func TestAWrongCodeKeepsNothing(t *testing.T) {
 	h := newTestHost(t, false)

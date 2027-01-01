@@ -46,6 +46,8 @@ export const testAlert = (kind: string) => turn.then(() => calls().TestAlert(kin
 /** The settings as they are now, and why they couldn't be read. */
 export function useAlerts(): { view: alertset.View | null; problem: string } {
   const [, again] = useState(0);
-  useEffect(() => { const f = () => again((n) => n + 1); listeners.add(f); return () => { listeners.delete(f); }; }, []);
+  const seen = view, said = problem;
+  // An effect runs after the page is drawn: what came in between is drawn now.
+  useEffect(() => { const f = () => again((n) => n + 1); listeners.add(f); if (view !== seen || problem !== said) f(); return () => { listeners.delete(f); }; }, []);
   return { view, problem };
 }
