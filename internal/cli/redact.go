@@ -1,15 +1,34 @@
 package cli
 
 import (
+	"context"
+	"os/exec"
 	"regexp"
 	"strings"
+	"time"
 
+	"github.com/Snooper42/homelab-wizard/internal/docker"
+	"github.com/Snooper42/homelab-wizard/internal/procattr"
 	"github.com/Snooper42/homelab-wizard/internal/settings"
 )
 
 // SecretValues are the values in .env that must never leave this machine.
 func (h *Homelab) SecretValues() map[string]string {
 	return settings.SecretValues(h.Root, h.EnvMap())
+}
+
+// EndOfLog reads the last minute of a container's log, both its streams, with
+// the homelab's secrets taken out; "" when it can't.
+func (h *Homelab) EndOfLog(client *docker.Client) func(ctx context.Context, container string) string {
+	return func(ctx context.Context, container string) string {
+		ctx, cancel := context.WithTimeout(ctx, 15*time.Second)
+		defer cancel()
+		out, err := procattr.Hide(exec.CommandContext(ctx, client.Bin, "logs", "--since", "1m", "--tail", "400", container)).CombinedOutput()
+		if err != nil {
+			return ""
+		}
+		return Redact(string(out), h.SecretValues())
+	}
 }
 
 var tokenPatterns = []*regexp.Regexp{

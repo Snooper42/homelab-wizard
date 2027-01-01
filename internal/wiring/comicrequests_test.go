@@ -1,6 +1,7 @@
 package wiring
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"net/http"
@@ -24,6 +25,7 @@ type fakeKapowarr struct {
 	away   time.Duration // how long it is gone once its proxy changes, which restarts it
 	back   time.Time
 	cut    atomic.Int32 // changes it had taken when the connection was dropped
+	down   bool         // the proxy it was given goes nowhere: it tries it again at every save
 }
 
 func (f *fakeKapowarr) serve(w http.ResponseWriter, r *http.Request) {
@@ -63,6 +65,15 @@ func (f *fakeKapowarr) serve(w http.ResponseWriter, r *http.Request) {
 	}
 	switch r.URL.Path {
 	case "/api/settings":
+		if r.Method == http.MethodPut && f.down && f.cfg["proxy_type"] != nil {
+			// Comic Vine's key is tried first, and through the same proxy.
+			if v, ok := b["comicvine_api_key"]; ok {
+				say(http.StatusBadRequest, map[string]any{"key": "comicvine_api_key", "value": v})
+				return
+			}
+			say(http.StatusBadRequest, map[string]any{"key": "proxy_host", "value": f.cfg["proxy_host"]})
+			return
+		}
 		for k, v := range b {
 			if k == f.refuse {
 				say(http.StatusBadRequest, map[string]any{"key": k, "value": v})
@@ -205,7 +216,7 @@ func TestKapowarrSaysWhatStopsIt(t *testing.T) {
 // Searching through the VPN, Kapowarr leaves by Gluetun's proxy: set once, taken away when that is turned off, and
 // never in place of a proxy someone gave it. Refused (the VPN is down), it says the searches still leave from home.
 func TestKapowarrSearchesThroughTheVPN(t *testing.T) {
-	const step = "Kapowarr searches the way Prowlarr does, through the VPN or not"
+	const step = "Kapowarr searches the way Prowlarr does"
 	f, w := comicHome(t)
 	f.cfg["proxy_type"], f.cfg["proxy_host"] = nil, ""
 	if _, there := comicRun(t, w)[step]; there {
@@ -323,5 +334,91 @@ func TestKapowarrIsNeverSentAChangeTwice(t *testing.T) {
 	}
 	if _, _, err := w.kapowarrFolder(t.Context()); err != nil || len(f.roots) != 1 {
 		t.Errorf("once it is back: %v, folders %v", err, f.roots)
+	}
+}
+
+// kapLog is its log around one fault, as 1.3.2 writes it: what it was sent, its key in it, then the fault last.
+func kapLog(at, fault string) string {
+	return "[10:00:00][INFO] Settings changed: {'comicvine_api_key': 'vinekey'}\n" +
+		"\x1b[1;31:40m[10:00:01][ERROR] Exception on " + at + "\nTraceback (most recent call last):\n" +
+		"  File \"/app/backend/internals/settings.py\", line 270, in update\n    get_db().executemany(\n" +
+		fault + "\x1b[0m\n[10:00:02][INFO] Task vinekey: done\n"
+}
+
+// On a fault of its own Kapowarr says only "Internal Server Error": its log has the cause. Only the kind of fault is
+// taken from it, and SQLite's own words when they are ones we know: a key is in the lines around it.
+func TestKapowarrsOwnFaultIsRead(t *testing.T) {
+	const put, folders = "/api/settings [PUT]", "/api/rootfolder [GET]"
+	const plain = "failed Kapowarr refused it while saving its sign-in (Internal Server Error"
+	for _, c := range []struct{ name, breaks, log, want string }{
+		{"locked", "PUT auth_username", kapLog(put, "sqlite3.OperationalError: database is locked"), "failed Kapowarr can't write its database (database is locked): restart Kapowarr, then connect again"},
+		{"disk", "PUT auth_username", kapLog(put, "sqlite3.OperationalError: disk I/O error"), "failed Kapowarr can't write its database (disk I/O error): restart Kapowarr, then connect again"},
+		{"read only", "PUT auth_username", kapLog(put, "sqlite3.OperationalError: attempt to write a readonly database"), "failed Kapowarr can't write its database (attempt to write a readonly database): restart Kapowarr, then connect again"},
+		{"no file", "PUT auth_username", kapLog(put, "sqlite3.OperationalError: unable to open database file"), "failed Kapowarr can't write its database (unable to open database file): restart Kapowarr, then connect again"},
+		{"damaged", "PUT auth_username", kapLog(put, "sqlite3.DatabaseError: database disk image is malformed"), "failed Kapowarr can't write its database (database disk image is malformed): restore Kapowarr from a backup, then connect again"},
+		{"a read", "GET /api/rootfolder", kapLog(folders, "sqlite3.OperationalError: disk I/O error"), "failed Kapowarr can't read its database (disk I/O error): restart Kapowarr, then connect again"},
+		{"words we don't know", "PUT auth_username", kapLog(put, "sqlite3.OperationalError: near vinekey: syntax error"), plain + ": OperationalError)"},
+		{"another fault", "PUT auth_username", kapLog(put, "KeyError: 'vinekey'"), plain + ": KeyError)"},
+		{"no words", "PUT auth_username", kapLog(put, "backend.base.BrokenException"), plain + ": BrokenException)"},
+		{"the last of two", "PUT auth_username", kapLog(put, "KeyError: 'vinekey'\n\nDuring handling of the above exception, another exception occurred:\n\nsqlite3.OperationalError: disk I/O error"), "failed Kapowarr can't write its database (disk I/O error): restart Kapowarr, then connect again"},
+		{"the last fault there", "PUT auth_username", kapLog(put, "KeyError: 'x'") + kapLog(put, "sqlite3.OperationalError: disk I/O error"), "failed Kapowarr can't write its database (disk I/O error): restart Kapowarr, then connect again"},
+		{"another request's", "PUT auth_username", kapLog(folders, "sqlite3.OperationalError: disk I/O error"), plain + ")"},
+		{"a later line's", "PUT auth_username", kapLog(put, "gone") + "ValueError: vinekey\n", plain + ")"},
+		{"nothing", "PUT auth_username", "", plain + ")"},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			f, w := comicHome(t)
+			f.breaks = c.breaks
+			w.Apps["kapowarr"] = App{URL: w.Apps["kapowarr"].URL, Name: "Kapowarr", container: "media-kapowarr-1"}
+			asked := ""
+			w.Log = func(_ context.Context, container string) string { asked = container; return c.log }
+			all := comicRun(t, w)
+			if got := all[kapLeaves]; got != c.want {
+				t.Errorf("said %q, want %q", got, c.want)
+			}
+			if asked != "media-kapowarr-1" {
+				t.Errorf("read the log of %q", asked)
+			}
+			for _, secret := range []string{"vinekey", "kapkey", "made"} {
+				if strings.Contains(fmt.Sprint(all), secret) {
+					t.Errorf("shows %q: %v", secret, all)
+				}
+			}
+		})
+	}
+	// What it turns down on purpose is no fault: its log isn't read.
+	f, w := comicHome(t)
+	f.refuse = "comicvine_api_key"
+	w.Log = func(context.Context, string) string { t.Error("read its log for a plain no"); return "" }
+	comicRun(t, w)
+}
+
+// Kapowarr tries its proxy again at every save, and its Comic Vine key through it: with the VPN down, the VPN is what's
+// named, not the key or FlareSolverr.
+func TestKapowarrNamesTheProxyThatIsDown(t *testing.T) {
+	const solver = "Kapowarr gets past browser checks with FlareSolverr"
+	f, w := comicHome(t)
+	f.cfg["proxy_type"], f.cfg["proxy_host"], f.down = "http", "gluetun", true
+	w.Apps["gluetun"], w.Env["PROTONVPN_WIREGUARD_PRIVATE_KEY"] = App{Name: "Gluetun"}, "k"
+	all := comicRun(t, w)
+	for _, step := range []string{kapLeaves, kapFinds, solver} {
+		if want := "failed Kapowarr can't reach the internet through the VPN: check Gluetun is up, then connect again"; all[step] != want {
+			t.Errorf("%s: %q", step, all[step])
+		}
+	}
+	f.cfg["proxy_host"] = "mine"
+	all = comicRun(t, w)
+	for _, step := range []string{kapLeaves, kapFinds, solver} {
+		if want := "failed Kapowarr can't reach the internet through the proxy it was given: check it, then connect again"; all[step] != want {
+			t.Errorf("their own, %s: %q", step, all[step])
+		}
+	}
+	// The proxy works: the key is what's wrong, and asking changed nothing.
+	f.down, f.refuse = false, "comicvine_api_key"
+	if got := comicRun(t, w)[kapFinds]; !strings.Contains(got, "Comic Vine didn't take the key") {
+		t.Errorf("a wrong key: %s", got)
+	}
+	if f.cfg["proxy_host"] != "mine" || f.cfg["comicvine_api_key"] != "" {
+		t.Errorf("asking about the proxy changed it: %v", f.cfg)
 	}
 }
