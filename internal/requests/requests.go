@@ -97,6 +97,8 @@ type List struct {
 	Lists []Batch `json:"lists,omitempty"`
 	// Missing is the shows with episodes that aren't here, and aren't in Rows.
 	Missing []Missing `json:"missing,omitempty"`
+	// Upcoming is the next two weeks' episodes and films, by day, whoever asked for them.
+	Upcoming []Upcoming `json:"upcoming,omitempty"`
 	// Trouble is why Seerr can't take a request now (Seerr…); empty when it can.
 	Trouble string `json:"trouble,omitempty"`
 }
@@ -321,6 +323,7 @@ func Read(ctx context.Context, root, since string) List {
 	k := load(root)
 	noName := slices.ContainsFunc(unnamed(k, wiring.LoadBest(wiring.BestPath(root)), time.Now()), func(t Title) bool { return k.Titles[t.key()].Title == "" })
 	trouble := refresh(ctx, root, len(k.Seen)+len(k.Items) == 0, noName)
+	followUpcoming(root, time.Now())
 	l := list(root, trouble)
 	if since == l.Version {
 		return List{Version: l.Version, Same: true, Rows: []Row{}}
@@ -337,6 +340,9 @@ func list(root, trouble string) List {
 	best := wiring.LoadBest(path)
 	l := List{Rows: rows(k, best, time.Now()), Lists: batches(k), Trouble: trouble}
 	l.Missing = missing(k, best, wiring.AskedFor(path), l.Rows)
+	if c := loadCalendars(root); len(c["sonarr"].Rows)+len(c["radarr"].Rows) > 0 {
+		l.Upcoming = upcoming(c, k, l.Rows, time.Now(), clock(root))
+	}
 	b, _ := json.Marshal(l)
 	sum := sha256.Sum256(b)
 	l.Version = hex.EncodeToString(sum[:8])

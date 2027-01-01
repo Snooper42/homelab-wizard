@@ -261,6 +261,7 @@ Library and Finances from Dec 21, 2026 (Lane B, ISSUE-0200 to 0299); the table a
 | ISSUE-0328 | After a new domain or tailnet name, most of the library's links kept the old address and stopped playing | High | MERGED |
 | ISSUE-0327 | *Ready to watch* alerts, not yet seen on the real homelab | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0326 | Playing a title without Decypharr, not yet tried with TorBox or a player | Medium | READY FOR MAC VERIFICATION |
+| ISSUE-0378 | Requests › Coming up, not yet seen on the real homelab | Low | READY FOR MAC VERIFICATION |
 | ISSUE-0325 | Requests › Missing episodes, not yet used on the real homelab | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0324 | Requests › Add a list, not yet used on the real homelab | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0323 | Library › Requests, not yet used on the real homelab or a real iPhone | Medium | READY FOR MAC VERIFICATION |
@@ -4025,6 +4026,21 @@ There is nothing to run on the Mac for this: it happens only with a new address.
 Paste back the line it prints at the end, and leave out the film's title and the address.
 
 **Receipt:** `ISSUE-0326: VLC jumps yes/no, after the pause yes/no, connections ___; Infuse jumps yes/no, after the pause yes/no, connections ___; anything else it said: ___`
+
+---
+
+## ISSUE-0378: Requests › Coming up, not yet seen on the real homelab
+
+**What it is:** Library's Requests page lists the next 14 days from Sonarr's and Radarr's own calendars, read at most once an hour while the page is open. One that rests isn't woken: what it said last stays. It only reads, so it can be checked while new requests are on hold. Tried with stand-ins.
+
+**Verify,** on the iPhone, with Sonarr and Radarr running:
+
+1. Library › Requests, down to *Coming up*. If it isn't there, wait ten seconds.
+2. Compare it with *Calendar* in Sonarr and in Radarr.
+
+**Expect:** the same episodes and films, each on the same day, and episodes at the same time. Left out: what is in the library already, what isn't monitored, cinema dates, and a film that has a row of its own on the page.
+
+**Receipt:** `ISSUE-0378: same as Sonarr yes/no; same as Radarr yes/no; on another day: ___`
 
 ---
 

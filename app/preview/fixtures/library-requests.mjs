@@ -42,7 +42,18 @@ const missing = [
 ];
 const gaps = { rows: usual.rows.slice(0, 4), missing };
 
+/** What airs or comes out in the next two weeks, by day. */
+const on = (days) => { const d = new Date(); d.setDate(d.getDate() + days); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+const upcoming = [
+  { kind: 'tv', id: 1, title: 'Severance', poster: '/u1.jpg', day: on(0), time: '23:59', season: 3, episode: 2 },
+  { kind: 'movies', id: 2, title: 'Dune: Part Three', poster: '/u2.jpg', day: on(1) },
+  { kind: 'tv', id: 3, title: 'The Marvellous and Quite Unreasonably Long Adventures of a Show Nobody Could Name Shortly', day: on(2), time: '00:00', season: 12, episode: 101, episodes: 10 },
+  { kind: 'tv', id: 4, title: 'Top Gear', day: on(4), time: '20:00', season: 0, episode: 7 },
+  ...Array.from({ length: 5 }, (_, i) => ({ kind: 'tv', id: 20 + i, title: `Show ${i + 1}`, poster: `/v${i}.jpg`, day: on(6 + i), time: '21:30', season: 1, episode: i + 1 })),
+];
+const ahead = { rows: usual.rows.filter((r) => r.state !== 'looking'), upcoming };
+
 /** The page with Best versions off. */
 const bestOff = { ...bestMock({ ...best, on: false }), requests: { rows: usual.rows.slice(0, 4) } };
 
-export { bestOff, gaps, hundreds, nameless, requestHits, requestTop, running, usual };
+export { ahead, bestOff, gaps, hundreds, nameless, requestHits, requestTop, running, usual };
