@@ -47,3 +47,11 @@
 #appAds .adsfor { display:flex; flex-wrap:wrap; gap:6px; }
 #appAds .adsfor button { white-space:nowrap; }
 #appAds .adswrong { margin:8px 0 0; font-size:13px; color:var(--bad); }
+/* The copy sign right after an app's address, however long that is: no taller than its line; on a phone, 44px of it press, up over the label. */
+.addrline { display:flex; align-items:center; gap:4px; min-width:0; }
+.addrline > a { min-width:0; }
+.addrline > .copyicon { position:relative; flex:none; width:24px; height:24px; margin:-2px 0; border-radius:6px; font-size:15px; }
+.addrline > .copyicon.copied { color:var(--ok); }
+html.companion main .addrline { gap:0; }
+html.companion main .addrline > .copyicon { width:28px; height:24px; }
+html.companion main .addrline > .copyicon::after { content:''; position:absolute; inset:-17px -1px -5px -17px; }

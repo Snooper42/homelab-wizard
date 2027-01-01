@@ -605,14 +605,18 @@ export const homePhoneSmokes = [
     await page.waitForTimeout(700);
     if (await page.locator('.undonote').count()) throw new Error('Restart is offered on a device that only looks');
   } },
-  { name: 'On a phone, an app’s page keeps each switch and button at the end of its row, and Copy beside Address', screen: 'app:vikunja', phone: ['companion', 'can-change'], run: async (page) => {
+  { name: 'On a phone, an app’s page keeps each switch and button at the end of its row, and the copy sign beside the address', screen: 'app:vikunja', phone: ['companion', 'can-change'], run: async (page) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.waitForSelector('#appUpdates li .updwhen', { timeout: 5000 });
     const rows = await page.$$eval('#appUpdates li, #appSettings li', (n) => n.filter((li) => [...li.querySelectorAll('.switch, button')].some((e) => e.checkVisibility() && !e.closest('.grow'))).map((li) => { const a = li.querySelector('.grow').getBoundingClientRect(), b = [...li.querySelectorAll('.switch, button, .muted')].filter((e) => e.checkVisibility() && !e.closest('.grow')).pop().getBoundingClientRect(); return { t: li.textContent.slice(0, 30), under: b.top >= a.bottom, gap: li.getBoundingClientRect().right - b.right }; }));
     if (rows.length < 3) throw new Error('rows: ' + JSON.stringify(rows));
     for (const r of rows) if (r.under || r.gap > 12) throw new Error(JSON.stringify(r));
-    const [label, copy, value] = await page.$eval('#app .tiles.facts > .tile', (t) => [t.querySelector('.label'), t.querySelector('.sub button'), t.querySelector('.value')].map((e) => e.getBoundingClientRect().toJSON()));
-    if (copy.top > label.bottom || copy.bottom > value.bottom) throw new Error('Copy is on a line of its own');
+    const [addr, sign] = await page.$eval('#app .addrline', (t) => [t.querySelector('a'), t.querySelector('.copyicon')].map((e) => e.getBoundingClientRect().toJSON()));
+    if (sign.left > addr.right + 12 || Math.abs((sign.top + sign.bottom) - (addr.top + addr.bottom)) > 6) throw new Error('the copy sign is not beside the address');
+    // It draws small, and a finger anywhere in 44×44 presses it.
+    const miss = await page.$eval('#app .addrline .copyicon', (b) => { b.scrollIntoView({ block: 'center' }); const r = b.getBoundingClientRect(), x = r.right - 22, y = r.bottom + 4 - 22; return [[-21, 0], [21, 0], [0, -21], [0, 21]].map(([dx, dy]) => document.elementFromPoint(x + dx, y + dy)).filter((e) => e !== b).map((e) => e?.outerHTML.slice(0, 80) || 'nothing'); });
+    if (miss.length) throw new Error('the copy sign is too small for a finger: ' + miss.join(' | '));
+    if (await page.locator('#app .tiles.facts > .tile').first().locator('.sub button').count()) throw new Error('Copy is still under the address');
   } },
   { name: 'On a phone, Analytics’ apps are a table with their memory and CPU in columns', screen: 'status', phone: ['companion', 'can-change'], mock: { usageSeries }, run: async (page) => {
     await page.setViewportSize({ width: 390, height: 844 });

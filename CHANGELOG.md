@@ -408,6 +408,7 @@ Finances: picking a kind of payment no longer moves the page, and the Dashboard,
 
 ### Improved
 
+- **An app's address, tidier:** a small copy sign beside it in place of the Copy button, and no line under it about the internet: *Reach it away from home* says that.
 - **Jobs without the log:** every job panel shows a moving bar and how it went in a few words; the command log stays folded under Show details.
 
 <!-- The iPhone and iPad app (lane 4): add a line just below this one. -->

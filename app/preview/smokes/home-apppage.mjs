@@ -491,10 +491,14 @@ export const homeAppPageSmokes = [
     await page.waitForSelector('#app .pill.ok:has-text("Running")', { timeout: 5000 });
   } },
   { name: "An app's page copies its address and explains its log", screen: 'app:vikunja', mock: { explainer: 'llama3.2:latest', explained: { vikunja: 'Vikunja is fine.' } }, run: async (page) => {
-    await page.click('#app .tile:has-text("Address") button:has-text("Copy")', { timeout: 5000 });
-    await page.waitForSelector('#app .tile:has-text("Address") button:has-text("Copied")', { timeout: 2000 });
-    // ✓ Copied for 2 seconds (DEV-07), then Copy again.
-    await page.waitForSelector('#app .tile:has-text("Address") button:text-is("Copy")', { timeout: 2600 });
+    // The copy sign alone, on the address's own line (the owner, Dec 31); no Copy button, and no line under it.
+    await page.click('#app .addrline button[aria-label="Copy address"]', { timeout: 5000 });
+    await page.waitForSelector('#app .addrline button[aria-label="Copied"]', { timeout: 2000 });
+    // A tick for 2 seconds (DEV-07), then the copy sign again.
+    await page.waitForSelector('#app .addrline button[aria-label="Copy address"]', { timeout: 2600 });
+    const tile = page.locator('#app .tile:has-text("Address")');
+    if (/Copy|internet/.test(await tile.innerText())) throw new Error('the Address still says ' + (await tile.innerText()));
+    if (await tile.locator('button').count() !== 1) throw new Error('more than the copy sign');
     const copied = await page.evaluate(() => window.__MOCK.clipboard);
     if (!/^https?:\/\//.test(copied || '')) throw new Error('copied ' + copied);
     await page.click('#appLog button:has-text("Explain this")');
@@ -587,16 +591,15 @@ export const homeAppPageSmokes = [
     const reach = await page.evaluate(() => window.__MOCK.status.apps.find((a) => a.id === 'paperless').reach);
     if (reach !== 'home') throw new Error('Status says ' + reach);
   } },
-  // The owner, Nov 29: Vaultwarden's Address said "on the internet through the Cloudflare Tunnel" above its Reach it away
-  // from home switched off (Home only). Both read the app's real reach: away, both say the internet; home only, neither.
-  { name: "An app's Address and its Reach it away from home always agree", screen: 'app:paperless', run: async (page) => {
+  // The owner, Dec 31: the Address is the address. Whether it is reached away from home is said once, by its switch below.
+  { name: "An app's Address leaves being on the internet to Reach it away from home", screen: 'app:paperless', run: async (page) => {
     const sw = `#appSettings input.switch[aria-label="Reach it away from home"]`;
     await page.waitForSelector(sw, { timeout: 5000 });
     const said = () => page.evaluate(() => document.querySelector('#app .facts')?.textContent || '');
-    if (!(await page.isChecked(sw)) || !(await said()).includes('Also on the internet')) throw new Error('away: ' + (await said()));
+    if (!(await page.isChecked(sw)) || /private network|internet/.test(await said())) throw new Error('away: ' + (await said()));
+    await page.waitForSelector('#appSettings:has-text("Through Cloudflare")', { timeout: 5000 });
     await page.click(sw);
-    await page.waitForFunction(() => !/on the internet/.test(document.querySelector('#app .facts')?.textContent || ''), null, { timeout: 5000 })
-      .catch(async () => { throw new Error('home only, yet the Address says ' + (await said())); });
+    await page.waitForSelector('#appSettings:has-text("Home Wi-Fi only")', { timeout: 5000 });
     if (await page.isChecked(sw)) throw new Error('the switch is on');
     // The owner, Dec 1: home only is the usual case, and says nothing.
     if (/private network|internet/.test(await said())) throw new Error('home only: ' + (await said()));
