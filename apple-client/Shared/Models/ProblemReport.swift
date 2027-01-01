@@ -46,14 +46,17 @@ struct ProblemReport: Decodable, Sendable, Equatable {
         let fix: String
     }
 
-    /// The known ones by name, then each that keeps coming back, then the odd ones as one row.
+    /// The known ones by name, then the others that keep coming back as one row (their times together, and the latest),
+    /// then the odd ones as one.
     var rows: [Row] {
         var out: [Row] = []
         for p in problems where !p.title.isEmpty {
-            out.append(Row(id: out.count, title: p.title, says: Self.often(p), fix: p.fix))
+            out.append(Row(id: out.count, title: p.title, says: Self.often(p.count, p.last), fix: p.fix))
         }
-        for p in problems where p.title.isEmpty && p.repeating {
-            out.append(Row(id: out.count, title: "A Repeating Error", says: Self.often(p), fix: ""))
+        let again = problems.filter { $0.title.isEmpty && $0.repeating }
+        if !again.isEmpty {
+            let says = Self.often(again.reduce(0) { $0 + $1.count }, again.compactMap(\.last).max())
+            out.append(Row(id: out.count, title: again.count == 1 ? "A Repeating Error" : "\(again.count) Repeating Errors", says: says, fix: ""))
         }
         let odd = problems.count { $0.title.isEmpty && !$0.repeating }
         if odd > 0 {
@@ -62,9 +65,9 @@ struct ProblemReport: Decodable, Sendable, Equatable {
         return out
     }
 
-    private static func often(_ p: Problem) -> String {
-        let last = p.last.map { $0.formatted(date: Calendar.current.isDateInToday($0) ? .omitted : .abbreviated, time: .shortened) }
-        if p.count > 1 { return last.map { "\(p.count) times, last \($0)" } ?? "\(p.count) times" }
+    private static func often(_ count: Int, _ at: Date?) -> String {
+        let last = at.map { $0.formatted(date: Calendar.current.isDateInToday($0) ? .omitted : .abbreviated, time: .shortened) }
+        if count > 1 { return last.map { "\(count) times, last \($0)" } ?? "\(count) times" }
         return last ?? "Once"
     }
 }

@@ -76,6 +76,19 @@ export function doneSub(e: history.Entry): string {
   return `${when.charAt(0).toUpperCase()}${when.slice(1)}, by ${e.who}`;
 }
 
+/** What was done to an app, for its own page: without the app's name, and the same thing done several times in a row by
+ * the same one as one row with how many ("Updated AdGuard Home" stood there five times: the owner's iPad, Dec 31, 2026). Newest first. */
+export function doneRows(list: history.Entry[], app: string): { id: number; text: string; sub: string }[] {
+  const out: { id: number; text: string; first: history.Entry; times: number }[] = [];
+  for (const e of list) {
+    const at = e.text.indexOf(' ' + app), after = at < 0 ? '' : e.text.slice(at + 1 + app.length);
+    const text = at > 0 && /^($|[:,.(]| \()/.test(after) ? e.text.slice(0, at) + after : e.text;
+    const last = out[out.length - 1];
+    if (last?.text === text && last.first.who === e.who) last.times++; else out.push({ id: e.id, text, first: e, times: 1 });
+  }
+  return out.map(({ id, text, first, times }) => ({ id, text, sub: times === 1 ? doneSub(first) : `${times} times, last ${ago(first.at)}, by ${first.who}` }));
+}
+
 export const dayWords: Record<string, string> = { mon: 'Mondays', tue: 'Tuesdays', wed: 'Wednesdays', thu: 'Thursdays', fri: 'Fridays', sat: 'Saturdays', sun: 'Sundays' };
 
 /** "Sundays", "Saturdays and Sundays", as the CLI says them. */

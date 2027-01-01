@@ -413,6 +413,7 @@ Finances: picking a kind of payment no longer moves the page, and the Dashboard,
 
 ### Improved
 
+- **An app's page, calmer:** its repeating errors are one row, each one's times on a press; *Activity* leaves out the app's own name and says a thing done several times once; and *Updates* sits beside, under *Settings*, so a wide window has no empty side. The iPhone, iPad and Mac app says its repeating errors once too.
 - **An app's address, tidier:** a small copy sign beside it in place of the Copy button, and no line under it about the internet: *Reach it away from home* says that.
 - **Jobs without the log:** every job panel shows a moving bar and how it went in a few words; the command log stays folded under Show details.
 
