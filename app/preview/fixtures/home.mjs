@@ -149,6 +149,14 @@ const asides = [
   { app: 'memos', name: 'Memos', id: '20261230-053100', when: hoursAgo(44), size: 240 * 1024 ** 2 },
   { app: 'ntfy', name: 'ntfy', id: '20261202-053100', when: hoursAgo(30 * 24), size: 24e3 },
 ];
+// The library's second copy: not set up, made last night, being made, and waiting for an answer.
+const copyOff = { on: false, connected: false, folders: [], library: 'Hobbies', running: false,
+  choices: [['audiobooks', 108e9], ['comics', 49e9], ['movies', 0], ['music', 135e9], ['tv', 7.3e9]].map(([name, size]) => ({ name, size })),
+  drives: [{ path: '/', name: '', internal: true, free: 212e9, total: 994e9 }, { path: '/Volumes/Spare', name: 'Spare', free: 1.6e12, total: 2e12 }] };
+const copyOn = { ...copyOff, on: true, connected: true, drive: 'Spare', to: '/Volumes/Spare/Homelab second copy', folders: ['comics', 'music', 'tv'],
+  drives: [copyOff.drives[0], { ...copyOff.drives[1], has: true }], last: { at: hoursAgo(5), files: 14210, size: 191e9, copied: 12, moved: 3, setBy: 1 } };
+const copyDoing = { ...copyOn, running: true, doing: { beat: hoursAgo(0), folder: 'music', done: 48e9, total: 191e9 } };
+const copyHeld = { ...copyOn, last: { ...copyOn.last, held: [{ folder: 'music', files: 3120 }], skipped: ['tv'], failed: 2, named: [{ path: 'comics/Saga/01.cbz', why: 'input/output error' }] } };
 const duplicatiJobs = [
   ['Homelab AppData', 6.7, '3.311 GiB'], ['Homelab Databases', 7.1, '412 MB'], ['Homelab Infrastructure', 3 * 24, '18.4 MB'],
   ['Homelab Photos', 11, '286 GB'], ['Homelab Secrets', 7.1, '1.20 MB'], ['Homelab Stack Data', 6.6, '96.2 MB'],
@@ -363,7 +371,7 @@ const firstSteps = [{ id: 'started', title: 'The homelab is started', do: 'Start
 const byHand = { jellyfin: 'runs natively on this Mac, so you install it yourself: see https://jellyfin.org/downloads/server' };
 /** The settings with the domain's end so many days off, as its registry said it (settings.Setting.ends). */
 export const domainEnds = (days) => settings.map((s) => (s.key === 'HOMELAB_DOMAIN' ? { ...s, set: true, value: 'example.com', ends: new Date(Date.now() + days * 86400000).toISOString() } : s));
-export { alertLogRich, byHand, firstSteps, freeSoftware, noEngineSteps, linksBroken, linksDown, linksHeld, linksNone, linksPlaying, linksUnchecked, linksUnprotected, playerDown, playerLost, playerOff, playerOn, notesAsked, notesNone, notesView, actionLog, alertLog, alerts, apps, asides, backups, blocked, cliLog, cliPreview, cliSteps, crashed, dnsOnMac, dnsReached, dnsUnreached, done, dumped, duplicatiJobs, envFor, fillingDisks, health, help, history, host, installed, logs, longWeek, memoryHigh, ownStack, pageMock, pastedRead, people, phones, protection, qbit, redDot, runningToo, sampleIcon, savingsHistory, savingsRows, section, settings, setup, status, stoppedByItself, tests, tinyIcon, lastUpdate, update, upgrade, usage, usageSeries, watchdog, withOwnStack, withWallos , otherContainers, ownAddresses, playerNew, films };
+export { copyDoing, copyHeld, copyOff, copyOn, alertLogRich, byHand, firstSteps, freeSoftware, noEngineSteps, linksBroken, linksDown, linksHeld, linksNone, linksPlaying, linksUnchecked, linksUnprotected, playerDown, playerLost, playerOff, playerOn, notesAsked, notesNone, notesView, actionLog, alertLog, alerts, apps, asides, backups, blocked, cliLog, cliPreview, cliSteps, crashed, dnsOnMac, dnsReached, dnsUnreached, done, dumped, duplicatiJobs, envFor, fillingDisks, health, help, history, host, installed, logs, longWeek, memoryHigh, ownStack, pageMock, pastedRead, people, phones, protection, qbit, redDot, runningToo, sampleIcon, savingsHistory, savingsRows, section, settings, setup, status, stoppedByItself, tests, tinyIcon, lastUpdate, update, upgrade, usage, usageSeries, watchdog, withOwnStack, withWallos , otherContainers, ownAddresses, playerNew, films };
 /** What homelab problems says of a proxy whose certificate stopped renewing. */
 export const logTrouble = { app: 'vikunja', name: 'Vikunja', help: 'Vikunja: running, healthy\n\nWrong in the last day:\n- Cloudflare refused the token\n', problems: [
   { known: 'cloudflare-token', title: 'Cloudflare refused the token', text: 'Unknown X-Auth-Key or X-Auth-Email, Invalid access token (code 9109)', count: 24, first: hoursAgo(23), last: hoursAgo(0.4), repeating: true, fix: { label: 'Open Settings', go: 'setting:CLOUDFLARE_API_TOKEN' } },

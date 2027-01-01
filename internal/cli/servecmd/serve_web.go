@@ -154,6 +154,7 @@ func (h *Cmd) webStatusMethods() map[string]companion.Method {
 		}),
 		"Usage":            webRead(func(ctx context.Context, _ []json.RawMessage) (any, error) { return core.Usage(ctx) }),
 		"Storage":          webRead(func(context.Context, []json.RawMessage) (any, error) { return storage.Load(storage.Path(root)), nil }),
+		"SecondCopy":       webRead(func(context.Context, []json.RawMessage) (any, error) { return core.SecondCopy(root), nil }),
 		"BackupGaps":       webRead(func(ctx context.Context, _ []json.RawMessage) (any, error) { return core.BackupGaps(ctx, root) }),
 		"DownloadsPrivate": webRead(func(ctx context.Context, _ []json.RawMessage) (any, error) { return core.DownloadsPrivate(ctx, root) }),
 		"Explainer": webRead(func(ctx context.Context, _ []json.RawMessage) (any, error) {

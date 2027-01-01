@@ -33,6 +33,7 @@ import (
 	"github.com/Snooper42/homelab-wizard/internal/notify"
 	"github.com/Snooper42/homelab-wizard/internal/outside"
 	"github.com/Snooper42/homelab-wizard/internal/people"
+	"github.com/Snooper42/homelab-wizard/internal/secondcopy"
 	"github.com/Snooper42/homelab-wizard/internal/stopped"
 )
 
@@ -310,6 +311,7 @@ func (w *watchRun) engineChecks(ctx context.Context) error {
 	w.results = append(w.results, h.outsideChecks(ctx, containers, time.Now())...)
 	w.signups(ctx)
 	w.guests(ctx)
+	w.secondCopy()
 	w.halfDatabase(ctx)
 	w.halfNight(ctx)
 	w.followHome(ctx, report)
@@ -409,6 +411,14 @@ func (w *watchRun) guests(ctx context.Context) {
 	}
 	for _, p := range left {
 		w.results = append(w.results, health.Result{Name: p.Name + "'s access", Err: errors.New("it has run out, but not all of it could be turned off yet: Remove them in Settings › People")})
+	}
+}
+
+// secondCopy fails a check while the library's copy on another drive isn't
+// being made, or waits for an answer.
+func (w *watchRun) secondCopy() {
+	if why := secondcopy.Load(w.h.Root).Trouble(time.Now()); why != "" {
+		w.results = append(w.results, health.Result{Name: "The second copy", Err: errors.New(why)})
 	}
 }
 

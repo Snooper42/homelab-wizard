@@ -142,9 +142,11 @@ export interface BackupTilesProps {
   o: backup.Overview; os: string; test?: () => void;
   /** Each app's state by its ID (Status'), to name what no backup copies. */
   apps?: Record<string, api.AppStatus>;
+  /** The library's folders its second copy holds. */
+  copied?: string[];
 }
 
-export function BackupTiles({ o, os, test, apps }: BackupTilesProps) {
+export function BackupTiles({ o, os, test, apps, copied }: BackupTilesProps) {
   const copies = sortedCopies(o);
   const fresh = copies.filter((c) => c.state === 'fresh');
   const stale = copies.filter((c) => c.state === 'stale');
@@ -179,18 +181,19 @@ export function BackupTiles({ o, os, test, apps }: BackupTilesProps) {
         <CardFigure figure={<span class="value">{o.destinationOK ? placeName(o.destination) : <span class="warn">Not set</span>}</span>} label={o.destinationOK ? lastFolder(o.destination) : 'Settings › Backups go to'} />
         {/* The media drive is never in the nightly backup (too large; README, Backups): said where the backups are, so
             nobody takes their rips for covered (the owner, Dec 21). Only with an app that plays them. */}
-        {leftOut(apps) && <p class="bksub" id="leftOut">Not backed up: {leftOut(apps).split(' ').slice(0, -1).join(' ')} <span class="lastword">{leftOut(apps).split(' ').pop()}<Hover label="i" cls="helptip" tip="The media drive is too large for the nightly backup. Keep a copy of it elsewhere: another drive, Kopia, or a cloud drive." /></span></p>}
+        {leftOut(apps, copied) && <p class="bksub" id="leftOut">Not backed up: {leftOut(apps, copied).split(' ').slice(0, -1).join(' ')} <span class="lastword">{leftOut(apps, copied).split(' ').pop()}<Hover label="i" cls="helptip" tip="The media drive is too large for the nightly backup. A second copy on another drive holds it." /></span></p>}
       </Card>
     </>
   );
 }
 
 /** What the nightly backup leaves out that the homelab plays ("music, films"), or "": the media drive, by the apps that
- * read it. */
-export function leftOut(apps?: Record<string, api.AppStatus>): string {
+ * read it, less the folders its second copy holds. */
+export function leftOut(apps?: Record<string, api.AppStatus>, copied: string[] = []): string {
   if (!apps) return '';
   const has = (...ids: string[]) => ids.some((id) => !!apps[id]);
-  return [has('navidrome') && 'music', has('jellyfin', 'plex') && 'films'].filter(Boolean).join(', ');
+  const held = (...folders: string[]) => copied.some((f) => folders.includes(f.toLowerCase()));
+  return [has('navidrome') && !held('music') && 'music', has('jellyfin', 'plex') && !held('movies', 'films') && 'films'].filter(Boolean).join(', ');
 }
 
 interface CopyGroup { key: string; label: string; tone: Tone; copies: backup.Copy[]; note: string }

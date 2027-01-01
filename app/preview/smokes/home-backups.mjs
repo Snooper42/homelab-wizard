@@ -2,7 +2,7 @@
 // Each is { name, screen, mock?, phone?, run }: shoot.mjs opens the screen with the mock and runs it, in light and dark.
 import { assertCleanLayout } from '../fixtures/layout.mjs';
 import { dayAt, hoursAgo } from '../fixtures/base.mjs';
-import { asides, backups, duplicatiJobs, pageMock, status, watchdog } from '../fixtures/home.mjs';
+import { copyDoing, copyHeld, copyOff, copyOn, asides, backups, duplicatiJobs, pageMock, status, watchdog } from '../fixtures/home.mjs';
 import { cardMark, cardSays, findApp, toBackups } from '../fixtures/steps.mjs';
 
 // How far a copy's note starts from its app's name, in px.
@@ -442,6 +442,60 @@ export const homeBackupsSmokes = [
     await page.click('#asides summary', { timeout: 5000 });
     await page.locator('#asides li:has-text("Memos")').waitFor({ timeout: 3000 });
     if (await page.locator('#asides button:has-text("Delete")').count()) throw new Error('a phone offers Delete');
+    await assertCleanLayout(page);
+  } },
+  // The library's copy on another drive: set up by picking a drive and folders, made now, stopped, asked about, turned off.
+  { name: 'Backups: a second copy of the library is set up, changed and turned off', screen: 'backups', mock: { secondCopy: copyOff }, run: async (page) => {
+    const asked = () => page.evaluate(() => (window.__MOCK.copyAsked || []).join('|'));
+    await page.click('#secondCopy button:text-is("Set up…")', { timeout: 5000 });
+    await page.waitForSelector('#copySheet:not([hidden])', { timeout: 3000 });
+    if (!(await page.locator('#copySheet label:has-text("Spare") input').isChecked())) throw new Error('the other drive isn’t picked first');
+    await page.click('#copySheet label:has-text("This")');
+    await page.waitForSelector('#copyTight:has-text("won’t fit")', { timeout: 3000 });
+    if (!(await page.locator('#copyGo').isDisabled())) throw new Error('a copy that won’t fit can be turned on');
+    await page.click('#copySheet label:has-text("Spare")');
+    for (const f of ['Audiobooks', 'Movies']) await page.click(`#copySheet label:has-text("${f}")`);
+    await assertCleanLayout(page);
+    await page.evaluate(() => { window.__MOCK.copyFails = 'the copy can’t be kept there: read-only file system'; });
+    await page.click('#copyGo');
+    await page.waitForSelector('#copySheet [role=alert]:has-text("read-only")', { timeout: 3000 });
+    await page.evaluate(() => { window.__MOCK.copyFails = ''; window.__MOCK.copyAsked = []; });
+    await page.click('#copyGo');
+    await page.waitForSelector('#secondCopy li:has-text("Comics, Music and TV on Spare"):has-text("First copy tonight")', { timeout: 5000 });
+    if ((await asked()) !== 'set /Volumes/Spare comics music tv') throw new Error(`asked ${await asked()}`);
+    await page.click('#secondCopy button:text-is("Change…")');
+    await page.click('#copySheet button:text-is("Turn off")');
+    await page.waitForSelector('#secondCopy li:has-text("Your library has no copy")', { timeout: 5000 });
+  } },
+  { name: 'Backups: Off-site stops naming what the second copy holds', screen: 'backups', mock: { secondCopy: { ...copyOn, folders: ['music'] } }, run: async (page) => {
+    await page.waitForFunction(() => /^Not backed up:\s+films/.test(document.querySelector('#leftOut')?.textContent.trim() || ''), null, { timeout: 5000 });
+  } },
+  { name: 'Backups: a second copy being made says how far it is, and stops', screen: 'backups', mock: { secondCopy: copyDoing }, run: async (page) => {
+    await page.waitForSelector('#secondCopy [role=progressbar][aria-valuenow="25"]', { timeout: 5000 });
+    await page.click('#secondCopy button:text-is("Stop")');
+    await page.waitForSelector('#secondCopy li:has-text("It carries on tonight")', { timeout: 5000 });
+    await page.waitForSelector('#secondCopy button:text-is("Copy now")', { timeout: 3000 });
+  } },
+  { name: 'Backups: a second copy started here can be stopped while it runs', screen: 'backups', mock: { secondCopy: copyOn, copyLong: true }, run: async (page) => {
+    await page.click('#secondCopy button:text-is("Copy now")', { timeout: 5000 });
+    await page.waitForSelector('#secondCopy [role=progressbar]', { timeout: 5000 });
+    await page.click('#secondCopy button:text-is("Stop")', { timeout: 2000 });
+    await page.waitForSelector('#secondCopy li:has-text("It carries on tonight")', { timeout: 5000 });
+  } },
+  { name: 'Backups: many files gone at once stay in the second copy until you say so', screen: 'backups', mock: { secondCopy: copyHeld }, run: async (page) => {
+    await page.click('#secondCopy li:has-text("3,120 files are gone from Music") button', { timeout: 5000 });
+    await page.waitForSelector('#copyGoneSheet:not([hidden]) .lead:has-text("30 days")', { timeout: 3000 });
+    await assertCleanLayout(page);
+    await page.click('#copyGoneSheet button:text-is("Cancel")');
+    if (await page.evaluate(() => window.__MOCK.copyAsked)) throw new Error('Cancel asked for it');
+    await page.click('#secondCopy li:has-text("3,120 files") button');
+    await page.click('#copyGoneGo');
+    await page.waitForSelector('#secondCopy li:has-text("3,120 files")', { state: 'detached', timeout: 5000 });
+    if ((await page.evaluate(() => window.__MOCK.copyAsked.join())) !== 'make true') throw new Error('asked something else');
+  } },
+  { name: 'Backups on a phone: the second copy is to read only', screen: 'backups', phone: ['companion', 'can-change'], mock: { secondCopy: copyHeld }, run: async (page) => {
+    await page.waitForSelector('#secondCopy li:has-text("on Spare")', { timeout: 5000 });
+    if (await page.locator('#secondCopy button').count()) throw new Error('a phone can change it');
     await assertCleanLayout(page);
   } },
   { name: 'Backups: nothing set aside, no row for it', screen: 'backups', run: async (page) => {

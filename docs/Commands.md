@@ -263,6 +263,9 @@ The companion also serves Finances' calendar feed, `/finances.ics?key=…`: the 
 ./homelab duplicati run "Homelab Photos"   # one backup job, now; its files are checked again if they had failed a check
 ./homelab duplicati jobs           # each job's last and next run
 ./homelab kopia repository <folder>  # KOPIA_REPOSITORY: Kopia's second copy, never in Duplicati's folder; Kopia starts again there
+./homelab second-copy              # the library's copy on another drive: how it is, or the drives and folders it could have
+./homelab second-copy on Spare music tv   # copy those folders to that drive every night (off turns it off and leaves the copy)
+./homelab second-copy run          # make it now; --let-go follows when many files are gone at once; stop ends one being made
 ./homelab backup-check             # Duplicati's own check of each backup (the agent runs it weekly, on Sundays)
 ./homelab restore                  # the nights each off-site backup can go back to; a night when nothing changed has none of its own; on a new computer it knows only its own backups: `homelab rebuild` brings back an older one's
 ./homelab restore check memos --night 2026-12-30   # can that app go back to that night? Its data, the copy of its database and its version are brought back to one side, checked, and removed; the app isn't touched. For Sonarr and the like, the library and downloads aren't part of a night

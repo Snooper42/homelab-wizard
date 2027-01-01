@@ -3,6 +3,7 @@
 import { MissingFolders } from '../backups/MissingFolders';
 import { NotBack } from '../backups/NotBack';
 import { mountAsides, mountBackupTiles, mountCopyRows, mountGaps, mountJobs, mountKopia, mountVault, placeName } from '../backups/Backups';
+import { mountSecondCopy } from '../backups/SecondCopy';
 import { jobFinished, jobStarted } from '../job/done';
 import { store } from '../store';
 import { appActions, pageOpener, pickStatusPart, setBackupProblems, statusById, statusData } from './status';
@@ -12,7 +13,7 @@ import { render } from '../parts/guard';
 import { cliProgress, endJob, startJob } from '../jobs';
 import { inTurn, waitWords } from '../job/queue';
 import { isPutAway, stillThere } from '../status/putAway';
-import { $, errorText, go, mayChange, osName, showError, remote } from '../core';
+import { $, errorText, go, mayChange, osName, showError, remote, thisMachine } from '../core';
 import { hostOnlyWords, mirrored } from '../mirror';
 
 // Backups: the newest copy of each database and volume, the destination,
@@ -29,9 +30,29 @@ jobsData.watch(() => { if (backupsData.value && !backupsData.error) drawBackups(
 // What no job copies (Not in any backup), read once the jobs are: none while Duplicati can't be asked.
 export const gapsData = store(async () => (await go().BackupGaps()) || []);
 gapsData.watch(() => redrawBackups());
+// The library's copy on another drive, read again while one is being made.
+export const secondCopyData = store(() => go().SecondCopy());
+let copyAgain = 0;
+secondCopyData.watch(() => {
+  drawSecondCopy();
+  if (backupsData.value) drawBackups(); // Off-site says what has no copy
+  clearTimeout(copyAgain);
+  if (secondCopyData.value?.running && $('backups').checkVisibility()) copyAgain = window.setTimeout(() => secondCopyData.load(), 3000);
+});
+function drawSecondCopy() {
+  const v = secondCopyData.value;
+  // Each answers once it is done; a copy takes long, so how far it is is read beside it.
+  const then = async (what: Promise<unknown>) => { try { await what; } finally { await secondCopyData.load(); } };
+  mountSecondCopy($('secondCopyCard'), v ? { v, machine: thisMachine, act: remote() ? undefined : {
+    set: async (drive, folders) => { await then(go().SetSecondCopy(drive, folders)); },
+    off: () => then(go().SecondCopyOff()),
+    make: (letGo) => { const made = then(go().MakeSecondCopy(letGo)); window.setTimeout(() => secondCopyData.load(), 400); return made; },
+    stop: () => then(go().StopSecondCopy()),
+  } } : null);
+}
 /** Runs off-site jobs again in Needs you's window, which says how far they are and minimizes (status/clearNumbers.tsx). */
 export const offsite = { run: async (_jobs: string[], _why: string): Promise<void> => {} };
-export function loadBackups() { return Promise.all([jobsData.load(), backupsData.load(), gapsData.load().catch(() => {})]); }
+export function loadBackups() { return Promise.all([jobsData.load(), backupsData.load(), gapsData.load().catch(() => {}), secondCopyData.load()]); }
 
 /** Draws Backups again with the apps' state, which says why a stale copy is stale (status.ts calls it as that changes). */
 export function redrawBackups() { if (backupsData.value && !backupsData.error) drawBackups(); }
@@ -80,7 +101,7 @@ function drawBackups() {
   const gaps = gapsData.error ? [] : gapsData.value || [];
   const addGap = () => backupTask('duplicati-setup', 'Adding the backup job…', 'Backup job added', 'Adding the job stopped');
   const apps = appsByCopy();
-  mountBackupTiles($('backupTiles'), { o, os: osName, test: testable ? test : undefined, apps });
+  mountBackupTiles($('backupTiles'), { o, os: osName, test: testable ? test : undefined, apps, copied: secondCopyData.value?.last ? secondCopyData.value.folders : [] });
   mountGaps($('gapsCard'), { gaps: gaps || [], add: addGap });
   mountAsides($('asidesCard'), { asides: o.asides || [], remove: remote() ? undefined : async (a) => { await go().DeleteAside(a.app, a.id); await loadBackups(); } });
   mountCopyRows($('backupRows'), { o, apps, openApp: (app) => pageOpener.open(app), start: (a) => appActions.act(a, 'start') });

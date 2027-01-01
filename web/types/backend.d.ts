@@ -2358,6 +2358,63 @@ declare namespace savings {
   }
 }
 
+declare namespace secondcopy {
+  interface Choice {
+    name: string;
+    size: number;
+  }
+  interface Doing {
+    beat: string;
+    folder?: string;
+    done: number;
+    total: number;
+    stop?: boolean;
+  }
+  interface Drive {
+    path: string;
+    name: string;
+    internal?: boolean;
+    free: number;
+    total: number;
+    has?: boolean;
+  }
+  interface FailedFile {
+    path: string;
+    why: string;
+  }
+  interface Gone {
+    folder: string;
+    files: number;
+  }
+  interface Result {
+    at: string;
+    files: number;
+    size: number;
+    copied: number;
+    moved: number;
+    setBy: number;
+    held?: secondcopy.Gone[];
+    failed?: number;
+    named?: secondcopy.FailedFile[];
+    skipped?: string[];
+  }
+  interface View {
+    on: boolean;
+    to?: string;
+    drive?: string;
+    connected: boolean;
+    folders: string[];
+    library?: string;
+    choices: secondcopy.Choice[];
+    drives: secondcopy.Drive[];
+    last?: secondcopy.Result | null;
+    problem?: string;
+    kind?: string;
+    running: boolean;
+    doing?: secondcopy.Doing | null;
+  }
+}
+
 declare namespace selfupdate {
   interface Last {
     version?: string;
@@ -2770,6 +2827,7 @@ interface Backend {
     LookAgain(): Promise<wiring.BestData>;
     LookForUpdates(arg1: boolean): Promise<app.UpdateState>;
     MacCheck(): Promise<string>;
+    MakeSecondCopy(arg1: boolean): Promise<void>;
     MarkKept(arg1: string, arg2: boolean): Promise<void>;
     MarkSetupDone(arg1: string, arg2: boolean): Promise<setup.Step[]>;
     MeasureStorage(): Promise<app.Disk[]>;
@@ -2834,6 +2892,8 @@ interface Backend {
     SavingsHistory(): Promise<savings.Point[]>;
     SavingsRows(): Promise<savings.Offer[]>;
     Screen(): Promise<string>;
+    SecondCopy(): Promise<secondcopy.View>;
+    SecondCopyOff(): Promise<void>;
     Sections(): Promise<core.Sections>;
     SendTargets(): Promise<app.SendTarget[]>;
     SendToPhone(arg1: string, arg2: string, arg3: string): Promise<void>;
@@ -2851,6 +2911,7 @@ interface Backend {
     SetPhoneFinances(arg1: string, arg2: string): Promise<companion.Phone[]>;
     SetPhonePerson(arg1: string, arg2: string): Promise<companion.Phone[]>;
     SetPhoneUntil(arg1: string, arg2: number): Promise<companion.Phone[]>;
+    SetSecondCopy(arg1: string, arg2: string[]): Promise<void>;
     SetStatusFolds(arg1: Record<string, boolean>): Promise<void>;
     SetTrayAtLogin(arg1: boolean): Promise<void>;
     SetUpdatesPaused(arg1: boolean): Promise<updates.State>;
@@ -2865,6 +2926,7 @@ interface Backend {
     StatusBoard(arg1: number, arg2: string[]): Promise<api.Status>;
     StatusFolds(): Promise<Record<string, boolean>>;
     StopFreeUpSpace(): Promise<wiring.BestData>;
+    StopSecondCopy(): Promise<void>;
     StopUntil(arg1: string, arg2: string): Promise<void>;
     Storage(): Promise<storage.Record>;
     SubscriptionLogos(): Promise<servicelogo.Logos>;

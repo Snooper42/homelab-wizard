@@ -12,7 +12,16 @@
 #moveNotBack { max-width:none; }
 #moveNotBack .setgroup { margin:12px 0 0; }
 /* The question before what a roll back set aside is deleted. */
-:is(#asideSheet, #trashSheet):not([hidden]) { max-width:480px; }
-:is(#asideSheet, #trashSheet) > :is(h2, .lead, .bad) { margin:0 0 8px; padding:0; }
-:is(#asideSheet, #trashSheet) > .actions { margin-top:16px; justify-content:flex-end; }
-:is(#asideGo, #trashGo) { color:var(--bad); }
+:is(#asideSheet, #trashSheet, #copyGoneSheet, #copySheet):not([hidden]) { max-width:480px; }
+:is(#asideSheet, #trashSheet, #copyGoneSheet, #copySheet) > :is(h2, .lead, .bad) { margin:0 0 8px; padding:0; }
+:is(#asideSheet, #trashSheet, #copyGoneSheet, #copySheet) > .actions { margin-top:16px; justify-content:flex-end; }
+:is(#asideGo, #trashGo, #copyGoneGo) { color:var(--bad); }
+/* The library's second copy: a drive, and the folders, each with its size at the end. */
+#secondCopy .copybar { margin:6px 0 2px; }
+#copySheet:not([hidden]), #copyGoneSheet:not([hidden]) { padding-top:18px; }
+.copypick input { width:15px; height:15px; flex:none; margin:0; accent-color:var(--accent); }
+.copypick { display:flex; align-items:center; gap:10px; min-height:40px; padding:0 14px; }
+.copypick + .copypick { border-top:1px solid var(--line); }
+.copypick > .muted { margin-left:auto; font-size:12px; }
+#copySheet .setgroup { margin:0 0 12px; }
+#copySheet .copyoff { margin-right:auto; }

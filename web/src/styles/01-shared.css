@@ -82,7 +82,7 @@ main { flex:1; min-width:0; overflow:auto; padding:26px 30px 40px; position:rela
 main { --below-bar:26px; }
 /* The backdrop (the owner, Dec 31: "what happened to the purple hue everywhere in the app?"): two soft glows on the page's
  * own colour, in the accent and teal, still while the page scrolls. None with more contrast asked for. */
-@media (prefers-contrast: no-preference) { html:not(.kiosk) main { background-image:radial-gradient(85% 65% at 22% 0, color-mix(in srgb, var(--accent) var(--glow-a, 16%), transparent), transparent 70%), radial-gradient(60% 50% at 100% 100%, color-mix(in srgb, var(--cyan) var(--glow-b, 9%), transparent), transparent 70%) !important; } }
+@media (prefers-contrast: no-preference) { html:not(.kiosk) main { background-image:var(--glow-top, linear-gradient(transparent, transparent)), radial-gradient(85% 65% at 22% 0, color-mix(in srgb, var(--accent) var(--glow-a, 16%), transparent), transparent 70%), radial-gradient(60% 50% at 100% 100%, color-mix(in srgb, var(--cyan) var(--glow-b, 9%), transparent), transparent 70%) !important; } }
 @media (prefers-color-scheme: dark) { main { --glow-a:30%; --glow-b:12%; } }
 .screen { display:none; max-width:1280px; } .screen.active { display:block; }
 main > .screen { margin-inline:auto; }

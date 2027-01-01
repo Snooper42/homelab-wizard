@@ -22,6 +22,7 @@ Notes are grouped as **New**, **Improved**, and **Fixed**, one line each, in pla
 - **Storage with logos and fewer words:** on the iPhone and iPad, Settings › Storage shows each app's logo beside its folder's size, and says when it was measured (*5 hours ago*) instead of *Each app's folder, as the nightly backup measured it… Photos and films on their own drive aren't counted.* An app whose logo ships under its part's name (Immich, MoneyMatter) shows it everywhere, as on the computer.
 <!-- Lane A (the system side): add a line just below this one. -->
 - **Take an app back to an earlier night:** `homelab restore app memos --night 2026-12-30`, at the homelab's computer. What the app holds now is set aside, never deleted, and comes back by itself if the app doesn't answer on that night's data.
+- **A second copy of your library on another drive:** Backups › Second copy. Pick a drive and the folders, and it's kept up every night. What you delete stays in the copy for 30 days, and if a lot goes missing at once the copy waits for your answer.
 - **Guests, whose access ends by itself:** add someone in Settings › People with *Access ends* in a day, a week, a month or on a day you pick. Then their sign-in, their phone, and the Jellyfin and Navidrome accounts made for them are turned off, and what they have in the apps stays. If part of it can't be turned off, it's tried again every few minutes and you're alerted (`homelab person add … --until 7d`, `homelab person until <name> 2w`).
 - **Update apps says when an update closes a critical security hole,** and puts those first. The list is made once a day for everyone and compared on your own computer, so nobody learns which apps you run.
 - **See who you'd cut off:** Jellyfin's, Navidrome's and Decypharr's pages say how many are playing, and Restart asks first while anyone is. A count only, never who or what.
@@ -608,6 +609,7 @@ Finances: picking a kind of payment no longer moves the page, and the Dashboard,
 <!-- Lane A (the system side): add a line just below this one. -->
 - **Settings › Alerts could open without its choices,** and the alerts sent without their kinds, when they arrived at the wrong moment. They always show now.
 - **One app that can't be updated no longer holds back the others.** An image that couldn't be downloaded, or a new version that didn't start, left every app beside it on its old version, and could turn their nightly updates off. The night's alert now says which apps, why, and what to press. An app that needs one left behind waits for it, and keeps its nightly updates on.
+- **On a phone, the purple glow has no hard edge under the status bar:** it comes up softly out of the bar's own color, light and dark.
 - **Connect apps waits for Kapowarr** to start again once its way through the VPN has changed.
 - **Connect apps says why Kapowarr fails**, where it read *Internal Server Error*: *Kapowarr can't write its database*, say. With the VPN down it names the VPN, not your Comic Vine key or FlareSolverr.
 - **Stop asks again without moving the page:** it says *Sure?* in its own place, and so do Library's buttons that ask twice.
