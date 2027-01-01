@@ -1142,6 +1142,12 @@ export const financesBillsSmokes = [
     await assertCleanLayout(page, { root: '#finSheet' });
     const shot = async (n) => { if (process.env.SMOKE_SHOTS) await page.screenshot({ path: `${process.env.SMOKE_SHOTS}/duetoday-${phone ? 'phone' : 'mac'}-${n}-${await page.evaluate(() => (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'))}.png` }); };
     await shot(1);
+    // Its payment added here is today's: nothing more comes out for the card.
+    const add = page.locator('#finSheet li:has(#bal-visa) .balwhy button:text-is("Add a payment")');
+    await add.click({ timeout: 5000 });
+    await page.waitForSelector(`${row('Chase Freedom')} [role=radio][aria-checked=true]:text-is("Paid")`, { timeout: 5000 });
+    await page.locator('#finSheet li:has(#bal-visa) .balwhy button:has-text("Payment")').click();
+    await page.waitForSelector(`${row('Chase Freedom')} [role=radio][aria-checked=true]:text-is("Not yet")`, { timeout: 5000 });
     await page.click(`${row("Jordan's paycheck")} [role=radio]:text-is("Not yet")`);
     await tonight('$4,490.00');
     await page.click('#finSheet .baldue button:text-is("All paid")');

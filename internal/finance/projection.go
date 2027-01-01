@@ -129,7 +129,7 @@ func (pr *projection) readEvents() {
 		waiting[k] = true
 	}
 	pr.events = events(pr.p, pr.v.Checking, pr.start, pr.today, pr.end, pr.bal, pr.typed, waiting)
-	pr.events, pr.v.Paid = matchLedger(pr.p, pr.events, pr.l.Transactions, pr.start, pr.loc)
+	pr.events, pr.v.Paid = matchLedger(pr.p, pr.v.Checking, pr.events, pr.l.Transactions, pr.start, pr.today, pr.loc)
 	pr.events = slices.DeleteFunc(pr.events, func(e event) bool { return e.pay != nil && slices.Contains(pr.p.Skipped, e.key) })
 	pr.v.PayIn = matchPay(pr.p, pr.v.Checking, pr.l.Transactions, pr.today)
 	pr.v.PayDue = payDues(pr.p, pr.v.PayIn, pr.today)

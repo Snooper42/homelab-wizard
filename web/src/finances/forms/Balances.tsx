@@ -10,6 +10,8 @@ import { Segmented } from '../../parts/Segmented';
 import { Dot } from '../ui/Legend';
 import { Actions, type EditProps, cents, held, input, typedAmount, useSaving } from './shared';
 
+const daysApart = (a: string, b: string) => Math.abs(Date.parse(a) - Date.parse(b)) / 86400000;
+
 export function BalancesForm(props: EditProps) {
   const { plan, start } = props;
   // Update on one account asks for that one, and only its day moves: the others keep saying how old they are.
@@ -55,7 +57,9 @@ export function BalancesForm(props: EditProps) {
   useEffect(() => { due0.current = due; }, []);
   const owes = (c: finance.Account) => (accounts.includes(c) ? read(c.id, est(c)) + read(c.id + ':p', c.pending || 0) : c.balance + (c.pending || 0));
   // A card that owes nothing has nothing to pay.
-  const asked = due.filter((d) => amountOf(d, plan, owes) >= 0.005);
+  // A payment added here for the card, these few days, is today's.
+  const due1 = due.map((d) => (d.card && picked[d.card] === 'pay' && daysApart(paidOn[d.card] || todayISO(), todayISO()) <= 3 ? { ...d, done: true } : d));
+  const asked = due1.filter((d) => amountOf(d, plan, owes) >= 0.005);
   const say = (keys: string[], done: boolean) => setDue(due.map((d) => (keys.includes(d.key) ? { ...d, done } : d)));
   const known = { today: props.today || todayISO(), checking: props.checking, since: props.since, dues: props.dues, categories: props.categories };
   const offOf = (a: finance.Account) => (papered(a) || held(a.kind) ? 0 : a.kind === 'card' ? cardOff(a, typed) : offBy(a, read(a.id, est(a)), est(a)));
@@ -85,7 +89,7 @@ export function BalancesForm(props: EditProps) {
     const typedIn = (a: finance.Account) => ({ ...a, updated: today,
       balance: Math.round((read(a.id, est(a)) + (a.kind === 'card' ? 0 : more[a.id] || 0)) * 100) / 100,
       pending: a.kind === 'card' ? Math.max(0, Math.round((read(a.id + ':p', a.pending || 0) - (more[a.id] || 0)) * 100) / 100) : a.pending });
-    if (due.length) next = answered(next, due, props.since);
+    if (due.length) next = answered(next, due1, props.since);
     if (list !== had) {
       setKeeping(true);
       const ok = await props.saveLedger!({ ...(props.ledger || { transactions: [] }), transactions: list });
