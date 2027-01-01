@@ -12,7 +12,7 @@ The **Home** screen is the everyday view; nothing below needs Terminal.
 | Home's cards | How many apps run and what needs a look, last night's copies, and the room on this computer. **Needs a look** opens to what failed and its fix; the small reload icon beside **Find an app** runs the watchdog's checks at once |
 | Home › **Analytics** | Processor, memory, and drives, and what each app uses, with each one's own screen for the day, week, and month. While memory is nearly full, the biggest apps each have **Stop** |
 | An app's page › **Problems** | What its log says is wrong, in plain words, with the way to fix it ([Problems in the logs](#problems-in-the-logs)). CrowdSec's and the proxy's pages say whether bans are enforced |
-| Settings › **Alerts** | The last alerts, whether the watchdog's check behind each still fails, **Snooze…**, and every alert of the last 90 days |
+| Settings › **Alerts** | Which alerts come, where and when ([Choose what you hear](#choose-what-you-hear)); the last alerts, whether the watchdog's check behind each still fails, **Snooze…**, and every alert of the last 90 days |
 
 The background agent reads the cards once for the window and every phone together, so a slow one holds up none of the rest.
 
@@ -145,7 +145,7 @@ Settings › **Alerts**, in the window or on the web page, has each kind of aler
 - whether serious ones sound in the quiet hours and come while alerts are paused;
 - under *Something stops*, which apps.
 
-**Pause alerts** holds them for an hour, 4 hours, until morning or a day; serious ones still come. An alert turned off, or sent while paused, is still listed under *Alerts sent*.
+**Pause alerts** holds them for an hour, 4 hours, until morning or a day; serious ones still come. An alert turned off, or sent while paused, is still listed under *Alerts sent*. Uptime Kuma and Duplicati send theirs to ntfy themselves, so none of this changes those: turn them off in the app that sends them, or stop the phone's ntfy app following their topic.
 
 Each device also chooses for itself, a device that may only look included: which kinds it hears, whether an alert says what happened or only its kind, and whether the page's icon counts them. A device that may make changes, and the computer, can set this for the others.
 
@@ -153,7 +153,7 @@ The choices are in `data/alerts-choices.json`, and what waits for the daily summ
 
 ## On this machine's screen
 
-Every alert the homelab's own jobs send (the watchdog, backups, the weekly summary) also shows as a notification on the machine running the homelab: Notification Center on a Mac, the desktop's notifications on Linux, a toast on Windows. So alerts reach someone before the phone is set up, and while ntfy itself is down. `DESKTOP_ALERTS=false` in Settings sends them to the phone only. Until **Set up the alert token** has run, the screen is the only place they go.
+Every alert the homelab's own jobs send (the watchdog, backups, the weekly summary) also shows as a notification on the machine running the homelab: Notification Center on a Mac, the desktop's notifications on Linux, a toast on Windows. So alerts reach someone before the phone is set up, and while ntfy itself is down. Settings › Alerts › **On this Mac** (*This PC*, *This machine*) › *Notifications* off (`DESKTOP_ALERTS=false`) sends them to the phone only, and *Sound* there, off at first, gives them one. Until **Set up the alert token** has run, the screen is the only place they go.
 
 *Ready to watch* says when a film or show asked for is in Jellyfin; what *Add a list* brought is told of together, once a day at most (`READY_ALERTS`).
 

@@ -3150,7 +3150,7 @@ The Settings handoff, PR 3: Library's page shows its everyday settings in four b
 
 The Settings handoff, PR 4: *Quiet hours* became a switch and two hour pickers writing what `.env` has always held (`22-7`, or `off`; a value the watchdog can't read shows as off). *Alerts sent* lost its *Homelab:* prefixes and its `homelab logs …` lines, marks a down alert red even once it cleared, names each app as a link to its log, folds crash output and long update lists, and filters by kind. Proved against the preview only.
 
-**Verify on the Mac (READY FOR MAC VERIFICATION, from v0.67.1):** open Settings › Alerts. Set Quiet hours from 11 PM to 6 AM, Save, and run `grep QUIET_HOURS .env`: it reads `QUIET_HOURS=23-6`, and `HEARTBEAT_URL` and the ntfy password lines are unchanged. In *Alerts sent*, click an app's name in a watchdog alert: its page opens at its log. Click *Errors*: only red ones show.
+**Verify on the Mac (READY FOR MAC VERIFICATION, from v0.67.1):** open Settings › Alerts. Turn *Quiet hours* on, from 11 PM to 6 AM (from v0.82.2 each choice is kept at once, with no Save), and run `grep QUIET_HOURS .env`: it reads `QUIET_HOURS=23-6`, and `HEARTBEAT_URL` and the ntfy password lines are unchanged. In *Alerts sent*, click an app's name in a watchdog alert: its page opens at its log. Click *Errors*: only red ones show.
 
 ---
 
