@@ -36,7 +36,7 @@ When something is wrong, **Fix it** shows a plan and puts it right. **More…** 
 
 ## An app's page
 
-A click on any app on Home. Everything about one app: its state with **Restart**, **Stop**, and **Open**; its address (with a QR code to open it on a phone); what it uses now and its week as the watchdog saw it; its last backup; its **Problems**, what its log says is wrong in plain words, with **Explain this** to ask the AI on this computer; its updates, with **Roll back**; who in the household uses it; and its own settings.
+A click on any app on Home. Everything about one app: its state with **Restart**, **Stop**, and **Open** (Jellyfin, Navidrome and Decypharr also say how many are playing, and **Restart** asks first while anyone is); its address (with a QR code to open it on a phone); what it uses now and its week as the watchdog saw it; its last backup; its **Problems**, what its log says is wrong in plain words, with **Explain this** to ask the AI on this computer; its updates, with **Roll back**; who in the household uses it; and its own settings.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="images/app-page-dark.png">
@@ -139,14 +139,14 @@ More: [Library](<Tidy Up.md>).
 
 ## Settings
 
-Every setting of the homelab as a form, searchable, laid out as a Mac's System Settings: the everyday pages first (**Setup**, **General**, **People**, **Devices**, **Connections**, **Automatic care**, **Alerts**, **Access**), then **This Mac** (the machine and its updates), **Storage**, **Appearance**, and **Library**, then **Apps**, each app's own settings. Passwords and tokens are never shown back: **Test** checks one, **Copy** hands it to the password manager.
+Every setting of the homelab as a form, searchable, laid out as a Mac's System Settings: the everyday pages first (**Setup**, **General**, **People**, **Devices**, **Connections**, **Automatic care**, **Alerts**, **Access**), then **This Mac** (the machine and its updates), **Storage** (what fills each drive, and what its trash holds), **Appearance**, and **Library**, then **Apps**, each app's own settings. Passwords and tokens are never shown back: **Test** checks one, **Copy** hands it to the password manager.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="images/app-settings-dark.png">
   <img alt="Settings › Access: the domain, and a Cloudflare token that tested well" src="images/app-settings.png">
 </picture>
 
-**Alerts** says which kinds of alert come, where, and with a sound, can pause them for a while, and lists the ones sent, with **Snooze…** beside a failing check. **People** gives each person their own sign-in and a welcome page. **Devices** pairs a phone with a QR code: any phone opens the homelab's page in its browser. A phone can only look until you let it make changes, and sees Finances only if you choose that for it.
+**Alerts** says which kinds of alert come, where, and with a sound, can pause them for a while, and lists the ones sent, with **Snooze…** beside a failing check. **People** gives each person their own sign-in and a welcome page; a guest's can end by itself on a day you pick. **Devices** pairs a phone with a QR code: any phone opens the homelab's page in its browser. A phone can only look until you let it make changes, and sees Finances only if you choose that for it.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="images/app-phones-dark.png">
@@ -157,7 +157,7 @@ More: [Environment](<Environment.md>) (every setting), [Pocket ID](<../services/
 
 ## Updates
 
-The app looks for a new version every 15 minutes. When there is one, a line at the top of the window says so: **What's new** opens the notes, grouped as new, improved and fixed (Settings › This Mac opens the last update's again), and **Update now** puts it in place and opens it again, keeping your settings, data, and own apps. The apps themselves update overnight, each with its data copied first, and one that comes back unwell is rolled back by itself.
+The app looks for a new version every 15 minutes. When there is one, a line at the top of the window says so: **What's new** opens the notes, grouped as new, improved and fixed (Settings › This Mac opens the last update's again), and **Update now** puts it in place and opens it again, keeping your settings, data, and own apps. The apps themselves update overnight, each with its data copied first, and one that comes back unwell is rolled back by itself. Home › **More…** › **Update apps** does them sooner, and says which close a critical security hole, those first.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="images/app-update-dark.png">
