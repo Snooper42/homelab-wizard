@@ -2,7 +2,7 @@ import { AppMark } from '../parts/AppMark';
 import { Crumbs } from '../parts/Crumbs';
 import { type ComponentChildren } from 'preact';
 import { render } from '../parts/guard';
-import { useEffect, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { ActionLink } from '../ActionLink';
 import { ago, dayText, never } from '../format';
 import { Icon } from '../Icon';
@@ -24,11 +24,11 @@ import { Notes } from './Notes';
 import { Private, Stopped } from './Guards';
 import { Problems } from './Problems';
 import { AppPageActions, AppPageProps, Day } from './types';
-import { dayTone, doneSub, memory, uptime, versionOf, weekShare, weekWords, weekdaysText, when } from './words';
+import { dayTone, doneRows, doneSub, memory, uptime, versionOf, weekShare, weekWords, weekdaysText, when } from './words';
 import { CopyIcon, Switch } from './controls';
 import { thisMachine } from '../core';
 import { onlyThere, openAt } from '../status/openAt';
-const doing: Record<string, string> = { start: 'Starting…', stop: 'Stopping…', restart: 'Restarting…', update: 'Updating…', rollback: 'Rolling back…' };
+const doing: Record<string, string> = { start: 'Starting…', stop: 'Stopping…', restart: 'Restarting…', update: 'Updating…', rollback: 'Rolling back…', undo: 'Undoing…' };
 
 /** A day's bar in words: up, or how many checks it missed and, for the day it was last down, why. */
 export function dayWords(d: Day, why = ''): string {
@@ -95,10 +95,10 @@ function Header({ p }: { p: AppPageProps }) {
             ) : <span class={'pill ' + tone} title={words === 'Not answering' ? whyOf(a) : undefined}><span class={'dot ' + tone} />{words}{up && ` · ${up}`}</span>}
           </div>
           {p.next?.[0] && !pending && (
-            <p class="stopnext" role="note">{p.next[0]}{p.next[1] && <span class="change"> {p.next[1]}</span>}
-              {p.next[1] && <span class="lookonly"> Start it from the computer: this phone can only look.</span>}</p>
+            <p class="stopnext" role="note">{p.next[0]}{a.halfPutBack ? <span> {p.companion ? 'Undo the roll back on the computer.' : p.next[1]}</span> : p.next[1] && <span class="change"> {p.next[1]}</span>}
+              {!a.halfPutBack && p.next[1] && <span class="lookonly"> Start it from the computer: this phone can only look.</span>}</p>
           )}
-          {pending?.failed && <p class="rowerr" role="status">Could not {pending.action === 'rollback' ? 'roll back' : pending.action}: {pending.failed}</p>}
+          {pending?.failed && <p class="rowerr" role="status">Could not {pending.action === 'rollback' ? 'roll back' : pending.action === 'undo' ? 'undo the roll back' : pending.action}: {pending.failed}</p>}
         </div>
       </div>
       <div class="toolbar">
@@ -110,6 +110,7 @@ function Header({ p }: { p: AppPageProps }) {
                 cls="btn change caret" items={stopChoices().map((c) => ({ label: c.label, onClick: () => on.stopFor(c.until) }))} foot="It starts again by itself then." />
             </span>
           </>
+          : a.halfPutBack ? !p.companion && <button class="primary small" title="Put back what it held before the roll back, and start it" disabled={busy} onClick={() => on.act('undo')}>Undo the roll back</button>
           : !(a.asleep && url) && run('start', 'Start', 'Start it'))}
         {a.state === 'elsewhere' && <button class="btn change" title="Run it in the homelab, with its data" disabled={busy} onClick={on.moveIn}>Move in</button>}
         {a.state === 'running' && a.address && <button class="btn openphone iconish" title="Open on a phone" disabled={busy} onClick={on.phone}><Icon name="phone" /><span class="sr">Open on a phone</span></button>}
@@ -171,7 +172,7 @@ function Updates({ p }: { p: AppPageProps }) {
         <Segmented label="When it updates" value={when} pick={pick} options={[['nightly', 'Nightly'], ['days', `${daysText} only`], ['off', 'Off']]} />
       </span>} />);
   }
-  if (a.updatedAt) {
+  if (a.updatedAt && !a.halfPutBack) {
     rows.push(<Row key="now" title="Last update" sub={ago(a.updatedAt)}
       end={<button class="small change" disabled={busy} title="Go back to the version it ran before, and hold its updates" onClick={() => on.act('rollback')}>Roll back</button>} />);
   }
@@ -185,9 +186,9 @@ function Updates({ p }: { p: AppPageProps }) {
   );
 }
 
-/** What was done to this app (internal/history): its newest few, and
+/** What was done to this app (internal/history): its newest few, in as few rows as say it, and
  * everything that was done, searchable, in a sheet. */
-function Done({ on }: { on: AppPageActions }) {
+function Done({ app, on }: { app: string; on: AppPageActions }) {
   const [rows, setRows] = useState<history.Entry[] | null>(null);
   const [problem, setProblem] = useState('');
   const [all, setAll] = useState<history.Entry[] | null>(null);
@@ -205,7 +206,7 @@ function Done({ on }: { on: AppPageActions }) {
     if (s) s.hidden = false;
   };
   const close = () => { const s = document.getElementById('doneSheet'); if (s) s.hidden = true; };
-  const shown = (rows || []).slice(0, 6);
+  const shown = doneRows(rows || [], app).slice(0, 6);
   return (
     <Card kind="alerts pagecard" id="appDone">
       <CardHead title="Activity">
@@ -213,7 +214,7 @@ function Done({ on }: { on: AppPageActions }) {
       </CardHead>
       {problem ? <Empty>{problem}</Empty>
         : rows === null ? <Empty>Reading…</Empty>
-          : shown.length ? <Rows>{shown.map((e) => <Row key={e.id} title={e.text} sub={doneSub(e)} />)}</Rows>
+          : shown.length ? <Rows>{shown.map((e) => <Row key={e.id} title={e.text} sub={e.sub} />)}</Rows>
             : <Empty>Nothing yet.</Empty>}
       <Sheet id="doneSheet" titleId="doneTitle">
         <h2 id="doneTitle">All activity</h2>
@@ -276,13 +277,32 @@ function More({ p }: { p: AppPageProps }) {
   );
 }
 
+/** Whether the page's cards stand in two columns, as the styles have it at this width (.pagecols), and its ref. */
+function useTwoColumns() {
+  const cols = useRef<HTMLDivElement>(null);
+  const [two, setTwo] = useState(true);
+  useLayoutEffect(() => {
+    const el = cols.current;
+    if (!el) return;
+    // Hidden, it has no tracks to count: what was last seen stands.
+    const read = () => { if (el.offsetWidth) setTwo(getComputedStyle(el).gridTemplateColumns.split(' ').length > 1); };
+    read();
+    const watch = new ResizeObserver(read);
+    watch.observe(el);
+    return () => watch.disconnect();
+  }, []);
+  return [cols, two] as const;
+}
+
 export function AppPage(p: AppPageProps) {
+  // Beside each other, Updates is under Settings, so that neither side stands empty; in one column it keeps its place.
+  const [cols, two] = useTwoColumns();
   return (
     <div class="apppage">
       <Crumbs trail={p.on.from ? [{ label: 'Home', go: p.on.overview || p.on.back }, p.on.from] : [{ label: 'Home', go: p.on.back }]} here={p.a.name} />
       <Header p={p} />
       <Facts p={p} />
-      <div class="pagecols">
+      <div class="pagecols" ref={cols}>
         <div class="pagecol">
           {p.ads !== undefined && <AdBlocking ads={p.ads} on={p.on} />}
           {p.dns !== undefined && <DevicesDNS dns={p.dns} machine={p.machine} on={p.on} switching={p.relaySwitching || ''} />}
@@ -291,11 +311,12 @@ export function AppPage(p: AppPageProps) {
           {p.entry?.kind !== 'native' && p.a.state !== 'missing' && p.a.state !== 'elsewhere' && <Problems explainer={p.explainer} machine={p.machine} on={p.on} />}
           {p.stopped !== undefined && <Stopped stopped={p.stopped} clear={p.on.clearStopped} />}
           {p.privacy !== undefined && <Private privacy={p.privacy} connect={p.on.connect} givePassword={p.on.givePassword} busy={p.busy} />}
-          <Updates p={p} />
-          <Done on={p.on} />
+          {!two && <Updates p={p} />}
+          <Done app={p.a.name} on={p.on} />
         </div>
         <div class="pagecol">
           <Settings p={p} />
+          {two && <Updates p={p} />}
           <People p={p} />
           <More p={p} />
         </div>

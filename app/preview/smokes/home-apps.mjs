@@ -4,6 +4,9 @@ import { actionLog, host, pageMock, protection, status, stoppedByItself, usage }
 import { backendCalls, diffCalls, open } from '../fixtures/browser.mjs';
 import { appTile, cardMark, findApp, homeRows, openAppPage, tileWords, toStatusPart } from '../fixtures/steps.mjs';
 
+/** Mealie, updated yesterday, whose roll back was cut short. */
+const halfRolled = { ...status, stopped: { mealie: { since: new Date().toISOString(), why: 'half' } }, apps: status.apps.map((a) => (a.id === 'mealie' ? { ...a, state: 'stopped', halfPutBack: true, updatedAt: new Date(Date.now() - 864e5).toISOString() } : a)) };
+
 export const homeAppsSmokes = [
   // Leaner on memory (the owner, Dec 19): a logo is decoded no bigger than it's drawn. All apps shows every logo; at
   // 1x each is the 96 px copy, on a Retina screen a tile's (64 pt) is the 192 px one and a small mark's the 96: never
@@ -142,6 +145,25 @@ export const homeAppsSmokes = [
     const mealie = await appTile(page, 'Mealie');
     if (!(await mealie.locator('.dot.bad').count())) throw new Error('stopped by the watchdog has no red dot');
     await mealie.locator('.catbtn button:text-is("Start")').waitFor({ timeout: 3000 });
+  } },
+  // A roll back cut short (the power, a crash): its data is half of each day, so nothing offers Start; Undo puts back what it held.
+  { name: 'A roll back cut short: its tile and page say so and offer Undo, never Start', screen: 'status', mock: { statusOpen: '', status: halfRolled }, run: async (page) => {
+    await cardMark(page, '#statusApps', 'Mealie: Stopped');
+    if (!(await tileWords(page, 'Mealie')).includes('Stopped: its roll back was cut short')) throw new Error('Mealie says: ' + await tileWords(page, 'Mealie'));
+    const mealie = await appTile(page, 'Mealie');
+    await mealie.locator('.catbtn button:text-is("Undo")').waitFor({ timeout: 3000 });
+    if (await mealie.locator('button:text-is("Start")').count()) throw new Error('its tile offers Start');
+    await openAppPage(page, 'Mealie');
+    await page.waitForSelector('.pagehead .stopnext:has-text("half old and half new. Undo the roll back puts back what it held before.")', { timeout: 5000 });
+    if (await page.locator('#appPage button:text-is("Start"), #appPage button:text-is("Roll back")').count()) throw new Error('its page offers Start or Roll back');
+    if (process.env.SMOKE_SHOTS) await page.screenshot({ path: `${process.env.SMOKE_SHOTS}/half-rolled-${await page.evaluate(() => (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'))}.png` });
+    await page.click('.pagehead button:text-is("Undo the roll back")');
+    await page.waitForFunction(() => JSON.stringify(window.__MOCK.acted) === '[["mealie","undo"]]', null, { timeout: 5000 });
+  } },
+  { name: 'A roll back cut short, on a phone: it says to undo it on the computer, with no button for it', screen: 'status', phone: ['companion', 'can-change'], mock: { statusOpen: '', status: halfRolled }, run: async (page) => {
+    await openAppPage(page, 'Mealie');
+    await page.waitForSelector('.pagehead .stopnext:has-text("half old and half new. Undo the roll back on the computer.")', { timeout: 5000 });
+    if (await page.locator('#appPage button:text-is("Undo the roll back"), #appPage button:text-is("Start")').count()) throw new Error('a phone offers it');
   } },
   // An app that stopped by itself, not from the app: its row says when, and why when Docker knows (out of memory, an
   // error, a port taken), with a red dot, and the headline names it; one Docker gave no reason for says only when.

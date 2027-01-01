@@ -161,7 +161,11 @@ export function drawStatusPart() {
     here: state.appList.companion ? `On ${theHost}` : 'On ' + thisMachine.replace(/^This/, 'this'),
     install: (id) => openInstall([id]),
     addOwn: part.id === 'own' ? openCustom : undefined,
-    ...(part.id === 'own' ? { others: state.lastStatus?.others || [], watch: async (name: string, on: boolean) => { await go().WatchContainer(name, on); await loadStatus(); } } : {}),
+    ...(part.id === 'own' ? { others: state.lastStatus?.others || [], watch: async (name: string, on: boolean) => { await go().WatchContainer(name, on); await loadStatus(); },
+      setAddress: async (name: string, address: string) => { await go().WatchAddress(name, address); await loadStatus(); },
+      saveAddresses: async (list: outside.Address[]) => { await go().WatchAddresses(list); await loadStatus(); },
+      from: [{ id: 'uptime-kuma', name: 'Uptime Kuma', read: () => go().UptimeKuma() }, { id: 'homepage', name: 'Homepage', read: () => go().HomepageLinks() }]
+        .filter((f) => state.lastStatus?.apps.some((a) => a.id === f.id && a.state !== 'missing')) } : {}),
   });
 }
 /** What was typed in the overview's Find an app, for the page it opens. */

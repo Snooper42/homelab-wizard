@@ -101,6 +101,8 @@ Jobs (launchd on macOS, systemd user units on Linux, Task Scheduler on Windows):
   homelab outside                      check the stacks and containers run outside the homelab that it watches
   homelab outside watch|unwatch <container>
                                        have the watchdog alert when it stops, or no longer
+  homelab outside watch <name> <address>
+                                       the same for a site, a port (nas.local:445) or a device; unwatch <name>
   homelab restore                      the nights each off-site backup can go back to
   homelab restore check <app> --night 2026-12-30
                                        can the app go back to that night? Tries it to one side

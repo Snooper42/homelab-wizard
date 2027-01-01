@@ -257,6 +257,7 @@ Library and Finances from Dec 21, 2026 (Lane B, ISSUE-0200 to 0299); the table a
 | ISSUE-0318 | Decypharr's links are checked before they play, not yet seen on the real homelab | High | READY FOR MAC VERIFICATION |
 | ISSUE-0319 | The download apps rested with episodes still missing, and forgot what was tried | High | MERGED |
 | ISSUE-0320 | A full drive had good downloads deleted and their releases refused for good | High | MERGED |
+| ISSUE-0328 | After a new domain or tailnet name, most of the library's links kept the old address and stopped playing | High | MERGED |
 | ISSUE-0327 | *Ready to watch* alerts, not yet seen on the real homelab | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0326 | Playing a title without Decypharr, not yet tried with TorBox or a player | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0325 | Requests › Missing episodes, not yet used on the real homelab | Medium | READY FOR MAC VERIFICATION |
@@ -3944,6 +3945,18 @@ Found on a Windows PC (October 2026): updating went round in a loop (the app clo
 ---
 
 <!-- Lane B (Library, Finances): add an issue just below this one. -->
+
+## ISSUE-0328: After a new domain or tailnet name, links kept the old address
+
+**What was wrong:** a link holds the whole address it plays from. With a new address, Decypharr writes only the links in its own folder again. One in the library followed only while it was the same file as Decypharr's, so a copy, one signed again by the homelab, and one whose release Decypharr had let go stayed at the old address and would no longer play. Found by reading Decypharr 2.7.2's source (`pkg/strm/reconcile.go`), not seen on a real homelab.
+
+**Now:** once Connect apps has given Decypharr its new address, the homelab opens a film there, then gives each link in the library that address and has Jellyfin read it again. Only the address changes, never the release, the file or the signature. It moves only its own links: those with Decypharr's signature, or at an earlier address of the homelab's. Any other stays, also when nothing answers there, and is no longer signed either. Activity says how many of each, and *Test everything* what is still waited for. If no film opens at the new address, or the drive is away, nothing is written, an alert says so after an hour, and it is tried again.
+
+**To put it back:** set the earlier domain or tailnet name again and connect apps. The links go back the same way.
+
+There is nothing to run on the Mac for this: it happens only with a new address.
+
+---
 
 ## ISSUE-0327: *Ready to watch* alerts, not yet seen on the real homelab
 

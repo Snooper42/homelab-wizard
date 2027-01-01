@@ -10,7 +10,7 @@ export interface AppPageActions {
   from?: { label: string; go: () => void } | null;
   /** Status' overview. */
   overview?: () => void;
-  /** start, stop, restart, or rollback. */
+  /** start, stop, restart, rollback, or undo (a roll back cut short). */
   act: (action: string) => void;
   /** The output of its last command, in a sheet (after a failure). */
   /** Stop for a while: it starts again by itself at until. */

@@ -2,7 +2,7 @@
 // Each is { name, screen, mock?, phone?, run }: shoot.mjs opens the screen with the mock and runs it, in light and dark.
 import { toStatusPart } from '../fixtures/steps.mjs';
 import { hoursAgo } from '../fixtures/base.mjs';
-import { linksBroken, linksHeld, logTrouble, pageMock, protection, qbit, runningToo, sampleIcon, status, stoppedByItself, tinyIcon, watchdog } from '../fixtures/home.mjs';
+import { linksBroken, linksHeld, linksUnprotected, logTrouble, pageMock, protection, qbit, runningToo, sampleIcon, status, stoppedByItself, tinyIcon, watchdog } from '../fixtures/home.mjs';
 import { homeRows, openAppPage } from '../fixtures/steps.mjs';
 import { assertCleanLayout } from '../fixtures/layout.mjs';
 
@@ -30,6 +30,16 @@ export const homeAppPageSmokes = [
     await page.waitForFunction(() => window.__MOCK.homelabFor?.[0]?.[0] === 'links-check', null, { timeout: 5000 });
     if (await page.locator('#appLinks li:has-text("Broken") button').count()) throw new Error('Fix on counts taken in an outage');
   } },
+  ...[[], ['companion']].map((phone) => ({ name: `Decypharr’s page: links that keep protection off are said quietly${phone.length ? ', on a phone' : ''}`, screen: 'app:decypharr', ...(phone.length && { phone }), mock: { status: linkApps, links: linksUnprotected }, run: async (page) => {
+    if (phone.length) await page.setViewportSize({ width: 390, height: 844 });
+    const row = page.locator('#appLinks li:has-text("Link protection")');
+    await row.waitFor({ timeout: 5000 });
+    if (await page.locator('#appLinks .warn').count()) throw new Error('yellow, with nothing broken');
+    if (await page.getByText("doesn't know").isVisible()) throw new Error('the reason shows before it is asked for');
+    await row.getByText('Off', { exact: true }).click();
+    await page.getByText("3 links open at an address the homelab doesn't know. Everything plays as before, and nothing needs doing.").waitFor({ timeout: 3000 });
+    await assertCleanLayout(page);
+  } })),
   { name: 'The web page: Decypharr’s links, with Fix where changes are allowed', screen: 'app:decypharr', phone: ['companion', 'can-change'], mock: { status: linkApps, links: linksBroken }, run: async (page) => {
     await page.click('#appLinks li:has-text("Broken") button:text-is("Fix")', { timeout: 5000 });
     await page.waitForFunction(() => window.__MOCK.homelabFor?.[0]?.[0] === 'links-check', null, { timeout: 5000 });
@@ -100,7 +110,7 @@ export const homeAppPageSmokes = [
     const rows = card.locator('li');
     await rows.first().waitFor({ timeout: 3000 });
     const texts = await rows.allTextContents();
-    if (texts.length !== 3 || !texts[0].includes('Restarted Vikunja') || !texts[0].includes('by this computer') || !texts[1].includes('by the watchdog') || texts.some((t) => t.includes('Immich'))) throw new Error(`Vikunja's newest first, only its own: ${JSON.stringify(texts)}`);
+    if (texts.length !== 3 || !texts[0].startsWith('Restarted') || texts.some((t) => t.includes('Vikunja')) || !texts[0].includes('by this computer') || !texts[1].includes('by the watchdog') || texts.some((t) => t.includes('Immich'))) throw new Error(`Vikunja's newest first, only its own: ${JSON.stringify(texts)}`);
     await card.getByRole('button', { name: 'All activity…' }).click();
     const sheet = page.locator('#doneSheet');
     await sheet.locator('h2:text-is("All activity")').waitFor({ timeout: 3000 });
@@ -117,6 +127,39 @@ export const homeAppPageSmokes = [
     await sheet.getByText('Nothing done matches “nothing like this”.').waitFor({ timeout: 3000 });
     await sheet.getByRole('button', { name: 'Close' }).click();
     await sheet.waitFor({ state: 'hidden', timeout: 3000 });
+  } },
+  // The owner's iPad, Dec 31: four rows of "A repeating error", "Updated AdGuard Home" five times, and half the page empty.
+  { name: 'An app’s page says the same thing once: its repeating errors, and what was done to it', screen: 'app:vikunja', mock: {
+    logProblems: { vikunja: { ...logTrouble, problems: [18, 10, 8, 8].map((count, i) => ({ text: 'error ' + i, count, first: hoursAgo(20), last: hoursAgo(1 + i), repeating: true })).concat({ text: 'odd', count: 1, first: hoursAgo(5), last: hoursAgo(5) }) } },
+    history: [[240, 'Started Vikunja', 'this computer'], [241, 'Updated Vikunja', 'this computer'], [264, 'Updated Vikunja', 'this computer'], [288, 'Updated Vikunja', 'the nightly update'], [300, 'Restarted Vikunja: it stopped answering', 'the watchdog'], [320, 'Updated Vikunja', 'this computer']]
+      .map(([h, text, who], i) => ({ id: 90 - i, at: hoursAgo(h), kind: 'update', app: 'vikunja', who, text })),
+  }, run: async (page) => {
+    await page.waitForSelector('#appLog .problems li', { timeout: 5000 });
+    const wrong = await page.locator('#appLog .problems > li').allInnerTexts();
+    const each = page.locator('#appLog .problemfold details ul');
+    if (await each.isVisible()) throw new Error('each one is listed before it is asked for');
+    if (wrong.length !== 2 || !/^4 repeating errors\s+44 times, last /.test(wrong[0]) || !/^One other error/.test(wrong[1])) throw new Error(JSON.stringify(wrong));
+    if (await page.locator('#appLog :text-is("A repeating error")').count()) throw new Error('a row each is left');
+    // Pressed: each one's own times, and still no line of the log.
+    await page.click('#appLog .problemfold summary');
+    const times = await each.locator('li').allInnerTexts();
+    if (times.length !== 4 || !/^18 times, last /.test(times[0]) || !/^10 times, last /.test(times[1]) || /error \d/.test(await page.locator('#appLog').innerText())) throw new Error(JSON.stringify(times));
+    await page.waitForSelector('#appDone li', { timeout: 5000 });
+    const done = (await page.locator('#appDone > ul li, #appDone > .rows li').allInnerTexts()).map((t) => t.replace(/\s*\n\s*/g, ' / '));
+    if (done.length !== 5 || !/^Started \/ 10 days ago, by this computer$/.test(done[0]) || !/^Updated \/ 2 times, last 10 days ago, by this computer$/.test(done[1]) || !/^Updated \/ 12 days ago, by the nightly update$/.test(done[2]) || !/^Restarted: it stopped answering \//.test(done[3]) || !/^Updated \/ 13 days ago, by this computer$/.test(done[4])) throw new Error(JSON.stringify(done));
+    // Every one of them is still in All activity.
+    await page.click('#appDone button:has-text("All activity")');
+    await page.waitForFunction(() => document.querySelectorAll('#doneSheet li').length === 6, null, { timeout: 3000 });
+    if (await page.locator('#doneSheet li:has-text("Updated Vikunja")').count() !== 4) throw new Error('All activity lost some');
+    await page.click('#doneSheet button:has-text("Close")');
+    // Both sides of the page are used: Updates is beside, under Settings. In one column it stays above Activity.
+    const columns = () => page.$$eval('#app .pagecol', (cols) => cols.map((c) => [...c.children].map((x) => x.id)));
+    const beside = await columns();
+    if (beside[0].includes('appUpdates') || beside[1].indexOf('appUpdates') !== beside[1].indexOf('appSettings') + 1) throw new Error(JSON.stringify(beside));
+    await page.setViewportSize({ width: 590, height: 800 });
+    await page.waitForFunction(() => document.querySelector('#app .pagecol').contains(document.getElementById('appUpdates')), null, { timeout: 3000 });
+    const [first, second] = await columns();
+    if (first.indexOf('appUpdates') !== first.indexOf('appDone') - 1 || second.includes('appUpdates')) throw new Error(JSON.stringify([first, second]));
   } },
   { name: 'An app’s page with nothing done to it says so', screen: 'app:vikunja', mock: { history: [] }, run: async (page) => {
     await page.locator('#appDone').getByText('Nothing yet.', { exact: true }).waitFor({ timeout: 5000 });

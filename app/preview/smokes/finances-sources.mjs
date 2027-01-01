@@ -412,6 +412,36 @@ export const financesSourcesSmokes = [
     if (led?.length !== 1 || led[0].transactions.filter((t) => t.payee === 'Shell').length !== 1 || led[0].transactions.some((t) => t.payee === 'Balance correction')) throw new Error(`the ledger kept: ${JSON.stringify(led?.at(-1)?.transactions.slice(-3))}`);
     if (plan?.length !== 1 || plan[0].accounts.find((a) => a.id === 'chk').balance !== 2560.6) throw new Error('the balance kept is not the bank\'s');
   } })),
+  // A card that owes less than expected was paid: one click makes the payment, out of checking and into the card, with the
+  // card's logo, and checking's box goes down by as much. A payment already in checking is made the card's instead of a second.
+  ...['', 'The phone, '].flatMap((where) => [false, true].map((there) => ({ name: `${where}Finances: a card that owes less was paid${there ? ', by the payment already in checking' : ''}`, screen: 'finances', phone: where ? ['companion', 'finances', 'can-change'] : undefined, mock: {
+    finances: { ...finances, plan: { ...finances.plan, accounts: finances.plan.accounts.map((a) => (a.id === 'chk' ? { ...a, updated: '2026-10-25' } : a)) } },
+    ledger: { ...ledger, transactions: there ? [...ledger.transactions, { id: 'was', date: '2026-10-28', account: 'chk', amount: -20, payee: 'CARD AUTOPAY', category: 'Other' }] : ledger.transactions } }, run: async (page) => {
+    if (where) await page.setViewportSize({ width: 390, height: 844 });
+    await finAdd(page, 'Update balances', { timeout: 5000 });
+    const row = page.locator('#finSheet .balancelist li:has(.pendingfield)').first();
+    await row.waitFor({ timeout: 5000 });
+    const box = row.locator('input[id^="bal-"]'), id = (await box.getAttribute('id')).slice(4), was = Number(await box.inputValue()), chk = Number(await page.inputValue('#bal-chk'));
+    await box.fill((was - 20).toFixed(2));
+    if (there) await row.locator('.balwhy button:text-is("It paid this card")').click({ timeout: 5000 });
+    else {
+      await row.locator('.balwhy button:text-is("Add a payment")').click({ timeout: 5000 });
+      if (Math.abs(Number(await page.inputValue('#bal-chk')) - (chk - 20)) > 0.001) throw new Error(`checking stays at ${await page.inputValue('#bal-chk')}`);
+      // Not picked, checking is as it was; picked again, down once.
+      await row.locator('.balwhy button:has-text("Payment")').click();
+      if (Number(await page.inputValue('#bal-chk')) !== chk) throw new Error('let go, checking did not come back');
+      await row.locator('.balwhy button:text-is("Add a payment")').click();
+      if (!where) await assertCleanLayout(page);
+    }
+    if (process.env.SMOKE_SHOTS) await page.locator('#finSheet').screenshot({ path: `${process.env.SMOKE_SHOTS}/paid-${where ? 'phone' : 'mac'}-${there}-${await page.evaluate(() => (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'))}.png` });
+    await page.click('#finSheet button:text-is("Save")');
+    await page.waitForSelector('#finSheet', { state: 'hidden', timeout: 5000 });
+    const [led, plan] = await page.evaluate(() => [window.__MOCK.ledgerSaved?.at(-1), window.__MOCK.financesSaved?.at(-1)]);
+    const paid = led.transactions.filter((t) => t.to === id && t.amount === -20 && t.account === 'chk');
+    if (paid.length !== 1 || (there ? paid[0].id !== 'was' || paid[0].category : !/ payment$/.test(paid[0].payee)) || led.transactions.some((t) => t.payee === 'Balance correction')) throw new Error(`the ledger kept: ${JSON.stringify(led.transactions.slice(-2))}`);
+    const kept = (x) => plan.accounts.find((a) => a.id === x).balance;
+    if (Math.abs(kept(id) - (was - 20)) > 0.001 || Math.abs(kept('chk') - (there ? chk : chk - 20)) > 0.001) throw new Error(`kept: the card ${kept(id)}, checking ${kept('chk')}`);
+  } }))),
   { name: 'Finances: a balance box left empty keeps the balance', screen: 'finances', run: async (page) => {
     await finAdd(page, 'Update balances', { timeout: 5000 });
     await page.waitForSelector('#finSheet input#bal-chk:focus', { timeout: 5000 });

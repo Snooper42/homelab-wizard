@@ -1,3 +1,4 @@
+import { assertCleanLayout } from '../fixtures/layout.mjs';
 // A household member's own Homelab on their phone (web/src/phone/mine): their Home, the Library to browse, Edit.
 const phone = ['companion', 'finances'];
 const due = (n) => new Date(Date.now() + n * 864e5).toLocaleDateString('en-CA');
@@ -19,6 +20,14 @@ export const homeMineSmokes = [
     const first = await page.textContent('.mineshared li');
     if (!/Electricity.*≈ \$96\.40/.test(first)) throw new Error('the next bill is not first: ' + first);
     await page.waitForFunction(() => /left|short/.test(document.querySelector('.minemoney strong')?.textContent || ''), null, { timeout: 5000 });
+  } },
+  { name: 'Mine: the links the owner gave everyone open from their Home', screen: 'status', phone, mock: { person: 'anna', ...apps, myLinks: [{ name: 'School calendar', address: 'https://example.org/calendar?class=3' }, { name: 'Bank', address: 'https://bank.example.com' }] }, run: async (page) => {
+    await home(page);
+    await page.waitForSelector('.minelinks li:nth-child(2)', { timeout: 5000 });
+    await assertCleanLayout(page, { root: '#mineHome' });
+    await page.click('.minelinks button:text-is("School calendar")');
+    const went = await page.evaluate(() => window.__MOCK.opened);
+    if (went !== 'https://example.org/calendar?class=3') throw new Error(`opened ${went}`);
   } },
   { name: 'Mine: an app asleep wakes from their phone, then opens', screen: 'status', phone, mock: { person: 'anna', ...apps, mineAsleep: ['audiobookshelf'] }, run: async (page) => {
     await home(page);

@@ -37,6 +37,8 @@ type Status struct {
 	NextCheck *time.Time `json:"nextCheck,omitempty"`
 	// Held is why the last check fetched none again (the guard), in words.
 	Held string `json:"held,omitempty"`
+	// Unprotected is why Decypharr doesn't check links before they play yet, when that is some of the links, in words.
+	Unprotected string `json:"unprotected,omitempty"`
 
 	// Words is the state in two or three words (Playing, 3 broken).
 	Words string `json:"words"`

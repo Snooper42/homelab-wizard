@@ -63,6 +63,10 @@ struct StopRecord: Codable, Sendable, Equatable, Hashable {
     /// Stopped by the homelab for a moment: the copy before its update.
     static let forAJobWhy = "job"
 
+    /// Its roll back was cut short: its data is half of each day, and
+    /// nothing starts it. Undone at the computer only.
+    static let halfPutBackWhy = "half"
+
     enum CodingKeys: String, CodingKey { case since, until, why, restarts }
 
     init(from decoder: Decoder) throws {
@@ -77,6 +81,11 @@ struct StopRecord: Codable, Sendable, Equatable, Hashable {
     /// stopped by you, it needs a look.
     var keptRestarting: Bool { why == Self.keptRestartingWhy }
 
+    var halfPutBack: Bool { why == Self.halfPutBackWhy }
+
+    /// Stopped, and not by you: it needs a look.
+    var needsLook: Bool { keptRestarting || halfPutBack }
+
     /// How a row says it, as on the computer: "Stopped by you",
     /// "Stopped: it restarted 5 times in an hour" (the watchdog),
     /// "Stopped until 9:00 PM", "Stopped until tomorrow, 8:00 AM",
@@ -85,6 +94,7 @@ struct StopRecord: Codable, Sendable, Equatable, Hashable {
         if keptRestarting {
             return restarts > 0 ? "Stopped: it restarted \(restarts) times in an hour" : "Stopped: it restarted many times in an hour"
         }
+        if halfPutBack { return "Stopped: its roll back was cut short" }
         if why == Self.forAJobWhy { return "Back in a moment" }
         guard let until else { return "Stopped by you" }
         let days = calendar.dateComponents([.day], from: calendar.startOfDay(for: now), to: calendar.startOfDay(for: until)).day ?? 0

@@ -501,6 +501,10 @@ func TestChecks(t *testing.T) {
 			f.checksLinks(`{"enable_webdav_auth":false}`)
 			f.file("data/links-signed.json", `{"wait":"kind","left":1}`, 0)
 		}},
+		{"0318", No, "no, 2 links open at an address the homelab doesn't know", func(f *fake) {
+			f.checksLinks(`{"enable_webdav_auth":false}`)
+			f.file("data/links-signed.json", `{"wait":"unknown","left":2}`, 0)
+		}},
 		{"0318", No, "no, waiting for Jellyfin, 2 left", func(f *fake) {
 			f.checksLinks(`{"enable_webdav_auth":false}`)
 			f.file("data/links-signed.json", `{"wait":"jellyfin","left":2}`, 0)
@@ -524,6 +528,22 @@ func TestChecks(t *testing.T) {
 		{"0318", OK, "protected: yes", func(f *fake) {
 			f.checksLinks(`{"enable_webdav_auth":true}`)
 			f.file("data/links-signed.json", `{"wait":"jellyfin"}`, 0)
+		}},
+		{"0318", No, "yes, but links open at the old address, 1481 left: no film opens", func(f *fake) {
+			f.checksLinks(`{"enable_webdav_auth":true}`)
+			f.file("data/links-address.json", `{"address":"`+private+`","wait":"address","left":1481}`, 0)
+		}},
+		{"0318", No, "old address, waiting for the drive", func(f *fake) {
+			f.checksLinks(`{"enable_webdav_auth":true}`)
+			f.file("data/links-address.json", `{"wait":"drive"}`, 0)
+		}},
+		{"0318", No, "2 left that can't be written", func(f *fake) {
+			f.checksLinks(`{"enable_webdav_auth":true}`)
+			f.file("data/links-address.json", `{"wait":"write","left":2}`, 0)
+		}},
+		{"0318", OK, "protected: yes", func(f *fake) {
+			f.checksLinks(`{"enable_webdav_auth":true}`)
+			f.file("data/links-address.json", `{"address":"`+private+`","done":"2026-12-31T00:00:00Z","moved":9}`, 0)
 		}},
 
 		{"0315", CantTell, "isn't running", func(*fake) {}},
