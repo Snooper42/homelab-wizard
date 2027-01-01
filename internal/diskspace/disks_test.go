@@ -3,6 +3,7 @@ package diskspace
 import (
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -28,6 +29,9 @@ func TestDisks(t *testing.T) {
 	d := got[0]
 	if !strings.Contains(d.Label, "homelab folder") || d.Total == 0 || d.Free > d.Total || d.Space == "" {
 		t.Errorf("the homelab folder's disk: %+v", d)
+	}
+	if !slices.Contains(d.Keeps, "media") || slices.Contains(d.Keeps, "downloads") {
+		t.Errorf("the folders on it, with only the media folder set: %q", d.Keeps)
 	}
 	if d.Purgeable != 0 {
 		t.Errorf("purgeable %d with nothing to ask", d.Purgeable)

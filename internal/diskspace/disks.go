@@ -19,6 +19,8 @@ type Disk struct {
 	Grew      string `json:"grew,omitempty"`
 	Purgeable uint64 `json:"purgeable,omitempty"`
 	Parts     []Part `json:"parts,omitempty"`
+	// Keeps are the homelab's folders on it, by their names in Settings ("media", "downloads").
+	Keeps []string `json:"keeps,omitempty"`
 	// Held are the trashes on it worth emptying.
 	Held []Held `json:"held,omitempty"`
 	// FullIn is in how many days it is full at the rate it fills; none when it isn't filling.
@@ -45,7 +47,7 @@ func Disks(root, home string, env map[string]string, purgeable func(path string,
 
 // disk is one volume as the page draws it, warned about from warnAt percent free.
 func disk(v Volume, readings []Reading, grew []Measure, warnAt int, purgeable func(path string, free uint64) uint64) Disk {
-	d := Disk{Label: v.Label(), Space: v.Describe(), Low: v.Low(), Free: v.Free, Total: v.Total, Filling: v.Filling(warnAt), Parts: Parts(readings, v), Held: heldOn(readings, v)}
+	d := Disk{Label: v.Label(), Space: v.Describe(), Low: v.Low(), Free: v.Free, Total: v.Total, Filling: v.Filling(warnAt), Parts: Parts(readings, v), Keeps: v.Names, Held: heldOn(readings, v)}
 	if purgeable != nil {
 		d.Purgeable = purgeable(v.Path, v.Free)
 	}

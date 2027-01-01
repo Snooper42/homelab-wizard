@@ -13,6 +13,7 @@ import { store } from '../store';
 import { type FootProps, mountFoot } from '../parts/Foot';
 import { mountReportActions } from '../parts/Notes';
 import { cliFlow, pickStatusPart, statusData } from './status';
+import { spaceOnDrives } from './tidy';
 import { showToSave } from '../status/commandSheet';
 import { drawSettings, form, renderGeneral, setSetupListed, settingsNavChanged, showSettings } from './settings';
 import { loadCatalog } from './choose';
@@ -144,6 +145,7 @@ const renderHost = () => {
     disks: host.i.disks || [],
     measure: onPhone() && !mayChange() ? undefined : async () => { try { return await measureStorage(); } catch (e) { showError(e); throw e; } },
     empty: remote() ? undefined : async (d) => { await go().EmptyTrash(d.name!); await loadHost(); },
+    space: remote() ? undefined : spaceOnDrives.rows(),
   });
   renderGeneral(); // Start at login is General's
 };
@@ -218,6 +220,7 @@ function renderNewHomelab(i: app.HostInfo) {
 // The web page's Version row: an update waiting for Homelab Wizard itself, and Update, which the app on the computer
 // puts in place (it closes and opens again there); this page asks until it has gone in.
 onPhoneUpdate(() => renderHost());
+spaceOnDrives.watch(() => renderHost());
 async function loadUpgrade(force: boolean) {
   let c: app.UpgradeInfo;
   try { c = await go().UpgradeCheck(force); } catch (e) {

@@ -11,8 +11,10 @@ export interface SpaceActs { data: wiring.SpaceStatus; busy: boolean; start: (sh
 
 const whyWords: Record<string, string> = { 'no-bin': 'Sonarr has no recycle bin', 'no-drive': 'The drive isn’t answering', off: 'Best versions is off' };
 
+const binTitle = 'Sonarr’s recycle bin';
+
 /** Its rows in TV's To do. */
-export function spaceRows(act: TidyActions): Todo[] {
+export function spaceRows(act: Pick<TidyActions, 'space' | 'ask'>): Todo[] {
   const s = act.space, out: Todo[] = [];
   if (!s || s.data.running) return out;
   const { shows, size, bin, swapped, stay } = s.data, onHost = remote();
@@ -24,14 +26,25 @@ export function spaceRows(act: TidyActions): Todo[] {
       picks: [{ name: 'Shows', rows: shows.map((x) => ({ id: String(x.id), name: x.name, sub: `${count(x.episodes, 'episode')} · ${diskBytes(x.size)}` })) }],
       go: (_, picked) => s.start(picked.map(Number)),
     }) } });
-  if (bin && bin.size >= 100_000_000) out.push({ kind: 'tv', title: 'Sonarr’s recycle bin', sub: swapped ? `${count(swapped, 'episode')} swapped${stay ? `, ${stay} stayed` : ''}` : '', gain: bin.size,
+  if (bin && bin.size >= 100_000_000) out.push({ kind: 'tv', title: binTitle, sub: swapped ? `${count(swapped, 'episode')} swapped${stay ? `, ${stay} stayed` : ''}` : '', gain: bin.size,
     hint: bin.shared ? `${bin.shared} keeps its files there too, so it isn’t emptied from here.` : bin.unasked ? `${bin.unasked} may keep files there too, and isn’t answering.`
       : 'What Sonarr replaced or deleted.' + (bin.days ? ` It empties it after ${count(bin.days, 'day')}.` : ''),
     go: bin.shared || bin.unasked ? undefined : { label: 'Empty…', risky: true, onHost, run: () => act.ask({
       title: 'Empty Sonarr’s recycle bin?', action: 'Empty it', twice: true,
-      lead: `All ${diskBytes(bin.size)} in it, deleted for good. Play a few of the new links first.`, go: () => s.empty(),
+      lead: `All ${diskBytes(bin.size)} in it, deleted for good. Your shows stay as they are. Play a few of the new links first.`, go: () => s.empty(),
     }) } });
   return out;
+}
+
+/** The same as rows under their drive in Settings › Storage, from the size a trash is shown at (diskspace.HeldFrom). */
+export interface DriveRow { title: string; sub: string; bytes: number; folder: 'media' | 'downloads'; label?: string; run?: () => void }
+export function driveRows(act: Pick<TidyActions, 'space' | 'ask'>): DriveRow[] {
+  const b = act.space?.data.bin;
+  return spaceRows(act).filter((t) => (t.gain || 0) >= 100_000_000).map((t) => {
+    const mine = t.title === binTitle;
+    return { title: t.title, bytes: t.gain!, folder: mine && !b!.path.startsWith('/tv/') ? 'downloads' : 'media', label: t.go?.label, run: t.go?.run,
+      sub: !mine ? t.sub || '' : b!.shared ? `shared with ${b!.shared}` : b!.unasked ? `${b!.unasked} isn’t answering` : b!.days ? `empties itself after ${count(b!.days, 'day')}` : 'kept until you empty it' };
+  });
 }
 
 /** How far it is, while it goes. */

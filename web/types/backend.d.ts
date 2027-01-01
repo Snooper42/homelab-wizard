@@ -286,6 +286,7 @@ declare namespace app {
     grew?: string;
     purgeable?: number;
     parts?: diskspace.Part[];
+    keeps?: string[];
     held?: diskspace.Held[];
     fullIn?: number;
   }
