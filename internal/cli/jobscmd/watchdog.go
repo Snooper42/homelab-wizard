@@ -310,6 +310,7 @@ func (w *watchRun) engineChecks(ctx context.Context) error {
 	w.results = append(w.results, h.outsideChecks(ctx, containers, time.Now())...)
 	w.signups(ctx)
 	w.halfDatabase(ctx)
+	w.halfNight(ctx)
 	w.followHome(ctx, report)
 	// Where the devices find AdGuard Home's DNS, and its settings.
 	w.results = append(w.results, h.Domain().DNSGuard(ctx, client, report, env, time.Now())...)
@@ -399,6 +400,17 @@ func (w *watchRun) halfDatabase(ctx context.Context) {
 	}
 	if backupcmd.HalfDBUpgrade(w.h.Root) != "" {
 		w.results = append(w.results, health.Result{Name: db + " upgrade", Err: fmt.Errorf("%s's upgrade stopped halfway: homelab db upgrade %s puts it back as it was", db, db)})
+	}
+}
+
+// halfNight clears up after the check of a night that ended halfway, and says
+// when it can't.
+func (w *watchRun) halfNight(ctx context.Context) {
+	if !w.scheduled {
+		return
+	}
+	if err := w.h.ClearNightWhenDue(ctx); err != nil {
+		w.h.UI.Warn("clearing up after the check of a backup: %v", err)
 	}
 }
 

@@ -54,6 +54,15 @@ type night struct {
 	dir     string       // where it is brought back to, on this machine
 }
 
+// quiet is err, unless the app holds the household's passwords: then what was
+// being done alone, as an error from there may name its files.
+func (n *night) quiet(err error, doing string) error {
+	if err == nil || n.app.ID != "vaultwarden" || errors.Is(err, context.Canceled) || errors.Is(err, context.DeadlineExceeded) {
+		return err
+	}
+	return errors.New(doing)
+}
+
 // nightApart is how far a database's copy may be from the files it goes with.
 const nightApart = 24 * time.Hour
 
@@ -99,12 +108,12 @@ func (h *Cmd) checkNight(ctx context.Context, args []string) error {
 		return err
 	}
 	n.dir = h.StagingDir("night", a.ID)
-	if err := ClearRestore(n.dir); err != nil { // one cut short
+	if err := h.ClearNight(ctx); err != nil { // one cut short
 		return err
 	}
 	defer func() {
 		if err := ClearRestore(n.dir); err != nil {
-			u.Warn("what was brought back for the check is still in %s: %v", h.Rel(n.dir), err)
+			u.Warn("what was brought back for the check is still in %s: %v", h.Rel(n.dir), n.quiet(err, "delete that folder"))
 		}
 	}()
 	u.Step(2, 3, "Bringing its data back to one side")
@@ -137,7 +146,7 @@ func (h *Cmd) canGoBack(a *catalog.App) (folders []nightFolder, db *catalog.App,
 	switch {
 	case a.Native() != nil:
 		return no("it doesn't run in a container")
-	case a.ID == "vaultwarden" || a.Stack() == "immich":
+	case a.Stack() == "immich":
 		return no("bring it back by hand (docs/Disaster Recovery.md)")
 	case a.Meta.Dump == "postgres":
 		return no("it is another app's database, which goes back with that app")
@@ -237,7 +246,7 @@ func (h *Cmd) findNight(ctx context.Context, c *duplicati.Client, n *night, day 
 	for _, f := range n.folders {
 		in, err := c.Held(ctx, job, n.at, f.source)
 		if err != nil {
-			return nil, err
+			return nil, n.quiet(err, "Duplicati could not list that night; its own page says why")
 		}
 		if len(in) == 0 {
 			return nil, fmt.Errorf("that night's backup holds nothing of %s", h.Rel(f.here))
@@ -341,9 +350,15 @@ func (h *Cmd) fetchNight(ctx context.Context, c *duplicati.Client, n *night, hel
 		if err := os.MkdirAll(dir, 0o700); err != nil {
 			return "", err
 		}
+		// This account's only, one made before too; n.dir stays so whatever comes back in it.
+		for _, d := range []string{h.StagingDir("night"), n.dir, dir} {
+			if err := onlyThisAccount(d); err != nil {
+				return "", fmt.Errorf("keeping other accounts out of %s: %w", h.Rel(d), err)
+			}
+		}
 		h.giveToPUID(h.StagingDir("night"), n.dir, dir)
 		if err := c.RestoreNight(ctx, job, at, paths, "/staging/night/"+n.app.ID+"/"+name, time.Hour); err != nil {
-			return "", fmt.Errorf("%s: %w", job, err)
+			return "", fmt.Errorf("%s: %w", job, n.quiet(err, "Duplicati could not bring that night back; its own page says why"))
 		}
 		return dir, nil
 	}
@@ -355,7 +370,7 @@ func (h *Cmd) fetchNight(ctx context.Context, c *duplicati.Client, n *night, hel
 		}
 		f.back = dir
 		if err := allBack(dir, f.source, held); err != nil {
-			return err
+			return n.quiet(err, "not everything came back whole from that night")
 		}
 	}
 	// One at a time: Duplicati makes no folder for a file asked for alone.
@@ -474,7 +489,7 @@ func (h *Cmd) nightDatabases(ctx context.Context, client *docker.Client, n *nigh
 			return nil
 		})
 		if err != nil {
-			return err
+			return n.quiet(err, "what came back could not be read")
 		}
 	}
 	if len(check) == 0 {
@@ -486,10 +501,10 @@ func (h *Cmd) nightDatabases(ctx context.Context, client *docker.Client, n *nigh
 	for _, p := range check {
 		state, err := backup.CheckSQLite(ctx, client, n.dir, "/night", "/night/"+p)
 		if err != nil {
-			return fmt.Errorf("%s could not be checked: %w", path.Base(p), err)
+			return n.quiet(fmt.Errorf("%s could not be checked: %w", path.Base(p), err), "its database could not be checked")
 		}
 		if state != backup.SQLiteGood {
-			return fmt.Errorf("a database of that night's, %s, is %s", path.Base(p), state)
+			return n.quiet(fmt.Errorf("a database of that night's, %s, is %s", path.Base(p), state), fmt.Sprintf("its database from that night is %s", state))
 		}
 	}
 	return nil
@@ -548,11 +563,8 @@ func (h *Cmd) tryPostgres(ctx context.Context, client *docker.Client, n *night, 
 	if i < 0 {
 		return fmt.Errorf("%s went away", ctr)
 	}
-	name := "homelab-night-" + n.app.ID
-	gone := func(ctx context.Context) error {
-		_, err := client.Runner.Output(ctx, client.Bin, "rm", "--force", "--volumes", name)
-		return err
-	}
+	name := nightContainer + n.app.ID
+	gone := func(ctx context.Context) error { return removeNightDatabase(ctx, client, n.app.ID) }
 	_ = gone(ctx) // one cut short; an error when there is none
 	defer func() {
 		if err := gone(context.WithoutCancel(ctx)); err != nil {
