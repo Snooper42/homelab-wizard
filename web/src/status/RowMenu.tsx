@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, useState } from 'preact/hooks';
-import { stopChoices } from './stopFor';
+import { stopChoices, keepsYouIn } from './stopFor';
 import { putInside } from '../parts/place';
 import { openAt } from './openAt';
 
@@ -107,7 +107,7 @@ export function RowMenu({ a, x, y, up, native, busy, companion, on, close, said 
           {!native && a.halfPutBack && !companion && item('Undo the roll back', pick(() => on.act(a, 'undo')), { disabled: busy })}
           {!native && stopped && !a.halfPutBack && item('Start', pick(() => on.act(a, 'start')), { disabled: busy })}
           {!native && running && item('Restart', pick(() => on.act(a, 'restart')), { disabled: busy })}
-          {!native && running && item(sure ? `Click again to stop ${a.name}` : 'Stop', () => { if (!sure) { setSure(true); return; } close(true); on.act(a, 'stop'); }, { cls: sure ? 'danger' : undefined, disabled: busy })}
+          {!native && running && !keepsYouIn(a.id) && item(sure ? `Click again to stop ${a.name}` : 'Stop', () => { if (!sure) { setSure(true); return; } close(true); on.act(a, 'stop'); }, { cls: sure ? 'danger' : undefined, disabled: busy })}
           {!native && running && <button type="button" role="menuitem" class="stoplater" aria-haspopup="menu" disabled={busy} onClick={() => showLater(true)}>Stop for a while ›</button>}
           {!native && <hr />}
           {item('Back up now', pick(() => on.backupNow()))}

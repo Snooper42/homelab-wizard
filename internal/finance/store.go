@@ -9,6 +9,7 @@ import (
 	"math"
 	"os"
 	"path/filepath"
+	"slices"
 	"sync"
 	"time"
 
@@ -66,6 +67,9 @@ func Save(path string, p Plan) (Plan, error) {
 	if err != nil {
 		return p, err
 	}
+	if before, err := Load(path); err == nil {
+		stampBalances(p.Accounts, before.Accounts, time.Now())
+	}
 	was := p.Rev
 	p.Rev = ""
 	data, err := encode(p)
@@ -81,6 +85,24 @@ func Save(path string, p Plan) (Plan, error) {
 	// Pictures no card names any more go after a day; failing to remove one leaves it for the next save.
 	_ = pruneCardPictures(filepath.Join(filepath.Dir(path), "finance-cards"), p, time.Now())
 	return p, nil
+}
+
+// stampBalances gives a balance that changed with no moment of its own the
+// one it is saved at: the bank's, and one typed in the iPhone app, kept the
+// moment of the balance before, and purchases added since counted twice.
+func stampBalances(now, before []Account, at time.Time) {
+	for i := range now {
+		a := &now[i]
+		j := slices.IndexFunc(before, func(b Account) bool { return b.ID == a.ID })
+		if j < 0 || a.TypedAt != before[j].TypedAt || a.Updated == "" ||
+			a.Balance == before[j].Balance && a.Pending == before[j].Pending && a.Updated == before[j].Updated {
+			continue
+		}
+		a.TypedAt = ""
+		if a.Updated == dateOf(at) {
+			a.TypedAt = at.UTC().Format(time.RFC3339)
+		}
+	}
 }
 
 // maxMoney is where a number stops being money: nothing a household keeps

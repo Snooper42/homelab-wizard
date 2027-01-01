@@ -18,7 +18,7 @@ globalThis.sessionStorage = { getItem: (k) => tab.get(k) ?? null, setItem: (k, v
 globalThis.localStorage = { getItem: (k) => stored.get(k) ?? null, setItem: (k, v) => stored.set(k, String(v)), removeItem: (k) => stored.delete(k) };
 const note = { hidden: true, textContent: '' };
 const classes = new Set();
-globalThis.document = { documentElement: { classList: { add: (c) => classes.add(c), toggle: (c, on) => (on ? classes.add(c) : classes.delete(c)) } }, getElementById: (id) => (id === 'awayNote' ? note : null) };
+globalThis.document = { querySelector: () => null, documentElement: { classList: { add: (c) => classes.add(c), toggle: (c, on) => (on ? classes.add(c) : classes.delete(c)) } }, getElementById: (id) => (id === 'awayNote' ? note : null) };
 globalThis.addEventListener = () => {};
 // Each call's answer is a stream the check writes to with send.
 let send;

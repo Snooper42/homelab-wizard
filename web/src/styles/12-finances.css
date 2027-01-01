@@ -357,7 +357,7 @@ html nav button.finmenuitem .icon { background:none; box-shadow:none; color:inhe
 .fx-masked::after { content:attr(data-cents); visibility:hidden; font-size:.62em; }
 .fx-dots { position:absolute; left:0; top:0; letter-spacing:.06em; }
 /* A column of figures ends them on one line; anywhere else they start where the figure did. */
-:is(.when, td, .fx-acctsumof, .fx-balance, .fx-right, .fx-num, .fx-workrow, .fx-safebtn, .fx-tiprow, .fx-tiptotal, .fx-tiphead, .fx-budgetleft, .fx-legendvalue) .fx-dots { left:auto; right:0; }
+:is(.when, td, .fx-txdaysum, .fx-acctsumof, .fx-balance, .fx-right, .fx-num, .fx-workrow, .fx-safebtn, .fx-tiprow, .fx-tiptotal, .fx-tiphead, .fx-budgetleft, .fx-legendvalue) .fx-dots { left:auto; right:0; }
 .fx-sentence { display:grid; }
 .fx-sentence > span { grid-area:1/1; }
 .fx-room { visibility:hidden; }

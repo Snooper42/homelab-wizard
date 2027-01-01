@@ -49,6 +49,8 @@ body { font-variant-numeric:tabular-nums; }
 /* A headline figure stands alone, not in a column: its own proportional digits, which also keep it whole at 213px. */
 .antfig { font-variant-numeric:proportional-nums; }
 [hidden] { display:none !important; }
+/* Safari alone gives these 2px around: a split button came apart on an iPhone (the owner, Jan 1). */
+:where(button, select, textarea, input:not([type=checkbox], [type=radio], [type=range])) { margin:0; }
 button { font:inherit; }
 a { color:var(--link); cursor:pointer; text-decoration:none; } a:hover { text-decoration:underline; }
 .muted { color:var(--muted); }

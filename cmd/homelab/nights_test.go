@@ -16,9 +16,11 @@ import (
 // homelab restore lists every night of every backup; one backup that can't be read hides none of the others, and fails
 // the command.
 func TestRestoreListsTheNights(t *testing.T) {
-	local := time.Local
-	time.Local = time.FixedZone("EST", -5*3600)
-	t.Cleanup(func() { time.Local = local })
+	// 5:30 AM here, given in another zone than the machine's own: what is shown is this machine's. time.Local stays as
+	// it is, as changing it races with the servers of tests before this one.
+	given := func(month time.Month, day, hour, minute int) string {
+		return time.Date(2026, month, day, hour, minute, 0, 0, time.Local).In(time.FixedZone("", 5*3600+45*60)).Format(time.RFC3339)
+	}
 	broken, signIn, jobs := false, true, true
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.Method != http.MethodGet && r.URL.Path != "/api/v1/auth/login" {
@@ -43,9 +45,9 @@ func TestRestoreListsTheNights(t *testing.T) {
 				http.Error(w, `{"Error":"database is locked"}`, http.StatusInternalServerError)
 				return
 			}
-			w.Write([]byte(`[{"Version":0,"Time":"2026-12-31T10:30:00+00:00"},{"Version":1,"Time":"2026-12-30T10:30:00+00:00"},{"Version":2,"Time":"2026-12-01T10:30:00+00:00"}]`))
+			w.Write([]byte(`[{"Version":0,"Time":"` + given(12, 31, 5, 30) + `"},{"Version":1,"Time":"` + given(12, 30, 5, 30) + `"},{"Version":2,"Time":"` + given(12, 1, 5, 30) + `"}]`))
 		case "/api/v1/snapshots":
-			w.Write([]byte(`{"snapshots":[{"id":"a","rootID":"k1","startTime":"2026-12-29T03:45:00Z"}]}`))
+			w.Write([]byte(`{"snapshots":[{"id":"a","rootID":"k1","startTime":"` + given(12, 28, 22, 45) + `"}]}`))
 		case "/", "/api/v1/serverstate": // signing in to Kopia; when each job runs next
 			w.WriteHeader(http.StatusNotFound)
 		default:
