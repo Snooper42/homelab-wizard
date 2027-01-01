@@ -4,7 +4,7 @@ Read this first, every session. The owner gives the task. A session hands off to
 
 **People work here too.** Collaborators (Javi, jferrer-go on GitHub, and others the owner invites) may work on anything. Before a session starts, it lists the open pull requests from people and doesn't edit the files they change.
 
-At most four sessions work at once (the owner, Dec 26, 2026), each in its own part: **Lead**, the app itself, which also orders the merges and releases; **Requests**, from asking for something to playing it; **Mac checks**, what still needs proving on the owner's Mac; and **Repository**, the docs and the repository's own upkeep ("Who owns what", below). A session reads everywhere and edits only its own part: a fault in another's files goes to that session, with the file, the line and a suggested fix, and is edited only once it says yes. No session creates a scheduled task that starts new sessions. If another session is working in your part, stop and tell the owner.
+At most five sessions work at once (the owner, Dec 26, 2026; the fifth, Bugs, Jan 1, 2027), each in its own part: **Lead**, the app itself, which also orders the merges and releases; **Requests**, from asking for something to playing it; **Mac checks**, what still needs proving on the owner's Mac; **Bugs**, the bugs the owner and the other sessions report; and **Repository**, the docs and the repository's own upkeep ("Who owns what", below). A session reads everywhere and edits only its own part: a fault in another's files goes to that session, with the file, the line and a suggested fix, and is edited only once it says yes. No session creates a scheduled task that starts new sessions. If another session is working in your part, stop and tell the owner.
 
 ## Pull requests
 
@@ -61,6 +61,7 @@ Every question for the owner goes through the pop-up question tool (`AskUserQues
 | **Lead** | Everything not named below: `internal/`, `cmd/`, `app/`, `web/src`, `tools/media`, `apple-client/`, the catalog (`compose/`, `stacks/`, `services/`), `install.sh`, `ci.yml` and `release.yml` | 0314 |
 | **Requests** | `internal/bestlinks`, `internal/links`, `internal/cli/linkscmd`, `best*.go` and `decypharr*.go` in `internal/wiring`, `requests.go` and `media_stalled.go` in `internal/cli/mediacmd`, `web/src/tidy/BestSheet.tsx`, `internal/logwatch/known.go` | From 0315 |
 | **Mac checks** | `docs/Testing.md`, `scripts/verify-mac-live.sh`, and the Status column of `docs/Known Issues.md` | |
+| **Bugs** | None of its own: a bug's fix in another's files, once that session says yes | |
 | **Repository** | `README.md`, the rest of `docs/`, `CONTRIBUTING.md`, `SECURITY.md`, `CLAUDE.md`, the issue and pull request templates, Dependabot's settings, the repo hygiene scripts and workflow, the docs website (`tools/site`), the image check (`tools/imagecheck`, `image-check.yml`), the docs' pictures | 0330 to 0339 |
 
 - **Branches:** each session has one branch on GitHub, reused for its next pull request after each merge. Nothing else is pushed: no hand-off, helper or spare branches. A branch whose work is on main goes, with the owner's yes.
