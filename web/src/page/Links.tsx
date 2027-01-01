@@ -1,5 +1,5 @@
 // Decypharr's page: how its link files stand (homelab links), in four rows that are always there, the same in every
-// state: how many play, how many TorBox dropped, what's on its way, and when the homelab last checked. Details on hover.
+// state, and a fifth while links keep protection off: how many play, how many TorBox dropped, what's on its way, and when the homelab last checked. Details on hover.
 import { useState } from 'preact/hooks';
 import { ago } from '../format';
 import { Card, CardHead } from '../parts/Card';
@@ -43,6 +43,8 @@ export function Links({ links: v, check }: LinksProps) {
             : st.held
               ? <><Hover label={<span class="linksword warn">Held</span>} tip={`None fetched again: ${st.held}.`} />{act('Check again', 'Checking…')}</>
               : <Hover label={<span class="linksword">{st.checkedAt ? ago(st.checkedAt) : 'Not yet'}</span>} tip={st.nextCheck ? `Next: ${new Date(st.nextCheck).toLocaleString('en-US', { weekday: 'short', hour: 'numeric', minute: '2-digit' })}` : ''} />} />
+          {/* Only while some links keep it off: nothing is broken, so it isn't yellow. */}
+          {st.unprotected && <Row title="Link protection" end={<Hover label={<span class="linksword muted">Off</span>} tip={`${st.unprotected} Everything plays as before, and nothing needs doing.`} />} />}
         </Rows>
       ) : (
         // The same four rows while reading or when Decypharr can't be asked: the card keeps its size, and the first says why.
