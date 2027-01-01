@@ -539,13 +539,16 @@ func (h *Cmd) databaseUp(ctx context.Context, client *docker.Client, db *catalog
 
 // CopyUpdating copies the data of each app whose image the pull just
 // changed, and returns the apps to start on their new images. An app whose
-// copy failed starts again as it was and is not updated.
-func (h *Cmd) CopyUpdating(ctx context.Context, client *docker.Client, ids []string) (update, notCopied []string, copied map[string]docker.Container) {
-	copied = map[string]docker.Container{}
+// copy failed starts again as it was and is not updated: notCopied, with why.
+func (h *Cmd) CopyUpdating(ctx context.Context, client *docker.Client, ids []string) (update []string, notCopied map[string]error, copied map[string]docker.Container) {
+	copied, notCopied = map[string]docker.Container{}, map[string]error{}
 	containers, err := client.Containers(ctx)
 	if err != nil {
 		h.UI.Warn("no copies before the update: %v", err)
-		return nil, ids, copied
+		for _, id := range ids {
+			notCopied[id] = err
+		}
+		return nil, notCopied, copied
 	}
 	for _, id := range ids {
 		a, ok := h.Catalog.Get(id)
@@ -574,7 +577,7 @@ func (h *Cmd) CopyUpdating(ctx context.Context, client *docker.Client, ids []str
 				h.jobDone(a.ID)
 			}
 			_ = os.RemoveAll(cp.Dir)
-			notCopied = append(notCopied, id)
+			notCopied[id] = err
 			continue
 		}
 		h.UI.Info("%s: %s (%s)", a.Name(), h.CopySaid(cp), h.Rel(cp.Dir))

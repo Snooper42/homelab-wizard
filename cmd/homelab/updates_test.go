@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"errors"
 	"io"
 	"path/filepath"
 	"strings"
@@ -42,9 +43,9 @@ func TestNightlyUpdateAlerts(t *testing.T) {
 	h := &homelab{Homelab: &cli.Homelab{Root: root, EnvFile: filepath.Join(root, ".env"), UI: &ui.UI{Out: io.Discard}, Catalog: clitest.CatalogOf(t)}}
 	h.AppsCmd().NightlyAlert(context.Background(), nil, nil)
 	h.AppsCmd().NightlyAlert(context.Background(), []string{"ntfy", "vikunja"}, nil)
-	h.AppsCmd().NightlyAlert(context.Background(), []string{"ntfy"}, []string{"immich-server"})
+	h.AppsCmd().NightlyAlert(context.Background(), []string{"ntfy"}, map[string]error{"immich-server": errors.New("database is damaged")})
 	if len(shown) != 2 || !strings.Contains(shown[0], "apps updated tonight: Updated: ntfy, Vikunja.") ||
-		!strings.Contains(shown[1], "did not finish") || !strings.Contains(shown[1], "Not updated: Immich.") {
+		!strings.Contains(shown[1], "1 app wasn't updated") || !strings.Contains(shown[1], "Updated: ntfy.") || !strings.Contains(shown[1], "\nImmich: its library's database is damaged.") {
 		t.Errorf("alerts (a night with nothing new sends none): %q", shown)
 	}
 }
