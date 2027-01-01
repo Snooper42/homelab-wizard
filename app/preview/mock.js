@@ -300,7 +300,13 @@ try { if ((window.__MOCK || {}).tidyTab) localStorage.setItem('homelab.tidyTab',
     // This device's notifications (serve_phone_push.go): M.pushed what SetPush was sent, M.pushFails its answer.
     Push: (make) => { if (make) M.pushKey = 'BCVxsr7N_eNgVRqvHtD0zTZsEc6-VV-JvLexhqUzORcxaOzi6-AYWXvTBHm4bjyPjs7Vd8pZGH6SRpkNtoIAiw4'; return later({ on: !!M.pushSub, key: M.pushKey }); },
     // Settings › Alerts (internal/alertset): M.alertSets what was sent, M.alertFails its refusal.
-    AlertSettings: () => later(alertView()),
+    // M.alertsJustAfter: answered the moment the alerts sent are drawn, before their list has begun to listen.
+    AlertSettings: () => (M.alertsJustAfter ? new Promise((done) => {
+      const drawn = () => document.querySelector('#alertHistoryCard .alertlist li');
+      if (drawn()) return done(alertView());
+      const o = new MutationObserver(() => { if (drawn()) { o.disconnect(); done(alertView()); } });
+      o.observe(document.body, { childList: true, subtree: true });
+    }) : later(alertView())),
     SetAlerts(c) {
       (M.alertSets ??= []).push(c);
       if (M.alertFails) return Promise.reject(new Error(M.alertFails));
