@@ -122,7 +122,7 @@ export function SignIns({ address, groups, empty, close }: { address?: SignInRow
       <strong>{r.shown}</strong>
       {r.copy && <button class={'small copybtn' + (copied === id ? ' copied' : '')} aria-live="polite" title="Paste it into Proton Pass"
         onClick={async () => { try { await r.copy!(); setWhy((w) => ({ ...w, [id]: '' })); setCopied(id); setDone((d) => new Set(d).add(id)); } catch (e) { setWhy((w) => ({ ...w, [id]: errorWords(e) })); } }}>
-        {copied === id ? '✓ Copied' : 'Copy'}</button>}
+        {copied === id ? 'Copied' : 'Copy'}</button>}
       {why[id] && <span class="signinwhy muted" role="status">{why[id]}</span>}
       {/* Offered once it is copied, or already ticked: a quiet tick, kept by name. */}
       {r.keep && (r.kept || done.has(id) || ticked[id] !== undefined) && (

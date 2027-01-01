@@ -164,13 +164,17 @@ func (b *backupRun) plan() {
 			continue
 		}
 		ctr, ok := cli.RunningContainer(report, a.ID)
-		// Stopped on purpose, asleep, or resting for Library: its files are still, and copied as they are. A
+		// Stopped on purpose, asleep, or resting for Library: its files are still, and copied as they are. So are an SQLite
+		// app's that stopped by itself: its copy is checked as any other, and that it is down is said, but fails no backup. A
 		// PostgreSQL is only read up: one stopped with its app runs for its copy.
 		wake := false
-		if st, m := report.State(a.ID); !ok && st == detect.Stopped && m != nil && resting.Has(a.ID) {
+		if st, m := report.State(a.ID); !ok && st == detect.Stopped && m != nil && (resting.Has(a.ID) || strings.HasPrefix(a.Meta.Dump, "sqlite:")) {
 			why := resting[a.ID].Why
 			if wake = a.Meta.Dump == "postgres"; !wake && why != stopped.KeptRestarting && why != stopped.HalfPutBack || wake && why == stopped.WithApp {
 				ctr, ok = m.Container, true
+				if !resting.Has(a.ID) {
+					u.Warn("%s is not running: its database is copied as it is", a.ID)
+				}
 			}
 		}
 		if !ok {
@@ -444,7 +448,7 @@ func (b *backupRun) alertFailed(ctx context.Context) {
 	if DaysFailing(backup.Read(h.Root, backup.SourcesFor(h.Catalog, installed, waiting), h.EnvMap(), time.Now()), time.Now()) {
 		priority = notify.Serious
 	}
-	h.Alert(ctx, "duplicati-alerts", notify.Message{Title: core.BackupFailedTitle, Body: strings.Join(b.failures, "\n"), Priority: priority, Tags: []string{"warning"}})
+	h.Alert(ctx, "duplicati-alerts", notify.Message{Kind: notify.KindBackups, Title: core.BackupFailedTitle, Body: strings.Join(b.failures, "\n"), Priority: priority, Tags: []string{"warning"}})
 }
 
 // ensureSQLiteImage builds the helper image for SQLite dumps once.
@@ -470,6 +474,7 @@ func (h *Cmd) remindVaultExport(ctx context.Context) {
 	if len(plain) > 0 {
 		h.UI.Warn("a plain vault export is in recovery-staging/secrets: %s", strings.Join(plain, ", "))
 		h.Alert(ctx, "duplicati-alerts", notify.Message{
+			Kind:     notify.KindBackups,
 			Title:    "Homelab: delete the plain vault export",
 			Body:     strings.Join(plain, ", ") + " in recovery-staging/secrets holds every password readable. Delete it and export again as an encrypted .json.",
 			Priority: 4,
@@ -486,6 +491,7 @@ func (h *Cmd) remindVaultExport(ctx context.Context) {
 	}
 	h.UI.Info("the monthly vault export is due (last: %s); sending a reminder", last)
 	h.Alert(ctx, "duplicati-alerts", notify.Message{
+		Kind:  notify.KindBackups,
 		Title: "Homelab: time to export the password vault",
 		Body: "Last export: " + last + ". In the Bitwarden web vault: Tools > Export vault > .json (Encrypted) > Password protected " +
 			"(keep that password outside the vault), then save it in recovery-staging/secrets in the homelab folder; the nightly Secrets job takes it off-site.",

@@ -220,7 +220,7 @@ func (h *Cmd) Watchdog(ctx context.Context, args []string) error {
 	w.memoryAlerts(ctx)
 	if w.engineUp && w.scheduled {
 		if healed := h.heal(ctx, w.client, w.unwell, w.missing, w.state, w.env, time.Now()); len(healed) > 0 {
-			h.Alert(ctx, "tunnel-watchdog", notify.Message{Title: "Homelab: restarted an app that hung", Body: strings.Join(healed, "\n") + "\nUnwell on two checks in a row, so the watchdog restarted it (once in 6 hours at most; Settings › Notifications › Restart an app that stops answering turns this off).", Tags: []string{"arrows_counterclockwise"}})
+			h.Alert(ctx, "tunnel-watchdog", notify.Message{Kind: notify.KindBack, Title: "Homelab: restarted an app that hung", Body: strings.Join(healed, "\n") + "\nUnwell on two checks in a row, so the watchdog restarted it (once in 6 hours at most; Settings › Notifications › Restart an app that stops answering turns this off).", Tags: []string{"arrows_counterclockwise"}})
 		}
 	}
 	w.heartbeat(ctx)
@@ -285,8 +285,7 @@ func (w *watchRun) engineChecks(ctx context.Context) error {
 	// with why: no longer a failing check, as one stopped by hand.
 	if loops, lines := h.stopRestartLoopsIf(ctx, client, containers, env, w.scheduled); len(loops) > 0 {
 		apps = slices.DeleteFunc(apps, func(r health.Result) bool { return slices.Contains(loops, r.Name) })
-		h.Alert(ctx, "tunnel-watchdog", notify.Message{
-			Title:    "Homelab: stopped an app that kept restarting",
+		h.Alert(ctx, "tunnel-watchdog", notify.Message{Kind: notify.KindDown, Title: "Homelab: stopped an app that kept restarting",
 			Body:     strings.Join(lines, "\n\n") + "\n\nIt stays stopped until you start it again, from Home or homelab start, once what stops it is put right (with Settings › Notifications › Restart an app that stops answering off, Docker keeps restarting it instead).",
 			Priority: 4,
 			Tags:     []string{"octagonal_sign"},
@@ -365,7 +364,7 @@ func (w *watchRun) lookAfter(ctx context.Context) ([]docker.Container, error) {
 		if !slices.ContainsFunc(notes, func(n string) bool { return !strings.Contains(n, "going back failed") }) {
 			title = "Homelab: an update could not be rolled back"
 		}
-		h.Alert(ctx, "watchtower", notify.Message{Title: title, Body: strings.Join(notes, "\n"), Priority: 4, Tags: []string{"rewind"}})
+		h.Alert(ctx, "watchtower", notify.Message{Kind: notify.KindUpdates, Title: title, Body: strings.Join(notes, "\n"), Priority: 4, Tags: []string{"rewind"}})
 		if containers, err = client.Containers(ctx); err != nil {
 			return nil, err
 		}
@@ -436,7 +435,7 @@ func (w *watchRun) followHome(ctx context.Context, report *detect.Report) {
 	if _, ok := cli.RunningContainer(report, cli.AdguardID); ok {
 		body += " Phones and computers set to ask the old address for DNS (AdGuard Home) can't look anything up until it is this machine's again: Home says how to fix that."
 	}
-	h.Alert(ctx, "tunnel-watchdog", notify.Message{Title: "Homelab: the apps' names moved with this machine", Body: body, Tags: []string{"house"}})
+	h.Alert(ctx, "tunnel-watchdog", notify.Message{Kind: notify.KindBack, Title: "Homelab: the apps' names moved with this machine", Body: body, Tags: []string{"house"}})
 }
 
 // publicNames: only those domain setup published, for apps that run. With
@@ -571,6 +570,7 @@ func (w *watchRun) alertChanges(ctx context.Context) {
 	h, now := w.h, w.now
 	if w.scheduled {
 		h.PushUnsent(ctx, cli.AlertNow())
+		h.DailySummary(ctx)
 	}
 	// First what ntfy couldn't take before, so the phone hears it in order.
 	if w.scheduled && w.engineUp && w.env["NTFY_PUBLISH_TOKEN"] != "" {
@@ -622,7 +622,7 @@ func (w *watchRun) alertChanges(ctx context.Context) {
 		}
 		// Buttons into the web page (or the iPhone app): Restart and See why
 		// for one app, Open Home for more; they change nothing by themselves.
-		h.Alert(ctx, "tunnel-watchdog", notify.Message{Title: core.DownTitle, Body: strings.Join(lines, "\n"), Priority: DownPriority(failed), Tags: []string{"warning"},
+		h.Alert(ctx, "tunnel-watchdog", notify.Message{Kind: notify.KindDown, Title: core.DownTitle, Body: strings.Join(lines, "\n"), Priority: DownPriority(failed), Tags: []string{"warning"},
 			Actions: notify.DownButtons(names, h.isApp), Checks: names})
 	}
 	switch {
@@ -636,7 +636,7 @@ func (w *watchRun) alertChanges(ctx context.Context) {
 		for i, name := range recovered {
 			back[i] = outside.Called(name)
 		}
-		h.Alert(ctx, "tunnel-watchdog", notify.Message{Title: "Homelab: recovered", Body: strings.Join(back, ", ") + " answering again", Tags: []string{"white_check_mark"}})
+		h.Alert(ctx, "tunnel-watchdog", notify.Message{Kind: notify.KindBack, Title: "Homelab: recovered", Body: strings.Join(back, ", ") + " answering again", Tags: []string{"white_check_mark"}})
 	}
 }
 

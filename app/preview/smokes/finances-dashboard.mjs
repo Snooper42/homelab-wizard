@@ -1053,7 +1053,7 @@ export const financesDashboardSmokes = [
     await card.waitFor({ timeout: 5000 });
     for (const b of ['Add a paycheck', 'Add a payment']) if (!(await card.locator(`button:text-is("${b}")`).count())) throw new Error(`no ${b}`);
     if (await card.locator('button:text-is("Add an account")').count()) throw new Error('the account is offered again');
-    if (!/✓\s*Example Checking/.test(await card.textContent())) throw new Error('the account is not ticked as done');
+    if (!/Example Checking/.test(await card.textContent())) throw new Error('the account is not ticked as done');
   } },
   { name: 'Finances: a new homelab starts with three things to add', screen: 'finances', mock: { finances: null }, run: async (page) => {
     await page.click('.finstart button:text-is("Add an account")', { timeout: 5000 });

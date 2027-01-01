@@ -505,7 +505,7 @@ export const homeBackupsSmokes = [
     if (!(await page.isHidden('#kopiaCard'))) throw new Error('the Kopia line shows without Kopia');
   } },
   { name: "Kopia's line on Backups, and its restore test", screen: 'backups', mock: { backups: { ...backups, kopia: { repository: '/Volumes/Spare/Homelab Kopia', lastTest: hoursAgo(5 * 24), due: false } } }, run: async (page) => {
-    await page.waitForSelector('#kopiaCard:not([hidden]) .ok:has-text("Restore proven")', { timeout: 5000 });
+    await page.waitForSelector('#kopiaCard:not([hidden]) .muted:has-text("Restore proven")', { timeout: 5000 });
     await page.waitForSelector('#kopiaCard:has-text("…/Spare/Homelab Kopia")', { timeout: 5000 });
     await page.click('#kopiaCard button:has-text("Test Kopia\'s restore")');
     await page.waitForSelector('#backupTitle:has-text("Kopia\'s restore test passed")', { timeout: 5000 });

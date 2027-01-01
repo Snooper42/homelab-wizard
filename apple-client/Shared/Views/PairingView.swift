@@ -150,12 +150,7 @@ struct PairingView: View {
                     .onSubmit(submit)
                     .accessibilityLabel("Pairing code")
 
-                if model.isCodeComplete {
-                    Image(systemName: "checkmark.circle.fill")
-                        .foregroundStyle(Theme.success)
-                        .transition(.scale.combined(with: .opacity))
-                        .accessibilityLabel("Code complete")
-                } else {
+                if !model.isCodeComplete {
                     Text("\(model.code.count)/\(PairingCode.length)")
                         .font(.caption.monospacedDigit())
                         .foregroundStyle(.secondary)

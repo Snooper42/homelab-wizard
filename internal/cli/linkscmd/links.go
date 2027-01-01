@@ -297,7 +297,7 @@ func (h *Cmd) check(ctx context.Context, args []string) error {
 	library, err := h.library(ctx)
 	if err != nil {
 		if *apply {
-			h.Alert(ctx, cli.DigestTopic, notify.Message{Title: "Homelab: links not checked", Body: err.Error(), Priority: 3, Tags: []string{"link"}})
+			h.Alert(ctx, cli.DigestTopic, notify.Message{Kind: notify.KindLibrary, Title: "Homelab: links not checked", Body: err.Error(), Priority: 3, Tags: []string{"link"}})
 		}
 		return err
 	}
@@ -316,7 +316,7 @@ func (h *Cmd) check(ctx context.Context, args []string) error {
 	r, err := c.Check(ctx, *apply)
 	if err != nil {
 		if *apply {
-			h.Alert(ctx, cli.DigestTopic, notify.Message{Title: "Homelab: links not checked", Body: err.Error(), Priority: 3, Tags: []string{"link"}})
+			h.Alert(ctx, cli.DigestTopic, notify.Message{Kind: notify.KindLibrary, Title: "Homelab: links not checked", Body: err.Error(), Priority: 3, Tags: []string{"link"}})
 		}
 		return err
 	}
@@ -342,10 +342,10 @@ func (h *Cmd) check(ctx context.Context, args []string) error {
 	signAgain(h.Root)
 	switch {
 	case r.Held != "":
-		h.Alert(ctx, cli.DigestTopic, notify.Message{Title: "Homelab: link check held back", Body: fmt.Sprintf("%d links look gone from TorBox; none fetched again (%s).", r.Broken, r.Held), Priority: 4, Tags: []string{"link"}})
+		h.Alert(ctx, cli.DigestTopic, notify.Message{Kind: notify.KindLibrary, Title: "Homelab: link check held back", Body: fmt.Sprintf("%d links look gone from TorBox; none fetched again (%s).", r.Broken, r.Held), Priority: 4, Tags: []string{"link"}})
 	case len(r.Gone) > 0: // links best renews them, a few an hour
 	case r.Broken > r.Refetched:
-		h.Alert(ctx, cli.DigestTopic, notify.Message{Title: "Homelab: links broken", Body: fmt.Sprintf("%d no longer in TorBox; %d being fetched again, the rest next week.", r.Broken, r.Refetched), Priority: 3, Tags: []string{"link"}})
+		h.Alert(ctx, cli.DigestTopic, notify.Message{Kind: notify.KindLibrary, Title: "Homelab: links broken", Body: fmt.Sprintf("%d no longer in TorBox; %d being fetched again, the rest next week.", r.Broken, r.Refetched), Priority: 3, Tags: []string{"link"}})
 	}
 	return nil
 }

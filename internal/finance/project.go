@@ -73,6 +73,7 @@ func ProjectWith(p Plan, l Ledger, today time.Time, periods int) View {
 	v.Goals = goalsNow(pr.p, v.Start, v.Paydays, today)
 	v.Back = waitingFor(l.inHome(p))
 	v.Loans = loansNow(pr.p, v.Start, today)
+	v.PostPay = postPays(v)
 	return v
 }
 

@@ -61,11 +61,7 @@ struct KeptAlertRow: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
             HStack(spacing: 6) {
-                if alert.clearedAt != nil {
-                    Image(systemName: "checkmark.circle.fill")
-                        .foregroundStyle(Theme.success)
-                        .accessibilityLabel("Cleared")
-                } else if alert.isUrgent {
+                if alert.clearedAt == nil, alert.isUrgent {
                     Image(systemName: "exclamationmark.circle.fill")
                         .foregroundStyle(Theme.danger)
                         .accessibilityLabel("Urgent")

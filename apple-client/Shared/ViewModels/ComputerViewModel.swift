@@ -137,6 +137,14 @@ final class ComputerViewModel {
         return device.computer?.answers("Phones") ?? false
     }
 
+    /// Settings › Alerts: on a device that may make changes, from a computer that answers it.
+    var canSetAlerts: Bool {
+        guard let device = device(), device.canChange, !device.isMember else { return false }
+        return device.computer?.answers("SetAlerts") ?? false
+    }
+
+    func alertSettings() -> AlertSettingsViewModel { AlertSettingsViewModel(api: api, authorize: authorize) }
+
     func loadPhones() async {
         guard canListPhones else { return }
         do {

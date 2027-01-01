@@ -68,7 +68,7 @@ These monitors check that each app answers on the Docker network. They do not pr
 
 A failing check you already know of can be snoozed: Settings › Alerts › **Snooze…** beside it (for an hour or a day), or `./homelab notify snooze <check> 1h|1d`. The watchdog still checks it and shows it, but sends no alert about it until the snooze ends; if it still fails then, it alerts once. **Alert again now** in the same menu, or `off`, ends it early.
 
-At night (`QUIET_HOURS`, 22:00 to 07:00 by default) every alert still reaches the phone, but at ntfy's low priority, without a sound or a vibration, except the serious ones: the vault (Vaultwarden) not answering, and a backup that has failed two nights running. Those sound at any hour. `QUIET_HOURS=off` sounds every alert; `13-15` picks other hours.
+At night (`QUIET_HOURS`, 22:00 to 07:00 by default) every alert still reaches the phone, but at ntfy's low priority, without a sound or a vibration, except the serious ones: the vault (Vaultwarden) not answering, and a backup that has failed two nights running. Those sound at any hour, unless Settings › Alerts says otherwise for their kind. `QUIET_HOURS=off` sounds every alert; `13-15` picks other hours.
 
 An app whose container runs but is unhealthy, or whose page does not answer, on two runs in a row (15 to 30 minutes) is restarted: Docker restarts a container that stops, but not one that hangs. Each app is restarted once in 6 hours at most, so one a restart does not help is left for a person, and an app updated in the last 6 hours is left to the rollback. An alert on `tunnel-watchdog` says which app was restarted and why; `AUTO_HEAL=false` in Settings makes the watchdog only alert. An app whose container is gone (removed outside the homelab, or by a prune) is made again on the same terms, if the watchdog saw it running in the last week. When it last restarted each app is kept in `data/healed.json`.
 
@@ -134,6 +134,22 @@ A Compose stack started from its own folder on the same machine (a media stack, 
 - `checks`: an address must answer below 500, or with `expect` exactly (`302` for a page behind a sign-in), without following redirects.
 
 A misspelt field is an error, said by `./homelab outside` (the same checks, now) and as a failing watchdog check. A job's own words and an address go into alerts with `.env`'s secrets and anything shaped like a password or token hidden; keep passwords out of the file's addresses all the same.
+
+## Choose what you hear
+
+Settings › **Alerts**, in the window or on the web page, has each kind of alert on a row of its own: *Something stops*, *Back to normal*, *Updates*, *Backups*, *Drives and memory*, *Library*, *Ready to watch*, *Finances* and *Weekly summary*. Each opens its choices, kept as they are changed:
+
+- whether it comes at all, on this machine's screen, and on phones and browsers;
+- with a sound or without;
+- right away, or in the **daily summary**: one alert at 6 PM (or another hour) with everything that waited. What can't wait (*Something stops*) and what may name an amount (*Finances*) always comes at once;
+- whether serious ones sound in the quiet hours and come while alerts are paused;
+- under *Something stops*, which apps.
+
+**Pause alerts** holds them for an hour, 4 hours, until morning or a day; serious ones still come. An alert turned off, or sent while paused, is still listed under *Alerts sent*.
+
+Each device also chooses for itself, a device that may only look included: which kinds it hears, whether an alert says what happened or only its kind, and whether the page's icon counts them. A device that may make changes, and the computer, can set this for the others.
+
+The choices are in `data/alerts-choices.json`, and what waits for the daily summary is in `data/alerts-summary.json`, never with an amount of money.
 
 ## On this machine's screen
 

@@ -411,7 +411,7 @@ extension AppStatus {
         if needsAttention { return isDown ? "xmark.circle.fill" : "exclamationmark.triangle.fill" }
         if health == "starting" { return "hourglass.circle.fill" }
         switch state {
-        case "running": return "checkmark.circle.fill"
+        case "running": return "circle.fill"
         case "elsewhere": return "arrow.up.forward.circle.fill"
         default: return "stop.circle.fill"
         }

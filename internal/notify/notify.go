@@ -28,6 +28,9 @@ type Message struct {
 	Tags     []string
 	// Actions are its buttons (at most three): the homelab's own links.
 	Actions []Action
+	// Kind is what it is about, for what was chosen in Settings › Alerts
+	// (prefs.go). Not sent.
+	Kind Kind
 	// Checks are the watchdog's checks it is about, for the computer's
 	// record of alerts (internal/history), which marks it cleared once none
 	// fails. Not sent.

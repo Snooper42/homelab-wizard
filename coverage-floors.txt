@@ -9,6 +9,7 @@ cmd/homelab 75
 cmd/homelab-run 80
 internal/accounts 83
 internal/adopt 82
+internal/alertset 92
 internal/api 76
 internal/appicon 92
 internal/ask 86
@@ -67,6 +68,7 @@ internal/kit 84
 internal/kopia 90
 internal/bestlinks 89
 internal/links 90
+internal/playing 88
 internal/requests 85
 internal/media 76
 internal/move 74

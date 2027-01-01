@@ -59,7 +59,7 @@ struct AddAppView: View {
         switch install.phase {
         case .done(let started):
             Section {
-                Label("\(entry.name) is ready", systemImage: "checkmark.circle.fill").foregroundStyle(Theme.success)
+                Text("\(entry.name) is ready").font(.headline)
                 ForEach(started) { s in
                     if let next = s.next, !next.isEmpty {
                         Text(verbatim: next).font(.callout).foregroundStyle(Theme.secondaryInk)

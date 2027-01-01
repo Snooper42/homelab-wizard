@@ -51,7 +51,7 @@ export const homeUpdatesSmokes = [
     const buttons = await page.$$eval('#cliActions button', (bs) => bs.map((b) => b.textContent + (b.classList.contains('primary') ? '*' : '')));
     if (buttons.join(',') !== 'Cancel,Remove 1*') throw new Error('buttons: ' + buttons.join(','));
     await page.click('#cliActions button:text-is("Remove 1")');
-    await page.waitForSelector('#cliApps .cleanrows li[data-key="decypharr"] .fixdo:has-text("Removed ✓")', { timeout: 8000 });
+    await page.waitForSelector('#cliApps .cleanrows li[data-key="decypharr"] .fixdo:has-text("Removed")', { timeout: 8000 });
     if ((await page.textContent('#cliTitle')) !== 'Removed 1 container') throw new Error('after: ' + await page.textContent('#cliTitle'));
     if (await page.isVisible('#cliApps .updheld')) throw new Error('Volumes and folders stay still shows after');
     if (!(await page.evaluate(() => (window.__MOCK.homelabRan || []).includes('cleanup')))) throw new Error('cleanup never ran');
@@ -94,7 +94,7 @@ export const homeUpdatesSmokes = [
     await page.click('#cliActions button:text-is("Move 2 in")');
     await page.waitForSelector('#cliApps li[data-key="vaultwarden"] .fixdo span:text-is("Moving…")', { timeout: 3000 });
     if (!/Waiting/.test(await page.textContent('#cliApps li[data-key="paperless"] .fixdo'))) throw new Error('the second does not wait');
-    await page.waitForSelector('#cliApps li[data-key="vaultwarden"] .fixdo span:text-is("Moved in ✓")', { timeout: 3000 });
+    await page.waitForSelector('#cliApps li[data-key="vaultwarden"] .fixdo span:text-is("Moved in")', { timeout: 3000 });
     await page.waitForSelector('#cliTitle:text-is("Moved 1 app in")', { timeout: 8000 });
     const after = await rows();
     if (!/^paperless\|Paperless-db keeps restarting\|Put back/.test(after[1]) || !/Stays$/.test(after[2])) throw new Error(after.join('\n'));
@@ -424,7 +424,7 @@ export const homeUpdatesSmokes = [
     await page.click('#cliActions button:text-is("Update all")');
     await page.waitForSelector('#cliActions button:text-is("Done")', { timeout: 10000 });
     const rows = await updateRows(page);
-    if (rows.join(' | ') !== 'Navidrome What’s new / Updated ✓ | Mealie / Updated ✓') throw new Error(`rows: ${rows.join(' | ')}`);
+    if (rows.join(' | ') !== 'Navidrome What’s new / Updated | Mealie / Updated') throw new Error(`rows: ${rows.join(' | ')}`);
     if (await title(page) !== 'Updated 2 apps') throw new Error(`the title: ${await title(page)}`);
     if (await page.isVisible('.updsay') || await sheetButtons(page) !== 'Done*') throw new Error('it still offers to update');
     if ((await page.evaluate(() => window.__MOCK.homelabRan || [])).join() !== 'update-all') throw new Error('Update all did not run once');
@@ -434,7 +434,7 @@ export const homeUpdatesSmokes = [
   { name: 'Update apps: one app updated alone, the other still ready', screen: 'status', mock: { updatePlan: twoUpdates, actionLog: { update: ['Updated: Navidrome 0.53.3 → 0.54.0.'] } }, run: async (page) => {
     await openUpdates(page);
     await page.click('#cliApps li[data-key="navidrome"] button:text-is("Update")');
-    await page.waitForSelector('#cliApps li[data-key="navidrome"] .fixdo:has-text("Updated ✓")', { timeout: 10000 });
+    await page.waitForSelector('#cliApps li[data-key="navidrome"] .fixdo:has-text("Updated")', { timeout: 10000 });
     const ran = await page.evaluate(() => [(window.__MOCK.acted || []).join(), (window.__MOCK.homelabRan || []).join()]);
     if (ran.join('|') !== 'navidrome,update|') throw new Error(`ran: ${ran}`);
     if (await title(page) !== '1 update ready') throw new Error(`the title: ${await title(page)}`);
@@ -450,7 +450,7 @@ export const homeUpdatesSmokes = [
     await page.click('#cliActions button:text-is("Update all")');
     await page.waitForSelector('#cliApps li[data-key="mealie"] .bad', { timeout: 10000 });
     const rows = await updateRows(page);
-    if (rows.join(' | ') !== 'Navidrome What’s new / Updated ✓ | Mealie It couldn’t be downloaded: check the internet connection / Try again') throw new Error(`rows: ${rows.join(' | ')}`);
+    if (rows.join(' | ') !== 'Navidrome What’s new / Updated | Mealie It couldn’t be downloaded: check the internet connection / Try again') throw new Error(`rows: ${rows.join(' | ')}`);
     if (await title(page) !== '1 app didn’t update') throw new Error(`the title: ${await title(page)}`);
     if (/ghcr\.io|not updated:|Logs/.test(await page.textContent('#cliApps'))) throw new Error('the command’s words are in a row');
     await assertCleanLayout(page);
@@ -495,8 +495,8 @@ export const homeUpdatesSmokes = [
   ], held: [] } }, run: async (page) => {
     await openUpdates(page);
     await page.click('#cliActions button:text-is("Update all")');
-    await page.waitForSelector('#cliApps .updrows > .fixrows li[data-key="navidrome"] .fixdo:has-text("Updated ✓")', { timeout: 10000 });
-    if ((await updateRows(page)).join(' | ') !== 'Tdarr / Already up to date | Komga / Already up to date | Navidrome / Updated ✓') throw new Error(`rows: ${(await updateRows(page)).join(' | ')}`);
+    await page.waitForSelector('#cliApps .updrows > .fixrows li[data-key="navidrome"] .fixdo:has-text("Updated")', { timeout: 10000 });
+    if ((await updateRows(page)).join(' | ') !== 'Tdarr / Already up to date | Komga / Already up to date | Navidrome / Updated') throw new Error(`rows: ${(await updateRows(page)).join(' | ')}`);
     if (await page.locator('#cliApps .updrest li[data-key="navidrome"]').count()) throw new Error('Navidrome is in the fold too');
   } },
   // Only apps that couldn't be checked besides the up to date: no tick claiming everything is (negative), and Check again.
@@ -542,7 +542,7 @@ export const homeUpdatesSmokes = [
   { name: 'Update from an app’s page, already up to date: it says so, with Close alone', screen: 'app:vikunja', mock: { appUpdatePlan: { vikunja: { id: 'vikunja', name: 'Vikunja', news: 'current', image: 'current', running: 'v0.24.6' } } }, run: async (page) => {
     await checkUpdate(page);
     if (await title(page) !== 'Vikunja is up to date') throw new Error(`the title: ${await title(page)}`);
-    if ((await updateRows(page)).length || !(await page.isVisible('#cliApps .fixtick'))) throw new Error('not a tick alone');
+    if ((await updateRows(page)).length) throw new Error('rows for an app with nothing to do');
     if (await sheetButtons(page) !== 'Close*') throw new Error(`buttons: ${await sheetButtons(page)}`);
   } },
   // An app that can't be checked (no registry's word) can still be updated.
