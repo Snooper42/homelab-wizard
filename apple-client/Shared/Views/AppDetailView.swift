@@ -120,7 +120,7 @@ struct AppDetailView: View {
             if let next = app.stoppedNext(), app.stoppedOnPurpose?.keptRestarting != true {
                 Section("Why It's Stopped") {
                     Text(next.why)
-                    if !next.todo.isEmpty, actions.canChange {
+                    if !next.todo.isEmpty, actions.canChange || app.stoppedOnPurpose?.halfPutBack == true {
                         Text(next.todo)
                             .font(.callout)
                             .foregroundStyle(.secondary)

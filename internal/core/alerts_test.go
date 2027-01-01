@@ -96,3 +96,10 @@ func TestRunningApps(t *testing.T) {
 		t.Fatal("navidrome alone runs")
 	}
 }
+
+// An address's alert has the name it was given, not its check's.
+func TestDownLineAddress(t *testing.T) {
+	if got := DownLine(health.Result{Name: "address (My router (hall))", Err: errors.New("no answer")}); got != "My router (hall): no answer" {
+		t.Error(got)
+	}
+}

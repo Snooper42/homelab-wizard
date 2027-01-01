@@ -125,7 +125,8 @@ enum AppAction: String, Sendable, CaseIterable, Identifiable {
     /// Roll back is offered while the version before the last update is
     /// still kept (`updatedAt` set, as on the app's page).
     static func available(for app: AppStatus) -> [AppAction] {
-        guard !app.isNative else { return [] }
+        // Half put back by a roll back: undone at the computer, and nothing else runs it.
+        guard !app.isNative, app.stoppedOnPurpose?.halfPutBack != true else { return [] }
         var out: [AppAction]
         switch app.state {
         case "stopped": out = [.start]

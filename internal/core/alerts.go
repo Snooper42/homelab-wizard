@@ -10,6 +10,7 @@ import (
 	"github.com/Snooper42/homelab-wizard/internal/detect"
 	"github.com/Snooper42/homelab-wizard/internal/health"
 	"github.com/Snooper42/homelab-wizard/internal/notify"
+	"github.com/Snooper42/homelab-wizard/internal/outside"
 )
 
 // The alerts whose problem can be seen to clear: the watchdog's (on its
@@ -20,7 +21,7 @@ const (
 )
 
 // DownLine is a failing check, as the watchdog's alert names it.
-func DownLine(r health.Result) string { return r.Name + ": " + r.Problem() }
+func DownLine(r health.Result) string { return outside.Called(r.Name) + ": " + r.Problem() }
 
 // NotRunningLine and OutsideLine are an app the nightly backup skipped, as
 // its alert names it.

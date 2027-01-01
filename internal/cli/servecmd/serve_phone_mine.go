@@ -14,6 +14,7 @@ import (
 	"github.com/Snooper42/homelab-wizard/internal/core"
 	"github.com/Snooper42/homelab-wizard/internal/finance"
 	"github.com/Snooper42/homelab-wizard/internal/library"
+	"github.com/Snooper42/homelab-wizard/internal/outside"
 	"github.com/Snooper42/homelab-wizard/internal/people"
 )
 
@@ -26,6 +27,14 @@ type Mine struct {
 	Restart []string `json:"restart"`
 	// LockFirst: their Finances are locked from the start, and aren't yet.
 	LockFirst bool `json:"lockFirst,omitempty"`
+	// Links are the sites the owner put on everyone's Home.
+	Links []MyLink `json:"links,omitempty"`
+}
+
+// MyLink is a site on a member's Home: only its name and where it is.
+type MyLink struct {
+	Name    string `json:"name"`
+	Address string `json:"address"`
 }
 
 // MineLibrary is the Library as a member browses it: which kinds there
@@ -87,6 +96,11 @@ func (h *Cmd) phoneMine() map[string]companion.Method {
 				return nil, err
 			}
 			out := Mine{Name: p.Name, Home: people.LoadHome(h.Root, p.Username), Restart: []string{}, LockFirst: lockFirst(h.Root, p)}
+			// A list that can't be read is the owner's to mend (a failing check there).
+			links, _ := outside.Links(h.Root)
+			for _, l := range links {
+				out.Links = append(out.Links, MyLink{l.Name, l.Address})
+			}
 			// The rest is worth showing though Docker doesn't answer.
 			if st, err := status(ctx); err == nil {
 				for _, a := range st.Apps {

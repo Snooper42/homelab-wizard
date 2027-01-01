@@ -21,6 +21,7 @@ enum CareLook {
         case "AUTO_ROLLBACK": Row(title: "Undo an update that breaks an app", symbol: "clock.arrow.circlepath", tint: "orange", subtitle: "Puts the version before back by itself")
         case "QUIET_HOURS": Row(title: "Quiet hours", symbol: "moon.fill", tint: "indigo", subtitle: quietWords(value))
         case "DESKTOP_ALERTS": Row(title: "Alerts on the computer's screen", symbol: "bell.badge.fill", tint: "red", subtitle: nil)
+        case "READY_ALERTS": Row(title: "Ready to watch", symbol: "play.rectangle.fill", tint: "green", subtitle: "When a film or show you asked for can be played")
         default: nil
         }
     }

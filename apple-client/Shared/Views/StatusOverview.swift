@@ -556,7 +556,7 @@ struct TileLine: Equatable {
     static func of(_ a: AppStatus, now: Date = .now) -> TileLine {
         // Stopped on purpose is no trouble: a plain dot. Stopped by the watchdog for restarting over and over is.
         if a.state == "stopped", let stop = a.stoppedOnPurpose {
-            return TileLine(tone: stop.keptRestarting ? .bad : .plain, words: stop.words(now: now))
+            return TileLine(tone: stop.needsLook ? .bad : .plain, words: stop.words(now: now))
         }
         if a.state != "running", a.pausedOnBattery { return TileLine(tone: .warn, words: "Paused on battery") }
         if a.state == "stopped", let drive = a.waitingFor, !drive.isEmpty {
