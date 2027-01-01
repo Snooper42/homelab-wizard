@@ -96,7 +96,8 @@ func (w *Wirer) kapowarr(ctx context.Context, doing, method, path string, body, 
 	}
 	for {
 		err := w.kapowarrSend(ctx, doing, method, path, w.keys[comicArr], body, out)
-		if !errors.Is(err, errComicAway) || time.Now().After(w.comicBack) {
+		// Only a read is sent again: a change it didn't answer may have been made all the same.
+		if method != http.MethodGet || !errors.Is(err, errComicAway) || time.Now().After(w.comicBack) {
 			return err
 		}
 		select {

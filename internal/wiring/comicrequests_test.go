@@ -8,6 +8,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 )
@@ -22,10 +23,14 @@ type fakeKapowarr struct {
 	saves  int
 	away   time.Duration // how long it is gone once its proxy changes, which restarts it
 	back   time.Time
+	cut    atomic.Int32 // changes it had taken when the connection was dropped
 }
 
 func (f *fakeKapowarr) serve(w http.ResponseWriter, r *http.Request) {
 	if time.Now().Before(f.back) { // restarting: the connection is dropped
+		if r.Method != http.MethodGet {
+			f.cut.Add(1)
+		}
 		panic(http.ErrAbortHandler)
 	}
 	var b map[string]any
@@ -301,5 +306,22 @@ func TestKapowarrIsWaitedForAfterItsProxyChanges(t *testing.T) {
 	}
 	if took := time.Since(began); took > 15*time.Second {
 		t.Errorf("waited %s for one that stays away", took)
+	}
+}
+
+// A change whose answer never came may have been made all the same: it is never sent twice, or a folder could be added
+// twice. Every step reads before it changes anything, and the read is what waits.
+func TestKapowarrIsNeverSentAChangeTwice(t *testing.T) {
+	f, w := comicHome(t)
+	w.keys["kapowarr"] = "kapkey"
+	f.back, w.comicBack = time.Now().Add(1500*time.Millisecond), time.Now().Add(20*time.Second)
+	for _, method := range []string{http.MethodPost, http.MethodPut} {
+		f.cut.Store(0)
+		if err := w.kapowarr(t.Context(), "adding", method, "/rootfolder", map[string]string{"folder": "/downloads/kapowarr"}, nil); err == nil || f.cut.Load() != 1 {
+			t.Errorf("%s: sent %d times, %v", method, f.cut.Load(), err)
+		}
+	}
+	if _, _, err := w.kapowarrFolder(t.Context()); err != nil || len(f.roots) != 1 {
+		t.Errorf("once it is back: %v, folders %v", err, f.roots)
 	}
 }
