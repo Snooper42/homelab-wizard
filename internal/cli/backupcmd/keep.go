@@ -260,7 +260,7 @@ func (h *Cmd) putBack(ctx context.Context, client *docker.Client, a *catalog.App
 	case cut == ranSince:
 		// What it holds now is its own, and is set aside below; the earlier
 		// copy stays where it is.
-		if err := h.wholeAgain(a, was); err != nil {
+		if err := h.dropped(a, was); err != nil {
 			return "", err
 		}
 	case cut == leftMixed:
@@ -418,6 +418,18 @@ func (h *Cmd) wholeAgain(a *catalog.App, aside backup.UpdateCopy) error {
 	return stopped.HalfDone(stopped.Path(h.Root), a.ID)
 }
 
+// dropped is wholeAgain for a rollback that came to nothing: it isn't one
+// --undo may take back later, over what the app holds by then.
+func (h *Cmd) dropped(a *catalog.App, aside backup.UpdateCopy) error {
+	if aside.WentBack != nil {
+		aside.WentBack = nil
+		if err := aside.Save(); err != nil {
+			return err
+		}
+	}
+	return h.wholeAgain(a, aside)
+}
+
 // AsItIs lets a run on what it holds, a mix of two days, because someone at
 // the computer said so. What was set aside stays, and where it is, is said.
 func (h *Cmd) AsItIs(a *catalog.App) error {
@@ -425,7 +437,7 @@ func (h *Cmd) AsItIs(a *catalog.App) error {
 	if !ok {
 		return nil
 	}
-	if err := h.wholeAgain(a, was); err != nil {
+	if err := h.dropped(a, was); err != nil {
 		return err
 	}
 	h.UI.Warn("%s runs on a mix of two days; what it held before is in %s", a.Name(), h.Rel(was.Dir))
@@ -524,13 +536,7 @@ func (h *Cmd) undoPutBack(ctx context.Context, client *docker.Client, a *catalog
 			return fmt.Errorf("loading %s's dump: %w\n%s", d.App, err, lastLines(out, 5))
 		}
 	}
-	if today.WentBack != nil { // in place again: nothing to undo
-		today.WentBack = nil
-		if err := today.Save(); err != nil {
-			return err
-		}
-	}
-	return h.wholeAgain(a, today)
+	return h.dropped(a, today)
 }
 
 // databaseUp is a PostgreSQL's container, started if it isn't running (after

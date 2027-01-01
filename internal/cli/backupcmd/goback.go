@@ -154,8 +154,8 @@ func (h *Cmd) restoreApp(ctx context.Context, args []string) error {
 
 	u.Step(3, 4, "Putting it in place")
 	now := before{app: a, ctr: ctr, ref: ref, on: "that night's data", did: "go back to that night"}
-	note := h.leaves(ctx, client, now)
-	note.WentBack = &backup.WentBack{To: n.at, Held: slices.Contains(updates.Held(h.EnvMap()), a.ID)}
+	note := h.leaves(ctx, client, a, ctr, ref)
+	note.WentBack.To = n.at
 	aside, err := h.swap(ctx, client, n, now, cp, note, "Nothing of that night is in place: put that right and try again")
 	if err != nil {
 		return err
@@ -170,12 +170,15 @@ func (h *Cmd) restoreApp(ctx context.Context, args []string) error {
 	return nil
 }
 
-// leaves is the version an app is about to leave, for the record of what is
-// set aside.
-func (h *Cmd) leaves(ctx context.Context, client *docker.Client, now before) backup.UpdateCopy {
-	note := backup.UpdateCopy{ImageID: now.ctr.ImageID}
-	if digests, err := client.RepoDigests(ctx, now.ctr.ImageID); err == nil {
-		note.Digest = backup.RepoDigest(now.ref, digests)
+// leaves is the version an app is about to leave, and whether its updates are
+// held, for the record of what is set aside (putBack).
+func (h *Cmd) leaves(ctx context.Context, client *docker.Client, a *catalog.App, ctr docker.Container, ref string) backup.UpdateCopy {
+	if ctr.ImageID == "" {
+		return backup.UpdateCopy{}
+	}
+	note := backup.UpdateCopy{ImageID: ctr.ImageID, WentBack: &backup.WentBack{Held: slices.Contains(updates.Held(h.EnvMap()), a.ID)}}
+	if digests, err := client.RepoDigests(ctx, ctr.ImageID); err == nil {
+		note.Digest = backup.RepoDigest(ref, digests)
 	}
 	return note
 }
@@ -224,19 +227,23 @@ func (h *Cmd) swap(ctx context.Context, client *docker.Client, n *night, today b
 	return aside, nil
 }
 
-// undoNight is homelab rollback <app> --undo after a return to a night that
-// worked: what it set aside goes back in, with the version the app ran then,
+// undoFinished is homelab rollback <app> --undo after a rollback, or a return
+// to a night, that worked: what it set aside goes back in, with the version the app ran then,
 // and what the app holds now is set aside in its turn.
-func (h *Cmd) undoNight(ctx context.Context, client *docker.Client, a *catalog.App, apply bool) error {
+func (h *Cmd) undoFinished(ctx context.Context, client *docker.Client, a *catalog.App, apply bool) error {
 	if h.Who() != history.ThisComputer {
-		return errors.New("a return to a night is undone only at the homelab's computer")
+		return errors.New("a rollback is undone only at the homelab's computer")
 	}
 	cp, ctr, n, err := h.readyToUndo(ctx, client, a)
 	if err != nil {
 		return err
 	}
 	u := h.UI
-	u.Title("Undo taking " + a.Name() + " back to " + nightWords(cp.WentBack.To))
+	title := "Undo the rollback of " + a.Name()
+	if !cp.WentBack.To.IsZero() {
+		title = "Undo taking " + a.Name() + " back to " + nightWords(cp.WentBack.To)
+	}
+	u.Title(title)
 	u.Info("put back what it held on %s, and the version it ran then", nightWords(cp.When))
 	u.Info("what it holds now, and anything new in it since, is set aside in %s, never deleted", h.Rel(h.StagingDir(backup.RolledBackFolder, a.ID)))
 	if err := h.GoAhead(apply, "\nPut it back?"); err != nil {
@@ -267,7 +274,9 @@ func (h *Cmd) undoNight(ctx context.Context, client *docker.Client, a *catalog.A
 		return err
 	}
 	u.Step(3, 4, "Putting it in place")
-	aside, err := h.swap(ctx, client, n, now, cp, h.leaves(ctx, client, now), "What was set aside is still there: put that right and try again")
+	note := h.leaves(ctx, client, a, ctr, now.ref)
+	note.WentBack = nil // an undo isn't undone
+	aside, err := h.swap(ctx, client, n, now, cp, note, "What was set aside is still there: put that right and try again")
 	if err != nil {
 		return err
 	}
@@ -281,12 +290,12 @@ func (h *Cmd) undoNight(ctx context.Context, client *docker.Client, a *catalog.A
 			u.Warn("its updates are still held: homelab updates release %s (%v)", a.ID, err)
 		}
 	}
-	h.Record("rollback", a.ID, h.Who(), "Put back what "+a.Name()+" held before it went back to a night")
+	h.Record("rollback", a.ID, h.Who(), "Put back what "+a.Name()+" held before it went back")
 	u.OK("%s holds what it did on %s again. What it held until now is in %s", a.Name(), nightWords(cp.When), h.Rel(aside))
 	return nil
 }
 
-// readyToUndo is what undoNight puts back, the app's container, and what
+// readyToUndo is what undoFinished puts back, the app's container, and what
 // wellOnNight looks at; or why it can't go now.
 func (h *Cmd) readyToUndo(ctx context.Context, client *docker.Client, a *catalog.App) (backup.UpdateCopy, docker.Container, *night, error) {
 	n := &night{app: a}

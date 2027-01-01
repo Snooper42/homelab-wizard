@@ -144,8 +144,13 @@ func (h *Cmd) doRollback(ctx context.Context, client *docker.Client, a *catalog.
 	}
 	// Under the name its compose file uses, which is what up starts: after
 	// the catalog moved it to another image, not the one it was seen on.
+	ref := h.ImageRef(a, docker.Container{Image: r.Ref})
 	again := "Put that right and roll back again, or go back to the earlier version alone: homelab rollback " + a.ID + " --image-only"
-	if aside, err = h.goBackTo(ctx, client, a, ctr, updates.RollbackRef(a.ID), h.ImageRef(a, docker.Container{Image: r.Ref}), cp, backup.UpdateCopy{}, again); err != nil {
+	note := h.leaves(ctx, client, a, ctr, ref)
+	if ctr.ImageID == r.Previous {
+		note.WentBack = nil // an update that never ran: nothing of it to go back to
+	}
+	if aside, err = h.goBackTo(ctx, client, a, ctr, updates.RollbackRef(a.ID), ref, cp, note, again); err != nil {
 		return aside, err
 	}
 	_ = client.RemoveImage(ctx, updates.RollbackRef(a.ID))
@@ -297,7 +302,7 @@ func (h *Cmd) Rollback(ctx context.Context, args []string) error {
 	was := hist.Clone() // to save only what this rollback changed
 	r := hist.Apps[a.ID]
 	if *dataOnly {
-		return h.restoreData(ctx, client, a, r, *apply)
+		return h.restoreData(ctx, client, a, ctr, r, *apply)
 	}
 	if !hist.CanRollBack(a.ID) {
 		return fmt.Errorf("no earlier image of %s is kept: one is kept for a week after each update", a.Name())
@@ -333,6 +338,7 @@ func (h *Cmd) Rollback(ctx context.Context, args []string) error {
 	}
 	if aside != "" {
 		u.OK("its data is as it was before the update; what it held since is in %s", h.Rel(aside))
+		u.Info("homelab rollback %s --undo puts that back, with its version", a.ID)
 	}
 	if err := updates.SaveChanges(path, was, hist); err != nil {
 		return err
@@ -347,7 +353,7 @@ func (h *Cmd) Rollback(ctx context.Context, args []string) error {
 // restoreData is homelab rollback <app> --data: after a rollback that kept
 // today's data (the watchdog's, or --image-only), the copy from before the
 // update goes back under the earlier image the app runs now.
-func (h *Cmd) restoreData(ctx context.Context, client *docker.Client, a *catalog.App, r *updates.Record, apply bool) error {
+func (h *Cmd) restoreData(ctx context.Context, client *docker.Client, a *catalog.App, ctr docker.Container, r *updates.Record, apply bool) error {
 	if r == nil || r.RolledBack.IsZero() {
 		return fmt.Errorf("%s was not rolled back: homelab rollback %s puts back its image and its data together", a.Name(), a.ID)
 	}
@@ -362,7 +368,7 @@ func (h *Cmd) restoreData(ctx context.Context, client *docker.Client, a *catalog
 	if err := h.GoAhead(apply, "\nRestore its data?"); err != nil {
 		return err
 	}
-	aside, err := h.putBack(ctx, client, a, *cp, backup.UpdateCopy{})
+	aside, err := h.putBack(ctx, client, a, *cp, h.leaves(ctx, client, a, ctr, h.ImageRef(a, ctr)))
 	if errors.Is(err, errPartlyPutBack) {
 		return h.leftStopped(a, aside, err)
 	}
@@ -388,6 +394,7 @@ func (h *Cmd) restoreData(ctx context.Context, client *docker.Client, a *catalog
 		return err
 	}
 	u.OK("%s's data is as it was before the update; what it held since is in %s", a.Name(), h.Rel(aside))
+	u.Info("homelab rollback %s --undo puts that back", a.ID)
 	return nil
 }
 
@@ -477,7 +484,7 @@ func (h *Cmd) DumpBefore(ctx context.Context, client *docker.Client, apps []*cat
 // undoRollback is homelab rollback <app> --undo: after a rollback cut short
 // while it replaced the app's data, today's goes back in and the app starts
 // again on the version it had. With none cut short, it undoes the newest
-// return to a night (undoNight).
+// rollback, or return to a night, that worked (undoFinished).
 func (h *Cmd) undoRollback(ctx context.Context, client *docker.Client, a *catalog.App, ctr docker.Container, here, apply bool) error {
 	today, cut, err := h.cutShort(ctx, client, a)
 	switch {
@@ -485,7 +492,12 @@ func (h *Cmd) undoRollback(ctx context.Context, client *docker.Client, a *catalo
 		return err
 	case cut == notCut:
 		if _, ok := backup.ToUndo(h.StagingDir(), a.ID); ok {
-			return h.undoNight(ctx, client, a, apply)
+			return h.undoFinished(ctx, client, a, apply)
+		}
+		for _, s := range h.asides() {
+			if s.App == a.ID && !s.Versioned {
+				return fmt.Errorf("what %s held until %s was set aside without its version, so homelab can't tell which one it belongs to, and there is nothing to undo. It stays in %s", a.Name(), s.When.Local().Format("Mon 2 Jan 15:04"), h.Rel(h.StagingDir(backup.RolledBackFolder, a.ID, s.ID)))
+			}
 		}
 		return fmt.Errorf("no rollback of %s was cut short, so there is nothing to undo", a.Name())
 	case cut == ranSince:
@@ -498,6 +510,7 @@ func (h *Cmd) undoRollback(ctx context.Context, client *docker.Client, a *catalo
 	}
 	// Cut short while the night's version had its name already: that one
 	// must not start on today's data.
+	other := here && today.ImageID != "" && ctr.ImageID != today.ImageID // its container is that one's
 	if today.ImageID != "" {
 		if err := h.versionAgain(ctx, client, a, ctr, today); err != nil {
 			return h.leftStopped(a, today.Dir, err)
@@ -512,7 +525,7 @@ func (h *Cmd) undoRollback(ctx context.Context, client *docker.Client, a *catalo
 		}
 	}
 	if h.theirs(a.ID) {
-		if here && today.ImageID != "" { // its container is the other version's
+		if other {
 			if err := client.Compose(ctx, h.Project(a.File), a.Profiles, "up", "--no-start", "--no-deps", a.ID); err != nil {
 				return err
 			}
@@ -525,7 +538,7 @@ func (h *Cmd) undoRollback(ctx context.Context, client *docker.Client, a *catalo
 	switch {
 	case !here:
 		verb = []string{"up", "--detach", a.ID}
-	case today.ImageID != "": // on its version, whichever the container was made of
+	case other:
 		verb = []string{"up", "--detach", "--no-deps", a.ID}
 	}
 	if err := client.Compose(ctx, h.Project(a.File), a.Profiles, verb...); err != nil {

@@ -2,7 +2,11 @@ package main
 
 import (
 	"context"
+	"encoding/json"
 	"io"
+	"net"
+	"net/http"
+	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"slices"
@@ -13,8 +17,10 @@ import (
 	"github.com/Snooper42/homelab-wizard/internal/backup"
 	"github.com/Snooper42/homelab-wizard/internal/catalog"
 	"github.com/Snooper42/homelab-wizard/internal/cli"
+	"github.com/Snooper42/homelab-wizard/internal/cli/backupcmd"
 	"github.com/Snooper42/homelab-wizard/internal/cli/clitest"
 	"github.com/Snooper42/homelab-wizard/internal/docker"
+	"github.com/Snooper42/homelab-wizard/internal/envfile"
 	"github.com/Snooper42/homelab-wizard/internal/stopped"
 	"github.com/Snooper42/homelab-wizard/internal/ui"
 	"github.com/Snooper42/homelab-wizard/internal/updates"
@@ -483,4 +489,86 @@ func homelabAt(t *testing.T, root string) (*homelab, *docker.Client) {
 		t.Fatal(err)
 	}
 	return h, client
+}
+
+// A rollback that worked is undone too: today's data goes back in with the version it belongs to, and the updates run
+// again as they did. One set aside without its version isn't guessed at.
+func TestARollbackThatWorkedIsUndone(t *testing.T) {
+	answers := httptest.NewServer(http.HandlerFunc(func(http.ResponseWriter, *http.Request) {}))
+	t.Cleanup(answers.Close)
+	wait, every := backupcmd.GoBackWait, backupcmd.GoBackEvery
+	backupcmd.GoBackWait, backupcmd.GoBackEvery = 2*time.Second, time.Millisecond
+	t.Cleanup(func() { backupcmd.GoBackWait, backupcmd.GoBackEvery = wait, every })
+	_, port, _ := net.SplitHostPort(strings.TrimPrefix(answers.URL, "http://"))
+	for name, c := range map[string]struct {
+		before []string // what was run to go back
+		image  string   // what it runs then
+		held   bool
+	}{
+		"with its data":       {[]string{"--apply"}, "sha256:old", false},
+		"its data on its own": {[]string{"--data", "--apply"}, "sha256:old", true},
+	} {
+		t.Run(name, func(t *testing.T) {
+			root, _ := toRollBack(t)
+			env, err := envfile.Load(filepath.Join(root, ".env"))
+			if err != nil {
+				t.Fatal(err)
+			}
+			env.Set("NTFY_PORT", port)
+			if err := env.Save(); err != nil {
+				t.Fatal(err)
+			}
+			if c.held { // its data stayed when it was rolled back
+				if out, code := homelabCmd(t, root, "", "rollback", "ntfy", "--image-only", "--apply"); code != 0 {
+					t.Fatalf("exit %d:\n%s", code, out)
+				}
+				clitest.FakeDocker(t, []docker.FakeContainer{ntfyWith(root, "sha256:old")})
+			}
+			out, code := homelabCmd(t, root, "", append([]string{"rollback", "ntfy"}, c.before...)...)
+			if code != 0 || !strings.Contains(out, "homelab rollback ntfy --undo") {
+				t.Fatalf("exit %d:\n%s", code, out)
+			}
+			was, ok := backup.ToUndo(filepath.Join(root, "recovery-staging"), "ntfy")
+			if want := map[bool]string{false: "sha256:new", true: "sha256:old"}[c.held]; !ok || was.ImageID != want || was.WentBack.Held != c.held {
+				t.Fatalf("its record: %+v, %v", was, ok)
+			}
+			calls := clitest.FakeDocker(t, []docker.FakeContainer{ntfyWith(root, c.image)})
+			ids, _ := json.Marshal(map[string]string{"sha256:new": "sha256:new", "sha256:old": "sha256:old", was.ImageID: was.ImageID})
+			if err := os.WriteFile(filepath.Join(filepath.Dir(calls), "imageids.json"), ids, 0o600); err != nil {
+				t.Fatal(err)
+			}
+			t.Setenv("FAKE_IMAGE_ID", c.image)
+			out, code = homelabCmd(t, root, "", "rollback", "ntfy", "--undo", "--apply")
+			log := clitest.ReadCalls(t, calls)
+			if code != 0 || !strings.Contains(out, "Undo the rollback of ntfy") || !strings.Contains(out, "again. What it held until now is in") {
+				t.Fatalf("exit %d:\n%s\n%s", code, out, log)
+			}
+			if tagged := strings.Contains(log, "image tag sha256:new"); tagged == c.held {
+				t.Errorf("its version: %v\n%s", tagged, log)
+			}
+			f := fakeNights{root: root}
+			if got := slices.Contains(f.held(t), "ntfy"); got != c.held {
+				t.Errorf("updates held: %v, want %v", got, c.held)
+			}
+			if r := updates.LoadHistory(updates.HistoryPath(root)).Apps["ntfy"]; r == nil || r.Current != was.ImageID || r.Previous != "" {
+				t.Errorf("its record: %+v", r)
+			}
+		})
+	}
+}
+
+func TestWhatWasSetAsideWithoutItsVersionStays(t *testing.T) {
+	root, calls := toRollBack(t)
+	old := backup.UpdateCopy{App: "ntfy", When: time.Now(), Dir: filepath.Join(root, "recovery-staging", backup.RolledBackFolder, "ntfy", "20261230-053100")}
+	if err := os.MkdirAll(old.Dir, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if err := old.Save(); err != nil {
+		t.Fatal(err)
+	}
+	out, code := homelabCmd(t, root, "", "rollback", "ntfy", "--undo", "--apply")
+	if code == 0 || !strings.Contains(out, "can't tell which one it belongs to") || !strings.Contains(out, "20261230-053100") {
+		t.Errorf("exit %d:\n%s", code, out)
+	}
+	untouched(t, clitest.ReadCalls(t, calls))
 }

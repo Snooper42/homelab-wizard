@@ -251,7 +251,7 @@ func TestGoingBackToANightThatFailsHalfway(t *testing.T) {
 		t.Errorf("over half of each day: exit %d:\n%s", code, out)
 	}
 	untouched(t, clitest.ReadCalls(t, calls))
-	if out, code = homelabCmd(t, f.root, "", "rollback", "memos", "--undo", "--apply"); code != 0 || !strings.Contains(clitest.ReadCalls(t, calls), " up --detach --no-deps memos\n") {
+	if out, code = homelabCmd(t, f.root, "", "rollback", "memos", "--undo", "--apply"); code != 0 || !strings.Contains(clitest.ReadCalls(t, calls), " start memos\n") {
 		t.Errorf("undo: exit %d:\n%s", code, out)
 	}
 }
@@ -401,7 +401,7 @@ func TestAReturnToANightThatCantBeUndone(t *testing.T) {
 		spoil func(t *testing.T, f *fakeNights, calls string)
 	}{
 		"from a phone": {"only at the homelab's computer", func(t *testing.T, _ *fakeNights, _ string) { t.Setenv(cli.ActorEnv, "A phone") }},
-		"no version": {"isn't here", func(t *testing.T, f *fakeNights, calls string) { f.here(t, calls, "sha256:memos") }},
+		"no version":   {"isn't here", func(t *testing.T, f *fakeNights, calls string) { f.here(t, calls, "sha256:memos") }},
 		"a full drive": {"not enough room", func(t *testing.T, _ *fakeNights, _ string) { t.Setenv("FAKE_DU_KB", "999999999999") }},
 		"a torn copy": {"isn't whole, so nothing was changed", func(t *testing.T, f *fakeNights, _ string) {
 			kept, _ := filepath.Glob(filepath.Join(f.aside("memos")[0], "*.tar.gz"))
@@ -442,7 +442,7 @@ func TestAnUndoneReturnThatIsntWell(t *testing.T) {
 	}
 }
 
-// A return that failed and put today's back leaves nothing to undo, and neither does a plain rollback.
+// A return that failed and put today's back leaves nothing to undo.
 func TestOnlyAReturnThatWorkedIsUndone(t *testing.T) {
 	well := false
 	f, _ := toGoBack(t, &well)
@@ -451,13 +451,6 @@ func TestOnlyAReturnThatWorkedIsUndone(t *testing.T) {
 	}
 	if out, code := homelabCmd(t, f.root, "", "rollback", "memos", "--undo", "--apply"); code == 0 || !strings.Contains(out, "nothing to undo") || len(f.aside("memos")) != 1 {
 		t.Errorf("after one that failed: exit %d:\n%s", code, out)
-	}
-	root, _ := toRollBack(t)
-	if out, code := homelabCmd(t, root, "", "rollback", "ntfy", "--apply"); code != 0 {
-		t.Fatalf("exit %d:\n%s", code, out)
-	}
-	if out, code := homelabCmd(t, root, "", "rollback", "ntfy", "--undo", "--apply"); code == 0 || !strings.Contains(out, "nothing to undo") {
-		t.Errorf("after a plain rollback: exit %d:\n%s", code, out)
 	}
 }
 
