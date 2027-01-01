@@ -218,6 +218,24 @@ func (a *App) PrintFinances(name, html string) (string, error) {
 	return file, openFile(file)
 }
 
+// PrintMonth puts the month's report (Analytics › This month, a
+// self-contained page the screen made) in reports/months and opens it in
+// the browser, where it prints itself.
+func (a *App) PrintMonth(month, html string) error {
+	if _, err := time.Parse("2006-01", month); err != nil {
+		return fmt.Errorf("%q is not a month", month)
+	}
+	dir := filepath.Join(a.root, "reports", "months")
+	if err := os.MkdirAll(dir, 0o700); err != nil {
+		return err
+	}
+	file := filepath.Join(dir, "homelab-"+month+".html")
+	if err := os.WriteFile(file, []byte(html), 0o600); err != nil {
+		return err
+	}
+	return openFile(file)
+}
+
 // PrivateFinances is who in the household keeps their Finances private
 // (sealed on their own phone, private-finances.md), by username, with when
 // they last saved them (RFC 3339): Settings › People says that and nothing

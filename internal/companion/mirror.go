@@ -43,7 +43,7 @@ var OnlyOnHost = []string{
 	"InstallRuntime", "OpenNativeApp", "RevealReport", "EmailReport", "Background", "Health",
 	"UpgradeCheck",
 	"RunSetup", "RunSetupChoice",
-	"PrintFinances", "FinancesConnectBank", "FinancesTurnOffBank",
+	"PrintFinances", "PrintMonth", "FinancesConnectBank", "FinancesTurnOffBank",
 	// A bank's secrets typed in, and its end; signing in to one, on Plaid's own page, is for a phone too.
 	"FinancesPlaidKeys", "FinancesPlaidDisconnect",
 	"TidyChooseFiles", "TidyChooseBios", "TidyConnectRomm", "TidyPickFolder", "TidyPickMediaFolder", "TidyReveal", "TidyStaged", "TidyUnstage",

@@ -22,6 +22,7 @@ import (
 	"github.com/Snooper42/homelab-wizard/internal/detect"
 	"github.com/Snooper42/homelab-wizard/internal/docker"
 	"github.com/Snooper42/homelab-wizard/internal/duplicati"
+	"github.com/Snooper42/homelab-wizard/internal/monthly"
 	"github.com/Snooper42/homelab-wizard/internal/notify"
 	"github.com/Snooper42/homelab-wizard/internal/savings"
 	"github.com/Snooper42/homelab-wizard/internal/stopped"
@@ -397,6 +398,10 @@ func (b *backupRun) nightly(ctx context.Context) {
 	st := api.StatusOf(ctx, h.Catalog, b.containers, h.EnvMap(), false)
 	if err := savings.Record(savings.HistoryPath(h.Root), time.Now(), st.Savings, st.SavingsLibrary); err != nil {
 		u.Warn("recording the savings: %v", err)
+	}
+	// How the days since went, before the records they come from let go of them.
+	if err := monthly.Record(monthly.Path(h.Root), time.Now(), core.MonthSources(h.Root, time.Now())); err != nil {
+		u.Warn("recording the day: %v", err)
 	}
 	// What each person's photos and each app's folder take, for Status.
 	rec := storage.Record{When: time.Now(), Photos: []storage.Person{}, Apps: storage.AppFolders(appdata.Dir(h.Root), filepath.Join(h.Root, "appdata"))}

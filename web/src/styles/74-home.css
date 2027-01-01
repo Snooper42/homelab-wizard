@@ -1,0 +1,9 @@
+/* Home › Analytics › This month. */
+.monthtools { display:flex; align-items:center; gap:8px; }
+.antpart.month .anthero .alertlist { margin-top:12px; }
+.antpart.month h3 { margin:14px 0 8px; font-size:13px; font-weight:600; color:var(--muted); }
+.antpart.month .when .bad { color:var(--bad); }
+.monthapps { list-style:none; margin:10px 0 0; padding:0; display:flex; flex-wrap:wrap; gap:6px; }
+.monthapps button { display:flex; align-items:center; gap:8px; min-height:36px; padding:4px 12px 4px 6px; border:0; border-radius:10px; background:var(--sunken); box-shadow:none; color:var(--text); font:inherit; font-size:13px; font-weight:500; }
+.monthapps + .alertlist { margin-top:12px; }
+@media (max-width: 700px) { .monthapps button { min-height:44px; } }

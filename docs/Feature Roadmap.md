@@ -242,6 +242,6 @@ Details that make it feel finished.
 
 What the homelab did for you, in numbers you can trust.
 
-- **A monthly report** (M, *Idea*): uptime, backups and restore tests, updates, memory, and what the apps replaced in money, as a page and a PDF.
+- **A monthly report** (M, *Built*): Home › Analytics › **This month** has how much of the time everything answered and what was down, the nights backed up and the restore tests, the updates, and what the apps replaced in money, a month at a time. **Print** opens it as a page to print or save as a PDF.
 - **Home's count** (S, *Built*, #470, #1180): what needs you shows as Home's count in the sidebar and the phone's tab bar, amber when the apps are only stopped and red otherwise (an app down, unwell or not answering, or a failing check that is no app's), each named on hover in its row's words; nothing when all is well. The line across the top of every screen (#470) went, as it broke *Quiet by default*.
 - **Savings over time** (S, *Built*, #437): what the apps have saved since the homelab started, month by month, from [Savings](<Savings.md>): hover *Instead of subscriptions* on Status.

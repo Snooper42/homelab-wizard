@@ -15,6 +15,7 @@ import { totals } from './appUsage';
 import { keepsTabs, tabChanged } from '../tabs';
 import { mountAnalytics } from './Analytics';
 import { partNames, type PartKey } from './AnalyticsPart';
+import { mountMonth } from './MonthPage';
 import { icons, wantIcons } from './appIcons';
 import { mountCategoryPage } from './CategoryPage';
 import { groupAct, pending } from './actions';
@@ -45,6 +46,7 @@ function toggleCategories() {
 }
 /** Analytics' own screens by their place in Home's menu: under Analytics, folded shut until asked for (the owner, Dec 24). */
 const antParts: Record<string, PartKey> = { 'analytics-cpu': 'cpu', 'analytics-mem': 'mem', 'analytics-disk': 'disk' };
+const onMonth = () => state.statusHere === 'analytics-month';
 const onAnalytics = () => state.statusHere === 'analytics' || state.statusHere in antParts;
 const antKey = 'homelab.sideAnalyticsOpen';
 let antOpen = (() => { try { return localStorage.getItem(antKey) === '1'; } catch { return false; } })();
@@ -57,7 +59,7 @@ function toggleAnalytics() {
 export function redrawAnalytics() { if (onAnalytics()) drawStatusPart(); }
 export function drawStatusSide() {
   const onBackups = $('backups').classList.contains('active');
-  const items = [{ key: 'overview', label: 'Overview', icon: sideIcons.overview }, { key: 'find', label: 'All apps', icon: sideIcons.apps }, { key: 'analytics', label: 'Analytics', icon: sideIcons.analytics, under: { items: Object.entries(antParts).map(([key, p]) => ({ key, label: partNames[p], icon: sideIcons[p] })), open: antOpen, toggle: toggleAnalytics } }, { key: 'subscriptions', label: 'Subscriptions', icon: sideIcons.finance },
+  const items = [{ key: 'overview', label: 'Overview', icon: sideIcons.overview }, { key: 'find', label: 'All apps', icon: sideIcons.apps }, { key: 'analytics', label: 'Analytics', icon: sideIcons.analytics, under: { items: [{ key: 'analytics-month', label: 'This month', icon: sideIcons.month }, ...Object.entries(antParts).map(([key, p]) => ({ key, label: partNames[p], icon: sideIcons[p] }))], open: antOpen, toggle: toggleAnalytics } }, { key: 'subscriptions', label: 'Subscriptions', icon: sideIcons.finance },
     { key: 'backups', label: 'Backups', icon: sideIcons.backups, count: backupProblems || undefined }];
   const here = onBackups ? 'backups' : state.statusHere;
   // The sidebar's: the categories under a Categories heading that folds. On a phone's narrow page the same items, in
@@ -74,10 +76,11 @@ export function drawStatusSide() {
 let storeFrom = 'overview';
 // Which kind of page #statusPart holds: cleared only when another kind takes its place. Clearing it on every draw
 // rebuilt the page shown each time the apps changed, losing the focus and what was typed in its Find an app.
-let partKind: '' | 'analytics' | 'subscriptions' | 'category' = '';
+let partKind: '' | 'analytics' | 'month' | 'subscriptions' | 'category' = '';
 function usePart(kind: typeof partKind) {
   if (partKind && partKind !== kind) {
     if (partKind === 'analytics') mountAnalytics($('statusPart'), null);
+    else if (partKind === 'month') mountMonth($('statusPart'), null);
     else if (partKind === 'subscriptions') mountSubscriptions($('statusPart'), null);
     else mountCategoryPage($('statusPart'), null);
   }
@@ -102,6 +105,12 @@ export function drawStatusPart() {
     return;
   }
   leaveStore();
+  if (onMonth()) {
+    section.dataset.part = 'analytics';
+    usePart('month');
+    mountMonth($('statusPart'), { icons, nameOf: (id) => statusById[id]?.name || catalog?.apps.find((a) => a.id === id)?.name || id, open: (id) => { if (statusById[id] && statusById[id].state !== 'missing') pageOpener.open(id); else pickStatusPart('add:' + id); } });
+    return;
+  }
   if (onAnalytics()) {
     section.dataset.part = 'analytics';
     usePart('analytics');
@@ -189,7 +198,7 @@ export function pickStatusPart(key: string, find = '') {
 /** The Status page an app's page was opened from, for its breadcrumbs: its name and how to go back to it. */
 export function statusCrumb(): { label: string; go: () => void } | null {
   if (state.statusHere === 'overview') return null;
-  const label = state.statusHere === 'analytics' ? 'Analytics' : state.statusHere in antParts ? partNames[antParts[state.statusHere]] : state.statusHere === 'find' ? 'All apps' : state.statusParts.find((p) => p.id === state.statusHere)?.label;
+  const label = state.statusHere === 'analytics' ? 'Analytics' : onMonth() ? 'This month' : state.statusHere in antParts ? partNames[antParts[state.statusHere]] : state.statusHere === 'find' ? 'All apps' : state.statusParts.find((p) => p.id === state.statusHere)?.label;
   return label ? { label, go: () => { navigate('status'); } } : null;
 }
 

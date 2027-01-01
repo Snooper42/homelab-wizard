@@ -158,6 +158,16 @@ func TestReadingScreens(t *testing.T) {
 			t.Fatalf("PrintFinances(%q) = %q %v", bad, p, err)
 		}
 	}
+	// Analytics' month, the same way; nothing but a month names the file.
+	if err := a.PrintMonth("2026-12", "<!doctype html>"); err != nil || opened != filepath.Join(a.root, "reports", "months", "homelab-2026-12.html") {
+		t.Fatalf("PrintMonth: %v, opened %q", err, opened)
+	}
+	if err := a.PrintMonth("../2026-12", "x"); err == nil {
+		t.Fatal("PrintMonth took a path")
+	}
+	if v := a.Month(""); v.Report.Month == "" || v.Months == nil {
+		t.Fatalf("Month = %+v", v)
+	}
 	if list, err := a.People(); err != nil || list == nil {
 		t.Fatalf("People: %v %v", list, err)
 	}

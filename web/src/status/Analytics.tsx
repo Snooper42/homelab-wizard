@@ -61,7 +61,7 @@ export interface AnalyticsProps {
   /** Every drive the homelab uses, for Drives' own screen; none in a browser until it asks. */
   disks?: app.Disk[];
   /** Opens one of the three screens of its own: a card's click. */
-  open?: (part: PartKey) => void;
+  open?: (part: PartKey | 'month') => void;
 }
 
 /** Memory as Docker sets it, in binary units: 2.1 GB, 900 MB. */
@@ -281,7 +281,7 @@ export function Analytics({ open, stats, totals, cores, ram, disk, storage, apps
   const what = [cats.find((c) => c.id === cat), stacks.find((s) => s.id === stack)].filter(Boolean).map((x) => ('label' in x! ? catLabel(x!.id, x!.label) : (x as api.Preset).name));
   return (
     <div class="antpage">
-      <div class="row header"><div><h1>Analytics</h1></div></div>
+      <div class="row header"><div><h1>Analytics</h1></div>{open && <button type="button" class="small" id="antMonth" onClick={() => open('month')}>This month</button>}</div>
       <div class="anttiles">
         <Card kind={'anttile' + (open ? ' opens' : '')} id="antCpu">
           <div class="anthead"><h2>{open ? <button type="button" class="antopen" onClick={() => open('cpu')}>Processor</button> : 'Processor'}</h2><span class="muted">{cores ? `${cores} cores` : ''}</span></div>
