@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"maps"
 	"os"
 	"path"
 	"path/filepath"
@@ -19,6 +20,7 @@ import (
 	"github.com/Snooper42/homelab-wizard/internal/links"
 	"github.com/Snooper42/homelab-wizard/internal/lockedfile"
 	"github.com/Snooper42/homelab-wizard/internal/stream"
+	"github.com/Snooper42/homelab-wizard/internal/wiring"
 )
 
 // mover gives one title at a time from Decypharr to the homelab's own player, and back. A link is written only once the
@@ -38,23 +40,38 @@ func playedPath(root string) string { return filepath.Join(root, "data", "links-
 
 // loadPlayed fails on a record that can't be read: written over, the way back of every other link would be lost.
 func loadPlayed(root string) (played, error) {
-	p := played{}
 	b, err := lockedfile.Read(playedPath(root))
-	if errors.Is(err, os.ErrNotExist) {
-		return p, nil
+	if err != nil && !errors.Is(err, os.ErrNotExist) {
+		return nil, errPlayed
 	}
-	if err == nil {
-		err = json.Unmarshal(b, &p)
-	}
-	if err != nil {
-		return nil, errors.New("the record of how links played at Decypharr can't be read")
+	return readPlayed(b)
+}
+
+var errPlayed = errors.New("the record of how links played at Decypharr can't be read")
+
+func readPlayed(b []byte) (played, error) {
+	p := played{}
+	if len(b) > 0 && (json.Unmarshal(b, &p) != nil || p == nil) {
+		return nil, errPlayed
 	}
 	return p, nil
 }
 
-func (p played) save(root string) error {
-	data, _ := json.Marshal(p)
-	return errors.Join(os.MkdirAll(filepath.Join(root, "data"), 0o755), lockedfile.Write(playedPath(root), append(data, '\n'), 0o600))
+// keep adds those to the record. One film tried while the rest are moving adds its own, and neither loses the other's.
+func (p played) keep(root string) error {
+	var bad error
+	err := lockedfile.Update(playedPath(root), 0o600, func(old []byte) ([]byte, bool) {
+		all, err := readPlayed(old)
+		if err != nil {
+			bad = err
+			return nil, false
+		}
+		maps.Copy(all, p)
+		data, err := json.Marshal(all)
+		bad = err
+		return append(data, '\n'), err == nil
+	})
+	return errors.Join(bad, err)
 }
 
 var playsRe = regexp.MustCompile(`/stream/([0-9a-fA-F]{32,64}/[0-9A-Za-z_-]+)/`)
@@ -85,7 +102,14 @@ func (m mover) title(ctx context.Context, words string) (links.LinkFile, string,
 	return link, "", errors.New("its link can't be read")
 }
 
-var errAlready = errors.New("already there")
+var (
+	errAlready   = errors.New("already there")
+	errUnwritten = errors.New("its link couldn't be written, and is as it was")
+	errOff       = errors.New("Play without Decypharr is off")
+	// errStays is a link that can't go, whatever the player does: it stays with Decypharr.
+	errStays = errors.New("so it stays")
+	errShut  = errors.New("it doesn't open at the homelab's player, so it stays with Decypharr")
+)
 
 // there is the change that has the homelab play a link itself, once it opens at the household's address as the whole
 // file TorBox has.
@@ -98,19 +122,21 @@ func (m mover) there(ctx context.Context, link links.LinkFile, line string) (lin
 		return links.Resign{}, errors.New("Decypharr's settings can't be read")
 	}
 	if _, how := links.Sign(line, set.Secret); how != links.Right && !m.ours()(links.Base(line)) {
-		return links.Resign{}, errors.New("its link opens at an address the homelab doesn't know, so it stays")
+		return links.Resign{}, fmt.Errorf("its link opens at an address the homelab doesn't know, %w", errStays)
 	}
 	files, err := m.files(ctx, link.Hash)
-	if err != nil {
+	if stream.Missing(err) {
+		return links.Resign{}, fmt.Errorf("%w, %w", err, errStays)
+	} else if err != nil {
 		return links.Resign{}, err
 	}
 	file, err := fileOf(files, link)
 	if err != nil {
-		return links.Resign{}, err
+		return links.Resign{}, fmt.Errorf("%w, %w", err, errStays)
 	}
 	now := stream.Address(m.own.Address, link.Hash, file, m.secret)
 	if v, err := links.Probe(ctx, nil, m.own.Address, now); err != nil || v.Size != files[file] {
-		return links.Resign{}, errors.New("it doesn't open at the homelab's player, so it stays with Decypharr")
+		return links.Resign{}, errShut
 	}
 	return links.Resign{Path: link.Path, Was: line, Now: now}, nil
 }
@@ -165,22 +191,29 @@ func (m mover) again(ctx context.Context, link links.LinkFile) (string, error) {
 	return "", nil
 }
 
-// change writes that link, and is nil only once it reads as it should. What Jellyfin isn't told it finds by itself.
-func (m mover) change(ctx context.Context, r links.Resign) error {
-	werr := m.write(ctx, []links.Resign{r})
+// change writes those links, and is the ones that now read as they should. What Jellyfin isn't told it finds by itself.
+func (m mover) change(ctx context.Context, some []links.Resign) (done []string, err error) {
+	if len(some) == 0 {
+		return nil, nil
+	}
+	werr := m.write(ctx, some)
 	out, err := m.read(ctx)
 	if err != nil {
-		return errors.Join(werr, err)
+		return nil, errors.Join(werr, err)
 	}
-	if !strings.Contains("\n"+string(out), "\n"+r.Path+"\t"+r.Now+"\n") {
-		return errors.Join(werr, errors.New("its link couldn't be written, and is as it was"))
+	now := "\n" + string(out)
+	for _, r := range some {
+		if strings.Contains(now, "\n"+r.Path+"\t"+r.Now+"\n") {
+			done = append(done, r.Path)
+		}
 	}
-	_ = m.tell(ctx, []string{r.Path})
-	return nil
+	if len(done) > 0 {
+		_ = m.tell(ctx, done)
+	}
+	return done, werr
 }
 
 func (h *Cmd) mover(ctx context.Context) (mover, error) {
-	env := h.EnvMap()
 	a, ok, err := h.decypharr(ctx)
 	if err != nil {
 		return mover{}, err
@@ -188,9 +221,32 @@ func (h *Cmd) mover(ctx context.Context) (mover, error) {
 	if !ok || a.ConfigDir == "" {
 		return mover{}, errors.New("Decypharr isn't running in the homelab")
 	}
+	return h.moverFor(a, h.EnvMap(), time.Now()), nil
+}
+
+func (h *Cmd) moverFor(a wiring.App, env map[string]string, now time.Time) mover {
 	s := stream.New(TorBoxAPI, func() stream.Keys { return stream.Keys{TorBox: env["TORBOX_API_KEY"]} }, func(string) {})
-	return mover{signer: h.signer(a, env, time.Now()), secret: env["STREAM_SECRET"], files: s.Files,
-		theirs: func(ctx context.Context) (map[string]string, error) { return h.folder(ctx, decypharrconf.StrmDir) }}, nil
+	m := mover{signer: h.signer(a, env, now), secret: env["STREAM_SECRET"], files: s.Files, theirs: once(func(ctx context.Context) (map[string]string, error) { return h.folder(ctx, decypharrconf.StrmDir) })}
+	m.expect = 1 // none at all: the drive may be away
+	if last := links.LoadReport(links.CheckPath(h.Root)); last != nil {
+		m.expect = max(1, last.Links)
+	}
+	return m
+}
+
+// once asks the first time only, and keeps the answer, a failure too: taking every link back with the record lost wants it
+// at each one.
+func once(read func(context.Context) (map[string]string, error)) func(context.Context) (map[string]string, error) {
+	var got map[string]string
+	var err error
+	asked := false
+	return func(ctx context.Context) (map[string]string, error) {
+		if !asked {
+			got, err = read(ctx)
+			asked = true
+		}
+		return got, err
+	}
 }
 
 // filmsAtMost is how many a search answers with.
@@ -255,7 +311,7 @@ func (h *Cmd) findFilms(ctx context.Context, words string) error {
 // moveOne is homelab links stream --move <title>.
 func (h *Cmd) moveOne(ctx context.Context, words string, apply bool) error {
 	if !StreamOn(h.EnvMap()) {
-		return errors.New("Play without Decypharr is off")
+		return errOff
 	}
 	m, err := h.mover(ctx)
 	if err != nil {
@@ -282,16 +338,8 @@ func (h *Cmd) moveWith(ctx context.Context, m mover, words string, apply bool) e
 		return err
 	}
 	// The way back first: without it the link isn't touched.
-	kept, err := loadPlayed(m.root)
-	if err != nil {
-		return err
-	}
-	kept[playsKey(r.Now)] = strings.TrimSpace(links.Unsigned(line))
-	if err := kept.save(m.root); err != nil {
-		return err
-	}
-	if err := m.change(ctx, r); err != nil {
-		return fmt.Errorf("%s: %w", name, err)
+	if done, err := m.give(ctx, []links.Resign{r}); len(done) == 0 {
+		return fmt.Errorf("%s: %w", name, errors.Join(err, errUnwritten))
 	}
 	h.Record("settings", "decypharr", h.Who(), "1 link plays without Decypharr")
 	h.UI.OK("%s plays without Decypharr", name)
@@ -310,6 +358,9 @@ func (h *Cmd) backOne(ctx context.Context, words string, apply bool) error {
 }
 
 func (h *Cmd) backWith(ctx context.Context, m mover, words string, apply bool) error {
+	if loadMoving(m.root).On {
+		return errors.New("links are moving, and this one would go again: homelab links stream --stop first")
+	}
 	link, line, err := m.title(ctx, words)
 	if err != nil {
 		return err
@@ -326,8 +377,8 @@ func (h *Cmd) backWith(ctx context.Context, m mover, words string, apply bool) e
 	if err := h.GoAhead(apply, "\nGo back?"); err != nil {
 		return err
 	}
-	if err := m.change(ctx, r); err != nil {
-		return fmt.Errorf("%s: %w", name, err)
+	if done, err := m.change(ctx, []links.Resign{r}); len(done) == 0 {
+		return fmt.Errorf("%s: %w", name, errors.Join(err, errUnwritten))
 	}
 	h.Record("settings", "decypharr", h.Who(), "1 link plays through Decypharr again")
 	h.UI.OK("Decypharr plays %s again", name)

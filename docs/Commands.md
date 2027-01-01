@@ -98,6 +98,9 @@ Every command that takes apps (`install`, `plan`, `start`, `stop`, `restart`, `u
 ./homelab links stream --move "part of a title"   # once that is on: that one title plays without Decypharr (--apply)
 ./homelab links stream --back "part of a title"   # and gives it back to Decypharr (--apply)
 ./homelab links stream --find "words"      # the films of that name, and which player has each (no words: the ones the homelab plays itself)
+./homelab links stream --move-all          # after one title by hand: the rest too, ten the first day, then ten at a time while nothing plays (--apply)
+./homelab links stream --stop              # no more go; those that went stay
+./homelab links stream --back-all          # every link back to Decypharr (--apply)
 ./homelab move out --to /Volumes/Drive/homelab.tar   # moving machines: back up, stop, pack it into one file
 ./homelab move in /Volumes/Drive/homelab.tar         # on the new machine: unpack, load the databases, start what ran
 ./homelab rebuild ~/ProtonDrive/Homelab\ Backups      # the machine is lost: restore .env and the data from Duplicati's backups, start what ran

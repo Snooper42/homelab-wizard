@@ -408,6 +408,9 @@ func (h *Cmd) signLinks(ctx context.Context, w *wiring.Wirer, now time.Time) err
 	if err != nil {
 		return fmt.Errorf("Links: %w", err)
 	}
+	if err := h.moveLinks(ctx, w, now); err != nil {
+		return fmt.Errorf("Moving links: %w", err)
+	}
 	return nil
 }
 
