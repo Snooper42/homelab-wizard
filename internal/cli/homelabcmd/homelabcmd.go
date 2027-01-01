@@ -104,6 +104,8 @@ Jobs (launchd on macOS, systemd user units on Linux, Task Scheduler on Windows):
   homelab outside watch <name> <address>
                                        the same for a site, a port (nas.local:445) or a device; unwatch <name>
   homelab restore                      the nights each off-site backup can go back to
+  homelab restore check <app> --night 2026-12-30
+                                       can the app go back to that night? Tries it to one side
   homelab restore-test --auto [--engine duplicati|kopia] | <restored> <original>
   homelab backup-check                 Duplicati's own check of each backup (weekly, on Sundays)
   homelab duplicati setup|jobs|run     create the backup jobs (passphrases in .env) / list / run one
