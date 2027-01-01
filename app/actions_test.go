@@ -159,6 +159,25 @@ func TestCommandsSendTheirOutput(t *testing.T) {
 	}
 }
 
+// The second copy's buttons each run their command, a drive named like a flag included.
+func TestTheSecondCopysButtons(t *testing.T) {
+	a, w := testApp(t)
+	for want, press := range map[string]func() error{
+		"ran second-copy on --apply -- /Volumes/-Spare music tv": func() error { return a.SetSecondCopy("/Volumes/-Spare", []string{"music", "tv"}) },
+		"ran second-copy off --apply":                            a.SecondCopyOff,
+		"ran second-copy stop":                                   a.StopSecondCopy,
+		"ran second-copy run --no-color":                         func() error { return a.MakeSecondCopy(false) },
+		"ran second-copy run --let-go":                           func() error { return a.MakeSecondCopy(true) },
+	} {
+		if err := press(); err != nil || !strings.Contains(w.lines("second-copy"), want) {
+			t.Errorf("no %q (%v) in\n%s", want, err, w.lines("second-copy"))
+		}
+	}
+	if v := a.SecondCopy(); v.On {
+		t.Errorf("on before it was set up: %+v", v)
+	}
+}
+
 // A second job waits for the first: the install lock.
 func TestOneJobAtATime(t *testing.T) {
 	a, _ := testApp(t, running("homelab_security", "ntfy"))

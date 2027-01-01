@@ -74,6 +74,7 @@ try { if ((window.__MOCK || {}).tidyTab) localStorage.setItem('homelab.tidyTab',
   const listeners = {};
   const bankState = () => { const M = window.__MOCK, banks = M.plaidBanks || []; return { on: !!M.bankOn || !!banks.length, simplefin: !!M.bankOn, refused: !!M.bankOn && !!M.bankRefused, plaid: !!M.plaidKeys, left: 10 - banks.length, banks }; };
   const later = (v, ms = 40) => new Promise((r) => setTimeout(() => r(structuredClone(v)), ms));
+  const copyAsked = (what, next) => later(null).then(() => { (M.copyAsked ||= []).push(what.join(' ')); if (M.copyFails) throw new Error(M.copyFails); M.secondCopy = { ...M.secondCopy, ...next() }; });
   const wizardIn = () => { sessionStorage.setItem('mock.wizard', M.wizard.version); M.host = { ...M.host, version: M.wizard.version }; M.wizardGoing = false; };
   if (sessionStorage.getItem('mock.wizard')) M.host = { ...M.host, version: sessionStorage.getItem('mock.wizard') };
   const emit = (name, data) => (listeners[name] || []).forEach((fn) => fn(data));
@@ -294,6 +295,13 @@ try { if ((window.__MOCK || {}).tidyTab) localStorage.setItem('homelab.tidyTab',
     DuplicatiJobs: () => (M.duplicatiError ? Promise.reject(new Error(M.duplicatiError)) : later(M.duplicatiJobs || [])),
     EmptyTrash: (drive) => (M.trashFails ? Promise.reject(new Error(M.trashFails)) : later(null).then(() => { (M.trashEmptied ||= []).push(drive); M.host = { ...M.host, disks: M.host.disks.map((d) => (d.name === drive ? { ...d, held: (d.held || []).filter((h) => !h.library) } : d)) }; })),
     DeleteAside: (app, id) => (M.asideFails ? Promise.reject(new Error(M.asideFails)) : later(null).then(() => { (M.asideDeleted ||= []).push(`${app}/${id}`); M.backups = { ...M.backups, asides: M.backups.asides.filter((a) => a.app !== app || a.id !== id) }; })),
+    // The library's copy on another drive: M.secondCopy is how it is, M.copyAsked what was asked of it, M.copyFails its answer.
+    SecondCopy: () => later(M.secondCopy || { on: false, connected: false, folders: [], choices: [], drives: [], running: false }),
+    SetSecondCopy: (drive, folders) => copyAsked(['set', drive, ...folders], () => { const d = M.secondCopy.drives.find((x) => x.path === drive); return { on: true, connected: true, folders, drive: d.internal ? '' : d.name, last: M.secondCopy.on ? M.secondCopy.last : null }; }),
+    SecondCopyOff: () => copyAsked(['off'], () => ({ on: false, folders: [], last: null, problem: '', kind: '' })),
+    StopSecondCopy: () => copyAsked(['stop'], () => ({ running: false, doing: null, problem: 'stopped', kind: 'stopped' })),
+    // M.copyLong: one that is being made until it is stopped, as the real one answers only then.
+    MakeSecondCopy: (letGo) => M.copyLong ? new Promise((done) => { M.secondCopy = { ...M.secondCopy, running: true, doing: { beat: new Date().toISOString(), folder: 'music', done: 1e9, total: 4e9 } }; const t = setInterval(() => { if (!M.secondCopy.running) { clearInterval(t); done(null); } }, 50); }) : copyAsked(['make', String(letGo)], () => ({ problem: '', kind: '', last: { ...M.secondCopy.last, at: new Date().toISOString(), held: [] } })),
     BackupGaps: () => (M.duplicatiError ? Promise.reject(new Error(M.duplicatiError)) : later(M.backupGaps || [])),
     Alerts: () => later(M.alerts || []),
     AlertLog: () => later(M.alertLog || []),

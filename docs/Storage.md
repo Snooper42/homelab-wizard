@@ -38,6 +38,7 @@
 |---|---|---|
 | `data/backup-nights.json` | the nightly backup | Each of the last fourteen nights, each app's result: copied, failed, stopped, outside the homelab, or no database yet; Backups shows them |
 | `data/storage.json` | the nightly backup | Photos per person (Immich, read from its database) and the size of each app folder in `data/appdata` and `appdata`, largest first; Settings › **Storage** and Home › **Analytics** show them |
+| `data/second-copy.json` | Backups › **Second copy**, the agent | Which drive and folders the library's second copy has, how the last one went, and how far one being made is. Deleting it turns the copy off; what was copied stays on its drive |
 | `data/growth.json` | the nightly backup | Each app folder's and each library's size, one reading a day for two weeks, for what grew this week (Home's *getting full*, the Sunday summary). Safe to delete: it starts again |
 | `data/disk-filling.json` | the watchdog | The disks already said to be getting full, so each is said once. Safe to delete: each is said once more |
 | `data/updates.json` | the watchdog, `homelab rollback` | The image each app ran before its update, kept a week (`homelab-rollback/<app>:previous`); its data from just before is in `recovery-staging/before-update` |

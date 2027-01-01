@@ -54,11 +54,11 @@ Job settings always use the container paths on the right. Sources are read-only,
 | Calibre library (`metadata.db` and books) | Homelab Calibre job (`/source/calibre`) |
 | The synced Files (Syncthing's folders, `SYNC_ROOT`) | Homelab Files job (`/source/sync`), made once the folder has something in it. Syncthing passes a deletion on to every device, so this is the copy a file deleted by mistake comes back from |
 | MoneyMatter's attachments and Firefly III's uploads | `homelab backup` archives their volumes → Homelab Databases job (`/staging/volumes`) |
-| Music, movies, TV, audiobooks, comics | **Not backed up** (re-obtainable, and too large for most cloud drives) |
+| Music, movies, TV, audiobooks, comics | Not in the nightly backup: too large for most cloud drives. A [second copy](<#a-second-copy-of-your-library>) on another drive holds them |
 | The homelab's own records in `data/` (the household, paired phones, single sign-on settings, Finances with each balance's history, its receipts and the Collection's pictures, update history) | `homelab backup` copies them into `recovery-staging/secrets/data` → Homelab Secrets job |
 | What only an app may read in its own folder (on Linux, a key or a setting it wrote as root, up to 1 MB each) | Duplicati and Kopia run as you and can't open these, so `homelab backup` copies them into `recovery-staging/secrets/app-keys` with a temporary container that can't write and has no network → Homelab Secrets job. A rebuild puts back each one that is missing. A bigger file, or a folder closed to you, is named in the backup's output and not copied |
 
-Backups lists what no job copies under **Not in any backup**: a job's folder that has files but no job yet (the synced Files before their job is made, say), with **Add**, which makes the homelab's missing jobs; and the media library and the downloads, left out on purpose, each with why. A named volume no backup covers fails `homelab validate` (see [Storage](<Storage.md>)).
+Backups lists what no job copies under **Not in any backup**: a job's folder that has files but no job yet (the synced Files before their job is made, say), with **Add**, which makes the homelab's missing jobs; and the media library (until all of it has a second copy) and the downloads, left out on purpose, each with why. A named volume no backup covers fails `homelab validate` (see [Storage](<Storage.md>)).
 
 ## Database dumps
 
@@ -125,6 +125,19 @@ The manual way, for any job or a whole-job restore:
    It hashes a sample of the restored files against the originals and fails on any difference. Files changed since the backup are listed, not failed.
 
 Either way the test goes on record in `scripts/logs/restore-test.json` (the last 24, passed or failed). `--auto` times each one from asking Duplicati to the last file checked. The Backups screen shows the last pass and how long it took, a failure since in red, and the record when you hover the tile; the weekly summary and `homelab report` include them too. When the last pass is more than 30 days old, the nightly backup job sends a reminder to the `duplicati-alerts` topic, at most once a week until the next test.
+
+## A second copy of your library
+
+Backups › **Second copy** keeps a copy of the library's folders (music, films, shows, books, whatever you pick) on another drive, for the day the first one fails. **Set up…** offers every connected drive except the library's own, and this computer's own disk when the library isn't on it. The drive needs room for the folders and 1 GB more. It is off until you pick one, and set up or changed only at the homelab's computer.
+
+- **When:** every night from 5:00, after the backup and the updates. The first takes hours; later ones copy only what changed. One cut short carries on from there, and a drive that isn't connected is tried again each hour.
+- **What it makes:** ordinary files in a folder named `Homelab second copy`, in the same folders as the library. To get something back, copy it back. Your own files are only read.
+- **What you delete or replace:** the copy's old one is kept 30 days in `.replaced`, by day, then removed. A folder you rename or move is moved in the copy too, not copied again.
+- **What it won't follow by itself:** a folder that is suddenly empty or missing, or more than 200 files and a quarter of a folder gone at once. The copy stays as it was and Backups asks.
+- **Not encrypted:** whoever has the drive can open it. Encrypt the drive itself if that matters.
+- **Left out:** the downloads, hidden files and links (streamed films are links, so they aren't copied).
+
+An alert says when it hasn't been made for a week, when its drive is full, or when it waits for your answer. **Turn off** leaves what was copied on the drive. It is a copy at home: it doesn't help after a fire or a theft the way the off-site backup does.
 
 ## Password vault export
 

@@ -1,3 +1,4 @@
+import { listWords } from '../format';
 import { useEffect, useState } from 'preact/hooks';
 import { thisMachine } from '../core';
 import { hostOnlyWords } from '../mirror';
@@ -11,7 +12,6 @@ import { Go, LibIcon, OnHost } from './shared';
 /** What a library's folders are, counted: artists in music, films, shows, authors. */
 const shelfUnit: Record<string, [string, string]> = { music: ['artist', 'artists'], movies: ['film', 'films'], tv: ['show', 'shows'], books: ['author', 'authors'], audiobooks: ['author', 'authors'], comics: ['series', 'series'] };
 const kindWords: Record<string, string> = { music: 'music', movies: 'films', tv: 'TV', books: 'books', audiobooks: 'audiobooks', comics: 'comics' };
-const listWords = (w: string[]) => w.length < 2 ? w.join('') : w.slice(0, -1).join(', ') + ' and ' + w[w.length - 1];
 
 /** Where should your libraries live?: this computer's disk and each drive plugged in (its space, what's on it), or
  * another folder; then where each library would be on the one picked, and Use it. Saving keeps MEDIA_ROOT and runs

@@ -27,6 +27,7 @@ import (
 	"github.com/Snooper42/homelab-wizard/internal/notify"
 	"github.com/Snooper42/homelab-wizard/internal/outside"
 	"github.com/Snooper42/homelab-wizard/internal/savings"
+	"github.com/Snooper42/homelab-wizard/internal/secondcopy"
 	"github.com/Snooper42/homelab-wizard/internal/storage"
 	"github.com/Snooper42/homelab-wizard/internal/tailnet"
 	"github.com/Snooper42/homelab-wizard/internal/updates"
@@ -356,6 +357,9 @@ func (a *App) DuplicatiJobs() ([]duplicati.Job, error) {
 	defer cancel()
 	return core.DuplicatiJobs(ctx, a.root)
 }
+
+// SecondCopy is the library's copy on another drive, and what could be picked for it.
+func (a *App) SecondCopy() secondcopy.View { return core.SecondCopy(a.root) }
 
 // BackupGaps is what no backup job copies: Backups' Not in any backup, with Add where a job can copy it.
 func (a *App) BackupGaps() ([]duplicati.Gap, error) {
