@@ -13,6 +13,8 @@ struct UpdatePlan: Decodable, Sendable, Equatable {
         var newest: String? = nil
         /// What its registry says: "ready", "current", or nothing when it didn't answer.
         var image: String? = nil
+        /// The critical security holes its update closes, where the daily image check knows.
+        var fixes: [String]? = nil
     }
     struct Held: Decodable, Sendable, Equatable {
         let id: String
@@ -99,12 +101,17 @@ struct TaskPlan: Sendable, Equatable {
 
     init(_ p: UpdatePlan) {
         var ready: [Row] = [], current: [Row] = [], unknown: [Row] = []
-        for a in p.apps {
+        // The ones that close a security hole first, the rest as they came.
+        let holed = p.apps.filter { !($0.fixes ?? []).isEmpty }.sorted { ($0.fixes?.count ?? 0) > ($1.fixes?.count ?? 0) }
+        for a in holed + p.apps.filter({ ($0.fixes ?? []).isEmpty }) {
             let from = a.running ?? ""
             let newer = a.news == "new" && !from.isEmpty
             if a.image == "ready" || ((a.image ?? "").isEmpty && newer) {
                 let to = newer ? a.newest ?? "" : ""
-                ready.append(Row(id: a.id, app: a.id, name: a.name, detail: to.isEmpty ? from : "\(from) → \(to)", status: "", tone: .ready, button: "Update"))
+                let holes = a.fixes?.count ?? 0
+                let closes = holes == 0 ? "" : holes == 1 ? "Closes a critical security hole" : "Closes \(holes) critical security holes"
+                let detail = [to.isEmpty ? from : "\(from) → \(to)", closes].filter { !$0.isEmpty }.joined(separator: " · ")
+                ready.append(Row(id: a.id, app: a.id, name: a.name, detail: detail, status: "", tone: .ready, button: "Update"))
             } else if a.image == "current" || a.news == "current" {
                 current.append(Row(id: a.id, app: a.id, name: a.name, detail: from, status: "Up to date", tone: .quiet))
             } else {

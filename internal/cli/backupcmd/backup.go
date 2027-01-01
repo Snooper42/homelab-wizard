@@ -164,13 +164,17 @@ func (b *backupRun) plan() {
 			continue
 		}
 		ctr, ok := cli.RunningContainer(report, a.ID)
-		// Stopped on purpose, asleep, or resting for Library: its files are still, and copied as they are. A
+		// Stopped on purpose, asleep, or resting for Library: its files are still, and copied as they are. So are an SQLite
+		// app's that stopped by itself: its copy is checked as any other, and that it is down is said, but fails no backup. A
 		// PostgreSQL is only read up: one stopped with its app runs for its copy.
 		wake := false
-		if st, m := report.State(a.ID); !ok && st == detect.Stopped && m != nil && resting.Has(a.ID) {
+		if st, m := report.State(a.ID); !ok && st == detect.Stopped && m != nil && (resting.Has(a.ID) || strings.HasPrefix(a.Meta.Dump, "sqlite:")) {
 			why := resting[a.ID].Why
 			if wake = a.Meta.Dump == "postgres"; !wake && why != stopped.KeptRestarting && why != stopped.HalfPutBack || wake && why == stopped.WithApp {
 				ctr, ok = m.Container, true
+				if !resting.Has(a.ID) {
+					u.Warn("%s is not running: its database is copied as it is", a.ID)
+				}
 			}
 		}
 		if !ok {

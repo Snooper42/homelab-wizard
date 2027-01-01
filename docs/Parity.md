@@ -33,7 +33,7 @@ What a phone may do also depends on how it was paired, on every phone (the phone
 | Feature | Computer | Phone's page | iPhone | iPad | Phone calls |
 |---|---|---|---|---|---|
 | Status's headline: how many apps need you over how many run ("1 app needs you", "21 of 22 running"), the first one's fix beside it | yes | yes | yes | yes | `Status` |
-| A category's pill: "✓ 4 running", or "1 of 2 running" when one is down | yes | yes | yes | yes | `Status` |
+| A category's pill: "4 running", or "1 of 2 running" when one is down | yes | yes | yes | yes | `Status` |
 | The categories as one card, a row each: the first apps' logos, the name over its apps' names, the pill, a tap to open | yes | yes | yes | yes | `Status` |
 | Backups and This Machine beside the headline: last night's copies ("11 of 12", what was skipped), the free space, the power and the nightly updates | yes | yes | yes | yes | `StatusBoard` (`machine`) |
 | *Needs you* and *Happening now* over Home's apps, in a wide window | yes | on purpose: a phone's screen is too narrow for it; a wide browser window shows it, a wall screen doesn't | no | gap: a wide iPad could show it | `Lately` |
@@ -45,6 +45,7 @@ What a phone may do also depends on how it was paired, on every phone (the phone
 | Why an app restarted, its week up | yes | yes | yes, on the app's page | yes | |
 | What changed since you looked (the dots) | no: Home lists what needs you | no | yes | yes | |
 | Start, Stop (with Undo), Restart, Stop for a while, Roll back | yes | yes, held on a row (allowed changes) | yes, Face ID (allowed changes) | yes, plus a right-click menu and shortcuts | `AppAction`, `StopUntil` |
+| How many play from Jellyfin, Navidrome or Decypharr now (a count, never who or what), and Restart asking first meanwhile | yes | yes, over https; never a member's or a wall screen | yes, as the page | yes | `Playing` |
 | A stopped app's **Start** on its row | yes | yes; a look-only phone says *Start it from the computer* | yes; the same | yes | |
 | Open an app; Alt-click to copy its address; Shift-click for its address on this computer | yes | yes: Open, and **Copy** beside its address on its page; its address on the computer itself is the computer's, on purpose | yes: Open and Copy Address in its row's menu (`AppActionControls`); its address on the computer itself is the computer's, on purpose | yes, as the iPhone | |
 | Open on a phone (a QR code) | yes | on purpose: it's already on the phone | on purpose: the same | on purpose | |
@@ -55,8 +56,8 @@ What a phone may do also depends on how it was paired, on every phone (the phone
 | Update all, and an update's notes | yes | yes, from a device that may make changes: **Update apps**, as the computer's | yes: **Update…** in an app's Actions shows what it brings first, as the computer's (one line, the newest five releases with the start of each one's notes and Full Notes, then Update after Face ID, through `AppAction`'s `update`); and **Update Apps** (Setup, beside Look for Problems): only the apps with an update, each with its own **Update**, and **Update All** for more than one, after Face ID, one at a time, running to the end on the computer even if the phone goes; on a phone that can make changes, never a wall screen or a member's phone | yes, as the iPhone | `AppUpdatePlan`, `ReleaseNotes`, `AppAction`, `Homelab`, `UpdatePlan` (Update apps' rows: what each app's update brings, read before it runs) |
 | Updates held, and holding them | yes | yes, from the app's page | yes, from the app's page | yes | `SetUpdatesPaused` |
 | Check again, Fix it (Look for problems) | yes | yes (allowed changes) | yes, in Setup (allowed changes) | yes | `Homelab`, `FixPlan` (its rows: what Fix it would do, read before and after) |
-| Move apps in (Home's More…, an app's page, Welcome): a row per app already running outside the homelab, then Moved in ✓ or Put back | yes | yes, if it may make changes (nothing is deleted) | no: the app is paused | yes, as the web page | `Homelab`, `MoveInPlan` (its rows) |
-| Remove old containers (Home's More…): a row per old container whose app the homelab now runs, then Removed ✓ | yes | yes (the containers only; their volumes are deleted only on the computer) | yes: Setup's **Remove Old Containers**, the same rows | yes, as the iPhone | `Homelab`, `CleanupPlan` (its rows, read before and after) |
+| Move apps in (Home's More…, an app's page, Welcome): a row per app already running outside the homelab, then Moved in or Put back | yes | yes, if it may make changes (nothing is deleted) | no: the app is paused | yes, as the web page | `Homelab`, `MoveInPlan` (its rows) |
+| Remove old containers (Home's More…): a row per old container whose app the homelab now runs, then Removed | yes | yes (the containers only; their volumes are deleted only on the computer) | yes: Setup's **Remove Old Containers**, the same rows | yes, as the iPhone | `Homelab`, `CleanupPlan` (its rows, read before and after) |
 | Health in one line atop each screen | yes | yes | yes | yes | |
 | What happened overnight | yes | yes | yes | yes | |
 | The money card | yes | yes, where the phone may see Finances (a wall screen if allowed) | yes | yes | `FinancesWall` |
@@ -81,6 +82,7 @@ What a phone may do also depends on how it was paired, on every phone (the phone
 | The last Status while the computer can't be reached | on purpose: it's the computer | yes, over HTTPS | on purpose: the app keeps nothing on the device | on purpose | |
 | Away mode (the apps on the internet, when nothing answers) | on purpose | on purpose | yes | yes | |
 | Settings › Storage: each disk, what is free and what takes it | yes, with Measure now | yes, with Measure now from a device that may make changes | the largest folders, in Storage | as the iPhone | `Disks`, `MeasureStorage` |
+| Empty Library's trash on a drive (Settings › Storage), for good | yes, after asking | says how much it holds | no | no | (`EmptyTrash`, at the computer only) |
 | A diagnostics report to share with a helper | yes | yes | yes, in Settings | yes | `Report`, `ReportLive` |
 | How many need a look, on the icon | yes (Dock, taskbar) | yes, where the page was added to the Home Screen or the Dock | yes, the tab's badge | yes, the sidebar's | |
 | The menu bar item (Open an app, Needs a look) | yes (menu bar or tray) | on purpose | on purpose: a phone has none | on purpose | |

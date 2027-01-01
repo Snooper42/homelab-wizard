@@ -64,7 +64,7 @@ Backups lists what no job copies under **Not in any backup**: a job's folder tha
 
 `homelab backup` runs `pg_dumpall --clean --if-exists` inside each database container, using the container's own `POSTGRES_USER` (so no password leaves the container). It gzips the output and keeps the file only if it ends with Postgres's completion marker. Databases are marked in the compose files with `dump: postgres`; a new database with that line is included automatically.
 
-Most apps that keep their data in SQLite (Vaultwarden, Pocket ID, Nginx Proxy Manager, Mealie, and about 30 in all) are marked `dump: sqlite:/path/in/the/container`; an app's note has a *Database dump* line when it is one. Duplicati copies their files too, but a copy of a database file taken while the app writes can be torn. So `homelab backup` also:
+Most apps that keep their data in SQLite (Vaultwarden, Pocket ID, Nginx Proxy Manager, Mealie, Sonarr, Radarr, and about 40 in all) are marked `dump: sqlite:/path/in/the/container`; an app's note has a *Database dump* line when it is one. Duplicati copies their files too, but a copy of a database file taken while the app writes can be torn. So `homelab backup` also:
 
 - takes a consistent copy with SQLite's online backup, through a small helper image it builds once (`dockerfiles/sqlite`), as the file's owner;
 - checks it with `PRAGMA integrity_check`;
@@ -72,9 +72,11 @@ Most apps that keep their data in SQLite (Vaultwarden, Pocket ID, Nginx Proxy Ma
 
 A rebuild or a move in checks each of these databases before its app starts. Where the file came back damaged or missing, the newest good copy goes in its place, and the damaged file stays beside it as `<file>.damaged-<stamp>`. A good file is left alone: it is newer than the copy. DroppedNeedle's database is in a Docker volume, so only its copy has it.
 
-An app with no database at that path yet (Uptime Kuma set up on MariaDB, say) is skipped.
+An app with no database at that path yet (Uptime Kuma set up on MariaDB, or one installed but never opened, say) is skipped, and the rest of the night goes on.
 
-An app you stopped in Homelab Wizard, or one asleep or resting, is copied as it is. One that stopped by itself, or runs outside the homelab, makes the backup fail with an alert, rather than leaving last night's dump as the newest. Each dump has two hours to finish.
+Home Assistant gets no such copy: its history can grow to several GB, and seven would be kept. Only its live files are backed up, so its database can come back damaged. A backup made in Home Assistant itself (Settings › System › Backups) holds a sound one, once you turn those on.
+
+An app you stopped in Homelab Wizard, or one asleep or resting, is copied as it is; so is one with SQLite that stopped by itself. A PostgreSQL that stopped by itself, an app the watchdog stopped because it kept restarting, or one that runs outside the homelab, makes the backup fail with an alert, rather than leaving last night's dump as the newest. Each dump has two hours to finish.
 
 Named volumes that hold files rather than a database (MoneyMatter's attachments, Firefly III's uploads) are listed under `archive:` in the owning service. `homelab backup` tars each one through a throwaway Alpine container and keeps the archive only if it reads back completely.
 

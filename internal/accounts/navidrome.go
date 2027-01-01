@@ -110,3 +110,6 @@ func (n *Navidrome) SetPassword(ctx context.Context, id, password string) error 
 func (n *Navidrome) Disable(ctx context.Context, id string) error {
 	return n.SetPassword(ctx, id, NewPassword()+NewPassword())
 }
+
+// Enable has nothing to do: a new password lets them in again.
+func (n *Navidrome) Enable(context.Context, string) error { return nil }

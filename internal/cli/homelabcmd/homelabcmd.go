@@ -78,6 +78,8 @@ Domain:
   homelab domain resolver --undo       takes that back, and homelab's lines in the hosts file
   homelab person add "<name>" --email A  someone in the household: a Pocket ID account, a first
                                        sign-in link, and a welcome page with their apps
+  homelab person until <name> 7d|<day>|never  a guest's access, ending by itself (add takes
+                                       --until too)
   homelab person [list]|welcome|remove the household; remove turns sign-in off, data stays
   homelab person apps <name> [<app>…]  the apps they use: their welcome page and Homepage tab
   homelab sso [setup [<app>...]]       the apps that sign in with Pocket ID; setup connects the

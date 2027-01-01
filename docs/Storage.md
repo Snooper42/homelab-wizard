@@ -41,6 +41,7 @@
 | `data/growth.json` | the nightly backup | Each app folder's and each library's size, one reading a day for two weeks, for what grew this week (Home's *getting full*, the Sunday summary). Safe to delete: it starts again |
 | `data/disk-filling.json` | the watchdog | The disks already said to be getting full, so each is said once. Safe to delete: each is said once more |
 | `data/updates.json` | the watchdog, `homelab rollback` | The image each app ran before its update, kept a week (`homelab-rollback/<app>:previous`); its data from just before is in `recovery-staging/before-update` |
+| `data/image-check.json` | **Update apps**, once a day | The project's daily list of critical security holes in the catalog's images, as last fetched and proven, to say which an update closes. Safe to delete: it is fetched again |
 | `data/people.json`, `data/people/<name>.html` | `homelab person` | The household, and each person's welcome page |
 | `data/sso/<app>.env` | `homelab sso setup` | An app's Pocket ID sign-in settings |
 | `data/phones.json` | `homelab phone` | Paired phones, with what each may do (make changes, see or change Finances) |

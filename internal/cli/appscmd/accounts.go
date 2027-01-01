@@ -4,8 +4,10 @@ import (
 	"cmp"
 	"context"
 	"errors"
+	"fmt"
 	"net"
 	"net/url"
+	"slices"
 	"strings"
 
 	"github.com/Snooper42/homelab-wizard/internal/accounts"
@@ -43,7 +45,8 @@ func (h *Cmd) passwordApps(env map[string]string) (svcs []accounts.Service, miss
 // AppAccounts does action in each app with a password of its own that p
 // uses: "add" makes their account (one already there is left as it is),
 // "password" sets pw (making the account where there is none), "welcome"
-// only looks, and "remove" turns the accounts off. It returns the
+// only looks, "remove" turns the accounts off, and "back" turns them on
+// again for someone who was removed. It returns the
 // accounts for their welcome page, with pw where it was set now. An app
 // that fails is said and left out; the rest go on.
 func (h *Cmd) AppAccounts(ctx context.Context, env map[string]string, p people.Person, action, pw string) []people.Account {
@@ -52,10 +55,11 @@ func (h *Cmd) AppAccounts(ctx context.Context, env map[string]string, p people.P
 	var out []people.Account
 	for _, s := range svcs {
 		a, ok := h.Catalog.Get(s.App())
-		if !ok || !p.Uses(a.ID) {
+		made := slices.Contains(p.Accounts, s.App())
+		if !ok || !p.Uses(a.ID) && !(action == "remove" && made) {
 			continue
 		}
-		pass := pw // this app's: "" where its account keeps its own
+		pass, isNew := pw, "" // this app's: "" where its account keeps its own
 		id, found, err := s.Find(ctx, p.Username)
 		if err == nil {
 			switch {
@@ -66,6 +70,17 @@ func (h *Cmd) AppAccounts(ctx context.Context, env map[string]string, p people.P
 				continue
 			case action == "remove":
 				continue
+			case action == "back" && found:
+				// Someone removed who comes back: their account on again, with a
+				// new password where the homelab made it.
+				if err = s.Enable(ctx, id); err == nil && (made || p.Accounts == nil) {
+					err = s.SetPassword(ctx, id, pass)
+				} else {
+					pass = ""
+				}
+				if err == nil {
+					u.OK("%s: %s can sign in again", a.Name(), p.Username)
+				}
 			case action == "add" && found:
 				u.Info("%s already has an account %q: left as it is, with its own password", a.Name(), p.Username)
 				pass = ""
@@ -80,6 +95,7 @@ func (h *Cmd) AppAccounts(ctx context.Context, env map[string]string, p people.P
 			default: // add, or password with no account yet
 				if err = s.Create(ctx, p.Username, pass); err == nil {
 					u.OK("%s: made the account %q", a.Name(), p.Username)
+					isNew = s.App()
 				}
 			}
 		}
@@ -90,9 +106,42 @@ func (h *Cmd) AppAccounts(ctx context.Context, env map[string]string, p people.P
 			u.Warn("%s: %v", a.Name(), err)
 			continue
 		}
-		out = append(out, h.Account(s.App(), a, env, p.Username, pass))
+		acct := h.Account(s.App(), a, env, p.Username, pass)
+		acct.Made = isNew
+		out = append(out, acct)
 	}
 	return out
+}
+
+// endAccounts turns a guest's accounts off in the apps with a password of
+// their own: those the homelab made for them, never one that was there
+// before. Every one it couldn't is an error, so it is tried again.
+func (h *Cmd) endAccounts(ctx context.Context, env map[string]string, p people.Person) error {
+	svcs, _ := h.passwordApps(env)
+	var errs []error
+	for _, id := range []string{"jellyfin", "navidrome"} {
+		i := slices.IndexFunc(svcs, func(s accounts.Service) bool { return s.App() == id })
+		made := slices.Contains(p.Accounts, id)
+		if p.Accounts == nil { // added before what was made was kept: as Remove
+			a, ok := h.Catalog.Get(id)
+			made = ok && i >= 0 && p.Uses(a.ID)
+		}
+		if !made {
+			continue
+		}
+		if i < 0 {
+			errs = append(errs, fmt.Errorf("%s: its sign-in is no longer in Settings, so turn %s's account off there", h.AppName(id), p.Username))
+			continue
+		}
+		user, found, err := svcs[i].Find(ctx, p.Username)
+		if err == nil && found {
+			err = svcs[i].Disable(ctx, user)
+		}
+		if err != nil {
+			errs = append(errs, fmt.Errorf("%s: %w", h.AppName(id), err))
+		}
+	}
+	return errors.Join(errs...)
 }
 
 // Account is a login as a welcome page shows it, with what to type in the

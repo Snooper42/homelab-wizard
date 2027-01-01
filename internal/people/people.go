@@ -36,6 +36,12 @@ type Person struct {
 	// LockFinances: their own Finances are locked from the start, so the
 	// computer never keeps them where whoever runs it could read them.
 	LockFinances bool `json:"lockFinances,omitempty"`
+	// Until is when a guest's access ends by itself; zero: it doesn't.
+	Until time.Time `json:"until,omitzero"`
+	// Accounts are the apps with a password of their own where the homelab
+	// made their account, by id: what ending their access turns off, never
+	// an account that was there before. Nil: added before this was kept.
+	Accounts []string `json:"accounts"`
 }
 
 // Uses reports whether the person uses an app.
@@ -51,8 +57,26 @@ func (p Person) Uses(id string) bool {
 	return false
 }
 
-// Active reports whether the person can sign in.
-func (p Person) Active() bool { return p.Removed.IsZero() }
+// Active reports whether the person is let in: not removed, and not past
+// their last day, even while turning their sign-in off is still to come.
+func (p Person) Active() bool { return !p.Gone() && !p.Ended(time.Now()) }
+
+// Gone reports whether their sign-in has been turned off.
+func (p Person) Gone() bool { return !p.Removed.IsZero() }
+
+// Ended reports whether a guest's access has run out by now.
+func (p Person) Ended(now time.Time) bool { return !p.Until.IsZero() && !now.Before(p.Until) }
+
+// Overdue are those whose access has run out, and whose sign-in is still to
+// be turned off.
+func Overdue(list []Person, now time.Time) (out []Person) {
+	for _, p := range list {
+		if !p.Gone() && p.Ended(now) {
+			out = append(out, p)
+		}
+	}
+	return out
+}
 
 // MemberRoot is a member's own homelab-like folder, where their Finances
 // are kept as the household's are under the homelab folder:
@@ -162,6 +186,8 @@ type Account struct {
 	// Steps say what to type in an app that asks for each part, such as
 	// Infuse: "Address jellyfin.example.com, port 443, HTTPS on".
 	Steps string
+	// Made is the app's id when the account was made just now.
+	Made string
 }
 
 // Welcome is what a welcome page shows.

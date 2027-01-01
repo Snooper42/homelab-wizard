@@ -529,6 +529,26 @@ export const homeAppPageSmokes = [
     if (phone && (open || !/Only on the Mac/.test(address) || /localhost|Copy/.test(address))) throw new Error(`${open} Open, and it reads ${address}`);
     if (!phone && (!open || !/localhost:3456/.test(address))) throw new Error(`${open} Open, and it reads ${address}`);
   } })),
+  // Nobody's film is cut off by one press: who plays is counted, never named, and a Restart asks once more.
+  ...[false, true].map((phone) => ({ name: `Somebody plays from it: the page says so, and Restart asks first${phone ? ', on a phone' : ''}`, screen: 'app:navidrome', ...(phone && { phone: ['companion', 'can-change'] }), mock: { playing: { navidrome: 2 } }, run: async (page, shot) => {
+    if (phone) await page.setViewportSize({ width: 390, height: 844 });
+    await page.waitForSelector('#app .titlerow .pill:has-text("2 playing")', { timeout: 5000 });
+    const before = await page.locator('#app .toolbar').boundingBox();
+    await page.click('#app .toolbar button:text-is("Restart")', { timeout: 5000 });
+    if (await page.evaluate(() => window.__MOCK.calls.AppAction || 0)) throw new Error('one press restarted it under somebody');
+    await page.waitForSelector('#app .toolbar button:text-is("Sure?")', { timeout: 2000 });
+    const after = await page.locator('#app .toolbar').boundingBox();
+    if (Math.abs(after.height - before.height) > 1) throw new Error(`the buttons moved: ${before.height} to ${after.height}`);
+    if (shot) await shot(`Somebody plays${phone ? ' phone' : ''}`);
+    await page.click('#app .toolbar button:text-is("Sure?")', { timeout: 2000 });
+    await page.waitForFunction(() => window.__MOCK.calls.AppAction === 1, null, { timeout: 5000 });
+  } })),
+  { name: 'Nobody plays from it: Restart is one press, as ever', screen: 'app:navidrome', mock: { playing: {} }, run: async (page) => {
+    await page.waitForSelector('#app .titlerow .pill', { timeout: 5000 });
+    if (/playing/.test(await page.locator('#app .titlerow .pill').innerText())) throw new Error('it says somebody plays');
+    await page.click('#app .toolbar button:text-is("Restart")', { timeout: 5000 });
+    await page.waitForFunction(() => window.__MOCK.calls.AppAction === 1, null, { timeout: 5000 });
+  } },
   { name: 'A phone allowed to make changes can restart, from the page', screen: 'app:vikunja', phone: ['companion', 'can-change'], run: async (page) => {
     await page.click('#app button:text-is("Restart")', { timeout: 5000 });
     await page.waitForFunction(() => window.__MOCK.calls.AppAction >= 1, null, { timeout: 5000 });
