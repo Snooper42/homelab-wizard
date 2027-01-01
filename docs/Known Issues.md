@@ -256,6 +256,7 @@ Library and Finances from Dec 21, 2026 (Lane B, ISSUE-0200 to 0299); the table a
 | ISSUE-0318 | Decypharr's links are checked before they play, not yet seen on the real homelab | High | READY FOR MAC VERIFICATION |
 | ISSUE-0319 | The download apps rested with episodes still missing, and forgot what was tried | High | MERGED |
 | ISSUE-0320 | A full drive had good downloads deleted and their releases refused for good | High | MERGED |
+| ISSUE-0329 | *Play without Decypharr*, not yet turned on at the real homelab | Medium | MERGED |
 | ISSUE-0328 | After a new domain or tailnet name, most of the library's links kept the old address and stopped playing | High | MERGED |
 | ISSUE-0327 | *Ready to watch* alerts, not yet seen on the real homelab | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0326 | Playing a title without Decypharr, not yet tried with TorBox or a player | Medium | READY FOR MAC VERIFICATION |
@@ -3941,6 +3942,18 @@ Found on a Windows PC (October 2026): updating went round in a loop (the app clo
 ---
 
 <!-- Lane B (Library, Finances): add an issue just below this one. -->
+
+## ISSUE-0329: *Play without Decypharr*, not yet turned on at the real homelab
+
+**What it is:** a switch on Decypharr's page, at the computer only. Turned on, the homelab runs its own player beside Decypharr, with an address at home and on the tailnet, never on the internet. No link uses it yet, so nothing plays differently. It is off in every homelab, and no install or update turns it on.
+
+**Not known until it is tried:** whether the containers' proxy reaches a program that listens on the Mac itself alone, as OrbStack is expected to let it. If it doesn't, the switch says so and goes off again by itself, with nothing else changed. Checked with stand-ins, never the real ones.
+
+Nor whether Nginx Proxy Manager keeps the player's addresses out of its logs, as it is told to: one is all it takes to play that film. The same lines did so in a plain nginx. This is looked at before the player is turned on for use.
+
+**Leave it off for now.** ISSUE-0326 comes first: how each player does with TorBox. The steps for this one are written here once that is known.
+
+---
 
 ## ISSUE-0328: After a new domain or tailnet name, links kept the old address
 

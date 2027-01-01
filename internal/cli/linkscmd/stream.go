@@ -1,0 +1,255 @@
+package linkscmd
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"io"
+	"net"
+	"net/http"
+	"strconv"
+	"strings"
+	"time"
+
+	"github.com/Snooper42/homelab-wizard/internal/cli"
+	"github.com/Snooper42/homelab-wizard/internal/compose"
+	"github.com/Snooper42/homelab-wizard/internal/decypharrconf"
+	"github.com/Snooper42/homelab-wizard/internal/domain"
+	"github.com/Snooper42/homelab-wizard/internal/envfile"
+	"github.com/Snooper42/homelab-wizard/internal/links"
+	"github.com/Snooper42/homelab-wizard/internal/stream"
+)
+
+// How long the player has to start, and then to answer at the household's address: the proxy takes a new one in within
+// seconds, and Tailscale gets a certificate for it first.
+var streamUp, streamThere = 20 * time.Second, 90 * time.Second
+
+// streamSwitch is homelab links stream [--on | --off] [--apply]: whether the homelab plays TorBox's files itself. Turned
+// on, nothing uses it until a link is moved to it. It stays on only when it answers at the address the household's
+// players use; turned off, no link may still point at it.
+func (h *Cmd) streamSwitch(ctx context.Context, args []string) error {
+	fs := cli.NewFlags("links stream")
+	on, off := fs.Bool("on", false, ""), fs.Bool("off", false, "")
+	apply := cli.ApplyFlag(fs)
+	if _, err := cli.ParseFlags(fs, args); err != nil {
+		return err
+	}
+	switch {
+	case *on && *off:
+		return errors.New("--on or --off, not both")
+	case *on:
+		return h.streamOn(ctx, *apply)
+	case *off:
+		return h.streamOff(ctx, *apply)
+	}
+	d, err := h.streamData(ctx)
+	if err != nil {
+		return err
+	}
+	if h.UI.JSON {
+		cli.Emit(h.UI, "links-stream", d)
+		return nil
+	}
+	word := "Off"
+	switch {
+	case d.On && d.Running:
+		word = "On"
+	case d.On:
+		word = "On, and not answering"
+	}
+	h.UI.Table([]string{"Play without Decypharr", word}, [][]string{{"Links it plays", strconv.Itoa(d.Links)}})
+	return nil
+}
+
+func (h *Cmd) streamData(ctx context.Context) (links.Player, error) {
+	env := h.EnvMap()
+	d := links.Player{On: StreamOn(env)}
+	if !d.On {
+		_, here, err := h.decypharr(ctx)
+		d.Able = here && env["TORBOX_API_KEY"] != ""
+		return d, err
+	}
+	d.Able = true
+	p, err := h.player(env)
+	if err != nil {
+		return d, err
+	}
+	d.Address, d.Running = p.address, answers(ctx, p.here, 3*time.Second) == nil
+	d.Links, err = h.streamed(ctx, env["STREAM_SECRET"])
+	return d, err
+}
+
+// streamed is how many of the library's links the homelab plays itself.
+func (h *Cmd) streamed(ctx context.Context, secret string) (int, error) {
+	if secret == "" {
+		return 0, nil
+	}
+	out, err := h.readLibrary(ctx)
+	if err != nil {
+		return 0, err
+	}
+	n := 0
+	for line := range strings.Lines(string(out)) {
+		if _, address, ok := strings.Cut(line, "\t"); ok && stream.Signed(address, secret) {
+			n++
+		}
+	}
+	return n, nil
+}
+
+// playerAt is where the homelab's own player answers: here, on this machine, and at the household's address.
+type playerAt struct{ here, address string }
+
+func (h *Cmd) player(env map[string]string) (playerAt, error) {
+	lookup := compose.MapLookup(env)
+	app, ok := h.Catalog.Helper(domain.PlayerID, lookup)
+	if !ok {
+		return playerAt{}, errors.New("the homelab's files don't know the player yet: update the homelab")
+	}
+	p := playerAt{here: "http://" + net.JoinHostPort(proxyReach(), strconv.Itoa(app.Native().Port)), address: decypharrconf.Address(app, lookup)}
+	if strings.HasPrefix(p.address, "http://localhost:") {
+		p.address = p.here // no domain and no tailnet: this machine alone
+	}
+	return p, nil
+}
+
+func (h *Cmd) streamOn(ctx context.Context, apply bool) error {
+	env := h.EnvMap()
+	if StreamOn(env) {
+		h.UI.Info("Already on")
+		return nil
+	}
+	if _, ok, err := h.decypharr(ctx); err != nil {
+		return err
+	} else if !ok {
+		return errors.New("Decypharr isn't running in the homelab")
+	}
+	if env["TORBOX_API_KEY"] == "" {
+		return errors.New("Sign-in details has no TorBox key")
+	}
+	p, err := h.player(env)
+	if err != nil {
+		return err
+	}
+	l, err := (&net.ListenConfig{}).Listen(ctx, "tcp", strings.TrimPrefix(p.here, "http://"))
+	if err != nil {
+		return fmt.Errorf("another program has port %s: STREAM_PORT in Settings takes another", p.here[strings.LastIndex(p.here, ":")+1:])
+	}
+	_ = l.Close()
+	h.UI.Info("The homelab's own player starts, at %s. No link changes: Decypharr goes on playing them all.", p.address)
+	h.UI.Info("macOS may say that a background item was added.")
+	if err := h.GoAhead(apply, "\nTurn it on?"); err != nil {
+		return err
+	}
+	if env["STREAM_SECRET"] == "" {
+		secret, err := envfile.NewSecret("STREAM_SECRET_KEY")
+		if err != nil {
+			return err
+		}
+		if err := h.SetEnv("STREAM_SECRET", secret); err != nil {
+			return err
+		}
+	}
+	if err := h.SetEnv("STREAM", "on"); err != nil {
+		return err
+	}
+	if err := h.streamStart(ctx, p); err != nil {
+		// Never left half on, nor opened wider to make it work.
+		if uerr := h.streamStop(context.WithoutCancel(ctx)); uerr != nil {
+			return errors.Join(err, uerr)
+		}
+		return fmt.Errorf("%w. It is off again, and nothing else changed", err)
+	}
+	h.UI.OK("On")
+	return nil
+}
+
+func (h *Cmd) streamStart(ctx context.Context, p playerAt) error {
+	if err := h.Jobs(); err != nil {
+		return fmt.Errorf("the player couldn't be started: %w", err)
+	}
+	if err := answers(ctx, p.here, streamUp); err != nil {
+		return errors.New("the player didn't start")
+	}
+	if p.address == p.here {
+		return nil
+	}
+	if err := h.Addresses(ctx); err != nil {
+		return fmt.Errorf("the player got no address: %w", err)
+	}
+	if err := answers(ctx, p.address, streamThere); err != nil {
+		return errors.New("the player runs, and can't be reached at the household's address")
+	}
+	return nil
+}
+
+func (h *Cmd) streamOff(ctx context.Context, apply bool) error {
+	env := h.EnvMap()
+	if !StreamOn(env) {
+		h.UI.Info("Already off")
+		return nil
+	}
+	n, err := h.streamed(ctx, env["STREAM_SECRET"])
+	if err != nil {
+		return fmt.Errorf("it stays on, as the links it plays can't be counted: %w", err)
+	}
+	if n > 0 {
+		return fmt.Errorf("it stays on: %d of your links play only through it", n)
+	}
+	h.UI.Info("No link uses the homelab's own player. It stops, and its address goes.")
+	if err := h.GoAhead(apply, "\nTurn it off?"); err != nil {
+		return err
+	}
+	if err := h.streamStop(ctx); err != nil {
+		return err
+	}
+	h.UI.OK("Off")
+	return nil
+}
+
+// streamStop turns it off whatever fails on the way: the setting first, so that the job ends itself if it must.
+func (h *Cmd) streamStop(ctx context.Context) error {
+	if err := h.SetEnv("STREAM", "off"); err != nil {
+		return err
+	}
+	return errors.Join(h.Jobs(), h.Addresses(ctx))
+}
+
+// answers is nil once the player answers at base, asked again until wait is over. The name and the certificate are
+// taken as any player on this machine takes them.
+func answers(ctx context.Context, base string, wait time.Duration) error {
+	ctx, cancel := context.WithTimeout(ctx, wait)
+	defer cancel()
+	client := &http.Client{Timeout: 5 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
+	for {
+		err := answer(ctx, client, base)
+		if err == nil {
+			return nil
+		}
+		select {
+		case <-ctx.Done():
+			return err
+		case <-time.After(500 * time.Millisecond):
+		}
+	}
+}
+
+func answer(ctx context.Context, client *http.Client, base string) error {
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, base+"/health", nil)
+	if err != nil {
+		return err
+	}
+	resp, err := client.Do(req)
+	if err != nil {
+		return err
+	}
+	defer resp.Body.Close()
+	body, err := io.ReadAll(io.LimitReader(resp.Body, 64))
+	if err != nil {
+		return err
+	}
+	if resp.StatusCode != http.StatusOK || string(body) != "ok\n" {
+		return errors.New("something else answers there")
+	}
+	return nil
+}

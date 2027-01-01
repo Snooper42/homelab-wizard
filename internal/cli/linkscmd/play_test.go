@@ -66,7 +66,7 @@ func TestPlayTriesOneTitle(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	h := &Cmd{lab}
+	h := &Cmd{Homelab: lab}
 
 	for _, c := range []struct {
 		args []string

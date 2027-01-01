@@ -113,6 +113,18 @@ x-homelab-native:
     install_linux: ./homelab schedule install
     install_windows: homelab schedule install
 
+  # homelab links serve, TorBox's files played without Decypharr: a part of the
+  # homelab, not an app. Shown and offered nowhere; it has its address, on the
+  # home network and tailnet only, while STREAM is on.
+  homelab-stream:
+    name: Player
+    category: media
+    description: Plays TorBox's films and shows without Decypharr
+    subdomain: stream
+    port: 8098
+    on: STREAM
+    port_var: STREAM_PORT
+
 networks:
   default:
     name: homelab

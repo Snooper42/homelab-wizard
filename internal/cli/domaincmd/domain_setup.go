@@ -199,7 +199,8 @@ func (p *domainPlan) planRoutes() error {
 			}
 		}
 	}
-	p.routes = domain.Routes(targets, p.dom, p.lookup)
+	// The homelab's own helpers go along whatever was asked for.
+	p.routes = domain.Routes(append(targets, h.Catalog.HelpersOn(p.lookup)...), p.dom, p.lookup)
 	return nil
 }
 
@@ -606,6 +607,13 @@ func (p *domainPlan) proxyHosts(ctx context.Context, api *npm.Client, settings d
 		for _, host := range retired {
 			u.OK("removed %s: that app is no longer installed", host)
 		}
+	}
+	off, err := domain.Retire(ctx, api, h.Catalog.HelpersOff(p.lookup), dom, p.lookup)
+	if err != nil {
+		return nil, err
+	}
+	for _, host := range off {
+		u.OK("removed %s: it is turned off", host)
 	}
 	return results, nil
 }

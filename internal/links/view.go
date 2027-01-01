@@ -10,6 +10,19 @@ import (
 type View struct {
 	Installed bool    `json:"installed"`
 	Links     *Status `json:"links,omitempty"`
+	// Player is the homelab's own, which plays them without Decypharr.
+	Player *Player `json:"player,omitempty"`
+}
+
+// Player is how the homelab's own player stands (homelab links stream --json; a versioned contract: add fields only).
+type Player struct {
+	On      bool   `json:"on"`
+	Running bool   `json:"running"`
+	Address string `json:"address,omitempty"` // where the household's players reach it
+	// Links is how many of the library's links it plays. Not read unless it is on.
+	Links int `json:"links"`
+	// Able is whether it can be turned on: Decypharr's here, with TorBox's key.
+	Able bool `json:"able"`
 }
 
 // ReadView is the "links" line of homelab links --json.

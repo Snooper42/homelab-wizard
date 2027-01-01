@@ -56,6 +56,41 @@ func transientPath(p, appDir string) bool {
 
 func Jobs() []schedule.Job { return schedule.Jobs() }
 
+// Optional puts the jobs the household turned on there and takes away those it turned off, and leaves the agent, and the
+// apps and pages it runs, as they are.
+func (h *Cmd) Optional() error {
+	l, err := h.Scheduler()
+	if err != nil {
+		return err
+	}
+	env := h.EnvMap()
+	for _, j := range schedule.Unwanted(env) {
+		if l.Status(j.Label).Installed {
+			if err := l.Remove(j.Label); err != nil {
+				return err
+			}
+		}
+	}
+	bin, err := cli.Program()
+	if err != nil {
+		return err
+	}
+	bin, _ = filepath.EvalSymlinks(bin)
+	if bin, err = h.lastingBinary(bin); err != nil {
+		return err
+	}
+	if err := h.MakeLogsDir(); err != nil {
+		return err
+	}
+	home, _ := os.UserHomeDir()
+	for _, j := range schedule.Wanted(env)[len(Jobs()):] {
+		if err := l.InstallJob(j, j.Binary(bin), h.Root, h.LogsDir(), h.Host.JobPath(home)); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
 func (h *Cmd) Scheduler() (schedule.Scheduler, error) { return schedule.For(h.Host) }
 
 func Lingering() bool { return schedule.Lingering() }
@@ -86,13 +121,17 @@ func (h *Cmd) Schedule(_ context.Context, args []string) error {
 	if err != nil {
 		return err
 	}
-	u := h.UI
+	u, env := h.UI, h.EnvMap()
 	switch args[0] {
 	case "status":
 		u.Title("Scheduled jobs")
 		var rows [][]string
-		for _, j := range Jobs() {
+		wanted := len(schedule.Wanted(env))
+		for i, j := range append(schedule.Wanted(env), schedule.Unwanted(env)...) {
 			s := l.Status(j.Label)
+			if i >= wanted && !s.Installed {
+				continue // off, and not there: as it should be
+			}
 			state := u.Yellow("not installed")
 			switch {
 			case s.Installed && h.Quitted():
@@ -128,10 +167,11 @@ func (h *Cmd) Schedule(_ context.Context, args []string) error {
 		if agent := schedule.AgentBinary(); agent != "" {
 			bin = agent
 		}
+		jobs := schedule.Wanted(env)
 		home, _ := os.UserHomeDir()
 		path := h.Host.JobPath(home)
 		u.Title("Install scheduled jobs")
-		for _, j := range Jobs() {
+		for _, j := range jobs {
 			u.Info("%s: %s, %s", j.Label, j.When(), j.Description)
 		}
 		u.Info("runs %s from %s", h.Rel(bin), h.Root)
@@ -141,11 +181,19 @@ func (h *Cmd) Schedule(_ context.Context, args []string) error {
 		if err := h.MakeLogsDir(); err != nil {
 			return err
 		}
-		for _, j := range Jobs() {
-			if err := l.InstallJob(j, bin, h.Root, h.LogsDir(), path); err != nil {
+		for _, j := range jobs {
+			if err := l.InstallJob(j, j.Binary(bin), h.Root, h.LogsDir(), path); err != nil {
 				return err
 			}
 			u.OK("%s", j.Label)
+		}
+		for _, j := range schedule.Unwanted(env) { // turned off
+			if l.Status(j.Label).Installed {
+				if err := l.Remove(j.Label); err != nil {
+					return err
+				}
+				u.OK("removed %s (it is off)", j.Label)
+			}
 		}
 		// The separate jobs older versions installed, now the agent's work.
 		for _, label := range schedule.Legacy {
@@ -157,7 +205,7 @@ func (h *Cmd) Schedule(_ context.Context, args []string) error {
 		}
 		// Jobs an older version installed under names no longer used.
 		if ld, ok := l.(schedule.Launchd); ok {
-			for _, label := range ld.Stale(Jobs()) {
+			for _, label := range ld.Stale(jobs) {
 				if err := ld.Remove(label); err == nil {
 					u.OK("removed the old job %s", label)
 				}
@@ -169,14 +217,20 @@ func (h *Cmd) Schedule(_ context.Context, args []string) error {
 		return nil
 	case "remove":
 		u.Title("Remove scheduled jobs")
-		for _, j := range Jobs() {
+		jobs := Jobs()
+		for _, j := range schedule.Every()[len(jobs):] { // the optional ones there are, on or off
+			if l.Status(j.Label).Installed {
+				jobs = append(jobs, j)
+			}
+		}
+		for _, j := range jobs {
 			u.Info("%s: %s", j.Label, j.Description)
 		}
 		u.Info("the apps keep running; they just won't start after a restart, be backed up nightly, or be watched (homelab schedule install puts the jobs back)")
 		if err := h.GoAhead(*apply, "\nRemove?"); err != nil {
 			return err
 		}
-		for _, j := range Jobs() {
+		for _, j := range jobs {
 			if err := l.Remove(j.Label); err != nil {
 				return err
 			}

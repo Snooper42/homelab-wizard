@@ -52,6 +52,16 @@ func sign(hash, id, secret string) string {
 
 var pathRe = regexp.MustCompile(`^/stream/([0-9a-fA-F]{32,64})/([0-9A-Za-z_-]{1,64})/[^/]+$`)
 
+// Signed reports whether secret signed address, one that has ended included: whether a link is played here.
+func Signed(address, secret string) bool {
+	u, err := url.Parse(strings.TrimSpace(address))
+	if err != nil {
+		return false
+	}
+	_, _, ok := proved(u, secret, time.Time{})
+	return ok
+}
+
 // proved is the release and file an address is of, when secret signed it and it hasn't ended. Without a secret nothing
 // is.
 func proved(u *url.URL, secret string, now time.Time) (hash, id string, ok bool) {
