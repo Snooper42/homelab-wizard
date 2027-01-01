@@ -54,6 +54,13 @@ func TestWhatARollbackSetAsideIsDeletedOnlyWhenAsked(t *testing.T) {
 		t.Fatalf("a preview (exit %d, %d left):\n%s", code, there(), out)
 	}
 
+	// In a terminal it asks, and only a yes that is typed deletes.
+	for _, typed := range []string{"\n", "n\n", ""} {
+		if out, code := homelabTTY(t, root, typed, "rollback", "ntfy", "--delete", "20261229-053100"); there() != 2 || !strings.Contains(out, "can't be brought back") {
+			t.Fatalf("answered %q (exit %d, %d left):\n%s", typed, code, there(), out)
+		}
+	}
+
 	half := backup.UpdateCopy{App: "ntfy", When: time.Now(), Dir: second}
 	if err := half.Begin(); err != nil {
 		t.Fatal(err)
@@ -75,6 +82,9 @@ func TestWhatARollbackSetAsideIsDeletedOnlyWhenAsked(t *testing.T) {
 	}
 	if log := clitest.ReadCalls(t, calls); strings.Contains(log, "image tag") || strings.Contains(log, " stop ntfy") {
 		t.Errorf("the app was touched:\n%s", log)
+	}
+	if out, code := homelabTTY(t, root, "y\n", "rollback", "ntfy", "--delete", "20261230-053100"); code != 0 || there() != 0 {
+		t.Errorf("answered yes (exit %d, %d left):\n%s", code, there(), out)
 	}
 	if !companion.IsHostOnly("DeleteAside") || slices.Contains(companion.OnTheMirror, "DeleteAside") {
 		t.Error("another device may delete it")

@@ -48,6 +48,7 @@ type Server struct {
 	places chan struct{}
 	open   atomic.Int64
 	most   atomic.Int64
+	films  films
 }
 
 // New is a Server that asks TorBox's API at api.
@@ -106,6 +107,7 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	h.Set("X-Content-Type-Options", "nosniff")
 	h.Set("Cache-Control", "no-store")
 	h.Set("Referrer-Policy", "no-referrer")
+	h.Set("X-Accel-Buffering", "no") // the household's proxy (nginx) would write a film to its own disk on the way
 	read := r.Method == http.MethodGet || r.Method == http.MethodHead
 	if read && r.URL.Path == "/health" {
 		_, _ = io.WriteString(w, "ok\n")
@@ -160,10 +162,19 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		s.most.Store(n) // near enough: it is only told
 	}
 	defer func() { s.open.Add(-1); <-s.places }()
+	if name := hash + "/" + id; s.films.begin(name, s.box.now()) {
+		defer func() { s.films.end(name, s.box.now()) }()
+	} else {
+		s.refuse(w, r, hash, errEnding)
+		return
+	}
 	s.play(w, r, hash, f, want, status)
 }
 
-var errFull = errors.New("too many play at once")
+var (
+	errFull   = errors.New("too many play at once")
+	errEnding = errors.New("it starts again as a new version once what plays has ended")
+)
 
 // play sends a part of a file. What TorBox breaks off is opened again from there; with nothing more to be had, the
 // connection is cut, so that the player knows it doesn't have it all.
@@ -205,7 +216,7 @@ func (s *Server) play(w http.ResponseWriter, r *http.Request, hash string, f fil
 		if !begun {
 			most = triesFirst
 		}
-		if failed >= most || errors.Is(err, errGone) || errors.Is(err, errKey) || errors.Is(err, errSoon) || errors.Is(err, errAddress) {
+		if failed >= most || errors.Is(err, errGone) || errors.Is(err, errLost) || errors.Is(err, errKey) || errors.Is(err, errSoon) || errors.Is(err, errAddress) {
 			if !begun {
 				s.refuse(w, r, hash, err)
 				return
@@ -296,7 +307,7 @@ func (s *Server) refuse(w http.ResponseWriter, r *http.Request, hash string, err
 	switch {
 	case errors.Is(err, errGone):
 		say(w, http.StatusGone, "Gone")
-	case errors.Is(err, errFull), errors.Is(err, errSlow), errors.Is(err, errSoon):
+	case errors.Is(err, errFull), errors.Is(err, errSlow), errors.Is(err, errSoon), errors.Is(err, errLost), errors.Is(err, errEnding):
 		w.Header().Set("Retry-After", "30")
 		say(w, http.StatusServiceUnavailable, "Try again soon")
 	default:
@@ -306,7 +317,7 @@ func (s *Server) refuse(w http.ResponseWriter, r *http.Request, hash string, err
 
 // plain is one of our own errors, which name no address; anything else is TorBox away.
 func plain(err error) error {
-	for _, e := range []error{errGone, errSoon, errSlow, errKey, errFull, errAddress} {
+	for _, e := range []error{errGone, errLost, errSoon, errSlow, errKey, errFull, errEnding, errAddress} {
 		if errors.Is(err, e) {
 			return e
 		}

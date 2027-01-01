@@ -83,6 +83,11 @@ type Native struct {
 	// Container names the container app that stands in for it on SteamOS,
 	// where nothing can be installed natively (catalog.ForSteamOS).
 	Container string `yaml:"container"`
+	// On is the .env setting that turns a helper on, a part of the homelab itself: it is no app, so it is listed, offered
+	// and counted nowhere, and has its address only while that says on (catalog.HelpersOn).
+	On string `yaml:"on"`
+	// PortVar is the .env setting a helper's port may be moved with.
+	PortVar string `yaml:"port_var"`
 }
 
 // Service is one compose service.

@@ -97,8 +97,27 @@ func ProxyHostFor(r Route, s Settings) npm.ProxyHost {
 		ph.TrustForwardedProto = false
 		ph.AdvancedConfig = CompanionLocation(s.CompanionKey)
 	}
+	if r.App != nil && r.App.ID == PlayerID {
+		ph.AdvancedConfig = playerLocation
+	}
 	return ph
 }
+
+// PlayerID is the homelab's own player's (homelab links stream).
+const PlayerID = "homelab-stream"
+
+// playerLocation is the player's proxy host's own location: NPM's usual proxying, without its logs. An address there is
+// all it takes to play a film, and NPM writes each it is asked for, and each that failed, into a file.
+const playerLocation = `# The homelab's own player (homelab links stream): what it is asked for is in no log.
+location / {
+  access_log off;
+  error_log /dev/null crit;
+  proxy_set_header Host $host;
+  proxy_set_header X-Forwarded-Proto $scheme;
+  proxy_http_version 1.1;
+  proxy_buffering off;
+  proxy_pass $forward_scheme://$server:$port$request_uri;
+}`
 
 // CompanionID is the phone companion's catalog id.
 const CompanionID = "homelab-companion"

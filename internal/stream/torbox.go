@@ -20,6 +20,7 @@ import (
 // What can be wrong with TorBox. None says more: Go's own errors repeat the address asked, and the key is in one of them.
 var (
 	errGone = errors.New("TorBox no longer has it")
+	errLost = errors.New("TorBox may no longer have it") // said once: asked again before it is believed
 	errSoon = errors.New("TorBox is still getting it")
 	errSlow = errors.New("TorBox asks to wait")
 	errKey  = errors.New("TorBox turned down the key")
@@ -31,6 +32,8 @@ const (
 	gapFor     = 250 * time.Millisecond // between two questions: TorBox takes 300 a minute
 	listFor    = time.Minute            // a release the list lacks is looked for in a new one after this
 	missFor    = 10 * time.Second       // a question that failed isn't asked again before
+	sureFor    = listFor                // what is gone is still gone this much later, or it isn't
+	doubtFor   = 24 * time.Hour         // and not asked for again in this time, it starts over
 	filesFor   = 6 * time.Hour
 	keepFiles  = 64 // releases whose files are remembered
 )
@@ -49,7 +52,7 @@ type torBox struct {
 	now  func() time.Time
 
 	gap  time.Duration
-	turn sync.Mutex // one question at a time, gapFor apart: many players asking for one film ask once
+	turn chan struct{} // one question at a time, gapFor apart: many players asking for one film ask once
 	last time.Time
 
 	mu       sync.Mutex
@@ -59,6 +62,7 @@ type torBox struct {
 	releases map[string]release
 	where    map[file]place
 	missed   map[string]miss
+	lost     map[string]time.Time // when what is gone was first found so
 }
 
 type release struct {
@@ -76,13 +80,13 @@ type miss struct {
 
 func newTorBox(api string, now func() time.Time) *torBox {
 	return &torBox{
-		api: strings.TrimRight(api, "/"), now: now, gap: gapFor,
+		api: strings.TrimRight(api, "/"), now: now, gap: gapFor, turn: make(chan struct{}, 1),
 		http: &http.Client{
 			Timeout: time.Minute,
 			// The key is in one question's address: it goes nowhere TorBox points to.
 			CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },
 		},
-		releases: map[string]release{}, where: map[file]place{}, missed: map[string]miss{},
+		releases: map[string]release{}, where: map[file]place{}, missed: map[string]miss{}, lost: map[string]time.Time{},
 	}
 }
 
@@ -95,6 +99,7 @@ func (t *torBox) use(key string) {
 		clear(t.releases)
 		clear(t.where)
 		clear(t.missed)
+		clear(t.lost)
 	}
 }
 
@@ -114,8 +119,13 @@ func once[T any](ctx context.Context, t *torBox, name string, known func() (T, b
 	if v, err, ok := look(); ok {
 		return v, err
 	}
-	t.turn.Lock()
-	defer t.turn.Unlock()
+	select {
+	case t.turn <- struct{}{}:
+		defer func() { <-t.turn }()
+	case <-ctx.Done(): // the player left: its place in the line is free
+		var none T
+		return none, errAway
+	}
 	if v, err, ok := look(); ok { // another asked meanwhile
 		return v, err
 	}
@@ -123,6 +133,7 @@ func once[T any](ctx context.Context, t *torBox, name string, known func() (T, b
 	key := t.key
 	t.mu.Unlock()
 	v, err := ask(ctx, key)
+	err = t.sure(name, err)
 	if err != nil && ctx.Err() == nil {
 		t.mu.Lock()
 		for n, m := range t.missed {
@@ -134,6 +145,33 @@ func once[T any](ctx context.Context, t *torBox, name string, known func() (T, b
 		t.mu.Unlock()
 	}
 	return v, err
+}
+
+// sure is err, but for something gone, which is believed only when it is so again sureFor later: TorBox has answered
+// with less than it has while something was wrong there, and a list read in pages can end early.
+func (t *torBox) sure(name string, err error) error {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	now := t.now()
+	for n, at := range t.lost {
+		if now.Sub(at) >= doubtFor {
+			delete(t.lost, n)
+		}
+	}
+	if err == nil {
+		delete(t.lost, name)
+	}
+	if !errors.Is(err, errGone) {
+		return err
+	}
+	first, before := t.lost[name]
+	if !before {
+		t.lost[name] = now
+	}
+	if !before || now.Sub(first) < sureFor {
+		return errLost
+	}
+	return err
 }
 
 // find is the file an address is of.
@@ -221,6 +259,8 @@ func (t *torBox) files(ctx context.Context, key, hash string, id int64) (release
 		return release{}, errSoon
 	case !one.Present:
 		return release{}, errGone
+	case len(one.Files) == 0: // there, and nothing in it
+		return release{}, errAway
 	}
 	r := release{files: map[string]file{}, at: t.now()}
 	for _, f := range one.Files {
