@@ -382,6 +382,33 @@ func (a *App) AppAction(id, action string) error {
 	return a.stream(core.CLI(a.root, args...), "cli:log")
 }
 
+// SetSecondCopy picks the drive and the library's folders its second copy is
+// of (homelab second-copy on). It, and the three below, only at the computer
+// (companion.OnlyOnHost).
+func (a *App) SetSecondCopy(drive string, folders []string) error {
+	return a.secondCopy(append([]string{"on", "--apply", "--", drive}, folders...)...)
+}
+
+// SecondCopyOff turns it off; what was copied stays on its drive.
+func (a *App) SecondCopyOff() error { return a.secondCopy("off", "--apply") }
+
+// StopSecondCopy stops the one being made; the next carries on from there.
+func (a *App) StopSecondCopy() error { return a.secondCopy("stop") }
+
+// MakeSecondCopy makes it now, and returns when it is made. letGo lets it
+// follow when many files are gone from the library at once.
+func (a *App) MakeSecondCopy(letGo bool) error {
+	args := []string{"run"}
+	if letGo {
+		args = append(args, "--let-go")
+	}
+	return a.secondCopy(args...)
+}
+
+func (a *App) secondCopy(args ...string) error {
+	return a.stream(core.CLI(a.root, append([]string{"second-copy"}, args...)...), "second-copy")
+}
+
 // DeleteAside deletes one copy of what an app held before a roll back
 // (homelab rollback <app> --delete <copy>), which the page asked about first.
 // Only at the computer (companion.OnlyOnHost).

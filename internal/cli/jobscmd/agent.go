@@ -29,6 +29,7 @@ import (
 	"github.com/Snooper42/homelab-wizard/internal/links"
 	"github.com/Snooper42/homelab-wizard/internal/lockedfile"
 	"github.com/Snooper42/homelab-wizard/internal/procattr"
+	"github.com/Snooper42/homelab-wizard/internal/secondcopy"
 	"github.com/Snooper42/homelab-wizard/internal/ui"
 	"github.com/Snooper42/homelab-wizard/internal/updates"
 	"github.com/Snooper42/homelab-wizard/internal/wiring"
@@ -133,6 +134,8 @@ type agentRun struct {
 	// Decypharr's links, at 05:00 on Sunday or each day (internal/links), beside the
 	// timetable too: TorBox's list can take a while to read.
 	checkingLinks atomic.Bool
+	// The library's copy on another drive, hours long the first time.
+	copying atomic.Bool
 	// Decypharr's finished grabs, filed every few minutes (homelab links
 	// file), beside the timetable too.
 	filingLinks atomic.Bool
@@ -361,6 +364,7 @@ func (a *agentRun) timetable() error {
 		a.nightly(now)
 		a.verify(now)
 		a.checkLinks(now)
+		a.secondCopy(now)
 		a.fileLinks(now)
 		a.readBank(now)
 		select {
@@ -529,6 +533,20 @@ func (a *agentRun) checkLinks(now time.Time) {
 			return
 		}
 		a.remember(func(s *agentState) { s.LastLinks = now })
+	}()
+}
+
+// secondCopy makes the library's copy on another drive once a night, when one
+// is set up. It carries on from where it was cut short.
+func (a *agentRun) secondCopy(now time.Time) {
+	if a.copying.Load() || !secondcopy.Load(a.h.Root).Due(now) || !a.copying.CompareAndSwap(false, true) {
+		return
+	}
+	a.wg.Add(1)
+	go func() {
+		defer a.wg.Done()
+		defer a.copying.Store(false)
+		_ = a.run("second-copy", "second-copy", "run")
 	}()
 }
 

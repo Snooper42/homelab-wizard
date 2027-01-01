@@ -121,6 +121,7 @@ What a phone may do also depends on how it was paired, on every phone (the phone
 | Last night (how many copied, when, where to, what was skipped) and Needs you in one list, Start beside a stopped app's copy | yes | yes | yes | yes | `Backups`, `AppAction` |
 | The restore test and off-site as two cards: the result in big, when and what it checked; where to, encrypted, the second copy | yes | yes | yes | yes | `Backups` |
 | **Excluded folders**: what no backup copies, why, and **Add** for one the homelab can | yes | yes | yes: Backups › More, with **Add the Backup Jobs** after Face ID | as the iPhone | `BackupGaps`, `Homelab` |
+| The library's second copy on another drive: set up, made now, stopped; how it is | yes | how it is; the rest on purpose: it writes to the computer's drives | gap: not shown yet | as the iPhone | `SecondCopy` |
 | Browse the backups (Duplicati's own page) | yes | on purpose: kept to the computer | on purpose | on purpose | |
 | Move the homelab to another drive; the recovery kit | yes | on purpose: they move or write files on the computer | on purpose | on purpose | |
 | Backups on a household member's phone | — | on purpose: the owner's only | on purpose | on purpose | |
