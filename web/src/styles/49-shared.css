@@ -206,7 +206,7 @@ html.locked :popover-open { visibility:hidden; }
 html:not(.side-right.os-mac:not(.companion)) main > .shellnav:is(:empty, :not([data-over])) { background:none; }
 main > .shellnav[data-over]:not(:empty) { box-shadow:0 1px 0 var(--line); background-color:var(--page-bg); }
 /* The glow over it, as on the page, so it is no plain strip across the purple. */
-@media (prefers-contrast: no-preference) { html:not(.kiosk) main > .shellnav[data-over]:not(:empty) { background-image:linear-gradient(90deg, color-mix(in srgb, var(--accent) 14%, transparent), transparent 85%); } }
+@media (prefers-contrast: no-preference) { html:not(.kiosk) main > .shellnav[data-over]:not(:empty) { background-image:var(--glow-top, linear-gradient(transparent, transparent)), linear-gradient(90deg, color-mix(in srgb, var(--accent) 14%, transparent), transparent 85%); } }
 /* The colour the page itself is painted in: the bar in --bg was a grey slab over a page that is nearly black (the owner's
  * iPad, Dec 23). */
 main { --page-bg:var(--bg); }

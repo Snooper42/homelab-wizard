@@ -720,8 +720,8 @@ func Page(index []byte, hostOS string) []byte {
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Homelab">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="theme-color" content="` + splashLight + `" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="` + splashDark + `" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="` + barLight(hostOS) + `" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="` + barDark + `" media="(prefers-color-scheme: dark)">
 <link rel="icon" type="image/x-icon" sizes="16x16 32x32 48x48" href="favicon.ico">
 <link rel="icon" type="image/png" sizes="96x96" href="favicon.png">
 <link rel="apple-touch-icon" sizes="180x180" href="icon-180.png" data-dark="icon-180-dark.png">
@@ -743,13 +743,28 @@ var Icons = []map[string]string{
 	{"src": "logo.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any"},
 }
 
-// The app's own background (style.css's --bg): the splash Android shows
-// while the app opens from the Home Screen (a manifest has one colour, so
-// the light one), and the bar above the app, light or dark with the phone.
-const (
-	splashLight = "#f4f6fa"
-	splashDark  = "#0b1020"
-)
+// splashLight is the app's own background (style.css's --bg): the splash
+// Android shows while the app opens from the Home Screen (a manifest has one
+// colour, so the light one).
+const splashLight = "#f4f6fa"
+
+// barDark is the page's colour in the dark (style.css's --fin-night): the bar
+// above the app takes it, so the page shows no edge under it.
+const barDark = "#0d0d0f"
+
+// barLight is the same in the light: --bg, which the page takes from the
+// homelab's system.
+func barLight(hostOS string) string {
+	switch hostOS {
+	case "darwin":
+		return "#f5f5f7"
+	case "windows":
+		return "#f9f9f9"
+	case "linux":
+		return "#fafafb"
+	}
+	return splashLight
+}
 
 func manifest(w http.ResponseWriter, _ *http.Request) {
 	w.Header().Set("Content-Type", "application/manifest+json")
