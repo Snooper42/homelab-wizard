@@ -11,10 +11,12 @@ import (
 	"testing"
 	"time"
 
+	"github.com/Snooper42/homelab-wizard/internal/alertset"
 	"github.com/Snooper42/homelab-wizard/internal/cli/clitest"
 	"github.com/Snooper42/homelab-wizard/internal/companion"
 	"github.com/Snooper42/homelab-wizard/internal/docker"
 	"github.com/Snooper42/homelab-wizard/internal/history"
+	"github.com/Snooper42/homelab-wizard/internal/notify"
 	"github.com/Snooper42/homelab-wizard/internal/ui"
 )
 
@@ -30,6 +32,18 @@ type CompanionContract struct {
 	// AlertLog is what the AlertLog call answers, in history.Alert's shape:
 	// an alert snoozed from a phone, one cleared, and one about no check.
 	AlertLog []history.Alert `json:"alertLog"`
+	// AlertSettings is what AlertSettings and SetAlerts answer.
+	AlertSettings alertset.View `json:"alertSettings"`
+}
+
+// sampleAlertSettings is a homelab as it comes, but for one kind in the daily summary and one device that hears less.
+func sampleAlertSettings(t *testing.T) alertset.View {
+	v := alertset.Read(t.TempDir(), nil, time.Time{})
+	for i := range v.Kinds {
+		v.Kinds[i].Choice.Summary = v.Kinds[i].ID == notify.KindUpdates
+	}
+	v.Devices = []alertset.Device{{ID: "a1b2c3", Name: "iPad", On: true, DeviceAlerts: companion.DeviceAlerts{Muted: []string{"weekly"}, Private: true}}}
+	return v
 }
 
 // sampleAlertLog is AlertLog's sample, at fixed times so the file stays
@@ -59,7 +73,7 @@ func TestCompanionContract(t *testing.T) {
 	if me.Computer == nil || !slices.Contains(me.Computer.Methods, "Status") {
 		t.Fatalf("the computer says it can do: %+v", me.Computer)
 	}
-	want, _ := json.MarshalIndent(CompanionContract{Me: me, AlertLog: sampleAlertLog()}, "", "  ")
+	want, _ := json.MarshalIndent(CompanionContract{Me: me, AlertLog: sampleAlertLog(), AlertSettings: sampleAlertSettings(t)}, "", "  ")
 	want = append(want, '\n')
 	path := filepath.Join("..", "..", "apple-client", "Tests", "Resources", "CompanionContract.json")
 	if *updateContract {

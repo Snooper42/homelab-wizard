@@ -44,6 +44,7 @@ struct FinancesView: View {
                     if view.plan.accounts.isEmpty, finances.canEditPlan {
                         FirstAccountCard(finances: finances)
                     }
+                    PostPayCard(view: view, finances: finances)
                     if let now = view.checkingNow {
                         CheckingHero(now: now, view: view, finances: finances)
                     } else {
@@ -1244,20 +1245,10 @@ private struct PaycheckBillsCards: View {
             }
             Spacer(minLength: 8)
             VStack(alignment: .trailing, spacing: 1) {
-                HStack(spacing: 6) {
-                    if paid {
-                        Image(systemName: "checkmark")
-                            .font(.system(size: 9, weight: .bold))
-                            .foregroundStyle(Theme.success)
-                            .frame(width: 18, height: 18)
-                            .background(Theme.success.opacity(0.14), in: Circle())
-                            .accessibilityLabel("Paid")
-                    }
-                    Text(verbatim: amountText(bill.amount, view.plan.currency, finances))
-                        .font(.body.weight(.semibold))
-                        .monospacedDigit()
-                        .foregroundStyle(Theme.ink)
-                }
+                Text(verbatim: amountText(bill.amount, view.plan.currency, finances))
+                    .font(.body.weight(.semibold))
+                    .monospacedDigit()
+                    .foregroundStyle(Theme.ink)
                 Text(verbatim: paid ? (bill.date?.formatted(.dateTime.month(.abbreviated).day()) ?? "")
                                     : PaycheckBills.until(bill.date, today: view.today ?? Date()))
                     .font(.footnote)
@@ -2681,7 +2672,7 @@ private struct FinanceInvestmentsPage: View {
         if finances.investmentsSaid != nil || finances.investmentsProblem != nil || !finances.investmentsUnmatched.isEmpty {
             VStack(alignment: .leading, spacing: 6) {
                 if let said = finances.investmentsSaid {
-                    Label { Text(verbatim: said) } icon: { Image(systemName: "checkmark.circle.fill").foregroundStyle(Theme.success) }
+                    Text(verbatim: said)
                 }
                 if let problem = finances.investmentsProblem {
                     Label { Text(verbatim: problem) } icon: { Image(systemName: "exclamationmark.triangle.fill") }
@@ -4872,12 +4863,7 @@ private struct TransactionDetailView: View {
             Section {
                 if let id = t.payment, let name = finances.plan?.paymentTitle(id) {
                     LabeledContent("Paid") {
-                        Label {
-                            Text(verbatim: name)
-                        } icon: {
-                            Image(systemName: "checkmark.circle.fill")
-                        }
-                        .foregroundStyle(Theme.success)
+                        Text(verbatim: name)
                     }
                 }
                 LabeledContent("Account") {

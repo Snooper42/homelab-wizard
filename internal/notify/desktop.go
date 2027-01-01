@@ -14,18 +14,23 @@ import (
 // a toast on Windows. Title and body travel as arguments, never inside a
 // script, so nothing in them is run.
 func Desktop(ctx context.Context, title, body string) error {
+	aloud := ctx.Value(aloudKey{}) != nil
 	var c *exec.Cmd
 	switch goos {
 	case "darwin":
 		c = exec.CommandContext(ctx, "osascript",
 			"-e", "on run argv",
-			"-e", "display notification (item 2 of argv) with title \"Homelab\" subtitle (item 1 of argv)",
+			"-e", "display notification (item 2 of argv) with title \"Homelab\" subtitle (item 1 of argv)"+macSound(aloud),
 			"-e", "end run", title, body)
 	case "linux":
 		if _, err := exec.LookPath("notify-send"); err != nil {
 			return errors.New("notify-send is not installed")
 		}
-		c = exec.CommandContext(ctx, "notify-send", "--app-name=Homelab", "--", title, body)
+		args := []string{"--app-name=Homelab"}
+		if aloud {
+			args = append(args, "--hint=string:sound-name:message-new-instant")
+		}
+		c = exec.CommandContext(ctx, "notify-send", append(args, "--", title, body)...)
 	case "windows":
 		// Windows shows a toast only for an app it knows: the name is
 		// registered for this account first (no administrator needed).
@@ -36,6 +41,20 @@ func Desktop(ctx context.Context, title, body string) error {
 		return errors.New("no desktop notifications here")
 	}
 	return run(c)
+}
+
+// aloudKey marks a context whose notification has a sound.
+type aloudKey struct{}
+
+// Aloud is ctx for a Desktop notification with a sound. Windows plays its
+// own, by its own settings, either way.
+func Aloud(ctx context.Context) context.Context { return context.WithValue(ctx, aloudKey{}, true) }
+
+func macSound(aloud bool) string {
+	if aloud {
+		return ` sound name "Glass"`
+	}
+	return ""
 }
 
 // goos and run are the system and how a command runs; tests replace them.

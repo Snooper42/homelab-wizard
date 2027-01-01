@@ -83,7 +83,7 @@ function Body({ p, fresh, phones, apps, locked, on, done }: PersonSheetProps & {
     <div class="persontop">
       <span class="initial" aria-hidden="true">{p.name.charAt(0).toUpperCase()}</span>
       <h2 id="personTitle">{p.name}</h2>
-      {fresh ? <span class="ok" id="personAdded" role="status">Added</span> : p.email && <span class="muted">{p.email}</span>}
+      {fresh ? <span class="muted" id="personAdded" role="status">Added</span> : p.email && <span class="muted">{p.email}</span>}
     </div>
     <div class="personbody">
       <section class="setgroup">

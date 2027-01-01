@@ -498,6 +498,7 @@ func (h *Cmd) remindRestoreTest(ctx context.Context) {
 	}
 	h.UI.Info("the monthly restore test is due (last: %s); sending a reminder", last)
 	h.Alert(ctx, "duplicati-alerts", notify.Message{
+		Kind:  notify.KindBackups,
 		Title: "Homelab: time for the monthly restore test",
 		Body:  "Last test: " + last + ". In the app: Backups › Test a restore. Or run: homelab restore-test --auto",
 		Tags:  []string{"floppy_disk"},
@@ -522,6 +523,7 @@ func (h *Cmd) RemindKopiaRestoreTest(ctx context.Context) {
 	}
 	h.UI.Info("Kopia's monthly restore test is due (last: %s); sending a reminder", last)
 	h.Alert(ctx, "duplicati-alerts", notify.Message{
+		Kind:  notify.KindBackups,
 		Title: "Homelab: time for Kopia's monthly restore test",
 		Body:  "Last test: " + last + ". Run: homelab restore-test --auto --engine kopia",
 		Tags:  []string{"floppy_disk"},

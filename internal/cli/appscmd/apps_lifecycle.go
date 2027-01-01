@@ -630,7 +630,7 @@ func (h *Cmd) NightlyAlert(ctx context.Context, updated, failed []string) {
 		}
 		return strings.Join(names, ", ")
 	}
-	m := notify.Message{Title: "Homelab: apps updated tonight", Tags: []string{"arrow_up"}}
+	m := notify.Message{Kind: notify.KindUpdates, Title: "Homelab: apps updated tonight", Tags: []string{"arrow_up"}}
 	var lines []string
 	if len(updated) > 0 {
 		lines = append(lines, "Updated: "+name(updated)+". Each one's data was copied first; homelab rollback <app> goes back for a week.")

@@ -185,7 +185,7 @@ export function ImportForm(props: EditProps) {
       {fromBank && !!bankRead?.problems?.length && <p class="formsub muted importnote" title={bankRead.problems.join('\n')}>{bankRead.problems.length === 1 ? 'A bank needs a look' : `${bankRead.problems.length} banks need a look`}</p>}
       {fromBank && bankRead && !!bankRead.accounts.length && <div class="formgrid">
         <Field label="From"><select id="bankFrom" value={src} onChange={(e) => pickSrc((e.target as HTMLSelectElement).value)}>
-          {bankRead.accounts.map((b) => <option key={b.id} value={b.id}>{done.includes(b.id) ? '✓ ' : ''}{b.name}{b.bank ? ` · ${b.bank}` : ''}</option>)}
+          {bankRead.accounts.map((b) => <option key={b.id} value={b.id}>{b.name}{b.bank ? ` · ${b.bank}` : ''}{done.includes(b.id) ? ' · brought in' : ''}</option>)}
         </select></Field>
         <AccountSelect label="Into" value={account} set={(a) => { setAccount(a); setPicked({}); }} accounts={accounts} none="Pick an account" />
         {bankAcc?.balanceDate && account && <p class="muted wide importnote">Balance {money(owed(accounts.find((a) => a.id === account)?.kind || '') ? -bankAcc.balance : bankAcc.balance)} on {dayLongOf(bankAcc.balanceDate)}</p>}

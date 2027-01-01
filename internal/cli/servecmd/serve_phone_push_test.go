@@ -11,6 +11,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/Snooper42/homelab-wizard/internal/alertset"
 	"github.com/Snooper42/homelab-wizard/internal/cli"
 	"github.com/Snooper42/homelab-wizard/internal/cli/clitest"
 	"github.com/Snooper42/homelab-wizard/internal/companion"
@@ -116,7 +117,42 @@ func TestADeviceTurnsItsAlertsOnAndOff(t *testing.T) {
 	if fi, err := os.Stat(filepath.Join(root, ".env")); err != nil || (runtime.GOOS != "windows" && fi.Mode().Perm() != 0o600) {
 		t.Errorf(".env: %v %v", fi, err)
 	}
-	if _, _, err := h.PhoneMethods()["Push"].Call(context.Background(), nil); err == nil {
-		t.Error("answered no device")
+	for _, name := range []string{"Push", "AlertSettings", "SetAlerts", "SetMyAlerts", "TestAlert"} {
+		if _, _, err := h.PhoneMethods()[name].Call(context.Background(), nil); err == nil {
+			t.Errorf("%s answered no device", name)
+		}
+	}
+
+	// Settings › Alerts: a device chooses for itself; what holds for everyone is a change.
+	if m := h.PhoneMethods(); !m["SetAlerts"].Change || !m["SetAlerts"].Private || m["SetMyAlerts"].Change || !m["SetMyAlerts"].Private || !m["TestAlert"].Private {
+		t.Error("who may call what changed")
+	}
+	v, err := call(ipad, "SetMyAlerts", `{"muted":["weekly","nothing"],"private":true}`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if l := v.(alertset.View).Devices; len(l) != 1 || !l[0].Me || !l[0].Private || strings.Join(l[0].Muted, ",") != "weekly" {
+		t.Errorf("its own: %+v", l)
+	}
+	for _, d := range store.Devices() {
+		if d.ID == other.ID && (d.Alerts.Private || len(d.Alerts.Muted) > 0) {
+			t.Errorf("the other device's changed too: %+v", d.Alerts)
+		}
+	}
+	if _, err := call(ipad, "TestAlert", `"weekly"`); err == nil {
+		t.Error("a test to a device that has them off")
+	}
+	if _, err := call(ipad, "SetPush", browsersOwn, "true"); err != nil {
+		t.Fatal(err)
+	}
+	sent = nil
+	if _, err := call(ipad, "TestAlert", `"weekly"`); err != nil || len(sent) != 1 || strings.Contains(sent[0], "look like this") || !strings.Contains(sent[0], "Weekly summary") {
+		t.Errorf("a muted kind's test, its details hidden: %v %q", err, sent)
+	}
+	if v, err := call(ipad, "SetAlerts", `{"kind":"updates","choice":{"summary":true}}`); err != nil || !v.(alertset.View).Kinds[2].Choice.Summary {
+		t.Errorf("a kind's choice: %+v, %v", v, err)
+	}
+	if _, err := call(ipad, "SetAlerts", `"x"`); err == nil {
+		t.Error("a change that isn't one was taken")
 	}
 }

@@ -240,7 +240,7 @@ function Row({ x, from, close, press }: { x: Needs; from: string; close: () => v
   return (
     <li>
       <span class="fixname"><strong>{x.name}</strong><span class={d?.bad && !d.token ? 'bad' : 'muted'} title={x.tip || undefined}>{from}{d?.bad && !d.token ? sentence(d.bad) : x.why}</span></span>
-      <span class="fixdo" role="status">{d?.busy ? <span class="muted">{d.busy}</span> : d?.done ? <span class="ok">{d.done}</span>
+      <span class="fixdo" role="status">{d?.busy ? <span class="muted">{d.busy}</span> : d?.done ? <span class="muted">{d.done}</span>
         : !x.fix ? open : d?.token ? null : <>{d?.bad && open}<button type="button" class="btn small" aria-label={`${d?.bad ? 'Try again' : x.fix.label}: ${x.name}`} onClick={() => { press?.(); void putRight(x); }}>{d?.bad ? 'Try again' : x.fix.label}</button></>}</span>
       {(d?.row.how || x.how) && !d?.busy && !d?.done && <span class="needshow">{d?.row.how || x.how}</span>}
       {d?.token && !d.busy && <NewToken row={x} d={d} />}

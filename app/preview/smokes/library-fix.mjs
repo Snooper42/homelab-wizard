@@ -76,7 +76,7 @@ export const libraryFixSmokes = [
     await gone(page, '#fixSheet [role=progressbar]', 'a bar that can only stand at 0');
     if ((await page.textContent('#fixSummary')).trim()) throw new Error('0% beside a look');
     if (await page.locator('#fixSheet .spinner').count() !== 1) throw new Error('more than one row turns');
-    if (await page.locator('#fixSheet .fixrow:not(:has-text("Song names")) [aria-label="Checked"]').count() !== 2) throw new Error('what was checked doesn’t say so');
+    if (await page.locator('#fixSheet .fixrow:not(:has-text("Song names"))', { hasText: /Checked$/ }).count() !== 2) throw new Error('what was checked doesn’t say so');
     if (process.env.SHOT) await page.screenshot({ path: `${process.env.SHOT}-${await page.evaluate(() => (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'))}.png` });
     await assertCleanLayout(page);
   } },
@@ -87,7 +87,7 @@ export const libraryFixSmokes = [
     await openFix(page);
     await page.click('#fixAll', { timeout: 5000 });
     await page.waitForSelector('#fixSheet .fixrow:has-text("Audiobook series") .spinner', { timeout: 5000 });
-    for (const name of ['Narrator names', 'Author pictures']) if (await page.locator(`#fixSheet .fixrow:has-text("${name}") [aria-label="Checked"]`).count() !== 1) throw new Error(`${name} isn’t ticked`);
+    for (const name of ['Narrator names', 'Author pictures']) if (await page.locator(`#fixSheet .fixrow:has-text("${name}")`, { hasText: /Checked$/ }).count() !== 1) throw new Error(`${name} doesn’t say Checked`);
     await gone(page, '#fixSheet .fixrow:has-text("143 of 143")', 'a full count beside a ring reads as stuck');
     if (await page.locator('#fixSheet .spinner').count() !== 1) throw new Error('more than one row turns');
     if (process.env.SHOT) await page.screenshot({ path: `${process.env.SHOT}-${await page.evaluate(() => (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'))}.png` });

@@ -139,7 +139,7 @@ func (h *Cmd) LostDrives(ctx context.Context, client *docker.Client, containers 
 	}
 	if len(back) > 0 {
 		h.UI.Info("restarted, their drive was lost to them: %s", strings.Join(back, ", "))
-		h.Alert(ctx, "tunnel-watchdog", notify.Message{Title: "Homelab: a drive came back", Body: "Restarted " + strings.Join(back, ", ") + " to see it again.", Tags: []string{"arrows_counterclockwise"}})
+		h.Alert(ctx, "tunnel-watchdog", notify.Message{Kind: notify.KindBack, Title: "Homelab: a drive came back", Body: "Restarted " + strings.Join(back, ", ") + " to see it again.", Tags: []string{"arrows_counterclockwise"}})
 	}
 	r := health.Result{Name: "apps' drive", Status: 200}
 	if len(still) > 0 {

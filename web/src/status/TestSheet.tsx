@@ -49,7 +49,7 @@ function Kind({ kind, names }: { kind: string; names: string[] }) {
   const [open, setOpen] = useState(false);
   return (
     <li><button type="button" class="testkind" aria-expanded={open} onClick={() => setOpen(!open)}>
-      <span class="testtick" aria-hidden="true">✓</span><strong>{kind}</strong><span class="muted testn">{names.length}</span>
+      <strong>{kind}</strong><span class="muted testn">{names.length}</span>
       <svg class="connectchev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6" /></svg></button>
       {open && <p class="testnames muted">{names.join(', ')}</p>}
     </li>

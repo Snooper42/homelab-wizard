@@ -191,8 +191,7 @@ private struct WatchdogCard: View {
         }
         if let lastRun = summary.lastRun {
             if summary.failing.isEmpty {
-                Label(summary.checks == 1 ? "The check passes" : "All \(summary.checks) checks pass", systemImage: "checkmark.seal.fill")
-                    .foregroundStyle(Theme.success)
+                Text(summary.checks == 1 ? "The check passes" : "All \(summary.checks) checks pass")
             } else {
                 Label("\(summary.failing.count) failing", systemImage: "xmark.seal.fill")
                     .foregroundStyle(Theme.danger)
@@ -365,7 +364,7 @@ private struct ProtectionCard: View {
         VStack(alignment: .leading, spacing: 4) {
             Label(
                 protection.enforced ? "Blocking attackers" : "Not blocking yet",
-                systemImage: protection.enforced ? "checkmark.shield.fill" : "exclamationmark.shield.fill"
+                systemImage: protection.enforced ? "shield.fill" : "exclamationmark.shield.fill"
             )
             .foregroundStyle(protection.enforced ? Theme.success : Theme.warning)
             if !protection.bouncer.isEmpty {

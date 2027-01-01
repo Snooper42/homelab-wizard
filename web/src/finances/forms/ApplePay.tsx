@@ -55,7 +55,7 @@ function Got({ heard: h }: { heard: tapadd.Heard }) {
   return (
     <p class={'fx-tapgot' + (h.problem ? ' warn' : h.at ? ' ok' : '')} role="status">
       {h.problem ? <><Icon name="warn" />Your iPhone got through, but {h.problem}.</>
-        : h.at ? <><Icon name="check" />{h.added ? 'It works. Your purchase was added.' : 'Your iPhone got through. Now pay for something.'}</>
+        : h.at ? h.added ? 'It works. Your purchase was added.' : 'Your iPhone got through. Now pay for something.'
         : 'Waiting for your iPhone…'}
     </p>
   );
