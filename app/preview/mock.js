@@ -639,8 +639,8 @@ try { if ((window.__MOCK || {}).tidyTab) localStorage.setItem('homelab.tidyTab',
     FinancesTap: (what) => {
       (M.tapped ??= []).push(what);
       if (what === 'on' && M.tapProblem) return later(null).then(() => { throw new Error(M.tapProblem); });
-      if (what) M.tapLink = what === 'on' ? { on: true, url: 'https://homelab.tail1.ts.net:8099/finances/add', key: String(M.tapped.length).repeat(48) } : { on: false };
-      return later(M.tapLink || { on: false });
+      if (what) M.tapLink = what === 'on' ? { on: true, url: 'https://homelab.tail1.ts.net:8099/finances/add', key: String(M.tapped.length).repeat(48), heard: {} } : { on: false, heard: {} };
+      return later(M.tapLink ? { ...M.tapLink } : { on: false, heard: {} });
     },
     // An export saved where the dialog said: exportPick, '' for cancelled; each kept in exported.
     ExportFinances: (name, text) => { (M.exported ??= []).push({ name, text }); return later(M.exportPick ?? `/Users/alex/Downloads/${name}`); },

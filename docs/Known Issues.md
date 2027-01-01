@@ -1360,15 +1360,15 @@ Receipt: `ISSUE-0249: place: right/wrong/empty, amount: right/wrong/empty, day: 
 
 ## ISSUE-0250: Finances: Apple Pay adds the transaction itself
 
-**Apple Pay**, under *Transactions › Manage*, gives an iPhone Shortcut what it needs to add each tap by itself: the shop, the amount and the card, filed in its category like one typed in. A card is matched to its account by name, or by where its last tap was kept; a guess waits in *To review*. The Shortcut's key is made here, kept in `.env` only (`FINANCES_TAP_SECRET`), and can do nothing but add a purchase, at most 40 an hour; the same tap sent twice within two minutes is one. It is taken over https only (Tailscale or the domain), never through Cloudflare, and never over the home Wi-Fi unencrypted.
+**Apple Pay**, under *Transactions › Manage*, gives an iPhone Shortcut what it needs to add each tap by itself: the shop, the amount and the card, filed in its category like one typed in. A card is matched to its account by name, or by where its last tap was kept; a guess waits in *To review*. The Shortcut's key is made here, kept in `.env` only (`FINANCES_TAP_SECRET`), and can do nothing but add a purchase, at most 40 an hour; the same tap sent twice within two minutes is one. When it last got through is kept in `data/finance-tap.json`, without shop, card or amount. It is taken over https only (Tailscale or the domain), never through Cloudflare, and never over the home Wi-Fi unencrypted.
 
 Tested here by sending purchases to it, not from a real iPhone. Apple now and then sends a tap late, or without its shop: that one is added as *Apple Pay*. To check:
 
-1. On the iPhone, Finances: *Transactions*, *Manage*, *Apple Pay*, *Set it up*. Follow the four steps in Shortcuts.
+1. On the iPhone, Finances: *Transactions*, *Manage*, *Apple Pay*, *Set it up*. Follow the five steps in Shortcuts; the last says by itself when the iPhone got through.
 2. With Tailscale on, pay for something small by tapping the phone. It shows in Transactions within a minute, with its logo and category.
 3. Look at its account. If it's the wrong one, change it: the next tap with that card goes to the right one.
 
-Receipt: `ISSUE-0250: added by itself: yes/no, shop and amount right: yes/no, account right the second time: yes/no`
+Receipt: `ISSUE-0250: the last step said it works: yes/no, added by itself: yes/no, shop and amount right: yes/no, account right the second time: yes/no`
 
 ## ISSUE-0251: Finances: every screen as tidy as Paychecks, and shorter on a phone
 

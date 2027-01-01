@@ -77,6 +77,8 @@ type Link struct {
 	On  bool   `json:"on"`
 	URL string `json:"url,omitempty"`
 	Key string `json:"key,omitempty"`
+	// Heard is how the Shortcut got on with that key.
+	Heard Heard `json:"heard"`
 }
 
 // Set turns taps on ("on", a new key each time) or off ("off"), or only
@@ -104,7 +106,7 @@ func Set(root, base, do string) (Link, error) {
 	if key == "" {
 		return Link{}, nil
 	}
-	return Link{On: true, URL: base + Path, Key: key}, nil
+	return Link{On: true, URL: base + Path, Key: key, Heard: loadHeard(root)}, nil
 }
 
 // turn turns taps on with a new key (the old one stops working), or off,
@@ -129,6 +131,7 @@ func turn(root string, on bool) (string, error) {
 	if err := env.Save(); err != nil {
 		return "", errors.New("couldn't keep the Shortcut's key in .env")
 	}
+	forget(root)
 	return key, nil
 }
 
@@ -139,37 +142,50 @@ func (k *Taker) Add(key string, body []byte) (string, error) {
 	if len(have) < 32 || subtle.ConstantTimeCompare([]byte(key), []byte(have)) != 1 {
 		return "", ErrKey
 	}
+	now := time.Now()
+	if k.Now != nil {
+		now = k.Now()
+	}
+	said, added, err := k.add(body, now)
+	problem := ""
+	if err != nil {
+		problem = err.Error()
+	}
+	note(k.Root, now, added, problem)
+	return said, err
+}
+
+func (k *Taker) add(body []byte, now time.Time) (said string, added bool, err error) {
 	var t Tap
 	if err := json.Unmarshal(body, &t); err != nil {
-		return "", errors.New("send shop, amount and card, as text")
+		return "", false, errors.New("send shop, amount and card, as text")
 	}
 	t.Shop, t.Card = line(t.Shop), line(t.Card)
+	if t.Shop == "" && t.Card == "" && strings.TrimSpace(t.Amount) == "" { // run by hand, to try it: nothing was paid
+		return "Got through: now pay with your iPhone", false, nil
+	}
 	amount, err := money(t.Amount)
 	if err != nil {
-		return "", err
+		return "", false, err
 	}
 	if t.Shop == "" {
 		t.Shop = "Apple Pay" // iOS now and then leaves the shop out: the money still went.
 	}
 	k.mu.Lock()
 	defer k.mu.Unlock()
-	now := time.Now()
-	if k.Now != nil {
-		now = k.Now()
-	}
 	k.taken = slices.DeleteFunc(k.taken, func(o taken) bool { return now.Sub(o.at) > time.Hour })
-	said := fmt.Sprintf("%s, %.2f", t.Shop, amount)
+	said = fmt.Sprintf("%s, %.2f", t.Shop, amount)
 	if slices.ContainsFunc(k.taken, func(o taken) bool { return o.t == t && now.Sub(o.at) < again }) {
-		return "Already added: " + said, nil
+		return "Already added: " + said, false, nil
 	}
 	if len(k.taken) >= maxHour {
-		return "", fmt.Errorf("%d were added this hour, the most taken", maxHour)
+		return "", false, fmt.Errorf("%d were added this hour, the most taken", maxHour)
 	}
 	if err := keep(k.Root, t, amount, now); err != nil {
-		return "", err
+		return "", false, err
 	}
 	k.taken = append(k.taken, taken{now, t})
-	return "Added: " + said, nil
+	return "Added: " + said, true, nil
 }
 
 // keep writes it into the ledger, over again when another device saved in

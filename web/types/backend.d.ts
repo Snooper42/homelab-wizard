@@ -2390,10 +2390,16 @@ declare namespace tailnet {
 }
 
 declare namespace tapadd {
+  interface Heard {
+    at?: string;
+    added?: string;
+    problem?: string;
+  }
   interface Link {
     on: boolean;
     url?: string;
     key?: string;
+    heard: tapadd.Heard;
   }
 }
 

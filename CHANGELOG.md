@@ -414,6 +414,7 @@ Finances: picking a kind of payment no longer moves the page, and the Dashboard,
 ### Improved
 
 - **Settings › Devices, a row each:** what a device may do in a few words, and a gear that opens its access, Finances, how long, and Remove. Three lists stood open under every one.
+- **Apple Pay set up a step at a time:** Finances › Transactions › Manage › Apple Pay shows one step, each with a copy sign, in the words newer iPhones use, and says by itself when your iPhone got through. It opens where you left off.
 - **An app's page, calmer:** its repeating errors are one row, each one's times on a press; *Activity* leaves out the app's own name and says a thing done several times once; and *Updates* sits beside, under *Settings*, so a wide window has no empty side. The iPhone, iPad and Mac app says its repeating errors once too.
 - **An app's address, tidier:** a small copy sign beside it in place of the Copy button, and no line under it about the internet: *Reach it away from home* says that.
 - **Jobs without the log:** every job panel shows a moving bar and how it went in a few words; the command log stays folded under Show details.
