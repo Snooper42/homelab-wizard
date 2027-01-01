@@ -304,7 +304,7 @@ export const financesDashboardSmokes = [
     const free = Math.round((Math.min(...finances.days.map((d) => d.balance)) - 200) * 100) / 100;
     const got = (await page.textContent('.fx-safe .fx-figure')).trim();
     if (got !== '$' + free.toFixed(2)) throw new Error(`safe to spend ${got}, not ${free}`);
-    if (where && !(await page.evaluate(() => document.querySelector('#finRoot .fx-board > *')?.matches('.fx-safe')))) throw new Error('it is not first on the phone');
+    if (where && !(await page.evaluate(() => document.querySelector('#finRoot .fx-board > .fx-postpay + *')?.matches('.fx-safe')))) throw new Error('it is not right under After payday on the phone');
     await page.click('.fx-safebtn');
     await page.waitForSelector('.fx-working:has-text("Checking’s lowest"):has-text("Your cushion"):has-text("−$200.00")', { timeout: 5000 });
   } })),

@@ -1,3 +1,4 @@
+import { movedBy, withMoved } from '../recurring';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { Suggest, matching } from './Suggest';
 import { Segmented } from '../../parts/Segmented';
@@ -245,13 +246,16 @@ export function TransactionForm(props: EditProps) {
   };
   // Offered while it still fits: the amount changed since, its parts no longer add up to it.
   const offered = way === 'out' && !parts.length && scan.parts?.length && Math.abs(scan.parts.reduce((n, p) => n + p.amount, 0) - num(amount)) < 0.005 ? scan.parts : undefined;
-  const keepLedger = async (list: finance.Transaction[], rules?: finance.Rule[]) => {
+  const keepLedger = async (list: finance.Transaction[], rules?: finance.Rule[], made?: finance.Transaction) => {
     setSaving(true);
     // An image picked or got for the payee, and a rule, go into the plan first; the transaction is kept only once it is.
     let next = rules ? withRules(plan, rules) : plan;
     if (img !== hadImg && way !== 'move' && payee.trim()) next = { ...next, ...withLogo(next, imgKey(), img, openedKey.current, hadImg) };
     if (next !== plan && !(await props.save(next))) { setSaving(false); return; }
     const ok = await props.saveLedger!({ ...(ledger || { transactions: [] }), transactions: list });
+    // A bill paid the day its account was typed in: that balance goes down with it.
+    const by = ok && made ? movedBy({ since: props.since, checking } as finance.View, next, [made]) : {};
+    if (Object.keys(by).length) await props.save(withMoved(next, by));
     setSaving(false);
     if (ok) props.close();
   };
@@ -285,7 +289,7 @@ export function TransactionForm(props: EditProps) {
       .map((q) => (logoPicked.current && next.payee && same(q) ? { ...q, institution: next.institution } : q));
     const at = list.findIndex((q) => q.id === t?.id);
     if (at >= 0) list[at] = next; else list.push(next);
-    keepLedger(list, rule ? [...allRules(plan).filter((r) => kind(r) !== kind(rule)), rule] : undefined);
+    keepLedger(list, rule ? [...allRules(plan).filter((r) => kind(r) !== kind(rule)), rule] : undefined, at < 0 ? next : undefined);
   };
   const remove = () => keepLedger((ledger?.transactions || []).filter((q) => q.id !== t?.id));
   return (

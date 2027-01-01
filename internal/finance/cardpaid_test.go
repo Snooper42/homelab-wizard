@@ -84,3 +84,16 @@ func TestCardPaymentRecordedSettlesAPlannedOne(t *testing.T) {
 		t.Errorf("two planned: checking ends the day at %v, want 700", got)
 	}
 }
+
+// Paid in the app after the balances were typed that day, the app lowers
+// both balances too: checking ends the day where it said it would.
+func TestPaidAfterTypingEndsTheDayTheSame(t *testing.T) {
+	p := cardPaid()
+	p.Accounts[0].Balance, p.Accounts[2].Balance = 700, 0
+	tx := Transaction{ID: "t1", Date: "2026-11-20", Account: "chk", To: "visa", Amount: -300, Payment: CardID("visa")}
+	before := ProjectWith(cardPaid(), Ledger{}, date("2026-11-20"), Ahead).Days[0].Balance
+	after := ProjectWith(p, Ledger{Transactions: []Transaction{tx}}, date("2026-11-20"), Ahead).Days[0].Balance
+	if before != 700 || after != before {
+		t.Errorf("checking ends the day at %v before paying and %v after, want 700 both", before, after)
+	}
+}

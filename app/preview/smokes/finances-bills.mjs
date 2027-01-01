@@ -877,10 +877,55 @@ export const financesBillsSmokes = [
     await page.click(undo);
     await page.waitForSelector(row, { timeout: 5000 });
   } },
+  // After payday: the household's own sum, line by line. Another paycheck adds its pay and its bills; the cards are what they owe
+  // now, once, with nothing guessed; a card's line opens what it owes to type it in.
+  ...[false, true].map((phone) => ({ name: `Finances: After payday adds up as a spreadsheet does${phone ? ', on the phone' : ''}`, screen: phone ? 'status' : 'finances', phone: phone ? ['companion', 'finances', 'can-change'] : undefined, run: async (page) => {
+    if (phone) { await page.setViewportSize({ width: 390, height: 844 }); await page.click('nav button[data-screen="finances"]'); }
+    await page.waitForSelector('.fx-postpay .fx-rows', { timeout: 5000 });
+    const num = (s) => Number(s.replace(/[^0-9.−-]/g, '').replace('−', '-'));
+    const read = async () => { const [total, lines] = await page.$eval('.fx-postpay', (e) => [e.querySelector('.fx-stat, .fx-figure, [class*=stat]')?.textContent, [...e.querySelectorAll('.fx-rows > li:not(.fx-addparts)')].map((l) => [l.querySelector('strong').textContent, l.querySelector('.when').textContent])]); return { total: num(total.split(/In checking/)[0]), lines: Object.fromEntries(lines.map(([k, v]) => [k, num(v)])) }; };
+    const adds = (r) => { const sum = Object.values(r.lines).reduce((t, n) => t + n, 0); if (Math.abs(sum - r.total) > 0.005) throw new Error(`the lines come to ${sum}, the figure is ${r.total}: ${JSON.stringify(r.lines)}`); };
+    const one = await read(); adds(one);
+    if (one.lines['Chase Freedom'] !== -1324.65 || one.lines['Amex Gold'] !== -386.2) throw new Error(`the cards: ${JSON.stringify(one.lines)}`);
+    if (process.env.SMOKE_SHOTS) await page.screenshot({ path: `${process.env.SMOKE_SHOTS}/postpay-${phone ? 'phone' : 'mac'}-${await page.evaluate(() => (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'))}.png` });
+    await page.click('.fx-postpay button[aria-label="One paycheck more"]');
+    await page.waitForSelector('.fx-postpay .fx-periodname:text-is("2 paychecks")', { timeout: 5000 });
+    const two = await read(); adds(two);
+    if (!(two.lines['2 paychecks'] > one.lines['1 paycheck']) || two.lines['Chase Freedom'] !== -1324.65) throw new Error(`two paychecks: ${JSON.stringify(two.lines)}`);
+    if (!phone) await assertCleanLayout(page);
+    await page.locator('.fx-postpay .fx-rows li:has-text("Chase Freedom") button').first().click();
+    await page.waitForSelector('#finSheet input#bal-visa', { timeout: 5000 });
+    if (await page.$('#finSheet input#bal-chk')) throw new Error('a card\'s line opens every account');
+  } })),
+  // Payday: the balances typed in that day, then the card and a bill paid with a tap each. Each balance goes down by it, as the
+  // bank's does, and Undo puts it back; one the balance has already isn't asked about.
+  ...[false, true].map((phone) => ({ name: `Finances: a card and a bill paid on payday come out of the balances typed that day${phone ? ', on the phone' : ''}`, screen: phone ? 'status' : 'finances', phone: phone ? ['companion', 'finances', 'can-change'] : undefined, mock: { ledger: { rev: 'r1', transactions: [{ id: 'old', date: '2026-10-01', account: 'chk', amount: -5, payee: 'Cafe' }] },
+    finances: { ...finances, dues: { hoa: ['2026-10-30'] }, payDue: [], plan: { ...finances.plan, updated: '2026-10-30', accounts: finances.plan.accounts.map((a) => ({ ...a, updated: '2026-10-30', ...(a.id === 'chk' ? { balance: 3000 } : a.id === 'visa' ? { balance: 500, pending: 100, paidEach: true } : {}) })) },
+      since: [{ key: 'payment:card:visa:2026-10-30', date: '2026-10-30', payment: 'card:visa', amount: 600, typed: true }, { key: 'payment:hoa:2026-10-30', date: '2026-10-30', payment: 'hoa', amount: 310, typed: true }, { key: 'payment:card:amex:2026-10-30', date: '2026-10-30', payment: 'card:amex', amount: 386.2, typed: true, inBalance: true }] } }, run: async (page) => {
+    if (phone) { await page.setViewportSize({ width: 390, height: 844 }); await page.click('nav button[data-screen="finances"]'); }
+    const row = (name) => `.fx-recurring li:has-text("${name}")`, held = (id) => page.evaluate((id) => { const a = window.__MOCK.financesSaved?.at(-1)?.accounts.find((a) => a.id === id); return a && [a.balance, a.pending || 0].join(); }, id);
+    await page.waitForSelector(`${row('Chase Freedom')}:has-text("600.00")`, { timeout: 5000 });
+    if (await page.$(row('Amex'))) throw new Error('a card already in the balance is asked about');
+    if (process.env.SMOKE_SHOTS) await page.screenshot({ path: `${process.env.SMOKE_SHOTS}/payday-${phone ? 'phone' : 'mac'}-${await page.evaluate(() => (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'))}.png` });
+    await page.click(`${row('Chase Freedom')} button:text-is("Add")`);
+    await page.waitForSelector('#undoNote:has-text("Chase Freedom added")', { timeout: 5000 });
+    const t = await page.evaluate(() => window.__MOCK.ledger.transactions.at(-1));
+    if (t.to !== 'visa' || t.account !== 'chk' || t.amount !== -600 || t.payment !== 'card:visa' || t.date !== '2026-10-30') throw new Error(`added ${JSON.stringify(t)}`);
+    if (await held('chk') !== '2400,0' || await held('visa') !== '0,0') throw new Error(`checking ${await held('chk')}, the card ${await held('visa')}`);
+    await page.click('#undoNote button:text-is("Undo")');
+    await page.waitForFunction(() => window.__MOCK.ledger.transactions.length === 1, null, { timeout: 5000 });
+    if (await held('chk') !== '3000,0' || await held('visa') !== '500,100') throw new Error(`undone: checking ${await held('chk')}, the card ${await held('visa')}`);
+    // Opened to change first: the same once saved, by what was typed.
+    await page.click(`${row('HOA')} .fx-recface`, { timeout: 5000 });
+    await page.locator('#finSheet label.field').filter({ hasText: /^Amount/ }).locator('input').fill('320');
+    await page.click('#finSheet button:text-is("Save")');
+    await page.waitForSelector('#finSheet', { state: 'hidden', timeout: 5000 });
+    if (await held('chk') !== '2680,0') throw new Error(`changed first: checking ${await held('chk')}`);
+  } })),
   // Taps one after another, faster than the homelab keeps them: every one counts. Add all, and its Undo, are one change.
   { name: 'The phone, Finances: Recurring, taps in a row all count, and Add all', screen: 'finances', phone: ['companion', 'finances', 'can-change'], run: async (page) => {
     await page.waitForSelector('.fx-recurring li:has-text("HOA")', { timeout: 5000 });
-    const first = await page.evaluate(() => { const c = [...document.querySelectorAll('#finRoot .fx-board > *')]; return c[0]?.classList.contains('fx-safe') && c[1]?.classList.contains('fx-recurring'); });
+    const first = await page.evaluate(() => { const c = [...document.querySelectorAll('#finRoot .fx-board > *')]; return c.shift()?.classList.contains('fx-postpay') && c[0]?.classList.contains('fx-safe') && c[1]?.classList.contains('fx-recurring'); });
     if (!first) throw new Error('not first on the phone, under Safe to spend');
     for (const b of await page.$$('.fx-reclist button.small')) { const r = await b.boundingBox(); if (r.height < 44 || r.width < 44) throw new Error(`a button ${r.width}×${r.height}`); }
     if (process.env.SMOKE_SHOTS) await page.screenshot({ path: `${process.env.SMOKE_SHOTS}/recurring-phone-${await page.evaluate(() => (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'))}.png` });
