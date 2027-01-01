@@ -14,6 +14,7 @@ var updateWhys = []struct {
 }{
 	{regexp.MustCompile(`(?i)no space left`), "the disk is full, so free some space first"},
 	{regexp.MustCompile(`(?i)download limit|too ?many ?requests`), "too many downloads today"},
+	{regexp.MustCompile(`(?i)refused the download|image download from .* was refused`), "its download was refused"},
 	{regexp.MustCompile(`(?i)image registry`), "where it's downloaded from didn't answer"},
 	{regexp.MustCompile(`(?i)could not reach|no such host|i/o timeout|connection refused|network is unreachable`), "it couldn't be downloaded, so check the internet connection"},
 	{regexp.MustCompile(`(?i)database is damaged`), "its library's database is damaged"},
@@ -28,6 +29,12 @@ func notMovedWhy(err error, held bool) string {
 	switch {
 	case errors.Is(err, errNoTunnel):
 		return "the VPN isn't connected, so fix Gluetun first"
+	case errors.Is(err, errNeededDown):
+		return "an app it needs isn't running well"
+	case errors.As(err, new(needsErr)):
+		var needs needsErr
+		errors.As(err, &needs)
+		return needs.Error()
 	case errors.Is(err, errNewNotUp) && held:
 		return "its new version didn't start, so the old one is back. Nightly updates are off for it: turn them on from its page"
 	case errors.Is(err, errNewNotUp):

@@ -504,7 +504,7 @@ func TestAnUpdateThatFailedToStartAndCannotPutItsDataBack(t *testing.T) {
 				t.Fatal(err)
 			}
 			ran := docker.Container{Image: "lscr.io/linuxserver/sonarr:latest", ImageID: "sha256:old", Running: true}
-			h.BackupCmd().BackAfterFailedUp(context.Background(), client, map[string]docker.Container{"sonarr": ran}, errors.New("port taken"))
+			h.BackupCmd().BackAfterFailedUp(context.Background(), client, map[string]docker.Container{"sonarr": ran}, errors.New("port taken"), true)
 			did := strings.Join(fake.Calls, "\n")
 			if strings.Contains(did, " start sonarr") {
 				t.Errorf("the new image was tried again:\n%s", did)

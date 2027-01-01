@@ -17,6 +17,7 @@ func TestWhyAnAppWasNotUpdated(t *testing.T) {
 		"write /var/lib/docker/tmp/x: no space left on device":                                       "the disk is full",
 		"Docker Hub's download limit for this internet connection was reached; try again in an hour": "too many downloads today",
 		"the image registry didn't answer in time; try again in a few minutes":                       "didn't answer",
+		"the image registry refused the download; try again in a few minutes":                        "download was refused",
 		"dial tcp: lookup lscr.io: no such host":                                                     "check the internet connection",
 		"Radarr's database is damaged":                                                               "database is damaged",
 		"/appdata/x changed while it was copied":                                                     "it was busy",
@@ -46,23 +47,23 @@ func TestEachAloneStops(t *testing.T) {
 		}
 		return nil
 	}
-	done, failed := eachAlone(t.Context(), []string{"a", "b", "c"}, do)
+	done, failed := eachAlone(t.Context(), []string{"a", "b", "c"}, do, nil)
 	if !slices.Equal(done, []string{"a", "c"}) || len(failed) != 1 || failed["b"] == nil || tries != 4 {
 		t.Errorf("done %v, failed %v in %d tries", done, failed, tries)
 	}
 	tries = 0
-	if done, failed = eachAlone(t.Context(), []string{"b"}, do); len(done) != 0 || failed["b"] == nil || tries != 1 {
+	if done, failed = eachAlone(t.Context(), []string{"b"}, do, nil); len(done) != 0 || failed["b"] == nil || tries != 1 {
 		t.Errorf("one alone: done %v, failed %v in %d tries", done, failed, tries)
 	}
 	tries = 0
 	gone, cancel := context.WithCancel(t.Context())
 	cancel()
-	if _, failed = eachAlone(gone, []string{"a", "b"}, do); len(failed) != 2 || tries != 1 {
+	if _, failed = eachAlone(gone, []string{"a", "b"}, do, nil); len(failed) != 2 || tries != 1 {
 		t.Errorf("stopped: failed %v in %d tries", failed, tries)
 	}
 	defer func(d time.Duration) { aloneFor = d }(aloneFor)
 	aloneFor, tries = 0, 0
-	if _, failed = eachAlone(t.Context(), []string{"a", "b"}, do); len(failed) != 2 || tries != 1 {
+	if _, failed = eachAlone(t.Context(), []string{"a", "b"}, do, nil); len(failed) != 2 || tries != 1 {
 		t.Errorf("out of time: failed %v in %d tries", failed, tries)
 	}
 }
