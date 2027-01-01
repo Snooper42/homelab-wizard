@@ -128,6 +128,39 @@ export const homeAppPageSmokes = [
     await sheet.getByRole('button', { name: 'Close' }).click();
     await sheet.waitFor({ state: 'hidden', timeout: 3000 });
   } },
+  // The owner, Jan 1: an app's page was "a bit rough" on an iPhone and a Duo.
+  ...[['an iPhone', 402, 750, 1], ['a closed Duo', 382, 580, 1], ['a turned Duo', 594, 368, 1], ['an opened Duo', 669, 867, 2]].map(([on, w, h, cols]) => ({
+    name: `An app's page on ${on}: its state under its name, the facts in one card, nothing cut`, screen: 'app:vikunja', phone: ['companion', 'can-change', 'finances'], run: async (page) => {
+      await page.setViewportSize({ width: w, height: h });
+      await page.waitForSelector('#appUpdates', { timeout: 5000 });
+      await page.waitForTimeout(250);
+      const bad = await page.evaluate((want) => {
+        const out = [], box = (q) => document.querySelector(q).getBoundingClientRect(), facts = box('#app .tiles.facts');
+        if (box('#app .titlerow .pill').top < box('#app .titlerow h1').bottom - 1) out.push('the state is beside the name');
+        if (document.querySelector('#app .openphone')?.checkVisibility()) out.push('Open on a phone, on a phone');
+        // The owner, Jan 1: "the open button is far too big".
+        for (const b of document.querySelectorAll('#app .pagehead .primary, #app #appMore button')) if (b.getBoundingClientRect().width > b.textContent.length * 9 + 50) out.push(`${b.textContent} is ${Math.round(b.getBoundingClientRect().width)} wide`);
+        for (const t of document.querySelectorAll('#app .tiles.facts > .tile')) {
+          const r = t.getBoundingClientRect(), v = t.querySelector('.value');
+          if (r.left < facts.left + 12 || r.right > facts.right - 12) out.push(t.textContent + ' runs out of the card');
+          if (v.scrollWidth > v.clientWidth + 1) out.push(v.textContent + ' is cut');
+        }
+        const lefts = new Set([...document.querySelectorAll('#app .pagecard')].map((e) => Math.round(e.getBoundingClientRect().left))).size;
+        if (lefts !== want) out.push(`${lefts} columns of cards, not ${want}`);
+        if (document.documentElement.scrollWidth > innerWidth) out.push('it scrolls sideways');
+        return out;
+      }, cols);
+      if (bad.length) throw new Error(bad.join('; '));
+      await assertCleanLayout(page, { root: '#app' });
+    } })),
+  // The owner, Jan 1: "why would this be outside the homelab?" on the companion's page.
+  { name: 'The phone companion’s page: its last backup, and no update of its own', screen: 'app:homelab-companion', run: async (page) => {
+    await page.waitForSelector('#appUpdates', { timeout: 5000 });
+    const said = await page.textContent('#app');
+    if (said.includes('Outside the homelab')) throw new Error('it says it is outside the homelab');
+    if (!(await page.textContent('#appUpdates')).includes('It updates with Homelab Wizard.')) throw new Error('its updates: ' + await page.textContent('#appUpdates'));
+    if (await page.locator('#appUpdates button').count()) throw new Error('an update to check for');
+  } },
   // The owner's iPad, Dec 31: four rows of "A repeating error", "Updated AdGuard Home" five times, and half the page empty.
   { name: 'An app’s page says the same thing once: its repeating errors, and what was done to it', screen: 'app:vikunja', mock: {
     logProblems: { vikunja: { ...logTrouble, problems: [18, 10, 8, 8].map((count, i) => ({ text: 'error ' + i, count, first: hoursAgo(20), last: hoursAgo(1 + i), repeating: true })).concat({ text: 'odd', count: 1, first: hoursAgo(5), last: hoursAgo(5) }) } },

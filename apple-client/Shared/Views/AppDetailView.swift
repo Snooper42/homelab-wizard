@@ -188,7 +188,7 @@ struct AppDetailView: View {
                 Text(about)
             }
         }
-        if !app.isNative, let overview = backups.overview {
+        if !app.isNative || app.isCompanion, let overview = backups.overview {
             Section("Backup") {
                 LabeledContent("Last copy") {
                     if let last = overview.lastRun {
@@ -513,8 +513,8 @@ struct AppDetailView: View {
     private func backupSection(for app: AppStatus) -> some View {
         let backups = dashboard.backups
         Section {
-            if app.isNative {
-                Text("Outside the homelab")
+            if app.isNative, !app.isCompanion {
+                Text("Not in the nightly one")
                     .foregroundStyle(.secondary)
             } else if let overview = backups.overview {
                 LabeledContent("Last nightly backup") {

@@ -1,5 +1,6 @@
 // Makes the phone companion's Home Screen icons from assets/appicon-phone.svg:
-// web/dist/icon-180.png (an iPhone's apple-touch-icon), icon-192.png and
+// web/dist/icon-180.png (an iPhone's apple-touch-icon; icon-180-dark.png in Dark
+// Mode, from assets/appicon-phone-dark.svg), icon-192.png and
 // icon-512.png (Android's, the larger one also its maskable icon); and from
 // assets/logo.svg, the browser tab's: favicon.png, and favicon.ico, which Safari
 // takes before any PNG. Run it again after changing
@@ -11,13 +12,16 @@ import { fileURLToPath } from 'node:url';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const svg = readFileSync(join(root, 'assets', 'appicon-phone.svg'), 'utf8');
+// An iPhone only rounds its corners, so there the shield is a quarter larger than Android's shapes allow.
+const phone = svg.replace(/(<rect width="1024"[^>]*>)([\s\S]*)(<\/svg>)/, '$1<g transform="translate(512 500) scale(1.25) translate(-512 -500)">$2</g>$3');
+const dark = readFileSync(join(root, 'assets', 'appicon-phone-dark.svg'), 'utf8');
 const browser = await chromium.launch();
-for (const size of [180, 192, 512]) {
+for (const [size, art, name] of [[180, phone, 'icon-180'], [180, dark, 'icon-180-dark'], [192, svg, 'icon-192'], [512, svg, 'icon-512']]) {
   const page = await browser.newPage({ viewport: { width: size, height: size }, deviceScaleFactor: 1 });
-  await page.setContent(`<!doctype html><style>html,body{margin:0}svg{display:block;width:${size}px;height:${size}px}</style>${svg}`);
-  await page.screenshot({ path: join(root, 'web', 'dist', `icon-${size}.png`), omitBackground: false });
+  await page.setContent(`<!doctype html><style>html,body{margin:0}svg{display:block;width:${size}px;height:${size}px}</style>${art}`);
+  await page.screenshot({ path: join(root, 'web', 'dist', `${name}.png`), omitBackground: false });
   await page.close();
-  console.log(`web/dist/icon-${size}.png`);
+  console.log(`web/dist/${name}.png`);
 }
 // A tab draws it at 16 to 32 px, on light and dark: the shield alone, nothing behind it.
 const logo = readFileSync(join(root, 'assets', 'logo.svg'), 'utf8');

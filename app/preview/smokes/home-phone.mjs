@@ -576,11 +576,12 @@ export const homePhoneSmokes = [
     const ipad = await box(820, 1180);
     if (ipad.x < 40 || ipad.y + ipad.height > 1100) throw new Error('on an iPad: ' + JSON.stringify(ipad));
   } },
-  { name: 'On an iPad held upright, Home’s cards are one short row each, with its controls on the name’s row', screen: 'status', phone: ['companion', 'can-change'], run: async (page) => {
+  { name: 'On an iPad held upright, Home’s cards are one short row together, with its controls on the name’s row', screen: 'status', phone: ['companion', 'can-change'], run: async (page) => {
     await page.setViewportSize({ width: 820, height: 1180 });
     await page.waitForSelector('#statusMachine .antfig, #statusMac .antfig', { timeout: 5000 });
-    for (const c of await page.$$eval('#tiles .ovcard', (n) => n.map((x) => ({ id: x.id, h: x.offsetHeight, side: x.querySelector('.antfig').getBoundingClientRect().left - x.querySelector('.anthead').getBoundingClientRect().right }))))
-      if (c.h > 110 || c.side < 0) throw new Error(`${c.id}: ${c.h} tall, its figure ${c.side} beside its name`);
+    const cards = await page.$$eval('#tiles .ovcard', (n) => n.map((x) => x.getBoundingClientRect().toJSON()));
+    const top = Math.min(...cards.map((c) => c.top)), foot = Math.max(...cards.map((c) => c.bottom));
+    if (cards.length !== 3 || foot - top > 120) throw new Error(`${cards.length} cards, ${foot - top} tall together`);
     const [name, more] = await Promise.all(['#status > .row.header h1', '#statusMore'].map((s) => page.locator(s).boundingBox()));
     if (Math.abs(name.y + name.height / 2 - more.y - more.height / 2) > 6) throw new Error('More… is on a row of its own');
   } },
@@ -768,7 +769,7 @@ export const homePhoneSmokes = [
     // Spending's cards pair up; Today's are lists, each the full width (finances-dashboard.mjs checks those).
     if (!home) await page.click('#finRoot .fx-payviews button:text-is("Spending")', { timeout: 5000 });
     m = await at(669, 867);
-    if (!m.foot || m.side || m.over > 0 || (home ? m.tiles !== 2 || m.rows !== 2 : m.cards !== 2)) said(m, 'open');
+    if (!m.foot || m.side || m.over > 0 || (home ? m.tiles !== 3 || m.rows !== 2 : m.cards !== 2)) said(m, 'open');
     // A wider phone turned, or an iPad, has the sidebar: no bar at its foot.
     m = await at(951, 585);
     if (m.foot || m.side || !m.left || m.over > 0) said(m, 'open and turned');

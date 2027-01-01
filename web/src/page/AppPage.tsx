@@ -122,6 +122,9 @@ function Header({ p }: { p: AppPageProps }) {
   );
 }
 
+/** The phone companion's id: a part of Homelab Wizard, with no container of its own. */
+const companionID = 'homelab-companion';
+
 function Facts({ p }: { p: AppPageProps }) {
   const { a, entry, usage, disk, days, backup: o, on } = p;
   const url = openAt({ ...a, start: '' }), there = onlyThere(a);
@@ -129,7 +132,9 @@ function Facts({ p }: { p: AppPageProps }) {
   const [weekValue, weekWhy] = weekWords(days, p.outages, Date.now(), seen);
   // Its backup, one time in one place (the owner, Dec 18: the strip said 11:32 PM, Settings 11:26 PM): its own
   // database's copy when it has one, the newest that holds it; else the night's run, which copies its folder.
-  const container = entry?.kind !== 'native' && a.state !== 'missing' && a.state !== 'elsewhere';
+  // The companion is the homelab's own: its phones, Finances and the rest of data/ go with each nightly backup.
+  const own = a.id === companionID, native = entry?.kind === 'native' && !own;
+  const nightly = !native && a.state !== 'missing' && a.state !== 'elsewhere';
   const ids = [a.id, ...(entry?.dependsOn || [])];
   const copy = o?.copies?.find((c) => ids.includes(c.id) && !c.volume && !never(c.newest));
   const last = copy ? copy.newest : o?.lastRun || '';
@@ -138,12 +143,13 @@ function Facts({ p }: { p: AppPageProps }) {
     <div class="tiles facts">
       <Tile label="Address" value={url ? <span class="addrline"><a href={url} onClick={(e) => { e.preventDefault(); on.open(url); }}><Address text={url.replace(/^https?:\/\//, '')} /></a><CopyIcon text={url} what="Copy address" copy={on.copy} /></span> : <span class="muted">{there ? `Only on the ${thisMachine.replace('This ', '')}` : 'None'}</span>}
         sub={there || url ? '' : 'No web page'} />
-      <Tile label="Memory" value={a.state !== 'running' ? <span class="muted">—</span> : usage ? memory(usage.mem) : <span class="muted">{usage === null ? 'Not measured' : '…'}</span>}
-        sub={a.state === 'elsewhere' ? 'Not measured' : a.state !== 'running' ? 'Not running' : ''} />
+      {/* One without a container is never measured: nothing said of it. */}
+      {entry?.kind !== 'native' && <Tile label="Memory" value={a.state !== 'running' ? <span class="muted">—</span> : usage ? memory(usage.mem) : <span class="muted">{usage === null ? 'Not measured' : '…'}</span>}
+        sub={a.state === 'elsewhere' ? 'Not measured' : a.state !== 'running' ? 'Not running' : ''} />}
       <Tile label="This week" value={days.some((d) => d.all) ? weekValue : <span class="muted">{weekValue}</span>} tone={weekShare(days) < 0.99 ? 'warn' : ''} title={weekWhy || undefined} sub={<Week days={days} outages={p.outages} />} />
       <Tile label="Last backup" tone={late ? 'warn' : ''} id="appBackup"
-        value={!container ? <span class="muted">{a.state === 'missing' ? 'None' : 'Outside the homelab'}</span> : !o ? <span class="muted">…</span> : never(last) ? <span class="muted">Not yet</span> : <>{when(last)}{!late && <span class="ok"> <Icon name="check" /></span>}</>}
-        sub={<>{a.state === 'missing' ? 'Not installed' : o && !never(o.restoreTest?.lastTest) ? `Tested ${dayText(new Date(o.restoreTest.lastTest), { day: 'numeric', month: 'short' })}` : o ? 'Not tested yet' : ''}<ActionLink onClick={on.openBackups}>Backups ›</ActionLink></>} />
+        value={!nightly ? <span class="muted">{a.state === 'missing' ? 'None' : native ? 'Not in the nightly one' : 'Outside the homelab'}</span> : !o ? <span class="muted">…</span> : never(last) ? <span class="muted">Not yet</span> : <>{when(last)}{!late && <span class="ok"> <Icon name="check" /></span>}</>}
+        sub={<>{a.state === 'missing' ? 'Not installed' : !nightly ? '' : o && !never(o.restoreTest?.lastTest) ? `Tested ${dayText(new Date(o.restoreTest.lastTest), { day: 'numeric', month: 'short' })}` : o ? 'Not tested yet' : ''}<ActionLink onClick={on.openBackups}>Backups ›</ActionLink></>} />
     </div>
   );
 }
@@ -175,6 +181,14 @@ function Updates({ p }: { p: AppPageProps }) {
   if (a.updatedAt && !a.halfPutBack) {
     rows.push(<Row key="now" title="Last update" sub={ago(a.updatedAt)}
       end={<button class="small change" disabled={busy} title="Go back to the version it ran before, and hold its updates" onClick={() => on.act('rollback')}>Roll back</button>} />);
+  }
+  if (entry?.kind === 'native') {
+    return (
+      <Card kind="alerts pagecard" id="appUpdates">
+        <CardHead title="Updates">{null}</CardHead>
+        <Empty>{a.id === companionID ? 'It updates with Homelab Wizard.' : `${a.name} updates in its own app.`}</Empty>
+      </Card>
+    );
   }
   return (
     <Card kind="alerts pagecard" id="appUpdates">

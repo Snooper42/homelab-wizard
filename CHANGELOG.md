@@ -574,14 +574,17 @@ Finances: picking a kind of payment no longer moves the page, and the Dashboard,
 <!-- The iPhone and iPad app (lane 4): add a line just below this one. -->
 - **A budget added on the iPhone rolls over from now:** with *Rolls Over* on, it also carried last month's leftover, from before there was a budget.
 - **Only what's wrong on a category's row:** on the iPhone and iPad an app that runs but doesn't answer says *Navidrome not answering*, not *stopped*, as on the Mac.
-- **Only what's wrong on a category's row:** on the iPhone and iPad an app that runs but doesn't answer says *Navidrome not answering*, not *stopped*, as on the Mac.
 - **The background job's card holds still:** while an update runs with its sheet hidden, the card in the sidebar keeps one size and look, hovered or not, and once done; its tooltip is gone.
 - **Steady from screen to screen:** on the Mac, Settings no longer draws the sidebar's Home, Library and Finances and the page higher than the other screens do; Home › Backups' *Last backup* stays on one line.
 - **Home holds still while apps update:** an app being updated in the background says *Updating*; its category no longer flashes a stopped line, an amber count and *Fix* while it restarts.
 - **Finances' cards in a narrow window:** cards picked a third wide go two across, then one, as the window narrows, instead of staying three across with each name a letter a line.
 - **This Month on the Homelab app's Transactions reads the computer's month:** it took the phone's own date where the rest of Finances takes the computer's, said *-$0* when nothing had gone out, and showed three zeros on a month with nothing in it yet. Now it follows the computer's today, nothing out is $0, and an empty month says *Nothing yet this month.* At the largest text its heading no longer fills the screen.
 <!-- Lane A (the system side): add a line just below this one. -->
-- **A Roll back that fails halfway puts today's data back,** and the app runs again; it was left stopped. One cut short by a crash or the power says how to undo it: `homelab rollback <app> --undo`.
+- **Jellyfin and the phone companion are checked too.** *Tell me if it stops* did nothing for these two, which run without a container, and their week stayed empty.
+- **The phone companion's page says what is true of it:** its last backup, where it said *Outside the homelab*, and that it updates with Homelab Wizard. Jellyfin's says it updates in its own app.
+- **Home is tidier on an iPhone and an iPhone Duo:** the three cards are one on a phone, and three across on a turned or opened Duo and an upright iPad. The shield is bigger.
+- **An app's page is tidier on an iPhone and an iPhone Duo:** its state under its name, what is known of it in one card, and two columns of cards on an opened Duo.
+- **A dark Home Screen icon** for the web page on an iPhone or iPad in Dark Mode, its shield larger in both. Add it to the Home Screen again to get it.
 - **A job's log keeps its older half** when two of the homelab's agents trim it at the same moment, as one hands over to the next. Most of it could be lost.
 - **A Roll back that fails halfway puts today's data back,** and the app runs again; it was left stopped. One cut short by a crash or the power says how to undo it: `homelab rollback <app> --undo`, or *Undo the roll back* on the app's page. Until then nothing starts it.
 - **An update waits for a running job.** Updating Homelab Wizard during the nightly backup, or another job, ended that job halfway. It now waits, says *Update waiting*, and goes on by itself.
@@ -695,7 +698,6 @@ Finances: picking a kind of payment no longer moves the page, and the Dashboard,
 - **An export says when the photos aren't there:** `homelab export --photos` with the photos' drive unplugged now fails and says so, in the README too; it used to end well with *0 originals copied*.
 - Settings › Storage draws every drive the same way: one that is getting full keeps its colours for films, music and the rest, and says *Getting full* in yellow beside its name, in place of one thin yellow bar.
 - **One swipe, one page back, on a busy Mac too:** when the page it went back to was slow to draw, the rest of the same two-finger swipe could go back a second time.
-- **A disk doesn't look full for a moment:** when macOS gives no answer about the space it can free up, the last figure stands and it's asked again within seconds.
 - **Hidden amounts in the iPhone and iPad app hide the sign too:** they read `$•••`, as on the Mac. Some pages still showed a plus, a minus or a green or red figure while amounts were hidden.
 - **An app that moves to another image updates like the rest:** its data is copied first, and *Go back* returns to the image it ran. Before, such an app read as having no new image and never moved.
 - **The Welcome says why it stopped:** the reason stays on the page beside *Try again*, where it was a message gone in seconds. A picked card keeps its blue outline in dark mode, and each card says what it is in two or three words, the rest on hover.
