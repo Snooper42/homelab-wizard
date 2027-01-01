@@ -7,7 +7,8 @@ import { Row, Rows, type Tone } from '../parts/Row';
 import { useAlerts } from './alertState';
 
 /** What an alert is about: its kind, or by who sent it for one kept before alerts had kinds. */
-export const kindOf = (a: history.Alert) => a.kind || ({ watchtower: 'updates', 'duplicati-alerts': 'backups' } as Record<string, string>)[a.topic] || 'down';
+/** What an alert is about. One sent before kinds were kept says none, unless its topic or a problem tells. */
+export const kindOf = (a: history.Alert) => a.kind || ({ watchtower: 'updates', 'duplicati-alerts': 'backups' } as Record<string, string>)[a.topic] || ((a.priority || 0) >= 4 || a.checks?.length ? 'down' : '');
 
 /** When a snooze ends, in words: "3:40 PM" today, "Sat 9:15 AM" after. */
 const wakeText = (t: string) => {
@@ -155,7 +156,7 @@ export function AlertHistory({ alerts, problem, watch, snooze, name, page }: Ale
                     return (
                       <Row key={a.id} dot={alertTone(a)} title={alertTitle(a.title)}
                         sub={<>{a.body && <Message body={a.body} name={name} page={page} />}{fate && <div class="fate">{fate}</div>}</>}
-                        end={<>{snoozable(a, watch).map((c) => <SnoozePick key={c} check={c} until={watch?.snoozed?.[c]} snooze={snooze} />)}{kinds.length > 0 && <span class="badge">{kinds.find((k) => k.id === kindOf(a))?.name}</span>}</>} when={ago(a.at)} />
+                        end={<>{snoozable(a, watch).map((c) => <SnoozePick key={c} check={c} until={watch?.snoozed?.[c]} snooze={snooze} />)}{kinds.some((k) => k.id === kindOf(a)) && <span class="badge">{kinds.find((k) => k.id === kindOf(a))!.name}</span>}</>} when={ago(a.at)} />
                     );
                   })}
                 </Rows>

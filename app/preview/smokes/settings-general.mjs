@@ -490,7 +490,10 @@ export const settingsGeneralSmokes = [
     if (await fold.locator('summary + *').isVisible()) throw new Error('every updated app listed before the fold opens');
     await card.locator('li .badge').first().waitFor({ timeout: 5000 }); // the kinds are read on their own, and can come after the alerts
     const chips = await card.locator('select[aria-label="Show"] option').allInnerTexts();
-    if (chips.join('|') !== 'All alerts|Problems (3)|Something stops (5)|Updates (2)|Backups (6)') throw new Error(`filters: ${chips.join('|')}`);
+    if (chips.join('|') !== 'All alerts|Problems (3)|Something stops (3)|Updates (2)|Backups (6)') throw new Error(`filters: ${chips.join('|')}`);
+    // One from before kinds were kept isn't called what it may not be.
+    if (await card.locator('li', { hasText: 'A Finances reminder' }).locator('.badge').count()) throw new Error('an old reminder is given a kind');
+    if (await card.locator('select[aria-label="Show"]').evaluate((e) => getComputedStyle(e).borderRadius) === '0px') throw new Error('the browser’s own list');
     await card.locator('select[aria-label="Show"]').selectOption('updates');
     const tags = await card.locator('li .badge').allInnerTexts();
     if (!tags.length || tags.some((t) => t.trim() !== 'Updates')) throw new Error(`Updates shows others: ${tags.join(',')}`);
