@@ -3,7 +3,9 @@ package main
 import (
 	"bytes"
 	"compress/gzip"
+	"context"
 	"encoding/json"
+	"io"
 	"net"
 	"net/http"
 	"net/http/httptest"
@@ -15,8 +17,12 @@ import (
 	"testing"
 	"time"
 
+	"github.com/Snooper42/homelab-wizard/internal/cli"
+	"github.com/Snooper42/homelab-wizard/internal/cli/backupcmd"
 	"github.com/Snooper42/homelab-wizard/internal/cli/clitest"
 	"github.com/Snooper42/homelab-wizard/internal/docker"
+	"github.com/Snooper42/homelab-wizard/internal/turn"
+	"github.com/Snooper42/homelab-wizard/internal/ui"
 )
 
 // fakeNights is a Duplicati with a night of Memos and Docmost in it.
@@ -26,7 +32,9 @@ type fakeNights struct {
 	holds map[string]map[string]string // each job's files, a link as "->…"
 	loses string                       // a file its restore leaves out, saying it completed
 	cuts  string                       // one it writes short
+	fails string                       // what its restore fails with
 	asked []string
+	open  []string // folders others could read while a night was coming back
 }
 
 var nightJobs = []string{"Homelab AppData", "Homelab Stack Data", "Homelab Databases"}
@@ -58,13 +66,20 @@ func newNights(t *testing.T) (*fakeNights, string) {
 				"/source/appdata/memos/assets/latest":  "->a.png",
 				"/source/appdata/memos/more/search.db": "SQLite format 3\x00its own",
 				"/source/appdata/mealie/mealie.db":     "another app's",
+
+				"/source/appdata/vaultwarden/db.sqlite3":               "SQLite format 3\x00torn",
+				"/source/appdata/vaultwarden/rsa_key.pem":              "key",
+				"/source/appdata/vaultwarden/attachments/c1/passport1": "sealed",
+				"/source/appdata/vaultwarden/more.db":                  "SQLite format 3\x00its own",
 			},
 			"Homelab Stack Data": {"/source/homelab-appdata/docmost/files/one.pdf": "page"},
 			"Homelab Databases": {
-				"/staging/databases/memos/memos-20261229-033000.sqlite.gz":        gz(t, "SQLite format 3\x00older"),
-				"/staging/databases/memos/memos-20261230-033000.sqlite.gz":        gz(t, "SQLite format 3\x00that night's"),
+				"/staging/databases/memos/memos-20261229-033000.sqlite.gz":             gz(t, "SQLite format 3\x00older"),
+				"/staging/databases/memos/memos-20261230-033000.sqlite.gz":             gz(t, "SQLite format 3\x00that night's"),
+				"/staging/databases/vaultwarden/vaultwarden-20261230-033000.sqlite.gz": gz(t, "SQLite format 3\x00that night's"),
+
 				"/staging/databases/docmost-db/docmost-db-20261230-033000.sql.gz": gz(t, "CREATE TABLE pages();\n"),
-				"/staging/databases/images/images-20261230-033000.json":           `{"apps":{"memos":{"ref":"neosmemo/memos:stable","imageId":"sha256:memos","digest":"neosmemo/memos@sha256:aa"},"docmost":{"ref":"docmost/docmost:latest","imageId":"sha256:docmost"}}}`,
+				"/staging/databases/images/images-20261230-033000.json":           `{"apps":{"memos":{"ref":"neosmemo/memos:stable","imageId":"sha256:memos","digest":"neosmemo/memos@sha256:aa"},"docmost":{"ref":"docmost/docmost:latest","imageId":"sha256:docmost"},"vaultwarden":{"ref":"vaultwarden/server:latest","imageId":"sha256:vw"}}}`,
 			},
 		},
 	}
@@ -77,7 +92,7 @@ func newNights(t *testing.T) (*fakeNights, string) {
 		{Name: "docmost", Image: "docmost/docmost:latest", ImageID: "sha256:docmost", Running: true, Project: "homelab_docmost", Service: "docmost"},
 		{Name: "docmost-db", Image: "postgres:17", ImageID: "sha256:pg", Running: true, Project: "homelab_docmost", Service: "docmost-db"},
 	})
-	f.here(t, calls, "sha256:memos", "sha256:docmost")
+	f.here(t, calls, "sha256:memos", "sha256:docmost", "sha256:vw")
 	return f, calls
 }
 
@@ -155,6 +170,11 @@ func (f *fakeNights) answer(w http.ResponseWriter, r *http.Request) {
 		_ = json.NewDecoder(r.Body).Decode(&in)
 		n := job(parts[4])
 		f.asked = append(f.asked, in.Paths...)
+		if f.fails != "" {
+			w.WriteHeader(http.StatusInternalServerError)
+			give(map[string]string{"Error": f.fails})
+			return
+		}
 		if in.Time != f.at[n] || !in.Permissions {
 			http.Error(w, `{"Error":"asked wrongly"}`, http.StatusBadRequest)
 			return
@@ -178,6 +198,11 @@ func (f *fakeNights) answer(w http.ResponseWriter, r *http.Request) {
 				continue
 			}
 			_ = os.WriteFile(at, []byte(holds), 0o600)
+		}
+		for d := filepath.Dir(to); filepath.Base(d) != "recovery-staging"; d = filepath.Dir(d) {
+			if st, err := os.Stat(d); err != nil || st.Mode().Perm() != 0o700 {
+				f.open = append(f.open, d)
+			}
 		}
 		give(map[string]any{"Status": "OK", "ID": 9})
 	case r.URL.Path == "/api/v1/task/9":
@@ -293,7 +318,6 @@ func TestANightThatIsNotWholeIsRefused(t *testing.T) {
 func TestAppsThatCannotGoBackToANightAreNamed(t *testing.T) {
 	f, _ := newNights(t)
 	for app, says := range map[string]string{
-		"vaultwarden":         "by hand",
 		"immich-server":       "by hand",
 		"docmost-db":          "another app's database",
 		"nginx-proxy-manager": "a Docker volume",
@@ -323,5 +347,119 @@ func TestAppsThatCannotGoBackToANightAreNamed(t *testing.T) {
 		if out, code := homelabCmd(t, f.root, "", append([]string{"restore"}, args...)...); code == 0 || !strings.Contains(out, "usage: homelab restore") {
 			t.Errorf("%q: exit %d:\n%s", args, code, out)
 		}
+	}
+}
+
+// The password vault is checked as any app is, in folders only this account opens, and whatever goes wrong, none of its
+// files is named.
+func TestThePasswordVaultIsCheckedWithoutNamingItsFiles(t *testing.T) {
+	f, _ := newNights(t)
+	if err := os.MkdirAll(filepath.Join(f.root, "recovery-staging", "night"), 0o755); err != nil { // made before, more open
+		t.Fatal(err)
+	}
+	if out, code := f.check(t, "vaultwarden"); code != 0 || !strings.Contains(out, "can go back to Wed, Dec 30 2026, 5:30 AM") {
+		t.Fatalf("exit %d:\n%s", code, out)
+	}
+	if len(f.open) > 0 {
+		t.Errorf("others could open %q", f.open)
+	}
+	const attached = "/source/appdata/vaultwarden/attachments/c1/passport1"
+	for name, c := range map[string]struct {
+		spoil func(t *testing.T, f *fakeNights)
+		says  string
+	}{
+		"a file left out":   {func(_ *testing.T, f *fakeNights) { f.loses = attached }, "not everything came back whole from that night"},
+		"a file cut short":  {func(_ *testing.T, f *fakeNights) { f.cuts = attached }, "not everything came back whole from that night"},
+		"Duplicati refuses": {func(_ *testing.T, f *fakeNights) { f.fails = "cannot write " + attached }, "its own page says why"},
+		"a database damaged": {func(t *testing.T, _ *fakeNights) {
+			t.Setenv("FAKE_SQLITE", "/night/folder-1/more.db=damaged")
+		}, "its database from that night is damaged"},
+		"a database that can't be checked": {func(t *testing.T, _ *fakeNights) {
+			t.Setenv("FAKE_SQLITE", "/night/folder-1/more.db=unreadable")
+		}, "its database could not be checked"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			f, _ := newNights(t)
+			c.spoil(t, f)
+			out, code := f.check(t, "vaultwarden")
+			if code == 0 || !strings.Contains(out, c.says) || strings.Contains(out, "can go back to Wed, Dec 30 2026, 5") {
+				t.Errorf("exit %d, want %q:\n%s", code, c.says, out)
+			}
+			for _, named := range []string{"passport1", "attachments", "more.db", "rsa_key"} {
+				if strings.Contains(out, named) {
+					t.Errorf("names %s:\n%s", named, out)
+				}
+			}
+		})
+	}
+}
+
+// What a check cut short left is removed by the background agent, and by the next check of any app.
+func TestWhatACheckCutShortLeftIsRemoved(t *testing.T) {
+	f, calls := newNights(t)
+	night := filepath.Join(f.root, "recovery-staging", "night")
+	leave := func(t *testing.T, app string) {
+		t.Helper()
+		if err := os.MkdirAll(filepath.Join(night, app, "folder-1", "attachments"), 0o700); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(filepath.Join(night, app, "folder-1", "attachments", "passport1"), []byte("x"), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	h := &homelab{Homelab: &cli.Homelab{Root: f.root, EnvFile: filepath.Join(f.root, ".env"), UI: &ui.UI{Out: io.Discard}, Catalog: clitest.CatalogOf(t)}}
+	ctx := context.Background()
+
+	leave(t, "vaultwarden")
+	release, err := turn.Hold(ctx, f.root, "a check still running")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := h.JobsCmd().ClearNightWhenDue(ctx); err != nil || !backupcmd.NightLeft(f.root) {
+		t.Fatalf("a check still running lost its files (%v)", err)
+	}
+	release()
+	before := clitest.ReadCalls(t, calls)
+	if err := h.JobsCmd().ClearNightWhenDue(ctx); err != nil || backupcmd.NightLeft(f.root) {
+		t.Fatalf("the vault's files are still there (%v)", err)
+	}
+	if after := clitest.ReadCalls(t, calls); after != before {
+		t.Errorf("waited for Docker, though Vaultwarden's check makes no database:\n%s", strings.TrimPrefix(after, before))
+	}
+	if _, busy := turn.First(f.root); busy {
+		t.Error("kept the turn")
+	}
+
+	// Docmost's check makes a PostgreSQL: it goes too.
+	leave(t, "docmost")
+	calls = clitest.FakeDocker(t, []docker.FakeContainer{{Name: "homelab-night-docmost", Image: "postgres:17", ImageID: "sha256:pg", Running: true}})
+	h.Client = nil
+	if err := h.JobsCmd().ClearNightWhenDue(ctx); err != nil || backupcmd.NightLeft(f.root) {
+		t.Fatalf("docmost's are still there (%v)", err)
+	}
+	if log := clitest.ReadCalls(t, calls); !strings.Contains(log, "rm --force --volumes homelab-night-docmost") {
+		t.Errorf("its PostgreSQL was left:\n%s", log)
+	}
+
+	// Without Docker its files go all the same, and its database is tried again.
+	leave(t, "docmost")
+	t.Setenv("PATH", t.TempDir())
+	h.Client = nil
+	if err := h.JobsCmd().ClearNightWhenDue(ctx); err == nil || !backupcmd.NightLeft(f.root) {
+		t.Errorf("a database that couldn't be removed is forgotten (%v)", err)
+	}
+	if left, _ := os.ReadDir(filepath.Join(night, "docmost")); len(left) > 0 {
+		t.Errorf("its files waited for Docker: %v", left)
+	}
+}
+
+// A check of one app removes what another's left.
+func TestACheckRemovesWhatAnotherLeft(t *testing.T) {
+	f, _ := newNights(t)
+	if err := os.MkdirAll(filepath.Join(f.root, "recovery-staging", "night", "vaultwarden", "folder-1"), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if out, code := f.check(t, "memos"); code != 0 {
+		t.Fatalf("exit %d:\n%s", code, out)
 	}
 }

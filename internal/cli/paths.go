@@ -10,6 +10,10 @@ func (h *Homelab) StagingDir(parts ...string) string {
 	return filepath.Join(append([]string{h.Root, "recovery-staging"}, parts...)...)
 }
 
+// NightDir is where the check of a night brings that night back to, for as
+// long as it takes: one folder for each app.
+func NightDir(root string) string { return filepath.Join(root, "recovery-staging", "night") }
+
 func (h *Homelab) LogsDir() string { return filepath.Join(h.Root, "scripts", "logs") }
 
 // MakeLogsDir makes scripts/logs this account's only (0700), tightening one
