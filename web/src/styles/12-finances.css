@@ -364,6 +364,8 @@ html nav button.finmenuitem .icon { background:none; box-shadow:none; color:inhe
 .fx-n { font-style:normal; } .fx-n::before { content:attr(data-n); }
 .fx-veil { visibility:hidden !important; }
 .fx-veilin { display:contents; }
+/* A figure over a covered line: the figure alone, so it stands level with the row's name. */
+.fx-whenstack:has(> .fx-veil) > .fx-masked { transform:translateY(calc(.6em + 1px)); }
 /* A chart's room, with nothing drawn: a score's line (120), and its dates (24). */
 .fx-chartroom { height:144px; }
 .btn.fx-eye[aria-pressed="true"] { background:var(--accent-soft); color:var(--link); }

@@ -67,7 +67,7 @@ export function ScoresNow({ v, L, open }: { v: finance.View; L: Lookup; open?: (
   return (
     <Widget title="Credit scores" kind="fx-scoresnow" open={open} openLabel="Open Credit scores">
       <Rows kind="fx-rows">{lines.map((l) => (
-        <Row key={l.key} lead={<Who name={l.name} n={whose.indexOf(l.who)} size="sm" />} title={l.name} sub={<>{l.kind ? `${kindName(l.kind)} · ` : ''}{veil(() => <span>{Moved({ l })}</span>)}</> as any}
+        <Row key={l.key} lead={<Who name={l.name} n={whose.indexOf(l.who)} size="sm" />} title={l.name} sub={<>{kindName(l.kind)}{veil(() => <span>{l.kind ? ' · ' : ''}{Moved({ l })}</span>)}</> as any}
           when={amountsHidden() ? '•••' : String(last(l).score)} whenPlain />
       ))}</Rows>
     </Widget>

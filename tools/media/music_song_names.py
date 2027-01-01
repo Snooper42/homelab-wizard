@@ -45,6 +45,12 @@ def nobody(text):
     return plain(text) in NOBODY
 
 
+def untitled(s, now):
+    """A song its artist left without a title ("[untitled]", as MusicBrainz has them): that is its name, once the artist
+    and the album are known. Taken for a missing one, it was named the same again at every look."""
+    return bool(now["artist"] and now["album"]) and plain(s["title"]) == "untitled"
+
+
 def from_file(stem, sites):
     """[(artist, title)] a file's name can mean; the artist "" where it says only a title."""
     s = unsigned(stem.replace("_", " "), sites)
@@ -107,7 +113,8 @@ def song_names(songs, lib, book, ask=True):
         sites = signers(s["artist"], s["by"], s["album"], s["title"], s["rel"])
         now = {k: unsigned(s[k], sites) for k in ("artist", "by", "album", "title")}
         signed = any(now[k] != s[k] for k in now) or any(unsigned(n, sites) != n for n in s["names"])
-        now = {k: "" if nobody(v) else v for k, v in now.items()}
+        said = {k: "" if nobody(v) else v for k, v in now.items()}
+        now = dict(said, title=now["title"]) if untitled(s, said) else said
         if signed or not (now["artist"] and now["album"] and now["title"]):
             todo.append((s, sites, now, signed))
     with ui.progress(len(todo), "Naming songs") as bar:
@@ -155,6 +162,8 @@ def song_names(songs, lib, book, ask=True):
                 if not signed:
                     continue
             to["by"] = to["by"] or to["artist"]
+            if not signed and all(to[k] == s[k] for k in ("artist", "album", "title")):
+                continue  # what it says already: nothing to set right, and it would be found again after
             said = [x for x in (s["title"] or s["p"].stem, s["artist"], s["album"]) if x]
             rows.append({"id": ident_of(s["rel"]), "artist": to["artist"], "name": to["title"] or s["p"].stem, "album": to["album"], "was": " \u00b7 ".join(said),
                          "_song": s, "_to": to, "_sites": sites, "_near": near})

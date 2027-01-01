@@ -313,7 +313,7 @@ class TrashMakesRoom(Base):
         self.assertEqual(music_tidy_file.put_back(aside), 3)
         self.assertTrue(all(s.exists() for s in songs))
 
-    def test_originals_go_first_and_todays_only_from_an_all_but_full_drive(self):
+    def test_originals_go_first_and_todays_only_from_a_drive_with_little_left(self):
         today = self.touch(self.top / ("2026-12-03" + media_trash.ORIGINALS) / "01 Song.flac").parent
         self.days[today.name] = today
         self.days[today.name + "gb"] = 200
@@ -321,7 +321,7 @@ class TrashMakesRoom(Base):
         self.assertEqual([Path(d).name for d, _ in mc.make_room(self.drive, now=datetime(2026, 12, 3, 12))], ["2026-12-01"])
         self.assertTrue(today.exists(), "a film shrunk today can still be put back by hand")
         self.days["2026-12-01"] = self.touch(self.top / "2026-12-01" / "x.mkv").parent
-        self.free = 30.0  # 3.2%; +200 → 24.7%
+        self.free = 75.6  # 8%, as the owner's drive with 32 GB of the day's originals on it
         gone = mc.make_room(self.drive, now=datetime(2026, 12, 3, 12))
         self.assertEqual([Path(d).name for d, _ in gone], [today.name], "before older days of what Undo can put back")
         self.assertEqual(self.left(), ["2026-12-01", "2026-12-02", "2026-12-03"])

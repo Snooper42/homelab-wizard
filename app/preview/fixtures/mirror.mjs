@@ -107,9 +107,9 @@ const mirrorSmokes = [
     if (await page.locator('#tidyRoot button:text-is("Undo")').count()) throw new Error('Undo in History on the mirror');
     await page.click('#tidy .tidypastdone');
     await page.click('#tidy .tidyfoldersbtn');
-    const add = page.locator('#tidy .tidyinbox li', { hasText: 'Add a folder…' });
-    await add.waitFor({ timeout: 3000 });
-    if ((await add.locator('.hostonly').textContent()) !== 'Only on the Mac' || await add.locator('button').count()) throw new Error('Add a folder… on the mirror: ' + await add.textContent());
+    await page.waitForSelector('#tidy .tidyinbox li:has(strong:text-is("Your libraries"))', { timeout: 3000 });
+    // A folder can't be picked from here: no button for it, and no line that says so.
+    if (await page.locator('#tidy .tidyinbox li:has-text("Another folder"), #tidy .tidyinbox .hostonly').count()) throw new Error('Another folder is offered on the mirror');
     // What changes many files at once is the Mac's: no Tidy up now, and no button on a row that would.
     await page.click('#tidy .tidyfoldersbtn');
     for (const tab of ['Overview', 'Movies', 'TV', 'Audiobooks']) {

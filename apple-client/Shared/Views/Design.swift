@@ -343,7 +343,12 @@ struct LogoCircle: View {
 
 extension LogoCircle {
     /// A transaction's logo: its payee's brand, a transfer's, its category's icon, or its payee's initials.
-    init(transaction: FinanceTransaction, categories: [FinanceCategory], size: CGFloat = Design.logoInList) {
+    /// A transfer into one of `accounts` has that account's mark: a card's payment has the card's.
+    init(transaction: FinanceTransaction, categories: [FinanceCategory], accounts: [FinanceAccount] = [], size: CGFloat = Design.logoInList) {
+        if let to = transaction.to, let account = accounts.first(where: { $0.id == to }) {
+            self.init(account: account, size: size)
+            return
+        }
         self.init(content: PayeeLogos.shared.mark(for: transaction, categories: categories), size: size,
                   ownKey: PayeeLogos.shared.ownKey(for: transaction))
     }

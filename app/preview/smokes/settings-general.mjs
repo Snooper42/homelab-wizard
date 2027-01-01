@@ -455,7 +455,7 @@ export const settingsGeneralSmokes = [
     const heads = await page.$$eval('#settingsForm .group:not([hidden]) .setgroup:not([hidden]) .boxhead', (h) => h.filter((x) => x.offsetParent).map((x) => x.textContent));
     if (heads.join('|') !== 'Filing|Video|Downloads|Music|Send to Kindle') throw new Error(`boxes: ${heads.join('|')}`);
     const rows = await page.$$eval('#settingsForm .setting:not([hidden])', (r) => r.filter((x) => x.offsetParent).map((x) => x.querySelector('.label').textContent));
-    if (rows.length !== 17 || !rows.some((t) => t.includes('Whole files when there’s no link'))) throw new Error(`rows up front: ${rows.join(', ')}`);
+    if (rows.length !== 18 || !rows.some((t) => t.includes('Most albums from Lidarr')) || !rows.some((t) => t.includes('Whole files when there’s no link'))) throw new Error(`rows up front: ${rows.join(', ')}`);
     if (rows.some((t) => /[A-Z]{2,}_/.test(t))) throw new Error(`a .env name as a label: ${rows.join(', ')}`);
     for (const key of ['PLEX_URL', 'PLEX_TOKEN', 'TIDY_MUSIC_ENGINE', 'TIDY_INBOX_FOLDERS', 'TDARR_API_KEY', 'COMICVINE_API_KEY']) {
       if (await page.isVisible(`#setting-${key}`)) throw new Error(`${key} up front`);

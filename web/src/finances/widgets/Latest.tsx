@@ -25,12 +25,12 @@ export function TxRow({ t, v, L, edit, end, compact }: { t: finance.Transaction;
   if (compact) {
     // Its category's colour; 0 is none (income): no dot then, and no room kept for one beside the word.
     const catHue = t.splits?.length || t.category ? categoryHue(t.splits?.length ? t.splits[0].category : t.category, v.categories) : 0;
-    return <Row lead={<TxMark t={t} categories={v.categories} />} title={txTitle(t, L)}
+    return <Row lead={<TxMark t={t} categories={v.categories} to={L.account[t.to || '']} />} title={txTitle(t, L)}
       sub={<span class="fx-txcat">{!!catHue && <Dot color={catHue} />}{what}</span>}
       end={end} when={<span class="fx-whenstack">{amount}<span class="fx-sub">{day}</span></span>} whenPlain
       onOpen={edit ? () => edit('transaction', t.id) : undefined} openLabel={edit ? 'edit' : undefined} />;
   }
-  return <Row lead={<TxMark t={t} categories={v.categories} />} title={txTitle(t, L)}
+  return <Row lead={<TxMark t={t} categories={v.categories} to={L.account[t.to || '']} />} title={txTitle(t, L)}
     sub={`${t.date === v.today ? 'Today' : dayShort(t.date)} · ${what} · ${t.to ? `${a?.name || t.account} → ${L.account[t.to]?.name || t.to}` : a?.name || t.account}`}
     end={end} when={<Amount value={t.amount} sign={t.amount > 0} tone={t.amount > 0 && !t.to ? 'in' : ''} form="full" currency={a?.currency} />} whenPlain
     onOpen={edit ? () => edit('transaction', t.id) : undefined} openLabel={edit ? 'edit' : undefined} />;
