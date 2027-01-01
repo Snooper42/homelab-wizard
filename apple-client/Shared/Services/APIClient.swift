@@ -258,6 +258,24 @@ actor APIClient {
         return try await call("AppPeople", [.string(appID)], as: AppPeople.self)
     }
 
+    /// Whether AdGuard Home blocks ads now: the owner's phones over https.
+    func adBlocking() async throws -> AdBlocking {
+        try await call("AdBlocking", as: AdBlocking.self)
+    }
+
+    /// Pauses it, or turns it on with nil, and returns what is so then. A
+    /// change, so it goes to the computer directly, never through the tunnel.
+    func pauseAdBlocking(_ pause: AdPause?) async throws -> AdBlocking {
+        let (request, endpoint) = try callRequest("PauseAdBlocking", [.number(Double(pause?.rawValue ?? 0))])
+        Log.network.notice("PauseAdBlocking")
+        let data = try await send(request, to: endpoint, using: actionSession)
+        do {
+            return try JSONDecoder.homelab().decode(CallEnvelope<AdBlocking>.self, from: data).result
+        } catch {
+            throw APIError.decoding
+        }
+    }
+
     /// An app's Sign-in details, labels only, never a value (`SignInDetails`).
     func signInDetails(appID: String) async throws -> [SignInDetail] {
         guard AppStatus.isValidID(appID) else { throw APIError.invalidAppID }

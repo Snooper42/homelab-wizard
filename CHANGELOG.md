@@ -9,6 +9,7 @@ Notes are grouped as **New**, **Improved**, and **Fixed**, one line each, in pla
 ### New
 
 <!-- The iPhone and iPad app (lane 4): add a line just below this one. -->
+- **Pause ad blocking from the iPhone and iPad app:** AdGuard Home's page says whether ads are blocked, and pauses it for 5 minutes, 30 minutes or 1 hour. It comes back by itself.
 - **Choose your alerts, kind by kind:** Settings › Alerts has nine kinds, from *Something stops* to *Weekly summary*. Each has its own choices: on or off, on the computer, on phones, with a sound, and right away or in one daily summary. Pause them all for a while, choose what each device hears, and hide the details on one others can see. The iPhone, iPad and Mac app has the same, in Settings › Alerts.
 - **Requests on the iPhone, iPad and Mac app.** Library › Requests searches for a film or a show, asks for it, and shows where each stands. It's read again every few seconds while it's open.
 - **From what was spent** on the iPhone and iPad: *Add a Budget* lists a typical month for each group without one; tap it and its category and amount are filled in.

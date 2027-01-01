@@ -135,6 +135,11 @@ struct AppDetailView: View {
 
             actionsSection(for: app)
 
+            // AdGuard Home's own switch, as the computer's page.
+            if app.id == "adguard-home", app.isRunning, actions.canSeeAds {
+                AdBlockingSection()
+            }
+
             // What goes wrong with it, in plain words, as the computer's Problems card.
             if app.isContainerApp, actions.computerAnswers("LogProblems") {
                 ProblemsSection(app: app)
