@@ -91,6 +91,10 @@ On Sundays (or the next night, if the machine was off) the nightly backup also s
 
 The nightly backup also sends Finances' reminders to the same topic, each on its one day: a bill or card due tomorrow, three days before a paycheck that will leave checking under the cushion, a week before a payment made yearly or every 2 years renews, and each week the balances go without an update. Finances › Pay › Paydays and money turns each off.
 
+### Internet speed
+
+With [Speedtest Tracker](<../services/network/Speedtest Tracker.md>) installed, Home › **Analytics** has an **Internet** card: the last test's download, upload and delay, what is usual, and each day's usual download for the last 30 days. The figure turns orange when the last test was under half the usual speed, and a test that failed is said.
+
 ### This month
 
 Home › Analytics › **This month** adds a month up: the share of the watchdog's checks that passed, what was down and for how long, the nights backed up, the restore tests, the apps updated or put back, and what the apps saved instead of subscriptions. Pick an earlier month at the top. On the homelab's computer, **Print** opens it in the browser, where it can be saved as a PDF.

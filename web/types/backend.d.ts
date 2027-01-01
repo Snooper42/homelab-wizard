@@ -2139,6 +2139,26 @@ declare namespace move {
   }
 }
 
+declare namespace netspeed {
+  interface Day {
+    day: string;
+    down: number;
+    up: number;
+  }
+  interface Speed {
+    last?: netspeed.Test | null;
+    failed?: string | null;
+    usual: netspeed.Day;
+    days: netspeed.Day[];
+  }
+  interface Test {
+    at: string;
+    down: number;
+    up: number;
+    ping: number;
+  }
+}
+
 declare namespace notes {
   interface Device {
     id: string;
@@ -2883,6 +2903,7 @@ interface Backend {
     Move(arg1: string): Promise<string>;
     MoveInPlan(): Promise<api.MoveInPlan>;
     MoveLeft(): Promise<app.MoveLeft>;
+    NetSpeed(): Promise<netspeed.Speed>;
     Notes(): Promise<companion.NotesView>;
     Open(arg1: string): Promise<void>;
     OpenNativeApp(arg1: string): Promise<void>;

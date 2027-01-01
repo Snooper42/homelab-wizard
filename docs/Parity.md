@@ -72,6 +72,7 @@ What a phone may do also depends on how it was paired, on every phone (the phone
 | Home › Subscriptions › Free software: paid programs a free one replaces, ticked when used, each with its source | yes | yes | yes | as the iPhone | `FreeSoftware`, `SetFreeSoftware` |
 | Home › Subscriptions: each paid service once, its price a month and a year, the apps that replace it | yes | yes | yes | as the iPhone | `SavingsRows`, `SubscriptionLogos` |
 | Home › Analytics › This month: how long everything answered, backups, updates and what it saved, a month at a time; **Print** | yes | yes; printing on the computer | not yet | not yet | `Month` |
+| Home › Analytics › Internet: the last speed test and each day's usual speed for 30 days, with Speedtest Tracker installed | yes | yes | not yet | not yet | `NetSpeed` |
 | Home › Analytics: the processor, memory and drives, a screen each, and each app's use now | yes | yes | yes: **Analytics** on Status | yes, as the iPhone | `StatusBoard`, `UsageHistory` |
 | Recent alerts | yes | yes | yes | yes | `Alerts` |
 | **Every alert…**: the 90 days the computer kept | yes | yes | yes | yes: **Every Alert** on Recent Alerts opens beside the list, in the app's place | `AlertLog` |
