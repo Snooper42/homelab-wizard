@@ -25,7 +25,7 @@ export const settingsGeneralSmokes = [
       'This Mac': { gone: ['Leaves out every password and token', 'Every 15 minutes, and when you bring the window forward', 'A downloaded update goes in place', 'Stops and removes every app', 'Their volumes and data folders', 'With .env: every app', 'A backup folder in a cloud drive always stays', 'Its settings and downloads too', 'Every other container, image, and volume', 'Keep this machine from sleeping'],
         kept: ['Every 15 minutes, and when you bring the window forward', 'Stops and removes every app', 'Keep this machine from sleeping'] },
       Storage: { gone: ['The media drive. Apps that use it wait', 'Backups leave this machine', 'Once a week the homelab clears'], kept: ['Once a week the homelab clears', 'Backups leave this machine'] },
-      Alerts: { gone: ['When one is sent, it', 'no sound at night', 'The night: alerts between these hours'], kept: ['The night: alerts between these hours'] },
+      Alerts: { gone: ['When one is sent, it', 'no sound at night', 'without a sound between these hours'], kept: ['Alerts come without a sound between these hours, but for serious ones.'] },
       Access: { gone: ['empty: addresses on your tailnet', 'Home mode, every app'], kept: ['Home mode, every app'] },
       'Automatic care': { gone: ['Which homelab updates homelab upgrade gets'], kept: [] },
       Devices: { gone: ['Never on the internet. A device can only look', 'Lost or sold one'], kept: ['Never on the internet. A device can only look unless you allow changes.'] },
