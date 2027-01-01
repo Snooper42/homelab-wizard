@@ -637,6 +637,26 @@ export const financesTransactionsSmokes = [
     await page.waitForTimeout(200);
     if (await page.$eval('#shellNav', (b) => b.childElementCount)) throw new Error('Back from its own page: ' + (await page.textContent('#shellNav')));
   } },
+  // The owner's iPhone, Jan 1: "left over breadcrumbs UI" above Finances, and hidden amounts out of line with each other.
+  { name: 'The phone: Transactions opened from a card has no second way back, and hidden amounts stay in line', screen: 'status', phone: ['companion', 'finances', 'can-change'], run: async (page) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.click('nav button[data-screen="finances"]');
+    await finTab(page, 'Dashboard › Spending');
+    await page.locator('#finRoot .fx-spentmonth .cardhead button, #finRoot .fx-spentmonth button[aria-label]').first().click({ timeout: 5000 });
+    await page.fill('.fx-txsearch', 'Shell', { timeout: 5000 });
+    await page.waitForSelector('.fx-txsummary .fx-txtotal', { timeout: 5000 });
+    await page.click('#finRoot .fx-eye');
+    await page.waitForSelector('.fx-txsummary .fx-dots', { timeout: 5000 });
+    const bad = await page.evaluate(() => {
+      const out = [], top = (e) => e.getBoundingClientRect().top, right = (e) => e.getBoundingClientRect().right;
+      if (document.querySelector('#shellNav').childElementCount) out.push('a way back over the page: ' + document.querySelector('#shellNav').textContent);
+      const sums = [...document.querySelectorAll('.fx-txsummary > span:not(.sr) .fx-dots')].map(top);
+      if (sums.length < 3 || Math.max(...sums) - Math.min(...sums) > 1) out.push('In, Out and Together stand at ' + sums.map(Math.round));
+      for (const h of document.querySelectorAll('.fx-txday h3')) { const d = h.querySelector('.fx-txdaysum .fx-dots'); if (d && right(h) - right(d) > 14) out.push(`${h.firstChild.textContent}: its total ends ${Math.round(right(h) - right(d))}px short`); }
+      return out;
+    });
+    if (bad.length) throw new Error(bad.join('; '));
+  } },
   // Step 6: Transactions in columns on a wide screen (Payee, Category, Account, Amount, each
   // in line down the rows), sorted by any column from the header above them: Amount most out first, again for most in;
   // Payee A to Z; Date again gives the days back. Narrow (800px, a phone) it is the list as before, no header.

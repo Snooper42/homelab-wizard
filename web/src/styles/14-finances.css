@@ -310,7 +310,6 @@ img.fx-cardpic { object-fit:cover; padding:0; }
 .fx-tocheck { grid-column:1 / -1; display:flex; align-items:center; gap:12px; padding:8px 12px 8px 16px; border-radius:12px; background:var(--warn-soft); font-size:13px; }
 .fx-tocheckwords { flex:1; min-width:0; font-weight:600; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .fx-txfilters select { min-width:0; width:100%; }
-.fx-txtotal { margin:-4px 0 12px; font-size:13px; }
 .fx-txfilters input, .fx-txfilters select, .fx-reporttag, .fx-top { font:inherit; font-size:13px; min-height:32px; padding:5px 10px; border:1px solid var(--line-strong); border-radius:8px; background:var(--panel); color:var(--text); }
 .fx-txfilters input:focus, .fx-txfilters select:focus, .fx-reporttag:focus, .fx-top:focus { outline:2px solid var(--fin-accent); outline-offset:0; border-color:var(--fin-accent); }
 @media (max-width: 560px) { .fx-txselects { grid-auto-flow:row; grid-template-columns:repeat(2, minmax(0, 1fr)); } .fx-txselects select:last-child:nth-child(odd) { grid-column:1 / -1; } }

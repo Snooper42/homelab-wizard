@@ -413,6 +413,8 @@ Finances: picking a kind of payment no longer moves the page, and the Dashboard,
 
 ### Improved
 
+- **Transactions on an iPhone, tidier:** opened from a card, it has no second way back above the heading; the pages' menu is right there. With amounts hidden, In, Out and Together stand on one line, and each day's total at its edge.
+- **Buttons in Safari keep together:** the two halves of **Add** had a gap between them on an iPhone.
 - **Settings › Devices, a row each:** what a device may do in a few words, and a gear that opens its access, Finances, how long, and Remove. Three lists stood open under every one.
 - **Apple Pay set up a step at a time:** Finances › Transactions › Manage › Apple Pay shows one step, each with a copy sign, in the words newer iPhones use, and says by itself when your iPhone got through. It opens where you left off.
 - **After payday, added up as a spreadsheet does:** the Dashboard's first card is checking now, plus as many paychecks as you pick, less the bills by then and what each card owes now. Every line is there, and nothing is guessed. Tap a card to type its balance and what's pending.
