@@ -689,6 +689,10 @@ declare namespace core {
     until?: string;
     problem?: string;
   }
+  interface MonthView {
+    months: string[];
+    report: monthly.Report;
+  }
   interface Sections {
     library: boolean;
     finances: boolean;
@@ -2102,6 +2106,31 @@ declare namespace media {
   }
 }
 
+declare namespace monthly {
+  interface Down {
+    name: string;
+    minutes: number;
+    days: number;
+  }
+  interface Report {
+    month: string;
+    days: number;
+    of: number;
+    checks: number;
+    passed: number;
+    down: monthly.Down[];
+    nights: number;
+    nightsFailed: number;
+    tests: number;
+    testsFailed: number;
+    updates: number;
+    updated: string[];
+    undone: string[];
+    healed: number;
+    saved: number;
+  }
+}
+
 declare namespace move {
   interface Folder {
     key: string;
@@ -2838,6 +2867,7 @@ interface Backend {
     MirrorPair(arg1: string, arg2: string, arg3: string): Promise<app.MirrorInfo>;
     MirrorState(): Promise<app.MirrorInfo>;
     MissingFolder(arg1: string): Promise<string>;
+    Month(arg1: string): Promise<core.MonthView>;
     Move(arg1: string): Promise<string>;
     MoveInPlan(): Promise<api.MoveInPlan>;
     MoveLeft(): Promise<app.MoveLeft>;
@@ -2857,6 +2887,7 @@ interface Backend {
     PlayerFilms(arg1: string): Promise<links.Films>;
     Playing(arg1: string): Promise<number>;
     PrintFinances(arg1: string, arg2: string): Promise<string>;
+    PrintMonth(arg1: string, arg2: string): Promise<void>;
     PrivateFinances(): Promise<Record<string, string>>;
     Protection(): Promise<crowdsec.Protection>;
     QR(arg1: string): Promise<string>;

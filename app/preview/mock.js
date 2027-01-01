@@ -500,6 +500,12 @@ try { if ((window.__MOCK || {}).tidyTab) localStorage.setItem('homelab.tidyTab',
     // A series (usageSeries) gives each call the next sample, for the power card's lines.
     Usage: () => later(M.usageSeries ? M.usageSeries[(M.usageAt = (M.usageAt ?? -1) + 1) % M.usageSeries.length] : M.usage || []),
     ReleaseNotes: (id) => (M.releaseNotes?.[id] ? later(M.releaseNotes[id], 300) : Promise.reject(new Error('GitHub answered 503 Service Unavailable'))),
+    Month: (month) => {
+      if (M.monthError) return Promise.reject(new Error(M.monthError));
+      const months = M.months || {}, list = Object.keys(months).sort().reverse(), m = month || list[0] || '2026-12';
+      return later({ months: list, report: months[m] || { month: m, days: 0, of: 0, checks: 0, passed: 0, down: [], nights: 0, nightsFailed: 0, tests: 0, testsFailed: 0, updates: 0, updated: [], undone: [], healed: 0, saved: 0 } });
+    },
+    PrintMonth: (month, html) => { (M.printed ??= []).push({ name: month, html }); return later(null); },
     SavingsHistory: () => later(M.savingsHistory || []),
     // Finances: the example household read forward (finance.json, from internal/finance's TestPreview); a save keeps the plan as typed.
     // financesConflict: the first save is refused as if another device had saved first (its cushion 750).

@@ -37,7 +37,52 @@ const saysResting = async (page) => {
   const cut = await page.$$eval('#antRunning .antappname, #antResting .antappname', (n) => n.filter((x) => x.scrollWidth > x.clientWidth).map((x) => x.textContent));
   if (cut.length) throw new Error('cut short: ' + cut);
 };
+// A month with everything to say, the one before it with nothing wrong, and one only begun.
+const aMonth = { month: '2026-12', days: 29, of: 31, checks: 88120, passed: 0.99961, nights: 28, nightsFailed: 1, tests: 1, testsFailed: 0, healed: 2, saved: 143.4,
+  down: [['Immich', 135, 2], ['Kavita', 60, 1], ['Nextcloud', 41, 1], ['photos.example.test', 12, 1], ['Paperless-ngx', 9, 1], ['Mealie', 4, 1]].map(([name, minutes, days]) => ({ name, minutes, days })),
+  updates: 14, updated: ['immich', 'kavita', 'navidrome', 'paperless', 'vaultwarden'], undone: ['immich'] };
+const quietMonth = { ...aMonth, month: '2026-11', days: 30, of: 30, passed: 1, down: [], nights: 30, nightsFailed: 0, tests: 0, updates: 0, updated: [], undone: [], healed: 0, saved: 0 };
+const months = { '2026-12': aMonth, '2026-11': quietMonth };
+const words = (page, sel) => page.$eval(sel, (e) => e.innerText.replace(/\s+/g, ' ').trim());
 export const homeAnalyticsSmokes = [
+  { name: 'This month: what was down, the backups, the updates and what it saved; an earlier month; Print', screen: 'status', mock: { months }, run: async (page) => {
+    await toStatusPart(page, 'analytics');
+    await page.click('#antMonth', { timeout: 5000 });
+    await page.waitForSelector('#monthUp', { timeout: 5000 });
+    const up = await words(page, '#monthUp');
+    if (!/^Up 29 of 31 days on record 99\.9% of checks passed Immich On 2 days 2 h 15 min down Kavita 1 h down/.test(up) || /Mealie/.test(up)) throw new Error('up: ' + up);
+    await page.click('#monthUp .antall');
+    if (!/Mealie 4 min down Show 5$/.test(await words(page, '#monthUp'))) throw new Error('all: ' + await words(page, '#monthUp'));
+    const b = await words(page, '#monthBackups'), u = await words(page, '#monthUpdates'), s = await words(page, '#monthSaved');
+    if (b !== 'Backups Nights backed up 28 of 29 Restore tests passed 1') throw new Error('backups: ' + b);
+    if (!/^Updates 14 updates .*Put back .*Restarted after it stopped answering 2 times$/.test(u)) throw new Error('updates: ' + u);
+    if (s !== 'Saved $143 instead of subscriptions') throw new Error('saved: ' + s);
+    for (const [w, h] of [[1024, 720], [1280, 800]]) { await page.setViewportSize({ width: w, height: h }); await assertCleanLayout(page); }
+    await page.click('.monthtools button');
+    const p = await page.evaluate(() => window.__MOCK.printed[0]);
+    if (p.name !== '2026-12' || !/<h1>Homelab, December 2026<\/h1>/.test(p.html) || !/2 h 15 min down/.test(p.html) || !/\$143/.test(p.html)) throw new Error('printed: ' + JSON.stringify(p).slice(0, 400));
+    await page.selectOption('.monthtools select', '2026-11');
+    await page.waitForFunction(() => /November 2026/.test(document.querySelector('.antpart.month h1').textContent), null, { timeout: 5000 });
+    if (await words(page, '#monthUp') !== 'Up 100% of checks passed' || await page.$('#monthUpdates') || await page.$('#monthSaved')) throw new Error('a quiet month: ' + await words(page, '.antpart.month'));
+    await page.selectOption('.monthtools select', '2026-12');
+    await page.waitForSelector('#monthSaved', { timeout: 5000 });
+  } },
+  { name: 'This month on a phone: every card fits, nothing to print', screen: 'status', phone: ['companion', 'can-change'], mock: { months }, run: async (page) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.click('#statusChips .sidedropbtn');
+    await page.click('#statusChips .sideunder');
+    await page.click('#statusChips [data-key="analytics-month"]');
+    await page.waitForSelector('#monthUp', { timeout: 5000 });
+    await assertCleanLayout(page);
+    if (await page.$('.monthtools button')) throw new Error('Print is the computer’s');
+  } },
+  { name: 'This month with nothing on record yet says so', screen: 'status', run: async (page) => {
+    await toStatusPart(page, 'analytics');
+    await page.click('#antMonth', { timeout: 5000 });
+    await page.waitForSelector('.antpart.month .antwait', { timeout: 5000 });
+    if (await page.$('.monthtools button, .monthtools select')) throw new Error('nothing to pick or print');
+    await assertCleanLayout(page);
+  } },
   // The owner, Dec 28: by day only what it needs, "smarter throughout the app".
   { name: 'Memory: what the apps at rest gave back, and what a download app is up for', screen: 'status', mock: resting, run: async (page) => {
     await toStatusPart(page, 'analytics');
@@ -1047,7 +1092,7 @@ export const homeAnalyticsSmokes = [
     if ((await page.getAttribute('#statusSide .sideunder', 'aria-expanded')) !== 'false') throw new Error('its arrow says open');
     await page.click('#statusSide .sideunder');
     const names = await page.$$eval('#statusSide [data-key^="analytics-"]', (b) => b.map((x) => x.textContent.trim()));
-    if (names.join() !== 'Processor,Memory,Drives') throw new Error('under it: ' + names);
+    if (names.join() !== 'This month,Processor,Memory,Drives') throw new Error('under it: ' + names);
     await beside('opened');
     if (await page.locator('#statusPart .antpage').isVisible()) throw new Error('the arrow alone changed the page');
     await page.click('#statusSide .sideunder');

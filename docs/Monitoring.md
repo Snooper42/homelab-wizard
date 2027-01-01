@@ -91,6 +91,12 @@ On Sundays (or the next night, if the machine was off) the nightly backup also s
 
 The nightly backup also sends Finances' reminders to the same topic, each on its one day: a bill or card due tomorrow, three days before a paycheck that will leave checking under the cushion, a week before a payment made yearly or every 2 years renews, and each week the balances go without an update. Finances › Pay › Paydays and money turns each off.
 
+### This month
+
+Home › Analytics › **This month** adds a month up: the share of the watchdog's checks that passed, what was down and for how long, the nights backed up, the restore tests, the apps updated or put back, and what the apps saved instead of subscriptions. Pick an earlier month at the top. On the homelab's computer, **Print** opens it in the browser, where it can be saved as a PDF.
+
+The nightly backup writes one line a day, in counts alone, to `data/days.json` and keeps it for a year and a month. The first month starts from the last two weeks, which is as far back as the other records go.
+
 ### External heartbeat
 
 When OrbStack is down, ntfy is down too: the alert shows on this Mac's screen and goes to the web page's devices with notifications on, and to ntfy once it is back. When the whole Mac is down, nothing on it can say so. With `HEARTBEAT_URL` set, every watchdog run also pings an outside monitor: the URL when all checks pass, `<URL>/fail` with the failures otherwise. Create a free check at healthchecks.io with a 15-minute period and a 15-minute grace, give it your phone's or email alerts, and put its ping URL in `HEARTBEAT_URL` (the app's Settings screen, or `.env`). If the pings stop, because the Mac is off, asleep, or offline, or launchd stopped running the watchdog, healthchecks.io alerts you.
