@@ -105,7 +105,7 @@ func (h *Cmd) checkNight(ctx context.Context, args []string) error {
 	if err != nil {
 		return err
 	}
-	if err := h.roomFor(held); err != nil {
+	if err := h.roomFor(held, 0); err != nil {
 		return err
 	}
 	n.dir = h.StagingDir("night", a.ID)
@@ -152,7 +152,7 @@ var besideANight = []struct{ setting, name string }{{"MEDIA_ROOT", "library"}, {
 // earlier night by itself.
 func (h *Cmd) canGoBack(a *catalog.App) (folders []nightFolder, beside []string, db *catalog.App, err error) {
 	no := func(why string) ([]nightFolder, []string, *catalog.App, error) {
-		return nil, nil, nil, fmt.Errorf("%s can't go back to a night by itself yet: %s", a.Name(), why)
+		return nil, nil, nil, &notByItself{a.Name(), why}
 	}
 	switch {
 	case a.Native() != nil:
@@ -323,9 +323,10 @@ func (h *Cmd) findNight(ctx context.Context, c *duplicati.Client, n *night, day 
 }
 
 // roomFor refuses to bring held back where it would fill the drive: twice its
-// size, for a database's copy is unpacked too, and what a drive needs free.
-func (h *Cmd) roomFor(held []duplicati.Held) error {
-	var need uint64
+// size, for a database's copy is unpacked too, more, and what a drive needs
+// free.
+func (h *Cmd) roomFor(held []duplicati.Held, more uint64) error {
+	need := more
 	for _, e := range held {
 		size := uint64(max(e.Size, 0)) // #nosec G115 -- never negative
 		if strings.HasSuffix(e.Path, ".gz") {
@@ -335,7 +336,7 @@ func (h *Cmd) roomFor(held []duplicati.Held) error {
 	}
 	for _, v := range diskspace.Check([]diskspace.Location{{Name: "homelab", Path: h.Root}}) {
 		if v.Free < need+roomLeft {
-			return fmt.Errorf("not enough room to check it: %s free, and it needs about %s", diskspace.Size(v.Free), diskspace.Size(need+roomLeft))
+			return fmt.Errorf("not enough room for it: %s free, and it needs about %s", diskspace.Size(v.Free), diskspace.Size(need+roomLeft))
 		}
 	}
 	return nil
@@ -444,16 +445,36 @@ func allBack(dir, source string, held []duplicati.Held) error {
 	return fmt.Errorf("not everything came back whole from that night: %s%s", strings.Join(lacking, ", "), more)
 }
 
-// nightVersion checks that the version the app ran that night can be had: an
-// app must not start on data an older or a newer one wrote.
-func (h *Cmd) nightVersion(ctx context.Context, client *docker.Client, n *night) error {
+// ran is the version the app ran that night.
+func (n *night) ran() (backup.AppImage, error) {
 	im, err := backup.LoadImages(filepath.Join(n.dir, "versions", path.Base(n.record)))
 	if err != nil {
-		return fmt.Errorf("the versions the apps ran that night: %w", err)
+		return backup.AppImage{}, fmt.Errorf("the versions the apps ran that night: %w", err)
 	}
 	rec, ok := im.Apps[n.app.ID]
 	if !ok {
-		return fmt.Errorf("%s was not running that night, so the version it ran isn't known", n.app.Name())
+		return rec, fmt.Errorf("%s was not running that night, so the version it ran isn't known", n.app.Name())
+	}
+	return rec, nil
+}
+
+// ownDatabase is where in f the app's own SQLite database is, which the
+// night's checked copy replaces; "" when it isn't there.
+func (n *night) ownDatabase(f nightFolder) string {
+	file, sqlite := strings.CutPrefix(n.app.Meta.Dump, "sqlite:")
+	rel, here := strings.CutPrefix(file, strings.TrimSuffix(f.target, "/")+"/")
+	if !sqlite || !here || n.dump == "" {
+		return ""
+	}
+	return rel
+}
+
+// nightVersion checks that the version the app ran that night can be had: an
+// app must not start on data an older or a newer one wrote.
+func (h *Cmd) nightVersion(ctx context.Context, client *docker.Client, n *night) error {
+	rec, err := n.ran()
+	if err != nil {
+		return err
 	}
 	if id, err := client.ImageID(ctx, rec.ImageID); err == nil && id != "" {
 		return nil
@@ -470,7 +491,6 @@ func (h *Cmd) nightVersion(ctx context.Context, client *docker.Client, n *night)
 // nightDatabases opens every database that came back: the copy made for the
 // night, and any other SQLite one among the app's files.
 func (h *Cmd) nightDatabases(ctx context.Context, client *docker.Client, n *night) error {
-	file := strings.TrimPrefix(n.app.Meta.Dump, "sqlite:")
 	dump := filepath.Join(n.dir, "database", path.Base(n.dump))
 	var check []string // files under n.dir
 	switch {
@@ -485,10 +505,7 @@ func (h *Cmd) nightDatabases(ctx context.Context, client *docker.Client, n *nigh
 		check = append(check, "database/copy.db")
 	}
 	for _, f := range n.folders {
-		own := ""
-		if rel, ok := strings.CutPrefix(file, strings.TrimSuffix(f.target, "/")+"/"); ok && n.dump != "" {
-			own = rel // the copy goes in its place
-		}
+		own := n.ownDatabase(f)
 		err := filepath.WalkDir(f.back, func(p string, d fs.DirEntry, err error) error {
 			if err != nil || !d.Type().IsRegular() {
 				return err

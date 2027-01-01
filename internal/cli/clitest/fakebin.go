@@ -255,6 +255,11 @@ func FakeDockerMain(d string, args []string) int {
 			fmt.Println("gone")
 		case has("from photos"):
 			fmt.Println("500")
+		// An app connected to its database, unless FAKE_PG_IDLE is set.
+		case has("pg_stat_activity"):
+			if os.Getenv("FAKE_PG_IDLE") == "" {
+				fmt.Println("yes")
+			}
 		case has("from pg_tables"):
 			fmt.Println("public|tx|public.tx")
 		case has("(select * from"):

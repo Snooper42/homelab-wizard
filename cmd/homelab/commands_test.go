@@ -439,6 +439,7 @@ func TestPhoneMethods(t *testing.T) {
 		{"SetUpdatesPaused", nil, "true or false"},
 		{"AppAction", []any{"ntfy"}, "an app and an action"},
 		{"AppAction", []any{"ntfy", "delete"}, "unknown action"},
+		{"AppAction", []any{"ntfy", "restore"}, "unknown action"},
 		{"AppAction", []any{"nothing-like-it", "start"}, "unknown app"},
 		{"StopUntil", []any{"ntfy"}, "when it starts again"},
 		{"StopUntil", []any{"ntfy", ""}, "when it starts again"},

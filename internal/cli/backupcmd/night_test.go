@@ -11,7 +11,7 @@ import (
 // A night that would fill the drive is refused before anything is brought back.
 func TestNoRoomForANight(t *testing.T) {
 	h := &Cmd{Homelab: &cli.Homelab{Root: t.TempDir()}}
-	if err := h.roomFor([]duplicati.Held{{Path: "/source/appdata/memos/a", Size: 1 << 60}}); err == nil || !strings.Contains(err.Error(), "not enough room") {
+	if err := h.roomFor([]duplicati.Held{{Path: "/source/appdata/memos/a", Size: 1 << 60}}, 0); err == nil || !strings.Contains(err.Error(), "not enough room") {
 		t.Errorf("an exabyte: %v", err)
 	}
 }

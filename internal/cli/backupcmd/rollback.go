@@ -139,6 +139,28 @@ func (h *Cmd) doRollback(ctx context.Context, client *docker.Client, a *catalog.
 		if _, err := client.ImageID(ctx, updates.RollbackRef(a.ID)); err != nil {
 			return "", fmt.Errorf("the earlier image of %s is not here any more, %w: %w", a.Name(), errUnchanged, err)
 		}
+	}
+	// Under the name its compose file uses, which is what up starts: after
+	// the catalog moved it to another image, not the one it was seen on.
+	again := "Put that right and roll back again, or go back to the earlier version alone: homelab rollback " + a.ID + " --image-only"
+	if aside, err = h.goBackTo(ctx, client, a, ctr, updates.RollbackRef(a.ID), h.ImageRef(a, docker.Container{Image: r.Ref}), cp, again); err != nil {
+		return aside, err
+	}
+	_ = client.RemoveImage(ctx, updates.RollbackRef(a.ID))
+	r.Current, r.Previous, r.RolledBack = r.Previous, "", time.Now()
+	if err := h.HoldUpdates(a.ID, true); err != nil {
+		return aside, fmt.Errorf("went back, but holding its updates failed: %w", err)
+	}
+	_ = client.PruneDangling(ctx) // the update it left
+	return aside, nil
+}
+
+// goBackTo puts an app on an earlier image, by putting it under ref, the name
+// its compose file uses, and with cp on earlier data, and starts it. An image
+// of "" is the one ref names already. again is what to do when the data can't
+// go back and nothing was changed.
+func (h *Cmd) goBackTo(ctx context.Context, client *docker.Client, a *catalog.App, ctr docker.Container, image, ref string, cp *backup.UpdateCopy, again string) (aside string, err error) {
+	if cp != nil {
 		// One cut short before left it stopped: it ran until then.
 		_, cut, err := h.cutShort(ctx, client, a)
 		if err != nil {
@@ -149,7 +171,7 @@ func (h *Cmd) doRollback(ctx context.Context, client *docker.Client, a *catalog.
 			// on that, on either image (errPartlyPutBack).
 			return aside, h.leftStopped(a, aside, err)
 		} else if err != nil {
-			return "", h.asItWas(ctx, client, a, ctr.Running || cut == leftMixed && !h.theirs(a.ID), err)
+			return "", h.asItWas(ctx, client, a, ctr.Running || cut == leftMixed && !h.theirs(a.ID), err, again)
 		}
 		// Before the image is changed: cut short between the two, the newer
 		// one starts on the older data, as in the update. The other way
@@ -158,9 +180,10 @@ func (h *Cmd) doRollback(ctx context.Context, client *docker.Client, a *catalog.
 			return aside, h.leftStopped(a, aside, err)
 		}
 	}
-	// Under the name its compose file uses, which is what up starts: after
-	// the catalog moved it to another image, not the one it was seen on.
-	if err := client.Tag(ctx, updates.RollbackRef(a.ID), h.ImageRef(a, docker.Container{Image: r.Ref})); err != nil {
+	if image != "" {
+		err = client.Tag(ctx, image, ref)
+	}
+	if err != nil {
 		err = fmt.Errorf("going back to the earlier image: %w", err)
 		if cp != nil {
 			// Marked again, so --undo can put today's back.
@@ -173,12 +196,6 @@ func (h *Cmd) doRollback(ctx context.Context, client *docker.Client, a *catalog.
 		return aside, err
 	}
 	h.jobDone(a.ID)
-	_ = client.RemoveImage(ctx, updates.RollbackRef(a.ID))
-	r.Current, r.Previous, r.RolledBack = r.Previous, "", time.Now()
-	if err := h.HoldUpdates(a.ID, true); err != nil {
-		return aside, fmt.Errorf("went back, but holding its updates failed: %w", err)
-	}
-	_ = client.PruneDangling(ctx) // the update it left
 	return aside, nil
 }
 
@@ -188,14 +205,14 @@ var errUnchanged = errors.New("so nothing was changed")
 
 // asItWas ends a rollback whose data can't go back: the app starts again if it
 // ran, on the image and data it has.
-func (h *Cmd) asItWas(ctx context.Context, client *docker.Client, a *catalog.App, ran bool, why error) error {
+func (h *Cmd) asItWas(ctx context.Context, client *docker.Client, a *catalog.App, ran bool, why error, again string) error {
 	if ran {
 		if err := client.Compose(context.WithoutCancel(ctx), h.Project(a.File), a.Profiles, "start", a.ID); err != nil {
 			return fmt.Errorf("%s's data can't go back, %w: %w. It did not start again (%w): homelab start %s", a.Name(), errUnchanged, why, err, a.ID)
 		}
 	}
 	h.jobDone(a.ID)
-	return fmt.Errorf("%s's data can't go back, %w: %w. Put that right and roll back again, or go back to the earlier version alone: homelab rollback %s --image-only", a.Name(), errUnchanged, why, a.ID)
+	return fmt.Errorf("%s's data can't go back, %w: %w. %s", a.Name(), errUnchanged, why, again)
 }
 
 // leftStopped is a rollback that ended with the app's data changed and no

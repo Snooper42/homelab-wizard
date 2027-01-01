@@ -19,12 +19,15 @@ func (h *Cmd) Restore(ctx context.Context, args []string) error {
 	if len(args) > 0 && args[0] == "check" {
 		return h.checkNight(ctx, args[1:])
 	}
+	if len(args) > 0 && args[0] == "app" {
+		return h.restoreApp(ctx, args[1:])
+	}
 	pos, err := cli.ParseFlags(cli.NewFlags("restore"), args)
 	if err != nil {
 		return err
 	}
 	if len(pos) > 0 {
-		return errors.New("usage: homelab restore, or homelab restore check <app> --night 2026-12-30")
+		return errors.New("usage: homelab restore, or homelab restore check|app <app> --night 2026-12-30")
 	}
 	env := h.EnvMap()
 	var rows [][]string
@@ -83,6 +86,9 @@ func (h *Cmd) Restore(ctx context.Context, args []string) error {
 		return nil
 	}
 	h.UI.Table([]string{"Backup", "Nights, newest first"}, rows)
+	if no := h.cantGoBack(ctx); len(no) > 0 {
+		h.UI.Table([]string{"Can't go back by itself yet", "Why"}, no)
+	}
 	return errors.Join(failed...)
 }
 

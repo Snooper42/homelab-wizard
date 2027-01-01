@@ -99,13 +99,18 @@ func mountSize(ctx context.Context, client *docker.Client, ref string) (int64, e
 
 var unsafeName = regexp.MustCompile(`[^A-Za-z0-9._-]+`)
 
-// archiveMount writes a gzipped tar of a folder or volume to path.
-func archiveMount(ctx context.Context, client *docker.Client, ref, path string) error {
+// archiveMount writes a gzipped tar of a folder or volume to path, but for
+// what is without (paths in it, * for any name).
+func archiveMount(ctx context.Context, client *docker.Client, ref, path string, without ...string) error {
 	f, err := os.OpenFile(path, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0o600)
 	if err != nil {
 		return err
 	}
-	err = client.RunTo(ctx, f, "-v", ref+":/data:ro", "alpine:3", "tar", "czf", "-", "-C", "/data", ".")
+	args := []string{"-v", ref + ":/data:ro", "alpine:3", "tar", "czf", "-"}
+	for _, w := range without {
+		args = append(args, "--exclude", "./"+w)
+	}
+	err = client.RunTo(ctx, f, append(args, "-C", "/data", ".")...)
 	if serr := f.Sync(); err == nil {
 		err = serr
 	}
