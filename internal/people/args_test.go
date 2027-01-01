@@ -14,10 +14,12 @@ func TestArgs(t *testing.T) {
 	}{
 		{"add", "anna@example.com", []string{"mealie", "jellyfin"}, []string{"person", "add", "anna", "--email", "anna@example.com", "--apps", "mealie,jellyfin", "--apply"}},
 		{"add", "", nil, []string{"person", "add", "anna", "--apply"}},
+		{"add", "", []string{"mealie", "until=7d"}, []string{"person", "add", "anna", "--until", "7d", "--apps", "mealie", "--apply"}},
 		{"welcome", "", nil, []string{"person", "welcome", "anna"}},
 		{"remove", "", nil, []string{"person", "remove", "anna", "--apply"}},
 		{"apps", "", nil, []string{"person", "apps", "anna", "--all"}},
 		{"apps", "", []string{"mealie"}, []string{"person", "apps", "anna", "mealie"}},
+		{"until", "", []string{"7d"}, []string{"person", "until", "anna", "7d"}},
 		{"share", "", nil, []string{"person", "share", "anna", "none"}},
 		{"share", "", []string{"bills", "budgets"}, []string{"person", "share", "anna", "bills,budgets"}},
 	} {

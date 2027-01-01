@@ -31,7 +31,8 @@ func (a *App) People() ([]people.Person, error) {
 // Navidrome on a fresh welcome page ("password"), turns their sign-in off
 // ("remove"), or changes the apps they use ("apps") or what of the
 // household's money their phone shows ("share": bills, subscriptions,
-// budgets, in apps' place), as homelab person does, sending its output as
+// budgets, in apps' place), or when a guest's access ends ("until": 7d, a
+// day or never, in apps' place), as homelab person does, sending its output as
 // "cli:log" events.
 func (a *App) PersonAction(action, name, email string, apps []string) error {
 	args, err := people.Args(action, name, email, apps)

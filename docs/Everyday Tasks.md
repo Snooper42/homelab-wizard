@@ -18,6 +18,7 @@ What you do with the homelab once it runs: each in the app, then the same from a
 | Bring in apps that already run here | Home › More… › **Move apps in**: each keeps its data | `./homelab detect`, then `./homelab adopt <app>` | [Upgrading](<Upgrading.md>) |
 | Back up now, or prove a restore works | Backups › **Back up now**, **Test a restore** | `./homelab backup --apply`, `./homelab restore-test --auto` | [Backups](<Backups.md>) |
 | Update Homelab Wizard and the homelab | **Update now** on the line at the top of the window | `./homelab upgrade` | [Upgrading](<Upgrading.md>) |
+| Let a guest in for a while | Settings › **People** › **Add a person**, with **Access ends** after a week, or on a day | `./homelab person add "Sam Lee" --email sam@example.com --apps jellyfin --until 7d` | [Pocket ID](<../services/security/Pocket ID.md>) |
 | Add someone in the household | Settings › **People** › **Add a person** | `./homelab person add "Anna Smith" --email anna@example.com` | [Pocket ID](<../services/security/Pocket ID.md>) |
 | Pair a phone or tablet | Settings › **Devices** › **Pair a phone**, scan the QR code with its camera, then Share › Add to Home Screen | `./homelab phone pair` | [Phone companion](<../services/system/Phone companion.md>) |
 | Use a domain of your own | Settings › `HOMELAB_DOMAIN`, then the new steps on Setup | `./homelab domain setup` | [Getting Started](<Getting Started.md#later-a-domain-of-your-own>) |

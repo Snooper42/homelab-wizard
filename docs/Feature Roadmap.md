@@ -154,7 +154,7 @@ Confidence that what matters can come back.
 Few, clear, and useful when they come.
 
 - **Buttons on alerts** (M, *Built*, Nov 2026): "Radarr stopped" on the phone with **Restart** and **See why**: ntfy's view buttons, which open the web page over https (or, with no such address, the iPhone app) on the app's page with the action waiting for a tap; more than one app down gets **Open Status**.
-- **Quiet hours** (S, *Built*, #439): no sound overnight unless it is serious (backups failing for days, the vault unreachable). `QUIET_HOURS=22-7` by default; Settings › Quiet hours.
+- **Quiet hours** (S, *Built*, #439): no sound overnight unless it is serious (backups failing for days, the vault unreachable). `QUIET_HOURS=22-7` by default; Settings › Alerts › *Quiet hours*.
 - **One alert for many** (S, *Idea*): three apps stopping together is one alert, "3 apps stopped: the drive was unplugged", not three.
 - **Snooze an alert** (S, *Built*, #469): snooze one failing check for an hour or a day beside it on Status's Watchdog card (or `homelab notify snooze`): still checked, not alerted about until it wakes, and alerted then if it still fails. Not from the phone's alert itself: ntfy's buttons would need a way in to the computer from the notification.
 - **Who hears what** (S, *Partly built*: a member's own Finances reminders go to that member only): each person picks the alerts they get; the household's other members get only the ones about their apps.
@@ -163,7 +163,7 @@ Few, clear, and useful when they come.
 
 The homelab as something a family uses, not one person.
 
-- **Guest access** (M, *Idea*): a guest's sign-in to chosen apps (Jellyfin, an Immich album) that ends on a date.
+- **Guest access** (M, *Built*): a guest's sign-in to chosen apps that ends by itself on a date (Settings › People, *Access ends*, or `homelab person add … --until 7d`).
 - **A printable welcome sheet** (S, *Built*, #446): each person's apps, addresses, and QR codes on one page for the fridge, linked from their welcome page, with no sign-in link or password on it.
 - **Each person's apps** (S, *Built*): a person's welcome page lists only the apps they use, with their phone app for each (`homelab person apps <name> <app>…`).
 - **What's new for the family** (S, *Idea*): a short page in plain words when an app they use gains something (a new player in Navidrome), not the technical notes.

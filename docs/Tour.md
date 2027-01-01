@@ -146,7 +146,7 @@ Every setting of the homelab as a form, searchable, laid out as a Mac's System S
   <img alt="Settings › Access: the domain, and a Cloudflare token that tested well" src="images/app-settings.png">
 </picture>
 
-**Alerts** has the last 12 hours of alerts, with **Snooze…** beside a failing check. **People** gives each person their own sign-in and a welcome page. **Devices** pairs a phone with a QR code: any phone opens the homelab's page in its browser. A phone can only look until you let it make changes, and sees Finances only if you choose that for it.
+**Alerts** says which kinds of alert come, where, and with a sound, can pause them for a while, and lists the ones sent, with **Snooze…** beside a failing check. **People** gives each person their own sign-in and a welcome page. **Devices** pairs a phone with a QR code: any phone opens the homelab's page in its browser. A phone can only look until you let it make changes, and sees Finances only if you choose that for it.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="images/app-phones-dark.png">

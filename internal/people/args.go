@@ -9,7 +9,8 @@ import (
 // Args is homelab person's arguments for what Settings › People asks:
 // "add" (with email and the apps they use, none meaning every household
 // app), "welcome", "password" or "remove", "apps" (picks are the apps, none
-// meaning all) and "share" (picks are bills, subscriptions, budgets).
+// meaning all), "share" (picks are bills, subscriptions, budgets) and
+// "until" (one pick: 7d, a day such as 2027-01-09, or never).
 func Args(action, name, email string, picks []string) ([]string, error) {
 	if strings.TrimSpace(name) == "" {
 		return nil, errors.New("who?")
@@ -25,8 +26,18 @@ func Args(action, name, email string, picks []string) ([]string, error) {
 		if email != "" {
 			args = append(args, "--email", email)
 		}
-		if len(picks) > 0 {
-			args = append(args, "--apps", strings.Join(picks, ","))
+		// When a guest's access ends comes with the apps, as until=7d: one
+		// command, so nobody is added without the end that was picked.
+		var apps []string
+		for _, p := range picks {
+			if when, ok := strings.CutPrefix(p, "until="); ok {
+				args = append(args, "--until", when)
+				continue
+			}
+			apps = append(apps, p)
+		}
+		if len(apps) > 0 {
+			args = append(args, "--apps", strings.Join(apps, ","))
 		}
 	case "apps":
 		if len(picks) == 0 {
@@ -38,6 +49,11 @@ func Args(action, name, email string, picks []string) ([]string, error) {
 			picks = []string{"none"}
 		}
 		return append(args, strings.Join(picks, ",")), nil
+	case "until":
+		if len(picks) != 1 {
+			return nil, errors.New("until when?")
+		}
+		return append(args, picks[0]), nil
 	case "welcome":
 		return args, nil
 	case "remove", "password":

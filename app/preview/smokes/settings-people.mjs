@@ -62,6 +62,7 @@ export const settingsPeopleSmokes = [
     const sw = page.locator('#ownCard .switch').first();
     await sw.waitFor({ timeout: 5000 });
     if ((await page.textContent('#ownCard .boxhead')) !== 'On this browser') throw new Error('it is named ' + await page.textContent('#ownCard .boxhead'));
+    await page.waitForSelector('#alertKinds', { timeout: 5000 }); // the choices are read on their own, and can come after
     // First on the page, and the computer's own notifications are said to be the computer's.
     const heads = await page.$$eval('#settings .boxhead', (hs) => hs.filter((h) => h.checkVisibility()).map((h) => h.textContent));
     if (heads.slice(0, 2).join() !== 'On this browser,What to tell you' || !heads.some((h) => /^On this (Mac|PC|machine)$/.test(h))) throw new Error('the headings: ' + heads.join(', '));
@@ -489,6 +490,37 @@ export const settingsPeopleSmokes = [
     // Said once, in the sheet: not a note on the page, nor buttons in the row.
     await page.waitForSelector('#household .boxrow:has-text("Anna Smith"):has-text("1 app"):has-text("No phone yet")', { timeout: 3000 });
     if (await page.locator('#personAdded, .addednote, #household button button, #household button:text-is("Welcome page")').count()) throw new Error('the old note or buttons stayed on the page');
+  } },
+  // A guest: added with the day their access ends, which their row says; changed in their sheet, and taken off again.
+  { name: 'Settings › People: a guest’s access ends by itself, on a day you pick', screen: 'settings', mock: { status: withPocket, people: [] }, run: async (page) => {
+    await page.click('#settingsNav .pagebtn[data-page="People"]', { timeout: 5000 });
+    await page.fill('#personName', 'Sam Lee', { timeout: 5000 });
+    await page.fill('#personEmail', 'sam@example.com');
+    if ((await page.inputValue('#personEnds')) !== 'never') throw new Error('someone added is a guest by default');
+    await page.selectOption('#personEnds', 'day');
+    // No day yet: it is asked for, and nobody is added without the end that was wanted.
+    await page.click('#addPerson');
+    await page.waitForFunction(() => document.activeElement?.id === 'personEndsDay', null, { timeout: 3000 });
+    if (await page.evaluate(() => window.__MOCK.personActions?.length)) throw new Error('added with no day picked');
+    const day = await page.evaluate(() => { const d = new Date(Date.now() + 9 * 864e5); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; });
+    await page.fill('#personEndsDay', day);
+    await page.click('#addPerson');
+    const sheet = page.locator('#personSheet');
+    await sheet.waitFor({ timeout: 5000 });
+    const [act] = await page.evaluate(() => window.__MOCK.personActions);
+    if (act.join('|') !== `add|Sam Lee|sam@example.com|until=${day}`) throw new Error(`asked ${act}`);
+    const says = await page.evaluate((d) => new Date(d + 'T12:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric' }), day);
+    if ((await page.locator('#personUntil option').first().innerText()).trim() !== says) throw new Error('its end reads ' + await page.locator('#personUntil option').first().innerText());
+    if (await page.locator('#personSave').count()) throw new Error('Save before anything changed');
+    await page.selectOption('#personUntil', 'never');
+    await page.click('#personSave');
+    await page.waitForFunction(() => window.__MOCK.personActions.at(-1).join('|') === 'until|sam||never', null, { timeout: 3000 });
+    await page.waitForFunction(() => !document.querySelector('#personSave'), null, { timeout: 3000 });
+    await page.selectOption('#personUntil', '7d');
+    await page.click('#personSave');
+    await page.waitForFunction(() => window.__MOCK.personActions.at(-1).join('|') === 'until|sam||7d', null, { timeout: 3000 });
+    await sheet.locator('button:text-is("Done")').click();
+    await page.waitForSelector('#household .boxrow:has-text("Sam Lee"):has-text("Every app, until ")', { timeout: 3000 });
   } },
   // Someone's own sheet: which apps, what of your Finances, and Save only once something changed.
   { name: 'Settings › People: their apps, what you share, and a new sign-in, in their sheet', screen: 'settings', mock: { status: withPocket, people: [{ username: 'anna', name: 'Anna Smith', apps: ['vikunja'], shares: ['bills'], lockFinances: true }], phones: [{ id: 'p9', name: 'Anna’s phone', person: 'anna', personName: 'Anna Smith', paired: '2026-11-01T10:00:00Z', lastSeen: '2026-11-13T10:00:00Z' }] }, run: async (page) => {

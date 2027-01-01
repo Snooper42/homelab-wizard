@@ -865,7 +865,9 @@ try { if ((window.__MOCK || {}).tidyTab) localStorage.setItem('homelab.tidyTab',
     PrivateFinances: () => later(M.privateFinances || {}),
     PersonAction: (action, name, email, apps) => {
       M.people ||= [];
-      if (action === 'add') M.people.push({ username: name.split(' ')[0].toLowerCase(), name, email, apps, added: new Date().toISOString(), removed: '0001-01-01T00:00:00Z' });
+      const end = (v) => (v === 'never' || !v ? undefined : /^\d+d$/.test(v) ? new Date(Date.now() + parseInt(v, 10) * 864e5).toISOString() : new Date(new Date(v + 'T00:00:00').getTime() + 864e5).toISOString());
+      if (action === 'until') M.people = M.people.map((p) => (p.username === name ? { ...p, until: end(apps[0]) } : p));
+      if (action === 'add') M.people.push({ username: name.split(' ')[0].toLowerCase(), name, email, apps: apps.filter((a) => !a.startsWith('until=')), until: end((apps.find((a) => a.startsWith('until=')) || '').slice(6)), added: new Date().toISOString(), removed: '0001-01-01T00:00:00Z' });
       if (action === 'remove') M.people = M.people.filter((p) => p.username !== name);
       if (action === 'apps' || action === 'share') M.people = M.people.map((p) => (p.username === name ? { ...p, [action === 'apps' ? 'apps' : 'shares']: apps } : p));
       M.personActions = [...(M.personActions || []), [action, name, email, apps]];

@@ -84,7 +84,8 @@ function KindRows({ k, v, p }: { k: alertset.Kind; v: alertset.View; p: AlertsPr
         <option value="now">Right away</option><option value="summary">In the daily summary</option>
       </select>} />}
       {v.screen && <BoxRow name={`On ${here}`} end={<Switch label={`On ${here}: ${k.name}`} on={!c.screenOff} set={(on) => setChoice(k, { screenOff: !on })} />} />}
-      <BoxRow name="On phones and browsers" end={<Switch label={`On phones and browsers: ${k.name}`} on={!c.phonesOff} set={(on) => setChoice(k, { phonesOff: !on })} />} />
+      <BoxRow name={k.id === 'backups' && p.apps.some((a) => a.id === 'duplicati')
+        ? <>On phones and browsers<Hover label="i" cls="helptip" tip="Duplicati also sends its own warnings to the ntfy app, whatever is chosen here." /></> : 'On phones and browsers'} end={<Switch label={`On phones and browsers: ${k.name}`} on={!c.phonesOff} set={(on) => setChoice(k, { phonesOff: !on })} />} />
       {!c.summary && <BoxRow name="Sound" end={<Switch label={`Sound: ${k.name}`} on={!c.soundOff} set={(on) => setChoice(k, { soundOff: !on })} />} />}
       {k.serious && <BoxRow name={<>Serious ones at any hour<Hover label="i" cls="helptip" tip="Backups failing for days, or the password vault out of reach, sound in the quiet hours and while alerts are paused." /></>}
         end={<Switch label={`Serious ones at any hour: ${k.name}`} on={!c.waitsOff} set={(on) => setChoice(k, { waitsOff: !on })} />} />}

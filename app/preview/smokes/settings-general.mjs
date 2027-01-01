@@ -421,6 +421,10 @@ export const settingsGeneralSmokes = [
     await down.locator('.alerttest button').click();
     await down.locator('.alerttest [role=status]:text-is("Sent")').waitFor({ timeout: 3000 });
     if ((await page.evaluate(() => window.__MOCK.alertTests)).join() !== 'down') throw new Error('the test was of another kind');
+    // Duplicati's own alerts go past these choices: said where they are made, and only there.
+    if (await down.locator('.helptip:has-text("Duplicati")').count()) throw new Error("Duplicati's own alerts are on another kind");
+    await row('backups').locator('> .boxrow').click();
+    if ((await page.locator('#alerts-backups .helptip:has-text("Duplicati also sends")').count()) !== 1) throw new Error("Backups doesn't say Duplicati sends its own");
     if (await page.isVisible('#saveSettings')) throw new Error('a Save for what is kept already');
     if (await page.evaluate(() => window.__MOCK.saved)) throw new Error('written as a setting too');
   } },
@@ -428,7 +432,7 @@ export const settingsGeneralSmokes = [
   ...[[390, 844], [669, 867]].map(([width, height]) => ({ name: `The web page: Settings › Alerts, its choices open at ${width}`, screen: 'settings', phone: ['companion', 'can-change'], run: async (page) => {
     await page.setViewportSize({ width, height });
     await webSettingsPage(page, 'Alerts');
-    for (const k of ['down', 'updates']) await page.click(`#row-alerts-${k} > .boxrow`);
+    for (const k of ['down', 'updates', 'backups']) await page.click(`#row-alerts-${k} > .boxrow`);
     await page.click('#row-alerts-apps > .boxrow');
     await page.selectOption('select[aria-label="When: Updates"]', 'summary');
     await page.selectOption('select[aria-label="Pause alerts"]', '-1');
@@ -484,6 +488,7 @@ export const settingsGeneralSmokes = [
     const fold = card.locator('details.alertfold');
     if ((await fold.locator('summary').innerText()).trim() !== 'Updated 5 apps') throw new Error(`the update fold: ${await fold.locator('summary').innerText()}`);
     if (await fold.locator('summary + *').isVisible()) throw new Error('every updated app listed before the fold opens');
+    await card.locator('li .badge').first().waitFor({ timeout: 5000 }); // the kinds are read on their own, and can come after the alerts
     const chips = await card.locator('select[aria-label="Show"] option').allInnerTexts();
     if (chips.join('|') !== 'All alerts|Problems (3)|Something stops (5)|Updates (2)|Backups (6)') throw new Error(`filters: ${chips.join('|')}`);
     await card.locator('select[aria-label="Show"]').selectOption('updates');
@@ -1124,6 +1129,7 @@ export const settingsGeneralSmokes = [
   { name: 'Settings › Alerts on a phone turned on its side: quiet hours on one line, each whole', screen: 'settings', phone: ['companion', 'can-change'], run: async (page) => {
     await page.setViewportSize({ width: 594, height: 368 });
     await webSettingsPage(page, 'Alerts');
+    await page.waitForSelector('#alertWhen select', { timeout: 5000 }); // the choices are read on their own, and can come after
     for (const [width, height] of [[594, 368], [669, 867]]) {
       await page.setViewportSize({ width, height });
       const at = await page.$$eval('#alertWhen select', (es) => es.map((e) => { const r = e.getBoundingClientRect(); return { mid: Math.round((r.top + r.bottom) / 2), w: Math.round(r.width) }; }));

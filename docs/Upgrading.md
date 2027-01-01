@@ -137,7 +137,7 @@ Nothing else to run. What is new:
 - Backups › **Moving to a new machine**: **Move out…** and **Move in…**.
 - Choose apps has a shorter plan (the rest under **Details**), and the *Media automation* preset now includes qBittorrent with Gluetun, its VPN, and Seerr.
 - Tailscale needs no auth key: Setup's tailnet step (or `./homelab tailnet login`) opens Tailscale's sign-in page. A `TAILSCALE_AUTHKEY` you already set still works.
-- With a domain, on a Mac: Setup › **This Mac finds its apps by name** (`./homelab domain resolver`) writes `/etc/resolver/<domain>`. Once it is ✓, lines you added to `/etc/hosts` for the apps, or a DNS server set by hand on the Mac, can go.
+- With a domain, on a Mac: Setup › **This Mac finds its apps by name** (`./homelab domain resolver`) writes `/etc/resolver/<domain>`. Once it is done, lines you added to `/etc/hosts` for the apps, or a DNS server set by hand on the Mac, can go.
 - In Home mode, `TAILNET_ADMIN_APPS=false` (Settings › Admin apps on the tailnet) keeps the proxy, AdGuard, Duplicati, and Dozzle off the tailnet; the next `./homelab tailnet setup` or install applies it.
 - Cmd and + or − (Ctrl on Windows and Linux) change the text size; Cmd and 0 goes back.
 - For scripts: every `--json` line now carries `"schema": 1`.
