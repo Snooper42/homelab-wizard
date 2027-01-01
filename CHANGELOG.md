@@ -214,7 +214,7 @@ Notes are grouped as **New**, **Improved**, and **Fixed**, one line each, in pla
 - **Warned weeks before a disk fills:** the watchdog keeps each disk's free space once a day, and when one is filling fast enough to be full within two weeks, an alert says which, how fast, and about when, before a full disk can stop the apps or damage their databases.
 - **Gold Tier apps:** `homelab apps` marks the household's core apps (Immich, Vaultwarden, Paperless-ngx, Jellyfin, Navidrome, Seerr, Sonarr, Radarr, Prowlarr, AdGuard Home, Tailscale, Duplicati) as *gold* and every other as *experimental*, and `homelab apps --gold` lists only the core; `--json` gives each app's `tier`. Nothing is removed.
 <!-- Lane B (Library, Finances): add a line just below this one. -->
-- **The homelab's own player, to try later:** `homelab links stream` is the next step to needing one app fewer. It is off, no link uses it, and it waits for a try on a real homelab.
+- **The homelab's own player, to try later:** `homelab links stream` is the next step to needing one app fewer. It is off, no link uses it, and it waits for a try on a real homelab. When it is tried, one film goes first: its link changes only once it opens there, and one command takes it back. While it is on, an alert says when it stops answering.
 - **Ready to watch:** an alert when a film or show you asked for can be played, once Jellyfin has it. What *Add a list* brought comes as one alert in the evening. Settings › Alerts turns it off.
 - **Fill the gaps**, while arranging the Dashboard, closes the holes between your cards.
 - **A card's payment in one click:** in *Update balances*, a card that owes less than expected offers **Add a payment**: out of checking, into that card, with the card's logo. One already in checking is linked instead of added twice.
@@ -594,6 +594,10 @@ Finances: picking a kind of payment no longer moves the page, and the Dashboard,
 - **Finances' cards in a narrow window:** cards picked a third wide go two across, then one, as the window narrows, instead of staying three across with each name a letter a line.
 - **This Month on the Homelab app's Transactions reads the computer's month:** it took the phone's own date where the rest of Finances takes the computer's, said *-$0* when nothing had gone out, and showed three zeros on a month with nothing in it yet. Now it follows the computer's today, nothing out is $0, and an empty month says *Nothing yet this month.* At the largest text its heading no longer fills the screen.
 <!-- Lane A (the system side): add a line just below this one. -->
+- **Connect apps waits for Kapowarr** to start again once its way through the VPN has changed.
+- **Stop asks again without moving the page:** it says *Sure?* in its own place, and so do Library's buttons that ask twice.
+- **On the Home Screen, the bar goes back to the foot** once the keyboard has gone: an iPhone could leave it in the middle of the screen.
+- **On a phone:** an address's copy sign is right beside it, a failed app in Connect apps is one line, and a field's ring is the app's own colour.
 - **Jellyfin and the phone companion are checked too.** *Tell me if it stops* did nothing for these two, which run without a container, and their week stayed empty.
 - **The phone companion's page says what is true of it:** its last backup, where it said *Outside the homelab*, and that it updates with Homelab Wizard. Jellyfin's says it updates in its own app.
 - **Home is tidier on an iPhone and an iPhone Duo:** the three cards are one on a phone, and three across on a turned or opened Duo and an upright iPad. The shield is bigger.

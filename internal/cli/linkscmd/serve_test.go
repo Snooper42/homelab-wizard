@@ -147,7 +147,7 @@ func TestServeFollowsItsSetting(t *testing.T) {
 	if err := h.Links(t.Context(), []string{"serve"}); err == nil {
 		t.Error("it plays without a secret")
 	}
-	free, err := net.Listen("tcp", net.JoinHostPort(proxyReach(), "0"))
+	free, err := net.Listen("tcp", net.JoinHostPort(ProxyReach(), "0"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -167,7 +167,7 @@ func TestServeFollowsItsSetting(t *testing.T) {
 	over := make(chan error, 1)
 	go func() { over <- h.Links(ctx, []string{"serve"}) }()
 	ask := func(path string) (int, string) {
-		resp, err := http.Get("http://" + net.JoinHostPort(proxyReach(), strconv.Itoa(port)) + path)
+		resp, err := http.Get("http://" + net.JoinHostPort(ProxyReach(), strconv.Itoa(port)) + path)
 		if err != nil {
 			return 0, ""
 		}
@@ -187,7 +187,7 @@ func TestServeFollowsItsSetting(t *testing.T) {
 	addrs, _ := net.InterfaceAddrs()
 	for _, a := range addrs {
 		ip := a.(*net.IPNet).IP
-		if ip.To4() == nil || ip.String() == proxyReach() {
+		if ip.To4() == nil || ip.String() == ProxyReach() {
 			continue
 		}
 		if c, err := net.DialTimeout("tcp", net.JoinHostPort(ip.String(), strconv.Itoa(port)), time.Second); err == nil {

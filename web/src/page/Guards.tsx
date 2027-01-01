@@ -28,7 +28,7 @@ export function Stopped({ stopped, clear }: { stopped: crowdsec.Protection | nul
   const count = groups.reduce((t, g) => t + g.count, 0);
   const more = groups.length - stoppedShown;
   const head = s && count ? `${count} today` + (s.bannedNow ? ` · ${s.bannedNow} banned now` : '') : '';
-  const quiet = !s ? '' : s.cleared ? `Nothing new since ${clockText(new Date(s.cleared))}.` : s.week ? `Nothing yet today; ${s.week === 1 ? '1' : s.week} this week${s.recent?.[0] ? `, the last ${ago(s.recent[0].when)}` : ''}.` : 'Nothing this week.';
+  const quiet = !s ? '' : s.cleared ? `Nothing new since ${clockText(new Date(s.cleared))}.` : s.week ? `Nothing yet today; ${s.week === 1 ? '1' : s.week} this week${s.recent?.[0] ? `, the last ${ago(s.recent[0].when)}` : ''}.` : 'Nothing today or this week.';
   const sheet = () => { const el = document.getElementById('stoppedSheet'); if (el) el.hidden = !el.hidden; };
   return (
     <Card kind="alerts pagecard" id="appStopped">

@@ -1065,6 +1065,21 @@ export const homeAddSmokes = [
       if (await page.isVisible('#statusMenu')) throw new Error(`More… stayed open after #${id}`);
     }
   } },
+  // The owner's iPhone, Jan 1: a failed app's › fell on a line of its own, over an empty gap, and the count at the top was cut.
+  { name: 'Connect apps on a phone: a failed app is one line with its › at the end, and the count is whole', screen: 'status', phone: ['companion', 'can-change'], mock: { wireLinks: [...wiredLinks, { text: 'Kapowarr leaves finished comics for Library', app: 'kapowarr', label: 'Leaves finished comics for Library', state: 'failed', detail: "Kapowarr didn't answer" }, { text: 'Kapowarr searches', app: 'kapowarr', label: 'Searches', state: 'failed', detail: "Kapowarr didn't answer", blocked: true }] }, run: async (page) => {
+    await page.evaluate(() => document.getElementById('connect')?.click());
+    const row = page.locator('#connectSheet .trouble[data-app="kapowarr"]');
+    await row.waitFor({ timeout: 5000 });
+    if (/…/.test(await page.textContent('#connectSummary'))) throw new Error('the count looks cut while it connects');
+    for (const width of [320, 360, 390, 430]) {
+      await page.setViewportSize({ width, height: 844 });
+      await page.waitForTimeout(60);
+      const m = await row.evaluate((r) => { const a = r.querySelector('.connectname').getBoundingClientRect(), b = r.querySelector('.connectmore').getBoundingClientRect(); return { off: Math.round((b.top + b.bottom - a.top - a.bottom) / 2), after: b.left >= a.right - 1 }; });
+      if (Math.abs(m.off) > 4 || !m.after) throw new Error(`${width}px: the › is ${m.off}px off its app's line`);
+      const sum = await page.$eval('#connectSummary', (e) => { const r = document.createRange(); r.selectNodeContents(e); const q = [...r.getClientRects()], s = e.closest('.sheet').getBoundingClientRect(); return { lines: new Set(q.map((x) => Math.round(x.top))).size, over: Math.max(...q.map((x) => x.right)) - s.right + 12, cut: e.scrollWidth - e.clientWidth }; });
+      if (sum.lines > 1 || sum.over > 0 || sum.cut > 0) throw new Error(`${width}px: the count is cut or broken: ${JSON.stringify(sum)}`);
+    }
+  } },
   // Connect apps opens its own sheet (the owner, Dec 18): More… closed at once, nothing written onto Home, the links in
   // rows by app. What needs you first, one row an app: DroppedNeedle's sign-in with the three links it blocks under it, no
   // setting named by its .env key, Open Settings straight to them; LazyLibrarian's step with Open LazyLibrarian. Then

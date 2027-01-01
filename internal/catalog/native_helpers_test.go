@@ -27,12 +27,12 @@ func TestAHelperIsNoApp(t *testing.T) {
 		on   bool
 		port int
 	}{
-		{nil, false, 8098},
-		{map[string]string{"STREAM": "off"}, false, 8098},
-		{map[string]string{"STREAM": "On "}, true, 8098},
+		{nil, false, 8092},
+		{map[string]string{"STREAM": "off"}, false, 8092},
+		{map[string]string{"STREAM": "On "}, true, 8092},
 		{map[string]string{"STREAM": "on", "STREAM_PORT": "9123"}, true, 9123},
-		{map[string]string{"STREAM": "on", "STREAM_PORT": "80"}, true, 8098},
-		{map[string]string{"STREAM": "on", "STREAM_PORT": "x"}, true, 8098},
+		{map[string]string{"STREAM": "on", "STREAM_PORT": "80"}, true, 8092},
+		{map[string]string{"STREAM": "on", "STREAM_PORT": "x"}, true, 8092},
 	} {
 		lookup := compose.MapLookup(tc.env)
 		on, off := c.HelpersOn(lookup), c.HelpersOff(lookup)
@@ -45,7 +45,7 @@ func TestAHelperIsNoApp(t *testing.T) {
 			t.Errorf("%v: port %d and %d, public %v", tc.env, a.Native().Port, a.WebContainerPort(lookup), a.Public())
 		}
 	}
-	if a, ok := c.Helper(id, compose.MapLookup(nil)); !ok || a.Native().Port != 8098 {
+	if a, ok := c.Helper(id, compose.MapLookup(nil)); !ok || a.Native().Port != 8092 {
 		t.Error("its own port was changed by a setting read earlier")
 	}
 }
