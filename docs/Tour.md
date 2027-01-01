@@ -121,7 +121,7 @@ Also a screen of the app itself. It keeps the music, films, shows, books, audiob
   <img alt="Library: your libraries, what came in lately, and something for tonight" src="images/app-tidy.png">
 </picture>
 
-Its front page shows what came in the last month and finds a title in every library at once. Each library lists what it holds, narrowed by genre, by picture (4K, 1080p) or by what you type; a row opens its own page.
+Its front page shows what came in the last month and finds a title in every library at once. Each library lists what it holds, narrowed by genre, by picture (4K, 1080p) or by what you type; a row opens its own page. **Requests** asks for a film or a show, says where each one stands, and lists what is coming up in the next two weeks.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="images/app-tidy-genres-dark.png">
