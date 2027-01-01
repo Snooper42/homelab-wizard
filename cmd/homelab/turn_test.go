@@ -90,6 +90,8 @@ func TestTurnWhat(t *testing.T) {
 		{"restart", []string{"immich", "jellyfin"}, "Restarting Immich, Jellyfin"},
 		{"backup", []string{"--apply"}, "a backup"},
 		{"restore-test", []string{"--auto"}, "a restore test"},
+		{"restore", []string{"check", "memos", "--night", "2026-12-30"}, "the check of a backup"},
+		{"restore", []string{"app", "memos", "--night", "2026-12-30", "--apply"}, "taking Memos back to an earlier night"},
 		{"fix", []string{"--apply"}, "Fix it"},
 		{"domain", []string{"setup", "--apply"}, "homelab domain"},
 	} {
@@ -112,6 +114,8 @@ func TestTurnWhat(t *testing.T) {
 		{"restore-test", []string{"--auto"}, true},
 		{"restore", nil, false},
 		{"restore", []string{"check", "memos", "--night", "2026-12-30"}, true},
+		{"restore", []string{"app", "memos", "--night", "2026-12-30"}, false},
+		{"restore", []string{"app", "memos", "--night", "2026-12-30", "--apply"}, true},
 		{"status", nil, false},
 		{"media", []string{"inbox", "--apply"}, false},
 		{"agent", nil, false},

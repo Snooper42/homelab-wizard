@@ -831,7 +831,7 @@ What only the Mac, the Windows PC, or the Steam Machine can prove: each row of t
 
 ### The Mac
 
-Run by the owner on their Mac, where the homelab runs day to day: 13 of 18 passed on Nov 3, 2026. Still to run: M5, M7, M10, M11, and M18.
+Run by the owner on their Mac, where the homelab runs day to day: 13 of the first 18 passed on Nov 3, 2026. Still to run: M5, M7, M10, M11, and M18 to M20.
 
 | # | Do | You should see | Result |
 |---|---|---|---|
@@ -854,6 +854,8 @@ Run by the owner on their Mac, where the homelab runs day to day: 13 of 18 passe
 | M16b | With the media drive unplugged and its apps waiting for it (Home says *Waiting for Hobbies*), plug the drive back in and wait a minute | Komga, Kavita, and the rest that waited start by themselves within about a minute, not at the watchdog's next run; the awake job's log says *its drive is back: started …* | Linux: yes, Docker Engine 29.9 with the drive bind-mounted at `/media/Hobbies` and unmounted across a Docker restart: Navidrome waited, and started 50 s after it was back (Nov 5, 2026, #428). Mac, Windows: not yet |
 | M17 | With a domain and no AdGuard Home: `./homelab domain setup <domain> --dns hosts --no-tunnel --apply`, then `ping -c1 ntfy.<domain>`; afterwards `./homelab domain resolver --undo` | One password window; the name answers from this Mac's address; after the undo, `/etc/hosts` has no homelab line and is otherwise as it was | Passed, Nov 3, 2026 |
 | M18 | `./homelab install beszel`, then Beszel's page | One system, *homelab*, with OrbStack's Linux machine's memory and CPUs (not the Mac's own), as Host says | Not yet |
+| M19 | With a spare USB drive: Backups › **Second copy** › **Set up…**, the drive and one small folder, **Turn on**, **Copy now**, then look in `Homelab second copy` on the drive. Then **Change…**, add a bigger folder, **Copy now**, **Stop** halfway, and **Copy now** again | The same folder and files as in the library, which open; *Stopped. It carries on tonight*, then the copy goes on from there and says *Copied* with how many files. It isn't encrypted; **Change…** › **Turn off** leaves what was copied | Not yet |
+| M20 | On an app that doesn't matter, with a note made today in it: `./homelab restore`, then `./homelab restore app <app> --night <a night it lists>`, and **y**. Then `./homelab rollback <app> --undo`, and **y** | The app answers as it was that night, without today's note, which is set aside (Backups › Each app › Set aside); under *Updates* on its page, *Off* is chosen. After the undo, today's note is back, and its updates are as they were | Not yet |
 
 ### The Windows PC
 

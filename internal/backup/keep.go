@@ -24,8 +24,21 @@ type UpdateCopy struct {
 	Mounts  []CopiedMount  `json:"mounts,omitempty"`
 	Skipped []SkippedMount `json:"skipped,omitempty"`
 	Dumps   []CopiedDump   `json:"dumps,omitempty"`
+	// Digest pulls that image again (AppImage.Digest). Only on what was set
+	// aside, as its ImageID is; what v0.82 and before set aside has neither.
+	Digest string `json:"digest,omitempty"`
+	// WentBack is on what a rollback, or a return to a night, set aside, until
+	// it is put back: homelab rollback <app> --undo puts back the newest that
+	// has it.
+	WentBack *WentBack `json:"wentBack,omitempty"`
 	// Dir is the copy's folder (not saved).
 	Dir string `json:"-"`
+}
+
+// WentBack is the rollback that set a copy aside.
+type WentBack struct {
+	To   time.Time `json:"to,omitzero"`    // the night, for a return to one
+	Held bool      `json:"held,omitempty"` // the app's updates were, before it
 }
 
 // CopiedMount is one folder or volume in a copy.
@@ -140,6 +153,18 @@ func Unfinished(staging, app string) (c UpdateCopy, ok bool, err error) {
 		}
 	}
 	return c, ok, nil
+}
+
+// ToUndo is what the newest rollback of an app, or return to a night, not
+// undone since, set aside.
+func ToUndo(staging, app string) (c UpdateCopy, ok bool) {
+	records, _ := filepath.Glob(filepath.Join(staging, RolledBackFolder, app, "*", copyFile))
+	for _, p := range records {
+		if this, err := loadCopy(filepath.Dir(p)); err == nil && this.App == app && this.WentBack != nil && (!ok || this.When.After(c.When)) {
+			c, ok = this, true
+		}
+	}
+	return c, ok
 }
 
 func loadCopy(dir string) (UpdateCopy, error) {

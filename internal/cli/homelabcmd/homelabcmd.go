@@ -108,6 +108,9 @@ Jobs (launchd on macOS, systemd user units on Linux, Task Scheduler on Windows):
   homelab restore                      the nights each off-site backup can go back to
   homelab restore check <app> --night 2026-12-30
                                        can the app go back to that night? Tries it to one side
+  homelab restore app <app> --night 2026-12-30 [--keep] [--apply]
+                                       take the app back to that night, its version too; what it
+                                       holds now is set aside (--keep: beside one set aside before)
   homelab restore-test --auto [--engine duplicati|kopia] | <restored> <original>
   homelab backup-check                 Duplicati's own check of each backup (weekly, on Sundays)
   homelab duplicati setup|jobs|run     create the backup jobs (passphrases in .env) / list / run one

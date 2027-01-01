@@ -79,6 +79,13 @@ func onlyTheApp(dir string) (files, left []string, err error) {
 	return files, left, err
 }
 
+// Unreadable is whether dir holds anything this account may not read: the
+// backup jobs run as it too, so no night has that.
+func Unreadable(dir string) (bool, error) {
+	files, left, err := onlyTheApp(dir)
+	return len(files)+len(left) > 0, err
+}
+
 // CopyAppKeys copies what only the apps may read in folders into dst, asking
 // read for it, and only when there is any. dst is replaced as a whole; when
 // one file doesn't come, the last night's copy stays. It returns how many it

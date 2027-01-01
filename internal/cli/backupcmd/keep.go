@@ -99,13 +99,18 @@ func mountSize(ctx context.Context, client *docker.Client, ref string) (int64, e
 
 var unsafeName = regexp.MustCompile(`[^A-Za-z0-9._-]+`)
 
-// archiveMount writes a gzipped tar of a folder or volume to path.
-func archiveMount(ctx context.Context, client *docker.Client, ref, path string) error {
+// archiveMount writes a gzipped tar of a folder or volume to path, but for
+// what is without (paths in it, * for any name).
+func archiveMount(ctx context.Context, client *docker.Client, ref, path string, without ...string) error {
 	f, err := os.OpenFile(path, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0o600)
 	if err != nil {
 		return err
 	}
-	err = client.RunTo(ctx, f, "-v", ref+":/data:ro", "alpine:3", "tar", "czf", "-", "-C", "/data", ".")
+	args := []string{"-v", ref + ":/data:ro", "alpine:3", "tar", "czf", "-"}
+	for _, w := range without {
+		args = append(args, "--exclude", "./"+w)
+	}
+	err = client.RunTo(ctx, f, append(args, "-C", "/data", ".")...)
 	if serr := f.Sync(); err == nil {
 		err = serr
 	}
@@ -243,8 +248,9 @@ func (h *Cmd) jobDone(ids ...string) {
 // it), its databases' too, puts each folder and volume back from the copy,
 // and loads its PostgreSQL dumps. One that fails after it changed anything
 // puts today's back again. The caller starts the app, and calls Finish on
-// what was set aside.
-func (h *Cmd) putBack(ctx context.Context, client *docker.Client, a *catalog.App, cp backup.UpdateCopy) (aside string, err error) {
+// what was set aside. note is what else its record says (ImageID, Digest,
+// WentBack).
+func (h *Cmd) putBack(ctx context.Context, client *docker.Client, a *catalog.App, cp, note backup.UpdateCopy) (aside string, err error) {
 	// One cut short before: what the app holds now is a mix of two days, so
 	// its own data goes back first, or the mix would be set aside as today's.
 	was, cut, err := h.cutShort(ctx, client, a)
@@ -254,7 +260,7 @@ func (h *Cmd) putBack(ctx context.Context, client *docker.Client, a *catalog.App
 	case cut == ranSince:
 		// What it holds now is its own, and is set aside below; the earlier
 		// copy stays where it is.
-		if err := h.wholeAgain(a, was); err != nil {
+		if err := h.dropped(a, was); err != nil {
 			return "", err
 		}
 	case cut == leftMixed:
@@ -290,7 +296,7 @@ func (h *Cmd) putBack(ctx context.Context, client *docker.Client, a *catalog.App
 	if err := client.Compose(ctx, h.Project(a.File), a.Profiles, "stop", a.ID); err != nil {
 		return aside, err
 	}
-	today := backup.UpdateCopy{App: a.ID, When: time.Now(), Mounts: cp.Mounts, Dir: aside}
+	today := backup.UpdateCopy{App: a.ID, When: time.Now(), ImageID: note.ImageID, Digest: note.Digest, WentBack: note.WentBack, Mounts: cp.Mounts, Dir: aside}
 	for _, m := range cp.Mounts {
 		if err := archiveMount(ctx, client, m.Source, filepath.Join(aside, m.Archive)); err != nil {
 			return aside, fmt.Errorf("setting today's %s aside: %w", m.Source, err)
@@ -412,6 +418,18 @@ func (h *Cmd) wholeAgain(a *catalog.App, aside backup.UpdateCopy) error {
 	return stopped.HalfDone(stopped.Path(h.Root), a.ID)
 }
 
+// dropped is wholeAgain for a rollback that came to nothing: it isn't one
+// --undo may take back later, over what the app holds by then.
+func (h *Cmd) dropped(a *catalog.App, aside backup.UpdateCopy) error {
+	if aside.WentBack != nil {
+		aside.WentBack = nil
+		if err := aside.Save(); err != nil {
+			return err
+		}
+	}
+	return h.wholeAgain(a, aside)
+}
+
 // AsItIs lets a run on what it holds, a mix of two days, because someone at
 // the computer said so. What was set aside stays, and where it is, is said.
 func (h *Cmd) AsItIs(a *catalog.App) error {
@@ -419,7 +437,7 @@ func (h *Cmd) AsItIs(a *catalog.App) error {
 	if !ok {
 		return nil
 	}
-	if err := h.wholeAgain(a, was); err != nil {
+	if err := h.dropped(a, was); err != nil {
 		return err
 	}
 	h.UI.Warn("%s runs on a mix of two days; what it held before is in %s", a.Name(), h.Rel(was.Dir))
@@ -518,7 +536,7 @@ func (h *Cmd) undoPutBack(ctx context.Context, client *docker.Client, a *catalog
 			return fmt.Errorf("loading %s's dump: %w\n%s", d.App, err, lastLines(out, 5))
 		}
 	}
-	return h.wholeAgain(a, today)
+	return h.dropped(a, today)
 }
 
 // databaseUp is a PostgreSQL's container, started if it isn't running (after

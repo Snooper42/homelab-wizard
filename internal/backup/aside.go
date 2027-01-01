@@ -23,6 +23,8 @@ type Aside struct {
 	// Needed says the app's rollback was cut short: what it holds is a mix of
 	// two days, and this may be all there is of today's. It can't be deleted.
 	Needed bool `json:"needed,omitempty"`
+	// Versioned says its record has the version it belongs to.
+	Versioned bool `json:"-"`
 }
 
 // Asides is everything rollbacks set aside in the homelab at root, newest
@@ -44,7 +46,7 @@ func Asides(root string, name func(app string) string) []Aside {
 			at := filepath.Join(dir, app.Name(), c.Name())
 			a := Aside{App: app.Name(), Name: name(app.Name()), ID: c.Name(), Needed: needed, Size: folderSize(at)}
 			if rec, err := loadCopy(at); err == nil && !rec.When.IsZero() {
-				a.When = rec.When
+				a.When, a.Versioned = rec.When, rec.ImageID != ""
 			} else if len(c.Name()) >= len(CopyStamp) {
 				a.When, _ = time.ParseInLocation(CopyStamp, c.Name()[:len(CopyStamp)], time.Local)
 			}

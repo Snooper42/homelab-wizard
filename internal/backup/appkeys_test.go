@@ -160,3 +160,23 @@ func TestAppKeysAreNotPutBackThroughALink(t *testing.T) {
 		t.Errorf("%s was written outside the folder", got[0].Name())
 	}
 }
+
+// What this account may not read no backup has, so an app with any of it can't go back to a night.
+func TestUnreadable(t *testing.T) {
+	appKeysHere(t)
+	dir := t.TempDir()
+	write := func(name string) {
+		t.Helper()
+		if err := os.WriteFile(filepath.Join(dir, name), []byte("x"), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	write("plain.json")
+	if lacks, err := Unreadable(dir); lacks || err != nil {
+		t.Errorf("all may be read: %v, %v", lacks, err)
+	}
+	write("key")
+	if lacks, err := Unreadable(dir); !lacks || err != nil {
+		t.Errorf("one may not: %v, %v", lacks, err)
+	}
+}

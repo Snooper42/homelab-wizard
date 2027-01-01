@@ -74,6 +74,21 @@ func TestCommandsSendTheirOutput(t *testing.T) {
 			t.Errorf("AppAction %q succeeded", bad)
 		}
 	}
+	// What is deleted for good: the one that was pressed, and never none or a flag.
+	if err := a.DeleteAside("ntfy", "20261230-030000"); err != nil || !strings.Contains(w.lines("cli:log"), "ran rollback --delete=20261230-030000 --apply -- ntfy") {
+		t.Fatalf("DeleteAside: %v\n%s", err, w.lines("cli:log"))
+	}
+	if err := a.EmptyTrash("/Volumes/Media"); err != nil || !strings.Contains(w.lines("cli:log"), "ran media empty-trash --apply -- /Volumes/Media") {
+		t.Fatalf("EmptyTrash: %v\n%s", err, w.lines("cli:log"))
+	}
+	for _, bad := range [][2]string{{"", "20261230-030000"}, {"ntfy", ""}} {
+		if err := a.DeleteAside(bad[0], bad[1]); err == nil {
+			t.Errorf("DeleteAside %q succeeded", bad)
+		}
+	}
+	if err := a.EmptyTrash(""); err == nil {
+		t.Error("EmptyTrash of no drive succeeded")
+	}
 	if err := a.StopUntil("ntfy", "2026-11-02T21:00:00Z"); err != nil || !strings.Contains(w.lines("cli:log"), "ran stop ntfy --until 2026-11-02T21:00:00Z") {
 		t.Fatalf("StopUntil: %v\n%s", err, w.lines("cli:log"))
 	}
@@ -189,6 +204,8 @@ func TestOneJobAtATime(t *testing.T) {
 	for name, err := range map[string]error{
 		"AppAction":    a.AppAction("ntfy", "start"),
 		"StopUntil":    a.StopUntil("ntfy", "1h"),
+		"DeleteAside":  a.DeleteAside("ntfy", "20261230-030000"),
+		"EmptyTrash":   a.EmptyTrash("/Volumes/Media"),
 		"Homelab":      a.Homelab("backup", "", true),
 		"PersonAction": a.PersonAction("remove", "anna", "", nil),
 	} {

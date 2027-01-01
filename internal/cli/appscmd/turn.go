@@ -29,7 +29,7 @@ func Changes(cmd string, args []string) bool {
 	case "restore-test":
 		return hasArg(args, "--auto") || applied(args)
 	case "restore":
-		return len(args) > 0 && args[0] == "check"
+		return len(args) > 0 && args[0] == "check" || applied(args)
 	case "up":
 		// The startup's up waits for the drive first, then takes its turn
 		// (RunInstall): waiting for a drive changes nothing.
@@ -88,6 +88,8 @@ func (h *Cmd) TurnWhat(cmd string, args []string) string {
 		return "a backup"
 	case cmd == "restore-test":
 		return "a restore test"
+	case cmd == "restore" && hasArg(args, "app"):
+		return "taking " + apps + " back to an earlier night"
 	case cmd == "restore":
 		return "the check of a backup"
 	case cmd == "install" || cmd == "up":
