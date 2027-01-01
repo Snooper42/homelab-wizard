@@ -93,8 +93,8 @@ func TestThePlayerIsTurnedOnAtTheComputer(t *testing.T) {
 	}
 }
 
-// It is off in a new homelab, and one thing alone turns it on: homelab links stream --on, which the switch on
-// Decypharr's page runs. No install, update or Connect apps does.
+// It is off in a new homelab, and one thing alone turns it on: homelab links stream --on, typed at the computer.
+// The app only turns it off. No install, update or Connect apps does either.
 func TestOnlyItsSwitchTurnsThePlayerOn(t *testing.T) {
 	root, _ := clitest.RepoCopy(t)
 	h, err := newHomelab(&ui.UI{Out: &strings.Builder{}}, root)
@@ -104,8 +104,8 @@ func TestOnlyItsSwitchTurnsThePlayerOn(t *testing.T) {
 	if n := len(schedule.Wanted(h.EnvMap())); n != 1 {
 		t.Errorf("a new homelab has %d jobs, want the agent alone", n)
 	}
-	turns := regexp.MustCompile(`SetEnv\("STREAM"|"STREAM", "on"|"links", "stream"|'player-on'|"player-on"`)
-	want := map[string]int{"internal/cli/linkscmd/stream.go": 2, "app/actions.go": 3, "web/src/screens/apppage.ts": 1}
+	turns := regexp.MustCompile(`SetEnv\("STREAM"|"STREAM", "on"|"links", "stream"|player-on`)
+	want := map[string]int{"internal/cli/linkscmd/stream.go": 2, "app/actions.go": 1}
 	got := map[string]int{}
 	for _, dir := range []string{"app", "cmd", "internal", "web/src"} {
 		err := filepath.WalkDir(filepath.Join(clitest.RepoDir(), dir), func(p string, d os.DirEntry, err error) error {

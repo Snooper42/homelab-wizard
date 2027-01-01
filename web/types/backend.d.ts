@@ -1871,6 +1871,7 @@ declare namespace links {
     running: boolean;
     address?: string;
     links: number;
+    lost: number;
     able: boolean;
   }
   interface Status {

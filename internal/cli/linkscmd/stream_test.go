@@ -190,8 +190,36 @@ func TestStreamIsOnOnlyWhereItWorks(t *testing.T) {
 		t.Errorf("one link is its own: %+v", d)
 	}
 	refused(turn("--off", "--apply"), "1 of your links play only through it")
-	t.Setenv("PATH", t.TempDir()) // no docker to read it with
-	refused(turn("--off", "--apply"), "stays on")
+
+	// The secret changed, or gone: a link at its address is its own all the same, and --off can't be sure of the rest.
+	write(stream.Address(want.Address, hash, "Heat.mkv", "the-secret-before"))
+	if d := status(); d.Links != 1 || d.Lost != 1 {
+		t.Errorf("signed with an earlier secret: %+v", d)
+	}
+	refused(turn("--off", "--apply"), "1 of them are signed with another STREAM_SECRET")
+	set("STREAM_SECRET", "")
+	if d := status(); d.Links != 1 || d.Lost != 1 {
+		t.Errorf("without a secret: %+v", d)
+	}
+	refused(turn("--off", "--apply"), "has lost STREAM_SECRET")
+	write(decypharrs)
+	refused(turn("--off", "--apply"), "has lost STREAM_SECRET") // one at an earlier address can't be told
+	set("STREAM_SECRET", secret)
+	if d := status(); d.Links != 0 || d.Lost != 0 {
+		t.Errorf("Decypharr's alone: %+v", d)
+	}
+
+	// The drive away, its folder reads as empty: no proof that no link needs it.
+	if err := links.SaveReport(links.CheckPath(root), links.Report{CheckedAt: time.Now(), Links: 1, Playing: 1}); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Remove(film); err != nil {
+		t.Fatal(err)
+	}
+	refused(turn("--off", "--apply"), "can't be counted: the library can't be read")
+	if err := h.streamSwitch(t.Context(), nil); err == nil {
+		t.Error("its links are said to be none while the drive is away")
+	}
 	if !StreamOn(h.EnvMap()) || srv == nil {
 		t.Error("it was turned off all the same")
 	}

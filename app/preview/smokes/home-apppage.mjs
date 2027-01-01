@@ -2,7 +2,7 @@
 // Each is { name, screen, mock?, phone?, run }: shoot.mjs opens the screen with the mock and runs it, in light and dark.
 import { toStatusPart } from '../fixtures/steps.mjs';
 import { hoursAgo } from '../fixtures/base.mjs';
-import { linksBroken, linksHeld, linksUnprotected, playerDown, playerOff, playerOn, logTrouble, pageMock, protection, qbit, runningToo, sampleIcon, status, stoppedByItself, tinyIcon, watchdog } from '../fixtures/home.mjs';
+import { linksBroken, linksHeld, linksUnprotected, playerDown, playerLost, playerOff, playerOn, logTrouble, pageMock, protection, qbit, runningToo, sampleIcon, status, stoppedByItself, tinyIcon, watchdog } from '../fixtures/home.mjs';
 import { homeRows, openAppPage } from '../fixtures/steps.mjs';
 import { assertCleanLayout } from '../fixtures/layout.mjs';
 
@@ -40,38 +40,35 @@ export const homeAppPageSmokes = [
     await page.getByText("3 links open at an address the homelab doesn't know. Everything plays as before, and nothing needs doing.").waitFor({ timeout: 3000 });
     await assertCleanLayout(page);
   } })),
-  { name: 'Decypharr’s page: the homelab’s own player turned on and off', screen: 'app:decypharr', mock: { status: linkApps, links: playerOff, homelabDelay: 400 }, run: async (page) => {
+  { name: 'Decypharr’s page: no word of the homelab’s own player while it is off', screen: 'app:decypharr', mock: { status: linkApps, links: playerOff }, run: async (page) => {
+    await page.waitForSelector('#appLinks li:has-text("Last checked")', { timeout: 5000 });
+    if (await page.getByText('Play without Decypharr').count() || await page.locator('#appLinks input').count()) throw new Error('the player is offered before it has been tried');
+  } },
+  { name: 'Decypharr’s page: the homelab’s own player turned off', screen: 'app:decypharr', mock: { status: linkApps, links: playerOn, homelabDelay: 400, homelabFails: { 'player-off': 'it stays on: 1462 of your links play only through it' } }, run: async (page) => {
     const row = page.locator('#appLinks li:has-text("Play without Decypharr")'), box = row.locator('input.switch');
-    await box.waitFor({ timeout: 5000 });
-    if (await box.isChecked()) throw new Error('on before it was turned on');
-    if (await page.getByText('moves no link').isVisible()) throw new Error('the reason shows before it is asked for');
-    await page.evaluate((l) => { window.__MOCK.links = l; }, playerOn);
-    await box.click();
-    await row.getByText('Turning on…').waitFor({ timeout: 3000 });
-    if (!(await box.isDisabled())) throw new Error('it can be pressed again while it turns on');
-    await row.getByText('1,462 links').waitFor({ timeout: 8000 });
+    await row.getByText('1,462 links').waitFor({ timeout: 5000 });
+    if (await page.getByText('The homelab plays these links itself').isVisible()) throw new Error('the reason shows before it is asked for');
     await row.locator('.helptip').click();
     await page.getByText('The homelab plays these links itself. The rest play through Decypharr.').waitFor({ timeout: 3000 });
-    if (await page.getByText('moves no link').isVisible()) throw new Error('it still says Decypharr plays them all');
     await page.keyboard.press('Escape');
-    // Refused, it stays as it was, and why is said.
-    await page.evaluate(() => { window.__MOCK.homelabFails = { 'player-off': 'it stays on: 1462 of your links play only through it' }; });
+    // Refused, it stays on, and why is said.
     await box.click();
+    await row.getByText('Turning off…').waitFor({ timeout: 3000 });
+    if (!(await box.isDisabled())) throw new Error('it can be pressed again while it turns off');
     await page.getByText('1462 of your links play only through it').first().waitFor({ timeout: 5000 });
-    await page.waitForFunction(() => { const b = document.querySelector('#appLinks input.switch'); return b.checked && !b.disabled; }, null, { timeout: 5000 });
+    await page.waitForFunction(() => { const b = document.querySelector('#appLinks input.switch'); return b?.checked && !b.disabled; }, null, { timeout: 5000 });
+    // Turned off, its row goes.
+    await page.evaluate((l) => { window.__MOCK.homelabFails = {}; window.__MOCK.links = l; }, playerOff);
+    await box.click();
+    await row.waitFor({ state: 'detached', timeout: 8000 });
     const ran = await page.evaluate(() => window.__MOCK.homelabFor.map((x) => x[0]).join());
-    if (ran !== 'player-on,player-off') throw new Error(ran);
+    if (ran !== 'player-off,player-off') throw new Error(ran);
   } },
-  { name: 'Decypharr’s page: no player where it can’t be had', screen: 'app:decypharr', mock: { status: linkApps, links: { ...playerOff, player: { ...playerOff.player, able: false } } }, run: async (page) => {
-    await page.waitForSelector('#appLinks li:has-text("Last checked")', { timeout: 5000 });
-    if (await page.getByText('Play without Decypharr').count()) throw new Error('offered without TorBox’s key');
-  } },
-  ...[['on', playerOn, 'On'], ['off', playerOff, 'Off'], ['not answering', playerDown, 'Not answering']].map(([state, links, says]) => ({ name: `The web page: the homelab’s own player ${state}, only to see, on a phone`, screen: 'app:decypharr', phone: ['companion', 'can-change'], mock: { status: linkApps, links }, run: async (page) => {
+  ...[['on', playerOn, '1,462 links'], ['not answering', playerDown, 'Not answering'], ['with links it can’t play', playerLost, '3 don’t play']].map(([state, links, says]) => ({ name: `The web page: the homelab’s own player ${state}, only to see, on a phone`, screen: 'app:decypharr', phone: ['companion', 'can-change'], mock: { status: linkApps, links }, run: async (page) => {
     await page.setViewportSize({ width: 390, height: 844 });
     const row = page.locator('#appLinks li:has-text("Play without Decypharr")');
     await row.getByText(says, { exact: true }).waitFor({ timeout: 5000 });
     if (await row.locator('input').count()) throw new Error('a switch away from the homelab’s computer');
-    if (await page.getByText('macOS may').count()) throw new Error('it speaks of a notice no phone causes');
     await assertCleanLayout(page);
   } })),
   { name: 'The web page: Decypharr’s links, with Fix where changes are allowed', screen: 'app:decypharr', phone: ['companion', 'can-change'], mock: { status: linkApps, links: linksBroken }, run: async (page) => {

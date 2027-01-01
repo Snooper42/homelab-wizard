@@ -57,7 +57,7 @@ func (h *Cmd) streamSwitch(ctx context.Context, args []string) error {
 	case d.On:
 		word = "On, and not answering"
 	}
-	h.UI.Table([]string{"Play without Decypharr", word}, [][]string{{"Links it plays", strconv.Itoa(d.Links)}})
+	h.UI.Table([]string{"Play without Decypharr", word}, [][]string{{"Its links", strconv.Itoa(d.Links)}, {"Of those, that don't play", strconv.Itoa(d.Lost)}})
 	return nil
 }
 
@@ -75,26 +75,33 @@ func (h *Cmd) streamData(ctx context.Context) (links.Player, error) {
 		return d, err
 	}
 	d.Address, d.Running = p.address, answers(ctx, p.here, 3*time.Second) == nil
-	d.Links, err = h.streamed(ctx, env["STREAM_SECRET"])
+	d.Links, d.Lost, err = h.streamed(ctx, p.address, env["STREAM_SECRET"])
 	return d, err
 }
 
-// streamed is how many of the library's links the homelab plays itself.
-func (h *Cmd) streamed(ctx context.Context, secret string) (int, error) {
-	if secret == "" {
-		return 0, nil
-	}
+// streamed is how many of the library's links are the player's: signed by it, or at its address; and how many of those
+// it can't play, their signature being another's. A drive that is away reads as a library without links: far fewer than
+// the last check found is no answer.
+func (h *Cmd) streamed(ctx context.Context, address, secret string) (n, lost int, err error) {
 	out, err := h.readLibrary(ctx)
 	if err != nil {
-		return 0, err
+		return 0, 0, err
 	}
-	n := 0
+	if last := links.LoadReport(links.CheckPath(h.Root)); last != nil && len(links.ParseLibrary(out)) < last.Links-last.Links/10 {
+		return 0, 0, errors.New("the library can't be read, or not all of it")
+	}
 	for line := range strings.Lines(string(out)) {
-		if _, address, ok := strings.Cut(line, "\t"); ok && stream.Signed(address, secret) {
+		_, link, ok := strings.Cut(line, "\t")
+		switch {
+		case !ok:
+		case stream.Signed(link, secret):
 			n++
+		case strings.EqualFold(links.Base(link), strings.TrimRight(address, "/")):
+			n++
+			lost++
 		}
 	}
-	return n, nil
+	return n, lost, nil
 }
 
 // playerAt is where the homelab's own player answers: here, on this machine, and at the household's address.
@@ -189,11 +196,21 @@ func (h *Cmd) streamOff(ctx context.Context, apply bool) error {
 		h.UI.Info("Already off")
 		return nil
 	}
-	n, err := h.streamed(ctx, env["STREAM_SECRET"])
-	if err != nil {
-		return fmt.Errorf("it stays on, as the links it plays can't be counted: %w", err)
+	if env["STREAM_SECRET"] == "" {
+		// A link from before a move to another address is known by its signature alone.
+		return errors.New("it stays on: .env has lost STREAM_SECRET, so which links need it can't be told. Put that line back from a backup of .env")
 	}
-	if n > 0 {
+	p, err := h.player(env)
+	if err != nil {
+		return err
+	}
+	n, lost, err := h.streamed(ctx, p.address, env["STREAM_SECRET"])
+	switch {
+	case err != nil:
+		return fmt.Errorf("it stays on, as the links it plays can't be counted: %w", err)
+	case lost > 0:
+		return fmt.Errorf("it stays on: %d of your links lead to it, and %d of them are signed with another STREAM_SECRET than .env has now. Put the earlier one back from a backup of .env", n, lost)
+	case n > 0:
 		return fmt.Errorf("it stays on: %d of your links play only through it", n)
 	}
 	h.UI.Info("No link uses the homelab's own player. It stops, and its address goes.")

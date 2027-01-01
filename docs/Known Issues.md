@@ -3945,9 +3945,9 @@ Found on a Windows PC (October 2026): updating went round in a loop (the app clo
 
 ## ISSUE-0329: *Play without Decypharr*, not yet turned on at the real homelab
 
-**What it is:** a switch on Decypharr's page, at the computer only. Turned on, the homelab runs its own player beside Decypharr, with an address at home and on the tailnet, never on the internet. No link uses it yet, so nothing plays differently. It is off in every homelab, and no install or update turns it on.
+**What it is:** `homelab links stream`, typed at the computer. Turned on, the homelab runs its own player beside Decypharr, with an address at home and on the tailnet, never on the internet. No link uses it yet, so nothing plays differently. It is off in every homelab, and no install or update turns it on. The app shows a row for it on Decypharr's page only while it is on, and there it can only be turned off.
 
-**Not known until it is tried:** whether the containers' proxy reaches a program that listens on the Mac itself alone, as OrbStack is expected to let it. If it doesn't, the switch says so and goes off again by itself, with nothing else changed. Checked with stand-ins, never the real ones.
+**Not known until it is tried:** whether the containers' proxy reaches a program that listens on the Mac itself alone, as OrbStack is expected to let it. If it doesn't, the command says so and it goes off again by itself, with nothing else changed. Checked with stand-ins, never the real ones.
 
 Nor whether Nginx Proxy Manager keeps the player's addresses out of its logs, as it is told to: one is all it takes to play that film. The same lines did so in a plain nginx. This is looked at before the player is turned on for use.
 

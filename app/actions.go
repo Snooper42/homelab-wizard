@@ -203,10 +203,8 @@ func (a *App) Homelab(action, target string, apply bool) error {
 	case "links-unstick":
 		// Nothing requested arrives: Decypharr restarted (Home's Needs you).
 		args, apply, lock = []string{"links", "unstick"}, true, true
-	case "player-on":
-		// TorBox's films and shows played without Decypharr (its page's Links card): only at this computer.
-		args, apply, lock = []string{"links", "stream", "--on"}, true, true
 	case "player-off":
+		// The homelab's own player (Decypharr's page, Links): only at this computer.
 		args, apply, lock = []string{"links", "stream", "--off"}, true, true
 	case "drives-reconnect":
 		// The runtime lost a drive: restarted, every app with it (Home's Needs you).

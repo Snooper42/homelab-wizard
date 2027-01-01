@@ -1,7 +1,6 @@
 // Decypharr's page: how its link files stand (homelab links), in four rows that are always there, the same in every
-// state, a fifth while links keep protection off, and the homelab’s own player once it can be had: how many play, how many TorBox dropped, what's on its way, and when the homelab last checked. Details on hover.
+// state, a fifth while links keep protection off, and the homelab’s own player while it is on: how many play, how many TorBox dropped, what's on its way, and when the homelab last checked. Details on hover.
 import { useState } from 'preact/hooks';
-import { isMac } from '../core';
 import { ago } from '../format';
 import { Card, CardHead } from '../parts/Card';
 import { Hover } from '../parts/Hover';
@@ -18,32 +17,32 @@ export interface LinksProps {
   links: app.LinksView | null | 'reading';
   /** Looks at every link again now, and fetches again what TorBox dropped. */
   check?: () => Promise<void>;
-  /** Turns the homelab's own player on or off. Only at the homelab's computer. */
-  play?: (on: boolean) => Promise<void>;
+  /** Turns the homelab's own player off. Only at the homelab's computer. */
+  playerOff?: () => Promise<void>;
 }
 
-/** Play without Decypharr: the homelab's own player, once it can be turned on. Elsewhere the row only says. */
-function Player({ player: p, play }: { player?: links.Player | null; play?: LinksProps['play'] }) {
-  const [to, setTo] = useState<boolean | null>(null);
-  if (!p || !(p.on || p.able)) return null;
-  const down = p.on && !p.running, turn = (on: boolean) => { setTo(on); void play!(on).finally(() => setTo(null)); };
-  const sub = to !== null ? (to ? 'Turning on…' : 'Turning off…') : down ? 'Not answering'
-    : p.on ? (p.links ? `${n(p.links)} ${p.links === 1 ? 'link' : 'links'}` : 'No links yet') : play && isMac ? 'macOS may show a notice' : undefined;
+/** Play without Decypharr: the homelab's own player, while it is on. It is turned on with homelab links stream until it
+    has been tried on a real homelab. Elsewhere the row only says. */
+function Player({ player: p, off }: { player?: links.Player | null; off?: LinksProps['playerOff'] }) {
+  const [busy, setBusy] = useState(false);
+  if (!p?.on) return null;
+  const sub = busy ? 'Turning off…' : !p.running ? 'Not answering' : p.lost ? `${n(p.lost)} don’t play`
+    : p.links ? `${n(p.links)} ${p.links === 1 ? 'link' : 'links'}` : 'No links yet';
   return (
-    <Row title={<>Play without Decypharr <Hover label="i" cls="helptip" tip={p.on && p.links ? 'The homelab plays these links itself. The rest play through Decypharr.'
-      : 'The homelab plays TorBox’s files itself. Turning it on moves no link: Decypharr goes on playing them all.'} /></>}
-      sub={sub} subTone={down && to === null ? 'warn' : undefined}
-      end={play ? <input type="checkbox" class="switch" role="switch" aria-label="Play without Decypharr" checked={to ?? p.on} disabled={to !== null} onChange={(e) => turn(e.currentTarget.checked)} />
-        : <span class="linksword">{p.on ? 'On' : 'Off'}</span>} />
+    <Row title={<>Play without Decypharr <Hover label="i" cls="helptip" tip={p.links ? 'The homelab plays these links itself. The rest play through Decypharr.'
+      : 'The homelab can play TorBox’s files itself. Decypharr still plays every link.'} /></>}
+      sub={sub} subTone={!busy && (!p.running || p.lost) ? 'warn' : undefined}
+      end={off ? <input type="checkbox" class="switch" role="switch" aria-label="Play without Decypharr" checked={!busy} disabled={busy} onChange={() => { setBusy(true); void off().finally(() => setBusy(false)); }} />
+        : <span class="linksword">On</span>} />
   );
 }
 
-export function Links({ links: v, check, play }: LinksProps) {
+export function Links({ links: v, check, playerOff }: LinksProps) {
   const [busy, setBusy] = useState(false);
   const act = (label: string, doing: string) => check && <button class="small" disabled={busy}
     onClick={() => { setBusy(true); void check().finally(() => setBusy(false)); }}>{busy ? doing : label}</button>;
   const st = v && v !== 'reading' ? v.links : null;
-  const player = <Player player={v && v !== 'reading' ? v.player : null} play={play} />;
+  const player = <Player player={v && v !== 'reading' ? v.player : null} off={playerOff} />;
   return (
     <Card kind="alerts pagecard" id="appLinks">
       <CardHead title="Links">

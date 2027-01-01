@@ -242,10 +242,10 @@ function draw() {
         try { read = await go().Links(); } catch { /* the card says it can't be read */ }
         if (at === id) { linksView = read; draw(); }
       },
-      // At the homelab's own computer alone: it starts a job there.
-      playLinks: remote() ? undefined : async (on: boolean) => {
+      // At the homelab's own computer alone: it stops a job there.
+      playerOff: remote() ? undefined : async () => {
         const at = id;
-        try { await inTurn(on ? 'Turning on the player' : 'Turning off the player', () => go().Homelab(on ? 'player-on' : 'player-off', '', true)); } catch (e) { showError(e); }
+        try { await inTurn('Turning off the player', () => go().Homelab('player-off', '', true)); } catch (e) { showError(e); }
         let read: typeof linksView = null;
         try { read = await go().Links(); } catch { /* the card says it can't be read */ }
         if (at === id) { linksView = read; draw(); }

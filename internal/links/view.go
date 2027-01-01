@@ -21,6 +21,8 @@ type Player struct {
 	Address string `json:"address,omitempty"` // where the household's players reach it
 	// Links is how many of the library's links it plays. Not read unless it is on.
 	Links int `json:"links"`
+	// Lost is how many of those it can't play: at its address, and not signed with its secret.
+	Lost int `json:"lost"`
 	// Able is whether it can be turned on: Decypharr's here, with TorBox's key.
 	Able bool `json:"able"`
 }
