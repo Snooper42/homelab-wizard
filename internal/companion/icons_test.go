@@ -11,6 +11,7 @@ import (
 	"io/fs"
 	"net/http"
 	"net/http/httptest"
+	"os"
 	"regexp"
 	"strings"
 	"testing"
@@ -51,13 +52,27 @@ func TestHomeScreenIcons(t *testing.T) {
 	if !strings.Contains(page, `<link rel="apple-touch-icon" sizes="180x180" href="icon-180.png" data-dark="icon-180-dark.png">`) {
 		t.Errorf("no PNG apple-touch-icon:\n%s", page)
 	}
-	for _, want := range []string{`content="` + splashLight + `" media="(prefers-color-scheme: light)"`, `content="` + splashDark + `" media="(prefers-color-scheme: dark)"`} {
+	for _, want := range []string{`content="#f5f5f7" media="(prefers-color-scheme: light)"`, `content="#0d0d0f" media="(prefers-color-scheme: dark)"`} {
 		if !strings.Contains(page, want) {
 			t.Errorf("no theme colour %s", want)
 		}
 	}
 	if !strings.Contains(page, `class="companion" data-host-os="darwin"`) {
 		t.Errorf("the page isn't marked with the homelab's own system:\n%s", page)
+	}
+	// The bar above the page is painted in the page's own colour, as the styles have it.
+	css := ""
+	for _, name := range []string{"01-shared.css", "05-shared.css"} {
+		b, err := os.ReadFile("../../web/src/styles/" + name)
+		if err != nil {
+			t.Fatal(err)
+		}
+		css += string(b)
+	}
+	for _, want := range []string{"html.os-mac { --bg:" + barLight("darwin"), "html.os-windows { --bg:" + barLight("windows"), "html.os-linux { --bg:" + barLight("linux"), "--fin-night:" + barDark + ";", "\n  --bg:" + barLight("") + ";"} {
+		if !strings.Contains(css, want) {
+			t.Errorf("the page isn't in the bar's colour: no %q in the styles", want)
+		}
 	}
 	opaque("icon-180.png", 180)
 	opaque("icon-180-dark.png", 180)

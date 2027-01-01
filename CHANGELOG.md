@@ -26,7 +26,7 @@ Notes are grouped as **New**, **Improved**, and **Fixed**, one line each, in pla
 - **See who you'd cut off:** Jellyfin's, Navidrome's and Decypharr's pages say how many are playing, and Restart asks first while anyone is. A count only, never who or what.
 - **Settings › Storage says what the trash on a drive holds,** Library's and the drive's own. **Empty…** clears Library's for good after asking, on the homelab's computer only; it still empties itself within a week.
 - **What a roll back set aside:** Backups › Each app › Set aside lists the data an app held before it was rolled back, with its day and size. Delete… removes one, on the homelab's computer only.
-- **Check a night before you need it:** `homelab restore check memos --night 2026-12-30` tries one app's backup to one side. Vaultwarden's too: nobody else on the computer can open what comes back, and none of its files is named.
+- **Check a night before you need it:** `homelab restore check memos --night 2026-12-30` tries one app's backup to one side. Vaultwarden's too: nobody else on the computer can open what comes back, and none of its files is named. Also Sonarr, Radarr and the others that write to your library and downloads, which stay as they are.
 - **See the nights you can go back to:** `homelab restore` lists every one Duplicati and Kopia still keep.
 - **A warning before your domain runs out:** an alert from 30 days before, with the date, and Settings › Access says until when it's yours. Only the name you bought is sent, to its own registry, once a week.
 - **Quit and Stop says what it would cut short:** with a backup or an update running, the question names it.
@@ -608,6 +608,7 @@ Finances: picking a kind of payment no longer moves the page, and the Dashboard,
 <!-- Lane A (the system side): add a line just below this one. -->
 - **Settings › Alerts could open without its choices,** and the alerts sent without their kinds, when they arrived at the wrong moment. They always show now.
 - **One app that can't be updated no longer holds back the others.** An image that couldn't be downloaded, or a new version that didn't start, left every app beside it on its old version, and could turn their nightly updates off. The night's alert now says which apps, why, and what to press. An app that needs one left behind waits for it, and keeps its nightly updates on.
+- **On a phone, the purple glow has no hard edge under the status bar:** it comes up softly out of the bar's own color, light and dark.
 - **Connect apps waits for Kapowarr** to start again once its way through the VPN has changed.
 - **Connect apps says why Kapowarr fails**, where it read *Internal Server Error*: *Kapowarr can't write its database*, say. With the VPN down it names the VPN, not your Comic Vine key or FlareSolverr.
 - **Stop asks again without moving the page:** it says *Sure?* in its own place, and so do Library's buttons that ask twice.
