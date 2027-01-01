@@ -102,13 +102,13 @@ func TestThePlayerOnTheTailnet(t *testing.T) {
 		}
 		return strings.Join(ran, "\n")
 	}
-	if got := setup("off"); strings.Contains(got, "8098") {
+	if got := setup("off"); strings.Contains(got, "8092") {
 		t.Errorf("off: %s", got)
 	}
-	if got := setup("on"); !strings.Contains(got, "8098") || strings.Contains(got, "funnel") {
+	if got := setup("on"); !strings.Contains(got, "8092") || strings.Contains(got, "funnel") {
 		t.Errorf("on: %s", got)
 	}
-	if got := setup("off"); !strings.Contains(got, "8098") || !strings.Contains(got, "off") {
+	if got := setup("off"); !strings.Contains(got, "8092") || !strings.Contains(got, "off") {
 		t.Errorf("off again, its port is left open: %s", got)
 	}
 }

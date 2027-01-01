@@ -12,6 +12,7 @@ import (
 	"os"
 	"path"
 	"path/filepath"
+	"runtime"
 	"slices"
 	"strings"
 	"testing"
@@ -203,7 +204,8 @@ func (f *fakeNights) answer(w http.ResponseWriter, r *http.Request) {
 			_ = os.WriteFile(at, []byte(holds), 0o600)
 		}
 		for d := filepath.Dir(to); filepath.Base(d) != "recovery-staging"; d = filepath.Dir(d) {
-			if st, err := os.Stat(d); err != nil || st.Mode().Perm() != 0o700 {
+			// Windows has no modes: TestOnlyThisAccountOpensWhatComesBack reads who may open it there.
+			if st, err := os.Stat(d); err != nil || runtime.GOOS != "windows" && st.Mode().Perm() != 0o700 {
 				f.open = append(f.open, d)
 			}
 		}

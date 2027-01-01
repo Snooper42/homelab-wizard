@@ -92,7 +92,7 @@ struct ConnectSummary: Equatable {
 
     /// "12 connected · 1 needs attention".
     func title(running: Bool) -> String {
-        if running { return "\(count) connected…" }
+        if running { return "\(count) so far" }
         return [count > 0 ? "\(count) connected" : "", troubles.isEmpty ? "" : "\(troubles.count) \(troubles.count == 1 ? "needs" : "need") attention"]
             .filter { !$0.isEmpty }.joined(separator: " · ")
     }

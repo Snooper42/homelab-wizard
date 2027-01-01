@@ -17,7 +17,7 @@ import (
 )
 
 // StreamPort is where homelab links serve listens unless STREAM_PORT says otherwise.
-const StreamPort = 8098
+const StreamPort = 8092
 
 const (
 	// After an update the job goes on until nothing plays. From noNewAfter on it takes no other film, and it ends at
@@ -64,7 +64,7 @@ func (h *Cmd) serve(ctx context.Context, args []string) error {
 	if err != nil {
 		return err
 	}
-	l, err := (&net.ListenConfig{}).Listen(ctx, "tcp", net.JoinHostPort(proxyReach(), strconv.Itoa(port)))
+	l, err := (&net.ListenConfig{}).Listen(ctx, "tcp", net.JoinHostPort(ProxyReach(), strconv.Itoa(port)))
 	if err != nil {
 		return fmt.Errorf("port %d is taken, or can't be listened on", port)
 	}
@@ -134,9 +134,9 @@ func watchFile(path string) (func() bool, error) {
 	}, nil
 }
 
-// proxyReach is the address the household's proxies, containers, reach this machine by and the home network doesn't:
+// ProxyReach is the address the household's proxies, containers, reach this machine by and the home network doesn't:
 // Docker's own on Linux, where host.docker.internal is that; this machine's own elsewhere.
-func proxyReach() string {
+func ProxyReach() string {
 	if ifc, err := net.InterfaceByName("docker0"); err == nil {
 		addrs, _ := ifc.Addrs()
 		for _, a := range addrs {

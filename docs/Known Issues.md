@@ -3955,6 +3955,8 @@ Found on a Windows PC (October 2026): updating went round in a loop (the app clo
 
 Nor whether Nginx Proxy Manager keeps the player's addresses out of its logs, as it is told to: one is all it takes to play that film. The same lines did so in a plain nginx. This is looked at before the player is turned on for use.
 
+**One film at a time:** once it is on, `homelab links stream --move "part of a title"` gives it one title's link, and `--back` returns it to Decypharr. Either changes the link only after the film has opened where it is to go. The checks that sign Decypharr's links again leave the player's alone, and a new domain moves both kinds. Checked with stand-ins too.
+
 **Leave it off for now.** ISSUE-0326 comes first: how each player does with TorBox. The steps for this one are written here once that is known.
 
 ---

@@ -1,5 +1,6 @@
 import { followLink, hearSent } from './phone/send';
 import { keepPush, onPushOpened } from './phone/push';
+import { wireKeyboard } from './phone/keyboard';
 import { progress } from './setup/Checklist';
 import { appActions, drawRemembered, leftStatus, loadStatus, pickStatusPart, refreshStatus, statusData, statusSideChanged, undoNow } from './screens/status';
 import { healthData, hostData, loadAppearance, loadHost, loadSetup, setupNav, stepsData } from './screens/setup';
@@ -253,6 +254,7 @@ wireNavMenus();
 wireHomeColumn();
 wireReport(); $('addFiles').onclick = toggleDrop;
 mountTitleBar();
+wireKeyboard();
 
 let textSize = 1;
 function setTextSize(z) {

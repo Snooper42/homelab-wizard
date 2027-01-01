@@ -33,7 +33,7 @@ export const librarySpaceSmokes = [
     await page.click('#tidyTodo li:has-text("recycle bin") button:text-is("Empty…")');
     await page.click('#tidySheet button:text-is("Empty it")');
     if (await said(page) !== '[]') throw new Error('emptied on the first click');
-    await page.click('#tidySheet button:has-text("Click again")');
+    await page.click('#tidySheet button[aria-label^="Click again"]');
     await page.waitForSelector('#tidyTodo li:has-text("recycle bin")', { state: 'detached', timeout: 5000 });
     if (await said(page) !== '[["EmptyRecycleBin"]]') throw new Error(await said(page));
   } },
