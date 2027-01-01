@@ -120,7 +120,11 @@ func (w *Wirer) send(ctx context.Context, id, method, path string, header map[st
 	// Decypharr's list has every song of each album it holds: a hundred albums are more than a megabyte.
 	data, rerr := io.ReadAll(io.LimitReader(resp.Body, answerMost))
 	if resp.StatusCode/100 != 2 {
-		return &statusError{refusal(w.name(id), resp.Status, data), resp.StatusCode}
+		var about struct {
+			Result refusedValue `json:"result"`
+		}
+		_ = json.Unmarshal(data, &about)
+		return &statusError{refusal(w.name(id), resp.Status, data), resp.StatusCode, about.Result}
 	}
 	if out == nil {
 		return nil
@@ -181,6 +185,14 @@ func refusal(name, status string, data []byte) string {
 type statusError struct {
 	msg  string
 	code int
+	over refusedValue
+}
+
+// refusedValue is the setting Kapowarr turned down, as it repeats it: to
+// tell which one it was, never to show.
+type refusedValue struct {
+	Key   string `json:"key"`
+	Value any    `json:"value"`
 }
 
 func (e *statusError) Error() string { return e.msg }
