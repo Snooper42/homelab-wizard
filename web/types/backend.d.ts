@@ -335,6 +335,7 @@ declare namespace app {
   interface LinksView {
     installed: boolean;
     links?: links.Status | null;
+    player?: links.Player | null;
   }
   interface MenuEntry {
     available: boolean;
@@ -491,6 +492,14 @@ declare namespace ask {
 }
 
 declare namespace backup {
+  interface Aside {
+    app: string;
+    name: string;
+    id: string;
+    when: string;
+    size: number;
+    needed?: boolean;
+  }
   interface Copy {
     id: string;
     name: string;
@@ -531,6 +540,7 @@ declare namespace backup {
     plainExports?: string[];
     kopia?: backup.Engine | null;
     nights?: backup.Night[];
+    asides?: backup.Aside[];
   }
   interface RestoreLog {
     lastTest: string;
@@ -841,6 +851,7 @@ declare namespace finance {
     detail?: string;
     whose?: string;
     updated?: string;
+    typedAt?: string;
     history?: finance.Point[];
     paidEach?: boolean;
     spend?: number;
@@ -1289,6 +1300,7 @@ declare namespace finance {
     back?: number;
     backBy?: string;
     review?: boolean;
+    at?: string;
     tap?: string;
     unsure?: boolean;
   }
@@ -1865,6 +1877,14 @@ declare namespace library {
 }
 
 declare namespace links {
+  interface Player {
+    on: boolean;
+    running: boolean;
+    address?: string;
+    links: number;
+    lost: number;
+    able: boolean;
+  }
   interface Status {
     reached: boolean;
     problem?: string;
@@ -2390,10 +2410,16 @@ declare namespace tailnet {
 }
 
 declare namespace tapadd {
+  interface Heard {
+    at?: string;
+    added?: string;
+    problem?: string;
+  }
   interface Link {
     on: boolean;
     url?: string;
     key?: string;
+    heard: tapadd.Heard;
   }
 }
 
@@ -2573,6 +2599,7 @@ interface Backend {
     CopySetting(arg1: string): Promise<void>;
     CrashSeen(): Promise<void>;
     CreateHomelab(): Promise<app.HostInfo>;
+    DeleteAside(arg1: string, arg2: string): Promise<void>;
     Downloads(): Promise<downloads.Card>;
     DownloadsPrivate(): Promise<wiring.Privacy>;
     DropBox(): Promise<app.DropBox>;

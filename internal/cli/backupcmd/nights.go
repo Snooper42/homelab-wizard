@@ -16,12 +16,15 @@ import (
 // Restore lists the nights each backup can go back to (homelab restore): every Duplicati job's, and Kopia's snapshots
 // of the apps' folder. It only looks.
 func (h *Cmd) Restore(ctx context.Context, args []string) error {
+	if len(args) > 0 && args[0] == "check" {
+		return h.checkNight(ctx, args[1:])
+	}
 	pos, err := cli.ParseFlags(cli.NewFlags("restore"), args)
 	if err != nil {
 		return err
 	}
 	if len(pos) > 0 {
-		return fmt.Errorf("homelab restore takes no arguments: it lists the nights each backup can go back to")
+		return errors.New("usage: homelab restore, or homelab restore check <app> --night 2026-12-30")
 	}
 	env := h.EnvMap()
 	var rows [][]string

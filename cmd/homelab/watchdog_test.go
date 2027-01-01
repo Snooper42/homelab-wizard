@@ -3,6 +3,8 @@ package main
 import (
 	"context"
 	"io"
+	"net"
+	"net/http"
 	"os"
 	"path/filepath"
 	"strings"
@@ -43,6 +45,43 @@ func TestWatchdogChecksEveryApp(t *testing.T) {
 		if strings.Contains(out, unwanted) {
 			t.Errorf("%s should not be checked:\n%s", unwanted, out)
 		}
+	}
+}
+
+// The apps without a container are checked too, by whether they answer: the phone
+// companion's page offers "Tell me if it stops", and nothing looked. One that
+// didn't run this week (the jobs never turned on) is left alone.
+func TestWatchdogChecksAppsWithoutAContainer(t *testing.T) {
+	clitest.FakeDocker(t, nil)
+	root, _ := clitest.RepoCopy(t, "UPDATES_PAUSED=true", "TUNNEL_TOKEN=")
+	if l, err := net.Listen("tcp", "127.0.0.1:8099"); err != nil {
+		t.Skip("something answers at the companion's port here")
+	} else {
+		l.Close()
+	}
+	if out, _ := homelabCmd(t, root, "", "watchdog"); strings.Contains(out, "homelab-companion") {
+		t.Errorf("one that never ran is checked:\n%s", out)
+	}
+	if err := health.UpdateState(health.StatePath(root), func(s *health.State) {
+		if s.Days == nil {
+			s.Days = map[string]map[string][2]int{}
+		}
+		s.Days["homelab-companion"] = map[string][2]int{time.Now().Format("2006-01-02"): {3, 3}}
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if out, _ := homelabCmd(t, root, "", "watchdog"); !strings.Contains(out, "homelab-companion: not running") {
+		t.Errorf("it stopped, and nothing says so:\n%s", out)
+	}
+	l, err := net.Listen("tcp", "127.0.0.1:8099")
+	if err != nil {
+		t.Fatal(err)
+	}
+	answers := &http.Server{Handler: http.NotFoundHandler(), ReadHeaderTimeout: time.Second}
+	go func() { _ = answers.Serve(l) }()
+	defer answers.Close()
+	if out, _ := homelabCmd(t, root, "", "watchdog"); !strings.Contains(out, "✓ homelab-companion") {
+		t.Errorf("it answers, and isn't checked:\n%s", out)
 	}
 }
 

@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"encoding/json"
+	"maps"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -11,6 +12,8 @@ import (
 
 	"github.com/Snooper42/homelab-wizard/internal/cli/clitest"
 	"github.com/Snooper42/homelab-wizard/internal/companion"
+	"github.com/Snooper42/homelab-wizard/internal/schedule"
+	"github.com/Snooper42/homelab-wizard/internal/settings"
 	"github.com/Snooper42/homelab-wizard/internal/ui"
 )
 
@@ -29,7 +32,7 @@ func TestNoWipeFromThePhone(t *testing.T) {
 	served := h.ServeCmd().ServedMethods()
 	for name := range served {
 		lower := strings.ToLower(name)
-		for _, bad := range []string{"uninstall", "wipe", "erase", "deletedata", "deletebackup", "purge"} {
+		for _, bad := range []string{"uninstall", "wipe", "erase", "deletedata", "deletebackup", "deleteaside", "purge"} {
 			if strings.Contains(lower, bad) {
 				t.Errorf("%s is served to phones and the web page: deleting the homelab's data stays on the computer", name)
 			}
@@ -54,6 +57,86 @@ func TestNoWipeFromThePhone(t *testing.T) {
 	}
 }
 
+// Playing without Decypharr is turned on and off at the computer: it starts a job there.
+func TestThePlayerIsTurnedOnAtTheComputer(t *testing.T) {
+	root, _ := clitest.RepoCopy(t)
+	h, err := newHomelab(&ui.UI{Out: &strings.Builder{}}, root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for from, methods := range map[string]map[string]companion.Method{"the web page": h.ServeCmd().ServedMethods(), "a phone": h.ServeCmd().PhoneMethods()} {
+		for _, action := range []string{"player-on", "player-off"} {
+			_, log, err := methods["Homelab"].Call(context.Background(), []json.RawMessage{json.RawMessage(`"` + action + `"`), json.RawMessage(`""`), json.RawMessage(`true`)})
+			if err == nil || !strings.Contains(err.Error(), "on the computer") || len(log) > 0 {
+				t.Errorf("%s from %s: %v, %q", action, from, err, log)
+			}
+		}
+	}
+	// Settings neither shows its switch and its links' secret nor takes them: the links that need them would stop.
+	list, err := settings.List(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, s := range list {
+		if s.Key == "STREAM" || s.Key == "STREAM_SECRET" {
+			t.Errorf("Settings shows %+v", s)
+		}
+	}
+	for _, key := range []string{"STREAM", "STREAM_SECRET"} {
+		if err := settings.Save(root, map[string]string{key: "off"}); err == nil {
+			t.Errorf("Settings changes %s", key)
+		}
+	}
+	// A report, a phone's log and a model never get it, though .env.example doesn't name it.
+	if settings.SecretValues(root, map[string]string{"STREAM_SECRET": "made-up-secret"})["STREAM_SECRET"] == "" {
+		t.Error("the links' secret isn't hidden in a report")
+	}
+}
+
+// It is off in a new homelab, and one thing alone turns it on: homelab links stream --on, typed at the computer.
+// The app only turns it off. No install, update or Connect apps does either.
+func TestOnlyItsSwitchTurnsThePlayerOn(t *testing.T) {
+	root, _ := clitest.RepoCopy(t)
+	h, err := newHomelab(&ui.UI{Out: &strings.Builder{}}, root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if n := len(schedule.Wanted(h.EnvMap())); n != 1 {
+		t.Errorf("a new homelab has %d jobs, want the agent alone", n)
+	}
+	turns := regexp.MustCompile(`SetEnv\("STREAM"|"STREAM", "on"|"links", "stream"|player-on`)
+	want := map[string]int{"internal/cli/linkscmd/stream.go": 2, "app/actions.go": 1}
+	got := map[string]int{}
+	for _, dir := range []string{"app", "cmd", "internal", "web/src"} {
+		err := filepath.WalkDir(filepath.Join(clitest.RepoDir(), dir), func(p string, d os.DirEntry, err error) error {
+			if err != nil {
+				return err
+			}
+			if d.IsDir() {
+				if d.Name() == "node_modules" || d.Name() == "preview" || d.Name() == "testdata" {
+					return filepath.SkipDir
+				}
+				return nil
+			}
+			if ext := filepath.Ext(p); ext != ".go" && ext != ".ts" && ext != ".tsx" || strings.HasSuffix(p, "_test.go") {
+				return nil
+			}
+			src, err := os.ReadFile(p)
+			if n := len(turns.FindAll(src, -1)); n > 0 {
+				rel, _ := filepath.Rel(clitest.RepoDir(), p)
+				got[filepath.ToSlash(rel)] = n
+			}
+			return err
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+	if !maps.Equal(got, want) {
+		t.Errorf("what turns it on or off: %v, want %v", got, want)
+	}
+}
+
 // What phones and the web page run is in internal/cli/servecmd. None of it
 // may name the commands or flags that delete data or backups, so adding one
 // back is a test failure, not a review to remember.
@@ -62,7 +145,7 @@ func TestServedCodeNamesNoDeletingCommand(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	deleting := regexp.MustCompile(`"(uninstall|--data|--backups|--volumes|--everything-else|--folder|prune)"`)
+	deleting := regexp.MustCompile(`"(uninstall|--data|--backups|--volumes|--everything-else|--folder|prune|--delete)["=]`)
 	read := 0
 	for _, f := range files {
 		if strings.HasSuffix(f, "_test.go") {

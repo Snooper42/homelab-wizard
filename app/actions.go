@@ -203,6 +203,9 @@ func (a *App) Homelab(action, target string, apply bool) error {
 	case "links-unstick":
 		// Nothing requested arrives: Decypharr restarted (Home's Needs you).
 		args, apply, lock = []string{"links", "unstick"}, true, true
+	case "player-off":
+		// The homelab's own player (Decypharr's page, Links): only at this computer.
+		args, apply, lock = []string{"links", "stream", "--off"}, true, true
 	case "drives-reconnect":
 		// The runtime lost a drive: restarted, every app with it (Home's Needs you).
 		args, apply, lock = []string{"drives", "reconnect"}, true, true
@@ -371,6 +374,20 @@ func (a *App) AppAction(id, action string) error {
 	defer a.install.Unlock()
 	emitEvent(a.ctx, "cli:log", "$ homelab "+strings.Join(args, " "))
 	return a.stream(core.CLI(a.root, args...), "cli:log")
+}
+
+// DeleteAside deletes one copy of what an app held before a roll back
+// (homelab rollback <app> --delete <copy>), which the page asked about first.
+// Only at the computer (companion.OnlyOnHost).
+func (a *App) DeleteAside(app, id string) error {
+	if app == "" || id == "" {
+		return errors.New("say which copy")
+	}
+	if err := a.turnBusy("cli:log"); err != nil {
+		return err
+	}
+	defer a.install.Unlock()
+	return a.stream(core.CLI(a.root, "rollback", "--delete="+id, "--apply", "--", app), "cli:log")
 }
 
 // StopUntil stops one app for a while (homelab stop id --until until):

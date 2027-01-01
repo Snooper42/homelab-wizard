@@ -1,3 +1,4 @@
+import { addedAt } from '../recurring';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { Suggest, matching } from './Suggest';
 import { Segmented } from '../../parts/Segmented';
@@ -245,6 +246,10 @@ export function TransactionForm(props: EditProps) {
   };
   // Offered while it still fits: the amount changed since, its parts no longer add up to it.
   const offered = way === 'out' && !parts.length && scan.parts?.length && Math.abs(scan.parts.reduce((n, p) => n + p.amount, 0) - num(amount)) < 0.005 ? scan.parts : undefined;
+  // Balances typed in today already: whether this was in them is asked, as no one else knows.
+  const typedToday = (id: string) => { const a = accounts.find((q) => q.id === id); return !!a && (a.updated || plan.updated) === todayISO(); };
+  const asksHad = date === todayISO() && (typedToday(account) || way === 'move' && typedToday(to));
+  const [had, setHad] = useState(!!t && !t.at);
   const keepLedger = async (list: finance.Transaction[], rules?: finance.Rule[]) => {
     setSaving(true);
     // An image picked or got for the payee, and a rule, go into the plan first; the transaction is kept only once it is.
@@ -269,6 +274,9 @@ export function TransactionForm(props: EditProps) {
       tags: tagList, receipt, paperless: docNo || undefined, back: (way === 'out' && backing && num(back)) || undefined, backBy: (way === 'out' && backing && num(back) > 0 && backBy) || undefined };
     // Whose paycheck it is, from Recurring.
     next.pay = way === 'in' && !next.payment ? from?.pay : undefined;
+    // Added after today's balances were typed: on top of them, unless they have it.
+    if (!t) next.at = had ? undefined : addedAt(next, { today: todayISO(), since: props.since });
+    else if (asksHad) next.at = had ? undefined : t.at || new Date().toISOString();
     // One part alone is the whole: its category is the transaction's. Split, the categories are the parts'.
     if (used.length === 1) next.category = used[0].category.trim();
     if (used.length > 1) next.category = undefined;
@@ -389,6 +397,7 @@ export function TransactionForm(props: EditProps) {
       </>}
       {more && hasPaperless && papers && <div class="formgrid"><Field label="In Paperless" wide><span class="fx-paperless"><input value={doc} onInput={input(setDoc)} placeholder="A document’s link or number" />
         {!!docNo && props.openPaperless && <button type="button" class="small" onClick={() => props.openPaperless!(docNo)}>Open</button>}</span></Field></div>}
+      {asksHad && <label class="fcheckbox wide"><input type="checkbox" checked={had} onChange={(e) => setHad(e.currentTarget.checked)} /> Already in the balance typed today</label>}
       <Actions busy={busy || saving} exists={!!t} remove={remove} close={props.close} problem={problem} touched={touched} />
     </form>
   );

@@ -277,17 +277,59 @@ export const financesTransactionsSmokes = [
     await page.click('#finSheet button:text-is("Set it up")');
     await page.waitForSelector('#finSheet .fx-tapsteps', { timeout: 5000 });
     const row = (label) => page.inputValue(`#finSheet input[aria-label="${label}"]`);
+    const press = (words) => page.click(`#finSheet .finactions button:text-is("${words}")`);
+    const dark = await page.evaluate(() => (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'));
+    const look = async (n) => {
+      await page.waitForSelector(`#finSheet .formhead:has-text("${n} of 5")`, { timeout: 5000 });
+      await assertCleanLayout(page, { root: '#finSheet' });
+      if (process.env.SMOKE_SHOTS) await page.screenshot({ path: `${process.env.SMOKE_SHOTS}/applepay-${phone ? 'phone' : 'mac'}-${n}-${dark}.png` });
+    };
+    await look(1); await press('Next'); await look(2);
+    if (await row('Address') !== 'https://homelab.tail1.ts.net:8099/finances/add') throw new Error('address ' + await row('Address'));
+    await press('Next'); await look(3);
     const key = await row('Text');
-    if (await row('Address') !== 'https://homelab.tail1.ts.net:8099/finances/add' || await row('Key') !== 'Authorization' || !/^\d{48}$/.test(key)) throw new Error(`given ${await row('Address')} ${key}`);
-    if (await page.locator('#finSheet button:text-is("Set it up")').count()) throw new Error('still offers to set it up');
+    if (await row('Key') !== 'Authorization' || !/^\d{48}$/.test(key)) throw new Error('key ' + key);
+    await page.evaluate(() => { window.__copied = ''; window.runtime = { ...window.runtime, ClipboardSetText: async (t) => { window.__copied = t; return true; } }; });
+    await page.click('#finSheet button[aria-label="Copy Text"]');
+    await page.waitForSelector('#finSheet button[aria-label="Copied"]', { timeout: 5000 });
+    if (await page.evaluate(() => window.__copied) !== key) throw new Error('copied something else');
+    // Closed on the way (the phone went to Shortcuts), it opens at the step it was left at.
+    await page.keyboard.press('Escape');
+    await page.waitForSelector('#finSheet', { state: 'hidden', timeout: 5000 });
+    await page.click('.fx-transactions button:text-is("Manage")');
+    await page.click('[role="menuitem"]:text-is("Apple Pay")');
+    await look(3); await press('Next'); await look(4); await press('Next'); await look(5);
+    await page.waitForSelector('#finSheet .fx-tapgot:has-text("Waiting for your iPhone")', { timeout: 5000 });
+    // Closed, it asks no more.
+    await page.keyboard.press('Escape');
+    await page.waitForSelector('#finSheet', { state: 'hidden', timeout: 5000 });
+    const asks = () => page.evaluate(() => window.__MOCK.tapped.length), before = await asks();
+    await page.waitForTimeout(3500);
+    if (await asks() !== before) throw new Error('still asking with the sheet closed');
+    await page.click('.fx-transactions button:text-is("Manage")');
+    await page.click('[role="menuitem"]:text-is("Apple Pay")');
+    await look(5);
+    // It says by itself when the iPhone got through, and why what it sent wasn't added.
+    await page.evaluate(() => { window.__MOCK.tapLink.heard = { at: new Date().toISOString(), problem: 'no amount was sent' }; });
+    await page.waitForSelector('#finSheet .fx-tapgot.warn:has-text("no amount was sent")', { timeout: 8000 });
+    await page.evaluate(() => { window.__MOCK.tapLink.heard = { at: new Date().toISOString() }; });
+    await page.waitForSelector('#finSheet .fx-tapgot.ok:has-text("got through. Now pay")', { timeout: 8000 });
     await assertCleanLayout(page, { root: '#finSheet' });
-    if (process.env.SMOKE_SHOTS) await page.screenshot({ path: `${process.env.SMOKE_SHOTS}/applepay-${phone ? 'phone' : 'mac'}-${await page.evaluate(() => (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'))}.png` });
-    await page.click('#finSheet button:text-is("New key")');
-    if (await row('Text') !== key) throw new Error('a new key at one click');
-    await page.click('#finSheet button:text-is("Click again: the Shortcut stops")');
-    await page.waitForFunction((k) => document.querySelector('#finSheet input[aria-label="Text"]')?.value !== k, key, { timeout: 5000 });
-    await page.click('#finSheet button:text-is("Turn off")');
-    await page.click('#finSheet button:text-is("Click again: the Shortcut stops")');
+    if (process.env.SMOKE_SHOTS) await page.screenshot({ path: `${process.env.SMOKE_SHOTS}/applepay-${phone ? 'phone' : 'mac'}-works-${dark}.png` });
+    await press('Done');
+    await page.waitForSelector('#finSheet', { state: 'hidden', timeout: 5000 });
+    // Set up, it says how it stands; a new key and turning it off each ask first.
+    await page.evaluate(() => { window.__MOCK.tapLink.heard.added = new Date(Date.now() - 2 * 36e5).toISOString(); });
+    await page.click('.fx-transactions button:text-is("Manage")');
+    await page.click('[role="menuitem"]:text-is("Apple Pay")');
+    await page.waitForSelector('#finSheet p:text-is("Last purchase added 2 hours ago.")', { timeout: 5000 });
+    await assertCleanLayout(page, { root: '#finSheet' });
+    if (process.env.SMOKE_SHOTS) await page.screenshot({ path: `${process.env.SMOKE_SHOTS}/applepay-${phone ? 'phone' : 'mac'}-on-${dark}.png` });
+    await press('New key'); await press('Cancel'); await press('New key');
+    if (await page.evaluate(() => window.__MOCK.tapped.filter(Boolean).join()) !== 'on,on') throw new Error('a new key at one click');
+    await press('Make a new key'); await look(1); await press('Next'); await press('Next');
+    if (await row('Text') === key) throw new Error('the old key');
+    await press('Back'); await press('Back'); await press('Turn off'); await press('Turn off');
     await page.waitForSelector('#finSheet button:text-is("Set it up")', { timeout: 5000 });
     if (await page.locator('#finSheet .fx-taprow').count()) throw new Error('the key still shown, turned off');
     const asked = await page.evaluate(() => window.__MOCK.tapped.filter(Boolean).join());
@@ -594,6 +636,26 @@ export const financesTransactionsSmokes = [
     // Opened from its own tab, no bar: nowhere it was opened from to go back to.
     await page.waitForTimeout(200);
     if (await page.$eval('#shellNav', (b) => b.childElementCount)) throw new Error('Back from its own page: ' + (await page.textContent('#shellNav')));
+  } },
+  // The owner's iPhone, Jan 1: "left over breadcrumbs UI" above Finances, and hidden amounts out of line with each other.
+  { name: 'The phone: Transactions opened from a card has no second way back, and hidden amounts stay in line', screen: 'status', phone: ['companion', 'finances', 'can-change'], run: async (page) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.click('nav button[data-screen="finances"]');
+    await finTab(page, 'Dashboard › Spending');
+    await page.locator('#finRoot .fx-spentmonth .cardhead button, #finRoot .fx-spentmonth button[aria-label]').first().click({ timeout: 5000 });
+    await page.fill('.fx-txsearch', 'Shell', { timeout: 5000 });
+    await page.waitForSelector('.fx-txsummary .fx-txtotal', { timeout: 5000 });
+    await page.click('#finRoot .fx-eye');
+    await page.waitForSelector('.fx-txsummary .fx-dots', { timeout: 5000 });
+    const bad = await page.evaluate(() => {
+      const out = [], top = (e) => e.getBoundingClientRect().top, right = (e) => e.getBoundingClientRect().right;
+      if (document.querySelector('#shellNav').childElementCount) out.push('a way back over the page: ' + document.querySelector('#shellNav').textContent);
+      const sums = [...document.querySelectorAll('.fx-txsummary > span:not(.sr) .fx-dots')].map(top);
+      if (sums.length < 3 || Math.max(...sums) - Math.min(...sums) > 1) out.push('In, Out and Together stand at ' + sums.map(Math.round));
+      for (const h of document.querySelectorAll('.fx-txday h3')) { const d = h.querySelector('.fx-txdaysum .fx-dots'); if (d && right(h) - right(d) > 14) out.push(`${h.firstChild.textContent}: its total ends ${Math.round(right(h) - right(d))}px short`); }
+      return out;
+    });
+    if (bad.length) throw new Error(bad.join('; '));
   } },
   // Step 6: Transactions in columns on a wide screen (Payee, Category, Account, Amount, each
   // in line down the rows), sorted by any column from the header above them: Amount most out first, again for most in;

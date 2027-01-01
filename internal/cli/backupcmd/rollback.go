@@ -232,12 +232,18 @@ func (h *Cmd) Rollback(ctx context.Context, args []string) error {
 	imageOnly := fs.Bool("image-only", false, "")
 	dataOnly := fs.Bool("data", false, "")
 	undo := fs.Bool("undo", false, "")
+	// Any --delete, an empty one too, only ever deletes: it must not read as a plain rollback.
+	var del *string
+	fs.Func("delete", "", func(s string) error { del = &s; return nil })
 	pos, err := cli.ParseFlags(fs, args)
 	if err != nil {
 		return err
 	}
-	if n := map[bool]int{true: 1}; len(pos) != 1 || n[*imageOnly]+n[*dataOnly]+n[*undo] > 1 {
-		return fmt.Errorf("usage: homelab rollback <app> [--image-only | --data | --undo]")
+	if n := map[bool]int{true: 1}; len(pos) != 1 || n[*imageOnly]+n[*dataOnly]+n[*undo]+n[del != nil] > 1 {
+		return fmt.Errorf("usage: homelab rollback <app> [--image-only | --data | --undo | --delete <copy>]")
+	}
+	if del != nil {
+		return h.deleteAside(pos[0], *del, *apply)
 	}
 	a, ok := h.Catalog.Get(pos[0])
 	if !ok || a.Native() != nil {

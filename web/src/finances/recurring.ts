@@ -1,13 +1,13 @@
 // What comes round by itself, ready to go into Transactions: each planned payment on its day, to add or to skip.
-import { daysBetween } from './money';
-import { kindNames } from './model';
+import { allPayments, daysBetween, owed } from './money';
+import { kindNames, rateOf } from './model';
 import { categoryFor } from './guessCategory';
 
 /** How long one is asked about, in days; and, on an account a bank or its file fills in, how long it is given to come in by itself. */
 const asked = 14, grace = 3;
 
 /** One of a payment's days, or a person's payday, not in Transactions yet. */
-export interface Waiting { payment: string; due: string; person?: string }
+export interface Waiting { payment: string; due: string; person?: string; /** A card's payment: what the card owes. */ amount?: number }
 
 /** Its name in Plan.Skipped. */
 export const skipKey = (w: Waiting) => (w.person ? `pay:${w.person}:${w.due}` : `payment:${w.payment}:${w.due}`);
@@ -43,6 +43,14 @@ export function recurringDue(v: finance.View, ledger?: finance.Ledger | null): W
       out.push(w);
     }
   }
+  // A card's payment, for what it owes: each day checking counts one on (View.Since), unless the balance has it already.
+  for (const s of v.since || []) {
+    const x = s.payment && allPayments(v.plan).find((p) => p.id === s.payment);
+    if (!x || !x.card || s.inBalance || s.amount < 0.005 || daysBetween(s.date, v.today) > asked) continue;
+    if (filledIn(v, ledger, accountOf(v, x)) && daysBetween(s.date, v.today) < grace) continue;
+    if (ledger?.transactions?.some((t) => t.payment === x.id && t.date >= s.date)) continue;
+    out.push({ payment: x.id, due: s.date, amount: s.amount });
+  }
   // The paydays the ledger has no paycheck for (View.payDue): on an account its bank fills in, once it has had one.
   for (const { person, due } of v.payDue || []) {
     if (ledger?.transactions?.some((t) => t.pay === person && t.date === due)) continue;
@@ -65,9 +73,12 @@ export function transactionOf(v: finance.View, ledger: finance.Ledger | null | u
     if (had?.institution) t.institution = had.institution;
     return t;
   }
-  const x = v.plan.payments!.find((q) => q.id === w.payment)!;
+  const x = allPayments(v.plan).find((q) => q.id === w.payment)!;
+  // Said to be late: it is paid now, not on the day it was due.
+  const date = v.since?.some((s) => s.waiting && s.key === skipKey(w)) ? v.today : w.due;
+  if (x.card) return { id: '', date, account: accountOf(v, x), to: x.card, amount: -(w.amount || 0), payee: `${x.name} payment`, payment: x.id };
   const last = [...(ledger?.transactions || [])].reverse().find((t) => t.payment === x.id || t.payee?.toLowerCase() === x.name.toLowerCase());
-  const t: finance.Transaction = { id: '', date: w.due, account: accountOf(v, x), amount: x.payer ? x.amount : -x.amount, payee: x.name, payment: x.id };
+  const t: finance.Transaction = { id: '', date, account: accountOf(v, x), amount: x.payer ? x.amount : -x.amount, payee: x.name, payment: x.id };
   const institution = last?.institution || x.institution;
   if (institution) t.institution = institution;
   if (!x.payer && x.to) t.to = x.to;
@@ -86,3 +97,11 @@ export function maybePaid(v: finance.View, ledger: finance.Ledger | null | undef
     && off(t) <= Math.max(1, Math.abs(want.amount) * 0.25) && Math.abs(daysBetween(w.due, t.date)) <= 16)
     .sort((a, b) => off(a) - off(b) || b.date.localeCompare(a.date)).slice(0, 4);
 }
+
+/** The moment one is added now, kept with it: a balance typed in earlier that day doesn't have it. None for a bill the household
+ *  said that balance has (View.Since), nor for a paycheck, which a balance typed on payday is taken to hold. */
+export const addedAt = (t: finance.Transaction, v: { today: string; since?: finance.Past[] }): string | undefined => {
+  if (t.pay) return undefined;
+  const s = t.payment && v.since?.find((q) => q.payment === t.payment);
+  return s ? (s.inBalance ? undefined : new Date().toISOString()) : t.date === v.today ? new Date().toISOString() : undefined;
+};

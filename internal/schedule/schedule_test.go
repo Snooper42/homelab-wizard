@@ -198,6 +198,17 @@ func TestAgentIsTheAppItself(t *testing.T) {
 	if !l.Installed(job.Label, program) || l.Installed(job.Label, helper) || l.Installed(job.Label, "") {
 		t.Error("which program the job runs isn't told apart")
 	}
+	// A second job is the CLI in the app's agent bundle, never the app itself, nor Contents/Helpers, which an update stops.
+	extra := Job{Label: "com.homelab.extra", Args: []string{"extra"}}
+	if got := extra.Binary("/usr/local/bin/homelab"); got != helper {
+		t.Errorf("a second job runs %q", got)
+	}
+	if got := job.Binary("/usr/local/bin/homelab"); got != program {
+		t.Errorf("the agent is %q", got)
+	}
+	if p := string(extra.Plist(program, "/r", "/l", "/usr/bin")); strings.Contains(p, LoginItemArg) || !strings.Contains(p, "<string>extra</string>") {
+		t.Errorf("a second job starts the app:\n%s", p)
+	}
 	if p := string(job.Plist(helper, "/r", "/l", "/usr/bin")); !strings.Contains(p, "<string>--root</string>") || strings.Contains(p, "AbandonProcessGroup") {
 		t.Errorf("the helper's own plist changed:\n%s", p)
 	}

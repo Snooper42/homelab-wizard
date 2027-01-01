@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { guides, hoursAgo } from './base.mjs';
-import { domainEnds, duplicatiJobs, logTrouble, alertLogRich, byHand, firstSteps, setup, noEngineSteps, dnsOnMac, dnsReached, dnsUnreached, fillingDisks, host, linksBroken, linksDown, linksHeld, linksNone, linksPlaying, linksUnchecked, linksUnprotected, lastUpdate, notesAsked, notesNone, notesView, otherContainers, pastedRead, runningToo, status, update, upgrade, usageSeries, watchdog, withOwnStack, ownAddresses } from './home.mjs';
+import { asides, backups, domainEnds, duplicatiJobs, logTrouble, alertLogRich, byHand, firstSteps, setup, noEngineSteps, dnsOnMac, dnsReached, dnsUnreached, fillingDisks, host, linksBroken, linksDown, linksHeld, linksNone, linksPlaying, linksUnchecked, linksUnprotected, playerDown, playerLost, playerOn, lastUpdate, notesAsked, notesNone, notesView, otherContainers, pastedRead, runningToo, status, update, upgrade, usageSeries, watchdog, withOwnStack, ownAddresses } from './home.mjs';
 import { finances, insightLedger, ledger as ledgerData, reviewLedger, financesPending, financesTwo } from './finances.mjs';
 import { openUpdateAllRunning, storeGuide, updateAllRunning, wiredLinks, openUpdateAllGetting, updateFour } from '../smokes/home-add.mjs';
 import { tidy, absMatched, absTidy, gamesBiosTidy, gamesFiled, gamesToFile, gamesUnseen, comicsBooks, comicsChecked, comicsFiled, comicsLeft, comicsNoKey, comicsNoTagger, comicsUnchecked, arrNeeds, mirrorTidyBusy, podsBehind, podsDown, podsUp, tidyAway } from './library.mjs';
@@ -573,6 +573,9 @@ const layoutScreens = [
     { mock: { status: runningToo('decypharr', 'sonarr', 'radarr'), links: linksUnchecked } }],
   ["Decypharr's page, Links, protection off", 'app:decypharr', async (page) => { await page.waitForSelector('#appLinks li:has-text("Link protection")', { timeout: 5000 }); },
     { mock: { status: runningToo('decypharr', 'sonarr', 'radarr'), links: linksUnprotected } }],
+  ...[['on', playerOn, '1,462 links'], ['not answering', playerDown, 'Not answering'], ['with links it can’t play', playerLost, '3 don’t play']].map(([state, links, says]) =>
+    [`Decypharr's page, the homelab's own player ${state}`, 'app:decypharr', async (page) => { await page.waitForSelector(`#appLinks li:has-text("Play without Decypharr") :text-is("${says}")`, { timeout: 5000 }); },
+      { mock: { status: runningToo('decypharr', 'sonarr', 'radarr'), links } }]),
   ["Decypharr's page, Links, none yet", 'app:decypharr', async (page) => { await page.waitForSelector('#appLinks .linksword:text-is("Not yet")', { timeout: 5000 }); },
     { mock: { status: runningToo('decypharr', 'sonarr', 'radarr'), links: linksNone } }],
   ["Decypharr's page, Links, not answering", 'app:decypharr', async (page) => {
@@ -640,6 +643,8 @@ const layoutScreens = [
   // The restore test's outcomes (the owner, Dec 20): Not ready yet and Failed, each with its card.
   ['Home › Backups › restore test not ready', 'backups', async (page) => { await page.click('#restoreTest', { timeout: 5000 }); await page.waitForSelector('#backupTitle:text-is("Not ready yet")', { timeout: 5000 }); }, { mock: { restoreSkip: 'Homelab Stack Data: too few settled files yet' } }],
   ['Home › Backups › restore test failed', 'backups', async (page) => { await page.click('#restoreTest', { timeout: 5000 }); await page.waitForSelector('#restoreTile .value.bad', { timeout: 5000 }); }, { mock: { homelabFails: { 'restore-test': 'Duplicati is not answering' } } }],
+  ['Home › Backups › what roll backs set aside', 'backups', async (page) => { await page.click('#asides summary', { timeout: 5000 }); await page.locator('#asides').scrollIntoViewIfNeeded(); }, { mock: { backups: { ...backups, asides } } }],
+  ['Home › Backups › deleting what a roll back set aside', 'backups', async (page) => { await page.click('#asides summary', { timeout: 5000 }); await page.click('#asides li:has-text("Memos") button'); await page.waitForSelector('#asideSheet:not([hidden])', { timeout: 5000 }); }, { mock: { backups: { ...backups, asides } } }],
   ['Home › Backups › a move in that lacks folders', 'backups', async (page) => { await page.waitForSelector('#moveLeft #moveOn', { timeout: 5000 }); await page.locator('#moveOn').scrollIntoViewIfNeeded(); }, { mock: { moveLeft: { from: 'the old Mac', missing: [{ key: 'MEDIA_ROOT', what: 'the media drive', path: '/Volumes/Media' }, { key: 'KIWIX_ZIM_ROOT', what: "Kiwix's library", path: '/Volumes/Archive/Offline library/Kiwix' }] } } }],
   // Test everything (the owner, Dec 27): what passed by kind, and what needs you.
   ['Home › More › Test everything', 'status', async (page) => { await page.click('#statusMore', { timeout: 5000 }); await page.click('#testAll'); await page.waitForSelector('#testSheet .testkind', { timeout: 5000 }); await page.click('#testSheet .testkind >> nth=0'); },

@@ -60,6 +60,7 @@ Every command that takes apps (`install`, `plan`, `start`, `stop`, `restart`, `u
 ./homelab rollback <app> --data  # after a rollback that kept today's data: put back the copy from before the update
 ./homelab rollback <app> --undo  # after a rollback cut short halfway (the power, a crash): today's data goes back in, and the app starts
 ./homelab start <app> --as-it-is  # after a rollback cut short, only if you want it on that mix of two days; what it held before stays in recovery-staging
+./homelab rollback <app> --delete 20261230-053100  # delete what one rollback set aside (Backups › Set aside lists them): nothing else ever does
 ./homelab remove <app>           # remove it and the helpers only it needs; data stays, and it stays removed
 ./homelab logs <app> -f
 ./homelab problems               # errors that keep coming back, in every app's log, and saved keys that no longer work
@@ -254,6 +255,7 @@ The companion also serves Finances' calendar feed, `/finances.ics?key=…`: the 
 ./homelab kopia repository <folder>  # KOPIA_REPOSITORY: Kopia's second copy, never in Duplicati's folder; Kopia starts again there
 ./homelab backup-check             # Duplicati's own check of each backup (the agent runs it weekly, on Sundays)
 ./homelab restore                  # the nights each off-site backup can go back to; a night when nothing changed has none of its own; on a new computer it knows only its own backups: `homelab rebuild` brings back an older one's
+./homelab restore check memos --night 2026-12-30   # can that app go back to that night? Its data, the copy of its database and its version are brought back to one side, checked, and removed; the app isn't touched
 ./homelab restore-test --auto      # Duplicati restores a sample of the job tested longest ago (--job "Homelab Photos" picks one); checked against the live files
 ./homelab restore-test --auto --engine kopia   # the same from Kopia's newest snapshot, when it is installed
 ./homelab restore-test recovery-staging/restore-test data/appdata

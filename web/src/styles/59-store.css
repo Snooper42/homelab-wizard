@@ -56,6 +56,44 @@
 html.companion main .addrline { gap:0; }
 html.companion main .addrline > .copyicon { width:28px; height:24px; }
 html.companion main .addrline > .copyicon::after { content:''; position:absolute; inset:-17px -1px -5px -17px; }
+/* An app's page on a phone and an iPhone Duo (the owner, Jan 1: "a bit rough"): its state always under its name, and
+   what is known of it in one card. */
+.tiles.facts:has(> .tile:nth-child(3):last-child) { grid-template-columns:repeat(3, minmax(0, 1fr)); }
+@media (max-width: 700px) {
+  html.companion #app .apppage .titlerow { flex-direction:column; align-items:flex-start; gap:5px; }
+  html.companion #app .pagehead { gap:14px; }
+  html.companion #app .pagehead h1 { font-size:24px; line-height:1.15; }
+  html.companion #app .pagehead .openphone { display:none; }
+  html.companion #app .tiles.facts { gap:0; margin:0; padding:2px 16px; border:1px solid var(--line); border-radius:16px; background:color-mix(in srgb, var(--panel) 78%, transparent); }
+  html.companion #app .tiles.facts > .tile { margin:0; padding:12px 0; border:0; }
+  html.companion #app .tiles.facts .label { font-size:13px; }
+  html.companion #app :is(.pagecols, .pagecol) { gap:12px; }
+  html.companion #app .pagecard { padding:14px 16px; }
+  html.companion #app .pagecard:has(> .empty) > .empty { padding:2px 0 0; margin:0; }
+  html.companion #app .pagecard > .actions { margin-top:10px; }
+  html.companion #app .pagecard:has(> .alertlist:last-child) { padding-bottom:8px; }
+}
+@media (prefers-color-scheme: dark) { @media (max-width: 700px) { html.companion #app .tiles.facts { background:var(--glow-04); border-color:var(--glow-1); } } }
+@media (max-width: 559px) {
+  html.companion #app .pagehead .toolbar { flex:1 0 100%; display:flex; }
+  html.companion #app .tiles.facts { grid-template-columns:minmax(0, 1fr); }
+  html.companion #app .tiles.facts > .tile { display:grid; grid-template-columns:auto minmax(0, 1fr); align-items:center; column-gap:16px; row-gap:6px; }
+  html.companion #app .tiles.facts > .tile + .tile { border-top:1px solid var(--line); }
+  html.companion #app .tiles.facts > .tile .value { margin:0; text-align:right; font-size:15px !important; }
+  html.companion #app .tiles.facts > .tile .sub { grid-column:1 / -1; margin:0; padding:0; }
+  html.companion #app .tiles.facts > .tile .sub:empty { display:none; }
+  html.companion #app .addrline { justify-content:flex-end; }
+  html.companion #app .addrline > .copyicon { margin:-2px 0; } /* level with a line of 15px words */
+}
+/* Turned, or opened: the facts two by two; opened, the cards in two columns too. */
+@media (min-width: 560px) and (max-width: 700px) {
+  html.companion #app .tiles.facts { grid-template-columns:repeat(2, minmax(0, 1fr)); column-gap:24px; }
+  html.companion #app .tiles.facts:has(> .tile:nth-child(3):last-child) > .tile:first-child { grid-column:1 / -1; }
+}
+@media (min-width: 600px) and (max-width: 700px) {
+  html.companion #app .pagecols { grid-template-columns:repeat(2, minmax(0, 1fr)); }
+  html.companion #app .pagecol .seg button { padding-inline:8px; }
+}
 /* Problems: the errors without a name in one row; pressed, each one's own times under its words. */
 .problems > li.problemfold { display:block; }
 .problemfold summary { display:flex; align-items:center; gap:12px; list-style:none; cursor:default; border-radius:8px; }

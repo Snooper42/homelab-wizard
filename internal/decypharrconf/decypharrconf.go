@@ -99,7 +99,8 @@ func First(appURL string) ([]byte, error) {
 // Address is where the household's players reach Decypharr, which every
 // link file it writes points at: its name on the domain, else its tailnet
 // address (Home mode), else this machine, where Jellyfin runs. Install puts
-// it in the first file; wiring keeps Decypharr's in step with it.
+// it in the first file; wiring keeps Decypharr's in step with it. Of the
+// homelab's own player (catalog.Helper) it is the same, on its own name.
 func Address(a *catalog.App, lookup compose.Lookup) string {
 	if dom, _ := lookup("HOMELAB_DOMAIN"); dom != "" && !a.TailnetOnly() {
 		return "https://" + a.Subdomain() + "." + dom
@@ -111,6 +112,9 @@ func Address(a *catalog.App, lookup compose.Lookup) string {
 	port := "8283"
 	if p, _ := lookup("DECYPHARR_PORT"); p != "" {
 		port = p
+	}
+	if n := a.Native(); n != nil {
+		port = strconv.Itoa(n.Port)
 	}
 	return "http://localhost:" + port
 }

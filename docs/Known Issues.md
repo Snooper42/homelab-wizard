@@ -219,6 +219,7 @@ Library and Finances from Dec 21, 2026 (Lane B, ISSUE-0200 to 0299); the table a
 | ISSUE-0368 | Fix all changed everything at once, and nothing showed that it took | Medium | READY FOR MAC VERIFICATION; seen with ISSUE-0374 |
 | ISSUE-0367 | Updating Gluetun left Prowlarr, qBittorrent and slskd *Not answering* | High | READY FOR MAC VERIFICATION |
 | ISSUE-0366 | *Turn on…* opened Login Items with nothing there to switch on | Medium | READY FOR MAC VERIFICATION; seen with ISSUE-0370 |
+| ISSUE-0377 | Duplicati's restore leaves out links that point outside a folder, and says it completed | Medium | Open |
 | ISSUE-0376 | A start of the apps that hangs still holds up the nightly backup and updates | Medium | Open |
 | ISSUE-0341 | Apps' keys read from their own folder only, not yet seen with the real apps | Medium | READY FOR MAC VERIFICATION; seen with ISSUE-0134 |
 | ISSUE-0340 | Move out and Move in, not yet run on a real Mac | Medium | MERGED |
@@ -256,6 +257,7 @@ Library and Finances from Dec 21, 2026 (Lane B, ISSUE-0200 to 0299); the table a
 | ISSUE-0318 | Decypharr's links are checked before they play, not yet seen on the real homelab | High | READY FOR MAC VERIFICATION |
 | ISSUE-0319 | The download apps rested with episodes still missing, and forgot what was tried | High | MERGED |
 | ISSUE-0320 | A full drive had good downloads deleted and their releases refused for good | High | MERGED |
+| ISSUE-0329 | *Play without Decypharr*, not yet turned on at the real homelab | Medium | MERGED |
 | ISSUE-0328 | After a new domain or tailnet name, most of the library's links kept the old address and stopped playing | High | MERGED |
 | ISSUE-0327 | *Ready to watch* alerts, not yet seen on the real homelab | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0326 | Playing a title without Decypharr, not yet tried with TorBox or a player | Medium | READY FOR MAC VERIFICATION |
@@ -1360,15 +1362,15 @@ Receipt: `ISSUE-0249: place: right/wrong/empty, amount: right/wrong/empty, day: 
 
 ## ISSUE-0250: Finances: Apple Pay adds the transaction itself
 
-**Apple Pay**, under *Transactions › Manage*, gives an iPhone Shortcut what it needs to add each tap by itself: the shop, the amount and the card, filed in its category like one typed in. A card is matched to its account by name, or by where its last tap was kept; a guess waits in *To review*. The Shortcut's key is made here, kept in `.env` only (`FINANCES_TAP_SECRET`), and can do nothing but add a purchase, at most 40 an hour; the same tap sent twice within two minutes is one. It is taken over https only (Tailscale or the domain), never through Cloudflare, and never over the home Wi-Fi unencrypted.
+**Apple Pay**, under *Transactions › Manage*, gives an iPhone Shortcut what it needs to add each tap by itself: the shop, the amount and the card, filed in its category like one typed in. A card is matched to its account by name, or by where its last tap was kept; a guess waits in *To review*. The Shortcut's key is made here, kept in `.env` only (`FINANCES_TAP_SECRET`), and can do nothing but add a purchase, at most 40 an hour; the same tap sent twice within two minutes is one. When it last got through is kept in `data/finance-tap.json`, without shop, card or amount. It is taken over https only (Tailscale or the domain), never through Cloudflare, and never over the home Wi-Fi unencrypted.
 
 Tested here by sending purchases to it, not from a real iPhone. Apple now and then sends a tap late, or without its shop: that one is added as *Apple Pay*. To check:
 
-1. On the iPhone, Finances: *Transactions*, *Manage*, *Apple Pay*, *Set it up*. Follow the four steps in Shortcuts.
+1. On the iPhone, Finances: *Transactions*, *Manage*, *Apple Pay*, *Set it up*. Follow the five steps in Shortcuts; the last says by itself when the iPhone got through.
 2. With Tailscale on, pay for something small by tapping the phone. It shows in Transactions within a minute, with its logo and category.
 3. Look at its account. If it's the wrong one, change it: the next tap with that card goes to the right one.
 
-Receipt: `ISSUE-0250: added by itself: yes/no, shop and amount right: yes/no, account right the second time: yes/no`
+Receipt: `ISSUE-0250: the last step said it works: yes/no, added by itself: yes/no, shop and amount right: yes/no, account right the second time: yes/no`
 
 ## ISSUE-0251: Finances: every screen as tidy as Paychecks, and shorter on a phone
 
@@ -2031,6 +2033,9 @@ The inbox took each folder directly in downloads for one download, the apps' own
 ---
 
 <!-- Lane A (the system side): add an issue just below this one. -->
+## ISSUE-0377: Duplicati's restore leaves out links that point outside a folder, and says it completed
+Restored from Duplicati's own page, a link in an app's folder that points outside it (`/config/lib`) is left out, and Duplicati says *Completed* with no warning. Seen on 2.4.1.1, on Linux, Dec 31, 2026. `homelab rebuild` brings such links back; `homelab restore check` compares what came back with Duplicati's list of the night, and names what is missing.
+**Until then:** after a restore from Duplicati's page, compare the folder with the app's own before using it.
 ## ISSUE-0376: A start of the apps that hangs still holds up the nightly backup and updates
 When the apps' start after a restart never ends, the health checks run beside it from two hours in (#1503) and can alert. The rest of the timetable, the nightly backup and updates among it, still waits for the start to end.
 **Until then:** when the alert comes, restart OrbStack (or Docker), or the computer.
@@ -3941,6 +3946,18 @@ Found on a Windows PC (October 2026): updating went round in a loop (the app clo
 ---
 
 <!-- Lane B (Library, Finances): add an issue just below this one. -->
+
+## ISSUE-0329: *Play without Decypharr*, not yet turned on at the real homelab
+
+**What it is:** `homelab links stream`, typed at the computer. Turned on, the homelab runs its own player beside Decypharr, with an address at home and on the tailnet, never on the internet. No link uses it yet, so nothing plays differently. It is off in every homelab, and no install or update turns it on. The app shows a row for it on Decypharr's page only while it is on, and there it can only be turned off.
+
+**Not known until it is tried:** whether the containers' proxy reaches a program that listens on the Mac itself alone, as OrbStack is expected to let it. If it doesn't, the command says so and it goes off again by itself, with nothing else changed. Checked with stand-ins, never the real ones.
+
+Nor whether Nginx Proxy Manager keeps the player's addresses out of its logs, as it is told to: one is all it takes to play that film. The same lines did so in a plain nginx. This is looked at before the player is turned on for use.
+
+**Leave it off for now.** ISSUE-0326 comes first: how each player does with TorBox. The steps for this one are written here once that is known.
+
+---
 
 ## ISSUE-0328: After a new domain or tailnet name, links kept the old address
 

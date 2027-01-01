@@ -75,6 +75,8 @@ type Overview struct {
 	Kopia *Engine `json:"kopia,omitempty"`
 	// Nights is each of the last fourteen nightly backups' result per app, oldest first (quality-loop Q4 (a)).
 	Nights []Night `json:"nights,omitempty"`
+	// Asides is what rollbacks set aside, newest first (core.Backups fills it in).
+	Asides []Aside `json:"asides,omitempty"`
 }
 
 // Engine is a second backup engine's line on Backups: where it keeps its

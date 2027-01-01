@@ -67,7 +67,7 @@ func (j Job) Plist(bin, root, logDir, path string) []byte {
 	fmt.Fprintf(&b, "\t<key>Label</key>\n\t<string>%s</string>\n", esc(j.Label))
 	b.WriteString("\t<key>ProgramArguments</key>\n\t<array>\n")
 	args := append([]string{bin, "--root", root, "--no-color"}, j.Args...)
-	own := bin == AppProgram()
+	own := j.Label == agentLabel && bin == AppProgram()
 	if own { // the app itself, as its login item starts it: one Homelab Wizard, its window open or closed
 		args = []string{bin, LoginItemArg}
 	}
@@ -148,11 +148,7 @@ func AgentBinary() string {
 	if p := AppProgram(); p != "" {
 		return p
 	}
-	p := filepath.Join(AppBundle, "Contents", "Library", "LoginItems", "Homelab Wizard Agent.app", "Contents", "MacOS", "homelab")
-	if fi, err := os.Stat(p); err != nil || fi.IsDir() {
-		return ""
-	}
-	return p
+	return helperBinary()
 }
 
 var bundleIDRe = regexp.MustCompile(`<key>CFBundleIdentifier</key>\s*<string>([^<]+)</string>`)

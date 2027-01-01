@@ -63,8 +63,18 @@ html #settings #settingsForm .setbox > .setting.toggle .key { grid-column:1 / 3;
 html #settings #settingsForm .setbox > .setting.toggle > input.switch { grid-column:3; }
 /* Every accent on one line in the smallest window. */
 #appearanceCard .swatches { gap:6px; flex-wrap:nowrap; }
-/* A device's pop-ups and Remove on one line, in the smallest window too: the pop-ups give way, not Remove. */
-html #settings #phonesCard .alertlist > li > select { flex:1 1 100px; min-width:0; max-width:max-content; }
+/* A paired device: its name and a gear; opened, its choices under it, a row each. */
+html #settings #phonesCard .alertlist > li { flex-wrap:wrap; align-items:center; }
+html #settings #phonesCard .alertlist > li > .grow { flex:1 1 0; min-width:0; }
+html #settings #phonesCard .devicegear { flex:none; width:34px; height:34px; margin:0; font-size:17px; }
+html #settings #phonesCard .devicegear[aria-expanded="true"] { background:var(--accent-soft); color:var(--link); }
+html.companion #settings #phonesCard .devicegear { width:44px; height:44px; margin:-4px -8px -4px 0; font-size:19px; }
+.deviceset { flex:1 0 100%; display:flex; flex-direction:column; gap:8px; box-sizing:border-box; padding:6px 0 4px; }
+.deviceset > label { display:flex; align-items:center; justify-content:space-between; gap:12px; }
+.deviceset > label > span { flex:none; }
+html #settings #phonesCard .deviceset select { flex:0 1 220px; min-width:0; max-width:220px; margin:0; }
+html.companion #settings #phonesCard .deviceset select { min-height:38px; }
+.deviceset > button { align-self:flex-end; }
 /* A device's pop-ups have their outline in dark too, as Settings' other ones: the Mac's shade is black, lost on the card. */
 html #settings #phonesCard select { border-color:var(--line-strong); }
 /* On the web page no buttons follow a field, so Quiet hours starts before the fields' column rather than end past the box. */
@@ -122,11 +132,6 @@ html #settings .setbox > .setting > .fixedvalue { grid-column:2 / -1; grid-row:1
 }
 /* On a phone, what kind an alert is and when it came start under its words, not under its mark. */
 @media (max-width: 700px) {
-  /* A device's name with Remove beside it, then its lists two by two; how long it keeps them only where it has something to end. */
-  html.companion #settings #phonesCard .alertlist > li > select { order:2; flex:1 1 calc(50% - 5px); max-width:none; min-width:0; height:38px; min-height:0; margin:0; }
-  html.companion #settings #phonesCard .alertlist > li > select.untilpick:disabled { display:none; }
-  html.companion #settings #phonesCard .alertlist > li > button { order:1; flex:none; margin:0; }
-  html.companion #settings #phonesCard .alertlist > li:has(> .deviceicon) > .grow { flex:1 1 calc(100% - 160px); min-width:0; } /* the icon and Remove beside it */
   html.companion #alertHistoryCard .alertlist li > .grow + * { margin-left:22px; }
   html.companion #alertHistoryCard .alertlist li > .grow ~ .when:not(.grow + .when) { margin-left:0; }
 }

@@ -515,6 +515,7 @@ export const settingsPeopleSmokes = [
   // Devices says whose a phone is, and gives it to someone or back to you.
   { name: 'Settings › Devices: a phone given to someone, and back', screen: 'settings', mock: { status: withPocket, people: [{ username: 'anna', name: 'Anna Smith' }] }, run: async (page) => {
     await page.click('#settingsNav .pagebtn[data-page="Devices"]', { timeout: 5000 });
+    await page.click('#phonesCard li:has-text("Kitchen iPad") .devicegear', { timeout: 5000 });
     const pick = page.locator('#phonesCard li:has-text("Kitchen iPad") select').first();
     await pick.selectOption({ label: 'Anna’s own' });
     await page.waitForFunction(async () => (await window.go.main.App.Phones()).some((p) => p.name === 'Kitchen iPad' && p.person === 'anna'), null, { timeout: 3000 });
@@ -591,6 +592,7 @@ export const settingsPeopleSmokes = [
   // Once paired, a screen can be allowed only the money card; a new phone's pick does not offer it (a screen pairs without Finances).
   { name: 'Settings › Devices: a paired screen may show the money card only', screen: 'settings', run: async (page) => {
     await page.click('#settingsNav .pagebtn[data-page="Devices"]', { timeout: 5000 });
+    await page.click('#phonesCard li:has-text("Kitchen iPad") .devicegear', { timeout: 5000 });
     const pick = page.locator('#phonesCard li:has-text("Kitchen iPad") select.finpick');
     await pick.waitFor({ timeout: 5000 });
     await pick.selectOption('card');
@@ -598,12 +600,20 @@ export const settingsPeopleSmokes = [
     if ((await pick.inputValue()) !== 'card') throw new Error('its pick does not say the money card: ' + await pick.inputValue());
     if (await page.locator('#phoneFinances option[value="card"]').count()) throw new Error('a new phone is offered the money card');
   } },
-  // The visual lift: what a device may do is said once, by its pop-ups; a new one's picks are rows of a box of their own.
-  { name: 'Settings › Devices: each device says once what it may do, and Add a device has a row each', screen: 'settings', run: async (page) => {
+  // The owner, Jan 1: "a lot cleaner with like a gear icon or a drop down". A row says what its device may do, its gear
+  // has the choices; a new one's picks are rows of a box of their own.
+  { name: 'Settings › Devices: a device is a row with a gear that opens its choices, and Add a device has a row each', screen: 'settings', run: async (page) => {
     await page.click('#settingsNav .pagebtn[data-page="Devices"]', { timeout: 5000 });
     await page.waitForSelector('#pairBox #phoneName', { timeout: 5000 });
     const under = await page.$$eval('#phonesCard .alertlist > li > .grow', (l) => l.map((x) => x.textContent));
-    if (!under.length || under.some((t) => /Can make changes|Looks only ·|Finances/.test(t))) throw new Error('a device repeats its pop-ups under its name: ' + under.join(' | '));
+    if (!under.length || under.some((t) => !/Makes changes|Looks only|’s own/.test(t))) throw new Error('a row does not say what its device may do: ' + under.join(' | '));
+    if (await page.locator('#phonesCard li :is(select, .danger)').count()) throw new Error('a device’s choices stand open');
+    const gear = page.locator('#phonesCard .devicegear').first();
+    await gear.click();
+    await page.waitForSelector('#phonesCard .deviceset button:text-is("Remove")', { timeout: 3000 });
+    if (await gear.getAttribute('aria-expanded') !== 'true' || await page.locator('#phonesCard .deviceset').count() !== 1) throw new Error('the gear opens more than its own');
+    await gear.click();
+    await page.waitForSelector('#phonesCard .deviceset', { state: 'detached', timeout: 3000 });
     if (await page.locator('.pairrow').count()) throw new Error('the old one-line pairing form is still there');
     const rows = await page.$$eval('#pairBox .boxrow .boxname', (l) => l.map((x) => x.textContent));
     if (rows.join() !== 'Name,Can make changes,Finances') throw new Error('Add a device: ' + rows.join());
@@ -619,6 +629,7 @@ export const settingsPeopleSmokes = [
     await page.click('#pairPhone');
     await page.waitForSelector('#pairing img[src^="data:image/svg"]');
     await page.waitForSelector('#pairing code:has-text("K7QX4MRA")');
+    await page.click('#phonesCard li:has-text("Kitchen iPad") .devicegear');
     await page.selectOption('#phonesCard select[aria-label="What Kitchen iPad may do"]', 'change');
     await page.waitForFunction(() => document.querySelector('#phonesCard select[aria-label="What Kitchen iPad may do"]').value === 'change');
     await page.click('#phonesCard li:has-text("Kitchen iPad") button:has-text("Remove")');
@@ -628,7 +639,7 @@ export const settingsPeopleSmokes = [
   // Usability task 6 (items 6 to 10): a phone and a wall screen pair as two choices, each with its own QR code
   // (the wall screen's with kiosk in it, nothing to edit), the link the QR code holds named as the one to use, the
   // home Wi-Fi link behind "If the phone can't open it" saying it only looks; every phone's row has the same
-  // controls, and no warning mark nothing explains.
+  // controls (an end only where something can end), and no warning mark nothing explains.
   { name: 'Settings › Devices: Pair a phone or a wall screen, each with its own QR code and the link to use', screen: 'settings', run: async (page) => {
     await page.click('#settingsNav .pagebtn[data-page="Devices"]', { timeout: 5000 });
     await page.click('#pairPhone', { timeout: 5000 });
@@ -651,12 +662,14 @@ export const settingsPeopleSmokes = [
     const paired = await page.evaluate(() => window.__MOCK.paired);
     if (paired?.canChange || paired?.finances) throw new Error(`a wall screen paired to do more than look: ${JSON.stringify(paired)}`);
     if (await page.locator('#phonesCard .dot.warn, #phonesCard .dot.bad').count()) throw new Error('a phone carries a warning mark nothing explains');
-    const controls = await page.$$eval('#phonesCard li', (rows) => rows.map((r) => [...r.querySelectorAll('select, button')].map((c) => c.className.split(' ')[0] + (c.tagName === 'BUTTON' ? ':' + c.textContent : '')).join(',')));
+    for (const g of await page.locator('#phonesCard .devicegear').all()) await g.click();
+    const controls = await page.$$eval('#phonesCard li', (rows) => rows.map((r) => [...r.querySelectorAll('select:not(.untilpick), button')].map((c) => c.className.split(' ')[0] + (c.tagName === 'BUTTON' ? ':' + c.textContent : '')).join(',')));
     if (new Set(controls).size !== 1) throw new Error(`the phones' controls differ: ${controls.join(' | ')}`);
   } },
   { name: 'Settings › Devices: Finances phone by phone, and for a phone being paired', screen: 'settings', run: async (page) => {
     await page.click('#settingsNav .pagebtn[data-page="Devices"]', { timeout: 5000 });
-    await page.waitForSelector('#phonesCard li:has-text("Anna’s iPhone"):has-text("changes Finances")', { timeout: 5000 });
+    await page.waitForSelector('#phonesCard li:has-text("Anna’s iPhone"):has-text("Finances too")', { timeout: 5000 });
+    await page.click('#phonesCard li:has-text("Kitchen iPad") .devicegear');
     await page.selectOption('#phonesCard select[aria-label="Finances on Kitchen iPad"]', 'view');
     await page.waitForSelector('#phonesCard li:has-text("Kitchen iPad"):has-text("sees Finances")', { timeout: 5000 });
     if ((await page.evaluate(() => window.__MOCK.phones.find((p) => p.name === 'Kitchen iPad').finances)) !== 'view') throw new Error('the pick was not kept');
@@ -693,9 +706,10 @@ export const settingsPeopleSmokes = [
   { name: 'Settings › Devices: access for a week, then it only looks', screen: 'settings', run: async (page) => {
     await page.click('#settingsNav .pagebtn[data-page="Devices"]', { timeout: 5000 });
     const anna = '#phonesCard li:has-text("Anna’s iPhone")';
+    await page.click(`${anna} .devicegear`, { timeout: 5000 });
     await page.waitForSelector(`${anna} select[aria-label="How long Anna’s iPhone keeps it"]`, { timeout: 5000 });
-    // Every phone has the same controls in the same places (usability task 6): one that only looks has the end greyed.
-    if (!(await page.locator('#phonesCard select[aria-label="How long Kitchen iPad keeps it"]').isDisabled())) throw new Error('a phone that only looks offers an end');
+    await page.click('#phonesCard li:has-text("Kitchen iPad") .devicegear', { timeout: 5000 });
+    if (await page.locator('#phonesCard select[aria-label="How long Kitchen iPad keeps it"]').count()) throw new Error('a phone that only looks offers an end');
     await page.selectOption(`${anna} select[aria-label="How long Anna’s iPhone keeps it"]`, String(24 * 7));
     await page.waitForSelector(`${anna} .phoneuntil:has-text("then it only looks")`, { timeout: 5000 });
     const until = await page.evaluate(() => window.__MOCK.phones.find((p) => p.name === 'Anna’s iPhone').until);
@@ -707,16 +721,17 @@ export const settingsPeopleSmokes = [
     await page.selectOption(`${anna} select[aria-label="How long Anna’s iPhone keeps it"]`, '0');
     await page.waitForSelector(`${anna} .phoneuntil`, { state: 'detached', timeout: 5000 });
   } },
-  { name: 'Settings: on a phone, Remove sits beside its device, and nothing greyed out is shown', phone: ['companion', 'can-change', 'finances'], screen: 'settings', run: async (page) => {
+  { name: 'Settings: on a phone, a device’s gear sits beside its name, its choices under it, and nothing greyed out is shown', phone: ['companion', 'can-change', 'finances'], screen: 'settings', run: async (page) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await webSettingsPage(page, 'Devices');
     const row = (n) => page.locator('#phonesCard .alertlist > li', { has: page.locator(`strong:has-text("${n}")`) });
     await row('Kitchen iPad').waitFor({ timeout: 5000 });
     const y = async (l) => { const b = await l.boundingBox(); return b.y + b.height / 2; };
     for (const n of ['iPhone', 'Kitchen iPad']) {
-      const [name, remove, first] = [await y(row(n).locator('.grow')), await y(row(n).locator('button:text-is("Remove")')), await y(row(n).locator('select').first())];
-      if (Math.abs(name - remove) > 8) throw new Error(`${n}: Remove is ${Math.round(remove - name)}px off its name`);
-      if (first < remove + 20) throw new Error(`${n}: its lists are beside Remove, not under it`);
+      await row(n).locator('.devicegear').click();
+      const [name, gear, first, remove] = [await y(row(n).locator('.grow')), await y(row(n).locator('.devicegear')), await y(row(n).locator('select').first()), await y(row(n).locator('button:text-is("Remove")'))];
+      if (Math.abs(name - gear) > 8) throw new Error(`${n}: the gear is ${Math.round(gear - name)}px off its name`);
+      if (first < gear + 20 || remove < first + 20) throw new Error(`${n}: its choices are not under its name, Remove last`);
     }
     if (await row('Kitchen iPad').locator('select.untilpick').isVisible()) throw new Error('how long shows for a device that only looks');
     if (!await row('iPhone').locator('select.untilpick').isVisible()) throw new Error('how long is gone where it means something');
