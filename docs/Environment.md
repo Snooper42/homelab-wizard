@@ -206,6 +206,7 @@ Each app's port on this machine is a variable named `<APP>_PORT` (for example `V
 | `PROTONVPN_SERVER_COUNTRIES` | Optional, for example `Netherlands,Switzerland`. Gluetun won't start when it knows none of them |
 | `TORBOX_API_KEY` | Secret, from TorBox (Settings, API Key). Decypharr stays off until it is set |
 | `DECYPHARR_API_TOKEN` | Secret. Decypharr's sign-in, and how Sonarr and Radarr reach it |
+| `STREAM_PORT` | 8092. The port, on this computer, of the homelab's own player of TorBox's files, which is off. `STREAM` and `STREAM_SECRET` beside it are the command's own (`homelab links stream`): keep them, as its links play only with the `STREAM_SECRET` that signed them |
 | `WHOLE_FILES` | `true`: with Decypharr, films and TV that have no link may come as whole files onto your drive, while it has 100 GB free beyond `IMPORT_MIN_FREE_GB` and what is still coming. `false`: links only. A new homelab starts with `false`. Without Decypharr, whole files always come |
 | `LIDARR_ALBUMS_A_DAY` | `10`: the most albums Lidarr fetches in a day, whoever asked for them, fewer when space is short. Its own *RSS Sync* is turned off, as it had no limit. `0`: only those you search for in Lidarr |
 | `SOULSEEK_USER`, `SOULSEEK_PASSWORD` | Secret password. slskd's Soulseek login: any name and password, made on its first sign-in. slskd stays off until they are set |
