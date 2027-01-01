@@ -31,7 +31,7 @@ export function DNSSetup({ d, machine, on, close }: { d: dnsguard.Devices; machi
   const seen = !!d.lastDevice && !!d.lastDeviceAt && Date.parse(d.lastDeviceAt) >= from - 120000;
   const steps: [string, ComponentChildren][] = [
     [`Answer the house from ${machine}`, d.lanAnswers
-      ? <span class="dnsok"><Icon name="check" /> <strong>{d.lan}</strong> answers.</span>
+      ? <span class="dnsok"><strong>{d.lan}</strong> answers.</span>
       : <span>Turn on <strong>Answer the house from {machine}</strong> first.</span>],
     [`Point your devices at ${d.lan}`, <>
       <span><strong>Your router:</strong> its admin page (often <span class="dnsinline">{gateway}</span>) › DNS server › <span class="dnsinline">{d.lan}</span>.</span>
@@ -39,7 +39,7 @@ export function DNSSetup({ d, machine, on, close }: { d: dnsguard.Devices; machi
     </>],
     [`Keep ${machine}'s address`, <span>In the same admin page, reserve <span class="dnsinline">{d.lan}</span> for {machine} (a DHCP reservation).</span>],
     ['Check a device', seen
-      ? <span class="dnsok"><Icon name="check" /> <span class="dnsinline">{d.lastDevice}</span> looked something up {ago(d.lastDeviceAt)}.</span>
+      ? <span class="dnsok"><span class="dnsinline">{d.lastDevice}</span> looked something up {ago(d.lastDeviceAt)}.</span>
       : d.relayOn
         ? <span class="muted">Open any website on a phone. Waiting for its lookup…</span>
         : <span class="muted">Open any website on a phone: if it loads, it works.</span>],

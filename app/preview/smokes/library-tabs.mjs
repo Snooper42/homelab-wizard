@@ -670,7 +670,7 @@ export const libraryTabsSmokes = [
     await tidyTab(page, 'TV');
     await page.click('#tidy .tidymore > button', { timeout: 5000 });
     await page.click('[role=menuitem]:text-is("Scan again")', { timeout: 3000 });
-    await page.waitForSelector('#tidyJob .jobicon.ok', { timeout: 8000 });
+    await page.waitForSelector('#tidyJob.done .jobhead', { timeout: 8000 });
     const head = (await page.$eval('#tidyJob .jobhead', (h) => h.firstChild.textContent)).trim();
     if (head !== 'Scanned: 18 videos could shrink, about 41.3 GB') throw new Error('the headline: ' + head);
     const text = await page.textContent('#tidyJob');

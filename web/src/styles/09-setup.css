@@ -19,7 +19,7 @@
 .checklist > li.fold .title { color:var(--muted); font-weight:600; }
 .checklist > li.fold .names { font-size:12px; }
 .checklist > li.fold .mark .icon, .checklist > li.alldone .mark .icon { width:12px; height:12px; }
-.checklist > li.fold.done .mark, .checklist > li.alldone .mark { background:var(--ok); border-color:var(--ok); color:var(--white); }
+.checklist > li.fold.done .mark, .checklist > li.alldone .mark { background:none; border-color:transparent; }
 .checklist > li.alldone .title { font-weight:600; }
 html:is(.os-mac, .os-windows, .os-linux) .checklist > li.grouphead { padding:10px 14px 4px; border-top:0; }
 html:is(.os-mac, .os-windows, .os-linux) .checklist > li.fold, html:is(.os-mac, .os-windows, .os-linux) .checklist > li.alldone { background:var(--sunken); }

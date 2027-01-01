@@ -490,7 +490,7 @@ export const homeAppPageSmokes = [
     await page.waitForSelector('#settings.screen.active :text("Cloudflare API token")', { timeout: 5000 });
   } },
   { name: "An app with no problems says so on one line, and offers nothing to copy", screen: 'app:vikunja', mock: { logs: { vikunja: Array.from({ length: 200 }, (_, i) => `line ${i + 1}`).join('\n') } }, run: async (page) => {
-    await page.waitForSelector('#appLog .problems li:has-text("No problems today")', { timeout: 5000 });
+    await page.waitForSelector('#appLog .noproblems:has-text("No problems today")', { timeout: 5000 });
     if (await page.locator('#helpCopy').count()) throw new Error('Copy for help with nothing wrong');
   } },
   { name: "An app's problems on a device that only looks change nothing", screen: 'app:vikunja', phone: ['companion'], mock: { ...pageMock, logProblems: { vikunja: logTrouble } }, run: async (page) => {

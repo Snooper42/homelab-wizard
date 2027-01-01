@@ -1155,13 +1155,13 @@ export const homeAddSmokes = [
   } },
   // The owner, Dec 23 ("Let's improve this drop down UI a bit"): an app's own list is settings rows, what's set on the
   // left and what it's set to, or a tick, on the right, all ending on one line; one arrow that turns, no ▸ or ▾.
-  { name: 'Connect apps: an app opens to rows, each with its value or a tick at the right', screen: 'status', mock: { wireLinks: [{ state: 'already', text: 'Sonarr quality', app: 'sonarr', label: 'Quality: 1080p, 4K when there is one' }, { state: 'already', text: 'Sonarr to Prowlarr', app: 'sonarr', label: 'Indexers from Prowlarr' }] }, run: async (page) => {
+  { name: 'Connect apps: an app opens to rows, each with its value, or Connected, at the right', screen: 'status', mock: { wireLinks: [{ state: 'already', text: 'Sonarr quality', app: 'sonarr', label: 'Quality: 1080p, 4K when there is one' }, { state: 'already', text: 'Sonarr to Prowlarr', app: 'sonarr', label: 'Indexers from Prowlarr' }] }, run: async (page) => {
     await page.click('#statusMore');
     await page.click('#connect');
     const row = page.locator('#connectSheet .connectrow[data-app="sonarr"]');
     await row.locator('button.connectmain').click({ timeout: 5000 });
-    const got = await row.locator('.connectset li').evaluateAll((ls) => ls.map((l) => { const end = l.lastElementChild; return { rule: l.querySelector('.rule').textContent, value: l.querySelector('.ruleval')?.textContent || '', tick: end.matches('.connecttick'), right: Math.round(end.getBoundingClientRect().right) }; }));
-    if (got.length !== 2 || got[0].rule !== 'Quality' || got[0].value !== '1080p, 4K when there is one' || got[0].tick || got[1].rule !== 'Indexers from Prowlarr' || !got[1].tick) throw new Error(JSON.stringify(got));
+    const got = await row.locator('.connectset li').evaluateAll((ls) => ls.map((l) => { const end = l.lastElementChild; return { rule: l.querySelector('.rule').textContent, value: l.querySelector('.ruleval')?.textContent || '', right: Math.round(end.getBoundingClientRect().right) }; }));
+    if (got.length !== 2 || got[0].rule !== 'Quality' || got[0].value !== '1080p, 4K when there is one' || got[1].rule !== 'Indexers from Prowlarr' || got[1].value !== 'Connected') throw new Error(JSON.stringify(got));
     if (Math.abs(got[0].right - got[1].right) > 1) throw new Error(`the right side is ragged: ${got.map((g) => g.right)}`);
     if (/[▸▾]/.test(await page.textContent('#connectSheet'))) throw new Error('the old triangles are back');
     if (await page.isVisible('#connectSheet .connectfold')) throw new Error('Connected says itself over the only list');

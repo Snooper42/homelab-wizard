@@ -53,7 +53,6 @@ aside.plan.installed > #installDetails { order:1; margin-top:12px; }
 #connectSheet .connectset li { display:flex; align-items:center; justify-content:space-between; gap:16px; min-height:34px; }
 #connectSheet .connectset li + li { border-top:1px solid var(--line); }
 #connectSheet .connectset .ruleval { color:var(--muted); text-align:right; overflow-wrap:anywhere; }
-#connectSheet .connecttick { width:15px; height:15px; flex:none; fill:none; stroke:var(--ok); stroke-width:2.6; stroke-linecap:round; stroke-linejoin:round; }
 @media (max-width: 480px) { #connectSheet .connectset { margin-left:10px; } }
 @media (prefers-reduced-motion: reduce) { #connectSheet .connectchev { transition:none; } }
 /* A card with nothing in it yet says so on one line, under its title. */
@@ -72,7 +71,7 @@ aside.plan.installed > #installDetails { order:1; margin-top:12px; }
 .problems .problemwords .muted { font-size:12px; font-variant-numeric:tabular-nums; }
 .problems li > :is(button, .hostonly) { flex:none; font-size:12px; }
 .problemmark { --mark:#8e8e93; display:grid; place-items:center; flex:none; width:32px; height:32px; border-radius:8px; background:var(--mark); }
-.problemmark.orange { --mark:var(--tint-orange); } .problemmark.green { --mark:var(--tint-green); } .problemmark.blue { --mark:var(--tint-blue); } .problemmark.red { --mark:var(--tint-red); } .problemmark.purple { --mark:#5856d6; }
+.problemmark.orange { --mark:var(--tint-orange); } .problemmark.blue { --mark:var(--tint-blue); } .problemmark.red { --mark:var(--tint-red); } .problemmark.purple { --mark:#5856d6; }
 .problemmark .icon { width:17px; height:17px; margin:0; fill:none; stroke:var(--white); stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
 /* On a phone: a backup on time needs no tick (a late one is orange). */
 @media (max-width: 700px) {

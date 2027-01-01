@@ -123,12 +123,11 @@ function TroubleRow({ t, p }: { t: Trouble; p: ConnectSheetProps }) {
 }
 
 const Chevron = () => <svg class="connectchev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6" /></svg>;
-const Tick = () => <svg class="connecttick" viewBox="0 0 24 24" role="img" aria-label="Connected"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>;
 
 /** One thing connected, as a settings row: "Quality: 1080p" is its name and its value, anything else a tick. */
 function Rule({ text }: { text: string }) {
   const at = text.indexOf(': ');
-  return <li><span class="rule">{at < 0 ? text : text.slice(0, at)}</span>{at < 0 ? <Tick /> : <span class="ruleval">{sentence(text.slice(at + 2))}</span>}</li>;
+  return <li><span class="rule">{at < 0 ? text : text.slice(0, at)}</span>{at < 0 ? <span class="ruleval">Connected</span> : <span class="ruleval">{sentence(text.slice(at + 2))}</span>}</li>;
 }
 
 function ConnectedRow({ g, p }: { g: AppGroup; p: ConnectSheetProps }) {

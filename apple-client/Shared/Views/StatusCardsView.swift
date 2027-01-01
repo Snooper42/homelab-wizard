@@ -364,7 +364,7 @@ private struct ProtectionCard: View {
         VStack(alignment: .leading, spacing: 4) {
             Label(
                 protection.enforced ? "Blocking attackers" : "Not blocking yet",
-                systemImage: protection.enforced ? "checkmark.shield.fill" : "exclamationmark.shield.fill"
+                systemImage: protection.enforced ? "shield.fill" : "exclamationmark.shield.fill"
             )
             .foregroundStyle(protection.enforced ? Theme.success : Theme.warning)
             if !protection.bouncer.isEmpty {
