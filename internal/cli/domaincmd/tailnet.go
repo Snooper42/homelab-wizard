@@ -131,7 +131,7 @@ func (h *Cmd) tailnetApps(ctx context.Context, report *detect.Report, env map[st
 			running = append(running, a)
 		}
 	}
-	return running
+	return append(running, h.Catalog.HelpersOn(compose.MapLookup(env))...)
 }
 
 // tailnetAddresses writes the tailnet's name (TAILSCALE_HOST) and, without

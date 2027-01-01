@@ -335,6 +335,7 @@ declare namespace app {
   interface LinksView {
     installed: boolean;
     links?: links.Status | null;
+    player?: links.Player | null;
   }
   interface MenuEntry {
     available: boolean;
@@ -1865,6 +1866,14 @@ declare namespace library {
 }
 
 declare namespace links {
+  interface Player {
+    on: boolean;
+    running: boolean;
+    address?: string;
+    links: number;
+    lost: number;
+    able: boolean;
+  }
   interface Status {
     reached: boolean;
     problem?: string;

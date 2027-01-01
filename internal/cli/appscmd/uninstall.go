@@ -233,7 +233,7 @@ func (r *uninstallRun) removeContainers(ctx context.Context) {
 func (r *uninstallRun) removeJobs() {
 	if l, err := schedule.For(r.h.Host); err == nil {
 		failed := 0
-		for _, j := range schedule.Jobs() {
+		for _, j := range schedule.Every() {
 			if err := l.Remove(j.Label); err != nil {
 				r.u.Warn("%s: %v", j.Label, err)
 				failed++

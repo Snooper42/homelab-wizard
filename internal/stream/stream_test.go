@@ -150,6 +150,19 @@ type house struct {
 	keys Keys
 	logs []string
 	all  strings.Builder // everything any player was sent but a file's bytes
+	at   time.Time       // the time there, once it is set: it stands still
+}
+
+// set stops the clock at a time; pass moves it on.
+func (h *house) set(at time.Time)     { h.mu.Lock(); defer h.mu.Unlock(); h.at = at }
+func (h *house) pass(d time.Duration) { h.mu.Lock(); defer h.mu.Unlock(); h.at = h.at.Add(d) }
+func (h *house) now() time.Time {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	if h.at.IsZero() {
+		return time.Now()
+	}
+	return h.at
 }
 
 func home(t *testing.T) *house {
@@ -164,6 +177,7 @@ func home(t *testing.T) *house {
 	h.s = New(box.URL, func() Keys { h.mu.Lock(); defer h.mu.Unlock(); return h.keys }, func(l string) { h.mu.Lock(); defer h.mu.Unlock(); h.logs = append(h.logs, l) })
 	h.s.files = filesClient(func(a netip.Addr) bool { return a.IsLoopback() })
 	h.s.files.CheckRedirect = func(req *http.Request, _ []*http.Request) error { req.Header.Del("Referer"); return nil }
+	h.s.box.now = h.now
 	h.s.scheme, h.s.rest, h.s.box.gap = "http", time.Millisecond, 0
 	srv := httptest.NewUnstartedServer(nil)
 	srv.Config = h.s.HTTP()
@@ -300,7 +314,7 @@ func TestOnlyASignedAddressPlays(t *testing.T) {
 func TestAnAddressEnds(t *testing.T) {
 	h := home(t)
 	at := time.Unix(1_800_000_000, 0)
-	h.s.box.now = func() time.Time { return at }
+	h.set(at)
 	h.url = AddressUntil(h.base, hash, film, secret, at.Add(time.Hour))
 	h.want(t, "in its time", 200, h.data)
 	for _, change := range [][2]string{{"e=1800003600", "e=1900000000"}, {"e=1800003600&", ""}, {"e=1800003600", "e="}, {"e=1800003600", "e=x"}, {"?e=", "?e=1900000000&e="}} {
@@ -309,7 +323,7 @@ func TestAnAddressEnds(t *testing.T) {
 			t.Errorf("%v: %s %q", change, r.Status, body)
 		}
 	}
-	at = at.Add(time.Hour)
+	h.pass(time.Hour)
 	h.want(t, "ended", 404, []byte("Not found\n"))
 }
 
@@ -413,7 +427,7 @@ func TestWhatIsWrongWithTorBox(t *testing.T) {
 		{"an empty list", func(h *house) { h.list = `{"success":true,"data":[]}` }, 502, "isn't answering"},
 		{"not a list", func(h *house) { h.list = `<html>` }, 502, "isn't answering"},
 		{"it said no", func(h *house) { h.list = `{"success":false,"data":null}` }, 502, "isn't answering"},
-		{"dropped", func(h *house) { h.list = `{"success":true,"data":[{"id":1,"hash":"ff"}]}` }, 410, "no longer has it"},
+		{"dropped", func(h *house) { h.list = `{"success":true,"data":[{"id":1,"hash":"ff"}]}` }, 503, "may no longer have it"},
 		{"the files' server away", func(h *house) { h.files = 500 }, 502, "isn't answering"},
 		{"the files' server slow", func(h *house) { h.files = 429 }, 503, "asks to wait"},
 		{"an address that isn't the web's", func(h *house) { h.to = "file:///etc/passwd" }, 502, "isn't one of the internet's"},
@@ -440,7 +454,7 @@ func TestWhatIsWrongWithTorBox(t *testing.T) {
 func TestTorBoxIsLeftAloneAfterItFailed(t *testing.T) {
 	h := home(t)
 	at := time.Now()
-	h.s.box.now = func() time.Time { return at }
+	h.set(at)
 	h.status = 500
 	for range 5 {
 		h.want(t, "away", 502, nil)
@@ -448,7 +462,8 @@ func TestTorBoxIsLeftAloneAfterItFailed(t *testing.T) {
 	if n := h.count("/api/torrents/mylist"); n != 1 {
 		t.Errorf("asked %d times", n)
 	}
-	h.status, at = 0, at.Add(missFor)
+	h.status = 0
+	h.pass(missFor)
 	h.want(t, "back", 200, h.data)
 }
 
@@ -629,19 +644,90 @@ func TestTorBoxIsAskedOneThingAtATime(t *testing.T) {
 
 // What TorBox says of a release that is still coming, or that it has let go, isn't the same.
 func TestAReleaseThatIsNotReady(t *testing.T) {
-	for state, want := range map[string]int{`"download_present":false,"download_finished":false`: 503, `"download_present":false,"download_finished":true`: 410, `"download_present":true,"files":[]`: 410} {
+	for state, want := range map[string]int{`"download_present":false,"download_finished":false`: 503, `"download_present":false,"download_finished":true`: 410, `"download_present":true,"files":[]`: 502} {
 		h := home(t)
 		one := `{"id":9,"hash":"` + hash + `",` + state + `}`
 		h.s.box.use(key)
 		h.s.box.ids, h.s.box.listed = map[string]int64{hash: 9}, time.Now()
 		h.list = `{"success":true,"data":` + one + `}`
-		h.want(t, state, want, nil)
+		h.wantSure(t, state, want)
 		h = home(t) // the same, given as a list of one
 		h.s.box.use(key)
 		h.s.box.ids, h.s.box.listed = map[string]int64{hash: 9}, time.Now()
 		h.list = `{"success":true,"data":[` + one + `]}`
-		h.want(t, state+", listed", want, nil)
+		h.wantSure(t, state+", listed", want)
 	}
+}
+
+// wantSure is want, where a film that is gone is said to be so only a minute after it was first found so.
+func (h *house) wantSure(t *testing.T, what string, status int) {
+	t.Helper()
+	at := time.Now()
+	h.set(at)
+	if status == http.StatusGone {
+		h.want(t, what+", at first", 503, nil)
+		h.pass(sureFor)
+		h.s.box.listed = h.now() // its number is known: only the release itself is asked of
+	}
+	h.want(t, what, status, nil)
+}
+
+// A film the list lacks is called gone only when another list, a minute later, lacks it too: TorBox may leave out a
+// page while something is wrong there.
+func TestGoneOnlyWhenItIsStillGoneLater(t *testing.T) {
+	h := home(t)
+	at := time.Now()
+	h.set(at)
+	lacks := `{"success":true,"data":[{"id":1,"hash":"ff"}]}`
+	h.list = lacks
+	h.want(t, "not in the list", 503, nil)
+	h.pass(sureFor - missFor)
+	h.want(t, "still that list", 503, nil)
+	if n := h.count("/api/torrents/mylist"); n != 2 {
+		t.Errorf("asked %d times", n)
+	}
+	h.list = ""
+	h.pass(missFor)
+	h.want(t, "in the next", 200, h.data)
+
+	h.pass(filesFor)
+	h.s.box.ids = nil
+	h.list = lacks
+	h.want(t, "away again: it starts over", 503, nil)
+	h.status = 500
+	h.pass(sureFor)
+	h.want(t, "an outage says nothing of it", 502, nil)
+	h.status = 0
+	h.pass(missFor)
+	h.want(t, "still gone", 410, nil)
+	h.pass(doubtFor)
+	h.want(t, "a day later it starts over", 503, nil)
+}
+
+// A player that leaves while TorBox is slow to answer another doesn't wait for its turn.
+func TestAPlayerThatLeftGivesUpItsTurn(t *testing.T) {
+	h := home(t)
+	h.s.box.use(key)
+	h.s.box.turn <- struct{}{} // another's question
+	ctx, leave := context.WithCancel(t.Context())
+	done := make(chan error, 1)
+	go func() { _, err := h.s.box.known(ctx, hash); done <- err }()
+	select {
+	case err := <-done:
+		t.Fatalf("it didn't wait: %v", err)
+	case <-time.After(50 * time.Millisecond):
+	}
+	leave()
+	select {
+	case err := <-done:
+		if !errors.Is(err, errAway) || h.count("/api/torrents/mylist") != 0 || len(h.s.box.missed) != 0 {
+			t.Errorf("%v, asked %v, missed %v", err, h.asked, h.s.box.missed)
+		}
+	case <-time.After(5 * time.Second):
+		t.Fatal("it waits on")
+	}
+	<-h.s.box.turn
+	h.want(t, "the next one", 200, h.data)
 }
 
 // What it remembers stays small, however many films are looked at.
