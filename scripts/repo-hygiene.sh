@@ -11,6 +11,8 @@
 # Several can be given at once. --check:
 #   - no AI-attribution line (a co-author or session trailer, a "Generated
 #     with Claude Code" footer) outside .claude/ and .githooks/
+#   - no merge conflict's markers left in a file: in a Go raw string or a
+#     page they compile, and pass every test
 #   - every internal Markdown link resolves, and no page has a version of
 #     its own (homelab validate)
 #   - every outside address the code can call is on the privacy page or in
@@ -35,7 +37,7 @@ for a in "$@"; do
 	--check-deps) deps=1 ;;
 	--check-generated) generated=1 ;;
 	--fix) fix=1 ;;
-	-h | --help) sed -n '2,25p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+	-h | --help) sed -n '2,27p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
 	*) echo "unknown option: $a" >&2; exit 2 ;;
 	esac
 done
@@ -63,6 +65,13 @@ if [ "$check" = 1 ]; then
 		printf '%s\n' "$hits" | head -20 | sed 's/^/    /'
 	else
 		ok "no AI-attribution lines"
+	fi
+	hits="$(git grep -n -I -E '^(<{7}|>{7}|\|{7})( |$)' 2>/dev/null || true)"
+	if [ -n "$hits" ]; then
+		fail "a merge conflict's markers:"
+		printf '%s\n' "$hits" | head -20 | sed 's/^/    /'
+	else
+		ok "no merge conflict's markers"
 	fi
 	# The owner's domain contains their GitHub name, so any host name under
 	# that name (homelab.<name>.<tld>) is theirs. The pattern names only the
