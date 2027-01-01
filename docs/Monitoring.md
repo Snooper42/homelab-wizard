@@ -98,6 +98,20 @@ When OrbStack is down, ntfy is down too: the alert shows on this Mac's screen an
 
 Home links to the containers that aren't the homelab's (*2 other containers ›*). **Your own apps** lists each one, and its *Alerts* switch has every watchdog run check it: it alerts when the container stops, keeps restarting, turns unhealthy or is gone. Off ends that. The homelab only looks: it never starts, stops, updates, backs up or removes one. The same from a terminal: `./homelab outside watch <container>`.
 
+### Every minute
+
+Between the watchdog's runs, the background job looks each minute at every app's container and at the addresses you watch, and alerts on the third look in a row that finds one stopped, unhealthy or silent: about three minutes, not up to half an hour. It says an app is back after two good looks. An app with no health check of its own, whose page has to be opened, waits for the watchdog, as do the drives, backups and certificates. Restarting an app that hangs, and undoing an update, stay the watchdog's, on its second run, so a slow start is never cut short. While an update or another job runs, it doesn't look.
+
+### Addresses of your own
+
+**Home › Your own apps › Add a link or address** has it asked every minute, and alerts when it misses three in a row, as for an app. Type a site (`https://example.com`), a device and port (`nas.local:445`), or a device alone (`192.168.1.1`), which is pinged. It is asked once when you add it.
+
+A site that answers with an error of its own (HTTP 500 and up) or whose certificate isn't valid counts as down. On your home network a certificate the device signed itself is fine. The address shows on your devices, so one with a password, or anything after a `?`, is refused.
+
+A site also opens from Home. Turn off *Alert me when it stops* and it is only a link, never asked; *On everyone’s Home* puts it on the household members’ Home too. **Bring over from Homepage** lists the bookmarks in its `bookmarks.yaml` to add as links.
+
+**Bring over from Uptime Kuma** lists what it watches beside your apps, from its last nightly copy, for you to tick and add. Uptime Kuma isn't changed. What stays behind is named: push and DNS monitors, ones that should be down, another container's name, and an address with a password or a `?`. A keyword monitor comes over as a plain address: whether it answers, not what it says.
+
 ### Stacks run outside the homelab
 
 A Compose stack started from its own folder on the same machine (a media stack, say) can be watched too, without the homelab running it. List it in `data/outside.json`, and every watchdog run checks it and alerts as for the homelab's own apps, naming it (*Rusty: radarr: running but unhealthy*). The homelab never starts, stops, restarts or updates any of its containers, and never takes them for its own apps.

@@ -66,6 +66,9 @@ func TestCommandsSendTheirOutput(t *testing.T) {
 	if err := a.AppAction("ntfy", "rollback"); err != nil || !strings.Contains(w.lines("cli:log"), "ran rollback ntfy --apply") {
 		t.Fatalf("rollback: %v", err)
 	}
+	if err := a.AppAction("ntfy", "undo"); err != nil || !strings.Contains(w.lines("cli:log"), "ran rollback ntfy --undo --apply") {
+		t.Fatalf("undo: %v", err)
+	}
 	for _, bad := range [][2]string{{"ntfy", "melt"}, {"nothing-like-it", "start"}} {
 		if err := a.AppAction(bad[0], bad[1]); err == nil {
 			t.Errorf("AppAction %q succeeded", bad)

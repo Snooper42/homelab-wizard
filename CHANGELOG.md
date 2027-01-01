@@ -9,6 +9,7 @@ Notes are grouped as **New**, **Improved**, and **Fixed**, one line each, in pla
 ### New
 
 <!-- The iPhone and iPad app (lane 4): add a line just below this one. -->
+- **Requests on the iPhone, iPad and Mac app.** Library › Requests searches for a film or a show, asks for it, and shows where each stands. It's read again every few seconds while it's open.
 - **From what was spent** on the iPhone and iPad: *Add a Budget* lists a typical month for each group without one; tap it and its category and amount are filled in.
 - **Look around before you pair:** the iPhone and iPad app opens a sample homelab from its first screen, every page filled with made-up data. Nothing is sent, and **Pair Yours** leaves it.
 - **Finances on the iPhone and iPad, level with the Mac's:** Budgets has *Everything Else*, this month's spending no budget covers. What a bank's file brought in waits in *Review* there too, and reviewed on one is reviewed on all, with Undo.
@@ -22,6 +23,9 @@ Notes are grouped as **New**, **Improved**, and **Fixed**, one line each, in pla
 - **A warning before your domain runs out:** an alert from 30 days before, with the date, and Settings › Access says until when it's yours. Only the name you bought is sent, to its own registry, once a week.
 - **Quit and Stop says what it would cut short:** with a backup or an update running, the question names it.
 - **Pause ad blocking:** AdGuard Home's page pauses it for 5 minutes, 30 minutes or 1 hour, says when it's back, and has **Turn back on now**. It comes back by itself, even with the app closed.
+- **Links of your own on Home:** add any site under Your own apps, and open it from Home. It can alert you when it stops, or just be a link, and *On everyone’s Home* gives it to your household too. *Bring over from Homepage* adds your bookmarks.
+- **Watch any address,** on Home › Your own apps: a site, a port, your router or a NAS. It says how fast it answers, and alerts you when it stops, as for an app. *Bring over from Uptime Kuma* adds what that watched.
+- **What your apps have saved so far,** on Subscriptions: the sum since the first night recorded, a year at most. With your own media left out it starts once a week of nights has kept it apart.
 - **Bazarr no longer reports to Google Analytics:** *Connect apps* turns it off, and leaves its other settings alone.
 - **Eleven more apps no longer report to their makers:** Changedetection.io, Docmost, Duplicati, Lidarr, Navidrome, Pocket ID, Prowlarr, Radarr, Sonarr, Stirling PDF and Tailscale. Each restarts once with this update; if Tailscale is your only way in to the computer, have another ready first. The Privacy page names the few that still do, and where to turn it off.
 - **Test everything answers more by itself.** Copy result also says whether every app still reads its drive, the apps behind the VPN came back, Homelab Wizard opened by itself after a restart, and Library stayed tidy, in fixed words with no name in them.
@@ -209,12 +213,15 @@ Notes are grouped as **New**, **Improved**, and **Fixed**, one line each, in pla
 - **Gold Tier apps:** `homelab apps` marks the household's core apps (Immich, Vaultwarden, Paperless-ngx, Jellyfin, Navidrome, Seerr, Sonarr, Radarr, Prowlarr, AdGuard Home, Tailscale, Duplicati) as *gold* and every other as *experimental*, and `homelab apps --gold` lists only the core; `--json` gives each app's `tier`. Nothing is removed.
 <!-- Lane B (Library, Finances): add a line just below this one. -->
 - **Ready to watch:** an alert when a film or show you asked for can be played, once Jellyfin has it. What *Add a list* brought comes as one alert in the evening. Settings › Alerts turns it off.
+- **Fill the gaps**, while arranging the Dashboard, closes the holes between your cards.
+- **A card's payment in one click:** in *Update balances*, a card that owes less than expected offers **Add a payment**: out of checking, into that card, with the card's logo. One already in checking is linked instead of added twice.
 - **Play a title without Decypharr, to try it:** `homelab links play "part of a title"` plays one of the library's links from TorBox by itself while it runs. Nothing else changes: it is the first step to needing one app fewer.
 - **The last day to cancel:** a yearly bill or contract can say how many days' notice it needs. Finances reminds you a week and a day before the last day, and the Dashboard asks: Keep, or Cancelled.
 - **How close the forecast came.** Each time a paycheck passes, Finances › Paychecks shows what it said checking would hold beside what it did.
 - **What you'll have, added up like a spreadsheet.** Finances › Paychecks: pick how many paychecks ahead, and it lists checking now, the paychecks, the bills, what goes to savings, what your cards owe, and what is left. Tap a line for what it is made of. **Compare** takes your own number and names the line that differs. A card nothing pays off is pointed out, and *This paycheck* shows what is left after each payment.
 - **Missing episodes, in Requests:** every show with episodes that have aired and aren't in your library, whoever asked for it: how many, why, and when it's looked for next. Press one for each season, and *Look now*. *Look for all* goes through them a season every two minutes, with *Pause* and *Stop…*. With Best versions off, it says so there, with *Turn on…*.
 - **Add a list, in Requests:** the best films or shows by years and genre, with what you have or asked for already left out. Untick any you don't want and press *Request*. They are asked for one at a time, a film every two minutes and a show every ten, also with the page closed or after a restart. A list waits by itself while the drive is short of room or TorBox takes no more, and says so. *Pause* and *Stop…* are on it.
+- **Bills every 2, 4 or 6 months, and every 2 years.** Pick them for a payment on any device. They count in what to set aside and what subscriptions cost, come over from Wallos, and are found in your transactions (every 2 years excepted).
 - **Requests, in Library:** find a film or a show and ask for it from your Mac or your iPhone, then see where it stands: on the way, arrived, waiting for a copy, or not out yet. It is written down before it says *Requested*, so it's there when you open the page again, on any device. *Look now* and *Remove request* are a press away.
 - **Films and shows arrive again with a lot of music in Decypharr:** with about a hundred albums there, homelab couldn't read its list, and nothing requested was filed (ISSUE-0315).
 - **Decypharr's links are checked before they play:** homelab turns this on by itself, once every link in your library is ready for it. Nothing stops playing, and there is nothing to do (ISSUE-0318).
@@ -406,6 +413,7 @@ Finances: picking a kind of payment no longer moves the page, and the Dashboard,
 
 ### Improved
 
+- **An app's address, tidier:** a small copy sign beside it in place of the Copy button, and no line under it about the internet: *Reach it away from home* says that.
 - **Jobs without the log:** every job panel shows a moving bar and how it went in a few words; the command log stays folded under Show details.
 
 <!-- The iPhone and iPad app (lane 4): add a line just below this one. -->
@@ -418,6 +426,7 @@ Finances: picking a kind of payment no longer moves the page, and the Dashboard,
 - **Remove old containers, as a list:** Home's *More… › Clean up old containers* shows a row per old container (its app's logo, name and old image) with *Remove N*, then *Removed ✓* on each; the command's words wait under *Show details*.
 - **Bills on the Homelab app shows a pay period as the computer does:** on the iPhone and iPad, each pay period starts with whose paycheck it is, says what checking holds on payday once its own payments are out and what the period itself comes to, lists every account after it with what changed, and says under each bill how it's paid: its kind, on a card, from another account, or from someone else.
 <!-- Lane A (the system side): add a line just below this one. -->
+- **You hear sooner when something stops:** an app or a watched address that goes down is alerted about in about three minutes, not up to half an hour. Restarts still wait as long as before, so an app slow to start is left to finish.
 - **Move out no longer saves its file on a Desktop or in Documents that iCloud Drive syncs:** it holds every password, so it asks for another folder.
 - **Apps you open now and then rest until you open them,** and give their memory back: Stirling PDF, Komga, Kavita, RomM and a few more. Keep one running with *Sleep when not used*, on its page. Music, films, photos, passwords and DNS always run.
 - **An app that sleeps wakes when you open its address,** from a bookmark, an app on your phone or your own domain in Nginx Proxy Manager. Where homelab can't set that up, the app is left running.
@@ -516,6 +525,12 @@ Finances: picking a kind of payment no longer moves the page, and the Dashboard,
 - **Finish setting up says how many are left:** on a phone's Status, the card reads *8 left* instead of *2 of 10 done · 8 left*, as the iPhone's *8 steps left*.
 <!-- Lane B (Library, Finances): add a line just below this one. -->
 - **Purple again, on every screen:** Homelab Wizard's own color is purple once more, with a soft glow behind the page, Library and Finances included. Another color, or your system's own, is in Settings › Appearance.
+- **Library's Folders card is half as tall on a phone:** places are said as *Hobbies*, not as paths, and what only the Mac can do isn't listed.
+- **The Tidy up window is calmer:** one line for each thing fixed, *Undo all* and *Try again* beside what they are about, and *Done* on its own.
+- **The big originals of shrunk music go sooner on a drive with little room:** under 10% free, the same day's too (it was 5%). The smaller copies stay in your library.
+- **Lidarr's daily limit counts every album:** it also took what its search sites had new, with no limit, over 50 in a day. That is off now, a new album has its turn in the day's ten, and Settings › Library › Downloads has the number.
+- **Transfers have the logo of the account they went to,** on the iPhone and iPad too.
+- **What you'll have is shorter:** your cards are one line, opened into what each owes now and what is still to go on it, and *Left in checking* says what usual spending would leave.
 - **Waiting for books is lighter:** each minute, ChaptarrNG handed over its last 1,000 lines of history, each with its book. Now it is asked only whether a book came, and gives the rest when one did, and once an hour.
 - **A series' books are named alike:** *River Saga 05 - The Salt Road* and *The Glass Harbor Book Four of 'The River Saga'* become *The Salt Road* and *The Glass Harbor*, each with its series and number. One called only *River Saga 12* gets its real title when Hardcover knows it.
 - **Fix all gets to the end.** What one fix leads to is done with it, so a second look finds nothing left. After it, what arrives is put right the same night, with no second press.
@@ -567,13 +582,11 @@ Finances: picking a kind of payment no longer moves the page, and the Dashboard,
 <!-- Lane A (the system side): add a line just below this one. -->
 - **A Roll back that fails halfway puts today's data back,** and the app runs again; it was left stopped. One cut short by a crash or the power says how to undo it: `homelab rollback <app> --undo`.
 - **A job's log keeps its older half** when two of the homelab's agents trim it at the same moment, as one hands over to the next. Most of it could be lost.
+- **A Roll back that fails halfway puts today's data back,** and the app runs again; it was left stopped. One cut short by a crash or the power says how to undo it: `homelab rollback <app> --undo`, or *Undo the roll back* on the app's page. Until then nothing starts it.
 - **An update waits for a running job.** Updating Homelab Wizard during the nightly backup, or another job, ended that job halfway. It now waits, says *Update waiting*, and goes on by itself.
 - **Three quiet gaps in the backups closed.** A night without the settings file (`.env`) is said to have failed, a copy cut short leaves the one before it whole, and the weekly check waits for Duplicati when it isn't running, where it skipped that week.
-- **Requests on the iPhone, iPad and Mac app.** Library › Requests searches for a film or a show, asks for it, and shows where each stands. It's read again every few seconds while it's open.
-- **Bills every 2, 4 or 6 months, and every 2 years.** Pick them for a payment on any device. They count in what to set aside and what subscriptions cost, come over from Wallos, and are found in your transactions (every 2 years excepted).
 - **A film or episode keeps its name when its smaller copy can't take its place:** if the last step fails, the original comes back from the Trash and the copy waits for the next try. Before, only the copy was left, under a temporary name.
 - **No logs on the iPhone, iPad and Mac app either.** An app's page has *Problems* in plain words, with *Copy for Help* and *Explain This*. A job says what happened instead of printing its output.
-- **What your apps have saved so far,** on Subscriptions: the sum since the first night recorded, a year at most. With your own media left out it starts once a week of nights has kept it apart.
 - **One accent, one look.** The accent picked in Settings › Appearance now colours Library, Finances and the sidebar too, which stayed purple. Glows and tints are gone, and buttons share one shape.
 - **No logs in the app.** *Show log*, *Show details* and *Copy log* are gone from every screen: a job shows its bar and its apps, and says in a sentence why it stopped. An app's page still lists what goes wrong in plain words. An alert's *Show Logs* is now *See why*, and opens that page.
 - **Nothing pops up under the mouse.** The app's own bubbles are gone; an ⓘ opens when you press it.
@@ -763,6 +776,9 @@ Finances: picking a kind of payment no longer moves the page, and the Dashboard,
 <!-- Lane B (Library, Finances): add a line just below this one. -->
 - **Films keep playing after a new domain or tailnet name.** *Connect apps* now has every link in your library open at the new address; before, most kept the old one and stopped playing. A film is tried there first, and Activity says how many links moved. Links that aren't the homelab's own are left alone, also by the daily check of them; if some keep that check off, one alert and Decypharr's page say so.
 - **Requests knows its films and shows by name at once.** With many requests, rows said *A film* or *A show* for minutes. Names now come from Radarr and Sonarr, are looked up before you open the page, and one still on its way is a grey bar, on the computer and the iPhone.
+- **A song really called *[untitled]* is left alone:** Library took it for one with no name, and said *Fixed, but it came back*.
+- **A card's pending charge that went through is no longer taken for a difference** in *Update balances*.
+- **Hidden amounts line up:** an account's amount is level with its name, a budget's *of* has no gap before it, and a credit score's line no longer ends in a dot.
 - **Hiding amounts no longer moves anything.** Finances' cards keep their size and place with amounts hidden, on every page, and nothing left in the page says how an amount stands. A quick second click on the eye counts too.
 - **Books aren't downloaded twice.** Each time the download apps woke, ChaptarrNG looked for every book it lacked, some of which Library had already filed. It's now ten a day at most, fewer when space is short, and none fetched in the last 30 days unless that failed. A day with the computer off no longer leaves it looking for a book you have (ISSUE-0322).
 - **Films and TV come as whole files only while the drive has room.** When Decypharr doesn't answer, Sonarr and Radarr send a release to qBittorrent, and Usenet always comes whole. That now waits while there is less than 100 GB over *Keep free for downloads* and what is still coming; links go on as before. *Whole files when there's no link* in Settings turns them off for good, and is off on a new homelab (ISSUE-0321).

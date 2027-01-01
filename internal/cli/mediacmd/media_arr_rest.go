@@ -89,10 +89,8 @@ var arrQueues = downloads.Queues
 // arrSearch is what each app is asked on a wake: an RSS sync, and a search
 // of what's missing; Lidarr's albums and ChaptarrNG's books a few a day (searchAlbums).
 var arrSearch = map[string][]string{
-	"sonarr":     {"RssSync", "MissingEpisodeSearch"},
-	"radarr":     {"RssSync", "MissingMoviesSearch"},
-	"lidarr":     {"RssSync"},
-	"chaptarrng": {"RssSync"},
+	"sonarr": {"RssSync", "MissingEpisodeSearch"},
+	"radarr": {"RssSync", "MissingMoviesSearch"},
 }
 
 // arrNow is what's on the way, as the apps that are up say.
@@ -314,6 +312,7 @@ var arrPendingNow = arrPending
 func (h *Cmd) restArr(ctx context.Context, env map[string]string, now time.Time) {
 	if off(env["TIDY_ARR_REST"]) {
 		h.arrWhy("")
+		h.albumsAwake(ctx, now)
 		return
 	}
 	if h.JobRunning() {

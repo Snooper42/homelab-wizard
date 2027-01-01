@@ -79,8 +79,8 @@ export const libraryPlacesSmokes = [
       { name: 'Tidy Up: Change where your libraries live picks a drive, and restarts the apps after asking', screen: 'tidy', mock: { tidyDrives: drives, tidyPlaces }, run: async (page) => {
         await tidyTab(page, 'Inbox');
         await page.click('#tidy .tidyfoldersbtn');
-        await page.waitForSelector('#tidy .tidyinbox:has-text("Your libraries live in /Volumes/Hobbies.")', { timeout: 5000 });
-        await page.click('#tidy .tidyinbox button:text-is("Change where your libraries live…")');
+        await page.waitForSelector('#tidy .tidyinbox li:has(strong:text-is("Your libraries")) [title]:text-is("Hobbies")', { timeout: 5000 });
+        await page.click('#tidy .tidyinbox button[aria-label="Change where your libraries live"]');
         const card = '#tidy .tidyplaces';
         await page.waitForSelector(`${card} .tidydrive[aria-checked="true"]:has(strong:text-is("Hobbies")):has-text("Your libraries are here now")`, { timeout: 5000 });
         await page.waitForSelector(`${card} li:has(strong:text-is("Books")):has-text("/Volumes/Hobbies/Books · a Calibre library, 288 authors")`, { timeout: 3000 });
@@ -100,7 +100,7 @@ export const libraryPlacesSmokes = [
         await page.click('nav button[data-screen="tidy"]');
         await tidyTab(page, 'Inbox');
         await page.click('#tidy .tidyfoldersbtn');
-        await page.click('#tidy .tidyinbox button:text-is("Change where your libraries live…")');
+        await page.click('#tidy .tidyinbox button[aria-label="Change where your libraries live"]');
         const card = '#tidy .tidyplaces';
         await page.click(`${card} .tidydrive:has(strong:text-is("New"))`);
         await page.waitForSelector(`${card} .tidyplacego .hostonly:text-is("Only on the Mac")`, { timeout: 5000 });

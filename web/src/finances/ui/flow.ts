@@ -1,6 +1,6 @@
 // Where arranged cards go: in their order, each as high as it fits and then as far left, so nothing leaves a hole a card
 // after it could fill. A card held over the board goes to the place in the order that puts it nearest where it is held.
-import { stack, type Box, type Spot } from './Packed';
+import { cost, stack, type Box, type Spot } from './Packed';
 
 /** Six columns: a third is two of them, a half three. */
 export const columns = 6;
@@ -15,6 +15,29 @@ export function flow(boxes: Box[], gap: number, cols = columns): { spots: Spot[]
     return best;
   });
   return stack(boxes, cols, gap, at);
+}
+
+/** The same cards with fewer holes between them: moved in the order, or made wider or narrower, only where that fills one.
+ *  tall[i][span] is how tall card i is at each width it may have; spans, how wide each is now. */
+export function fill(tall: number[][], spans: number[], gap: number): { i: number; span: number }[] {
+  const judge = (list: { i: number; span: number }[]) => {
+    const { spots } = flow(list.map((x) => ({ span: x.span, h: tall[x.i][x.span] })), gap);
+    return cost(tall, spans, columns, gap, list.map((x, n) => ({ ...x, col: spots[n].col })));
+  };
+  let now = spans.map((span, i) => ({ i, span })), low = judge(now);
+  for (let round = 0; round < 12; round++) {
+    let best = now;
+    now.forEach((x, at) => {
+      const rest = now.filter((_, n) => n !== at);
+      for (const span of Object.keys(tall[x.i]).map(Number)) for (let to = 0; to <= rest.length; to++) {
+        const next = [...rest.slice(0, to), { i: x.i, span }, ...rest.slice(to)], c = judge(next);
+        if (c < low - 1) { low = c; best = next; }
+      }
+    });
+    if (best === now) break;
+    now = best;
+  }
+  return now;
 }
 
 /** Which place in the order puts the held box nearest to want; now keeps its place unless another is clearly nearer. */

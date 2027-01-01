@@ -358,6 +358,28 @@ export const financesDashboardSmokes = [
     await finTab(page, 'Dashboard');
     await page.waitForSelector(`${btn}:has-text("Dashboard")`, { timeout: 5000 });
   } },
+  // Arranged with holes between the cards: Fill the gaps closes them, and Undo has them as they were.
+  { name: 'Finances: Fill the gaps closes the holes in an arranged Dashboard', screen: 'finances', mock: { ledger: ledgerMonths }, run: async (page) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.click('#finRoot button[aria-label="Arrange the Dashboard"]', { timeout: 5000 });
+    await page.waitForSelector('#finRoot .fx-board.arranged.editing .fx-slot[data-card="networth"] .fx-slotmenu', { timeout: 5000 });
+    const pick = async (id, what) => { await page.click(`#finRoot .fx-slot[data-card="${id}"] .fx-slotmenu button[aria-haspopup]`); await page.click(`#finRoot .fx-slot[data-card="${id}"] [role=menuitem]:text-is("${what}")`); };
+    for (const id of ['now', 'latest']) if (await page.locator(`#finRoot .fx-slot[data-card="${id}"] [role=menuitem]`).count() === 0) await pick(id, 'A third').catch(() => {});
+    const empty = () => page.evaluate(() => { const b = document.querySelector('#finRoot .fx-board.arranged'), cards = [...b.querySelectorAll(':scope > .fx-slot')].filter((e) => e.offsetHeight); return Math.round(100 * (1 - cards.reduce((t, e) => t + (e.offsetWidth + 20) * (e.offsetHeight + 20), 0) / ((b.offsetWidth + 20) * (b.offsetHeight + 20)))); });
+    const looks = () => page.$$eval('#finRoot .fx-board.arranged > .fx-slot', (l) => JSON.stringify(l.map((e) => [e.dataset.card, e.dataset.width])));
+    const had = await empty(), was = await looks();
+    const start = Date.now();
+    await page.click('#finRoot .fx-arrange button:text-is("Fill the gaps")');
+    await page.waitForTimeout(400);
+    const now = await empty();
+    if (Date.now() - start > 4000) throw new Error(`it took ${Date.now() - start} ms`);
+    if (now > had || now > 12) throw new Error(`${had}% empty before, ${now}% after`);
+    if (process.env.SMOKE_SHOTS) await page.screenshot({ path: `${process.env.SMOKE_SHOTS}/filled-${await page.evaluate(() => (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'))}.png`, fullPage: true });
+    if (await looks() !== was) {
+      await page.click('#finRoot .fx-arrange button:text-is("Undo")');
+      if (await looks() !== was) throw new Error('Undo did not put them back');
+    }
+  } },
   { name: 'Finances: the Dashboard is arranged, kept on this device, and Reset', screen: 'finances', run: async (page) => {
     const ids = () => page.$$eval('#finRoot .fx-board.arranged > .fx-slot', (l) => l.filter((x) => x.querySelector('.card')).map((x) => x.dataset.card));
     await page.click('#finRoot button[aria-label="Arrange the Dashboard"]', { timeout: 5000 });

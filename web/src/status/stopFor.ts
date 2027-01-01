@@ -26,7 +26,12 @@ export function stopChoices(now = new Date()): StopChoice[] {
 
 /** Stopped by the watchdog, after Docker restarted it over and over: unlike
  * one stopped by you, it needs a look (its page's Problems may say why). */
-export const keptRestarting = (s?: stopped.Stop) => s?.why === 'restarting';
+const keptRestarting = (s?: stopped.Stop) => s?.why === 'restarting';
+
+/** Its roll back was cut short (the power, a crash): its data is half of each day, and nothing starts it. */
+const halfPutBack = (s?: stopped.Stop) => s?.why === 'half';
+/** Stopped, and it needs a look: not one stopped by you. */
+export const stopNeedsLook = (s?: stopped.Stop) => keptRestarting(s) || halfPutBack(s);
 
 /** Stopped by the homelab for a moment (the copy before its update). */
 const forAJob = (s: stopped.Stop) => s.why === 'job';
@@ -36,6 +41,7 @@ const forAJob = (s: stopped.Stop) => s.why === 'job';
  * one the watchdog stopped, "Stopped: it restarted 5 times in an hour". */
 export function stoppedWords(s: stopped.Stop, now = new Date()): string {
   if (keptRestarting(s)) return `Stopped: it restarted ${s.restarts || 'many'} times in an hour`;
+  if (halfPutBack(s)) return 'Stopped: its roll back was cut short';
   if (forAJob(s)) return 'Back in a moment';
   if (s.why === 'idle') return 'Asleep';
   if (s.why === 'tidy') return 'Resting';
@@ -59,6 +65,7 @@ export function stoppedByItself(a: { stoppedAt?: string; stoppedWhy?: string }, 
 export function stoppedNext(a: { state: string; stoppedWhy?: string; waitingFor?: string }, held?: stopped.Stop, paused = false, now = new Date()): [why: string, todo: string] {
   if (a.state !== 'stopped') return ['', ''];
   if (held && keptRestarting(held)) return ['The watchdog stopped it after Docker restarted it again and again. Problems below may say why.', 'Once that is put right, Start tries again.'];
+  if (halfPutBack(held)) return ['Its roll back was cut short, so its data is half old and half new.', 'Undo the roll back puts back what it held before.'];
   if (held && forAJob(held)) return ['The homelab is changing it: it starts again by itself.', ''];
   if (held?.why === 'idle') return ['Nobody was using it. Opening it wakes it.', ''];
   if (held?.why === 'tidy') return ['Library has nothing for it to do: it starts again by itself when there is.', ''];
