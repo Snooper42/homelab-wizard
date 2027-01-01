@@ -36,6 +36,7 @@ type oneHome struct {
 
 	theirs map[string]string // the link files Decypharr keeps of its own
 	unread error
+	closed bool // the player opens nothing
 }
 
 func newOneHome(t *testing.T) *oneHome {
@@ -57,7 +58,7 @@ func newOneHome(t *testing.T) *oneHome {
 		_, how := links.Sign("http://x"+r.URL.String(), h.secret)
 		return how == links.Right && !h.lost
 	})
-	h.s.own = links.Own{Address: film(func(r *http.Request) bool { return stream.Signed("http://x"+r.URL.String(), playsWith) }),
+	h.s.own = links.Own{Address: film(func(r *http.Request) bool { return !h.closed && stream.Signed("http://x"+r.URL.String(), playsWith) }),
 		Signed: func(a string) bool { return stream.Signed(a, playsWith) }}
 	h.files = map[string]string{heat: h.decypharrs("http://links.example.org"), ronin: h.decypharrs("http://links.example.org")}
 	root, _ := clitest.RepoCopy(t)
