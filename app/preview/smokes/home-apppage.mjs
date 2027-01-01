@@ -315,12 +315,12 @@ export const homeAppPageSmokes = [
   { name: 'Stop on an app’s page asks for a second click', screen: 'app:vikunja', mock: pageMock, run: async (page) => {
     const stop = page.locator('#app .pagehead .btngroup button:text-is("Stop")');
     await stop.click({ timeout: 5000 });
-    await page.waitForSelector('#app .pagehead button.confirm[aria-label="Click again to stop"]', { timeout: 1000 });
+    await page.waitForSelector('#app .pagehead button.confirm[aria-label^="Click again to stop "]', { timeout: 1000 });
     if (await page.evaluate(() => window.__MOCK.calls.AppAction)) throw new Error('one click on Stop stopped the app');
     await page.keyboard.press('Tab');
     await page.waitForSelector('#app .pagehead .btngroup button:text-is("Stop")', { timeout: 1000 });
     await stop.click();
-    await page.click('#app .pagehead button[aria-label="Click again to stop"]');
+    await page.click('#app .pagehead button[aria-label^="Click again to stop "]');
     await page.waitForFunction(() => window.__MOCK.calls.AppAction === 1, null, { timeout: 5000 });
   } },
   // The owner, Jan 1: "The status screen moves a lot when you click stop." Asked again, nothing on the page moves.
@@ -344,7 +344,7 @@ export const homeAppPageSmokes = [
         const moved = after.filter((x, i) => x !== before[i]);
         if (moved.length || after.length !== before.length) throw new Error(`${width}px, text at ${zoom * 100}%: ${moved.slice(0, 4).join('; ')}`);
         if (zoom === 1) await middle(stop);
-        if (await stop.getAttribute('aria-label') !== 'Click again to stop' || await stop.innerText() !== 'Sure?') throw new Error('it does not ask');
+        if (await stop.getAttribute('aria-label') !== 'Click again to stop Vikunja' || await stop.innerText() !== 'Sure?') throw new Error('it does not ask');
         if (await stop.evaluate((b) => { const i = document.createElement('i'); i.style.color = 'var(--bad)'; b.after(i); const same = getComputedStyle(i).color === getComputedStyle(b).color; i.remove(); return !same; })) throw new Error('asked again, it is not red');
         await stop.evaluate((b) => b.blur());
         await page.waitForSelector('#app .pagehead button.confirm', { state: 'detached', timeout: 1000 });
@@ -397,7 +397,7 @@ export const homeAppPageSmokes = [
   // pointer is on it.
   { name: 'Undo: ⌘Z after a Stop, and the note’s 10 seconds', screen: 'app:vikunja', run: async (page) => {
     await page.click('#app .pagehead .btngroup button:text-is("Stop")', { timeout: 5000 });
-    await page.click('#app .pagehead button[aria-label="Click again to stop"]');
+    await page.click('#app .pagehead button[aria-label^="Click again to stop "]');
     await page.waitForSelector('.undonote .undowords:text-is("Stopped Vikunja")', { timeout: 5000 });
     if (await page.isVisible('#cliPanel')) throw new Error('a sheet opened for a Stop: it runs on the row now');
     const mac = await page.evaluate(() => /Mac/.test(navigator.platform));
@@ -406,7 +406,7 @@ export const homeAppPageSmokes = [
     if (await page.isVisible('.undonote')) throw new Error('the note stayed after ⌘Z');
     await page.waitForSelector('#app .pagehead .btngroup button:text-is("Stop")', { timeout: 5000 });
     await page.click('#app .pagehead .btngroup button:text-is("Stop")');
-    await page.click('#app .pagehead button[aria-label="Click again to stop"]');
+    await page.click('#app .pagehead button[aria-label^="Click again to stop "]');
     const note = page.locator('.undonote');
     await note.waitFor({ timeout: 5000 });
     await note.hover();
@@ -557,7 +557,7 @@ export const homeAppPageSmokes = [
   { name: 'A failed action puts the page and the row back and says why', screen: 'app:vikunja', mock: { actionDelay: 500, actionError: 'the container runtime stopped answering' }, run: async (page) => {
     await openAppPage(page, 'Vikunja');
     await page.click('#app button:text-is("Stop")', { timeout: 5000 });
-    await page.click('#app button[aria-label="Click again to stop"]', { timeout: 1000 });
+    await page.click('#app button[aria-label^="Click again to stop "]', { timeout: 1000 });
     await page.waitForSelector('#app .pill:has-text("Stopping…")', { timeout: 300 });
     await page.waitForSelector('#app .rowerr:has-text("Could not stop: the container runtime stopped answering")', { timeout: 5000 });
     await page.waitForSelector('#statusPart .cattile:has(.catname:text-is("Vikunja")) .catline.bad:has-text("Could not stop")', { state: 'attached', timeout: 2000 });

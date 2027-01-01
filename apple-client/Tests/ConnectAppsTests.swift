@@ -23,7 +23,7 @@ struct ConnectAppsTests {
         #expect(s.troubles.map(\.words) == ["Sign-in needed · 2 links blocked", "Sign in failed"])
         // An app's links under it; a link of no app alone; one still planned is in neither.
         #expect(s.connected.map(\.links.count) == [2, 1, 1] && s.count == 4)
-        #expect(s.title(running: false) == "4 connected · 2 need attention" && s.title(running: true) == "4 connected…")
+        #expect(s.title(running: false) == "4 connected · 2 need attention" && s.title(running: true) == "4 so far")
         #expect(ConnectSummary([]).title(running: false).isEmpty)
     }
 

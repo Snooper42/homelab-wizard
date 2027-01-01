@@ -582,6 +582,7 @@ Finances: picking a kind of payment no longer moves the page, and the Dashboard,
 - **Finances' cards in a narrow window:** cards picked a third wide go two across, then one, as the window narrows, instead of staying three across with each name a letter a line.
 - **This Month on the Homelab app's Transactions reads the computer's month:** it took the phone's own date where the rest of Finances takes the computer's, said *-$0* when nothing had gone out, and showed three zeros on a month with nothing in it yet. Now it follows the computer's today, nothing out is $0, and an empty month says *Nothing yet this month.* At the largest text its heading no longer fills the screen.
 <!-- Lane A (the system side): add a line just below this one. -->
+- **Connect apps waits for Kapowarr** to start again once its way through the VPN has changed.
 - **Stop asks again without moving the page:** it says *Sure?* in its own place, and so do Library's buttons that ask twice.
 - **On the Home Screen, the bar goes back to the foot** once the keyboard has gone: an iPhone could leave it in the middle of the screen.
 - **On a phone:** an address's copy sign is right after its last word, a failed app in Connect apps is one line, and a field's ring is the app's own colour.
