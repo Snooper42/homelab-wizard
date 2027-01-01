@@ -605,6 +605,7 @@ Finances: picking a kind of payment no longer moves the page, and the Dashboard,
 - **This Month on the Homelab app's Transactions reads the computer's month:** it took the phone's own date where the rest of Finances takes the computer's, said *-$0* when nothing had gone out, and showed three zeros on a month with nothing in it yet. Now it follows the computer's today, nothing out is $0, and an empty month says *Nothing yet this month.* At the largest text its heading no longer fills the screen.
 <!-- Lane A (the system side): add a line just below this one. -->
 - **One app that can't be updated no longer holds back the others.** An image that couldn't be downloaded, or a new version that didn't start, left every app beside it on its old version, and could turn their nightly updates off. The night's alert now says which apps, why, and what to press. An app that needs one left behind waits for it, and keeps its nightly updates on.
+- **On a phone, the purple glow has no hard edge under the status bar:** it comes up softly out of the bar's own color, light and dark.
 - **Connect apps waits for Kapowarr** to start again once its way through the VPN has changed.
 - **Connect apps says why Kapowarr fails**, where it read *Internal Server Error*: *Kapowarr can't write its database*, say. With the VPN down it names the VPN, not your Comic Vine key or FlareSolverr.
 - **Stop asks again without moving the page:** it says *Sure?* in its own place, and so do Library's buttons that ask twice.

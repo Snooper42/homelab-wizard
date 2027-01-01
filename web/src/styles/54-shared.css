@@ -40,3 +40,13 @@
   html.companion nav #calcOpen :is(.calcopen, .askopen, .dropopen)::before { content:''; position:absolute; inset:-9px 0; }
   html.companion #sideEditBtn button.sideeditbtn::before { inset:-8px -10px; }
 }
+/* Under a phone's status bar the glow comes up out of the bar's own colour, so no edge shows where the page begins. The bar
+ * takes the body's colour, or the theme-color (internal/companion, the same one): the page's. Not drawn behind the bar: iOS
+ * then writes its clock in white, over a light page too. */
+@media (max-width: 700px), (pointer: coarse) {
+  html.companion { --bar-bg:var(--bg); }
+  html.companion:not(#_) body { background:var(--bar-bg); }
+  html.companion:not(.islands, #_) main { border-radius:0; box-shadow:none; } /* the sidebar's edge, with no sidebar beside it */
+  html.companion main { --glow-top:linear-gradient(var(--bar-bg), transparent 120px); }
+}
+@media (prefers-color-scheme: dark) and (max-width: 700px), (prefers-color-scheme: dark) and (pointer: coarse) { html.companion { --bar-bg:var(--fin-night); } }

@@ -573,6 +573,33 @@ export const homeLooksSmokes = [
     if ((await read())[1] !== 'none') throw new Error('the glow stays with more contrast');
     await page.emulateMedia({ contrast: 'no-preference' });
   } })),
+  // The owner's iPhone, Jan 1: the glow began in a hard line under the status bar, which takes the body's colour.
+  ...['status', 'tidy', 'finances', 'settings'].map((screen) => ({ name: `The phone: the glow comes up out of the status bar's color, with no edge: ${screen}`, screen, phone: ['companion', 'finances', 'can-change'], touch: true, run: async (page) => {
+    await page.waitForSelector(`#${screen}.active`, { timeout: 5000 });
+    await page.waitForTimeout(400);
+    // The pixels down the left edge, where the glow is strong and nothing is written, as [red, green, blue] by row.
+    const rows = async () => {
+      const png = (await page.screenshot({ scale: 'css', clip: { x: 0, y: 0, width: 390, height: 200 } })).toString('base64');
+      return page.evaluate(async (b64) => {
+        const img = new Image(); img.src = 'data:image/png;base64,' + b64; await img.decode();
+        const c = document.createElement('canvas'); c.width = 390; c.height = 200;
+        const g = c.getContext('2d'); g.drawImage(img, 0, 0);
+        const at = (x, y) => [...g.getImageData(x, y, 1, 1).data].slice(0, 3);
+        g.fillStyle = getComputedStyle(document.body).backgroundColor; g.fillRect(0, 199, 1, 1);
+        return { bar: at(0, 199), top: [3, 90, 200, 300, 387].map((x) => at(x, 0)), down: at(6, 150) };
+      }, png);
+    };
+    const off = (a, b) => Math.max(...a.map((v, i) => Math.abs(v - b[i])));
+    const still = await rows();
+    if (await page.$eval('main', (m) => getComputedStyle(m).boxShadow) !== 'none') throw new Error("the sidebar's edge down a page with no sidebar");
+    for (const p of still.top) if (off(p, still.bar) > 2) throw new Error(`the page begins in ${p} under a bar of ${still.bar}`);
+    if (off(still.down, still.bar) < 4) throw new Error(`no glow left: ${still.down}`);
+    await page.evaluate(() => { document.querySelector('main').scrollTop = 300; });
+    await page.waitForTimeout(200);
+    const moved = await rows();
+    for (const p of [moved.top[0], moved.top[4]]) if (off(p, moved.bar) > 2) throw new Error(`scrolled, the page begins in ${p} under a bar of ${moved.bar}`);
+    await page.evaluate(() => { document.querySelector('main').scrollTop = 0; });
+  } })),
   { name: 'Mac: the Dock icon shows how many apps need a look', screen: 'status', run: async (page) => {
     await page.waitForFunction(() => window.__MOCK.attention !== undefined, null, { timeout: 5000 });
     const [dock, side] = await page.evaluate(() => [window.__MOCK.attention, document.getElementById('statusCount').textContent]);
