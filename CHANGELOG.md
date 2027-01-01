@@ -447,6 +447,7 @@ Finances: picking a kind of payment no longer moves the page, and the Dashboard,
 - **Bills on the Homelab app shows a pay period as the computer does:** on the iPhone and iPad, each pay period starts with whose paycheck it is, says what checking holds on payday once its own payments are out and what the period itself comes to, lists every account after it with what changed, and says under each bill how it's paid: its kind, on a card, from another account, or from someone else.
 <!-- Lane A (the system side): add a line just below this one. -->
 - **Sonarr, Radarr, Lidarr, Prowlarr, Bazarr and LazyLibrarian get a checked copy of their database each night,** like the other apps. Before, only their live file was copied, which can come back damaged.
+- **Settings › Alerts says what it can't hold back:** under *Backups*, that Duplicati also sends its own warnings to the ntfy app, whatever is chosen there.
 - **Connect apps says which part Kapowarr refused:** its sign-in, its folder, or its way through the VPN, where every one read *Kapowarr refused it*.
 - **You hear sooner when something stops:** an app or a watched address that goes down is alerted about in about three minutes, not up to half an hour. Restarts still wait as long as before, so an app slow to start is left to finish.
 - **Move out no longer saves its file on a Desktop or in Documents that iCloud Drive syncs:** it holds every password, so it asks for another folder.

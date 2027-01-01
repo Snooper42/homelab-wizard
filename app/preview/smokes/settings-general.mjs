@@ -421,6 +421,10 @@ export const settingsGeneralSmokes = [
     await down.locator('.alerttest button').click();
     await down.locator('.alerttest [role=status]:text-is("Sent")').waitFor({ timeout: 3000 });
     if ((await page.evaluate(() => window.__MOCK.alertTests)).join() !== 'down') throw new Error('the test was of another kind');
+    // Duplicati's own alerts go past these choices: said where they are made, and only there.
+    if (await down.locator('.helptip:has-text("Duplicati")').count()) throw new Error("Duplicati's own alerts are on another kind");
+    await row('backups').locator('> .boxrow').click();
+    if ((await page.locator('#alerts-backups .helptip:has-text("Duplicati also sends")').count()) !== 1) throw new Error("Backups doesn't say Duplicati sends its own");
     if (await page.isVisible('#saveSettings')) throw new Error('a Save for what is kept already');
     if (await page.evaluate(() => window.__MOCK.saved)) throw new Error('written as a setting too');
   } },
@@ -428,7 +432,7 @@ export const settingsGeneralSmokes = [
   ...[[390, 844], [669, 867]].map(([width, height]) => ({ name: `The web page: Settings › Alerts, its choices open at ${width}`, screen: 'settings', phone: ['companion', 'can-change'], run: async (page) => {
     await page.setViewportSize({ width, height });
     await webSettingsPage(page, 'Alerts');
-    for (const k of ['down', 'updates']) await page.click(`#row-alerts-${k} > .boxrow`);
+    for (const k of ['down', 'updates', 'backups']) await page.click(`#row-alerts-${k} > .boxrow`);
     await page.click('#row-alerts-apps > .boxrow');
     await page.selectOption('select[aria-label="When: Updates"]', 'summary');
     await page.selectOption('select[aria-label="Pause alerts"]', '-1');
