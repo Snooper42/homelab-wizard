@@ -73,7 +73,12 @@ func (j *Jellyfin) SetPassword(ctx context.Context, id, password string) error {
 
 // Disable turns the user's IsDisabled policy on, keeping the rest of the
 // policy (libraries, parental ratings) as it was.
-func (j *Jellyfin) Disable(ctx context.Context, id string) error {
+func (j *Jellyfin) Disable(ctx context.Context, id string) error { return j.disabled(ctx, id, true) }
+
+// Enable turns it off again.
+func (j *Jellyfin) Enable(ctx context.Context, id string) error { return j.disabled(ctx, id, false) }
+
+func (j *Jellyfin) disabled(ctx context.Context, id string, is bool) error {
 	var user struct {
 		Policy map[string]any `json:"Policy"`
 	}
@@ -83,7 +88,7 @@ func (j *Jellyfin) Disable(ctx context.Context, id string) error {
 	if user.Policy == nil {
 		return fmt.Errorf("Jellyfin sent no policy for user %s", id)
 	}
-	user.Policy["IsDisabled"] = true
+	user.Policy["IsDisabled"] = is
 	_, err := j.c.call(ctx, http.MethodPost, "/Users/"+url.PathEscape(id)+"/Policy", user.Policy, nil)
 	return err
 }

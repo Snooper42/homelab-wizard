@@ -5,6 +5,12 @@ import Testing
 // Update All's and Fix's rows, as the computer's sheets have them.
 @Suite("Task plans")
 struct TaskPlanTests {
+    @Test func anUpdateThatClosesASecurityHoleSaysSoFirst() throws {
+        let plan = TaskPlan(try JSONDecoder.homelab().decode(UpdatePlan.self, from: Data(#"{"apps":[{"id":"a","name":"A","image":"ready"},{"id":"b","name":"B","news":"new","running":"1.0","newest":"1.1","image":"ready","fixes":["CVE-1"]},{"id":"c","name":"C","image":"ready","fixes":["CVE-1","CVE-2"]}],"held":[]}"#.utf8)))
+        #expect(plan.rows.map(\.id) == ["c", "b", "a"])
+        #expect(plan.rows.map(\.detail) == ["Closes 2 critical security holes", "1.0 → 1.1 · Closes a critical security hole", ""])
+    }
+
     private func update(_ json: String) throws -> TaskPlan {
         TaskPlan(try JSONDecoder.homelab().decode(UpdatePlan.self, from: Data(json.utf8)))
     }

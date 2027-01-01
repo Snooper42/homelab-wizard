@@ -297,15 +297,20 @@ func TestAnAppOfTheLibraryIsCheckedWithoutTheLibrary(t *testing.T) {
 		t.Fatal(err)
 	}
 	library := func() (seen []string) {
-		err := filepath.WalkDir(media, func(p string, d fs.DirEntry, err error) error {
+		err := filepath.WalkDir(media, func(p string, _ fs.DirEntry, err error) error {
 			if err != nil {
 				return err
 			}
-			st, err := d.Info()
-			if err == nil {
-				seen = append(seen, fmt.Sprint(p, " ", st.Mode(), " ", st.Size(), " ", st.ModTime().UnixNano()))
+			st, err := os.Lstat(p)
+			if err != nil {
+				return err
 			}
-			return err
+			is := fmt.Sprint(p, " ", st.Mode())
+			if !st.IsDir() { // Windows writes a folder's own time late; what is made or removed in it shows by name
+				is += fmt.Sprint(" ", st.Size(), " ", st.ModTime().UnixNano())
+			}
+			seen = append(seen, is)
+			return nil
 		})
 		if err != nil {
 			t.Fatal(err)

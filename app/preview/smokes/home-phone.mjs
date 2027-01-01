@@ -331,7 +331,7 @@ export const homePhoneSmokes = [
     if ((await page.$$eval('#settingsPick .boxrow', (l) => l.map((r) => r.dataset.page))).join() !== 'Alerts') throw new Error('a search leaves pages with no match');
     await page.fill('#settingsSearch', '');
     await phoneSettings(page, 'Alerts');
-    await page.waitForSelector('#alertHistoryCard .alertlist li', { timeout: 5000 });
+    await page.waitForSelector('#alertHistoryCard .alertlist li .badge', { timeout: 5000 }); // the kinds are read on their own, and can come after the alerts
     const kind = await page.$eval('#alertHistoryCard .alertlist li', (row) => row.querySelector('.badge').getBoundingClientRect().left - row.querySelector('.grow').getBoundingClientRect().left);
     if (Math.abs(kind) > 2) throw new Error(`an alert's kind starts ${Math.round(kind)}px off its words`);
     await phoneSettings(page, 'Devices');

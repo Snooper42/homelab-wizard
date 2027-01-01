@@ -32,6 +32,7 @@ import (
 	"github.com/Snooper42/homelab-wizard/internal/media"
 	"github.com/Snooper42/homelab-wizard/internal/notify"
 	"github.com/Snooper42/homelab-wizard/internal/outside"
+	"github.com/Snooper42/homelab-wizard/internal/people"
 	"github.com/Snooper42/homelab-wizard/internal/stopped"
 )
 
@@ -308,6 +309,7 @@ func (w *watchRun) engineChecks(ctx context.Context) error {
 	// alerted about, never restarted.
 	w.results = append(w.results, h.outsideChecks(ctx, containers, time.Now())...)
 	w.signups(ctx)
+	w.guests(ctx)
 	w.halfDatabase(ctx)
 	w.halfNight(ctx)
 	w.followHome(ctx, report)
@@ -382,6 +384,31 @@ func (w *watchRun) signups(ctx context.Context) {
 	}
 	if cli.SignupsOverdue(w.h.Root, time.Now()) {
 		w.results = append(w.results, health.Result{Name: "vaultwarden sign-ups", Err: errors.New("Vaultwarden still takes new accounts, past the time they were opened for")})
+	}
+}
+
+// guests ends the access of guests whose time has run out (homelab person
+// end), and fails a check while someone's couldn't be turned off.
+func (w *watchRun) guests(ctx context.Context) {
+	due := func() []people.Person {
+		list, err := people.Load(people.Path(w.h.Root))
+		if err != nil {
+			w.h.UI.Warn("reading the household: %v", err)
+		}
+		return people.Overdue(list, time.Now())
+	}
+	left := due()
+	if len(left) == 0 {
+		return
+	}
+	if w.scheduled {
+		if err := w.h.Here(ctx, w.h.UI, "person", "end"); err != nil {
+			w.h.UI.Warn("ending a guest's access: %v", err)
+		}
+		left = due()
+	}
+	for _, p := range left {
+		w.results = append(w.results, health.Result{Name: p.Name + "'s access", Err: errors.New("it has run out, but not all of it could be turned off yet: Remove them in Settings › People")})
 	}
 }
 

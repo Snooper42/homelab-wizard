@@ -421,6 +421,10 @@ export const settingsGeneralSmokes = [
     await down.locator('.alerttest button').click();
     await down.locator('.alerttest [role=status]:text-is("Sent")').waitFor({ timeout: 3000 });
     if ((await page.evaluate(() => window.__MOCK.alertTests)).join() !== 'down') throw new Error('the test was of another kind');
+    // Duplicati's own alerts go past these choices: said where they are made, and only there.
+    if (await down.locator('.helptip:has-text("Duplicati")').count()) throw new Error("Duplicati's own alerts are on another kind");
+    await row('backups').locator('> .boxrow').click();
+    if ((await page.locator('#alerts-backups .helptip:has-text("Duplicati also sends")').count()) !== 1) throw new Error("Backups doesn't say Duplicati sends its own");
     if (await page.isVisible('#saveSettings')) throw new Error('a Save for what is kept already');
     if (await page.evaluate(() => window.__MOCK.saved)) throw new Error('written as a setting too');
   } },
@@ -428,7 +432,7 @@ export const settingsGeneralSmokes = [
   ...[[390, 844], [669, 867]].map(([width, height]) => ({ name: `The web page: Settings › Alerts, its choices open at ${width}`, screen: 'settings', phone: ['companion', 'can-change'], run: async (page) => {
     await page.setViewportSize({ width, height });
     await webSettingsPage(page, 'Alerts');
-    for (const k of ['down', 'updates']) await page.click(`#row-alerts-${k} > .boxrow`);
+    for (const k of ['down', 'updates', 'backups']) await page.click(`#row-alerts-${k} > .boxrow`);
     await page.click('#row-alerts-apps > .boxrow');
     await page.selectOption('select[aria-label="When: Updates"]', 'summary');
     await page.selectOption('select[aria-label="Pause alerts"]', '-1');
@@ -484,6 +488,7 @@ export const settingsGeneralSmokes = [
     const fold = card.locator('details.alertfold');
     if ((await fold.locator('summary').innerText()).trim() !== 'Updated 5 apps') throw new Error(`the update fold: ${await fold.locator('summary').innerText()}`);
     if (await fold.locator('summary + *').isVisible()) throw new Error('every updated app listed before the fold opens');
+    await card.locator('li .badge').first().waitFor({ timeout: 5000 }); // the kinds are read on their own, and can come after the alerts
     const chips = await card.locator('select[aria-label="Show"] option').allInnerTexts();
     if (chips.join('|') !== 'All alerts|Problems (3)|Something stops (5)|Updates (2)|Backups (6)') throw new Error(`filters: ${chips.join('|')}`);
     await card.locator('select[aria-label="Show"]').selectOption('updates');
@@ -496,6 +501,26 @@ export const settingsGeneralSmokes = [
     if ((await card.locator('li').count()) <= before) throw new Error('Show more shows no more');
     await card.locator('li .applink:text-is("Vikunja")').first().click();
     await page.waitForSelector('#app.active h1:text-is("Vikunja")', { timeout: 5000 });
+  } },
+  // The owner, Jan 1: "The nightly update did not finish", 6 apps folded, and no word of why. Each reason is a line, with its apps and what to press.
+  { name: 'Settings › Alerts sent: which apps weren’t updated, why, and what to press, whole on a phone', screen: 'settings', phone: ['companion', 'can-change'], mock: { alertLog: [{ id: 1, at: new Date(Date.now() - 36e5).toISOString(), topic: 'watchtower', priority: 4, title: "Homelab: 3 apps weren't updated",
+    body: "Updated: ntfy. Each one's data was copied first; homelab rollback <app> goes back for a week.\nProwlarr, qBittorrent: the VPN isn't connected, so fix Gluetun first.\nMealie: its new version didn't start, so the old one is back. Nightly updates are off for it: turn them on from its page.\nTo try again: Home › More… › Update apps." }] }, run: async (page) => {
+    await page.evaluate(() => document.querySelector('#settingsNav .pagebtn[data-page="Alerts"]').click());
+    const row = page.locator('#alertHistoryCard li').first();
+    await row.waitFor({ timeout: 5000 });
+    for (const width of [320, 390, 1280]) {
+      await page.setViewportSize({ width, height: 844 });
+      await page.waitForTimeout(60);
+      const text = await row.innerText();
+      for (const want of ["3 apps weren't updated", "Prowlarr, qBittorrent: the VPN isn't connected, so fix Gluetun first.", 'Nightly updates are off for it: turn them on from its page.', 'To try again: Home › More… › Update apps.'])
+        if (!text.includes(want)) throw new Error(`${width}px: not said: ${want}\n${text}`);
+      if (/homelab (rollback|update)|did not finish/.test(text)) throw new Error(`a command's words: ${text}`);
+      if (!(await row.locator('.applink:text-is("Mealie")').count())) throw new Error('Mealie is no link to its page');
+      const over = await row.evaluate((r) => r.scrollWidth - r.clientWidth);
+      if (over > 1) throw new Error(`${width}px: ${over}px too wide`);
+    }
+    await page.setViewportSize({ width: 390, height: 844 });
+    await row.scrollIntoViewIfNeeded();
   } },
   // The Settings handoff, PR 3: Library showed one row and hid 23 behind Show all. Its everyday settings now sit in boxes,
   // named for people, their values as .env has them; where it watches, where beets runs, Plex and the keys stay under Show all.
@@ -1004,7 +1029,7 @@ export const settingsGeneralSmokes = [
     const inner = await internal.locator('.dlegend li .dname').allTextContents();
     if (inner.join('|') !== 'Backups|Apps|macOS and other') throw new Error('Internal disk legend: ' + inner.join('|'));
     // The folders line made way for the legend (on hover now).
-    if (await page.locator('#storageDisks .disk .small').count()) throw new Error('the folders line still under a measured disk');
+    if (await page.locator('#storageDisks .disk > .small').count()) throw new Error('the folders line still under a measured disk');
   } },
   { name: 'Settings › Storage, a disk not measured yet keeps one fill and its folders', screen: 'settings', mock: { host: { ...host, disks: host.disks.map(({ parts, ...d }) => d) } }, run: async (page) => {
     await settingsPage(page, 'Storage');
@@ -1035,6 +1060,40 @@ export const settingsGeneralSmokes = [
     await page.waitForSelector('#measureNow:not([disabled]):text-is("Measure now")', { timeout: 5000 });
     if ((await page.evaluate(() => window.__MOCK.measuredCount)) !== 1) throw new Error('not measured once');
   } })),
+  // The owner's drive held 79 GB, then 32 GB, of trash nothing on the page said could go.
+  { name: 'Settings › Storage empties Library’s trash on a drive, after asking', screen: 'settings', run: async (page) => {
+    await settingsPage(page, 'Storage');
+    const disk = page.locator('#storageDisks .disk', { hasText: 'Hobbies' }), row = disk.locator('.heldlist li:has-text("Library’s trash")');
+    await row.waitFor({ timeout: 5000 });
+    if (!(await row.textContent()).includes('32 GB · empties itself within a week')) throw new Error(await row.textContent());
+    const own = disk.locator('.heldlist li', { hasText: '52 GB' });
+    if (!/empty it in /.test(await own.textContent()) || await own.locator('button').count()) throw new Error('the drive’s own Trash: ' + (await own.textContent()));
+    const gone = () => page.evaluate(() => window.__MOCK.trashEmptied || []);
+    await row.locator('button').click();
+    await page.locator('#trashSheet h2:text-is("Empty Library’s trash on Hobbies?")').waitFor({ timeout: 3000 });
+    if (!(await page.textContent('#trashSheet')).includes('Undo can’t bring it back')) throw new Error(await page.textContent('#trashSheet'));
+    if (await page.evaluate(() => document.activeElement?.id === 'trashGo')) throw new Error('Return alone would empty it');
+    await assertCleanLayout(page);
+    await page.click('#trashSheet button:text-is("Cancel")');
+    await page.locator('#trashSheet').waitFor({ state: 'hidden', timeout: 3000 });
+    if ((await gone()).length) throw new Error('Cancel emptied it');
+    await page.evaluate(() => { window.__MOCK.trashFails = 'Library is working on its files: try again when it’s done'; });
+    await row.locator('button').click();
+    await page.click('#trashGo');
+    await page.locator('#trashSheet [role=alert]:has-text("try again when it’s done")').waitFor({ timeout: 3000 });
+    await page.evaluate(() => { window.__MOCK.trashFails = ''; });
+    await page.click('#trashGo');
+    await page.locator('#trashSheet').waitFor({ state: 'hidden', timeout: 5000 });
+    await row.waitFor({ state: 'detached', timeout: 5000 });
+    if ((await gone()).join() !== 'Hobbies') throw new Error(`emptied ${await gone()}`);
+  } },
+  { name: 'Settings › Storage on the web page: what the trash holds, emptied only at the computer', screen: 'settings', phone: ['companion', 'can-change'], run: async (page) => {
+    await webSettingsPage(page, 'Storage');
+    const row = page.locator('#storageDisks .heldlist li:has-text("Library’s trash")');
+    await row.waitFor({ timeout: 5000 });
+    if (await row.locator('button').count() || !/Only on the /.test(await row.textContent())) throw new Error(await row.textContent());
+    await assertCleanLayout(page);
+  } },
   { name: 'Settings › Storage on a phone that only looks: the bar, no Measure now', screen: 'settings', phone: ['companion'], run: async (page) => {
     await page.click('nav button[data-screen="settings"]', { timeout: 5000 });
     await phoneSettings(page, 'Storage');
@@ -1070,6 +1129,7 @@ export const settingsGeneralSmokes = [
   { name: 'Settings › Alerts on a phone turned on its side: quiet hours on one line, each whole', screen: 'settings', phone: ['companion', 'can-change'], run: async (page) => {
     await page.setViewportSize({ width: 594, height: 368 });
     await webSettingsPage(page, 'Alerts');
+    await page.waitForSelector('#alertWhen select', { timeout: 5000 }); // the choices are read on their own, and can come after
     for (const [width, height] of [[594, 368], [669, 867]]) {
       await page.setViewportSize({ width, height });
       const at = await page.$$eval('#alertWhen select', (es) => es.map((e) => { const r = e.getBoundingClientRect(); return { mid: Math.round((r.top + r.bottom) / 2), w: Math.round(r.width) }; }));

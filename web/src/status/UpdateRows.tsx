@@ -17,6 +17,8 @@ export interface UpdateRow {
   /** After its run: on a new image; already on the newest; or it didn't work, and why. Before it: couldn't be checked. */
   state?: 'updated' | 'same' | 'failed' | 'unknown';
   why?: string;
+  /** How many critical security holes its update closes, where the daily image check knows. */
+  holes?: number;
 }
 
 export interface UpdateView {
@@ -33,11 +35,13 @@ export function updateView(p: api.UpdatePlan): UpdateView {
   const v: UpdateView = { rows: [], current: [], unknown: [], held: (p.held || []).map((h) => h.name) };
   for (const a of p.apps || []) {
     const newer = a.news === 'new' && !!a.running;
-    const row = { id: a.id, name: a.name, page: a.page, from: a.running, to: newer ? a.newest : undefined };
+    const row = { id: a.id, name: a.name, page: a.page, from: a.running, to: newer ? a.newest : undefined, holes: a.fixes?.length || undefined };
     if (a.image === 'ready' || (!a.image && newer)) v.rows.push(row);
     else if (a.image === 'current' || a.news === 'current') v.current.push({ ...row, to: undefined });
     else v.unknown.push({ ...row, to: undefined });
   }
+  // The ones that close a security hole first.
+  v.rows.sort((a, b) => (b.holes || 0) - (a.holes || 0));
   return v;
 }
 
@@ -169,6 +173,7 @@ export function UpdateRows({ view, load, open, update, page }: UpdateRowsProps) 
             <li key={r.id} data-key={r.id}>
               <AppMark id={r.id} name={r.name} icon="" small />
               <span class="fixname"><strong>{r.name}</strong>
+                {!!r.holes && !r.state && <span class="updholes">{r.holes === 1 ? 'Closes a critical security hole' : `Closes ${r.holes} critical security holes`}</span>}
                 {r.state === 'failed' ? <span class="bad">{r.why}</span> : r.state === 'unknown' ? <span class="muted">Couldn’t be checked</span>
                   : r.page && r.state !== 'same' && <button type="button" class="linkbtn" aria-expanded={news === r.id} onClick={() => setNews(news === r.id ? '' : r.id)}>{news === r.id ? 'Hide' : 'What’s new'}</button>}
               </span>

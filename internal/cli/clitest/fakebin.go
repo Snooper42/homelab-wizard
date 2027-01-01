@@ -581,9 +581,18 @@ func FakeDockerMain(d string, args []string) int {
 		}
 		// FAKE_UP_FAILS=svc: an update's up of svc on its new image fails (a
 		// port taken, a dependency unwell); a rollback's up, which recreates
-		// it on the image before, still works.
-		if svc := os.Getenv("FAKE_UP_FAILS"); svc != "" && has(" up ") && has(" "+svc) && !has("--force-recreate") {
-			fmt.Fprintln(os.Stderr, "Error response from daemon: driver failed programming external connectivity: Bind for 127.0.0.1:2586 failed: port is already allocated")
+		// it on the image before, still works. svc=words: it says these.
+		svc, says, _ := strings.Cut(os.Getenv("FAKE_UP_FAILS"), "=")
+		if svc != "" && has(" up ") && has(" "+svc) && !has("--force-recreate") {
+			if says == "" {
+				says = "Error response from daemon: driver failed programming external connectivity: Bind for 127.0.0.1:2586 failed: port is already allocated"
+			}
+			fmt.Fprintln(os.Stderr, says)
+			return 1
+		}
+		// FAKE_PULL_FAILS=svc=words: a pull that names the service fails, all of it, as Compose's does.
+		if svc, says, ok := strings.Cut(os.Getenv("FAKE_PULL_FAILS"), "="); ok && has(" pull ") && strings.Contains(all+" ", " "+svc+" ") {
+			fmt.Fprintln(os.Stderr, says)
 			return 1
 		}
 		// FAKE_UP_SAYS=text: every up and start fails with these words, as Compose quotes a setting it can't read.
