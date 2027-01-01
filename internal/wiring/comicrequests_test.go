@@ -17,6 +17,7 @@ type fakeKapowarr struct {
 	cfg    map[string]any
 	roots  []map[string]any
 	refuse string
+	breaks string // "PUT auth_username" or "GET /api/rootfolder": a fault of its own there, which repeats what it was sent
 	saves  int
 }
 
@@ -43,6 +44,11 @@ func (f *fakeKapowarr) serve(w http.ResponseWriter, r *http.Request) {
 	}
 	if r.Method != http.MethodGet {
 		f.saves++
+	}
+	method, at, _ := strings.Cut(f.breaks, " ")
+	if _, sent := b[at]; f.breaks != "" && r.Method == method && (sent || r.URL.Path == at) {
+		say(http.StatusInternalServerError, b)
+		return
 	}
 	switch r.URL.Path {
 	case "/api/settings":
@@ -218,5 +224,50 @@ func TestKapowarrSearchesThroughTheVPN(t *testing.T) {
 	run("already through the proxy it was given")
 	if f.cfg["proxy_host"] != "mine" {
 		t.Fatal("replaced someone's own proxy")
+	}
+}
+
+// Each request it can fail on has words of its own, and a fault is said without its answer, which repeats what it was
+// sent. Two steps with different causes are never one "blocked" by the other.
+func TestKapowarrSaysWhichPartItRefused(t *testing.T) {
+	for breaks, want := range map[string]string{
+		"GET /api/settings":            "reading its settings",
+		"PUT auth_username":            "saving its sign-in",
+		"PUT unmonitor_deleted_issues": "saving what it does with filed comics",
+		"GET /api/rootfolder":          "reading its folders",
+		"POST /api/rootfolder":         "adding its downloads folder",
+		"PUT comicvine_api_key":        "saving the Comic Vine key",
+		"PUT flaresolverr_base_url":    "saving FlareSolverr's address",
+		"PUT proxy_host":               "saving its way through the VPN",
+	} {
+		f, w := comicHome(t)
+		f.cfg["proxy_type"], f.cfg["proxy_host"], f.breaks = nil, "", breaks
+		w.Apps["gluetun"], w.Env["PROTONVPN_WIREGUARD_PRIVATE_KEY"] = App{Name: "Gluetun"}, "k"
+		all := fmt.Sprint(comicRun(t, w))
+		if !strings.Contains(all, "failed Kapowarr refused it while "+want+" (Internal Server Error)") {
+			t.Errorf("%s: %s", breaks, all)
+		}
+		for _, secret := range []string{"vinekey", "kapkey", "made"} {
+			if strings.Contains(all, secret) {
+				t.Errorf("%s shows %q: %s", breaks, secret, all)
+			}
+		}
+	}
+	f, w := comicHome(t)
+	f.cfg["proxy_type"], f.breaks = nil, "PUT proxy_host"
+	f.refuse = "unmonitor_deleted_issues"
+	w.Apps["gluetun"], w.Env["PROTONVPN_WIREGUARD_PRIVATE_KEY"] = App{Name: "Gluetun"}, "k"
+	w.Apps["kapowarr"] = App{ID: "kapowarr", URL: w.Apps["kapowarr"].URL, Name: "Kapowarr"}
+	failed := 0
+	for _, l := range w.Apply(t.Context(), nil) {
+		if l.App == "kapowarr" && l.State == "failed" {
+			failed++
+			if l.Blocked {
+				t.Errorf("%s: blocked by another cause than its own (%s)", l.Text, l.Detail)
+			}
+		}
+	}
+	if failed != 2 {
+		t.Errorf("%d links failed, want 2", failed)
 	}
 }
