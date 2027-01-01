@@ -121,7 +121,7 @@ x-homelab-native:
     category: media
     description: Plays TorBox's films and shows without Decypharr
     subdomain: stream
-    port: 8098
+    port: 8092
     on: STREAM
     port_var: STREAM_PORT
 

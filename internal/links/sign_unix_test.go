@@ -46,7 +46,7 @@ func TestResignScript(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		return ParseSigned(out, "made-up", func(string) bool { return true })
+		return ParseSigned(out, "made-up", func(string) bool { return true }, Own{})
 	}
 	l := read()
 	if l.Links != 4 || len(l.Old) != 3 {

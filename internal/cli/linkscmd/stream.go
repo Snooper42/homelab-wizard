@@ -16,6 +16,7 @@ import (
 	"github.com/Snooper42/homelab-wizard/internal/decypharrconf"
 	"github.com/Snooper42/homelab-wizard/internal/domain"
 	"github.com/Snooper42/homelab-wizard/internal/envfile"
+	"github.com/Snooper42/homelab-wizard/internal/health"
 	"github.com/Snooper42/homelab-wizard/internal/links"
 	"github.com/Snooper42/homelab-wizard/internal/stream"
 )
@@ -24,19 +25,30 @@ import (
 // seconds, and Tailscale gets a certificate for it first.
 var streamUp, streamThere = 20 * time.Second, 90 * time.Second
 
-// streamSwitch is homelab links stream [--on | --off] [--apply]: whether the homelab plays TorBox's files itself. Turned
-// on, nothing uses it until a link is moved to it. It stays on only when it answers at the address the household's
-// players use; turned off, no link may still point at it.
+// streamSwitch is homelab links stream [--on | --off | --move <title> | --back <title>] [--apply]: whether the homelab
+// plays TorBox's files itself. Turned on, nothing uses it until a link is moved to it. It stays on only when it answers
+// at the address the household's players use; turned off, no link may still point at it.
 func (h *Cmd) streamSwitch(ctx context.Context, args []string) error {
 	fs := cli.NewFlags("links stream")
 	on, off := fs.Bool("on", false, ""), fs.Bool("off", false, "")
+	to, back := fs.String("move", "", ""), fs.String("back", "", "")
 	apply := cli.ApplyFlag(fs)
 	if _, err := cli.ParseFlags(fs, args); err != nil {
 		return err
 	}
+	n := 0
+	for _, asked := range []bool{*on, *off, *to != "", *back != ""} {
+		if asked {
+			n++
+		}
+	}
 	switch {
-	case *on && *off:
-		return errors.New("--on or --off, not both")
+	case n > 1:
+		return errors.New("one of --on, --off, --move and --back at a time")
+	case *to != "":
+		return h.moveOne(ctx, *to, *apply)
+	case *back != "":
+		return h.backOne(ctx, *back, *apply)
 	case *on:
 		return h.streamOn(ctx, *apply)
 	case *off:
@@ -75,14 +87,15 @@ func (h *Cmd) streamData(ctx context.Context) (links.Player, error) {
 		return d, err
 	}
 	d.Address, d.Running = p.address, answers(ctx, p.here, 3*time.Second) == nil
-	d.Links, d.Lost, err = h.streamed(ctx, p.address, env["STREAM_SECRET"])
+	d.Links, d.Lost, err = h.streamed(ctx, env)
 	return d, err
 }
 
 // streamed is how many of the library's links are the player's: signed by it, or at its address; and how many of those
 // it can't play, their signature being another's. A drive that is away reads as a library without links: far fewer than
 // the last check found is no answer.
-func (h *Cmd) streamed(ctx context.Context, address, secret string) (n, lost int, err error) {
+func (h *Cmd) streamed(ctx context.Context, env map[string]string) (n, lost int, err error) {
+	own := h.ownLinks(env)
 	out, err := h.readLibrary(ctx)
 	if err != nil {
 		return 0, 0, err
@@ -91,17 +104,26 @@ func (h *Cmd) streamed(ctx context.Context, address, secret string) (n, lost int
 		return 0, 0, errors.New("the library can't be read, or not all of it")
 	}
 	for line := range strings.Lines(string(out)) {
-		_, link, ok := strings.Cut(line, "\t")
-		switch {
-		case !ok:
-		case stream.Signed(link, secret):
+		if _, link, ok := strings.Cut(line, "\t"); ok && own.Has(link) {
 			n++
-		case strings.EqualFold(links.Base(link), strings.TrimRight(address, "/")):
-			n++
-			lost++
+			if !own.Signed(link) {
+				lost++
+			}
 		}
 	}
 	return n, lost, nil
+}
+
+// ownLinks is which links the homelab plays itself, and where they open.
+func (h *Cmd) ownLinks(env map[string]string) links.Own {
+	secret := env["STREAM_SECRET"]
+	own := links.Own{Signed: func(line string) bool { return stream.Signed(line, secret) }}
+	if StreamOn(env) {
+		if p, err := h.player(env); err == nil {
+			own.Address = p.address
+		}
+	}
+	return own
 }
 
 // playerAt is where the homelab's own player answers: here, on this machine, and at the household's address.
@@ -113,7 +135,7 @@ func (h *Cmd) player(env map[string]string) (playerAt, error) {
 	if !ok {
 		return playerAt{}, errors.New("the homelab's files don't know the player yet: update the homelab")
 	}
-	p := playerAt{here: "http://" + net.JoinHostPort(proxyReach(), strconv.Itoa(app.Native().Port)), address: decypharrconf.Address(app, lookup)}
+	p := playerAt{here: "http://" + net.JoinHostPort(ProxyReach(), strconv.Itoa(app.Native().Port)), address: decypharrconf.Address(app, lookup)}
 	if strings.HasPrefix(p.address, "http://localhost:") {
 		p.address = p.here // no domain and no tailnet: this machine alone
 	}
@@ -134,6 +156,11 @@ func (h *Cmd) streamOn(ctx context.Context, apply bool) error {
 	if env["TORBOX_API_KEY"] == "" {
 		return errors.New("Sign-in details has no TorBox key")
 	}
+	// v0.81.9 gave it Kiwix's port, which that update wrote into .env. Never on yet, it takes its own.
+	kiwixs := env["STREAM_PORT"] == "8098" && env["STREAM_SECRET"] == ""
+	if kiwixs {
+		env["STREAM_PORT"] = strconv.Itoa(StreamPort)
+	}
 	p, err := h.player(env)
 	if err != nil {
 		return err
@@ -147,6 +174,11 @@ func (h *Cmd) streamOn(ctx context.Context, apply bool) error {
 	h.UI.Info("macOS may say that a background item was added.")
 	if err := h.GoAhead(apply, "\nTurn it on?"); err != nil {
 		return err
+	}
+	if kiwixs {
+		if err := h.SetEnv("STREAM_PORT", env["STREAM_PORT"]); err != nil {
+			return err
+		}
 	}
 	if env["STREAM_SECRET"] == "" {
 		secret, err := envfile.NewSecret("STREAM_SECRET_KEY")
@@ -200,11 +232,7 @@ func (h *Cmd) streamOff(ctx context.Context, apply bool) error {
 		// A link from before a move to another address is known by its signature alone.
 		return errors.New("it stays on: .env has lost STREAM_SECRET, so which links need it can't be told. Put that line back from a backup of .env")
 	}
-	p, err := h.player(env)
-	if err != nil {
-		return err
-	}
-	n, lost, err := h.streamed(ctx, p.address, env["STREAM_SECRET"])
+	n, lost, err := h.streamed(ctx, env)
 	switch {
 	case err != nil:
 		return fmt.Errorf("it stays on, as the links it plays can't be counted: %w", err)
@@ -230,6 +258,24 @@ func (h *Cmd) streamStop(ctx context.Context) error {
 		return err
 	}
 	return errors.Join(h.Jobs(), h.Addresses(ctx))
+}
+
+// PlayerCheckName is the watchdog's check of the homelab's own player.
+const PlayerCheckName = "films without Decypharr"
+
+// PlayerCheck is whether the homelab's own player answers on this machine: every link moved to it stops with it. None
+// while it is off.
+func (h *Cmd) PlayerCheck(ctx context.Context, env map[string]string) []health.Result {
+	if !StreamOn(env) {
+		return nil
+	}
+	r := health.Result{Name: PlayerCheckName, Status: 200}
+	if p, err := h.player(env); err != nil {
+		r.Err = err
+	} else if answers(ctx, p.here, 3*time.Second) != nil {
+		r.Err = errors.New("not running")
+	}
+	return []health.Result{r}
 }
 
 // answers is nil once the player answers at base, asked again until wait is over. The name and the certificate are

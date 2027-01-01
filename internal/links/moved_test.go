@@ -33,6 +33,7 @@ func TestParseMovedTakesOnlyOurOwn(t *testing.T) {
 		return base + "/stream/" + strings.Repeat("a", 40) + "/0123456789abcdef/x.mkv"
 	}
 	right := func(base string) string { s, _ := Sign(at(base), "made-up"); return s }
+	own := Own{Address: "https://stream.example.org/", Signed: func(a string) bool { return strings.HasSuffix(a, "?s=mine") }}
 	l := ParseMoved([]byte(strings.Join([]string{
 		"/tv/new.strm\t" + right("https://NEW.example.org"),
 		"/tv/signed.strm\t" + right("https://any.example.org"),
@@ -40,12 +41,22 @@ func TestParseMovedTakesOnlyOurOwn(t *testing.T) {
 		"/tv/theirs.strm\t" + at("https://friend.example.org") + "?s=theirs",
 		"/tv/._signed.strm\t" + right("https://any.example.org"),
 		"/tv/live.strm\thttp://tv.example.org/live/1.ts",
+		"/movies/own.strm\t" + at("https://stream.was.example.org") + "?s=mine",
+		"/movies/there.strm\t" + at("https://Stream.example.org") + "?s=of-an-earlier-secret",
 		"half a line",
-	}, "\n")), "made-up", "https://new.example.org/", func(b string) bool { return b == "https://was.example.org" })
-	if l.Links != 4 || l.Left != 1 || len(l.Old) != 2 {
+	}, "\n")), "made-up", "https://new.example.org/", func(b string) bool { return b == "https://was.example.org" }, own)
+	if l.Links != 6 || l.Left != 1 || len(l.Old) != 2 {
 		t.Fatalf("%+v", l)
 	}
 	if l.Old[0].Now != right("https://new.example.org") || l.Old[1].Now != at("https://new.example.org")+"?s=old" {
 		t.Errorf("%+v", l.Old)
+	}
+	if len(l.Own) != 1 || l.Own[0].Now != at("https://stream.example.org")+"?s=mine" {
+		t.Errorf("the homelab's own: %+v", l.Own)
+	}
+	own.Address = "" // turned off: nowhere to go
+	l = ParseMoved([]byte("/movies/own.strm\t"+at("https://stream.was.example.org")+"?s=mine"), "made-up", "https://new.example.org", func(string) bool { return true }, own)
+	if l.Links != 1 || len(l.Old)+len(l.Own) != 0 {
+		t.Errorf("without an address: %+v", l)
 	}
 }
