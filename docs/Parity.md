@@ -45,6 +45,7 @@ What a phone may do also depends on how it was paired, on every phone (the phone
 | Why an app restarted, its week up | yes | yes | yes, on the app's page | yes | |
 | What changed since you looked (the dots) | no: Home lists what needs you | no | yes | yes | |
 | Start, Stop (with Undo), Restart, Stop for a while, Roll back | yes | yes, held on a row (allowed changes) | yes, Face ID (allowed changes) | yes, plus a right-click menu and shortcuts | `AppAction`, `StopUntil` |
+| How many play from Jellyfin, Navidrome or Decypharr now (a count, never who or what), and Restart asking first meanwhile | yes | yes, over https; never a member's or a wall screen | yes, as the page | yes | `Playing` |
 | A stopped app's **Start** on its row | yes | yes; a look-only phone says *Start it from the computer* | yes; the same | yes | |
 | Open an app; Alt-click to copy its address; Shift-click for its address on this computer | yes | yes: Open, and **Copy** beside its address on its page; its address on the computer itself is the computer's, on purpose | yes: Open and Copy Address in its row's menu (`AppActionControls`); its address on the computer itself is the computer's, on purpose | yes, as the iPhone | |
 | Open on a phone (a QR code) | yes | on purpose: it's already on the phone | on purpose: the same | on purpose | |

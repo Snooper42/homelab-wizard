@@ -368,6 +368,8 @@ try { if ((window.__MOCK || {}).tidyTab) localStorage.setItem('homelab.tidyTab',
       M.ads = minutes ? { on: false, until: new Date(Date.now() + minutes * 60000).toISOString() } : { on: true };
       return later(M.ads);
     },
+    // How many play something from an app (M.playing, by app): nobody unless a check says so.
+    Playing: (app) => later(M.playing?.[app] || 0),
     HomeDNS: () => (M.homeDNS ? later(M.homeDNS) : Promise.reject(new Error('AdGuard Home is not running'))),
     // Status's Downloads card (arr item 6): none unless a check gives one (M.downloads).
     Downloads: () => later(M.downloads || { apps: false, line: '' }),

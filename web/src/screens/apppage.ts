@@ -36,6 +36,20 @@ let homeDNS: dnsguard.Devices | null | 'reading' = 'reading';
 const dnsApp = 'adguard-home';
 // Its page says whether ads are blocked, too, and pauses it for a while.
 let ads: core.Blocking | null | 'reading' = 'reading';
+// Jellyfin's, Navidrome's and Decypharr's pages say how many play something from it, and ask before a Restart.
+let playing = 0;
+const players = new Set(['jellyfin', 'navidrome', 'decypharr']);
+const playingNow = async () => {
+  const of = id;
+  if (!players.has(of)) return;
+  let n = 0;
+  try { n = await go().Playing(of); } catch { /* it can't say: nothing is claimed */ }
+  if (id !== of || n === playing) return;
+  playing = n;
+  draw();
+};
+// While its page is open and looked at: a film can begin after the page did.
+setInterval(() => { if (shown() && !document.hidden) void playingNow(); }, 30000);
 const adsNow = async () => {
   try { ads = await go().AdBlocking(); } catch { ads = null; }
   if (id === dnsApp) draw();
@@ -101,7 +115,7 @@ export const openedApp = () => id;
 
 /** Opens an app's page, from its row or the app's --screen app:<id>. */
 export function openApp(appId: string) {
-  if (appId !== id) { usage = undefined; disk = undefined; household = null; stopped = 'reading'; privacy = 'reading'; homeDNS = 'reading'; ads = 'reading'; notesView = 'reading'; linksView = 'reading'; }
+  if (appId !== id) { usage = undefined; disk = undefined; household = null; playing = 0; stopped = 'reading'; privacy = 'reading'; homeDNS = 'reading'; ads = 'reading'; notesView = 'reading'; linksView = 'reading'; }
   id = appId;
   navigate('app');
   const h1 = $1('#app h1');
@@ -119,6 +133,7 @@ export function refreshApp() {
   readUsage();
   readRest();
   if (id === dnsApp) void adsNow();
+  void playingNow();
   backupsData.fresh(minute);
 }
 
@@ -207,7 +222,7 @@ function draw() {
     usage: a.state === 'running' ? usage : undefined, disk, days: week(), watching: !!watch && !never(watch.lastRun), outages: watch ? (watch.outages ? watch.outages[id] || [] : undefined) : undefined, switching: switching[id] || {},
     backup: backupsData.value || null,
     people: usedByPeople(a, entry) && household ? household : null,
-    icon: icons[id] || '', explainer,
+    icon: icons[id] || '', explainer, playing: a.state === 'running' ? playing : 0,
     machine: thisMachine.replace(/^This/, 'this'), companion,
     stopped: guards.has(id) ? stopped : undefined,
     privacy: id === privateApp ? privacy : undefined,
