@@ -2,6 +2,7 @@
 // the running job's events (media:event) for the job panel.
 import { openFold } from '../tidy/Fold';
 import { needsYou } from '../tidy/needsYou';
+import { driveRows } from '../tidy/Space';
 import { hiddenOf, jobTitle, last, lib, tabNow } from '../tidy/words';
 import { askComicKey } from '../tidy/ComicKey';
 import { mountTidy, mountTidyMenu, mountTidySheet, shutHistory } from '../tidy/Tidy';
@@ -50,8 +51,8 @@ let best: wiring.BestData | null = null;
 let bestBusy = false, bestError = '', bestOpened = 0;
 function loadBest() {
   Promise.resolve(statusData.fresh(60_000)).then(() => {
-    if (!statusData.value?.apps?.some((a) => a.id === 'decypharr' && a.state === 'running')) { best = null; return draw(); }
-    return Promise.resolve(go().BestVersions()).then((d) => { if (!bestBusy) best = d; draw(); drawBest(); });
+    if (!statusData.value?.apps?.some((a) => a.id === 'decypharr' && a.state === 'running')) { best = null; draw(); return spaceChanged(); }
+    return Promise.resolve(go().BestVersions()).then((d) => { if (!bestBusy) best = d; draw(); drawBest(); spaceChanged(); });
   }).catch(() => { /* not read: its line stays away */ });
 }
 /** What Requests' Missing episodes can't do without: Sonarr and Decypharr in the homelab, and Best versions on. */
@@ -74,8 +75,20 @@ async function bestDo(call: () => Promise<wiring.BestData>) {
 async function spaceDo(call: () => Promise<wiring.BestData>) {
   bestBusy = true; draw();
   try { best = await call(); } catch (e) { showError(e); }
-  bestBusy = false; draw(); drawBest();
+  bestBusy = false; draw(); drawBest(); spaceChanged();
 }
+const spaceActs = () => (best?.on && best.status?.space || best?.status?.space?.running ? { data: best!.status!.space!, busy: bestBusy,
+  start: (shows: number[]) => spaceDo(() => go().FreeUpSpace(shows)), stop: () => spaceDo(() => go().StopFreeUpSpace()), empty: () => spaceDo(() => go().EmptyRecycleBin()) } : undefined);
+// Its sheet is on the screen it was asked from: Library's, or Settings' for its Storage.
+const askOn = (screen: string) => (c: TidyConfirm) => { const box = $('tidySheetBox'); if (box.parentElement?.id !== screen) $(screen).appendChild(box); confirm = c; drawSheet(); $('tidySheet').hidden = false; };
+const ask = askOn('tidy');
+let spaceChanged = () => {}, spaceLooked = 0;
+/** The same in Settings › Storage, under its drive: its rows now, and a look for what they are. */
+export const spaceOnDrives = {
+  rows: () => driveRows({ space: spaceActs(), ask: askOn('settings') }),
+  look: () => { if (Date.now() - spaceLooked > 60_000) { spaceLooked = Date.now(); loadBest(); } },
+  watch: (fn: () => void) => { spaceChanged = fn; },
+};
 function drawBest() {
   mountBestSheet($('bestSheetBox'), { data: best, busy: bestBusy, error: bestError, opened: bestOpened,
     set: (on) => bestDo(() => go().SetBestVersions(on)), again: () => bestDo(() => go().LookAgain()),
@@ -215,9 +228,7 @@ function drawAll() {
         Promise.resolve(go().TidyStopElsewhere(lock.pid, lock.start)).catch((e) => { stoppingElsewhere = ''; showError(e); draw(); });
       },
       best: best ? { data: best, open: openBest } : undefined,
-      space: best?.on && best.status?.space || best?.status?.space?.running ? { data: best!.status!.space!, busy: bestBusy,
-        start: (shows) => spaceDo(() => go().FreeUpSpace(shows)), stop: () => spaceDo(() => go().StopFreeUpSpace()), empty: () => spaceDo(() => go().EmptyRecycleBin()) } : undefined,
-      ask: (c) => { confirm = c; drawSheet(); $('tidySheet').hidden = false; },
+      space: spaceActs(), ask,
       openItem: (kind, it) => {
         opened = { kind, it, apps: appsFor(kind) };
         drawSheet(); $('tidyItem').hidden = false;

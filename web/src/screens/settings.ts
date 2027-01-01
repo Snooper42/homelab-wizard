@@ -12,6 +12,7 @@ import { setSections } from '../sections';
 import { appsPage, mountFront, mountNav, mountPagePicker, type NavGroup } from '../settings/Nav';
 import { type AppsListPage, mountAppsList } from '../settings/AppsList';
 import { turnOnLoginItem } from '../status/loginItem';
+import { spaceOnDrives } from './tidy';
 import { hostData, lastSteps, renderAppearance, setTrayAtLogin, stepsData } from './setup';
 import { signIn } from '../setup/Host';
 import { systemOfHost, trayNote } from '../differs';
@@ -333,6 +334,7 @@ function filterSettings() {
   $('appsListCard').classList.toggle('offpage', searching || (settingsPage !== appsPage && !appShown));
   mountAppsList($('appsListCard'), { pages: settingsPage === appsPage ? appNavPages : [], pick: pickSettingsPage, app: appShown });
   for (const [id, name] of [['thisMacCard', thisMachine], ['uninstallGroup', thisMachine], ['storageDisks', 'Storage'], ['appearanceCard', 'Appearance'], ['peopleCard', 'People'], ['phonesCard', 'Devices'], ['tailnetCard', 'Devices'], ['alertHistoryCard', 'Alerts'], ['connectionsCard', 'Connections']]) $(id).classList.toggle('offpage', searching || settingsPage !== name);
+  if (!remote() && !searching && settingsPage === 'Storage' && $('settings').classList.contains('active')) spaceOnDrives.look();
   connections.show(!searching && settingsPage === 'Connections');
   const own = onPhone() && !searching && (settingsPage === 'Alerts' || settingsPage === 'Devices') ? settingsPage : '';
   $('ownCard').classList.toggle('offpage', !own);

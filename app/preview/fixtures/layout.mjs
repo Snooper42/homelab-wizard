@@ -343,6 +343,7 @@ const layoutScreens = [
   ["The web page › Home, a card's mark open", 'status', async (page) => { await toStatusPart(page, 'overview'); await page.click('#statusMachine .statebtn', { timeout: 8000 }); await page.waitForSelector('.statepop', { timeout: 5000 }); }, { phone: ['companion', 'can-change'] }],
   ['Settings › Storage', 'settings', async (page) => { await page.click('#settingsNav .pagebtn[data-page="Storage"]', { timeout: 5000 }); await page.waitForSelector('#setting-DISK_CLEANUP', { state: 'visible', timeout: 5000 }); }],
   ['Settings › Storage › emptying Library’s trash', 'settings', async (page) => { await settingsPage(page, 'Storage'); await page.click('#storageDisks .heldlist button', { timeout: 5000 }); await page.waitForSelector('#trashSheet:not([hidden])', { timeout: 5000 }); }],
+  ['Settings › Storage, TV to free up and Sonarr’s recycle bin', 'settings', async (page) => { await settingsPage(page, 'Storage'); await page.waitForSelector('#storageDisks li:has-text("recycle bin")', { timeout: 5000 }); }, { mock: withSpace({ ...space, bin: spaceDone.bin }) }],
   // Every page of Settings (the owner, Dec 2: said little, as System Settings does).
   // Settings › Apps (the Settings handoff, PR 1): the installed apps, then those not installed.
   ['Settings › Duplicati', 'settings', async (page) => { await settingsPage(page, 'Duplicati'); await page.waitForSelector('#setting-DUPLICATI_PORT', { state: 'visible', timeout: 5000 }); }],

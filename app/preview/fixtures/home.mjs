@@ -110,9 +110,9 @@ const actionLog = {
 
 const host = { os: 'macOS 26.0', machine: 'Mac mini (M4)', runtime: 'OrbStack', scheduler: 'launchd', supported: true, root: '/Users/you/Homelab', rootOK: true, runtimeOK: true, runtimeFound: 'OrbStack, engine 28.4.0', version: readFileSync(join(root, 'VERSION'), 'utf8').trim(),
   disks: [
-    { label: 'homelab folder, backups, Jellyfin data', space: '412 GB free of 994 GB (41%)', low: false, free: 412e9, total: 994e9,
+    { label: 'homelab folder, backups, Jellyfin data', space: '412 GB free of 994 GB (41%)', low: false, keeps: ['homelab folder', 'backups', 'Jellyfin data'], free: 412e9, total: 994e9,
       parts: [{ kind: 'backups', name: 'Backups', bytes: 35e9 }, { kind: 'apps', name: 'Apps', bytes: 44e9 }] },
-    { label: 'photos, media, downloads', space: '1.6 TB free of 3.6 TB (44%)', low: false, name: 'Hobbies', free: 1.6e12, total: 3.6e12,
+    { label: 'photos, media, downloads', space: '1.6 TB free of 3.6 TB (44%)', low: false, name: 'Hobbies', keeps: ['photos', 'media', 'downloads'], free: 1.6e12, total: 3.6e12,
       parts: [{ kind: 'movies', name: 'Movies', bytes: 820e9 }, { kind: 'tv', name: 'TV', bytes: 560e9 }, { kind: 'music', name: 'Music', bytes: 95e9 },
         { kind: 'books', name: 'Books', bytes: 15e9 }, { kind: 'photos', name: 'Photos', bytes: 240e9 }, { kind: 'downloads', name: 'Downloads', bytes: 120e9 }, { kind: 'trash', name: 'Trash', bytes: 84e9 }],
       held: [{ bytes: 32e9, library: true }, { bytes: 52e9 }] },

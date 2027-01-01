@@ -398,7 +398,7 @@ Library › TV › *Free up…* swaps episodes on the drive for TorBox links, ea
 
 1. Library › TV: within the hour *TV on your drive* says how much could go. Press **Free up…**, untick all but one small show, press **Swap 1**.
 2. *Freeing up space* counts up, a season at a time. Play a few of the episodes in Infuse.
-3. Once it's done, *Sonarr's recycle bin* says how much it holds. Press **Empty…** twice: the drive has that much more free.
+3. Once it's done, *Sonarr's recycle bin* says how much it holds. Settings › Storage says the same, under the drive. Press **Empty…** twice: the drive has that much more free.
 4. On the iPhone, or in a browser: the same rows, with no button.
 
 **Receipt:** `ISSUE-0316: ___ of ___ episodes swapped; they play yes/no; ___ GB back; no button on the iPhone yes/no`
