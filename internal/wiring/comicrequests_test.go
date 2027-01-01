@@ -216,7 +216,7 @@ func TestKapowarrSaysWhatStopsIt(t *testing.T) {
 // Searching through the VPN, Kapowarr leaves by Gluetun's proxy: set once, taken away when that is turned off, and
 // never in place of a proxy someone gave it. Refused (the VPN is down), it says the searches still leave from home.
 func TestKapowarrSearchesThroughTheVPN(t *testing.T) {
-	const step = "Kapowarr searches the way Prowlarr does, through the VPN or not"
+	const step = "Kapowarr searches the way Prowlarr does"
 	f, w := comicHome(t)
 	f.cfg["proxy_type"], f.cfg["proxy_host"] = nil, ""
 	if _, there := comicRun(t, w)[step]; there {
@@ -351,17 +351,17 @@ func TestKapowarrsOwnFaultIsRead(t *testing.T) {
 	const put, folders = "/api/settings [PUT]", "/api/rootfolder [GET]"
 	const plain = "failed Kapowarr refused it while saving its sign-in (Internal Server Error"
 	for _, c := range []struct{ name, breaks, log, want string }{
-		{"locked", "PUT auth_username", kapLog(put, "sqlite3.OperationalError: database is locked"), "failed Kapowarr can't write its database (database is locked)"},
-		{"disk", "PUT auth_username", kapLog(put, "sqlite3.OperationalError: disk I/O error"), "failed Kapowarr can't write its database (disk I/O error)"},
-		{"read only", "PUT auth_username", kapLog(put, "sqlite3.OperationalError: attempt to write a readonly database"), "failed Kapowarr can't write its database (attempt to write a readonly database)"},
-		{"no file", "PUT auth_username", kapLog(put, "sqlite3.OperationalError: unable to open database file"), "failed Kapowarr can't write its database (unable to open database file)"},
-		{"damaged", "PUT auth_username", kapLog(put, "sqlite3.DatabaseError: database disk image is malformed"), "failed Kapowarr can't write its database (database disk image is malformed)"},
-		{"a read", "GET /api/rootfolder", kapLog(folders, "sqlite3.OperationalError: disk I/O error"), "failed Kapowarr can't read its database (disk I/O error)"},
+		{"locked", "PUT auth_username", kapLog(put, "sqlite3.OperationalError: database is locked"), "failed Kapowarr can't write its database (database is locked): restart Kapowarr, then connect again"},
+		{"disk", "PUT auth_username", kapLog(put, "sqlite3.OperationalError: disk I/O error"), "failed Kapowarr can't write its database (disk I/O error): restart Kapowarr, then connect again"},
+		{"read only", "PUT auth_username", kapLog(put, "sqlite3.OperationalError: attempt to write a readonly database"), "failed Kapowarr can't write its database (attempt to write a readonly database): restart Kapowarr, then connect again"},
+		{"no file", "PUT auth_username", kapLog(put, "sqlite3.OperationalError: unable to open database file"), "failed Kapowarr can't write its database (unable to open database file): restart Kapowarr, then connect again"},
+		{"damaged", "PUT auth_username", kapLog(put, "sqlite3.DatabaseError: database disk image is malformed"), "failed Kapowarr can't write its database (database disk image is malformed): restore Kapowarr from a backup, then connect again"},
+		{"a read", "GET /api/rootfolder", kapLog(folders, "sqlite3.OperationalError: disk I/O error"), "failed Kapowarr can't read its database (disk I/O error): restart Kapowarr, then connect again"},
 		{"words we don't know", "PUT auth_username", kapLog(put, "sqlite3.OperationalError: near vinekey: syntax error"), plain + ": OperationalError)"},
 		{"another fault", "PUT auth_username", kapLog(put, "KeyError: 'vinekey'"), plain + ": KeyError)"},
 		{"no words", "PUT auth_username", kapLog(put, "backend.base.BrokenException"), plain + ": BrokenException)"},
-		{"the last of two", "PUT auth_username", kapLog(put, "KeyError: 'vinekey'\n\nDuring handling of the above exception, another exception occurred:\n\nsqlite3.OperationalError: disk I/O error"), "failed Kapowarr can't write its database (disk I/O error)"},
-		{"the last fault there", "PUT auth_username", kapLog(put, "KeyError: 'x'") + kapLog(put, "sqlite3.OperationalError: disk I/O error"), "failed Kapowarr can't write its database (disk I/O error)"},
+		{"the last of two", "PUT auth_username", kapLog(put, "KeyError: 'vinekey'\n\nDuring handling of the above exception, another exception occurred:\n\nsqlite3.OperationalError: disk I/O error"), "failed Kapowarr can't write its database (disk I/O error): restart Kapowarr, then connect again"},
+		{"the last fault there", "PUT auth_username", kapLog(put, "KeyError: 'x'") + kapLog(put, "sqlite3.OperationalError: disk I/O error"), "failed Kapowarr can't write its database (disk I/O error): restart Kapowarr, then connect again"},
 		{"another request's", "PUT auth_username", kapLog(folders, "sqlite3.OperationalError: disk I/O error"), plain + ")"},
 		{"a later line's", "PUT auth_username", kapLog(put, "gone") + "ValueError: vinekey\n", plain + ")"},
 		{"nothing", "PUT auth_username", "", plain + ")"},

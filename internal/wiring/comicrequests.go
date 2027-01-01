@@ -44,7 +44,7 @@ func (w *Wirer) comicSteps() []step {
 		{"Kapowarr finds comics with your Comic Vine key", w.kapowarrVine},
 	}
 	if w.has(catalog.VPNApp) {
-		out = append(out, step{"Kapowarr searches the way Prowlarr does, through the VPN or not", w.kapowarrTunnel})
+		out = append(out, step{"Kapowarr searches the way Prowlarr does", w.kapowarrTunnel})
 	}
 	if w.has("flaresolverr") {
 		out = append(out, step{"Kapowarr gets past browser checks with FlareSolverr", w.kapowarrSolver})
@@ -90,11 +90,16 @@ func (w *Wirer) kapowarrSays(ctx context.Context, doing, method, at string, se *
 	why := http.StatusText(se.code)
 	if c := w.Apps[comicArr].container; se.code == http.StatusInternalServerError && w.Log != nil && c != "" {
 		kind, db := kapowarrFault(w.Log(ctx, c), at+" ["+method+"]")
+		do, next := "write", "restart Kapowarr, then connect again"
+		if method == http.MethodGet {
+			do = "read"
+		}
+		if db == damagedDB { // a restart can mend the others, never this
+			next = "restore Kapowarr from a backup, then connect again"
+		}
 		switch {
-		case db != "" && method == http.MethodGet:
-			return "Kapowarr can't read its database (" + db + ")"
 		case db != "":
-			return "Kapowarr can't write its database (" + db + ")"
+			return "Kapowarr can't " + do + " its database (" + db + "): " + next
 		case kind != "":
 			why += ": " + kind
 		}
@@ -117,7 +122,9 @@ var (
 
 // sqliteWords are the only words of a fault that are repeated: SQLite's own, which hold nothing of the owner's.
 var sqliteWords = []string{"database is locked", "disk I/O error", "attempt to write a readonly database",
-	"unable to open database file", "database disk image is malformed"}
+	"unable to open database file", damagedDB}
+
+const damagedDB = "database disk image is malformed"
 
 // kapowarrFault is the last fault in its log for one request ("/api/settings [PUT]"): its kind and, from SQLite, which
 // of sqliteWords it said. The log holds every setting it was sent, keys too, so nothing else of it is kept.

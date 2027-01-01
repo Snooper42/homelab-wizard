@@ -38,7 +38,7 @@ func TestWireSaysWhyKapowarrFails(t *testing.T) {
 		"\x1b[1;31:40m[10:00:01][ERROR] Exception on /api/settings [PUT]\nTraceback (most recent call last):\n"+
 		"sqlite3.OperationalError: disk I/O error\x1b[0m\n")
 	out, _ := homelabCmd(t, root, "", "wire", "--apply")
-	if !strings.Contains(out, "Kapowarr can't write its database (disk I/O error)") {
+	if !strings.Contains(out, "Kapowarr can't write its database (disk I/O error): restart Kapowarr, then connect again") {
 		t.Errorf("doesn't say why:\n%s", out)
 	}
 	for _, secret := range []string{"a-made-up-vine-key", "kapowarrs-own-key", "a-made-up-password", "Traceback", "Settings changed"} {

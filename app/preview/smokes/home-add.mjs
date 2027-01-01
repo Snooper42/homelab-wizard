@@ -1080,6 +1080,21 @@ export const homeAddSmokes = [
       if (sum.lines > 1 || sum.over > 0 || sum.cut > 0) throw new Error(`${width}px: the count is cut or broken: ${JSON.stringify(sum)}`);
     }
   } },
+  // Why Kapowarr failed and what to do next, whole at a phone's width, each under its own rule.
+  { name: 'Connect apps on a phone: Kapowarr says why it failed and what to do next, all of it in view', screen: 'status', phone: ['companion', 'can-change'], mock: { wireLinks: [...wiredLinks, { text: 'Kapowarr leaves finished comics for Library', app: 'kapowarr', label: 'Leaves finished comics for Library', state: 'failed', detail: "Kapowarr can't write its database (disk I/O error): restart Kapowarr, then connect again" }, { text: 'Kapowarr searches', app: 'kapowarr', label: 'Searches the way Prowlarr does', state: 'failed', detail: "Kapowarr can't reach the internet through the VPN: check Gluetun is up, then connect again" }] }, run: async (page) => {
+    await page.evaluate(() => document.getElementById('connect')?.click());
+    const row = page.locator('#connectSheet .trouble[data-app="kapowarr"]');
+    await row.waitFor({ timeout: 5000 });
+    await row.locator('.connectmore').click();
+    const said = await row.locator('.connectrules .muted').allTextContents();
+    if (!/disk I\/O error\): restart Kapowarr, then connect again$/.test(said[0]) || !/through the VPN: check Gluetun is up/.test(said[1])) throw new Error(`said: ${said}`);
+    for (const width of [320, 390, 430]) {
+      await page.setViewportSize({ width, height: 844 });
+      await page.waitForTimeout(60);
+      const bad = await row.evaluate((r) => { const s = r.closest('.sheet').getBoundingClientRect(); return [...r.querySelectorAll('.connectrules span')].filter((e) => { const b = e.getBoundingClientRect(); return e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).display !== 'inline' || b.left < s.left || b.right > s.right || b.height < 1; }).map((e) => e.textContent); });
+      if (bad.length) throw new Error(`${width}px: cut: ${bad}`);
+    }
+  } },
   // Connect apps opens its own sheet (the owner, Dec 18): More… closed at once, nothing written onto Home, the links in
   // rows by app. What needs you first, one row an app: DroppedNeedle's sign-in with the three links it blocks under it, no
   // setting named by its .env key, Open Settings straight to them; LazyLibrarian's step with Open LazyLibrarian. Then
