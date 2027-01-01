@@ -392,7 +392,7 @@ func ClearRestore(dir string) error {
 	if root, err := os.OpenRoot(dir); err == nil {
 		_ = fs.WalkDir(root.FS(), ".", func(p string, d fs.DirEntry, err error) error {
 			if err == nil && d.IsDir() {
-				_ = root.Chmod(p, 0o755)
+				_ = root.Chmod(p, 0o700) // this account's only: it may be a password vault
 			}
 			return nil
 		})
