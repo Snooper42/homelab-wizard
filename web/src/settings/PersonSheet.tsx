@@ -5,11 +5,11 @@ import { AppMark } from '../parts/AppMark';
 import { DeviceIcon } from '../parts/DeviceIcon';
 import { Hover } from '../parts/Hover';
 import { Sheet } from '../parts/Sheet';
-import { ago } from '../format';
+import { ago, dayText } from '../format';
 import { PairCode } from './PairCode';
 
 export interface PersonActions {
-  /** homelab person apps|share|welcome|password|remove; false when it failed. */
+  /** homelab person apps|share|until|welcome|password|remove; false when it failed. */
   act: (action: string, who: string, email?: string, picks?: string[]) => Promise<boolean>;
   openWelcome: (username: string) => void;
   /** Their sheet for the fridge: their apps, no sign-in link or password. */
@@ -50,6 +50,35 @@ export function AppsPick({ apps, value, set, id }: { apps: { id: string; name: s
   </>;
 }
 
+/** When a person's access ends, as homelab person until takes it; '' is no change. */
+const ends: [string, string][] = [['never', 'Never'], ['1d', 'In a day'], ['7d', 'In a week'], ['30d', 'In a month'], ['day', 'On a day…']];
+export const endsAt = (p: people.Person) => (p.until && !String(p.until).startsWith('0001') ? new Date(String(p.until)) : undefined);
+// Midnight is the end of the day before: "until Jan 9" is all of the 9th.
+export const endText = (d: Date) => dayText(new Date(d.getTime() - 1000), { month: 'short', day: 'numeric' });
+const isoDay = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+
+/** True once a day is picked where one is asked for; else its field says so. */
+export const endPicked = (value: string, id: string) => {
+  const day = document.getElementById(id + 'Day') as HTMLInputElement | null;
+  return value !== 'day' ? !day || day.reportValidity() : !!day?.reportValidity();
+};
+
+/** The row that says when someone's access ends: value is what was picked, '' while it stays as it is. */
+export function EndsPick({ id, now, value, set }: { id: string; now?: Date; value: string; set: (v: string) => void }) {
+  const [day, setDay] = useState(false);
+  const shown = day ? 'day' : value || (now ? 'now' : 'never');
+  return <div class="boxrow">
+    <label class="boxname" for={id}>Access ends<Hover label="i" cls="helptip" tip="For a guest: their sign-in, their phone and the accounts made for them stop by themselves. What they have in the apps stays. An app they have open may stay open until it asks them to sign in again." /></label>
+    <span class="boxend">
+      {day && <input type="date" required aria-label="The last day" id={id + 'Day'} min={isoDay(new Date())} value={/^\d{4}-/.test(value) ? value : ''} onInput={(e) => set(e.currentTarget.value || 'day')} />}
+      <select id={id} value={shown} onChange={(e) => { const v = e.currentTarget.value; setDay(v === 'day'); set(v === 'now' ? '' : v); }}>
+        {now && <option value="now">{endText(now)}</option>}
+        {ends.map(([v, t]) => <option key={v} value={v}>{t}</option>)}
+      </select>
+    </span>
+  </div>;
+}
+
 const kinds: [string, string][] = [['bills', 'Bills'], ['subscriptions', 'Subscriptions'], ['budgets', 'Budgets']];
 const same = (a: string[], b: string[]) => a.length === b.length && a.every((x) => b.includes(x));
 
@@ -65,16 +94,19 @@ function Body({ p, fresh, phones, apps, locked, on, done }: PersonSheetProps & {
   const [code, setCode] = useState<app.PhonePairing | null>(null);
   const [uses, setUses] = useState(p.apps || []);
   const [shares, setShares] = useState(p.shares || []);
+  const [until, setUntil] = useState('');
   const [busy, setBusy] = useState('');
   const [sure, setSure] = useState(false);
   const theirs = phones.filter((x) => x.person === p.username);
   const first = p.name.split(' ')[0];
-  const changed = !same(uses, p.apps || []) || !same(shares, p.shares || []);
+  const changed = !same(uses, p.apps || []) || !same(shares, p.shares || []) || !!until;
   const run = async (what: string, fn: () => Promise<unknown>) => { setBusy(what); try { return await fn(); } finally { setBusy(''); } };
   const page = (action: string) => run(action, async () => { if (await on.act(action, p.username)) on.openWelcome(p.username); });
-  const save = () => run('save', async () => {
+  const save = () => endPicked(until, 'personUntil') && run('save', async () => {
     if (!same(uses, p.apps || []) && !(await on.act('apps', p.username, '', uses))) return;
     if (!same(shares, p.shares || []) && !(await on.act('share', p.username, '', shares))) return;
+    if (until && !(await on.act('until', p.username, '', [until]))) return;
+    setUntil('');
     on.reload();
   });
   const pair = () => run('pair', async () => { try { setCode(await on.pair(p.username)); } catch { /* said by the page */ } });
@@ -104,6 +136,7 @@ function Body({ p, fresh, phones, apps, locked, on, done }: PersonSheetProps & {
         <h3 class="boxhead">What {first} uses</h3>
         <div class="setbox">
           <AppsPick id="personUses" apps={apps} value={uses} set={setUses} />
+          <EndsPick key={String(p.until)} id="personUntil" now={endsAt(p)} value={until} set={setUntil} />
           <div class="boxrow"><span class="boxname">Their Finances<span class="boxsub">{why}</span></span><span class="boxend muted" id="personFinances">{state}</span></div>
         </div>
       </section>
