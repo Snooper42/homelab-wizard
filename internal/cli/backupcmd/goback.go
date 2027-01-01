@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io"
 	"net/http"
 	"os"
 	"path"
@@ -201,6 +202,13 @@ func (h *Cmd) readyToGoBack(ctx context.Context, client *docker.Client, n *night
 	} else if cut == leftMixed {
 		return docker.Container{}, &stopped.CutShortError{App: a.ID}
 	}
+	for _, f := range n.folders {
+		if lacks, err := backup.Unreadable(f.here); err != nil {
+			return docker.Container{}, err
+		} else if lacks {
+			return docker.Container{}, &notByItself{a.Name(), "some of its files are for it alone to read, so no backup has them"}
+		}
+	}
 	if half := HalfDBUpgrade(h.Root); n.db != nil && half != "" {
 		return docker.Container{}, fmt.Errorf("an upgrade of %s stopped halfway: homelab db upgrade puts it back first", half)
 	}
@@ -274,6 +282,10 @@ func (h *Cmd) nightCopy(ctx context.Context, client *docker.Client, n *night, im
 			// The file the app was writing, and its log (nightDatabases).
 			without = []string{own + ".damaged-" + replaced + "*", path.Join(path.Dir(own), "logs.db*")}
 		}
+		// After the database, which has the brought back file's owner.
+		if err := client.RunTo(ctx, io.Discard, "-v", f.here+":/today:ro", "-v", f.back+":/night", "alpine:3", "sh", "-c", OwnersScript, "sh", "/today", "/night"); err != nil {
+			return cp, fmt.Errorf("giving its files back to it: %w", err)
+		}
 		name := fmt.Sprintf("%d-%s.tar.gz", i+1, unsafeName.ReplaceAllString(filepath.Base(f.here), "_"))
 		if err := archiveMount(ctx, client, f.back, filepath.Join(cp.Dir, name), without...); err != nil {
 			return cp, err
@@ -292,6 +304,32 @@ func (h *Cmd) nightCopy(ctx context.Context, client *docker.Client, n *night, im
 	}
 	return cp, nil
 }
+
+// OwnersScript gives what was brought back, in $2, the owners and modes
+// today's has, in $1. Duplicati runs as the household's account, so on Linux
+// all it brings back is that account's, and read-only where it was another's
+// (seen on 2.4.1.1): an app that runs as another can't write to it. What
+// today's hasn't got takes the owner of what is beside it there, or else of
+// the folder it is in, who may write to it. Only what differs is changed.
+const OwnersScript = `set -e
+w="$(mktemp -d)"; trap 'rm -rf "$w"' EXIT
+(cd "$1" && find . -exec stat -c '%u:%g %a %n' {} +) > "$w/today"
+(cd "$2" && find . -exec stat -c '%u:%g %a %n' {} +) > "$w/night"
+awk '{ owner = $1; mode = $2; path = substr($0, length($1) + length($2) + 3); dir = path; sub(/\/[^\/]*$/, "", dir) }
+NR == FNR { own[path] = owner; may[path] = mode; if (path != "." && !(dir in beside)) beside[dir] = owner; next }
+{ if (!(path in own)) own[path] = (dir in beside) ? beside[dir] : own[dir]
+  if (!(path in may)) {
+    at = length(mode) - 2; user = substr(mode, at, 1)
+    may[path] = (at > 0 && int(user / 2) % 2 == 0) ? substr(mode, 1, at - 1) (user + 2) substr(mode, at + 1) : mode
+  }
+  if (own[path] == "") own[path] = owner
+  if (own[path] != owner || may[path] != mode) print own[path] " " may[path] " " path }' "$w/today" "$w/night" > "$w/change"
+cd "$2"
+while IFS= read -r line; do
+  owner="${line%% *}"; line="${line#* }"; mode="${line%% *}"; path="${line#* }"
+  chown -h "$owner" "$path"
+  [ -L "$path" ] || chmod "$mode" "$path"
+done < "$w/change"`
 
 // GoBackWait is how long an app has to answer on a night's data, and
 // GoBackEvery how often it is looked at.
