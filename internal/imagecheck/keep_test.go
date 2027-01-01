@@ -3,6 +3,8 @@ package imagecheck
 import (
 	"context"
 	"errors"
+	"os"
+	"path/filepath"
 	"testing"
 	"time"
 )
@@ -40,7 +42,11 @@ func TestTheLastGoodListIsKept(t *testing.T) {
 
 // With nowhere to keep it, nobody is asked at every look.
 func TestAListThatCannotBeKeptIsNotAskedFor(t *testing.T) {
-	if _, ok := Keep(t.Context(), "/dev/null", time.Now(), func(context.Context) ([]byte, error) {
+	root := filepath.Join(t.TempDir(), "a file")
+	if err := os.WriteFile(root, nil, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if _, ok := Keep(t.Context(), root, time.Now(), func(context.Context) ([]byte, error) {
 		t.Error("asked")
 		return nil, nil
 	}); ok {
