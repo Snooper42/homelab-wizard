@@ -505,7 +505,7 @@ export const homeAppPageSmokes = [
     await page.waitForSelector('#appLog .problems li:nth-child(1) button:text-is("Open Settings")', { timeout: 5000 });
     if (await page.locator('#appLog .hostonly, #appLog button:text-is("Open Setup")').count()) throw new Error('it still sends you to the Mac');
     await page.click('#appLog .problems li:nth-child(2) button:text-is("Renew")');
-    await page.waitForSelector('#numbersSheet li:has-text("Website certificate") .ok:text-is("Renewed")', { timeout: 8000 });
+    await page.waitForSelector('#numbersSheet li:has-text("Website certificate") .muted:text-is("Renewed")', { timeout: 8000 });
     const ran = await page.evaluate(() => window.__MOCK.homelabRan);
     if (JSON.stringify(ran) !== '["domain-renew"]') throw new Error(JSON.stringify(ran));
   } },
