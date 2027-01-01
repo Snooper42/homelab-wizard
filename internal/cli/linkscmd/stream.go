@@ -26,15 +26,16 @@ import (
 // seconds, and Tailscale gets a certificate for it first.
 var streamUp, streamThere = 20 * time.Second, 90 * time.Second
 
-// streamSwitch is homelab links stream [--on | --off | --move <title> | --back <title> | --find <words>]
-// [--apply]: whether the homelab
-// plays TorBox's files itself. Turned on, nothing uses it until a link is moved to it. It stays on only when it answers
+// streamSwitch is homelab links stream [--on | --off | --move <title> | --back <title> | --find <words> | --move-all |
+// --stop | --back-all] [--apply]: whether the homelab plays TorBox's files itself. Turned on, nothing uses it until a
+// link is moved to it. It stays on only when it answers
 // at the address the household's players use; turned off, no link may still point at it.
 func (h *Cmd) streamSwitch(ctx context.Context, args []string) error {
 	fs := cli.NewFlags("links stream")
 	on, off := fs.Bool("on", false, ""), fs.Bool("off", false, "")
 	to, back := fs.String("move", "", ""), fs.String("back", "", "")
 	find := fs.String("find", "", "")
+	all, allBack, stop := fs.Bool("move-all", false, ""), fs.Bool("back-all", false, ""), fs.Bool("stop", false, "")
 	apply := cli.ApplyFlag(fs)
 	if _, err := cli.ParseFlags(fs, args); err != nil {
 		return err
@@ -42,20 +43,26 @@ func (h *Cmd) streamSwitch(ctx context.Context, args []string) error {
 	finds := false // an empty --find lists the ones moved
 	fs.Visit(func(f *flag.Flag) { finds = finds || f.Name == "find" })
 	n := 0
-	for _, asked := range []bool{*on, *off, *to != "", *back != "", finds} {
+	for _, asked := range []bool{*on, *off, *to != "", *back != "", *all, *allBack, *stop, finds} {
 		if asked {
 			n++
 		}
 	}
 	switch {
 	case n > 1:
-		return errors.New("one of --on, --off, --move, --back and --find at a time")
+		return errors.New("one of --on, --off, --move, --back, --find, --move-all, --back-all and --stop at a time")
 	case finds:
 		return h.findFilms(ctx, *find)
 	case *to != "":
 		return h.moveOne(ctx, *to, *apply)
 	case *back != "":
 		return h.backOne(ctx, *back, *apply)
+	case *all:
+		return h.moveAll(ctx, *apply)
+	case *allBack:
+		return h.backAll(ctx, *apply)
+	case *stop:
+		return h.stopMoving()
 	case *on:
 		return h.streamOn(ctx, *apply)
 	case *off:
@@ -76,7 +83,17 @@ func (h *Cmd) streamSwitch(ctx context.Context, args []string) error {
 	case d.On:
 		word = "On, and not answering"
 	}
-	h.UI.Table([]string{"Play without Decypharr", word}, [][]string{{"Its links", strconv.Itoa(d.Links)}, {"Of those, that don't play", strconv.Itoa(d.Lost)}})
+	rows := [][]string{{"Its links", strconv.Itoa(d.Links)}, {"Of those, that don't play", strconv.Itoa(d.Lost)}}
+	if d.On {
+		rows = append(rows, []string{"Still with Decypharr", strconv.Itoa(d.With)}, []string{"Of those, that can't move", strconv.Itoa(d.Stays)})
+	}
+	h.UI.Table([]string{"Play without Decypharr", word}, rows)
+	switch {
+	case d.Moving:
+		h.UI.Info("The rest are on their way, a few at a time")
+	case d.Why != "":
+		h.UI.Warn("Moving stopped by itself: %s", d.Why)
+	}
 	return nil
 }
 
@@ -94,21 +111,23 @@ func (h *Cmd) streamData(ctx context.Context) (links.Player, error) {
 		return d, err
 	}
 	d.Address, d.Running = p.address, answers(ctx, p.here, 3*time.Second) == nil
-	d.Links, d.Lost, err = h.streamed(ctx, env)
+	d.Links, d.Lost, d.With, err = h.streamed(ctx, env)
+	rec := loadMoving(h.Root)
+	d.Moving, d.Stays, d.Why = rec.On && !rec.Done, len(rec.Stays), rec.Why
 	return d, err
 }
 
 // streamed is how many of the library's links are the player's: signed by it, or at its address; and how many of those
-// it can't play, their signature being another's. A drive that is away reads as a library without links: far fewer than
+// it can't play, their signature being another's; with is how many are Decypharr's still. A drive that is away reads as a library without links: far fewer than
 // the last check found is no answer.
-func (h *Cmd) streamed(ctx context.Context, env map[string]string) (n, lost int, err error) {
+func (h *Cmd) streamed(ctx context.Context, env map[string]string) (n, lost, with int, err error) {
 	own := h.ownLinks(env)
 	out, err := h.readLibrary(ctx)
 	if err != nil {
-		return 0, 0, err
+		return 0, 0, 0, err
 	}
 	if last := links.LoadReport(links.CheckPath(h.Root)); last != nil && len(links.ParseLibrary(out)) < last.Links-last.Links/10 {
-		return 0, 0, errors.New("the library can't be read, or not all of it")
+		return 0, 0, 0, errors.New("the library can't be read, or not all of it")
 	}
 	for line := range strings.Lines(string(out)) {
 		if _, link, ok := strings.Cut(line, "\t"); ok && own.Has(link) {
@@ -118,7 +137,7 @@ func (h *Cmd) streamed(ctx context.Context, env map[string]string) (n, lost int,
 			}
 		}
 	}
-	return n, lost, nil
+	return n, lost, len(links.ParseLibrary(out)) - n, nil
 }
 
 // ownLinks is which links the homelab plays itself, and where they open.
@@ -239,20 +258,20 @@ func (h *Cmd) streamOff(ctx context.Context, apply bool) error {
 		// A link from before a move to another address is known by its signature alone.
 		return errors.New("it stays on: .env has lost STREAM_SECRET, so which links need it can't be told. Put that line back from a backup of .env")
 	}
-	n, lost, err := h.streamed(ctx, env)
+	n, lost, _, err := h.streamed(ctx, env)
 	switch {
 	case err != nil:
 		return fmt.Errorf("it stays on, as the links it plays can't be counted: %w", err)
 	case lost > 0:
 		return fmt.Errorf("it stays on: %d of your links lead to it, and %d of them are signed with another STREAM_SECRET than .env has now. Put the earlier one back from a backup of .env", n, lost)
 	case n > 0:
-		return fmt.Errorf("it stays on: %d of your links play only through it", n)
+		return fmt.Errorf("it stays on: %d of your links play only through it. homelab links stream --back-all returns them to Decypharr", n)
 	}
 	h.UI.Info("No link uses the homelab's own player. It stops, and its address goes.")
 	if err := h.GoAhead(apply, "\nTurn it off?"); err != nil {
 		return err
 	}
-	if err := h.streamStop(ctx); err != nil {
+	if err := errors.Join(h.streamStop(ctx), h.forgetMoving()); err != nil {
 		return err
 	}
 	h.UI.OK("Off")

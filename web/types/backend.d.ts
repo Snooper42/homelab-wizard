@@ -1963,6 +1963,10 @@ declare namespace links {
     links: number;
     lost: number;
     able: boolean;
+    moving: boolean;
+    with: number;
+    stays: number;
+    why?: string;
   }
   interface Status {
     reached: boolean;

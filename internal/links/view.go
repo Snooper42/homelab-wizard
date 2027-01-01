@@ -25,6 +25,12 @@ type Player struct {
 	Lost int `json:"lost"`
 	// Able is whether it can be turned on: Decypharr's here, with TorBox's key.
 	Able bool `json:"able"`
+	// Moving is whether the rest of the links are on their way to it, With how many still play through Decypharr, Stays
+	// how many of those can't go, and Why that it stopped by itself.
+	Moving bool   `json:"moving"`
+	With   int    `json:"with"`
+	Stays  int    `json:"stays"`
+	Why    string `json:"why,omitempty"`
 }
 
 // Film is one of the library's links, and whether the homelab plays it itself.

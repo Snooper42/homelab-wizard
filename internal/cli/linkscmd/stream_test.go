@@ -171,7 +171,7 @@ func TestStreamIsOnOnlyWhereItWorks(t *testing.T) {
 	if strings.Contains(out.String(), secret) || strings.Contains(out.String(), "made-up-key") {
 		t.Error("a secret was printed")
 	}
-	want := links.Player{On: true, Running: true, Able: true, Address: "http://" + net.JoinHostPort(docker0, port)}
+	want := links.Player{On: true, Running: true, Able: true, With: 1, Address: "http://" + net.JoinHostPort(docker0, port)}
 	if d := status(); d != want {
 		t.Errorf("on: %+v, want %+v", d, want)
 	}

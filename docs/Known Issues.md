@@ -3957,6 +3957,8 @@ Nor whether Nginx Proxy Manager keeps the player's addresses out of its logs, as
 
 **One film at a time:** once it is on, `homelab links stream --move "part of a title"` gives it one title's link, and `--back` returns it to Decypharr. Either changes the link only after the film has opened where it is to go. The checks that sign Decypharr's links again leave the player's alone, and a new domain moves both kinds. Checked with stand-ins too. If the record of the way back is lost, `--back` finds it again in Decypharr's own link files, and leaves the film as it is when it can't be sure which file it was. Decypharr's page has both, as **Try one film**, at the computer and on a phone that may make changes.
 
+**All of them:** once one title has gone by hand, `homelab links stream --move-all` gives it the rest: ten links first, then nothing for a day, then ten at a time, every half hour at most and only while nothing plays. It stops by itself and alerts you once when links don't open there. `--stop` ends it, and `--back-all` gives every link back to Decypharr at once, the record of the way back lost or not. A link that can't go stays with Decypharr and is counted. Checked with stand-ins too.
+
 **Leave it off for now.** ISSUE-0326 comes first: how each player does with TorBox. The steps for this one are written here once that is known.
 
 ---
