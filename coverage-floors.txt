@@ -90,6 +90,7 @@ internal/recovery 99  # target 80
 internal/releases 87
 internal/rootless 73
 internal/savings 91
+internal/secondcopy 84
 internal/schedule 78
 internal/selector 88
 internal/simplefin 85

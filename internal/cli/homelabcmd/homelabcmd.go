@@ -112,6 +112,8 @@ Jobs (launchd on macOS, systemd user units on Linux, Task Scheduler on Windows):
   homelab backup-check                 Duplicati's own check of each backup (weekly, on Sundays)
   homelab duplicati setup|jobs|run     create the backup jobs (passphrases in .env) / list / run one
   homelab kopia repository <folder>    where Kopia keeps its second copy (KOPIA_REPOSITORY)
+  homelab second-copy [on <drive> <folder>... | run | stop | off]
+                                       a nightly copy of the library's folders on another drive
   homelab notify setup|test|on|off     ntfy write grants for alert topics / test message / an app's alerts
   homelab notify snooze <check> 1h|1d  no alerts about one check for a while (off: alerts again)
   homelab pin|unpin <app>              an app at the top of Status and the menu bar's Open an app, or back in its group
@@ -428,6 +430,7 @@ func Run(ctx context.Context, u *ui.UI, args []string) int {
 		"backup-check": h.BackupCmd().BackupCheck,
 		"duplicati":    h.BackupCmd().DuplicatiCmd,
 		"kopia":        h.BackupCmd().KopiaCmd,
+		"second-copy":  h.BackupCmd().SecondCopy,
 		"homepage":     h.MediaCmd().HomepageCmd,
 		"digest":       h.JobsCmd().DigestCmd,
 		"watchdog":     h.JobsCmd().Watchdog,

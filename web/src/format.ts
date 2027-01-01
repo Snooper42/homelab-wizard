@@ -71,3 +71,6 @@ export function untilText(t: string): string {
   const days = Math.round(hours / 24);
   return days === 1 ? 'tomorrow' : `in ${days} days`;
 }
+
+/** "Music, Films and TV". */
+export const listWords = (w: string[]) => (w.length < 2 ? w.join('') : `${w.slice(0, -1).join(', ')} and ${w[w.length - 1]}`);

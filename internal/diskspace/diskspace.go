@@ -214,6 +214,15 @@ func Mounted(drive string) bool {
 	return volumeID(drive) != volumeID(filepath.Dir(drive))
 }
 
+// SameDisk reports whether two folders are on the same disk.
+func SameDisk(a, b string) bool { return volumeID(a) == volumeID(b) }
+
+// FreeAt is the space left where path is.
+func FreeAt(path string) (uint64, error) {
+	free, _, err := usage(path)
+	return free, err
+}
+
 // DriveRoot reports whether path is the top of a drive: a drive letter, a
 // mount point, or the system's root.
 func DriveRoot(path string) bool {

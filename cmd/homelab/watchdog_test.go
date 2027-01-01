@@ -22,6 +22,7 @@ import (
 	"github.com/Snooper42/homelab-wizard/internal/envfile"
 	"github.com/Snooper42/homelab-wizard/internal/health"
 	"github.com/Snooper42/homelab-wizard/internal/notify"
+	"github.com/Snooper42/homelab-wizard/internal/secondcopy"
 	"github.com/Snooper42/homelab-wizard/internal/stopped"
 	"github.com/Snooper42/homelab-wizard/internal/ui"
 )
@@ -107,6 +108,24 @@ func TestWatchdogSaysWhenAnAppStoppedByItself(t *testing.T) {
 		if strings.Contains(out, unwanted) {
 			t.Errorf("%q:\n%s", unwanted, out)
 		}
+	}
+}
+
+// A second copy that hasn't been made for a week is a failing check, and one
+// that is off says nothing.
+func TestWatchdogWatchesTheSecondCopy(t *testing.T) {
+	clitest.FakeDocker(t, nil)
+	root, _ := clitest.RepoCopy(t, "UPDATES_PAUSED=true", "TUNNEL_TOKEN=")
+	if out, _ := homelabCmd(t, root, "", "watchdog"); strings.Contains(out, "second copy") {
+		t.Errorf("one that is off:\n%s", out)
+	}
+	if err := secondcopy.Change(root, func(s *secondcopy.State) {
+		*s = secondcopy.State{To: filepath.Join(root, "gone"), ID: "x", Folders: []string{"music"}, Since: time.Now().Add(-9 * 24 * time.Hour)}
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if out, _ := homelabCmd(t, root, "", "watchdog"); !strings.Contains(out, "second copy") {
+		t.Errorf("one not made for nine days isn't a failing check:\n%s", out)
 	}
 }
 

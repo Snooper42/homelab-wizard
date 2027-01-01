@@ -5,6 +5,7 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
+	"slices"
 	"strings"
 	"time"
 
@@ -13,6 +14,7 @@ import (
 	"github.com/Snooper42/homelab-wizard/internal/detect"
 	"github.com/Snooper42/homelab-wizard/internal/diskspace"
 	"github.com/Snooper42/homelab-wizard/internal/duplicati"
+	"github.com/Snooper42/homelab-wizard/internal/secondcopy"
 )
 
 // Backups is the state of the nightly backups: each installed app's newest
@@ -75,6 +77,12 @@ func DuplicatiJobs(ctx context.Context, root string) ([]duplicati.Job, error) {
 	return duplicati.WithChecks(jobs, duplicati.LoadChecks(duplicati.CheckPath(root))), nil
 }
 
+// SecondCopy is the library's copy on another drive.
+func SecondCopy(root string) secondcopy.View {
+	home, _ := os.UserHomeDir()
+	return secondcopy.Look(root, Env(root), home, time.Now())
+}
+
 // BackupGaps is what no backup job copies (Backups' Not in any backup): read against Duplicati's jobs, so none while
 // Duplicati can't be asked (its card says why).
 func BackupGaps(ctx context.Context, root string) ([]duplicati.Gap, error) {
@@ -96,5 +104,32 @@ func BackupGaps(ctx context.Context, root string) ([]duplicati.Gap, error) {
 		sync = filepath.Join(root, sync)
 	}
 	env["SYNC_ROOT"] = sync
-	return duplicati.Gaps(env, home, jobs), nil
+	return lessCopied(duplicati.Gaps(env, home, jobs), secondcopy.Look(root, env, home, time.Now()), secondcopy.Library(env, home)), nil
+}
+
+// lessCopied takes the library out of what no backup holds once all of it has
+// a second copy, and says which folders do while some don't.
+func lessCopied(gaps []duplicati.Gap, v secondcopy.View, library string) []duplicati.Gap {
+	if !v.On || v.Last == nil {
+		return gaps
+	}
+	var left []string
+	for _, c := range v.Choices {
+		if !slices.Contains(v.Folders, c.Name) {
+			left = append(left, c.Name)
+		}
+	}
+	if len(v.Choices) == 0 {
+		return gaps
+	}
+	for i, g := range gaps {
+		if g.Job != "" || g.Path != library {
+			continue
+		}
+		if len(left) == 0 {
+			return slices.Delete(gaps, i, i+1)
+		}
+		gaps[i].Why = "No second copy of " + strings.Join(left, ", ")
+	}
+	return gaps
 }
