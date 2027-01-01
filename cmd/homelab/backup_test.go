@@ -80,6 +80,36 @@ func TestBackupFailsWhenADatabaseIsStopped(t *testing.T) {
 	}
 }
 
+// Sonarr and the like: a checked copy of each one's database, and one that has none yet (installed and never opened, or
+// under an older file's name) is passed over, without failing the night or stopping the copies after it.
+func TestAnAppWithoutItsDatabaseYetDoesNotFailTheNight(t *testing.T) {
+	var apps []docker.FakeContainer
+	for _, id := range []string{"prowlarr", "sonarr", "radarr", "lidarr", "bazarr", "lazylibrarian"} {
+		apps = append(apps, docker.FakeContainer{Name: id, Image: "lscr.io/linuxserver/" + id, Running: true, Project: "homelab_media_automation", Service: id})
+	}
+	clitest.FakeDocker(t, apps)
+	t.Setenv("FAKE_NO_DATABASE", "/config/sonarr.db")
+	root, _ := clitest.RepoCopy(t)
+	out, code := homelabCmd(t, root, "", "backup", "--apply")
+	if code != 0 || !strings.Contains(out, "sonarr (no SQLite database yet, skipped)") {
+		t.Fatalf("exit %d:\n%s", code, out)
+	}
+	nights := backup.LoadNights(backup.NightsPath(root))
+	if len(nights) != 1 {
+		t.Fatalf("nights: %+v", nights)
+	}
+	for _, a := range apps {
+		want, copies := backup.NightCopied, 1
+		if a.Service == "sonarr" {
+			want, copies = backup.NightNone, 0
+		}
+		made, _ := filepath.Glob(filepath.Join(root, "recovery-staging", "databases", a.Service, a.Service+"-*.sqlite.gz"))
+		if got := nights[0].Apps[a.Service]; got != want || len(made) != copies {
+			t.Errorf("%s: %q with copies %v, want %q\n%s", a.Service, got, made, want, out)
+		}
+	}
+}
+
 // A night without .env has no settings to copy: said, and alerted about as any step that failed, and the copy before it
 // stays. It was passed over in silence, so the backup said all was well with nothing to restore the passwords from.
 func TestBackupSaysWhenTheSettingsAreMissing(t *testing.T) {
