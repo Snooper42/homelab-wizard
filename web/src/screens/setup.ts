@@ -140,8 +140,10 @@ const renderHost = () => {
   if (!host) return;
   mountHost($('hostInfo'), { ...host, remote: remote() });
   mountVersion($('versionRows'), { i: host.i, upgrade: host.upgrade, goBack: hostActions.goBack, update: phoneUpdate(), news: lastNews() });
-  mountDisks($('storageDisks'), host.i.disks || [], onPhone() && !mayChange() ? undefined : async () => {
-    try { return await measureStorage(); } catch (e) { showError(e); throw e; }
+  mountDisks($('storageDisks'), {
+    disks: host.i.disks || [],
+    measure: onPhone() && !mayChange() ? undefined : async () => { try { return await measureStorage(); } catch (e) { showError(e); throw e; } },
+    empty: remote() ? undefined : async (d) => { await go().EmptyTrash(d.name!); await loadHost(); },
   });
   renderGeneral(); // Start at login is General's
 };

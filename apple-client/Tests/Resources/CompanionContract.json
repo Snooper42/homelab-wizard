@@ -247,6 +247,7 @@
         "RestoreFolder",
         "RestoreLeft",
         "DeleteAside",
+        "EmptyTrash",
         "Uninstall",
         "UninstallPlan",
         "InstallRuntime",

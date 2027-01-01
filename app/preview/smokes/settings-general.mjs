@@ -1004,7 +1004,7 @@ export const settingsGeneralSmokes = [
     const inner = await internal.locator('.dlegend li .dname').allTextContents();
     if (inner.join('|') !== 'Backups|Apps|macOS and other') throw new Error('Internal disk legend: ' + inner.join('|'));
     // The folders line made way for the legend (on hover now).
-    if (await page.locator('#storageDisks .disk .small').count()) throw new Error('the folders line still under a measured disk');
+    if (await page.locator('#storageDisks .disk > .small').count()) throw new Error('the folders line still under a measured disk');
   } },
   { name: 'Settings › Storage, a disk not measured yet keeps one fill and its folders', screen: 'settings', mock: { host: { ...host, disks: host.disks.map(({ parts, ...d }) => d) } }, run: async (page) => {
     await settingsPage(page, 'Storage');
@@ -1035,6 +1035,40 @@ export const settingsGeneralSmokes = [
     await page.waitForSelector('#measureNow:not([disabled]):text-is("Measure now")', { timeout: 5000 });
     if ((await page.evaluate(() => window.__MOCK.measuredCount)) !== 1) throw new Error('not measured once');
   } })),
+  // The owner's drive held 79 GB, then 32 GB, of trash nothing on the page said could go.
+  { name: 'Settings › Storage empties Library’s trash on a drive, after asking', screen: 'settings', run: async (page) => {
+    await settingsPage(page, 'Storage');
+    const disk = page.locator('#storageDisks .disk', { hasText: 'Hobbies' }), row = disk.locator('.heldlist li:has-text("Library’s trash")');
+    await row.waitFor({ timeout: 5000 });
+    if (!(await row.textContent()).includes('32 GB · empties itself within a week')) throw new Error(await row.textContent());
+    const own = disk.locator('.heldlist li', { hasText: '52 GB' });
+    if (!/empty it in /.test(await own.textContent()) || await own.locator('button').count()) throw new Error('the drive’s own Trash: ' + (await own.textContent()));
+    const gone = () => page.evaluate(() => window.__MOCK.trashEmptied || []);
+    await row.locator('button').click();
+    await page.locator('#trashSheet h2:text-is("Empty Library’s trash on Hobbies?")').waitFor({ timeout: 3000 });
+    if (!(await page.textContent('#trashSheet')).includes('Undo can’t bring it back')) throw new Error(await page.textContent('#trashSheet'));
+    if (await page.evaluate(() => document.activeElement?.id === 'trashGo')) throw new Error('Return alone would empty it');
+    await assertCleanLayout(page);
+    await page.click('#trashSheet button:text-is("Cancel")');
+    await page.locator('#trashSheet').waitFor({ state: 'hidden', timeout: 3000 });
+    if ((await gone()).length) throw new Error('Cancel emptied it');
+    await page.evaluate(() => { window.__MOCK.trashFails = 'Library is working on its files: try again when it’s done'; });
+    await row.locator('button').click();
+    await page.click('#trashGo');
+    await page.locator('#trashSheet [role=alert]:has-text("try again when it’s done")').waitFor({ timeout: 3000 });
+    await page.evaluate(() => { window.__MOCK.trashFails = ''; });
+    await page.click('#trashGo');
+    await page.locator('#trashSheet').waitFor({ state: 'hidden', timeout: 5000 });
+    await row.waitFor({ state: 'detached', timeout: 5000 });
+    if ((await gone()).join() !== 'Hobbies') throw new Error(`emptied ${await gone()}`);
+  } },
+  { name: 'Settings › Storage on the web page: what the trash holds, emptied only at the computer', screen: 'settings', phone: ['companion', 'can-change'], run: async (page) => {
+    await webSettingsPage(page, 'Storage');
+    const row = page.locator('#storageDisks .heldlist li:has-text("Library’s trash")');
+    await row.waitFor({ timeout: 5000 });
+    if (await row.locator('button').count() || !/Only on the /.test(await row.textContent())) throw new Error(await row.textContent());
+    await assertCleanLayout(page);
+  } },
   { name: 'Settings › Storage on a phone that only looks: the bar, no Measure now', screen: 'settings', phone: ['companion'], run: async (page) => {
     await page.click('nav button[data-screen="settings"]', { timeout: 5000 });
     await phoneSettings(page, 'Storage');

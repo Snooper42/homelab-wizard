@@ -82,6 +82,7 @@ What a phone may do also depends on how it was paired, on every phone (the phone
 | The last Status while the computer can't be reached | on purpose: it's the computer | yes, over HTTPS | on purpose: the app keeps nothing on the device | on purpose | |
 | Away mode (the apps on the internet, when nothing answers) | on purpose | on purpose | yes | yes | |
 | Settings › Storage: each disk, what is free and what takes it | yes, with Measure now | yes, with Measure now from a device that may make changes | the largest folders, in Storage | as the iPhone | `Disks`, `MeasureStorage` |
+| Empty Library's trash on a drive (Settings › Storage), for good | yes, after asking | says how much it holds | no | no | (`EmptyTrash`, at the computer only) |
 | A diagnostics report to share with a helper | yes | yes | yes, in Settings | yes | `Report`, `ReportLive` |
 | How many need a look, on the icon | yes (Dock, taskbar) | yes, where the page was added to the Home Screen or the Dock | yes, the tab's badge | yes, the sidebar's | |
 | The menu bar item (Open an app, Needs a look) | yes (menu bar or tray) | on purpose | on purpose: a phone has none | on purpose | |

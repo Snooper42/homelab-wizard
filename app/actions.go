@@ -390,6 +390,20 @@ func (a *App) DeleteAside(app, id string) error {
 	return a.stream(core.CLI(a.root, "rollback", "--delete="+id, "--apply", "--", app), "cli:log")
 }
 
+// EmptyTrash deletes Library's trash on a drive for good (homelab media
+// empty-trash), which the page asked about first. Only at the computer
+// (companion.OnlyOnHost).
+func (a *App) EmptyTrash(drive string) error {
+	if drive == "" {
+		return errors.New("say which drive")
+	}
+	if err := a.turnBusy("cli:log"); err != nil {
+		return err
+	}
+	defer a.install.Unlock()
+	return a.stream(core.CLI(a.root, "media", "empty-trash", "--apply", "--", drive), "cli:log")
+}
+
 // StopUntil stops one app for a while (homelab stop id --until until):
 // until is a time the window picked (an hour from now, 9 PM tonight), and
 // the awake job starts it again then. Sends its output as "cli:log".

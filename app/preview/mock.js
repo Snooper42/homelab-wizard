@@ -292,6 +292,7 @@ try { if ((window.__MOCK || {}).tidyTab) localStorage.setItem('homelab.tidyTab',
     // Devices on the tailnet: none unless a case gives them (Tailscale not running).
     TailnetDevices: () => (M.tailnetDevices ? later(M.tailnetDevices) : Promise.reject(new Error('Tailscale is not running'))),
     DuplicatiJobs: () => (M.duplicatiError ? Promise.reject(new Error(M.duplicatiError)) : later(M.duplicatiJobs || [])),
+    EmptyTrash: (drive) => (M.trashFails ? Promise.reject(new Error(M.trashFails)) : later(null).then(() => { (M.trashEmptied ||= []).push(drive); M.host = { ...M.host, disks: M.host.disks.map((d) => (d.name === drive ? { ...d, held: (d.held || []).filter((h) => !h.library) } : d)) }; })),
     DeleteAside: (app, id) => (M.asideFails ? Promise.reject(new Error(M.asideFails)) : later(null).then(() => { (M.asideDeleted ||= []).push(`${app}/${id}`); M.backups = { ...M.backups, asides: M.backups.asides.filter((a) => a.app !== app || a.id !== id) }; })),
     BackupGaps: () => (M.duplicatiError ? Promise.reject(new Error(M.duplicatiError)) : later(M.backupGaps || [])),
     Alerts: () => later(M.alerts || []),
