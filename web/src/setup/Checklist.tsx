@@ -108,7 +108,7 @@ export function progress(steps: setup.Step[]) {
 function Fold({ id, cls, title, names, shown, toggle }: { id: string; cls: string; title: string; names?: string; shown: boolean; toggle: () => void }) {
   return (
     <li class={'fold ' + cls}>
-      <span class="mark">{cls === 'done' ? <Icon name="check" /> : <Icon name="clock" />}</span>
+      <span class="mark">{cls === 'done' ? <i class="dot ok" /> : <Icon name="clock" />}</span>
       <div class="body"><strong class="title">{title}</strong>{!shown && names && <span class="names muted">{' · ' + names}</span>}</div>
       <div class="actions"><button id={id} class="linkbtn small" aria-expanded={shown} onClick={toggle}>{shown ? 'Hide' : 'Show'}</button></div>
     </li>
@@ -142,7 +142,7 @@ export function Checklist({ steps, showDone, showLater, running, failed = {}, on
     return (
       // A row: the step's number, its name, its buttons, and the chevron that opens the rest.
       <li key={s.id} class={(s.skipped ? 'skipped' : s.state) + (open ? ' open' : '')}>
-        <span class="mark">{s.state === 'done' ? <Icon name="check" /> : s.skipped ? '–' : String(n)}</span>
+        <span class="mark">{s.state === 'done' ? <i class="dot ok" /> : s.skipped ? '–' : String(n)}</span>
         <div class="body">
           <strong class="title">{nameOf(s)}</strong>
           {failed[s.id] && s.state !== 'done' && <div class="sub failed bad">{failedLine(failed[s.id])}</div>}
@@ -162,7 +162,7 @@ export function Checklist({ steps, showDone, showLater, running, failed = {}, on
     return (
       <>
         <li class="alldone">
-          <span class="mark"><Icon name="check" /></span>
+          <span class="mark"><i class="dot ok" /></span>
           <div class="body">
             <strong class="title">{`All ${steps.length} steps are done`}</strong>
           </div>
@@ -180,7 +180,7 @@ export function Checklist({ steps, showDone, showLater, running, failed = {}, on
   return (
     <>
       {!now.length && <li class="alldone setupready">
-        <span class="mark"><Icon name="check" /></span>
+        <span class="mark"><i class="dot ok" /></span>
         <div class="body"><strong class="title">Setup is done</strong></div>
       </li>}
       {first && <li class="grouphead" data-stage={first.n}>{`${names[first.n]} · ${first.left.length}`}</li>}

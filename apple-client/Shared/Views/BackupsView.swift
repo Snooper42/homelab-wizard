@@ -289,7 +289,7 @@ struct BackupsView: View {
                     ForEach(o.restoreTest.recentDrills.indices, id: \.self) { i in
                         let run = o.restoreTest.recentDrills[i]
                         HStack {
-                            Image(systemName: run.passed ? "checkmark.circle.fill" : "xmark.octagon.fill")
+                            Image(systemName: run.passed ? "circle.fill" : "xmark.octagon.fill")
                                 .foregroundStyle(run.passed ? Theme.success : Theme.danger)
                                 .accessibilityLabel(run.passed ? "Passed" : "Failed")
                             Text(run.when, format: .dateTime.month(.abbreviated).day())
@@ -442,7 +442,7 @@ private struct JobRow: View {
     private var icon: String {
         if job.damaged { return "xmark.octagon.fill" }
         return switch job.state {
-        case "ok": "checkmark.circle.fill"
+        case "ok": "circle.fill"
         case "failed": "xmark.octagon.fill"
         case "stale": "exclamationmark.triangle.fill"
         default: "circle.dashed"
@@ -719,7 +719,7 @@ private struct CopyRow: View {
     private var icon: String {
         if copy.shrank { return "exclamationmark.triangle.fill" }
         return switch copy.state {
-        case "fresh": "checkmark.circle.fill"
+        case "fresh": "circle.fill"
         case "stale": "exclamationmark.triangle.fill"
         case "paused": "pause.circle.fill"
         default: "circle.dashed"

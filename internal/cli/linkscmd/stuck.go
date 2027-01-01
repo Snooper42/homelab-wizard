@@ -1,12 +1,10 @@
 package linkscmd
 
 import (
-	"cmp"
 	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
-	"net/http"
 	"os"
 	"path/filepath"
 	"strings"
@@ -18,6 +16,7 @@ import (
 	"github.com/Snooper42/homelab-wizard/internal/health"
 	"github.com/Snooper42/homelab-wizard/internal/links"
 	"github.com/Snooper42/homelab-wizard/internal/lockedfile"
+	"github.com/Snooper42/homelab-wizard/internal/playing"
 	"github.com/Snooper42/homelab-wizard/internal/wiring"
 )
 
@@ -125,30 +124,8 @@ func (h *Cmd) sentCheck(ctx context.Context, report *detect.Report, env map[stri
 // playing is whether somebody watches or listens now, as Jellyfin says (Infuse plays through it too); known is false
 // when it can't be asked.
 func (h *Cmd) playing(ctx context.Context, env map[string]string) (yes, known bool) {
-	key := strings.TrimSpace(env["JELLYFIN_API_KEY"])
-	if key == "" {
-		return false, false
-	}
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, "http://localhost:"+cmp.Or(env["JELLYFIN_PORT"], "8096")+"/Sessions", nil)
-	if err != nil {
-		return false, false
-	}
-	req.Header.Set("Authorization", `MediaBrowser Token="`+key+`"`)
-	resp, err := (&http.Client{Timeout: 10 * time.Second}).Do(req) // #nosec G704 -- this computer's own Jellyfin
-	if err != nil {
-		return false, false
-	}
-	defer resp.Body.Close()
-	var sessions []struct {
-		NowPlayingItem *struct{} `json:"NowPlayingItem"`
-	}
-	if resp.StatusCode != http.StatusOK || json.NewDecoder(resp.Body).Decode(&sessions) != nil {
-		return false, false
-	}
-	for _, s := range sessions {
-		yes = yes || s.NowPlayingItem != nil
-	}
-	return yes, true
+	n, known := playing.Count(ctx, env, "jellyfin")
+	return n > 0, known
 }
 
 // Playing is whether something plays now, as far as Jellyfin says, for another part that would restart what plays it.

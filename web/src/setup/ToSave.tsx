@@ -43,7 +43,7 @@ export function ToSave({ secrets, copy, keep, close }: ToSaveProps) {
           <span class="tosavename"><strong>{app}</strong>{what && <span class="muted">{what.charAt(0).toUpperCase() + what.slice(1)}</span>}</span>
         </label>
         <button type="button" class={'small copybtn' + (copied === s.key ? ' copied' : '')} aria-live="polite" aria-label={`Copy ${s.label}`}
-          onClick={async () => { try { await copy(s.key); setWhy(''); setCopied(s.key); } catch (e) { setWhy(words(e)); } }}>{copied === s.key ? '✓ Copied' : 'Copy'}</button>
+          onClick={async () => { try { await copy(s.key); setWhy(''); setCopied(s.key); } catch (e) { setWhy(words(e)); } }}>{copied === s.key ? 'Copied' : 'Copy'}</button>
       </li>
     );
   };

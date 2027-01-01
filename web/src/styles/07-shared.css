@@ -450,7 +450,7 @@ html.os-linux .panel.sheet:not([hidden]) { border-radius:12px; }
 .jobwords { color:var(--muted); font-size:13px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .jobapps li.failed .jobwords { color:var(--bad); white-space:normal; }
 .jobmark { width:18px; height:18px; border-radius:50%; display:inline-grid; place-items:center; font-size:11px; font-weight:700; }
-.jobmark.ok { background:var(--ok-soft); color:var(--ok); }
+.jobmark.ok { border:2px solid var(--accent); }
 .jobmark.bad { background:var(--bad); color:var(--white); }
 .jobmark.here { background:var(--line); color:var(--muted); }
 .jobmark.busy { border:2px solid var(--line); border-top-color:var(--accent); animation:jobspin .9s linear infinite; }

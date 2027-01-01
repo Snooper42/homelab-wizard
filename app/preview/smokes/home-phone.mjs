@@ -221,7 +221,7 @@ export const homePhoneSmokes = [
     await page.waitForSelector('#cliPanel .tosave li', { timeout: 5000 });
     if (await page.locator('.tosave li').count() !== 2) throw new Error('not every password is listed');
     await page.locator('.tosave li').first().locator('.copybtn').click();
-    await page.waitForSelector('.tosave .copybtn:text-is("✓ Copied")', { timeout: 3000 });
+    await page.waitForSelector('.tosave .copybtn:text-is("Copied")', { timeout: 3000 });
     if (process.env.SMOKE_SHOTS) await page.screenshot({ path: `${process.env.SMOKE_SHOTS}/tosave-phone-${await page.evaluate(() => (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'))}.png` });
     await page.locator('.tosave li input').first().check();
     await page.waitForSelector('.tosave .finactions:has-text("1 left")', { timeout: 3000 });
@@ -262,11 +262,9 @@ export const homePhoneSmokes = [
     if (pages.includes('Appearance')) throw new Error("the computer's own Appearance on the phone: " + pages.join(', '));
     for (const want of ['General', 'People', 'Devices']) if (!pages.includes(want)) throw new Error(`no ${want} on a phone that may change things: ${pages.join(', ')}`);
     await phoneSettings(page, 'Alerts');
-    await page.selectOption('#setting-QUIET_HOURS select[aria-label="Quiet from"]', '23');
-    await page.selectOption('#setting-QUIET_HOURS select[aria-label="Quiet until"]', '6');
-    await page.click('#saveSettings:text-is("Save 1 change")', { timeout: 3000 });
-    await page.waitForSelector('#saveSettings', { state: 'hidden', timeout: 5000 });
-    if ((await page.evaluate(() => window.__MOCK.saved || {})).QUIET_HOURS !== '23-6') throw new Error('not saved');
+    await page.selectOption('select[aria-label="Quiet from"]', '23');
+    await page.selectOption('select[aria-label="Quiet until"]', '6');
+    await page.waitForFunction(() => (window.__MOCK.alertSets || []).at(-1)?.quiet === '23-6', null, { timeout: 5000 });
     // Saved rows aren't outlined as a Setup step's are (the owner, Dec 20: "this weird wrapper").
     if (await page.$('.setting.focus')) throw new Error('a saved row outlined after Save');
     // Nothing a phone can't change or use: no secret, no setting it connects through; Phones, People and Uninstall only
@@ -430,9 +428,9 @@ export const homePhoneSmokes = [
   { name: 'Settings on a phone that only looks: read, no Save', screen: 'status', phone: ['companion'], run: async (page) => {
     await page.click('nav button[data-screen="settings"]', { timeout: 5000 });
     await phoneSettings(page, 'Alerts');
-    await page.waitForSelector('#setting-QUIET_HOURS', { timeout: 3000 });
-    if (await page.isEnabled('#setting-QUIET_HOURS input')) throw new Error('a switch to flip, on a phone that only looks');
-    if (await page.isEnabled('#setting-QUIET_HOURS select >> nth=0')) throw new Error('an hour to pick, on a phone that only looks');
+    // Its own notifications are its own to choose; what holds for everyone isn't there.
+    await page.waitForSelector('#ownCard .switch', { timeout: 3000 });
+    if (await page.locator('#alertsCard :is(input, select)').count()) throw new Error('everyone’s alerts to change, on a phone that only looks');
     if (await page.isVisible('#saveSettings')) throw new Error('Save on a phone that only looks');
   } },
   { name: 'Settings is not on a wall screen', screen: 'status', phone: ['companion', 'kiosk'], run: async (page) => {
@@ -496,7 +494,8 @@ export const homePhoneSmokes = [
     if (await page.$$eval('#generalCard :is(input, select)', (l) => !l.length || l.some((i) => !i.disabled))) throw new Error("a control to change in General on a read-only phone");
     if (await page.locator('#generalCard button.small, #genPeople, #genPhones').filter({ visible: true }).count()) throw new Error('a button, People or Phones in General on a read-only phone');
     await phoneSettings(page, 'Alerts');
-    await page.waitForSelector('#setting-QUIET_HOURS', { timeout: 5000 });
+    await page.waitForSelector('#ownCard .switch', { timeout: 5000 });
+    if (await page.locator('#alertsCard :is(input, select)').count()) throw new Error('everyone’s alerts to change on a read-only phone');
     if (await page.$$eval('#settingsForm input', (l) => l.some((i) => !i.disabled))) throw new Error('a setting to change on a read-only phone');
     if (await page.isVisible('#saveSettings')) throw new Error('Save on a read-only phone');
     await page.click('nav button[data-screen="status"]');
@@ -591,7 +590,7 @@ export const homePhoneSmokes = [
     const open = (link) => page.goto(page.url().split('#')[0] + '#open=' + encodeURIComponent(link)).then(() => page.reload());
     await open('homelab://app/vikunja?do=logs');
     await page.waitForSelector('#app.active h1:has-text("Vikunja")', { timeout: 8000 });
-    await page.waitForSelector('#appLog .problems', { timeout: 5000 });
+    await page.waitForSelector('#appLog :is(.problems, .noproblems)', { timeout: 5000 });
     if (await page.locator('[role=log], #logSheet').count()) throw new Error('a log opened');
     await open('homelab://app/vikunja?do=restart');
     await page.waitForSelector('.undonote:has-text("Restart Vikunja?")', { timeout: 8000 });

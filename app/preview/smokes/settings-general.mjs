@@ -25,7 +25,7 @@ export const settingsGeneralSmokes = [
       'This Mac': { gone: ['Leaves out every password and token', 'Every 15 minutes, and when you bring the window forward', 'A downloaded update goes in place', 'Stops and removes every app', 'Their volumes and data folders', 'With .env: every app', 'A backup folder in a cloud drive always stays', 'Its settings and downloads too', 'Every other container, image, and volume', 'Keep this machine from sleeping'],
         kept: ['Every 15 minutes, and when you bring the window forward', 'Stops and removes every app', 'Keep this machine from sleeping'] },
       Storage: { gone: ['The media drive. Apps that use it wait', 'Backups leave this machine', 'Once a week the homelab clears'], kept: ['Once a week the homelab clears', 'Backups leave this machine'] },
-      Alerts: { gone: ['When one is sent, it', 'no sound at night', 'The night: alerts between these hours'], kept: ['The night: alerts between these hours'] },
+      Alerts: { gone: ['When one is sent, it', 'no sound at night', 'without a sound between these hours'], kept: ['Alerts come without a sound between these hours, but for serious ones.'] },
       Access: { gone: ['empty: addresses on your tailnet', 'Home mode, every app'], kept: ['Home mode, every app'] },
       'Automatic care': { gone: ['Which homelab updates homelab upgrade gets'], kept: [] },
       Devices: { gone: ['Never on the internet. A device can only look', 'Lost or sold one'], kept: ['Never on the internet. A device can only look unless you allow changes.'] },
@@ -388,36 +388,84 @@ export const settingsGeneralSmokes = [
     await page.waitForSelector('#setting-ADGUARD_PASSWORD .test.ok', { timeout: 5000 });
     if (await page.evaluate(() => window.__MOCK.saved?.ADGUARD_PASSWORD) !== 'typed-not-saved') throw new Error('Test did not save the typed value first');
   } },
-  // Quiet hours: an everyday setting on the Alerts page (Notifications before R8), named for people, the night it ships with.
-  { name: 'Settings: quiet hours among the everyday ones', screen: 'settings', run: async (page) => {
-    await page.click('#settingsNav .pagebtn[data-page="Alerts"]', { timeout: 5000 });
-    const row = page.locator('#setting-QUIET_HOURS');
-    await row.waitFor({ state: 'visible', timeout: 5000 });
-    if ((await row.locator('.label').textContent()) !== 'Quiet hours') throw new Error(`its name: ${await row.locator('.label').textContent()}`);
-    if (!(await row.locator('input.switch').isChecked())) throw new Error('quiet hours off out of the box');
-    const hours = await row.locator('select').evaluateAll((s) => s.map((x) => x.value + ' ' + x.selectedOptions[0].textContent));
-    if (!/^22 10:00\s?PM\|7 7:00\s?AM$/.test(hours.join('|'))) throw new Error(`its hours: ${hours.join('|')}`);
+  // The owner, Jan 1: "as deep as the native notifications settings for macOS". Each kind its own choices, each kept as it
+  // is changed, with no Save; what the homelab is sent, and only that.
+  { name: 'Settings › Alerts: each kind has its own choices, kept as they are changed', screen: 'settings', run: async (page) => {
+    await settingsPage(page, 'Alerts');
+    const sent = (want) => page.waitForFunction((w) => JSON.stringify((window.__MOCK.alertSets || []).at(-1)) === w, want, { timeout: 5000 }).catch(async () => { throw new Error(`sent ${await page.evaluate(() => JSON.stringify(window.__MOCK.alertSets))}, not ${want}`); });
+    const row = (id) => page.locator(`#row-alerts-${id}`);
+    const end = (id) => row(id).locator('> .boxrow .boxend').innerText();
+    await row('updates').waitFor({ timeout: 5000 });
+    if ((await page.$$eval('#alertKinds > .setbox > .alertmore', (l) => l.length)) !== 9) throw new Error('not nine kinds');
+    await row('updates').locator('> .boxrow').click();
+    const updates = page.locator('#alerts-updates');
+    if (await updates.locator('[aria-label^="Serious"]').count()) throw new Error('Updates has serious ones');
+    await updates.locator('select[aria-label="When: Updates"]').selectOption('summary');
+    await sent('{"kind":"updates","choice":{"summary":true}}');
+    if (await end('updates') !== 'Daily summary') throw new Error('the row says ' + await end('updates'));
+    if (await updates.locator('[aria-label="Sound: Updates"]').count()) throw new Error('a sound for what comes in the summary');
+    // Its hour shows once something comes in it.
+    await page.selectOption('select[aria-label="Daily summary"]', '20');
+    await sent('{"summaryHour":20}');
+    await updates.locator('[aria-label="Allow: Updates"]').uncheck();
+    if (await end('updates') !== 'Off' || (await updates.locator('.boxrow').count()) !== 1) throw new Error('off, its choices stay');
+    await row('updates').locator('> .boxrow').click();
+    await row('down').locator('> .boxrow').click();
+    const down = page.locator('#alerts-down');
+    if (await down.locator('select').count()) throw new Error('what stops can wait for a summary');
+    await down.locator('[aria-label="Serious ones at any hour: Something stops"]').uncheck();
+    await sent('{"kind":"down","choice":{"waitsOff":true}}');
+    await down.locator('#row-alerts-apps > .boxrow').click();
+    await page.click('#alerts-apps [aria-label="Tell me if Immich stops"]');
+    await page.waitForFunction(() => (window.__MOCK.settingsSet || []).some(([id, s, on]) => id.startsWith('immich') && s === 'alerts' && on === false), null, { timeout: 5000 }).catch(async () => { throw new Error('Immich: ' + await page.evaluate(() => JSON.stringify([window.__MOCK.settingsSet, window.__MOCK.calls, document.getElementById('errorText').textContent]))); });
+    await down.locator('.alerttest button').click();
+    await down.locator('.alerttest [role=status]:text-is("Sent")').waitFor({ timeout: 3000 });
+    if ((await page.evaluate(() => window.__MOCK.alertTests)).join() !== 'down') throw new Error('the test was of another kind');
+    if (await page.isVisible('#saveSettings')) throw new Error('a Save for what is kept already');
+    if (await page.evaluate(() => window.__MOCK.saved)) throw new Error('written as a setting too');
   } },
-  // The Settings handoff, PR 4: a time picker in place of typing 22-7. It writes what .env always held, and only that key.
-  { name: 'Settings › Alerts: Quiet hours picks its hours, writes 23-6 or off, and nothing else', screen: 'settings', run: async (page) => {
-    await page.click('#settingsNav .pagebtn[data-page="Alerts"]', { timeout: 5000 });
-    const row = page.locator('#setting-QUIET_HOURS');
-    await row.waitFor({ state: 'visible', timeout: 5000 });
-    if (await row.locator('input:not(.switch)').count()) throw new Error('a box to type the hours in');
-    await row.locator('select[aria-label="Quiet from"]').selectOption('23');
-    await row.locator('select[aria-label="Quiet until"]').selectOption('6');
-    if (await row.locator('select[aria-label="Quiet until"] option[value="23"]').count()) throw new Error('until the same hour it starts');
-    await page.click('#saveSettings:text-is("Save 1 change")', { timeout: 3000 });
-    await page.waitForFunction(() => window.__MOCK.saved?.QUIET_HOURS === '23-6', null, { timeout: 5000 });
-    // Saved shows once the form has read its settings again: an edit before then is drawn over by that read.
-    await page.waitForSelector('#settingsSaved:not([hidden])', { timeout: 5000 });
-    const saved = await page.evaluate(() => window.__MOCK.saved);
-    if (Object.keys(saved).join(',') !== 'QUIET_HOURS') throw new Error(`more than quiet hours saved: ${Object.keys(saved).join(',')}`);
-    await row.locator('input.switch').uncheck();
-    if (await row.locator('select').count()) throw new Error('hours to pick with quiet hours off');
-    await page.click('#saveSettings:text-is("Save 1 change")', { timeout: 3000 });
-    await page.waitForFunction(() => window.__MOCK.saved?.QUIET_HOURS === 'off', null, { timeout: 5000 });
-    if (Object.keys(await page.evaluate(() => window.__MOCK.saved)).some((k) => /HEARTBEAT|PASSWORD|TOKEN/.test(k))) throw new Error('a secret written with quiet hours');
+  // Every choice open at once, on the phones the owner uses: each row whole, nothing past its box.
+  ...[[390, 844], [669, 867]].map(([width, height]) => ({ name: `The web page: Settings › Alerts, its choices open at ${width}`, screen: 'settings', phone: ['companion', 'can-change'], run: async (page) => {
+    await page.setViewportSize({ width, height });
+    await webSettingsPage(page, 'Alerts');
+    for (const k of ['down', 'updates']) await page.click(`#row-alerts-${k} > .boxrow`);
+    await page.click('#row-alerts-apps > .boxrow');
+    await page.selectOption('select[aria-label="When: Updates"]', 'summary');
+    await page.selectOption('select[aria-label="Pause alerts"]', '-1');
+    await page.click('#alertDevices .alertgear');
+    await page.click('#row-alerts-heard-ipad > .boxrow');
+    await page.waitForSelector('#alertPause .boxsub', { timeout: 5000 });
+    await assertCleanLayout(page, {});
+    if (process.env.SMOKE_SHOTS) await page.screenshot({ fullPage: true, path: `${process.env.SMOKE_SHOTS}/alerts-open-${width}-${await page.evaluate(() => (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'))}.png` });
+    await page.evaluate(() => { const m = document.querySelector('main'); document.querySelector('#alertDevices').scrollIntoView({ block: 'end' }); return m.scrollTop; });
+    if (process.env.SMOKE_SHOTS) await page.screenshot({ path: `${process.env.SMOKE_SHOTS}/alerts-end-${width}-${await page.evaluate(() => (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'))}.png` });
+  } })),
+  { name: 'Settings › Alerts: paused and resumed, quiet hours, this computer’s screen, and a refusal put back', screen: 'settings', run: async (page) => {
+    await settingsPage(page, 'Alerts');
+    // The changes go one after another: the newest is waited for.
+    const sent = (want) => page.waitForFunction((w) => JSON.stringify((window.__MOCK.alertSets || []).at(-1)) === w, want, { timeout: 5000 }).catch(async () => { throw new Error(`sent ${await page.evaluate(() => JSON.stringify(window.__MOCK.alertSets))}, not ${want}`); });
+    await page.selectOption('select[aria-label="Pause alerts"]', '1');
+    await page.waitForSelector('#alertPause .boxsub:has-text("Serious ones still come")', { timeout: 5000 });
+    await page.click('#alertPause button:text-is("Resume")');
+    await page.waitForSelector('select[aria-label="Pause alerts"]', { timeout: 5000 });
+    await sent('{"pause":0}');
+    await page.selectOption('select[aria-label="Quiet from"]', '23');
+    await sent('{"quiet":"23-7"}');
+    if (await page.locator('select[aria-label="Quiet until"] option[value="23"]').count()) throw new Error('until the same hour it starts');
+    await page.click('[aria-label="Quiet hours"]');
+    await sent('{"quiet":"off"}');
+    if (await page.locator('select[aria-label="Quiet from"]').count()) throw new Error('off, its choices stay');
+    await page.click('[aria-label^="Notifications on this"]');
+    await sent('{"screen":false}');
+    if (await page.locator('[aria-label^="Sound on this"]').count()) throw new Error('the screen off, its choices stay');
+    // A device's own, from here.
+    await page.click('#alertDevices .alertgear');
+    await page.click('[aria-label="Show details on Kitchen iPad"]');
+    await sent('{"device":"ipad","alerts":{"private":true}}');
+    await page.evaluate(() => { window.__MOCK.alertFails = 'the record could not be kept'; });
+    await page.click('[aria-label="Quiet hours"]');
+    await page.waitForSelector('#error:not([hidden])', { timeout: 5000 });
+    await page.waitForFunction(() => !document.querySelector('[aria-label="Quiet hours"]').checked, null, { timeout: 5000 });
   } },
   // Alerts sent, as the handoff asks: no "Homelab:", a dot as bad as the alert (red for down, even once it cleared), the app a
   // link to its page in place of a homelab logs line, a crash's lines left out, many updated apps folded, filters, and more by the page.
@@ -436,13 +484,13 @@ export const settingsGeneralSmokes = [
     const fold = card.locator('details.alertfold');
     if ((await fold.locator('summary').innerText()).trim() !== 'Updated 5 apps') throw new Error(`the update fold: ${await fold.locator('summary').innerText()}`);
     if (await fold.locator('summary + *').isVisible()) throw new Error('every updated app listed before the fold opens');
-    const chips = await card.locator('.seg [role=radio]').allInnerTexts();
-    if (!/^All \d+$/.test(chips[0]?.trim()) || !chips.some((c) => /^Errors \d+$/.test(c.trim())) || !chips.some((c) => /^Watchdog \d+$/.test(c.trim())) || !chips.some((c) => /^Updates \d+$/.test(c.trim()))) throw new Error(`filters: ${chips.join('|')}`);
-    await card.locator('.seg [role=radio]').filter({ hasText: /^Updates/ }).click();
+    const chips = await card.locator('select[aria-label="Show"] option').allInnerTexts();
+    if (chips.join('|') !== 'All alerts|Problems (3)|Something stops (5)|Updates (2)|Backups (6)') throw new Error(`filters: ${chips.join('|')}`);
+    await card.locator('select[aria-label="Show"]').selectOption('updates');
     const tags = await card.locator('li .badge').allInnerTexts();
     if (!tags.length || tags.some((t) => t.trim() !== 'Updates')) throw new Error(`Updates shows others: ${tags.join(',')}`);
     if (await card.locator('button.more').count()) throw new Error('Show more with every update shown');
-    await card.locator('.seg [role=radio]').filter({ hasText: /^All/ }).click();
+    await card.locator('select[aria-label="Show"]').selectOption('');
     const before = await card.locator('li').count();
     await card.locator('button.more').click();
     if ((await card.locator('li').count()) <= before) throw new Error('Show more shows no more');
@@ -598,7 +646,7 @@ export const settingsGeneralSmokes = [
     await page.waitForSelector('#setting-AUTO_HEAL', { timeout: 5000 });
     await page.waitForSelector('#setting-AUTO_ROLLBACK');
     await page.click('#settingsNav .pagebtn[data-page="Alerts"]');
-    await page.waitForSelector('#setting-QUIET_HOURS', { timeout: 5000 });
+    await page.waitForSelector('#alertWhen', { timeout: 5000 });
     if (await page.isVisible('#setting-AUTO_HEAL')) throw new Error('Automatic care shows on Alerts');
   } },
   // When the updates run is a time to pick, not a line of cron; versions kept back are with the updates, not the alerts,
@@ -748,7 +796,7 @@ export const settingsGeneralSmokes = [
   { name: 'Copy a secret', screen: 'settings', run: async (page) => {
     await page.click('#settingsNav .pagebtn[data-page="Access"]', { timeout: 5000 }); 
     await page.click('#setting-CLOUDFLARE_API_TOKEN button:has-text("Copy")');
-    await page.waitForSelector('#setting-CLOUDFLARE_API_TOKEN .test:text-is("✓ Copied")', { timeout: 5000 });
+    await page.waitForSelector('#setting-CLOUDFLARE_API_TOKEN .test:text-is("Copied")', { timeout: 5000 });
     // For 2 seconds (DEV-07), not a sentence that stays.
     await page.waitForSelector('#setting-CLOUDFLARE_API_TOKEN .test:has-text("Copied")', { state: 'detached', timeout: 2600 });
   } },
@@ -795,8 +843,8 @@ export const settingsGeneralSmokes = [
   ...[[390, 844], [768, 1024], [1180, 820]].map(([width, height]) => ({ name: `The web page: Settings › Alerts, Quiet hours inside its box at ${width}`, screen: 'settings', phone: ['companion', 'can-change'], run: async (page) => {
     await page.setViewportSize({ width, height });
     await webSettingsPage(page, 'Alerts');
-    await page.waitForSelector('#setting-QUIET_HOURS .quietpick select', { timeout: 5000 });
-    const past = await page.$eval('#setting-QUIET_HOURS', (r) => { const b = r.closest('.setbox').getBoundingClientRect(); return [...r.querySelectorAll('select, input')].filter((e) => { const x = e.getBoundingClientRect(); return x.right > b.right - 8 || x.left < b.left + 8; }).length; });
+    await page.waitForSelector('#alertWhen select', { timeout: 5000 });
+    const past = await page.$eval('#alertWhen .setbox', (r) => { const b = r.getBoundingClientRect(); return [...r.querySelectorAll('select, input')].filter((e) => { const x = e.getBoundingClientRect(); return x.right > b.right - 8 || x.left < b.left + 8; }).length; });
     if (past) throw new Error(`${past} of its controls end past the box`);
   } })),
   { name: "An app's own settings page names its settings without the app's name; the search still finds them by it", screen: 'settings', run: async (page) => {
@@ -820,7 +868,7 @@ export const settingsGeneralSmokes = [
     await page.fill('#setting-DUPLICATI_PORT input', '8201');
     if (await page.isVisible('#settingsSaved')) throw new Error('Saved shows before anything was saved');
     await page.click('#saveSettings');
-    await page.waitForSelector('#settingsSaved:not([hidden])', { timeout: 3000 });
+    await page.waitForSelector('#settingsSaved:not([hidden])', { state: 'attached', timeout: 3000 });
     const saved = await page.evaluate(() => window.__MOCK.saved);
     if (JSON.stringify(saved) !== '{"DUPLICATI_PORT":"8201"}') throw new Error('saved more than the one change, untouched secrets included: ' + JSON.stringify(saved));
     if (await page.isVisible('#saveSettings')) throw new Error('Save still shows after saving');
@@ -835,7 +883,7 @@ export const settingsGeneralSmokes = [
     await settingsPage(page, 'Storage');
     await page.fill('#setting-SYNC_ROOT input', '/Volumes/Media/sync');
     await page.click('#saveSettings');
-    await page.waitForSelector('#settingsSaved:not([hidden])', { timeout: 3000 });
+    await page.waitForSelector('#settingsSaved:not([hidden])', { state: 'attached', timeout: 3000 });
     if (await page.isVisible('#settingsRestart')) throw new Error('Restart offered for a folder no one app owns');
     await page.fill('#setting-SYNC_ROOT input', '/Volumes/Media/sync2');
     if (await page.isVisible('#settingsSaved')) throw new Error('Saved stayed once something else changed');
@@ -1024,8 +1072,8 @@ export const settingsGeneralSmokes = [
     await webSettingsPage(page, 'Alerts');
     for (const [width, height] of [[594, 368], [669, 867]]) {
       await page.setViewportSize({ width, height });
-      const at = await page.$$eval('#settings .quietpick > select, #settings .quietpick > .switch', (es) => es.map((e) => { const r = e.getBoundingClientRect(); return { mid: Math.round((r.top + r.bottom) / 2), w: Math.round(r.width) }; }));
-      if (at.length !== 3 || at.some((r) => Math.abs(r.mid - at[0].mid) > 3) || at.slice(1).some((r) => r.w < 75)) throw new Error(`${width}: ${JSON.stringify(at)}`);
+      const at = await page.$$eval('#alertWhen select', (es) => es.map((e) => { const r = e.getBoundingClientRect(); return { mid: Math.round((r.top + r.bottom) / 2), w: Math.round(r.width) }; }));
+      if (at.length !== 2 || at.some((r) => Math.abs(r.mid - at[0].mid) > 3) || at.some((r) => r.w < 75)) throw new Error(`${width}: ${JSON.stringify(at)}`);
       await assertCleanLayout(page, {});
     }
   } },

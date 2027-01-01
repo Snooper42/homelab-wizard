@@ -140,6 +140,7 @@ func (h *Cmd) DNSGuard(ctx context.Context, client *docker.Client, report *detec
 		save = true
 		if len(lines) > 0 {
 			h.Alert(ctx, "tunnel-watchdog", notify.Message{
+				Kind:     notify.KindDown,
 				Title:    "Homelab: AdGuard Home's DNS settings changed",
 				Body:     settingsChangedWords(lines, at),
 				Priority: 4,

@@ -190,7 +190,7 @@ func (h *Cmd) mediaHealth(ctx context.Context, env map[string]string, now time.T
 	if len(said) > 1 {
 		title = fmt.Sprintf("Media: %d things need a look", len(said))
 	}
-	h.Alert(ctx, "tunnel-watchdog", notify.Message{Title: title, Body: strings.Join(said, "\n"), Tags: []string{"clapper"}})
+	h.Alert(ctx, "tunnel-watchdog", notify.Message{Kind: notify.KindLibrary, Title: title, Body: strings.Join(said, "\n"), Tags: []string{"clapper"}})
 }
 
 // mediaDriveIn is the media drive's warning to send now ("" for none), at
@@ -221,5 +221,5 @@ func (h *Cmd) mediaDrive(ctx context.Context, env map[string]string, now time.Ti
 	if strings.Contains(said, "almost full") {
 		title = "Media: the drive is almost full"
 	}
-	h.Alert(ctx, "tunnel-watchdog", notify.Message{Title: title, Body: said, Tags: []string{"floppy_disk"}})
+	h.Alert(ctx, "tunnel-watchdog", notify.Message{Kind: notify.KindDrives, Title: title, Body: said, Tags: []string{"floppy_disk"}})
 }

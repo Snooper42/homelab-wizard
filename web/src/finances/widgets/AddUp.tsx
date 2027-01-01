@@ -1,7 +1,7 @@
 import type { ComponentChildren } from 'preact';
 import { useState } from 'preact/hooks';
 import { Row, Rows } from '../../parts/Row';
-import { type AddUp, addUp, type Part, paychecksAhead, postPay, sumOf } from '../addup';
+import { type AddUp, addUp, type Part, sumOf } from '../addup';
 import { AcctMark } from '../Mark';
 import { linesBehind } from '../trust';
 import { amountsHidden, currencySign, dayLong, dayShort, daysBetween, type Lookup, money, parseAmount, plural, whole } from '../money';
@@ -27,12 +27,13 @@ function Line({ title, sub, parts, minus, children }: { title: string; sub?: Com
   </>;
 }
 
-/** The Dashboard's first card: the household's own sum, line by line. Cards go up as they're spent on, and this goes down by it. */
+/** The Dashboard's first card: the household's own sum (finance.PostPay, which the iPhone app reads too), line by line. Cards go up as they're spent on, and this goes down by it. */
 export function PostPayWidget({ v, L, update }: { v: finance.View; L: Lookup; update?: (id?: string) => void }) {
   const [want, setN] = useState(1);
-  const most = Math.min(26, paychecksAhead(v)), n = Math.max(1, Math.min(want, most)), s = postPay(v, L, n);
+  const all = v.postPay || [], most = all.length, n = Math.max(1, Math.min(want, most)), s = all[n - 1];
   if (!s) return null;
-  const card = (id: string) => (v.plan.accounts || []).find((a) => a.id === id)!;
+  // One that isn't among the accounts any more still has its line.
+  const card = (c: Part): finance.Account => (v.plan.accounts || []).find((a) => a.id === c.id) || { id: c.id, name: c.name, kind: 'card', balance: c.amount };
   return (
     <Widget title="After payday" span="all" kind="fx-addup fx-postpay" actions={<span class="fx-period" role="group" aria-label="How many paychecks">
         <IconButton icon="minus" label="One paycheck fewer" disabled={n === 1} onClick={() => setN(n - 1)} />
@@ -48,7 +49,7 @@ export function PostPayWidget({ v, L, update }: { v: finance.View; L: Lookup; up
         <Line title="Other money in" parts={s.other} />
         <Line title="Bills" sub={`${plural(s.bills.reduce((t, x) => t + x.times, 0), 'payment')} by ${dayShort(s.date)}`} parts={s.bills} minus />
         <Line title="Savings and investments" parts={s.saved} minus />
-        {s.cards.map((c) => { const a = card(c.id), pending = a.pending || 0;
+        {s.cards.map((c) => { const a = card(c), pending = a.pending || 0;
           return <Row key={c.id} lead={<AcctMark a={a} size="sm" />} title={c.name} sub={pending > 0 ? sentence(() => `${money(pending)} pending`) : 'Owes now'}
             onOpen={update && (() => update(c.id))} openLabel="type what it owes" when={<Amount value={-c.amount} form="full" />} whenPlain />; })}
       </Rows>

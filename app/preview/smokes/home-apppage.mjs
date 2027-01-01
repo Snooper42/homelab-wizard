@@ -308,7 +308,7 @@ export const homeAppPageSmokes = [
     if ((await page.evaluate(() => window.__MOCK.clipboard)) !== 'homelab@example.com') throw new Error('the email was not copied');
     await page.click('#cliActions .signin:has-text("Password") button');
     // The copy shows on the button itself, saying where to paste it; the password went to the clipboard, not the page.
-    await page.waitForSelector('#cliActions .signin:has-text("Password") button.copied:has-text("✓ Copied")');
+    await page.waitForSelector('#cliActions .signin:has-text("Password") button.copied:has-text("Copied")');
     if (!(await page.evaluate(() => window.__MOCK.copiedSettings || [])).includes('NPM_API_PASSWORD')) throw new Error('the password was not copied by the computer');
     if (await page.locator('#cliActions .signin:has-text("Email") button.copied').count()) throw new Error('only the last copy is highlighted');
   } },
@@ -541,7 +541,7 @@ export const homeAppPageSmokes = [
     await page.waitForSelector('#settings.screen.active :text("Cloudflare API token")', { timeout: 5000 });
   } },
   { name: "An app with no problems says so on one line, and offers nothing to copy", screen: 'app:vikunja', mock: { logs: { vikunja: Array.from({ length: 200 }, (_, i) => `line ${i + 1}`).join('\n') } }, run: async (page) => {
-    await page.waitForSelector('#appLog .problems li:has-text("No problems today")', { timeout: 5000 });
+    await page.waitForSelector('#appLog .noproblems:has-text("No problems today")', { timeout: 5000 });
     if (await page.locator('#helpCopy').count()) throw new Error('Copy for help with nothing wrong');
   } },
   { name: "An app's problems on a device that only looks change nothing", screen: 'app:vikunja', phone: ['companion'], mock: { ...pageMock, logProblems: { vikunja: logTrouble } }, run: async (page) => {
@@ -556,7 +556,7 @@ export const homeAppPageSmokes = [
     await page.waitForSelector('#appLog .problems li:nth-child(1) button:text-is("Open Settings")', { timeout: 5000 });
     if (await page.locator('#appLog .hostonly, #appLog button:text-is("Open Setup")').count()) throw new Error('it still sends you to the Mac');
     await page.click('#appLog .problems li:nth-child(2) button:text-is("Renew")');
-    await page.waitForSelector('#numbersSheet li:has-text("Website certificate") .ok:text-is("Renewed")', { timeout: 8000 });
+    await page.waitForSelector('#numbersSheet li:has-text("Website certificate") .muted:text-is("Renewed")', { timeout: 8000 });
     const ran = await page.evaluate(() => window.__MOCK.homelabRan);
     if (JSON.stringify(ran) !== '["domain-renew"]') throw new Error(JSON.stringify(ran));
   } },
@@ -616,7 +616,7 @@ export const homeAppPageSmokes = [
     if ((await page.evaluate(() => window.__MOCK.opened)) !== 'https://id.example.test/setup') throw new Error('Open went somewhere else');
   } },
   { name: 'No Explain without a local model', screen: 'app:vikunja', run: async (page) => {
-    await page.waitForSelector('#appLog .problems li', { timeout: 5000 });
+    await page.waitForSelector('#appLog .noproblems', { timeout: 5000 });
     if (await page.isVisible('#appLog button:has-text("Explain this")')) throw new Error('Explain shows without Ollama');
   } },
   { name: "A click on an app's page answers at once, there and on its row", screen: 'app:vikunja', mock: { actionDelay: 2000 }, run: async (page) => {

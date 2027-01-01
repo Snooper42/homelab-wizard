@@ -400,7 +400,7 @@ export function Jobs({ jobs, place, problem, waitingFor, create, run }: JobsProp
   });
   return (
     <>
-      <CardHead title={title}>{bad ? <span class="warn">{bad} need{bad === 1 ? 's' : ''} a look</span> : <span class="ok">✓ All {jobs.length} ran{newest ? ' ' + ago(newest) : ''}</span>}</CardHead>
+      <CardHead title={title}>{bad ? <span class="warn">{bad} need{bad === 1 ? 's' : ''} a look</span> : <span class="muted">All {jobs.length} ran{newest ? ' ' + ago(newest) : ''}</span>}</CardHead>
       {bad > 0 && <Rows kind="jobs jobsfix">
         {jobsToFix(jobs).map((g) => <Row key={g.why + g.fix} dot={g.failed ? 'bad' : 'warn'} title={and(g.jobs.map(shortJob))} sub={g.why} subTone={g.failed ? 'bad' : undefined}
           end={run && <button type="button" class="btn" onClick={() => run(g.jobs, g.why)}>Back up now</button>}>{g.fix && <span class="muted jobhow">{g.fix}</span>}</Row>)}
@@ -419,9 +419,9 @@ export function KopiaLine({ k, test }: { k: backup.Engine; test: () => void }) {
   return (
     <>
       <CardHead title="Second copy (Kopia)">
-        {k.failed ? <span class="bad">✗ Restore test failed</span>
+        {k.failed ? <span class="bad">Restore test failed</span>
           : k.due ? <span class="warn">Due: Test Kopia's restore</span>
-          : <span class="ok">✓ Restore proven {ago(k.lastTest)}</span>}
+          : <span class="muted">Restore proven {ago(k.lastTest)}</span>}
       </CardHead>
       <p class="muted">
         In <span title={k.repository}>{shortPath(k.repository)}</span>.

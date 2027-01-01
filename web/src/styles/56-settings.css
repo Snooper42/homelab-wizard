@@ -25,4 +25,3 @@ html #settings:not(.front) > .savebar:where(:not(:has(#settingsSearch)), .listed
   html.companion #settings.listed:not(.front) > .savebar > #settingsTools { transform:translateY(-58px); }
   html.companion #settings.listed:not(.front) > .savebar > #settingsTools > * { box-shadow:none; }
 }
-html #settings > .savebar > #settingsTools > .savedword { border-radius:6px; background:var(--bg); padding:5px 8px; }

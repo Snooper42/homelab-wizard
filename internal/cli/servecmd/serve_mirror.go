@@ -68,6 +68,14 @@ func (h *Cmd) mirrorMethods() map[string]companion.Method {
 			h.Record("settings", cli.AdguardID, cli.WhoAsked(ctx), core.AdBlockingWords(*minutes))
 			return b, nil, nil
 		}},
+		// How many play something from an app now, as App.Playing: a count, never who or what.
+		"Playing": {Private: true, Call: func(ctx context.Context, args []json.RawMessage) (any, []string, error) {
+			var id string
+			if len(args) > 0 {
+				_ = json.Unmarshal(args[0], &id)
+			}
+			return core.Playing(ctx, root, id), nil, nil
+		}},
 		// The Obsidian vaults on Syncthing's and CouchDB's pages, as App.Notes: to read only.
 		// They name the household's devices and notes, so over https only.
 		"Notes": {Private: true, Call: func(ctx context.Context, _ []json.RawMessage) (any, []string, error) {

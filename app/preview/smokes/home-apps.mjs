@@ -60,7 +60,7 @@ export const homeAppsSmokes = [
     const key = '#cliActions .signingroup:has(h4:text-is("Paste into another app")) .signin:has-text("API key")';
     if ((await page.textContent(key + ' strong')) !== '••••••••') throw new Error('the key shows as dots');
     await page.click(key + ' button');
-    await page.waitForSelector(key + ' button.copied:has-text("✓ Copied")');
+    await page.waitForSelector(key + ' button.copied:has-text("Copied")');
     if ((await page.evaluate(() => window.__MOCK.copiedKeys || [])).join() !== 'sonarr') throw new Error('Sonarr’s key was not copied by the computer');
     if ((await page.$eval(key + ' button', (b) => getComputedStyle(b).animationName)) !== 'copybounce') throw new Error('no bounce');
     // The ring around it shows, over each system's own button look.
@@ -640,7 +640,7 @@ export const homeAppsSmokes = [
     await page.waitForSelector('#app .tile:has-text("This week") .value:has-text("Up 99")', { timeout: 5000 });
     if ((await page.$$('#app .weekbars .bar.warn')).length !== 1) throw new Error('the day with missed checks is not marked');
     await page.waitForSelector('#app .tile:has-text("Last backup") .value:has-text("Today"), #app .tile:has-text("Last backup") .value:has-text("Yesterday")', { timeout: 5000 });
-    await page.waitForSelector('#appLog .problems li:has-text("No problems today")', { timeout: 5000 });
+    await page.waitForSelector('#appLog .noproblems:has-text("No problems today")', { timeout: 5000 });
     if (await page.locator('#app .applog').count()) throw new Error('its log is on the page');
     await page.waitForSelector('#appPeople li:has-text("Anna Smith")', { timeout: 5000 });
     if (await page.isVisible('#appPeople li:has-text("Cleo Smith")')) throw new Error('someone who does not use Vikunja is listed');

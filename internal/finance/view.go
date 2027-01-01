@@ -28,6 +28,9 @@ type View struct {
 	PayDue []PayDue `json:"payDue,omitempty"`
 	// Periods are now (until the next paycheck) and each paycheck after it.
 	Periods []Period `json:"periods"`
+	// PostPay is checking once one paycheck is in, two, and so on, with the
+	// bills and every card paid (postPays): After payday's own sum.
+	PostPay []PostPay `json:"postPay,omitempty"`
 	// Paydays are the paychecks ahead, wherever they land: a check into
 	// savings is one too, though it starts no period.
 	Paydays []Payday `json:"paydays"`

@@ -6,7 +6,9 @@ import (
 	"errors"
 	"fmt"
 	"sync"
+	"time"
 
+	"github.com/Snooper42/homelab-wizard/internal/alertset"
 	"github.com/Snooper42/homelab-wizard/internal/cli"
 	"github.com/Snooper42/homelab-wizard/internal/companion"
 	"github.com/Snooper42/homelab-wizard/internal/notify"
@@ -31,7 +33,7 @@ func (h *Cmd) phonePush() map[string]companion.Method {
 		"Push": {Private: true, Call: func(ctx context.Context, args []json.RawMessage) (any, []string, error) {
 			d, ok := companion.Caller(ctx)
 			if !ok {
-				return nil, nil, errors.New("only a paired device has notifications")
+				return nil, nil, errOnlyPaired
 			}
 			makeKey, _ := phoneArg[bool](args, 0)
 			key, err := h.pushKey(makeKey)
@@ -51,7 +53,7 @@ func (h *Cmd) phonePush() map[string]companion.Method {
 		"SetPush": {Private: true, Call: func(ctx context.Context, args []json.RawMessage) (any, []string, error) {
 			d, ok := companion.Caller(ctx)
 			if !ok {
-				return nil, nil, errors.New("only a paired device has notifications")
+				return nil, nil, errOnlyPaired
 			}
 			sub, err := phoneArg[*webpush.Subscription](args, 0)
 			if err != nil {
@@ -67,8 +69,64 @@ func (h *Cmd) phonePush() map[string]companion.Method {
 			}
 			return nil, nil, nil
 		}},
+		// AlertSettings(): Settings › Alerts, as this device may see it.
+		"AlertSettings": {Private: true, Call: func(ctx context.Context, _ []json.RawMessage) (any, []string, error) {
+			d, ok := companion.Caller(ctx)
+			if !ok {
+				return nil, nil, errOnlyPaired
+			}
+			return alertset.Read(h.Root, &d, time.Now()), nil, nil
+		}},
+		// SetAlerts(change): what holds for everyone, or for another device.
+		"SetAlerts": {Change: true, Private: true, Call: func(ctx context.Context, args []json.RawMessage) (any, []string, error) {
+			d, ok := companion.Caller(ctx)
+			if !ok {
+				return nil, nil, errOnlyPaired
+			}
+			c, err := phoneArg[alertset.Change](args, 0)
+			if err != nil {
+				return nil, nil, errors.New("SetAlerts takes the change")
+			}
+			did, err := alertset.Apply(h.Root, c, time.Now())
+			if err != nil {
+				return nil, nil, err
+			}
+			h.Record("settings", "", cli.WhoAsked(ctx), did)
+			return alertset.Read(h.Root, &d, time.Now()), nil, nil
+		}},
+		// SetMyAlerts(alerts): what this very device hears, which one that may only look chooses too.
+		"SetMyAlerts": {Private: true, Call: func(ctx context.Context, args []json.RawMessage) (any, []string, error) {
+			d, ok := companion.Caller(ctx)
+			if !ok {
+				return nil, nil, errOnlyPaired
+			}
+			a, err := phoneArg[companion.DeviceAlerts](args, 0)
+			if err != nil {
+				return nil, nil, errors.New("SetMyAlerts takes what this device hears")
+			}
+			if _, err := alertset.SetDevice(h.Root, d.ID, a); err != nil {
+				return nil, nil, err
+			}
+			return alertset.Read(h.Root, &d, time.Now()), nil, nil
+		}},
+		// TestAlert(kind): one alert to this device, as that kind looks there.
+		"TestAlert": {Private: true, Call: func(ctx context.Context, args []json.RawMessage) (any, []string, error) {
+			d, ok := companion.Caller(ctx)
+			if !ok {
+				return nil, nil, errOnlyPaired
+			}
+			kind, _ := phoneArg[notify.Kind](args, 0)
+			d.Alerts.Muted = nil // asked for: it comes whatever the device hears
+			m, ok := cli.ForDevice(d, alertset.Test(h.Root, kind))
+			if !ok {
+				return nil, nil, errors.New("turn notifications on for this device first")
+			}
+			return nil, nil, h.PushTo(ctx, d, m)
+		}},
 	}
 }
+
+var errOnlyPaired = errors.New("only a paired device has notifications")
 
 // phoneArg is argument i as the page sent it, T's zero when it sent none.
 func phoneArg[T any](args []json.RawMessage, i int) (v T, err error) {

@@ -62,12 +62,21 @@ struct ComputerView: View {
                 homelabCard
                 setupRow
                 if computer.canListPhones { phonesSection }
-                if actions.computerAnswers("AlertLog") {
+                if actions.computerAnswers("AlertLog") || computer.canSetAlerts {
                     Section {
-                        NavigationLink {
-                            AlertLogView()
-                        } label: {
-                            IconTileLabel(title: "Alerts Sent", systemImage: "bell", tint: TileColour.red)
+                        if computer.canSetAlerts {
+                            NavigationLink {
+                                AlertSettingsPage(model: computer.alertSettings(), computerName: (computer.host?.os ?? "").localizedCaseInsensitiveContains("mac") ? "the Mac" : "the Computer")
+                            } label: {
+                                IconTileLabel(title: "Alerts", systemImage: "bell.badge", tint: TileColour.red)
+                            }
+                        }
+                        if actions.computerAnswers("AlertLog") {
+                            NavigationLink {
+                                AlertLogView()
+                            } label: {
+                                IconTileLabel(title: "Alerts Sent", systemImage: "bell", tint: TileColour.red)
+                            }
                         }
                     }
                 }
@@ -115,7 +124,7 @@ struct ComputerView: View {
                 LabeledContent("Containers") {
                     HStack(spacing: 6) {
                         Text(host.runtime.isEmpty ? "Unknown" : host.runtime)
-                        Image(systemName: host.runtimeOK ? "checkmark.circle.fill" : "xmark.octagon.fill")
+                        Image(systemName: host.runtimeOK ? "circle.fill" : "xmark.octagon.fill")
                             .foregroundStyle(host.runtimeOK ? Theme.success : Theme.danger)
                             .accessibilityLabel(host.runtimeOK ? "Running" : "Not answering")
                     }
@@ -631,8 +640,7 @@ struct TaskOutputView: View {
                         Label("Update Homelab Wizard on the computer to see and do this here.", systemImage: "desktopcomputer")
                             .foregroundStyle(Theme.secondaryInk)
                     } else if !output.failed {
-                        Label("Done", systemImage: "checkmark.circle.fill")
-                            .foregroundStyle(Theme.success)
+                        Text("Done")
                             .font(.headline)
                     }
                 }
@@ -688,9 +696,9 @@ struct TaskPlanRows: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             if plan.rows.isEmpty {
-                Label(plan.clear, systemImage: plan.allClear ? "checkmark.circle.fill" : "magnifyingglass")
+                Text(verbatim: plan.clear)
                     .font(.headline)
-                    .foregroundStyle(plan.allClear ? Theme.success : Theme.ink)
+                    .foregroundStyle(Theme.ink)
                     .padding(.vertical, 6)
             } else {
                 if !plan.say.isEmpty {

@@ -2224,6 +2224,1472 @@
    }
   }
  ],
+ "postPay": [
+  {
+   "date": "2026-11-06",
+   "checks": 1,
+   "now": 2512.4,
+   "pay": [
+    {
+     "id": "alex",
+     "name": "Alex's paycheck",
+     "times": 1,
+     "amount": 2150
+    }
+   ],
+   "other": [],
+   "bills": [
+    {
+     "id": "mortgagepay",
+     "name": "Mortgage",
+     "times": 1,
+     "amount": 1845
+    },
+    {
+     "id": "food",
+     "name": "Groceries and gas",
+     "times": 1,
+     "amount": 200
+    },
+    {
+     "id": "peloton",
+     "name": "Peloton",
+     "times": 1,
+     "amount": 44
+    },
+    {
+     "id": "netflix",
+     "name": "Netflix",
+     "times": 1,
+     "amount": 15.49
+    }
+   ],
+   "saved": [
+    {
+     "id": "save",
+     "name": "Savings",
+     "times": 1,
+     "amount": 200
+    }
+   ],
+   "cards": [
+    {
+     "id": "visa",
+     "name": "Chase Freedom",
+     "times": 1,
+     "amount": 1324.65
+    },
+    {
+     "id": "amex",
+     "name": "Amex Gold",
+     "times": 1,
+     "amount": 386.2
+    }
+   ],
+   "left": 647.06,
+   "savings": {
+    "now": 6500,
+    "then": 6700
+   }
+  },
+  {
+   "date": "2026-11-20",
+   "checks": 2,
+   "now": 2512.4,
+   "pay": [
+    {
+     "id": "alex",
+     "name": "Alex's paycheck",
+     "times": 2,
+     "amount": 4300
+    }
+   ],
+   "other": [],
+   "bills": [
+    {
+     "id": "mortgagepay",
+     "name": "Mortgage",
+     "times": 1,
+     "amount": 1845
+    },
+    {
+     "id": "food",
+     "name": "Groceries and gas",
+     "times": 3,
+     "amount": 600
+    },
+    {
+     "id": "carpay",
+     "name": "Car payment",
+     "times": 1,
+     "amount": 412
+    },
+    {
+     "id": "insurance",
+     "name": "Car insurance",
+     "times": 1,
+     "amount": 168
+    },
+    {
+     "id": "electric",
+     "name": "Electric",
+     "times": 1,
+     "amount": 140
+    },
+    {
+     "id": "internet",
+     "name": "Internet",
+     "times": 1,
+     "amount": 70
+    },
+    {
+     "id": "peloton",
+     "name": "Peloton",
+     "times": 1,
+     "amount": 44
+    },
+    {
+     "id": "amc",
+     "name": "AMC A-List",
+     "times": 1,
+     "amount": 29.95
+    },
+    {
+     "id": "netflix",
+     "name": "Netflix",
+     "times": 1,
+     "amount": 15.49
+    },
+    {
+     "id": "spotify",
+     "name": "Spotify",
+     "times": 1,
+     "amount": 11.99
+    }
+   ],
+   "saved": [
+    {
+     "id": "save",
+     "name": "Savings",
+     "times": 2,
+     "amount": 400
+    }
+   ],
+   "cards": [
+    {
+     "id": "visa",
+     "name": "Chase Freedom",
+     "times": 1,
+     "amount": 1324.65
+    },
+    {
+     "id": "amex",
+     "name": "Amex Gold",
+     "times": 1,
+     "amount": 386.2
+    }
+   ],
+   "left": 1365.12,
+   "savings": {
+    "now": 6500,
+    "then": 6900
+   }
+  },
+  {
+   "date": "2026-11-25",
+   "checks": 3,
+   "now": 2512.4,
+   "pay": [
+    {
+     "id": "alex",
+     "name": "Alex's paycheck",
+     "times": 2,
+     "amount": 4300
+    },
+    {
+     "id": "jordan",
+     "name": "Jordan's paycheck",
+     "times": 1,
+     "amount": 2400
+    }
+   ],
+   "other": [],
+   "bills": [
+    {
+     "id": "mortgagepay",
+     "name": "Mortgage",
+     "times": 1,
+     "amount": 1845
+    },
+    {
+     "id": "food",
+     "name": "Groceries and gas",
+     "times": 4,
+     "amount": 800
+    },
+    {
+     "id": "carpay",
+     "name": "Car payment",
+     "times": 1,
+     "amount": 412
+    },
+    {
+     "id": "insurance",
+     "name": "Car insurance",
+     "times": 1,
+     "amount": 168
+    },
+    {
+     "id": "electric",
+     "name": "Electric",
+     "times": 1,
+     "amount": 140
+    },
+    {
+     "id": "phones",
+     "name": "Verizon",
+     "times": 1,
+     "amount": 95
+    },
+    {
+     "id": "internet",
+     "name": "Internet",
+     "times": 1,
+     "amount": 70
+    },
+    {
+     "id": "peloton",
+     "name": "Peloton",
+     "times": 1,
+     "amount": 44
+    },
+    {
+     "id": "amc",
+     "name": "AMC A-List",
+     "times": 1,
+     "amount": 29.95
+    },
+    {
+     "id": "netflix",
+     "name": "Netflix",
+     "times": 1,
+     "amount": 15.49
+    },
+    {
+     "id": "spotify",
+     "name": "Spotify",
+     "times": 1,
+     "amount": 11.99
+    }
+   ],
+   "saved": [
+    {
+     "id": "save",
+     "name": "Savings",
+     "times": 2,
+     "amount": 400
+    }
+   ],
+   "cards": [
+    {
+     "id": "visa",
+     "name": "Chase Freedom",
+     "times": 1,
+     "amount": 1324.65
+    },
+    {
+     "id": "amex",
+     "name": "Amex Gold",
+     "times": 1,
+     "amount": 386.2
+    }
+   ],
+   "left": 3470.12,
+   "savings": {
+    "now": 6500,
+    "then": 6900
+   }
+  },
+  {
+   "date": "2026-12-04",
+   "checks": 4,
+   "now": 2512.4,
+   "pay": [
+    {
+     "id": "alex",
+     "name": "Alex's paycheck",
+     "times": 3,
+     "amount": 6450
+    },
+    {
+     "id": "jordan",
+     "name": "Jordan's paycheck",
+     "times": 1,
+     "amount": 2400
+    }
+   ],
+   "other": [],
+   "bills": [
+    {
+     "id": "mortgagepay",
+     "name": "Mortgage",
+     "times": 2,
+     "amount": 3690
+    },
+    {
+     "id": "food",
+     "name": "Groceries and gas",
+     "times": 5,
+     "amount": 1000
+    },
+    {
+     "id": "carpay",
+     "name": "Car payment",
+     "times": 1,
+     "amount": 412
+    },
+    {
+     "id": "hoa",
+     "name": "HOA",
+     "times": 1,
+     "amount": 310
+    },
+    {
+     "id": "insurance",
+     "name": "Car insurance",
+     "times": 1,
+     "amount": 168
+    },
+    {
+     "id": "electric",
+     "name": "Electric",
+     "times": 1,
+     "amount": 140
+    },
+    {
+     "id": "phones",
+     "name": "Verizon",
+     "times": 1,
+     "amount": 95
+    },
+    {
+     "id": "internet",
+     "name": "Internet",
+     "times": 1,
+     "amount": 70
+    },
+    {
+     "id": "peloton",
+     "name": "Peloton",
+     "times": 1,
+     "amount": 44
+    },
+    {
+     "id": "netflix",
+     "name": "Netflix",
+     "times": 2,
+     "amount": 30.98
+    },
+    {
+     "id": "amc",
+     "name": "AMC A-List",
+     "times": 1,
+     "amount": 29.95
+    },
+    {
+     "id": "spotify",
+     "name": "Spotify",
+     "times": 1,
+     "amount": 11.99
+    }
+   ],
+   "saved": [
+    {
+     "id": "save",
+     "name": "Savings",
+     "times": 3,
+     "amount": 600
+    },
+    {
+     "id": "rothpay",
+     "name": "Roth IRA",
+     "times": 1,
+     "amount": 250
+    }
+   ],
+   "cards": [
+    {
+     "id": "visa",
+     "name": "Chase Freedom",
+     "times": 1,
+     "amount": 1324.65
+    },
+    {
+     "id": "amex",
+     "name": "Amex Gold",
+     "times": 1,
+     "amount": 386.2
+    }
+   ],
+   "left": 2799.63,
+   "savings": {
+    "now": 6500,
+    "then": 7100
+   }
+  },
+  {
+   "date": "2026-12-18",
+   "checks": 5,
+   "now": 2512.4,
+   "pay": [
+    {
+     "id": "alex",
+     "name": "Alex's paycheck",
+     "times": 4,
+     "amount": 8600
+    },
+    {
+     "id": "jordan",
+     "name": "Jordan's paycheck",
+     "times": 1,
+     "amount": 2400
+    }
+   ],
+   "other": [],
+   "bills": [
+    {
+     "id": "mortgagepay",
+     "name": "Mortgage",
+     "times": 2,
+     "amount": 3690
+    },
+    {
+     "id": "food",
+     "name": "Groceries and gas",
+     "times": 7,
+     "amount": 1400
+    },
+    {
+     "id": "carpay",
+     "name": "Car payment",
+     "times": 2,
+     "amount": 824
+    },
+    {
+     "id": "insurance",
+     "name": "Car insurance",
+     "times": 2,
+     "amount": 336
+    },
+    {
+     "id": "hoa",
+     "name": "HOA",
+     "times": 1,
+     "amount": 310
+    },
+    {
+     "id": "electric",
+     "name": "Electric",
+     "times": 2,
+     "amount": 280
+    },
+    {
+     "id": "internet",
+     "name": "Internet",
+     "times": 2,
+     "amount": 140
+    },
+    {
+     "id": "phones",
+     "name": "Verizon",
+     "times": 1,
+     "amount": 95
+    },
+    {
+     "id": "peloton",
+     "name": "Peloton",
+     "times": 2,
+     "amount": 88
+    },
+    {
+     "id": "amc",
+     "name": "AMC A-List",
+     "times": 2,
+     "amount": 59.9
+    },
+    {
+     "id": "netflix",
+     "name": "Netflix",
+     "times": 2,
+     "amount": 30.98
+    },
+    {
+     "id": "spotify",
+     "name": "Spotify",
+     "times": 2,
+     "amount": 23.98
+    }
+   ],
+   "saved": [
+    {
+     "id": "save",
+     "name": "Savings",
+     "times": 4,
+     "amount": 800
+    },
+    {
+     "id": "rothpay",
+     "name": "Roth IRA",
+     "times": 1,
+     "amount": 250
+    }
+   ],
+   "cards": [
+    {
+     "id": "visa",
+     "name": "Chase Freedom",
+     "times": 1,
+     "amount": 1324.65
+    },
+    {
+     "id": "amex",
+     "name": "Amex Gold",
+     "times": 1,
+     "amount": 386.2
+    }
+   ],
+   "left": 3473.69,
+   "savings": {
+    "now": 6500,
+    "then": 7300
+   }
+  },
+  {
+   "date": "2026-12-24",
+   "checks": 6,
+   "now": 2512.4,
+   "pay": [
+    {
+     "id": "alex",
+     "name": "Alex's paycheck",
+     "times": 4,
+     "amount": 8600
+    },
+    {
+     "id": "jordan",
+     "name": "Jordan's paycheck",
+     "times": 2,
+     "amount": 4800
+    }
+   ],
+   "other": [],
+   "bills": [
+    {
+     "id": "mortgagepay",
+     "name": "Mortgage",
+     "times": 2,
+     "amount": 3690
+    },
+    {
+     "id": "food",
+     "name": "Groceries and gas",
+     "times": 8,
+     "amount": 1600
+    },
+    {
+     "id": "carpay",
+     "name": "Car payment",
+     "times": 2,
+     "amount": 824
+    },
+    {
+     "id": "insurance",
+     "name": "Car insurance",
+     "times": 2,
+     "amount": 336
+    },
+    {
+     "id": "hoa",
+     "name": "HOA",
+     "times": 1,
+     "amount": 310
+    },
+    {
+     "id": "electric",
+     "name": "Electric",
+     "times": 2,
+     "amount": 280
+    },
+    {
+     "id": "phones",
+     "name": "Verizon",
+     "times": 2,
+     "amount": 190
+    },
+    {
+     "id": "internet",
+     "name": "Internet",
+     "times": 2,
+     "amount": 140
+    },
+    {
+     "id": "peloton",
+     "name": "Peloton",
+     "times": 2,
+     "amount": 88
+    },
+    {
+     "id": "amc",
+     "name": "AMC A-List",
+     "times": 2,
+     "amount": 59.9
+    },
+    {
+     "id": "netflix",
+     "name": "Netflix",
+     "times": 2,
+     "amount": 30.98
+    },
+    {
+     "id": "spotify",
+     "name": "Spotify",
+     "times": 2,
+     "amount": 23.98
+    }
+   ],
+   "saved": [
+    {
+     "id": "save",
+     "name": "Savings",
+     "times": 4,
+     "amount": 800
+    },
+    {
+     "id": "rothpay",
+     "name": "Roth IRA",
+     "times": 1,
+     "amount": 250
+    }
+   ],
+   "cards": [
+    {
+     "id": "visa",
+     "name": "Chase Freedom",
+     "times": 1,
+     "amount": 1324.65
+    },
+    {
+     "id": "amex",
+     "name": "Amex Gold",
+     "times": 1,
+     "amount": 386.2
+    }
+   ],
+   "left": 5578.69,
+   "savings": {
+    "now": 6500,
+    "then": 7300
+   }
+  },
+  {
+   "date": "2026-12-31",
+   "checks": 7,
+   "now": 2512.4,
+   "pay": [
+    {
+     "id": "alex",
+     "name": "Alex's paycheck",
+     "times": 5,
+     "amount": 10750
+    },
+    {
+     "id": "jordan",
+     "name": "Jordan's paycheck",
+     "times": 2,
+     "amount": 4800
+    }
+   ],
+   "other": [],
+   "bills": [
+    {
+     "id": "mortgagepay",
+     "name": "Mortgage",
+     "times": 2,
+     "amount": 3690
+    },
+    {
+     "id": "food",
+     "name": "Groceries and gas",
+     "times": 9,
+     "amount": 1800
+    },
+    {
+     "id": "carpay",
+     "name": "Car payment",
+     "times": 2,
+     "amount": 824
+    },
+    {
+     "id": "hoa",
+     "name": "HOA",
+     "times": 2,
+     "amount": 620
+    },
+    {
+     "id": "insurance",
+     "name": "Car insurance",
+     "times": 2,
+     "amount": 336
+    },
+    {
+     "id": "electric",
+     "name": "Electric",
+     "times": 2,
+     "amount": 280
+    },
+    {
+     "id": "phones",
+     "name": "Verizon",
+     "times": 2,
+     "amount": 190
+    },
+    {
+     "id": "internet",
+     "name": "Internet",
+     "times": 2,
+     "amount": 140
+    },
+    {
+     "id": "peloton",
+     "name": "Peloton",
+     "times": 2,
+     "amount": 88
+    },
+    {
+     "id": "amc",
+     "name": "AMC A-List",
+     "times": 2,
+     "amount": 59.9
+    },
+    {
+     "id": "netflix",
+     "name": "Netflix",
+     "times": 2,
+     "amount": 30.98
+    },
+    {
+     "id": "spotify",
+     "name": "Spotify",
+     "times": 2,
+     "amount": 23.98
+    }
+   ],
+   "saved": [
+    {
+     "id": "save",
+     "name": "Savings",
+     "times": 4,
+     "amount": 800
+    },
+    {
+     "id": "rothpay",
+     "name": "Roth IRA",
+     "times": 2,
+     "amount": 500
+    }
+   ],
+   "cards": [
+    {
+     "id": "visa",
+     "name": "Chase Freedom",
+     "times": 1,
+     "amount": 1324.65
+    },
+    {
+     "id": "amex",
+     "name": "Amex Gold",
+     "times": 1,
+     "amount": 386.2
+    }
+   ],
+   "left": 6968.69,
+   "savings": {
+    "now": 6500,
+    "then": 7300
+   }
+  },
+  {
+   "date": "2027-01-15",
+   "checks": 8,
+   "now": 2512.4,
+   "pay": [
+    {
+     "id": "alex",
+     "name": "Alex's paycheck",
+     "times": 6,
+     "amount": 12900
+    },
+    {
+     "id": "jordan",
+     "name": "Jordan's paycheck",
+     "times": 2,
+     "amount": 4800
+    }
+   ],
+   "other": [],
+   "bills": [
+    {
+     "id": "mortgagepay",
+     "name": "Mortgage",
+     "times": 3,
+     "amount": 5535
+    },
+    {
+     "id": "food",
+     "name": "Groceries and gas",
+     "times": 11,
+     "amount": 2200
+    },
+    {
+     "id": "carpay",
+     "name": "Car payment",
+     "times": 3,
+     "amount": 1236
+    },
+    {
+     "id": "hoa",
+     "name": "HOA",
+     "times": 2,
+     "amount": 620
+    },
+    {
+     "id": "insurance",
+     "name": "Car insurance",
+     "times": 3,
+     "amount": 504
+    },
+    {
+     "id": "electric",
+     "name": "Electric",
+     "times": 2,
+     "amount": 280
+    },
+    {
+     "id": "internet",
+     "name": "Internet",
+     "times": 3,
+     "amount": 210
+    },
+    {
+     "id": "phones",
+     "name": "Verizon",
+     "times": 2,
+     "amount": 190
+    },
+    {
+     "id": "peloton",
+     "name": "Peloton",
+     "times": 3,
+     "amount": 132
+    },
+    {
+     "id": "water",
+     "name": "Water and sewer",
+     "times": 1,
+     "amount": 120
+    },
+    {
+     "id": "amc",
+     "name": "AMC A-List",
+     "times": 3,
+     "amount": 89.85
+    },
+    {
+     "id": "netflix",
+     "name": "Netflix",
+     "times": 3,
+     "amount": 46.47
+    },
+    {
+     "id": "spotify",
+     "name": "Spotify",
+     "times": 3,
+     "amount": 35.97
+    }
+   ],
+   "saved": [
+    {
+     "id": "save",
+     "name": "Savings",
+     "times": 6,
+     "amount": 1200
+    },
+    {
+     "id": "rothpay",
+     "name": "Roth IRA",
+     "times": 2,
+     "amount": 500
+    }
+   ],
+   "cards": [
+    {
+     "id": "visa",
+     "name": "Chase Freedom",
+     "times": 1,
+     "amount": 1324.65
+    },
+    {
+     "id": "amex",
+     "name": "Amex Gold",
+     "times": 1,
+     "amount": 386.2
+    }
+   ],
+   "left": 5602.26,
+   "savings": {
+    "now": 6500,
+    "then": 7700
+   }
+  },
+  {
+   "date": "2027-01-26",
+   "checks": 9,
+   "now": 2512.4,
+   "pay": [
+    {
+     "id": "alex",
+     "name": "Alex's paycheck",
+     "times": 6,
+     "amount": 12900
+    },
+    {
+     "id": "jordan",
+     "name": "Jordan's paycheck",
+     "times": 3,
+     "amount": 7200
+    }
+   ],
+   "other": [],
+   "bills": [
+    {
+     "id": "mortgagepay",
+     "name": "Mortgage",
+     "times": 3,
+     "amount": 5535
+    },
+    {
+     "id": "food",
+     "name": "Groceries and gas",
+     "times": 13,
+     "amount": 2600
+    },
+    {
+     "id": "carpay",
+     "name": "Car payment",
+     "times": 3,
+     "amount": 1236
+    },
+    {
+     "id": "hoa",
+     "name": "HOA",
+     "times": 2,
+     "amount": 620
+    },
+    {
+     "id": "insurance",
+     "name": "Car insurance",
+     "times": 3,
+     "amount": 504
+    },
+    {
+     "id": "electric",
+     "name": "Electric",
+     "times": 3,
+     "amount": 420
+    },
+    {
+     "id": "phones",
+     "name": "Verizon",
+     "times": 3,
+     "amount": 285
+    },
+    {
+     "id": "internet",
+     "name": "Internet",
+     "times": 3,
+     "amount": 210
+    },
+    {
+     "id": "peloton",
+     "name": "Peloton",
+     "times": 3,
+     "amount": 132
+    },
+    {
+     "id": "water",
+     "name": "Water and sewer",
+     "times": 1,
+     "amount": 120
+    },
+    {
+     "id": "amc",
+     "name": "AMC A-List",
+     "times": 3,
+     "amount": 89.85
+    },
+    {
+     "id": "netflix",
+     "name": "Netflix",
+     "times": 3,
+     "amount": 46.47
+    },
+    {
+     "id": "spotify",
+     "name": "Spotify",
+     "times": 3,
+     "amount": 35.97
+    }
+   ],
+   "saved": [
+    {
+     "id": "save",
+     "name": "Savings",
+     "times": 6,
+     "amount": 1200
+    },
+    {
+     "id": "rothpay",
+     "name": "Roth IRA",
+     "times": 2,
+     "amount": 500
+    }
+   ],
+   "cards": [
+    {
+     "id": "visa",
+     "name": "Chase Freedom",
+     "times": 1,
+     "amount": 1324.65
+    },
+    {
+     "id": "amex",
+     "name": "Amex Gold",
+     "times": 1,
+     "amount": 386.2
+    }
+   ],
+   "left": 7367.26,
+   "savings": {
+    "now": 6500,
+    "then": 7700
+   }
+  },
+  {
+   "date": "2027-01-29",
+   "checks": 10,
+   "now": 2512.4,
+   "pay": [
+    {
+     "id": "alex",
+     "name": "Alex's paycheck",
+     "times": 7,
+     "amount": 15050
+    },
+    {
+     "id": "jordan",
+     "name": "Jordan's paycheck",
+     "times": 3,
+     "amount": 7200
+    }
+   ],
+   "other": [],
+   "bills": [
+    {
+     "id": "mortgagepay",
+     "name": "Mortgage",
+     "times": 3,
+     "amount": 5535
+    },
+    {
+     "id": "food",
+     "name": "Groceries and gas",
+     "times": 13,
+     "amount": 2600
+    },
+    {
+     "id": "carpay",
+     "name": "Car payment",
+     "times": 3,
+     "amount": 1236
+    },
+    {
+     "id": "hoa",
+     "name": "HOA",
+     "times": 3,
+     "amount": 930
+    },
+    {
+     "id": "insurance",
+     "name": "Car insurance",
+     "times": 3,
+     "amount": 504
+    },
+    {
+     "id": "electric",
+     "name": "Electric",
+     "times": 3,
+     "amount": 420
+    },
+    {
+     "id": "phones",
+     "name": "Verizon",
+     "times": 3,
+     "amount": 285
+    },
+    {
+     "id": "internet",
+     "name": "Internet",
+     "times": 3,
+     "amount": 210
+    },
+    {
+     "id": "peloton",
+     "name": "Peloton",
+     "times": 3,
+     "amount": 132
+    },
+    {
+     "id": "water",
+     "name": "Water and sewer",
+     "times": 1,
+     "amount": 120
+    },
+    {
+     "id": "amc",
+     "name": "AMC A-List",
+     "times": 3,
+     "amount": 89.85
+    },
+    {
+     "id": "netflix",
+     "name": "Netflix",
+     "times": 3,
+     "amount": 46.47
+    },
+    {
+     "id": "spotify",
+     "name": "Spotify",
+     "times": 3,
+     "amount": 35.97
+    }
+   ],
+   "saved": [
+    {
+     "id": "save",
+     "name": "Savings",
+     "times": 7,
+     "amount": 1400
+    },
+    {
+     "id": "rothpay",
+     "name": "Roth IRA",
+     "times": 3,
+     "amount": 750
+    }
+   ],
+   "cards": [
+    {
+     "id": "visa",
+     "name": "Chase Freedom",
+     "times": 1,
+     "amount": 1324.65
+    },
+    {
+     "id": "amex",
+     "name": "Amex Gold",
+     "times": 1,
+     "amount": 386.2
+    }
+   ],
+   "left": 8757.26,
+   "savings": {
+    "now": 6500,
+    "then": 7900
+   }
+  },
+  {
+   "date": "2027-02-12",
+   "checks": 11,
+   "now": 2512.4,
+   "pay": [
+    {
+     "id": "alex",
+     "name": "Alex's paycheck",
+     "times": 8,
+     "amount": 17200
+    },
+    {
+     "id": "jordan",
+     "name": "Jordan's paycheck",
+     "times": 3,
+     "amount": 7200
+    }
+   ],
+   "other": [],
+   "bills": [
+    {
+     "id": "mortgagepay",
+     "name": "Mortgage",
+     "times": 4,
+     "amount": 7380
+    },
+    {
+     "id": "food",
+     "name": "Groceries and gas",
+     "times": 15,
+     "amount": 3000
+    },
+    {
+     "id": "carpay",
+     "name": "Car payment",
+     "times": 3,
+     "amount": 1236
+    },
+    {
+     "id": "hoa",
+     "name": "HOA",
+     "times": 3,
+     "amount": 930
+    },
+    {
+     "id": "insurance",
+     "name": "Car insurance",
+     "times": 4,
+     "amount": 672
+    },
+    {
+     "id": "electric",
+     "name": "Electric",
+     "times": 3,
+     "amount": 420
+    },
+    {
+     "id": "phones",
+     "name": "Verizon",
+     "times": 3,
+     "amount": 285
+    },
+    {
+     "id": "internet",
+     "name": "Internet",
+     "times": 4,
+     "amount": 280
+    },
+    {
+     "id": "peloton",
+     "name": "Peloton",
+     "times": 4,
+     "amount": 176
+    },
+    {
+     "id": "water",
+     "name": "Water and sewer",
+     "times": 1,
+     "amount": 120
+    },
+    {
+     "id": "amc",
+     "name": "AMC A-List",
+     "times": 4,
+     "amount": 119.8
+    },
+    {
+     "id": "netflix",
+     "name": "Netflix",
+     "times": 4,
+     "amount": 61.96
+    },
+    {
+     "id": "spotify",
+     "name": "Spotify",
+     "times": 3,
+     "amount": 35.97
+    }
+   ],
+   "saved": [
+    {
+     "id": "save",
+     "name": "Savings",
+     "times": 8,
+     "amount": 1600
+    },
+    {
+     "id": "rothpay",
+     "name": "Roth IRA",
+     "times": 3,
+     "amount": 750
+    }
+   ],
+   "cards": [
+    {
+     "id": "visa",
+     "name": "Chase Freedom",
+     "times": 1,
+     "amount": 1324.65
+    },
+    {
+     "id": "amex",
+     "name": "Amex Gold",
+     "times": 1,
+     "amount": 386.2
+    }
+   ],
+   "left": 8134.82,
+   "savings": {
+    "now": 6500,
+    "then": 8100
+   }
+  },
+  {
+   "date": "2027-02-26",
+   "checks": 12,
+   "now": 2512.4,
+   "pay": [
+    {
+     "id": "alex",
+     "name": "Alex's paycheck",
+     "times": 8,
+     "amount": 17200
+    },
+    {
+     "id": "jordan",
+     "name": "Jordan's paycheck",
+     "times": 3,
+     "amount": 7200
+    },
+    {
+     "id": "alex+jordan",
+     "name": "Alex and Jordan's paycheck",
+     "times": 1,
+     "amount": 4550
+    }
+   ],
+   "other": [],
+   "bills": [
+    {
+     "id": "mortgagepay",
+     "name": "Mortgage",
+     "times": 4,
+     "amount": 7380
+    },
+    {
+     "id": "food",
+     "name": "Groceries and gas",
+     "times": 17,
+     "amount": 3400
+    },
+    {
+     "id": "carpay",
+     "name": "Car payment",
+     "times": 4,
+     "amount": 1648
+    },
+    {
+     "id": "hoa",
+     "name": "HOA",
+     "times": 3,
+     "amount": 930
+    },
+    {
+     "id": "insurance",
+     "name": "Car insurance",
+     "times": 4,
+     "amount": 672
+    },
+    {
+     "id": "electric",
+     "name": "Electric",
+     "times": 4,
+     "amount": 560
+    },
+    {
+     "id": "phones",
+     "name": "Verizon",
+     "times": 4,
+     "amount": 380
+    },
+    {
+     "id": "internet",
+     "name": "Internet",
+     "times": 4,
+     "amount": 280
+    },
+    {
+     "id": "peloton",
+     "name": "Peloton",
+     "times": 4,
+     "amount": 176
+    },
+    {
+     "id": "water",
+     "name": "Water and sewer",
+     "times": 1,
+     "amount": 120
+    },
+    {
+     "id": "amc",
+     "name": "AMC A-List",
+     "times": 4,
+     "amount": 119.8
+    },
+    {
+     "id": "netflix",
+     "name": "Netflix",
+     "times": 4,
+     "amount": 61.96
+    },
+    {
+     "id": "spotify",
+     "name": "Spotify",
+     "times": 4,
+     "amount": 47.96
+    }
+   ],
+   "saved": [
+    {
+     "id": "save",
+     "name": "Savings",
+     "times": 9,
+     "amount": 1800
+    },
+    {
+     "id": "rothpay",
+     "name": "Roth IRA",
+     "times": 3,
+     "amount": 750
+    }
+   ],
+   "cards": [
+    {
+     "id": "visa",
+     "name": "Chase Freedom",
+     "times": 1,
+     "amount": 1324.65
+    },
+    {
+     "id": "amex",
+     "name": "Amex Gold",
+     "times": 1,
+     "amount": 386.2
+    }
+   ],
+   "left": 11425.83,
+   "savings": {
+    "now": 6500,
+    "then": 8300
+   }
+  }
+ ],
  "paydays": [
   {
    "date": "2026-11-06",

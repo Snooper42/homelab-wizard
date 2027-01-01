@@ -160,5 +160,5 @@ func (h *Cmd) financeCalendar(key string) ([]byte, bool) {
 // ReminderAlert is a Finances reminder as an alert; the record of alerts
 // keeps only its plain line, since its title and body can carry amounts.
 func ReminderAlert(r finance.Reminder) notify.Message {
-	return notify.Message{Title: r.Title, Body: r.Body, Priority: 3, Tags: []string{"moneybag"}, Kept: "A Finances reminder"}
+	return notify.Message{Kind: notify.KindFinances, Title: r.Title, Body: r.Body, Priority: 3, Tags: []string{"moneybag"}, Kept: "A Finances reminder"}
 }
