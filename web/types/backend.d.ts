@@ -1153,6 +1153,16 @@ declare namespace finance {
     planned: number;
     transaction: string;
   }
+  interface PayKept {
+    now: number;
+    then: number;
+  }
+  interface PayPart {
+    id: string;
+    name: string;
+    times: number;
+    amount: number;
+  }
   interface Payday {
     date: string;
     people: string[];
@@ -1252,6 +1262,18 @@ declare namespace finance {
   interface Point {
     date: string;
     amount: number;
+  }
+  interface PostPay {
+    date: string;
+    checks: number;
+    now: number;
+    pay: finance.PayPart[];
+    other: finance.PayPart[];
+    bills: finance.PayPart[];
+    saved: finance.PayPart[];
+    cards: finance.PayPart[];
+    left: number;
+    savings?: finance.PayKept | null;
   }
   interface Reward {
     category?: string;
@@ -1367,6 +1389,7 @@ declare namespace finance {
     payIn?: finance.PayIn[];
     payDue?: finance.PayDue[];
     periods: finance.Period[];
+    postPay?: finance.PostPay[];
     paydays: finance.Payday[];
     before?: finance.Payday[];
     days: finance.Day[];
