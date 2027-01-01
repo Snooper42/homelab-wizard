@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { guides, hoursAgo } from './base.mjs';
-import { duplicatiJobs, logTrouble, alertLogRich, byHand, firstSteps, setup, noEngineSteps, dnsOnMac, dnsReached, dnsUnreached, fillingDisks, host, linksBroken, linksDown, linksHeld, linksNone, linksPlaying, linksUnchecked, lastUpdate, notesAsked, notesNone, notesView, otherContainers, pastedRead, runningToo, status, update, upgrade, usageSeries, watchdog, withOwnStack } from './home.mjs';
+import { asides, backups, domainEnds, duplicatiJobs, logTrouble, alertLogRich, byHand, firstSteps, setup, noEngineSteps, dnsOnMac, dnsReached, dnsUnreached, fillingDisks, host, linksBroken, linksDown, linksHeld, linksNone, linksPlaying, linksUnchecked, linksUnprotected, playerDown, playerLost, playerOn, lastUpdate, notesAsked, notesNone, notesView, otherContainers, pastedRead, runningToo, status, update, upgrade, usageSeries, watchdog, withOwnStack, ownAddresses } from './home.mjs';
 import { finances, insightLedger, ledger as ledgerData, reviewLedger, financesPending, financesTwo } from './finances.mjs';
 import { openUpdateAllRunning, storeGuide, updateAllRunning, wiredLinks, openUpdateAllGetting, updateFour } from '../smokes/home-add.mjs';
 import { tidy, absMatched, absTidy, gamesBiosTidy, gamesFiled, gamesToFile, gamesUnseen, comicsBooks, comicsChecked, comicsFiled, comicsLeft, comicsNoKey, comicsNoTagger, comicsUnchecked, arrNeeds, mirrorTidyBusy, podsBehind, podsDown, podsUp, tidyAway } from './library.mjs';
@@ -11,12 +11,12 @@ import { findApp, installSheet, newStack, openSet, pick, settingsPage, stackPage
 import { finAdd, finTab } from './steps-finances.mjs';
 import { tidyHistory, tidyTab } from './steps-library.mjs';
 import { best, bestMock, bestNoKey, bestQuiet, space, spaceDone, spaceRunning, withSpace } from './library-best.mjs';
-import { requestHits, usual } from './library-requests.mjs';
+import { bestOff, gaps, nameless, requestHits, requestTop, running, usual } from './library-requests.mjs';
 import { clean, explicitTidy } from './library-explicit.mjs';
 import { triedOne, tryMock, fixDone, fixFound, fixMock, fixPartly, fixUnlooked, openFix, startFix } from './library-fix.mjs';
 import { cleanupTidy, found as cleanupFound } from './library-cleanup.mjs';
 import { mirrorMock, noHomelab } from './mirror.mjs';
-import { needsWatchdog, fullDisks, numbersWatchdog, proxied } from '../smokes/home-numbers.mjs';
+import { domainNear, needsWatchdog, fullDisks, numbersWatchdog, proxied } from '../smokes/home-numbers.mjs';
 // Update apps' layout plan: Immich with a known newer release (on its v3 line), Tailscale whose version isn't labelled
 // (folded, no row), the rest up to date or not told, one held.
 const layoutUpdatePlan = { apps: [
@@ -331,7 +331,7 @@ const layoutScreens = [
   ['The web page › Library › Needs a look, downloads Radarr or Sonarr read otherwise', 'tidy', async (page) => { await page.waitForSelector('#tidy .tidyneedslook li:has-text("Sonarr says")', { timeout: 5000 }); }, { mock: { tidy: arrNeeds }, phone: ['companion', 'can-change'] }],
   ['The mirror › Library, with what is Mac-only in its lists', 'tidy', async (page) => { await page.waitForSelector('#tidy .tidyneedslook li', { timeout: 5000 }); }, { mock: mirrorTidyBusy }],
   ['The mirror › Library › Books, applied', 'tidy', async (page) => { await tidyTab(page, 'Books'); await page.waitForSelector('#tidyReview .hostonly', { timeout: 5000 }); }, { mock: mirrorTidyBusy }],
-  ['The mirror › Library › Folders and when', 'tidy', async (page) => { await page.waitForSelector('#tidyRoot .tidyneeds li', { timeout: 5000 }); await page.click('#tidy .tidyfoldersbtn'); await page.waitForSelector('#tidy .tidyinbox .hostonly', { timeout: 3000 }); }, { mock: mirrorMock }],
+  ['The mirror › Library › Folders and when', 'tidy', async (page) => { await page.waitForSelector('#tidyRoot .tidyneeds li', { timeout: 5000 }); await page.click('#tidy .tidyfoldersbtn'); await page.waitForSelector('#tidy .tidyinbox .seg', { timeout: 3000 }); }, { mock: mirrorMock }],
   ['Home › Overview, disks getting full', 'status', async (page) => { await toStatusPart(page, 'overview'); await page.waitForSelector('#statusMac .statemark.warn', { timeout: 5000 }); }, { mock: { host: { ...host, disks: fillingDisks } } }],
   ["Home › Overview, a card's mark open", 'status', async (page) => { await toStatusPart(page, 'overview'); await page.click('#statusBackups .statebtn', { timeout: 8000 }); await page.waitForSelector('.statepop li', { timeout: 5000 }); }],
   // The web page on a laptop's browser: Finances as the desktop app draws it (its menu in the sidebar).
@@ -356,6 +356,8 @@ const layoutScreens = [
   ...[['Home', 'status', '#statusSide'], ['Library', 'tidy', '#tidyMenu'], ['Finances', 'finances', '#finMenu'], ['Settings', 'settings', '#settingsNav']].map(([name, screen, menu]) => [`${name}, the sidebar customized`, screen, async (page) => { await page.waitForSelector(`${menu} button`, { timeout: 8000 }); await page.hover(`${menu} button`); await page.click('.sideeditbtn'); await page.waitForSelector('#sideEdit .siderow'); }]),
   ['Home, the sidebar on the right', 'status', async (page) => { await page.waitForSelector('#statusSide button', { timeout: 8000 }); await page.hover('#statusSide button'); await page.click('.sideeditbtn'); await page.click('#sideEditFoot [role=radio]:has-text("Right")'); await page.click('.sidedone'); }],
   ...['Automatic care', 'Alerts', 'Access', 'This Mac', 'Appearance', 'People', 'Devices', 'Connections', 'Library', 'Vaultwarden', 'Immich', 'Other apps'].map((name) => [`Settings › ${name}`, 'settings', async (page) => { await settingsPage(page, name); }]),
+  ["Home's list, a domain about to run out", 'status', async (page) => { await page.click('#statusCount', { timeout: 8000 }); await page.waitForSelector('#numbersSheet li:has-text("Runs out Mar 3")', { timeout: 8000 }); }, { mock: { status: proxied, watchdog: domainNear } }],
+  ...[['a year off', 400], ['near', 12], ['past', -2]].map(([when, days]) => [`Settings › Access, the domain's end ${when}`, 'settings', async (page) => { await settingsPage(page, 'Access'); await page.waitForSelector('#setting-HOMELAB_DOMAIN .test:not([hidden])', { timeout: 5000 }); }, { mock: { settings: domainEnds(days) } }]),
   // The household: a row each, and a person's sheet, just added with their phone's code, and with only some apps.
   ['Settings › People, a household', 'settings', async (page) => { await settingsPage(page, 'People'); await page.waitForSelector('#household', { timeout: 5000 }); }, { mock: household }],
   ["Settings › People, a person's sheet", 'settings', async (page) => { await settingsPage(page, 'People'); await page.click('#household .boxrow:has-text("Anna")', { timeout: 5000 }); await page.waitForSelector('#personSheet'); }, { mock: household }],
@@ -410,7 +412,13 @@ const layoutScreens = [
   // Requests: everything in it with a row open, a search, nothing yet, and Seerr stopped.
   ...[['a row open', { requests: usual }, async (page) => { await page.click('#reqLooking li:nth-child(2) > button', { timeout: 5000 }); await page.waitForSelector('.reqmore', { timeout: 5000 }); }],
     ['a search', { requests: usual, requestHits }, async (page) => { await page.fill('#requests input', 'fargo', { timeout: 5000 }); await page.waitForSelector('#reqFound li', { timeout: 5000 }); }],
+    ['names loading', { requests: nameless }, async (page) => { await page.waitForSelector('#requests .reqname', { timeout: 5000 }); }],
     ['nothing yet', { requests: { rows: [] } }, async (page) => { await page.waitForSelector('.reqsay', { timeout: 5000 }); }],
+    ['a list running', { requests: running }, async (page) => { await page.waitForSelector('.reqrun', { timeout: 5000 }); }],
+    ['Add a list', { requests: usual, requestTop }, async (page) => { await page.click('#reqAdd', { timeout: 5000 }); await page.waitForSelector('#reqList li', { timeout: 5000 }); }],
+    ['stopping a list', { requests: running }, async (page) => { await page.click('.reqrun button:text-is("Stop…")', { timeout: 5000 }); await page.waitForSelector('#reqStopSheet:not([hidden])', { timeout: 5000 }); }],
+    ['Best versions off', bestOff, async (page) => { await page.waitForSelector('#reqMissing button', { timeout: 5000 }); }],
+    ['missing episodes', { ...bestMock(best), requests: gaps }, async (page) => { await page.click('#reqMissing li:nth-child(3) > button', { timeout: 5000 }); await page.waitForSelector('#reqMissing .reqmore', { timeout: 5000 }); }],
     ['Seerr stopped', { requests: { ...usual, trouble: 'stopped' } }, async (page) => { await page.waitForSelector('#reqTrouble', { timeout: 5000 }); }],
   ].flatMap(([w, mock, then]) => ['', 'The web page › '].map((on) => [`${on}Library › Requests, ${w}`, 'tidy', async (page) => { await tidyTab(page, 'requests'); await then(page); }, { mock, ...(on ? { phone: ['companion', 'can-change'] } : {}) }])),
   ['Library › TV, Best versions’ line', 'tidy', async (page) => { await tidyTab(page, 'TV'); await page.waitForSelector('#tidyBest', { timeout: 5000 }); }, { mock: bestMock(best) }],
@@ -520,6 +528,8 @@ const layoutScreens = [
   ['Settings', 'settings', async (page) => { await page.waitForSelector('#settingsNav', { timeout: 5000 }); }],
   // The owner, Dec 1: × beside each yellow pill on Home, and Apply with × on an app's page.
   ['Home › Your own apps, other containers', 'status', async (page) => { await toStatusPart(page, 'own'); await page.waitForSelector('#otherContainers .boxrow', { timeout: 5000 }); }, { mock: { status: { ...status, unmatched: 2, others: [otherContainers[0], { ...otherContainers[1], watched: true }, { name: 'old-notes', state: 'gone', wrong: 'its container is gone', watched: true }] } } }],
+  ["Home › Your own apps, bringing over Uptime Kuma's list", 'status', async (page) => { await toStatusPart(page, 'own'); await page.click('#ownAddresses [data-page="from-uptime-kuma"]', { timeout: 5000 }); await page.waitForSelector('#bringOver button:text-is("Add 3")', { timeout: 5000 }); await page.locator('#bringOver').scrollIntoViewIfNeeded(); }, { mock: { status: { ...status, others: ownAddresses, apps: status.apps.map((a) => (a.id === 'uptime-kuma' ? { ...a, state: 'running' } : a)) }, kuma: { found: [{ name: 'NAS', address: 'nas.local:445' }, { name: 'The allotment society’s website', address: 'https://allotments.example.org/members/welcome' }, { name: 'Printer', address: '192.168.1.60' }], apps: 14, already: 1, left: ['Nightly script', 'DNS'] } } }],
+  ['Home › Your own apps, watching an address', 'status', async (page) => { await toStatusPart(page, 'own'); await page.click('#ownAddresses [data-page="addaddress"]', { timeout: 5000 }); await page.fill('#addressName', 'My NAS'); await page.fill('#addressAt', 'nas'); await page.evaluate(() => { window.__MOCK.addressError = 'type a site (https://example.com), a device and port (nas.local:445), or a device alone (192.168.1.1)'; }); await page.press('#addressAt', 'Enter'); await page.waitForSelector('#ownAddresses [role=alert]', { timeout: 5000 }); }, { mock: { status: { ...status, others: ownAddresses } } }],
   ['Home › Overview, a watched container stopped', 'status', async (page) => { await toStatusPart(page, 'overview'); await page.waitForSelector('#statusPanel [data-key="own"]', { timeout: 5000 }); }, { mock: { status: { ...status, unmatched: 1, others: [{ ...otherContainers[0], state: 'stopped', since: undefined, wrong: 'stopped (exit code 1)', watched: true }, otherContainers[1]] } } }],
   ['Home › Overview, a yellow warning', 'status', async (page) => { await page.evaluate(() => localStorage.removeItem('homelab.dismissed')); await toStatusPart(page, 'overview'); await page.waitForSelector('#statusPanelCard .ovfix .pillx', { timeout: 5000 }); },
     { mock: { statusOpen: '', status: { ...status, missing: 0, apps: status.apps.filter((a) => a.state === 'running' && !['unhealthy', 'restarting'].includes(a.health) && !a.notAnswering).map((a, i) => (i < 3 ? { ...a, settingsChanged: true } : a)) } } }],
@@ -535,6 +545,8 @@ const layoutScreens = [
   ["Home › Overview, the DNS warning on a Mac", 'status', async (page) => { await toStatusPart(page, 'overview'); await page.waitForSelector('#statusDNS', { timeout: 8000 }); },
     { mock: { homeDNS: dnsOnMac, watchdog: { ...watchdog, failing: [{ name: 'home dns', since: hoursAgo(0.3), problem: dnsOnMac.problem }] } } }],
   ["AdGuard Home's page, the relay answering", 'app:adguard-home', async (page) => { await page.waitForSelector('#appDNS input.switch:checked', { timeout: 5000 }); }, { mock: { homeDNS: { ...dnsReached, relayOn: true } } }],
+  ...[['paused', { on: false, until: '2099-01-01T15:42:00Z' }], ['off', { on: false }], ['not answering', { on: false, problem: 'silent' }], ['the sign-in refused', { on: false, problem: 'signin' }]].map(([state, ads]) =>
+    [`AdGuard Home's page, ad blocking ${state}`, 'app:adguard-home', async (page) => { await page.waitForSelector('#appAds button', { timeout: 5000 }); }, { mock: { homeDNS: dnsReached, ads } }]),
   ["AdGuard Home's page, setting up the devices", 'app:adguard-home', async (page) => { await page.click('#appDNS button:text-is("Set up your devices…")'); await page.click('#appDNS .dnsnav button:text-is("Next")'); await page.waitForSelector('#appDNS .dnssteps li.now:nth-child(2)', { timeout: 5000 }); }, { mock: { homeDNS: { ...dnsReached, relayOn: true } } }],
   ["AdGuard Home's page, the house can't reach it", 'app:adguard-home', async (page) => { await page.waitForSelector('#appDNS .dnsstate.bad', { timeout: 5000 }); }, { mock: { homeDNS: dnsUnreached } }],
   // Decypharr's Links card: four rows in every state, each a count, yellow when it wants a look; why on hover.
@@ -559,6 +571,11 @@ const layoutScreens = [
     { mock: { status: runningToo('decypharr', 'sonarr', 'radarr'), links: linksHeld } }],
   ["Decypharr's page, Links, not checked", 'app:decypharr', async (page) => { await page.waitForSelector('#appLinks .linksword.warn:text-is("Off")', { timeout: 5000 }); },
     { mock: { status: runningToo('decypharr', 'sonarr', 'radarr'), links: linksUnchecked } }],
+  ["Decypharr's page, Links, protection off", 'app:decypharr', async (page) => { await page.waitForSelector('#appLinks li:has-text("Link protection")', { timeout: 5000 }); },
+    { mock: { status: runningToo('decypharr', 'sonarr', 'radarr'), links: linksUnprotected } }],
+  ...[['on', playerOn, '1,462 links'], ['not answering', playerDown, 'Not answering'], ['with links it can’t play', playerLost, '3 don’t play']].map(([state, links, says]) =>
+    [`Decypharr's page, the homelab's own player ${state}`, 'app:decypharr', async (page) => { await page.waitForSelector(`#appLinks li:has-text("Play without Decypharr") :text-is("${says}")`, { timeout: 5000 }); },
+      { mock: { status: runningToo('decypharr', 'sonarr', 'radarr'), links } }]),
   ["Decypharr's page, Links, none yet", 'app:decypharr', async (page) => { await page.waitForSelector('#appLinks .linksword:text-is("Not yet")', { timeout: 5000 }); },
     { mock: { status: runningToo('decypharr', 'sonarr', 'radarr'), links: linksNone } }],
   ["Decypharr's page, Links, not answering", 'app:decypharr', async (page) => {
@@ -626,6 +643,8 @@ const layoutScreens = [
   // The restore test's outcomes (the owner, Dec 20): Not ready yet and Failed, each with its card.
   ['Home › Backups › restore test not ready', 'backups', async (page) => { await page.click('#restoreTest', { timeout: 5000 }); await page.waitForSelector('#backupTitle:text-is("Not ready yet")', { timeout: 5000 }); }, { mock: { restoreSkip: 'Homelab Stack Data: too few settled files yet' } }],
   ['Home › Backups › restore test failed', 'backups', async (page) => { await page.click('#restoreTest', { timeout: 5000 }); await page.waitForSelector('#restoreTile .value.bad', { timeout: 5000 }); }, { mock: { homelabFails: { 'restore-test': 'Duplicati is not answering' } } }],
+  ['Home › Backups › what roll backs set aside', 'backups', async (page) => { await page.click('#asides summary', { timeout: 5000 }); await page.locator('#asides').scrollIntoViewIfNeeded(); }, { mock: { backups: { ...backups, asides } } }],
+  ['Home › Backups › deleting what a roll back set aside', 'backups', async (page) => { await page.click('#asides summary', { timeout: 5000 }); await page.click('#asides li:has-text("Memos") button'); await page.waitForSelector('#asideSheet:not([hidden])', { timeout: 5000 }); }, { mock: { backups: { ...backups, asides } } }],
   ['Home › Backups › a move in that lacks folders', 'backups', async (page) => { await page.waitForSelector('#moveLeft #moveOn', { timeout: 5000 }); await page.locator('#moveOn').scrollIntoViewIfNeeded(); }, { mock: { moveLeft: { from: 'the old Mac', missing: [{ key: 'MEDIA_ROOT', what: 'the media drive', path: '/Volumes/Media' }, { key: 'KIWIX_ZIM_ROOT', what: "Kiwix's library", path: '/Volumes/Archive/Offline library/Kiwix' }] } } }],
   // Test everything (the owner, Dec 27): what passed by kind, and what needs you.
   ['Home › More › Test everything', 'status', async (page) => { await page.click('#statusMore', { timeout: 5000 }); await page.click('#testAll'); await page.waitForSelector('#testSheet .testkind', { timeout: 5000 }); await page.click('#testSheet .testkind >> nth=0'); },
@@ -667,6 +686,7 @@ const webLayoutScreens = [
       { app: 'duplicati', key: 'DUPLICATI_PASSPHRASE', label: 'Duplicati: passphrase', recovery: true }, { app: 'sonarr', key: 'app:sonarr', label: 'Sonarr: its API key', recovery: false }, { app: 'vaultwarden', key: 'VAULTWARDEN_ADMIN_TOKEN', label: 'Vaultwarden: admin page password', recovery: false }] }] } }],
   ['Setup', 'setup', async (page) => { await page.waitForSelector('#checklist li.grouphead[data-stage]', { timeout: 5000 }); }],
   ["What's new, the last update", 'settings', async (page) => { await webSettingsPage(page, 'This Mac'); await page.click('#showWhatsNew', { timeout: 5000 }); await page.waitForSelector('#whatsNewSheet .newsgroup.fixed', { timeout: 3000 }); }, { mock: { wizard: { ready: false, last: lastUpdate } } }],
+  ["Home's list, a domain about to run out", 'status', async (page) => { await page.click('#statusCount', { timeout: 8000 }); await page.waitForSelector('#numbersSheet li:has-text("Runs out Mar 3")', { timeout: 8000 }); }, { mock: { status: proxied, watchdog: domainNear } }],
   ['Settings › This Mac, an update waiting', 'settings', async (page) => { await webSettingsPage(page, 'This Mac'); await page.waitForSelector('#updateWizard', { timeout: 5000 }); }, { mock: { wizard: { ready: true, version: '0.72.0' } } }],
   ['Add files, a photo and a paper waiting', 'status', async (page) => {
     await page.evaluate(() => dispatchEvent(new Event('homelab:drop')));

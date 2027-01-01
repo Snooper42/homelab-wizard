@@ -340,6 +340,9 @@ extension AppStatus {
             if held.keptRestarting {
                 return ("The watchdog stopped it after Docker restarted it again and again; Problems says why.", "Once that is put right, Start tries again.")
             }
+            if held.halfPutBack {
+                return ("Its roll back was cut short, so its data is half old and half new.", "Undo the roll back on the computer.")
+            }
             if held.until != nil {
                 let when = held.words(now: now).replacingOccurrences(of: "Stopped until ", with: "")
                 return ("You stopped it until \(when): it starts again by itself then.", "Or Start it now.")
@@ -382,7 +385,7 @@ extension AppStatus {
 
     /// Stopped by a person on purpose: no trouble, a plain dot.
     private var heldByYou: Bool {
-        state == "stopped" && stoppedOnPurpose != nil && stoppedOnPurpose?.keptRestarting != true
+        state == "stopped" && stoppedOnPurpose != nil && stoppedOnPurpose?.needsLook != true
     }
 
     /// The computer's "bad" dot: unwell, crash-looping, missing, not
@@ -390,7 +393,7 @@ extension AppStatus {
     /// needs a look is its "warn".
     var isDown: Bool {
         health == "restarting" || health == "unhealthy" || state == "missing"
-            || !(notAnswering ?? "").isEmpty || stoppedOnPurpose?.keptRestarting == true
+            || !(notAnswering ?? "").isEmpty || stoppedOnPurpose?.needsLook == true
             // A crash: it stopped by itself and Docker says why.
             || (state == "stopped" && stoppedOnPurpose == nil && !(stoppedWhy ?? "").isEmpty)
     }

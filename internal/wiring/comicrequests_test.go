@@ -8,7 +8,9 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"sync/atomic"
 	"testing"
+	"time"
 )
 
 // fakeKapowarr answers as 1.3.2 does: its key to anyone until it has a
@@ -17,10 +19,20 @@ type fakeKapowarr struct {
 	cfg    map[string]any
 	roots  []map[string]any
 	refuse string
+	breaks string // "PUT auth_username" or "GET /api/rootfolder": a fault of its own there, which repeats what it was sent
 	saves  int
+	away   time.Duration // how long it is gone once its proxy changes, which restarts it
+	back   time.Time
+	cut    atomic.Int32 // changes it had taken when the connection was dropped
 }
 
 func (f *fakeKapowarr) serve(w http.ResponseWriter, r *http.Request) {
+	if time.Now().Before(f.back) { // restarting: the connection is dropped
+		if r.Method != http.MethodGet {
+			f.cut.Add(1)
+		}
+		panic(http.ErrAbortHandler)
+	}
 	var b map[string]any
 	if r.Method != http.MethodGet {
 		json.NewDecoder(r.Body).Decode(&b)
@@ -44,6 +56,11 @@ func (f *fakeKapowarr) serve(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodGet {
 		f.saves++
 	}
+	method, at, _ := strings.Cut(f.breaks, " ")
+	if _, sent := b[at]; f.breaks != "" && r.Method == method && (sent || r.URL.Path == at) {
+		say(http.StatusInternalServerError, b)
+		return
+	}
 	switch r.URL.Path {
 	case "/api/settings":
 		for k, v := range b {
@@ -52,6 +69,9 @@ func (f *fakeKapowarr) serve(w http.ResponseWriter, r *http.Request) {
 				return
 			}
 			f.cfg[k] = v
+		}
+		if _, proxy := b["proxy_type"]; proxy && f.away > 0 {
+			f.back = time.Now().Add(f.away)
 		}
 		out := map[string]any{}
 		for k, v := range f.cfg {
@@ -179,5 +199,129 @@ func TestKapowarrSaysWhatStopsIt(t *testing.T) {
 	delete(w.Apps, "kapowarr")
 	if n := len(w.comicSteps()); n != 0 {
 		t.Errorf("%d steps without it", n)
+	}
+}
+
+// Searching through the VPN, Kapowarr leaves by Gluetun's proxy: set once, taken away when that is turned off, and
+// never in place of a proxy someone gave it. Refused (the VPN is down), it says the searches still leave from home.
+func TestKapowarrSearchesThroughTheVPN(t *testing.T) {
+	const step = "Kapowarr searches the way Prowlarr does, through the VPN or not"
+	f, w := comicHome(t)
+	f.cfg["proxy_type"], f.cfg["proxy_host"] = nil, ""
+	if _, there := comicRun(t, w)[step]; there {
+		t.Fatal("no VPN here, but asked about it")
+	}
+	w.Apps["gluetun"] = App{Name: "Gluetun"}
+	run := func(want string) {
+		t.Helper()
+		if got := comicRun(t, w)[step]; !strings.HasPrefix(got, want) {
+			t.Fatalf("got %q, want %q", got, want)
+		}
+	}
+	run("already")
+	w.Env["PROTONVPN_WIREGUARD_PRIVATE_KEY"] = "k"
+	f.refuse = "proxy_host"
+	run("failed Kapowarr couldn't reach the internet through the VPN")
+	f.refuse, f.cfg["proxy_type"] = "", nil
+	run("done")
+	if f.cfg["proxy_type"] != "http" || f.cfg["proxy_host"] != "gluetun" || fmt.Sprint(f.cfg["proxy_port"]) != "8888" {
+		t.Fatalf("proxy: %v", f.cfg)
+	}
+	run("already")
+	w.Env["SEARCH_THROUGH_VPN"] = "off"
+	run("done")
+	if f.cfg["proxy_type"] != nil || f.cfg["proxy_host"] != "" {
+		t.Fatalf("still on the VPN's proxy: %v", f.cfg)
+	}
+	f.cfg["proxy_type"], f.cfg["proxy_host"] = "socks5", "mine"
+	w.Env["SEARCH_THROUGH_VPN"] = "on"
+	run("already through the proxy it was given")
+	if f.cfg["proxy_host"] != "mine" {
+		t.Fatal("replaced someone's own proxy")
+	}
+}
+
+// Each request it can fail on has words of its own, and a fault is said without its answer, which repeats what it was
+// sent. Two steps with different causes are never one "blocked" by the other.
+func TestKapowarrSaysWhichPartItRefused(t *testing.T) {
+	for breaks, want := range map[string]string{
+		"GET /api/settings":            "reading its settings",
+		"PUT auth_username":            "saving its sign-in",
+		"PUT unmonitor_deleted_issues": "saving what it does with filed comics",
+		"GET /api/rootfolder":          "reading its folders",
+		"POST /api/rootfolder":         "adding its downloads folder",
+		"PUT comicvine_api_key":        "saving the Comic Vine key",
+		"PUT flaresolverr_base_url":    "saving FlareSolverr's address",
+		"PUT proxy_host":               "saving its way through the VPN",
+	} {
+		f, w := comicHome(t)
+		f.cfg["proxy_type"], f.cfg["proxy_host"], f.breaks = nil, "", breaks
+		w.Apps["gluetun"], w.Env["PROTONVPN_WIREGUARD_PRIVATE_KEY"] = App{Name: "Gluetun"}, "k"
+		all := fmt.Sprint(comicRun(t, w))
+		if !strings.Contains(all, "failed Kapowarr refused it while "+want+" (Internal Server Error)") {
+			t.Errorf("%s: %s", breaks, all)
+		}
+		for _, secret := range []string{"vinekey", "kapkey", "made"} {
+			if strings.Contains(all, secret) {
+				t.Errorf("%s shows %q: %s", breaks, secret, all)
+			}
+		}
+	}
+	f, w := comicHome(t)
+	f.cfg["proxy_type"], f.breaks = nil, "PUT proxy_host"
+	f.refuse = "unmonitor_deleted_issues"
+	w.Apps["gluetun"], w.Env["PROTONVPN_WIREGUARD_PRIVATE_KEY"] = App{Name: "Gluetun"}, "k"
+	w.Apps["kapowarr"] = App{ID: "kapowarr", URL: w.Apps["kapowarr"].URL, Name: "Kapowarr"}
+	failed := 0
+	for _, l := range w.Apply(t.Context(), nil) {
+		if l.App == "kapowarr" && l.State == "failed" {
+			failed++
+			if l.Blocked {
+				t.Errorf("%s: blocked by another cause than its own (%s)", l.Text, l.Detail)
+			}
+		}
+	}
+	if failed != 2 {
+		t.Errorf("%d links failed, want 2", failed)
+	}
+}
+
+// A changed proxy restarts Kapowarr: the steps after it wait for it to answer again, as long as an app may take to
+// start, and no longer.
+func TestKapowarrIsWaitedForAfterItsProxyChanges(t *testing.T) {
+	const solver = "Kapowarr gets past browser checks with FlareSolverr"
+	f, w := comicHome(t)
+	f.cfg["proxy_type"], f.away, w.Wait = nil, 1500*time.Millisecond, 20*time.Second
+	w.Apps["gluetun"], w.Env["PROTONVPN_WIREGUARD_PRIVATE_KEY"] = App{Name: "Gluetun"}, "k"
+	if got := comicRun(t, w)[solver]; got != "done" {
+		t.Errorf("right after the restart: %s", got)
+	}
+	if f.cfg["flaresolverr_base_url"] == "" {
+		t.Error("FlareSolverr was never given")
+	}
+	f.cfg["proxy_type"], f.cfg["flaresolverr_base_url"], f.away, w.Wait = nil, "", time.Hour, 2*time.Second
+	began := time.Now()
+	if got := comicRun(t, w)[solver]; !strings.Contains(got, "didn't answer") {
+		t.Errorf("gone for good: %s", got)
+	}
+	if took := time.Since(began); took > 15*time.Second {
+		t.Errorf("waited %s for one that stays away", took)
+	}
+}
+
+// A change whose answer never came may have been made all the same: it is never sent twice, or a folder could be added
+// twice. Every step reads before it changes anything, and the read is what waits.
+func TestKapowarrIsNeverSentAChangeTwice(t *testing.T) {
+	f, w := comicHome(t)
+	w.keys["kapowarr"] = "kapkey"
+	f.back, w.comicBack = time.Now().Add(1500*time.Millisecond), time.Now().Add(20*time.Second)
+	for _, method := range []string{http.MethodPost, http.MethodPut} {
+		f.cut.Store(0)
+		if err := w.kapowarr(t.Context(), "adding", method, "/rootfolder", map[string]string{"folder": "/downloads/kapowarr"}, nil); err == nil || f.cut.Load() != 1 {
+			t.Errorf("%s: sent %d times, %v", method, f.cut.Load(), err)
+		}
+	}
+	if _, _, err := w.kapowarrFolder(t.Context()); err != nil || len(f.roots) != 1 {
+		t.Errorf("once it is back: %v, folders %v", err, f.roots)
 	}
 }

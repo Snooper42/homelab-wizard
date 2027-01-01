@@ -1,50 +1,24 @@
 // Requests: one page to ask for a film or a show, and to see where everything asked for stands. The search is over it,
-// always; under it what's on its way, what arrived, what's waited for and when it's looked for next, and what isn't out.
+// always; under it a list being asked for, what's on its way, what arrived, what's waited for and when it's looked for
+// next, episodes shows lack, and what isn't out.
 import type { ComponentChildren } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { clockText, dayText, never } from '../format';
+import { clockText, never } from '../format';
 import { errorText, go } from '../core';
 import { BoxRow } from '../settings/Box';
 import { whyWords } from './BestSheet';
-import { changeRequests, picture, readRequests, useRequests } from './requestsLive';
+import { AddList, Lists } from './RequestLists';
+import { type Needs, MissingPart } from './RequestMissing';
+import { Poster } from './RequestPoster';
+import { day, inside, lookWords } from './requestDays';
+import { changeRequests, readRequests, useRequests } from './requestsLive';
 import { LibIcon } from './shared';
 
 type Asked = requests.Row;
 const keyOf = (r: { kind: string; id: number }) => `${r.kind}-${r.id}`;
 
 /** What Seerr needs, from here: started, or its page opened. */
-export interface RequestActs { start?: () => void; open: () => void; add?: () => void }
-
-/** Its poster, asked for once it is near what is on the screen. */
-function Poster({ r }: { r: { kind: string; poster?: string } }) {
-  const [art, setArt] = useState('');
-  const at = useRef<HTMLSpanElement>(null);
-  useEffect(() => {
-    setArt('');
-    if (!r.poster || !at.current) return;
-    let gone = false;
-    const eye = new IntersectionObserver((seen) => {
-      if (!seen.some((x) => x.isIntersecting)) return;
-      eye.disconnect();
-      void picture(r.poster!).then((x) => { if (!gone) setArt(x); });
-    }, { rootMargin: '200px' });
-    eye.observe(at.current);
-    return () => { gone = true; eye.disconnect(); };
-  }, [r.poster]);
-  return art ? <img class="reqart" src={art} alt="" /> : <span ref={at} class="reqart blank" aria-hidden="true"><LibIcon kind={r.kind} /></span>;
-}
-
-const days = (d: Date) => Math.round((new Date(d).setHours(0, 0, 0, 0) - new Date().setHours(0, 0, 0, 0)) / 86400_000);
-/** A day as it is said: Today, Yesterday, Tomorrow, Monday, Dec 12. */
-function day(t: string): string {
-  const d = new Date(t), n = days(d);
-  if (n === 0) return 'Today';
-  if (n === -1) return 'Yesterday';
-  if (n === 1) return 'Tomorrow';
-  if (n < 0 && n > -7) return dayText(d, { weekday: 'long' });
-  return dayText(d, { day: 'numeric', month: 'short', ...(Math.abs(n) < 180 ? {} : { year: 'numeric' }) });
-}
-const inside = (s: string) => (['Today', 'Yesterday', 'Tomorrow'].includes(s) ? s.toLowerCase() : s);
+export interface RequestActs { start?: () => void; open: () => void; add?: () => void; needs?: Needs }
 
 /** What its row says at the right. */
 function end(r: Asked): string {
@@ -58,9 +32,7 @@ function end(r: Asked): string {
     case 'refused': return 'Not taken';
     case 'nothing': return 'Nothing to request';
   }
-  if (r.look || never(r.next) || Date.parse(r.next!) < Date.now() + 60_000) return 'Looking';
-  const n = new Date(r.next!);
-  return `Again ${days(n) === 0 ? `at ${clockText(n)}` : inside(day(r.next!))}`;
+  return lookWords(r.next, r.look);
 }
 const note = (r: Asked) => (r.state === 'looking' ? whyWords[r.why || ''] : '');
 /** What happened so far, for a row pressed open. */
@@ -76,6 +48,10 @@ function steps(r: Asked): string[] {
   return out;
 }
 
+/** What it's called; while that is looked up, a grey bar as high as the name. */
+const nameOf = (r: Asked) => r.title || (r.unknown ? (r.kind === 'tv' ? 'Unknown show' : 'Unknown film') : '');
+const Bar = ({ word }: { word?: string }) => <span class={word ? 'reqname' : 'reqname short'} role={word ? 'img' : undefined} aria-label={word} aria-hidden={word ? undefined : true} />;
+
 /** One of them. Pressed, it opens in place: what happened so far, and what can be done about it. */
 function Row({ r }: { r: Asked }) {
   const [open, setOpen] = useState(false);
@@ -85,10 +61,11 @@ function Row({ r }: { r: Asked }) {
   const act = async (call: () => Promise<requests.List>) => { setBusy(true); setWhy(await changeRequests(call)); setBusy(false); };
   const lookable = r.state === 'looking' || r.state === 'again';
   const removable = !['arrived', 'coming'].includes(r.state);
-  const sub = [r.year, note(r)].filter(Boolean).join(' · ');
+  const name = nameOf(r);
+  const sub = [r.year, note(r)].filter(Boolean).join(' · ') || (name ? '' : <Bar />);
   return (
     <li class={open ? 'reqopen' : undefined}>
-      <BoxRow lead={<Poster r={r} />} name={<strong title={r.title}>{r.title || (r.kind === 'tv' ? 'A show' : 'A film')}</strong>} sub={sub} end={<span class="muted">{end(r)}</span>} onOpen={() => setOpen(!open)} expanded={open} controls={more} />
+      <BoxRow lead={<Poster r={r} />} name={<strong title={name || undefined}>{name || <Bar word="Loading" />}</strong>} sub={sub} end={<span class="muted">{end(r)}</span>} onOpen={() => setOpen(!open)} expanded={open} controls={more} />
       {open && <div class="reqmore" id={more}>
         <ul>{steps(r).map((x) => <li key={x}>{x}</li>)}</ul>
         {why && <p class="bad" role="alert">{why}</p>}
@@ -184,13 +161,16 @@ export function RequestsPage({ act }: { act: RequestActs }) {
           <label class="catfind"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="8" /><line x1="21" y1="21" x2="16.65" y2="16.65" /></svg>
             <input ref={box} type="search" enterkeyhint="search" autocomplete="off" autocorrect="off" spellcheck={false} maxLength={100} placeholder="Search films and shows" aria-label="Search films and shows" value={q} onInput={(e) => setQ(e.currentTarget.value)} onKeyDown={(e) => { if (e.key === 'Escape' && q) { e.stopPropagation(); setQ(''); } }} />
             {q && <button type="button" class="reqclear" aria-label="Clear" onClick={() => { setQ(''); box.current?.focus(); }}><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg></button>}</label>
+          <AddList added={() => setQ('')} />
         </div>}
+      <Lists lists={word && !trouble ? [] : list.lists || []} down={!!trouble} />
       {word && !trouble ? <Hits q={word} rows={rows} box={box} /> : <>
         <Part id="reqComing" head="On the way" rows={of('coming')} />
         <Part id="reqArrived" head="Arrived" rows={of('arrived')} first={3} />
         <Part id="reqLooking" head="Waiting for a copy" rows={of('sending', 'approval', 'again', 'looking', 'refused', 'nothing').sort(by('next'))} />
+        <MissingPart shows={list.missing || []} running={!!list.lists?.some((b) => b.look)} needs={act.needs} />
         <Part id="reqSoon" head="Not out yet" rows={of('soon').sort(by('out'))} />
-        {!rows.length && !trouble && <p class="muted reqsay">Nothing requested yet</p>}
+        {!rows.length && !list.lists?.length && !list.missing?.length && !trouble && <p class="muted reqsay">Nothing requested yet</p>}
       </>}
     </div>
   );

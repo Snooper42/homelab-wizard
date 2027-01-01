@@ -34,6 +34,12 @@ const privateApp = 'qbittorrent';
 // (the owner, Nov 30: "make it easy for me to locate the DNS"). On this computer: the phone has no such call.
 let homeDNS: dnsguard.Devices | null | 'reading' = 'reading';
 const dnsApp = 'adguard-home';
+// Its page says whether ads are blocked, too, and pauses it for a while.
+let ads: core.Blocking | null | 'reading' = 'reading';
+const adsNow = async () => {
+  try { ads = await go().AdBlocking(); } catch { ads = null; }
+  if (id === dnsApp) draw();
+};
 // Syncthing's and CouchDB's pages list the Obsidian vaults that sync through each (homelab notes status). The
 // web page reads them too; the phone has no such call.
 let notesView: companion.NotesView | null | 'reading' = 'reading';
@@ -95,7 +101,7 @@ export const openedApp = () => id;
 
 /** Opens an app's page, from its row or the app's --screen app:<id>. */
 export function openApp(appId: string) {
-  if (appId !== id) { usage = undefined; disk = undefined; household = null; stopped = 'reading'; privacy = 'reading'; homeDNS = 'reading'; notesView = 'reading'; linksView = 'reading'; }
+  if (appId !== id) { usage = undefined; disk = undefined; household = null; stopped = 'reading'; privacy = 'reading'; homeDNS = 'reading'; ads = 'reading'; notesView = 'reading'; linksView = 'reading'; }
   id = appId;
   navigate('app');
   const h1 = $1('#app h1');
@@ -112,6 +118,7 @@ export function refreshApp() {
   readIconOf(id);
   readUsage();
   readRest();
+  if (id === dnsApp) void adsNow();
   backupsData.fresh(minute);
 }
 
@@ -206,6 +213,8 @@ function draw() {
     privacy: id === privateApp ? privacy : undefined,
     // On the web page once it's read: over plain http, or on a wall screen, the server doesn't say who is in the house.
     dns: id === dnsApp && (!companion || homeDNS) && !(companion && homeDNS === 'reading') ? homeDNS : undefined,
+    // As the DNS, and only while AdGuard Home runs.
+    ads: id === dnsApp && a.state === 'running' && !(ads !== 'reading' && ads?.problem === 'stopped') && !(companion && (!ads || ads === 'reading')) ? ads : undefined,
     // As the DNS: on the web page once it's read. Accept and Add stay in this window (companion.OnlyOnHost).
     notes: notesApps.has(id) && (!companion || notesView) && !(companion && notesView === 'reading') ? notesView : undefined,
     links: id === linksApp ? linksView : undefined,
@@ -233,7 +242,20 @@ function draw() {
         try { read = await go().Links(); } catch { /* the card says it can't be read */ }
         if (at === id) { linksView = read; draw(); }
       },
+      // At the homelab's own computer alone: it stops a job there.
+      playerOff: remote() ? undefined : async () => {
+        const at = id;
+        try { await inTurn('Turning off the player', () => go().Homelab('player-off', '', true)); } catch (e) { showError(e); }
+        let read: typeof linksView = null;
+        try { read = await go().Links(); } catch { /* the card says it can't be read */ }
+        if (at === id) { linksView = read; draw(); }
+      },
       checkDNS: () => { void homeDNSNow(); },
+      readAds: () => { void adsNow(); },
+      pauseAds: !mayChange() ? undefined : async (minutes: number) => {
+        try { ads = await go().PauseAdBlocking(minutes); } catch (e) { await adsNow(); throw e; }
+        draw();
+      },
       // Accept only in this window: on the web page a device that asked is shown, and joins at the computer (rule 6's spirit).
       acceptNotes: companion || mirrored() ? undefined : async (device: string) => {
         try { await inTurn('Accepting a device', () => go().AcceptNotesDevice(device)); } catch (e) { showError(e); }

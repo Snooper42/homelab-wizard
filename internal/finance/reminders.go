@@ -36,7 +36,7 @@ type Reminder struct {
 // cushionAhead is how many days before a paycheck the cushion warning comes.
 const cushionAhead = 3
 
-// renewalAhead is how many days before a yearly payment its reminder comes.
+// renewalAhead is how many days before a payment made yearly, or every two years, its reminder comes.
 const renewalAhead = 7
 
 // Reminders reads what to tell the household today from a view of the
@@ -83,14 +83,24 @@ func Reminders(v View, today time.Time, money func(float64) string) []Reminder {
 	}
 	if !quiet[RemindRenewal] {
 		var names []string
+		how := ""
 		for id, next := range v.Next {
-			if x, ok := payments[id]; ok && x.Schedule.Every == Yearly && next == on(renewalAhead) {
+			// One with a notice was told of in time to cancel it (chase): "cancel before then" would be too late.
+			if x, ok := payments[id]; ok && x.Notice == 0 && (x.Schedule.Every == Yearly || x.Schedule.Every == TwoYears) && next == on(renewalAhead) {
+				said := "Yearly, on "
+				if x.Schedule.Every == TwoYears {
+					said = "Every 2 years, on "
+				}
+				if how != "" && how != said {
+					said = "On " // some of each
+				}
+				how = said
 				names = append(names, fmt.Sprintf("%s (%s)", x.Name, money(x.Amount)))
 			}
 		}
 		sort.Strings(names)
 		if len(names) > 0 {
-			out = append(out, Reminder{RemindRenewal, "Renewing in a week: " + strings.Join(names, ", "), "Yearly, on " + day0.AddDate(0, 0, renewalAhead).Format("Mon, Jan 2") + ". Cancel before then if you no longer use it."})
+			out = append(out, Reminder{RemindRenewal, "Renewing in a week: " + strings.Join(names, ", "), how + day0.AddDate(0, 0, renewalAhead).Format("Mon, Jan 2") + ". Cancel before then if you no longer use it."})
 		}
 	}
 	if !quiet[RemindBalances] {

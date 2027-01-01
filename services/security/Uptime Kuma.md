@@ -33,7 +33,7 @@ Watches every app from inside the Docker network and sends ntfy alerts when one 
 - Each monitor runs inside the server on its own interval (60 seconds by default) from the `homelab` network, so it reaches apps by service name.
 - Monitors, results, and settings are in SQLite (`kuma.db`), dumped daily. Version 2 can also use MariaDB; this homelab uses SQLite.
 - When a monitor changes state (down after its retries, or up again), it sends the notifications attached to it: here, ntfy on `uptime-kuma`.
-- History is kept for 180 days by default (Settings › Monitor History).
+- History is kept for 365 days by default (Settings › Monitor History).
 
 ## Where things live
 

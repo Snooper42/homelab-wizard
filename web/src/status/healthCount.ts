@@ -96,16 +96,22 @@ function together(rows: (Named & { key: string })[]) {
 /** A check that is no app's own, in people's words, where its Open goes, and what its button does. */
 function named(c: Failing): Named {
   const tip = c.problem;
-  const [, kind, of] = /^(log|saved key|home only|drive health|disk space|disk runway) \((.+)\)$/.exec(c.name) || [];
+  const [, kind, of] = /^(log|saved key|home only|drive health|disk space|disk runway|address) \((.+)\)$/.exec(c.name) || [];
   // A disk's check is kept by a folder on it; people know the drive (shown), which a run before this version didn't say.
   const disk = c.shown || (of && of[0].toUpperCase() + of.slice(1));
   switch (kind) {
     case 'log': return { name: of, why: statusById[appNamed(of) || '']?.repeating || 'A repeating error', app: appNamed(of) };
     case 'saved key': return { name: of, why: 'No longer works', setting: savedKeys[of], ...(savedKeys[of] === 'CLOUDFLARE_API_TOKEN' && { fix: { label: 'New token', does: 'token' } }), ...(savedKeys[of] === 'COMICVINE_API_KEY' && { fix: { label: 'New key', does: 'token', key: 'comicvine' } }) };
+    case 'address': return { name: of, why: 'Doesn’t answer', tip };
     case 'home only': return { name: of, why: 'Reachable from the internet', tip, app: appNamed(of) };
     case 'drive health': return { name: of, why: 'Drive failing', tip, page: 'storage' };
     case 'disk space': return { name: disk, why: 'Nearly full', tip, page: 'storage' };
     case 'disk runway': return { name: disk, why: 'Full soon', tip, page: 'storage' };
+  }
+  // When, on the row (RegistrationCheck's own date), and what only the household can do about it.
+  if (c.name === 'domain registration') {
+    const [, ran, on] = / (runs|ran) out on ([^:]+)/.exec(tip || '') || [];
+    return { name: 'Domain', why: `${on ? `${ran === 'ran' ? 'Ran' : 'Runs'} out ${on}` : 'Runs out soon'}: renew it where you bought it`, tip, setting: 'HOMELAB_DOMAIN' };
   }
   const job = /^duplicati (?!jobs$)(.+)$/.exec(c.name)?.[1];
   if (job) {

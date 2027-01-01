@@ -1,6 +1,6 @@
 // Home's smokes: how every screen looks and moves: keyboard, contrast, motion, each system, Back and Forward, breadcrumbs.
 // Each is { name, screen, mock?, phone?, run }: shoot.mjs opens the screen with the mock and runs it, in light and dark.
-import { host, otherContainers, pageMock, status, update } from '../fixtures/home.mjs';
+import { host, otherContainers, pageMock, status, update, ownAddresses } from '../fixtures/home.mjs';
 import { movingNow } from '../fixtures/browser.mjs';
 import { assertCleanLayout } from '../fixtures/layout.mjs';
 import { cardSays, findApp, homeRows, openAppPage, pickScreen, settingsPage, toBackups, toStatusPart } from '../fixtures/steps.mjs';
@@ -555,17 +555,30 @@ export const homeLooksSmokes = [
     if (first[1] === second[1]) throw new Error(`the track is ${first[1]} both ${on ? 'on' : 'off'} and ${on ? 'off' : 'on'}`);
     if (first[2] === first[1] || second[2] === second[1]) throw new Error('the knob is the colour of its track');
   } },
-  { name: 'Windows: buttons and links take the accent picked in Settings', screen: 'status', mock: { platform: 'Win32', host: { ...host, os: 'Windows 11', accent: { light: '#c30052', dark: '#ff4fa3' } } }, run: async (page) => {
+  { name: 'Windows: buttons and links take the accent of Windows’ own Settings, once picked', screen: 'status', mock: { look: { accent: 'system' }, platform: 'Win32', host: { ...host, os: 'Windows 11', accent: { light: '#c30052', dark: '#ff4fa3' } } }, run: async (page) => {
     await page.waitForSelector('html.sys-accent', { timeout: 5000 });
     const [accent, dark] = await page.evaluate(() => [getComputedStyle(document.documentElement).getPropertyValue('--accent').trim(), matchMedia('(prefers-color-scheme: dark)').matches]);
     if (accent !== (dark ? '#ff4fa3' : '#c30052')) throw new Error(`--accent is ${accent}`);
   } },
+  // The owner, Dec 31: "what happened to the purple hue everywhere in the app?" Purple whatever the system's accent, and
+  // the glow behind every screen, none with more contrast asked for.
+  ...['status', 'tidy', 'finances', 'settings'].map((screen) => ({ name: `Purple is the app's own color, with its glow: ${screen}`, screen, mock: { host: { ...host, accent: { light: '#007aff', dark: '#0a84ff' } } }, run: async (page) => {
+    await page.waitForSelector(`#${screen}.active`, { timeout: 5000 });
+    await page.waitForTimeout(400);
+    const read = () => page.evaluate((id) => { const s = getComputedStyle(document.getElementById(id)); return [s.getPropertyValue('--accent').trim(), getComputedStyle(document.querySelector('main')).backgroundImage, matchMedia('(prefers-color-scheme: dark)').matches]; }, screen);
+    const [accent, glow, dark] = await read();
+    if (accent !== (dark ? '#9c86f5' : '#6d4ae0')) throw new Error(`--accent is ${accent}`);
+    if ((glow.match(/radial-gradient/g) || []).length !== 2) throw new Error(`the backdrop is ${glow}`);
+    await page.emulateMedia({ contrast: 'more' });
+    if ((await read())[1] !== 'none') throw new Error('the glow stays with more contrast');
+    await page.emulateMedia({ contrast: 'no-preference' });
+  } })),
   { name: 'Mac: the Dock icon shows how many apps need a look', screen: 'status', run: async (page) => {
     await page.waitForFunction(() => window.__MOCK.attention !== undefined, null, { timeout: 5000 });
     const [dock, side] = await page.evaluate(() => [window.__MOCK.attention, document.getElementById('statusCount').textContent]);
     if (String(dock) !== side) throw new Error(`Dock ${dock}, sidebar ${side}`);
   } },
-  { name: 'Mac: the accent from System Settings, with dark text on yellow', screen: 'status', mock: { host: { ...host, accent: { light: '#ffcc00', dark: '#ffd60a', text: '#000' } } }, run: async (page) => {
+  { name: 'Mac: the accent from System Settings, once picked, with dark text on yellow', screen: 'status', mock: { look: { accent: 'system' }, host: { ...host, accent: { light: '#ffcc00', dark: '#ffd60a', text: '#000' } } }, run: async (page) => {
     await page.waitForSelector('html.os-mac.sys-accent', { timeout: 5000 });
     const css = await page.evaluate(() => { const s = getComputedStyle(document.documentElement); return [s.getPropertyValue('--accent').trim(), s.getPropertyValue('--accent-text').trim(), matchMedia('(prefers-color-scheme: dark)').matches]; });
     if (css[0] !== (css[2] ? '#ffd60a' : '#ffcc00') || css[1] !== '#000') throw new Error(css.join(' '));
@@ -1004,6 +1017,97 @@ export const homeLooksSmokes = [
     await row.locator('input').click();
     await page.waitForFunction(() => document.body.innerText.includes('can’t be written'), null, { timeout: 5000 });
     if (!(await row.locator('input').isChecked())) throw new Error('it says it stopped watching');
+  } },
+  // An address of your own (what Uptime Kuma was kept for): added in place, refused in words, said on Home when it stops
+  // answering, and let go. It is no app, so the Apps card's count of what runs leaves it out.
+  ...[['on the computer', undefined], ['on a phone', ['companion', 'can-change', 'finances']]].map(([where, phone]) => ({ name: `Watch an address of your own, ${where}`, screen: 'status', phone, mock: { status: { ...status, others: [] } }, run: async (page) => {
+    await toStatusPart(page, 'own');
+    await page.click('#ownAddresses [data-page="addaddress"]', { timeout: 5000 });
+    await page.fill('#addressName', 'My router');
+    await page.fill('#addressAt', 'ftp://x');
+    await page.evaluate(() => { window.__MOCK.addressError = 'type a site (https://example.com)'; });
+    await page.press('#addressAt', 'Enter');
+    await page.waitForSelector('#ownAddresses [role=alert]:has-text("Type a site")', { timeout: 5000 });
+    await assertCleanLayout(page, { root: '#ownAddresses' });
+    await page.evaluate(() => { window.__MOCK.addressError = ''; });
+    await page.fill('#addressAt', '192.168.1.1');
+    await page.click('#ownAddresses button:text-is("Add")');
+    const row = page.locator('#ownAddresses [data-page="My router"]');
+    await row.waitFor({ timeout: 5000 });
+    if ((await row.locator('.boxsub').textContent()) !== '192.168.1.1 · 12 ms') throw new Error(await row.innerText());
+    if (await page.locator('#addressName').count()) throw new Error('the form stays open');
+    await row.locator('button:text-is("Remove")').click();
+    await row.waitFor({ state: 'detached', timeout: 5000 });
+    const asked = await page.evaluate(() => JSON.stringify(window.__MOCK.addressSet));
+    if (asked !== '[["My router","ftp://x"],["My router","192.168.1.1"],["My router",""]]') throw new Error(`asked for ${asked}`);
+  } })),
+  ...[['on the computer', undefined], ['on a phone', ['companion', 'can-change', 'finances']]].map(([where, phone]) => ({ name: `A link of your own, on Home and for everyone, ${where}`, screen: 'status', phone, mock: { status: { ...status, others: [] } }, run: async (page) => {
+    if (await page.locator('#statusLinks').count()) throw new Error('an empty card of links');
+    await toStatusPart(page, 'own');
+    await page.click('#ownAddresses [data-page="addaddress"]', { timeout: 5000 });
+    await page.fill('#addressName', 'School calendar');
+    await page.fill('#addressAt', 'https://example.org/calendar?class=3');
+    await page.click('#addressAlerts');
+    await assertCleanLayout(page, { root: '#ownAddresses' });
+    await page.click('#ownAddresses button:text-is("Add")');
+    const row = page.locator('#ownAddresses [data-page="School calendar"]');
+    await row.waitFor({ timeout: 5000 });
+    if ((await row.locator('.boxsub').textContent()) !== 'example.org/calendar?class=3') throw new Error(await row.innerText());
+    await row.locator('button:text-is("Edit")').click();
+    if (await page.locator('.siteedit label:has-text("Alert me") + *, .siteedit [id$="-alerts"]:checked').count()) throw new Error('a link that alerts');
+    await assertCleanLayout(page, { root: '#ownAddresses' });
+    await page.click('.siteedit [id$="-everyone"]');
+    await page.waitForFunction(() => (window.__MOCK.addressesSet || []).length === 2, null, { timeout: 5000 });
+    const asked = await page.evaluate(() => JSON.stringify(window.__MOCK.addressesSet));
+    if (asked !== '[[{"name":"School calendar","address":"https://example.org/calendar?class=3","quiet":true}],[{"name":"School calendar","address":"https://example.org/calendar?class=3","quiet":true,"everyone":true}]]') throw new Error(`asked for ${asked}`);
+    await toStatusPart(page, 'overview');
+    await page.waitForSelector('#statusLinks button:has-text("School calendar")', { timeout: 5000 });
+    await page.click('#statusLinks button:has-text("School calendar")');
+    await assertCleanLayout(page, { root: '#statusLinks' });
+    const went = await page.evaluate(() => window.__MOCK.opened || '');
+    if (went !== 'https://example.org/calendar?class=3') throw new Error(`opened ${went}`);
+  } })),
+  { name: "Homepage's bookmarks are brought over as links", screen: 'status', mock: { status: { ...status, others: [], apps: status.apps.map((a) => (a.id === 'homepage' ? { ...a, state: 'running' } : a)).concat(status.apps.some((a) => a.id === 'homepage') ? [] : [{ ...status.apps[0], id: 'homepage', name: 'Homepage', state: 'running' }]) },
+    bookmarks: { found: [{ name: 'Bank', address: 'https://bank.example.com', quiet: true }], already: 1 } }, run: async (page) => {
+    await toStatusPart(page, 'own');
+    await page.click('#ownAddresses [data-page="from-homepage"]', { timeout: 5000 });
+    await page.click('#bringOver button:text-is("Add 1")', { timeout: 5000 });
+    await page.waitForSelector('#ownAddresses [data-page="Bank"] .boxsub:has-text("bank.example.com")', { timeout: 5000 });
+    const asked = await page.evaluate(() => JSON.stringify(window.__MOCK.addressesSet));
+    if (asked !== '[[{"name":"Bank","address":"https://bank.example.com","quiet":true}]]') throw new Error(`asked for ${asked}`);
+  } },
+  ...[['on the computer', undefined], ['on a phone', ['companion', 'can-change', 'finances']]].map(([where, phone]) => ({ name: `Uptime Kuma's list is brought over, ${where}`, screen: 'status', phone, mock: { status: { ...status, others: [], apps: status.apps.map((a) => (a.id === 'uptime-kuma' ? { ...a, state: 'running' } : a)) },
+    kuma: { found: [{ name: 'Family blog', address: 'https://blog.example.com' }, { name: 'NAS', address: 'nas.local:445' }], apps: 12, left: ['Nightly script'] } }, run: async (page) => {
+    await toStatusPart(page, 'own');
+    await page.click('#ownAddresses [data-page="from-uptime-kuma"]', { timeout: 5000 });
+    await page.waitForSelector('#bringOver button:text-is("Add 2")', { timeout: 5000 });
+    const said = await page.innerText('#bringOver');
+    for (const w of ['12 more are here already', 'Stays behind: Nightly script']) if (!said.includes(w)) throw new Error(`no "${w}": ${said}`);
+    await assertCleanLayout(page, { root: '#bringOver' });
+    await page.click('#bringOver label:text-is("Family blog")');
+    await page.click('#bringOver button:text-is("Add 1")');
+    await page.waitForSelector('#ownAddresses [data-page="NAS"]', { timeout: 5000 });
+    if (await page.locator('#bringOver, #ownAddresses [data-page="Family blog"]').count()) throw new Error('the list stays, or one that was unticked came over');
+    const asked = await page.evaluate(() => JSON.stringify(window.__MOCK.addressesSet));
+    if (asked !== '[[{"name":"NAS","address":"nas.local:445"}]]') throw new Error(`asked for ${asked}`);
+  } })),
+  { name: "Uptime Kuma's list before its first copy says when", screen: 'status', mock: { status: { ...status, others: [], apps: status.apps.map((a) => (a.id === 'uptime-kuma' ? { ...a, state: 'running' } : a)) }, kumaError: "tonight's backup copies Uptime Kuma's list: look again tomorrow" }, run: async (page) => {
+    await toStatusPart(page, 'own');
+    await page.click('#ownAddresses [data-page="from-uptime-kuma"]', { timeout: 5000 });
+    await page.waitForSelector('#bringOver [role=alert]:has-text("look again tomorrow")', { timeout: 5000 });
+    await page.click('#bringOver button:text-is("Done")');
+    await page.waitForSelector('#ownAddresses [data-page="from-uptime-kuma"]', { timeout: 5000 });
+  } },
+  { name: "An address that doesn't answer is said on Home, and counts as no app", screen: 'status', mock: { status: { ...status, apps: status.apps.map((a) => ({ ...a, state: 'running', health: a.health || 'healthy' })), others: ownAddresses } }, run: async (page) => {
+    await page.waitForSelector('#statusPanel [data-key="own"] .pill.warn', { timeout: 5000 });
+    const line = await page.innerText('#statusPanel [data-key="own"]'), card = await cardSays(page, '#statusApps', true);
+    if (!/Family blog doesn’t answer/.test(line)) throw new Error(`the row: ${line}`);
+    if (card.length !== 1 || card[0].name !== 'Family blog' || card[0].why !== 'Doesn’t answer' || card[0].tip !== 'No answer in time') throw new Error(`the Apps card: ${JSON.stringify(card)}`);
+    if (new RegExp(`${status.apps.length + 1}`).test(await page.innerText('#statusApps .antfig'))) throw new Error('an address counted as an app');
+    await page.keyboard.press('Escape');
+    await toStatusPart(page, 'own');
+    await page.waitForSelector('#ownAddresses [data-page="Family blog"] .bad:text-is("No answer in time · 3 hours")', { timeout: 5000 });
+    await page.waitForSelector('#ownAddresses [data-page="My router"] .boxsub:has-text("192.168.1.1 · 4 ms")', { timeout: 5000 });
   } },
   { name: "Other containers on a device that may not change anything: named, with no switch", screen: 'status', phone: ['companion'], mock: { status: { ...status, unmatched: 2, others: otherContainers } }, run: async (page) => {
     await page.setViewportSize({ width: 1180, height: 820 });

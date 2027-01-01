@@ -169,7 +169,7 @@ func (b *backupRun) plan() {
 		wake := false
 		if st, m := report.State(a.ID); !ok && st == detect.Stopped && m != nil && resting.Has(a.ID) {
 			why := resting[a.ID].Why
-			if wake = a.Meta.Dump == "postgres"; !wake && why != stopped.KeptRestarting || wake && why == stopped.WithApp {
+			if wake = a.Meta.Dump == "postgres"; !wake && why != stopped.KeptRestarting && why != stopped.HalfPutBack || wake && why == stopped.WithApp {
 				ctr, ok = m.Container, true
 			}
 		}
@@ -327,6 +327,10 @@ func (b *backupRun) copies(ctx context.Context) {
 		} else {
 			u.OK(".env copied and verified")
 		}
+	} else if err = fmt.Errorf("the settings (.env) were not copied, and the last copy is kept: %w", err); b.whole() {
+		b.fail(err)
+	} else {
+		u.Warn("%v", err) // an update's dump, which is good without them
 	}
 	if !b.whole() {
 		return
@@ -386,7 +390,8 @@ func (b *backupRun) nightly(ctx context.Context) {
 		u.Warn("recording tonight's results: %v", err)
 	}
 	// The day's yearly saving, as Status shows it, for the app's trend.
-	if err := savings.Record(savings.HistoryPath(h.Root), time.Now(), api.StatusOf(ctx, h.Catalog, b.containers, h.EnvMap(), false).Savings); err != nil {
+	st := api.StatusOf(ctx, h.Catalog, b.containers, h.EnvMap(), false)
+	if err := savings.Record(savings.HistoryPath(h.Root), time.Now(), st.Savings, st.SavingsLibrary); err != nil {
 		u.Warn("recording the savings: %v", err)
 	}
 	// What each person's photos and each app's folder take, for Status.

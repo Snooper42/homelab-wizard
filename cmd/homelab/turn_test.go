@@ -110,6 +110,8 @@ func TestTurnWhat(t *testing.T) {
 		{"backup", []string{"--apply"}, true},
 		{"fix", []string{"-y"}, true},
 		{"restore-test", []string{"--auto"}, true},
+		{"restore", nil, false},
+		{"restore", []string{"check", "memos", "--night", "2026-12-30"}, true},
 		{"status", nil, false},
 		{"media", []string{"inbox", "--apply"}, false},
 		{"agent", nil, false},
@@ -187,7 +189,7 @@ func TestUpWaitsForTheDriveBeforeItsTurn(t *testing.T) {
 		if r.code != 0 {
 			t.Fatalf("up (exit %d):\n%s", r.code, r.out)
 		}
-	case <-time.After(20 * time.Second):
+	case <-time.After(60 * time.Second): // about 12 s of work under -race, more on a busy machine
 		t.Fatal("up did not go on once the drive was there")
 	}
 	if q := turn.Queue(root); len(q) != 0 {

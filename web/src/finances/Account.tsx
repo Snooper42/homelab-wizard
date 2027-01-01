@@ -1,3 +1,4 @@
+import { sentence } from './ui/veil';
 import { ArrangedBoard, Place } from './Arrange';
 import { Blank } from './ui/Blank';
 import { Crumbs } from '../parts/Crumbs';
@@ -97,7 +98,7 @@ export function AccountPage({ v, L, ledger, id, done, edit, update, toTx, editTx
           <AreaChart values={values} xLabels={[0, Math.round(days / 2), days].map((i) => ({ i, label: i === days ? 'Today' : dayShort(steps[i]) }))} zero={false} height={180} format={compact}
             label={`${a.name}, ${owes ? 'owed' : 'held'} at the end of each day over the last ${spans.find(([k]) => k === span)![1].toLowerCase()}: lowest ${money(values[low])} on ${dayShort(steps[low])}, ${money(values[values.length - 1])} today`}
             tip={(i) => <><strong>{dayShort(steps[i])}</strong><br />{money(values[i])}</>} />
-          <p class="fx-sub">{runs ? `Lowest ${money(values[low])}, ${dayShort(steps[low])}. Worked from the balance typed in ${dayShort(a.updated!)} through its transactions.` : 'From the balances typed in over time.'}</p>
+          <p class="fx-sub">{sentence(() => runs ? `Lowest ${money(values[low])}, ${dayShort(steps[low])}. Worked from the balance typed in ${dayShort(a.updated!)} through its transactions.` : 'From the balances typed in over time.')}</p>
         </Widget>
         {(a.kind === 'investment' || a.kind === 'retirement') && <Place id="holdings" title="Holdings"><AccountHoldings v={v} a={a} invest={invest} all={toInvestments} /></Place>}
         {a.kind === 'collectible' && <Place id="cards" title="Cards"><AccountCards v={v} a={a} open={openCard} all={toCollection} add={addCard} read={readCard} /></Place>}
@@ -190,7 +191,7 @@ function Register({ v, L, a, all, mine, toTx, editTx }: { v: finance.View; L: Lo
         {!found.length && <Empty>Nothing found.</Empty>}
         <Rows kind="fx-rows">{found.slice(0, shown).map(({ t, after }) => {
           const what = t.splits?.length ? t.splits.map((sp) => sp.category).join(', ') : t.category || (t.to ? 'Transfer' : '');
-          return <Row key={t.id} lead={<TxMark t={t} categories={v.categories} />} title={t.to === a.id ? `From ${L.account[t.account]?.name || 'another account'}` : txTitle(t, L)}
+          return <Row key={t.id} lead={<TxMark t={t} categories={v.categories} to={L.account[t.to === a.id ? t.account : t.to || '']} />} title={t.to === a.id ? `From ${L.account[t.account]?.name || 'another account'}` : txTitle(t, L)}
             sub={[t.date === v.today ? 'Today' : dayShort(t.date), what].filter(Boolean).join(' · ')}
             when={<span class="fx-whenstack"><Amount value={into(t)} sign={into(t) > 0} tone={into(t) > 0 && !t.to ? 'in' : ''} form="full" currency={a.currency} />
               {after !== undefined && <span class="fx-sub fx-runbal" title={owed(a.kind) ? 'Owed after it' : 'Balance after it'}><Amount value={after} form="full" currency={a.currency} /></span>}</span>} whenPlain

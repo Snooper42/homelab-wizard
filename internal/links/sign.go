@@ -57,29 +57,55 @@ func Sign(line, secret string) (string, Signed) {
 	return address + "?s=" + sig + rest, Old
 }
 
+// Unsigned is that line without its signature's value, so that it can be kept: it opens nothing until signed again.
+func Unsigned(line string) string { return sigRe.ReplaceAllString(line, "${1}") }
+
+// Own is the homelab's own player (internal/stream), beside Decypharr: where its links open, and which are its.
+type Own struct {
+	Address string // "" while it is off
+	Signed  func(line string) bool
+}
+
+// Has is whether the homelab plays a link itself: it signed it, or the link is at its address.
+func (o Own) Has(line string) bool {
+	return o.Signed != nil && o.Signed(line) || o.Address != "" && strings.EqualFold(Base(line), strings.TrimRight(o.Address, "/"))
+}
+
 // Resign is one link to write again: its first line as it is, and as it should be.
 type Resign struct{ Path, Was, Now string }
 
 // SignedLibrary is the library's links by how they are signed.
 type SignedLibrary struct {
-	Links      int      // Decypharr's
-	Unsignable int      // of those, the ones that can't be signed
+	Links      int      // Decypharr's, and the homelab's own
+	Unsignable int      // of Decypharr's, the ones that can't be signed
+	Others     int      // and those not rightly signed at an address that isn't the homelab's: they stay as they are
 	Old        []Resign // to be signed again
 	Some       []string // a few rightly signed addresses, to try; kept nowhere
 }
 
-// ParseSigned reads ReadLibraryScript's output against Decypharr's secret.
-func ParseSigned(out []byte, secret string) SignedLibrary {
+// ParseSigned reads ReadLibraryScript's output against Decypharr's secret. Only links at the homelab's own addresses are
+// to be signed: with this secret, somebody else's would no longer play, nor one the homelab plays itself.
+func ParseSigned(out []byte, secret string, ours func(base string) bool, own Own) SignedLibrary {
 	var l SignedLibrary
 	for _, line := range strings.Split(string(out), "\n") {
 		p, body, ok := strings.Cut(line, "\t")
 		if !ok || strings.HasPrefix(filepath.Base(p), "._") {
 			continue
 		}
-		now, how := Sign(body, secret)
-		switch how {
-		case Elsewhere:
+		if own.Has(body) {
+			l.Links++
 			continue
+		}
+		now, how := Sign(body, secret)
+		switch {
+		case how == Elsewhere:
+			continue
+		case how != Right && !ours(Base(body)):
+			l.Others++
+			l.Links++
+			continue
+		}
+		switch how {
 		case Unsignable:
 			l.Unsignable++
 		case Old:

@@ -35,6 +35,18 @@ func TestLatest(t *testing.T) {
 	}
 }
 
+// Every night kept, newest first, whatever order Kopia lists them in; one
+// cut short has nothing to restore.
+func TestSnapshots(t *testing.T) {
+	c := server(t, func(w http.ResponseWriter, r *http.Request) {
+		w.Write([]byte(`{"snapshots":[{"id":"a","rootID":"k1","startTime":"2026-10-01T03:45:00Z"},{"id":"c","rootID":"","startTime":"2026-10-11T03:45:00Z"},{"id":"b","rootID":"k2","startTime":"2026-10-10T03:45:00Z"}]}`))
+	})
+	kept, err := c.Snapshots(context.Background(), "/source/appdata")
+	if err != nil || len(kept) != 2 || kept[0].RootID != "k2" || kept[1].RootID != "k1" {
+		t.Fatalf("%+v %v", kept, err)
+	}
+}
+
 func TestErrors(t *testing.T) {
 	c := server(t, func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {

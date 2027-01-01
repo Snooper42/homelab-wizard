@@ -77,14 +77,18 @@ export const libraryJobsSmokes = [
     await tidyTab(page, 'Music');
     await page.click('#tidy button:text-is("Free it…")');
     await page.waitForSelector('#tidySheet:not([hidden]) li:has-text("The Navidrome backup from the swap")', { timeout: 5000 });
+    const places = () => page.$$eval('#tidySheet .actions > *', (l) => l.map((e) => { const r = e.getBoundingClientRect(); return [r.left, r.top, r.width].map(Math.round).join(','); }).join(' '));
+    await page.waitForFunction(() => document.querySelector('#tidySheet').getAnimations().length === 0); // opened
+    const before = await places();
     await page.click('#tidySheet button:text-is("Free the space")');
-    await page.waitForSelector('#tidySheet button:text-is("Click again: free the space")', { timeout: 5000 });
+    await page.waitForSelector('#tidySheet button[aria-label="Click again: free the space"]', { timeout: 5000 });
+    const after = await places(); if (after !== before) throw new Error(`asked again, the buttons moved: ${before} to ${after}`);
     if ((await page.evaluate(() => window.__MOCK.tidyRuns || [])).length) throw new Error('one click freed the space');
     await page.keyboard.press('Escape');
     await page.waitForSelector('#tidySheet[hidden]', { state: 'attached', timeout: 5000 });
     await page.click('#tidy button:text-is("Free it…")');
     await page.click('#tidySheet button:text-is("Free the space")');
-    await page.click('#tidySheet button:text-is("Click again: free the space")');
+    await page.click('#tidySheet button[aria-label="Click again: free the space"]');
     await page.waitForFunction(() => (window.__MOCK.tidyRuns || []).length === 1, null, { timeout: 5000 });
     const runs = await page.evaluate(() => window.__MOCK.tidyRuns);
     if (runs[0][0] !== 'music' || runs[0][1] !== 'free-space') throw new Error(JSON.stringify(runs));

@@ -476,6 +476,15 @@ func (c *cleaner) cleanPayments() error {
 		}
 		// Someone else's money, or a card's balance, is never on trial.
 		x.Trial = x.Trial && x.Payer == "" && x.Card == ""
+		if x.Notice < 0 || x.Notice > maxNotice {
+			return fmt.Errorf("%s: the notice to cancel is from 1 to %d days", x.Name, maxNotice)
+		}
+		if monthsApart[x.Schedule.Every] < 2 || x.Payer != "" || x.Card != "" {
+			x.Notice = 0
+		}
+		if _, err := day(x.Kept, time.UTC); err != nil || x.Notice == 0 {
+			x.Kept = ""
+		}
 		x.Type = strings.ToLower(strings.TrimSpace(x.Type))
 		x.ID = c.id(x.ID, x.Name, "payment")
 	}

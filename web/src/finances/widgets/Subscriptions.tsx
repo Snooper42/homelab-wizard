@@ -1,3 +1,4 @@
+import { covered } from '../ui/veil';
 import { Blank } from '../ui/Blank';
 import { Row, Rows } from '../../parts/Row';
 import { Amount, Stat } from '../ui/Amount';
@@ -37,7 +38,7 @@ export function SubscriptionsSummary({ v, L, edit }: SubscriptionsProps) {
   const sum = (list: typeof subs) => list.reduce((t, s) => t + s.year, 0);
   const total = sum(subs);
   const soon = (n: number) => subs.filter((s) => s.due.days >= 0 && s.due.days <= n);
-  const yearly = subs.filter((s) => s.x.schedule.every === 'year');
+  const yearly = subs.filter((s) => ['year', '2 years'].includes(s.x.schedule.every));
   const week = soon(7), month = soon(30);
   const charge = (list: typeof subs) => list.reduce((t, s) => t + s.x.amount, 0);
   // A year of each type, dearest first; the form's order breaks a tie.
@@ -59,11 +60,11 @@ export function SubscriptionsSummary({ v, L, edit }: SubscriptionsProps) {
         <Stat value={<Amount value={charge(month)} form="whole" />} caption={month.length ? `In 30 days · ${month.length}` : 'Nothing renews in 30 days'} />
       </div>
       {!!yearly.length && <p class="fx-sub fx-subsplit">
-        Paid yearly: {plural(yearly.length, 'subscription')}, {whole(sum(yearly))} a year. Paid more often: {subs.length - yearly.length}, {whole(total - sum(yearly))} a year.
+        Paid yearly{yearly.some((s) => s.x.schedule.every === '2 years') ? ' or less often' : ''}: {plural(yearly.length, 'subscription')}, {covered(() => whole(sum(yearly)))} a year. Paid more often: {subs.length - yearly.length}, {covered(() => whole(total - sum(yearly)))} a year.
       </p>}
       {types.length > 1 && <div class="fx-subtypes">
         <SplitBar size="sm" label="Subscriptions by type, a year" parts={types.map((t, i) => ({ label: subTypeName(t.type), value: t.year, color: i + 1 }))} />
-        <Legend layout="inline" items={types.map((t, i) => ({ label: subTypeName(t.type), color: i + 1, value: whole(t.year) }))} />
+        <Legend layout="inline" items={types.map((t, i) => ({ label: subTypeName(t.type), color: i + 1, value: <Amount value={t.year} form="whole" /> }))} />
       </div>}
       <Rows kind="fx-rows">
         {subs.map(({ x, month, year, due }) => (

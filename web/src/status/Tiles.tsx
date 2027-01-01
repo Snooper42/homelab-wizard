@@ -6,7 +6,7 @@ import { thisMachine } from '../core';
 import { theHost } from '../mirror';
 import { diskBytes, purgeableWords } from '../format';
 import { Card } from '../parts/Card';
-import { keptRestarting } from './stopFor';
+import { stopNeedsLook } from './stopFor';
 import { dismiss, isDismissed, reason } from './dismissed';
 import { type State } from '../parts/StateMark';
 import { StateButton, type Trouble } from '../parts/StatePop';
@@ -25,27 +25,6 @@ export function Tile({ label, value, sub, tone, id, title }: { label: string; va
     </Card>
   );
 }
-
-/** What the apps have saved since the first record, month by month: each
- * recorded day counts its yearly figure over 365, and a day between two
- * records counts the earlier one's. Months newest first. */
-export function savedSoFar(history: savings.Point[]): { total: number; since: string; months: { month: string; amount: number }[] } {
-  const pts = [...history].sort((a, b) => a.date.localeCompare(b.date));
-  const byMonth = new Map<string, number>();
-  let total = 0;
-  pts.forEach((p, i) => {
-    const day = new Date(p.date + 'T12:00:00');
-    const next = pts[i + 1] ? new Date(pts[i + 1].date + 'T12:00:00') : new Date(day.getTime() + 864e5);
-    for (const d = new Date(day); d < next; d.setDate(d.getDate() + 1)) {
-      const month = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
-      byMonth.set(month, (byMonth.get(month) || 0) + p.annual / 365);
-      total += p.annual / 365;
-    }
-  });
-  const months = [...byMonth].map(([month, amount]) => ({ month, amount })).sort((a, b) => b.month.localeCompare(a.month));
-  return { total, since: pts[0]?.date || '', months };
-}
-
 
 /** The phone companion before the scheduled jobs that run it: not counted yet. */
 export const awaitingJobs = (a: api.AppStatus) => a.id === 'homelab-companion' && a.state === 'not running';
@@ -75,7 +54,7 @@ export function fixAction(apps: api.AppStatus[]): { verb: string; more: string }
 }
 /** What Home shows in amber: what Fix repairs, less the warnings closed with × (status/dismissed.ts). */
 export const attention = (a: api.AppStatus) => needsFix(a) && !isDismissed(a);
-export const troubled = (a: api.AppStatus, held: Record<string, stopped.Stop> = {}) => a.health === 'unhealthy' || a.health === 'restarting' || !!a.notAnswering || a.state === 'missing' || (a.state === 'stopped' && (!held[a.id] || keptRestarting(held[a.id])));
+export const troubled = (a: api.AppStatus, held: Record<string, stopped.Stop> = {}) => a.health === 'unhealthy' || a.health === 'restarting' || !!a.notAnswering || a.state === 'missing' || (a.state === 'stopped' && (!held[a.id] || stopNeedsLook(held[a.id])));
 
 export interface LastNight { copied: number; of: number; skipped: string[]; notYet?: string[]; at: string }
 
@@ -204,9 +183,9 @@ const appWhy = (a: api.AppStatus) => (a.state === 'missing' ? 'Not installed' : 
 
 function AppsCard({ status: st, week: readWeek, words, start, open, startAll, seeAll, seeOthers, fix }: TilesProps) {
   const week = readWeek?.();
-  // The other containers it watches count too, as their row does.
-  const others = (st.others || []).filter((o) => o.watched), wrong = othersWrong(others);
-  const running = st.apps.filter((a) => a.state === 'running').length + others.length - wrong.length;
+  // The other containers it watches count too, as their row does; an address that doesn't answer is said, but is no app.
+  const others = (st.others || []).filter((o) => o.watched && !o.address), wrong = othersWrong(st.others);
+  const running = st.apps.filter((a) => a.state === 'running').length + others.length - othersWrong(others).length;
   const counted = st.apps.filter((a) => !awaitingJobs(a)).length + others.length;
   const trouble = st.apps.filter((a) => troubled(a, st.stopped));
   const down = trouble.filter((a) => a.state === 'stopped');

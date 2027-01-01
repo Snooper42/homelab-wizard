@@ -12,6 +12,7 @@ import (
 	"github.com/Snooper42/homelab-wizard/internal/battery"
 	"github.com/Snooper42/homelab-wizard/internal/catalog"
 	"github.com/Snooper42/homelab-wizard/internal/cli"
+	"github.com/Snooper42/homelab-wizard/internal/compose"
 	"github.com/Snooper42/homelab-wizard/internal/core"
 	"github.com/Snooper42/homelab-wizard/internal/detect"
 	"github.com/Snooper42/homelab-wizard/internal/downloads"
@@ -43,6 +44,7 @@ import (
 //     not the rest.
 //   - slskd running keeps Gluetun up: it has no network but Gluetun's, and
 //     its downloads are asked for on its own page, not in an app's queue.
+//     Kapowarr running does too while searching goes through the VPN: it leaves by Gluetun's proxy.
 //   - What can't be read counts as pending: they stay up rather than stop
 //     with something on the way. qBittorrent without its Web UI password
 //     (QBITTORRENT_PASSWORD) can't be read, so it and Gluetun stay up.
@@ -87,10 +89,8 @@ var arrQueues = downloads.Queues
 // arrSearch is what each app is asked on a wake: an RSS sync, and a search
 // of what's missing; Lidarr's albums and ChaptarrNG's books a few a day (searchAlbums).
 var arrSearch = map[string][]string{
-	"sonarr":     {"RssSync", "MissingEpisodeSearch"},
-	"radarr":     {"RssSync", "MissingMoviesSearch"},
-	"lidarr":     {"RssSync"},
-	"chaptarrng": {"RssSync"},
+	"sonarr": {"RssSync", "MissingEpisodeSearch"},
+	"radarr": {"RssSync", "MissingMoviesSearch"},
 }
 
 // arrNow is what's on the way, as the apps that are up say.
@@ -312,6 +312,7 @@ var arrPendingNow = arrPending
 func (h *Cmd) restArr(ctx context.Context, env map[string]string, now time.Time) {
 	if off(env["TIDY_ARR_REST"]) {
 		h.arrWhy("")
+		h.albumsAwake(ctx, now)
 		return
 	}
 	if h.JobRunning() {
@@ -403,8 +404,11 @@ func (h *Cmd) restArr(ctx context.Context, env map[string]string, now time.Time)
 		return
 	}
 	var rest []string
+	_, soulseek := apps["slskd"]
+	_, comics := apps["kapowarr"]
+	needed := soulseek || comics && catalog.SearchThroughVPN(compose.MapLookup(env))
 	for _, id := range up {
-		if _, soulseek := apps["slskd"]; soulseek && id == "gluetun" {
+		if needed && id == catalog.VPNApp {
 			continue
 		}
 		if slices.Contains(arrTorrent, id) {
@@ -516,9 +520,10 @@ func (h *Cmd) wakeArr(ctx context.Context, say func(string), search bool) {
 	}
 	order := slices.Concat(arrCore, arrTorrent)
 	slices.Reverse(order)
-	// Prowlarr searching through the VPN has no network but Gluetun's: it can't start without it, on battery either.
+	// Prowlarr and FlareSolverr have no network but Gluetun's while searching goes through the VPN: they can't start
+	// without it, on battery either.
 	env := h.EnvMap()
-	tunnel := slices.Contains(rec.ArrStopped, catalog.SearchApp) && catalog.SearchThroughVPN(func(k string) (string, bool) { v, ok := env[k]; return v, ok })
+	tunnel := (slices.Contains(rec.ArrStopped, catalog.SearchApp) || slices.Contains(rec.ArrStopped, catalog.SolverApp)) && catalog.SearchThroughVPN(compose.MapLookup(env))
 	var still []string
 	var woke []string
 	for _, id := range order {

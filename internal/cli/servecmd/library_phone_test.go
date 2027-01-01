@@ -25,7 +25,8 @@ func TestLibraryOnAPhoneOnlyLooks(t *testing.T) {
 			t.Errorf("%s is a phone call: Library on the iPhone only looks, so what changes files stays with the computer's own screens", name)
 		}
 	}
-	for name, change := range map[string]bool{"Requests": false, "RequestsFind": false, "RequestsPoster": false, "RequestsAsk": true, "RequestsRemove": true, "RequestsLook": true} {
+	for name, change := range map[string]bool{"Requests": false, "RequestsFind": false, "RequestsPoster": false, "RequestsAsk": true, "RequestsRemove": true, "RequestsLook": true,
+		"RequestsTop": false, "RequestsAddList": true, "RequestsListDo": true, "RequestsLookMissing": true, "RequestsLookForAll": true} {
 		if m, ok := phone[name]; !ok || m.Change != change || m.Member || !m.Private {
 			t.Errorf("%s on a phone: there %v, change %v, member %v, private %v", name, ok, m.Change, m.Member, m.Private)
 		}

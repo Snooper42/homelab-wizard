@@ -28,6 +28,11 @@ func linksProtected(_ context.Context, m *Machine) Result {
 	if b, err := os.ReadFile(filepath.Join(m.Root, "data", "links-signed.json")); err == nil {
 		_ = json.Unmarshal(b, &rec) // unreadable: without why
 	}
+	if set.Checked {
+		if why := linksWaitToMove(m.Root); why != "" {
+			return no("protected: yes, but links open at the old address, %s", why)
+		}
+	}
 	some := func(one, more string) string {
 		if rec.Left == 1 {
 			return "1 link " + one
@@ -42,6 +47,8 @@ func linksProtected(_ context.Context, m *Machine) Result {
 		why = some("can't be written", "can't be written")
 	case "kind":
 		why = some("is of an old kind", "are of an old kind")
+	case "unknown":
+		why = some("opens at an address the homelab doesn't know", "open at an address the homelab doesn't know")
 	case "jellyfin":
 		why = "waiting for Jellyfin"
 		if rec.Left > 0 {
@@ -61,4 +68,26 @@ func linksProtected(_ context.Context, m *Machine) Result {
 		return no("protected: no, %s", why)
 	}
 	return no("protected: no")
+}
+
+// linksWaitToMove is what the library's links wait for before they open at the homelab's new address (links file's
+// record); "" when they don't.
+func linksWaitToMove(root string) string {
+	var rec struct {
+		Wait string `json:"wait"`
+		Left int    `json:"left"`
+	}
+	b, err := os.ReadFile(filepath.Join(root, "data", "links-address.json"))
+	if err != nil || json.Unmarshal(b, &rec) != nil {
+		return ""
+	}
+	switch rec.Wait {
+	case "address":
+		return strconv.Itoa(rec.Left) + " left: no film opens at the new one from here"
+	case "drive":
+		return "waiting for the drive"
+	case "write":
+		return strconv.Itoa(rec.Left) + " left that can't be written"
+	}
+	return ""
 }

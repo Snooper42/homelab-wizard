@@ -24,6 +24,10 @@ import (
 // Cmd runs homelab links on a homelab.
 type Cmd struct {
 	*cli.Homelab
+	// Jobs puts the background jobs the settings ask for there, and takes away those they don't (jobscmd's Optional);
+	// Addresses gives what runs its address on the domain or the tailnet, and takes those turned off away.
+	Jobs      func() error
+	Addresses func(ctx context.Context) error
 }
 
 // Data is homelab links --json's data: whether the homelab runs Decypharr,
@@ -31,6 +35,7 @@ type Cmd struct {
 type Data struct {
 	Installed bool          `json:"installed"`
 	Links     *links.Status `json:"links,omitempty"`
+	Player    *links.Player `json:"player,omitempty"`
 }
 
 // Links is homelab links [--json], and homelab links check [--apply]. Only
@@ -48,6 +53,15 @@ func (h *Cmd) Links(ctx context.Context, args []string) error {
 	}
 	if len(args) > 0 && args[0] == "space" {
 		return h.space(ctx, args[1:])
+	}
+	if len(args) > 0 && args[0] == "play" {
+		return h.play(ctx, args[1:])
+	}
+	if len(args) > 0 && args[0] == "stream" {
+		return h.streamSwitch(ctx, args[1:])
+	}
+	if len(args) > 0 && args[0] == "serve" {
+		return h.serve(ctx, args[1:])
 	}
 	if len(args) > 0 && args[0] == "unstick" {
 		return h.unstick(ctx, args[1:])
@@ -240,7 +254,15 @@ func (h *Cmd) gather(ctx context.Context) (Data, error) {
 	token := decypharrconf.Token(a.ConfigDir, env["DECYPHARR_API_TOKEN"])
 	checkOn := token != "" && env["TORBOX_API_KEY"] != ""
 	st := links.Read(rctx, nil, a.URL, token, links.LoadReport(links.CheckPath(h.Root)), checkOn, links.NextCheck(time.Now(), wiring.LoadBest(wiring.BestPath(h.Root)).On))
-	return Data{Installed: true, Links: &st}, nil
+	if set, err := decypharrconf.ReadLinks(a.ConfigDir); err == nil && !set.Checked {
+		st.Unprotected = loadSigned(h.Root).keptOff()
+	}
+	d := Data{Installed: true, Links: &st}
+	// Unread (the drive is away), the rest is still said.
+	if p, err := h.streamData(ctx); err == nil {
+		d.Player = &p
+	}
+	return d, nil
 }
 
 // TorBoxAPI is where the check asks TorBox; a test points it elsewhere.

@@ -216,6 +216,31 @@ func (a *App) RequestsLook(kind string, id int) (requests.List, error) {
 	return a.requested(requests.Look(a.root, kind, id, time.Now()))
 }
 
+// RequestsTop is the highest rated films or shows, to make a list of.
+func (a *App) RequestsTop(p requests.Picks) (requests.Found, error) {
+	return requests.Top(context.Background(), a.root, p)
+}
+
+// RequestsAddList asks for many, one after another: kept on disk before it answers.
+func (a *App) RequestsAddList(name string, titles []requests.Title) (requests.List, error) {
+	return a.requested(requests.AddList(a.root, name, titles, history.ThisComputer, time.Now()))
+}
+
+// RequestsListDo pauses a list, has it go on, or stops it.
+func (a *App) RequestsListDo(id, what string) (requests.List, error) {
+	return a.requested(requests.ListDo(a.root, id, what))
+}
+
+// RequestsLookMissing has a show's missing episodes looked for now.
+func (a *App) RequestsLookMissing(show int) (requests.List, error) {
+	return a.requested(requests.LookMissing(a.root, show))
+}
+
+// RequestsLookForAll has every missing episode looked for, a season at a time.
+func (a *App) RequestsLookForAll() (requests.List, error) {
+	return a.requested(requests.LookForAll(a.root, history.ThisComputer, time.Now()))
+}
+
 func (a *App) requested(err error) (requests.List, error) {
 	if err != nil {
 		return requests.List{Rows: []requests.Row{}}, err

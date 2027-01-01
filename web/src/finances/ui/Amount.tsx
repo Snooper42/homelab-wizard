@@ -1,6 +1,7 @@
 import type { ComponentChildren } from 'preact';
 import { Chip } from '../../parts/Card';
-import { amountsHidden, compact, money, moneyIn, signed, split, whole } from '../money';
+import { amountsHidden, asShown, compact, money, moneyIn, signed, split, whole } from '../money';
+import { blank, veil } from './veil';
 
 /** What an amount means: money in, money out, kept, a warning, or nothing to say ("auto": in when above zero, out below). */
 export type Tone = 'in' | 'out' | 'save' | 'warn' | 'muted' | 'auto' | '';
@@ -22,7 +23,19 @@ export interface AmountProps {
 export function Amount({ value, form = 'small', sign, tone, currency }: AmountProps) {
   const cls = 'fx-amount' + toneClass(tone, value);
   // Hidden, not even its sign or colour says which way it went.
-  if (amountsHidden()) return <span class="fx-amount fx-masked" title="Amounts are hidden">{moneyIn(value, currency)}</span>;
+  // It is as wide as the figure, which is not on the page: its digits' room alone (veil.tsx).
+  if (amountsHidden()) {
+    const [size, small] = asShown((): [string, string] => {
+      const plus = sign && value > (form === 'whole' ? 0.5 : 0.005) ? '+' : '';
+      if (currency) return [plus + moneyIn(value, currency), ''];
+      if (form === 'compact') return [compact(value), ''];
+      if (form === 'whole') return [plus + whole(value), ''];
+      if (form === 'full') return [sign ? signed(value) : money(value), ''];
+      const [d, c] = split(Math.abs(value));
+      return [(value < -0.005 ? '−' : plus) + d, c];
+    });
+    return <span class="fx-amount fx-masked" title="Amounts are hidden" data-size={blank(size)} data-cents={blank(small)}><span class="fx-dots">{moneyIn(value, currency)}</span></span>;
+  }
   if (currency) return <span class={cls}>{sign && value > 0.005 ? '+' : ''}{moneyIn(value, currency)}</span>;
   if (form === 'compact') return <span class={cls}>{compact(value)}</span>;
   if (form === 'whole') return <span class={cls}>{sign && value > 0.5 ? '+' : ''}{whole(value)}</span>;
@@ -47,11 +60,16 @@ export interface DeltaProps {
 }
 
 /** A change: up or down, how much, and its share of what it changed from. */
-export function Delta({ value, base, look = 'badge', label, downIsGood, shareOnly }: DeltaProps) {
+export function Delta(p: DeltaProps) {
+  if (!amountsHidden()) return <DeltaShown {...p} />;
+  // Its room, and its words: neither which way it went nor how far.
+  return p.look === 'text' ? <span class="fx-delta">{veil(() => DeltaShown({ ...p, label: undefined }))}{p.label && <span class="fx-sub"> {p.label}</span>}</span> : <>{veil(() => DeltaShown(p))}</>;
+}
+
+function DeltaShown({ value, base, look = 'badge', label, downIsGood, shareOnly }: DeltaProps) {
   const flat = Math.abs(value) < 0.005;
   const good = flat ? null : (value > 0) !== !!downIsGood;
   const tone = good === null ? 'muted' : good ? 'in' : 'out';
-  if (amountsHidden()) return look === 'badge' ? null : <span class="fx-delta">{label && <span class="fx-sub">{label}</span>}</span>;
   const pct = base && Math.abs(base) > 0.005 ? `${value < 0 ? '−' : '+'}${Math.abs((value / Math.abs(base)) * 100).toFixed(1)}%` : '';
   if (look === 'badge') return <span class={'fx-badge fx-' + tone}>{shareOnly ? pct : <>{signed(value)}{pct && <> {pct}</>}</>}</span>;
   return (
@@ -91,9 +109,12 @@ export function Tiles({ items }: { items: { label: string; value: ComponentChild
   );
 }
 
-/** A card's comparison chip in money: "↗ +$331.86 vs last paycheck", green when it went the good way. None while amounts are hidden. */
-export function MoneyChip({ value, words, downIsGood }: { value: number; words: string; downIsGood?: boolean }) {
-  if (amountsHidden()) return null;
+/** A card's comparison chip in money: "↗ +$331.86 vs last paycheck", green when it went the good way. Its room alone while amounts are hidden. */
+export function MoneyChip(p: { value: number; words: string; downIsGood?: boolean }) {
+  return <>{veil(() => moneyChip(p))}</>;
+}
+
+function moneyChip({ value, words, downIsGood }: { value: number; words: string; downIsGood?: boolean }) {
   const flat = Math.abs(value) < 0.005;
   return <Chip dir={flat ? 'flat' : value > 0 ? 'up' : 'down'} good={flat ? null : (value > 0) !== !!downIsGood} value={flat ? 'No change' : signed(value)} words={words} />;
 }

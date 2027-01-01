@@ -150,6 +150,12 @@ func (h *Homelab) Docker(ctx context.Context) (*docker.Client, error) {
 		h.Rows = NewAppRows(h.UI, progress.New(h.Catalog, h.EnvMap()))
 		c.Runner = rowsRunner{ExecRunner: docker.ExecRunner{Stdout: h.Rows, Stderr: h.Rows}, rows: h.Rows}
 	}
+	c.DependsOn = func(app string) []string {
+		if a, ok := h.Catalog.Get(app); ok {
+			return a.DependsOn
+		}
+		return nil
+	}
 	h.Client = c
 	return c, nil
 }
@@ -213,13 +219,22 @@ func ApplyFlag(fs *flag.FlagSet) *bool {
 // GoAhead decides whether to apply a plan: --apply, or a yes in a terminal.
 // Without a terminal and without --apply it is a preview.
 func (h *Homelab) GoAhead(apply bool, question string) error {
+	return h.goAhead(apply, question, true)
+}
+
+// GoAheadToDelete is GoAhead for what can't be brought back: Enter alone is a no.
+func (h *Homelab) GoAheadToDelete(apply bool, question string) error {
+	return h.goAhead(apply, question, false)
+}
+
+func (h *Homelab) goAhead(apply bool, question string, enter bool) error {
 	if apply {
 		return nil
 	}
 	if !h.UI.Interactive {
 		return ErrPreview
 	}
-	if !h.UI.Confirm(question, true) {
+	if !h.UI.Confirm(question, enter) {
 		return ErrCancelled
 	}
 	if h.TurnCtx != nil {

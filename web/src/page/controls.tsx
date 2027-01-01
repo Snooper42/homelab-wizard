@@ -16,6 +16,18 @@ export function CopyButton({ text, copy }: { text: string; copy: (t: string) => 
   );
 }
 
+/** CopyButton as the copy sign alone, beside what it copies: a tick for a moment once it has. */
+export function CopyIcon({ text, what, copy }: { text: string; what: string; copy: (t: string) => Promise<string> }) {
+  const [done, setDone] = useState(false);
+  const label = done ? 'Copied' : what;
+  return (
+    <button type="button" class={'iconbtn copyicon' + (done ? ' copied' : '')} title={label} aria-label={label}
+      onClick={() => copy(text).then(() => { setDone(true); setTimeout(() => setDone(false), copiedFor); }, () => {})}>
+      <Icon name={done ? 'check' : 'copy'} />
+    </button>
+  );
+}
+
 /** One of its settings as a switch, with what it means beneath. */
 export function Switch({ label, sub, on, disabled, set }: { label: string; sub?: string; on: boolean; disabled: boolean; set: (on: boolean) => void }) {
   return (

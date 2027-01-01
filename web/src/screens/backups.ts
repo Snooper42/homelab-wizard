@@ -2,7 +2,7 @@
 // screen's commands.
 import { MissingFolders } from '../backups/MissingFolders';
 import { NotBack } from '../backups/NotBack';
-import { mountBackupTiles, mountCopyRows, mountGaps, mountJobs, mountKopia, mountVault, placeName } from '../backups/Backups';
+import { mountAsides, mountBackupTiles, mountCopyRows, mountGaps, mountJobs, mountKopia, mountVault, placeName } from '../backups/Backups';
 import { jobFinished, jobStarted } from '../job/done';
 import { store } from '../store';
 import { appActions, pageOpener, pickStatusPart, setBackupProblems, statusById, statusData } from './status';
@@ -82,6 +82,7 @@ function drawBackups() {
   const apps = appsByCopy();
   mountBackupTiles($('backupTiles'), { o, os: osName, test: testable ? test : undefined, apps });
   mountGaps($('gapsCard'), { gaps: gaps || [], add: addGap });
+  mountAsides($('asidesCard'), { asides: o.asides || [], remove: remote() ? undefined : async (a) => { await go().DeleteAside(a.app, a.id); await loadBackups(); } });
   mountCopyRows($('backupRows'), { o, apps, openApp: (app) => pageOpener.open(app), start: (a) => appActions.act(a, 'start') });
   mountVault($('vaultCard'), { o });
   $('kopiaCard').hidden = !o.kopia;

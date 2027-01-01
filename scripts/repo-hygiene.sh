@@ -84,7 +84,7 @@ if [ "$check" = 1 ]; then
 	fi
 	# The hosts written in the code that runs on the household's computer.
 	# Left out: the ones only ever opened in a browser or named, never called.
-	opened='^(www\.apple\.com|www\.w3\.org|slsa\.dev|token\.actions\.githubusercontent\.com|account\.protonvpn\.com|aistudio\.google\.com|calibre-ebook\.com|(one\.)?dash\.cloudflare\.com|dashboard\.plaid\.com|docs\.docker\.com|docs\.ntfy\.sh|fpl\.com|hardcover\.app|healthchecks\.io|hc-ping\.com|login\.tailscale\.com|ollama\.com|orbstack\.dev|platform\.(claude|openai)\.com|tailscale\.com|torbox\.app|www\.docker\.com|www\.python\.org|host\.docker\.internal)$'
+	opened='^(www\.apple\.com|www\.w3\.org|slsa\.dev|token\.actions\.githubusercontent\.com|account\.protonvpn\.com|aistudio\.google\.com|calibre-ebook\.com|(one\.)?dash\.cloudflare\.com|dashboard\.plaid\.com|docs\.docker\.com|docs\.ntfy\.sh|fpl\.com|hardcover\.app|healthchecks\.io|hc-ping\.com|login\.tailscale\.com|ollama\.com|orbstack\.dev|platform\.(claude|openai)\.com|tailscale\.com|torbox\.app|www\.docker\.com|www\.python\.org|host\.docker\.internal|reddit\.com|youtube\.com)$'
 	hosts="$(git grep -h -I -o -E '(https?|tls)://[A-Za-z0-9.-]+\.[a-z]{2,}' -- 'internal/*.go' 'cmd/*.go' 'app/*.go' 'web/src' 'tools/media/*.py' ':!*_test.go' ':!*/test_*.py' ':!internal/tools' |
 		sed -E 's#^[a-z]+://##' | sort -u | grep -v -E '(^|\.)example\.(com|org|net|test)$' | grep -v -E "$opened" || true)"
 	missing=""

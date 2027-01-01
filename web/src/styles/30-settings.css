@@ -76,10 +76,6 @@ html nav #settingsNav .navfold > span:first-child { display:block; min-width:0; 
 html nav #settingsNav .navfold > span:first-child > .icon { display:inline-block; margin-right:6px; vertical-align:-1px; }
 html nav #settingsNav .pagebtn:not(.infold):not(:has(.sq)) { padding-left:27px; }
 /* A phone: its name and what it may do on the first line, its four controls on their own line under it, at the right. */
-html #settings #phonesCard .alertlist > li { flex-wrap:wrap; align-items:center; row-gap:6px; }
-html #settings #phonesCard .alertlist > li > .grow { flex:1 1 calc(100% - 24px); }
-html #settings #phonesCard .alertlist > li > :is(select, button) { flex:none; }
-html #settings #phonesCard .alertlist > li > .grow + * { margin-left:auto; }
 html #settings #updatesSettings > .alertlist strong { font-weight:400; }
 
 /* An iPad's sidebar and bar, sized for a finger as iPadOS's are (the owner, Dec 3: taps were fiddly). */

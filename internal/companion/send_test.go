@@ -20,7 +20,7 @@ import (
 // computer sends is one of the app's own links, and only to a phone that
 // may see it; a wall screen never gets one.
 func TestSendLinks(t *testing.T) {
-	for _, ok := range []string{"homelab://app/radarr", "homelab://status", "homelab://backups", "homelab://finances", "homelab://finances/recurring"} {
+	for _, ok := range []string{"homelab://app/radarr", "homelab://status", "homelab://backups", "homelab://library", "homelab://finances", "homelab://finances/recurring"} {
 		if !OpenLink(ok) {
 			t.Errorf("%s refused", ok)
 		}
@@ -40,7 +40,7 @@ func TestSendLinks(t *testing.T) {
 		link string
 		want bool
 	}{
-		{owner, "homelab://app/radarr", true}, {owner, "homelab://finances/recurring", true},
+		{owner, "homelab://app/radarr", true}, {look, "homelab://library", true}, {wall, "homelab://library", false}, {member, "homelab://library", false}, {owner, "homelab://finances/recurring", true},
 		{look, "homelab://finances", true}, {look, "homelab://status", true},
 		{wall, "homelab://status", false}, {wall, "homelab://finances", false},
 		{Device{ID: "e", Finances: FinancesCard}, "homelab://finances", false},

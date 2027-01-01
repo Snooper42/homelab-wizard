@@ -1,3 +1,5 @@
+import { useNarrow } from '../parts/narrow';
+import { sentence } from './ui/veil';
 import { RecurringWidget } from './widgets/Recurring';
 import { Blank } from './ui/Blank';
 import { Suggest } from './forms/Suggest';
@@ -74,8 +76,8 @@ function LinksWidget({ v, L, ledger, save }: { v: finance.View; L: Lookup; ledge
       <Rows kind="fx-rows">
         {list.map((t) => {
           const g = found.get(t.id)!, x = L.payment[g.payment];
-          return <Row key={t.id} lead={<TxMark t={t} categories={v.categories} />} title={txTitle(t, L)}
-            sub={`${dayLong(t.date)} · looks like ${x?.name || g.payment}, planned ${money(x?.amount || 0)} for ${dayShort(g.due)}`}
+          return <Row key={t.id} lead={<TxMark t={t} categories={v.categories} to={L.account[t.to || '']} />} title={txTitle(t, L)}
+            sub={sentence(() => `${dayLong(t.date)} · looks like ${x?.name || g.payment}, planned ${money(x?.amount || 0)} for ${dayShort(g.due)}`)}
             when={<Amount value={t.amount} sign={t.amount > 0} tone={t.amount > 0 ? 'in' : ''} form="full" />} whenPlain
             end={<span class="fx-linkbtns">
               <button type="button" class="small" disabled={busy} aria-label={`Link ${t.payee || 'it'} on ${dayLong(t.date)} to ${x?.name}`} onClick={() => link([t.id])}>Link</button>
@@ -99,7 +101,8 @@ export function iconOf(categories: finance.Category[] | undefined, name: string 
   return c?.icon || (c?.parent ? iconOf(categories, c.parent) : undefined);
 }
 
-export function TxMark({ t, size, categories }: { t: finance.Transaction; size?: 'sm' | 'lg'; categories?: finance.Category[] }) {
+export function TxMark({ t, size, categories, to }: { t: finance.Transaction; size?: 'sm' | 'lg'; categories?: finance.Category[]; /** The account a transfer went into: a card's payment has the card's logo. */ to?: finance.Account }) {
+  if (t.to && to) return <AcctMark a={to} size={size} />;
   const brand = t.to ? undefined : payeeBrand(t.institution, t.payee);
   const cat = t.splits?.length ? t.splits[0].category : t.category;
   const icon = t.to ? 'savings' : iconOf(categories, cat);
@@ -239,6 +242,7 @@ let opening: { category?: string; month?: string; q?: string; account?: string }
 export const showTransactions = (f: { category?: string; month?: string; q?: string; account?: string }) => { opening = f; };
 
 export function Transactions({ unread, v, L, ledger, edit, readReceipt, saveLedger, keep, logos, bank, bankAgain, tap, sync, back, phone }: TransactionsProps) {
+  const narrow = useNarrow();
   // Taken once, as it opens: a later visit opens on everything.
   const [first] = useState(() => { const f = opening; opening = {}; return f; });
   // The receipt shown under its row, on a phone allowed only to look: read, still reading, or why not.
@@ -452,7 +456,7 @@ export function Transactions({ unread, v, L, ledger, edit, readReceipt, saveLedg
     const on = picking && picked.has(t.id);
     const opens = picking ? (e: MouseEvent) => toggle(t.id, e.shiftKey) : edit ? () => edit('transaction', t.id) : t.receipt && readReceipt ? () => look(t) : undefined;
     const open = !picking && seen?.id === t.id ? seen : null;
-    return <Fragment key={t.id}><Row lead={<span class="fx-txlead">{picking && <span class={'fx-check' + (on ? ' on' : '')} aria-hidden="true"><svg viewBox="0 0 16 16"><path d="M3.5 8.5l3 3 6-7" /></svg></span>}<TxMark t={t} categories={v.categories} /></span>} title={txTitle(t, L)}
+    return <Fragment key={t.id}><Row lead={<span class="fx-txlead">{picking && <span class={'fx-check' + (on ? ' on' : '')} aria-hidden="true"><svg viewBox="0 0 16 16"><path d="M3.5 8.5l3 3 6-7" /></svg></span>}<TxMark t={t} categories={v.categories} to={L.account[t.to || '']} /></span>} title={txTitle(t, L)}
       sub={<>{dated && <span class="fx-txdate">{dayShort(t.date)}<span class="fx-txsep"> · </span></span>}<span class={'fx-txcat' + (t.to && what === 'Transfer' ? ' fx-txmoved' : '')} title={what}><span class={'fx-cattag' + (moved(t) || !catHue ? ' plain' : ' ' + hue(catHue))}>{!moved(t) && !!catHue && <span class="fx-cattagdot" aria-hidden="true" />}<span class="fx-cut">{what}</span></span></span><span class="fx-txsep"> · </span><span class="fx-txacct" title={where}>{a ? <AcctMark a={a} size="sm" /> : <span class="fmark sm none" aria-hidden="true" />}<span class="fx-txacctname">{where}</span></span><span class="fx-txlinked">{t.payment && L.payment[t.payment] ? <><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.66 0l3-3a4 4 0 0 0-5.66-5.66l-1 1M14 10a4 4 0 0 0-5.66 0l-3 3a4 4 0 0 0 5.66 5.66l1-1" /></svg><span class="fx-cut">{L.payment[t.payment].name}</span></> : <span class="fx-hidden">Not linked</span>}</span><span class="fx-txextra">{t.payment && L.payment[t.payment] && L.payment[t.payment].name !== t.payee && <span class="fx-txpays"><span class="fx-txsep"> · </span>pays {L.payment[t.payment].name}</span>}{t.receipt && <span class="fx-txreceipt"><span class="fx-txsep"> · </span>Receipt</span>}{shownNote(t.note, t.payee) && <span class="fx-txnote"><span class="fx-txsep"> · </span>{shownNote(t.note, t.payee)}</span>}{!!t.tags?.length && <span class="fx-txtags">{t.tags.map((x) => <span key={x} class="fx-tag">{x}</span>)}</span>}</span></>}
       when={<Amount value={t.amount} sign={t.amount > 0} tone={t.amount > 0 && !t.to ? 'in' : ''} form="full" currency={a?.currency} />} whenPlain
       onOpen={opens} pressed={picking ? on : undefined} openLabel={picking ? undefined : edit ? 'edit' : opens ? (open ? 'hide the receipt' : 'see the receipt') : undefined} />
@@ -461,8 +465,9 @@ export function Transactions({ unread, v, L, ledger, edit, readReceipt, saveLedg
   };
   return (
     <div class="fin">
-      {/* Opened from another page (a report's row, a Dashboard card): the way back to it. */}
-      {back && <Crumbs trail={[{ label: back.label, go: back.go }]} here="Transactions" />}
+      {/* Opened from another page (a report's row, a Dashboard card): the way back to it. None on a phone, where the
+          pages' menu sits right above (the owner, Jan 1: "left over breadcrumbs"). */}
+      {back && !narrow && <Crumbs trail={[{ label: back.label, go: back.go }]} here="Transactions" />}
       <div class="fx-board">
         <RecurringWidget v={v} L={L} ledger={ledger} saveLedger={saveLedger} keep={keep} edit={edit && (() => edit('transaction'))} />
         {saveLedger && <ReviewWidget v={v} L={L} ledger={ledger} save={saveLedger} keep={keep} open={edit && ((id) => edit('transaction', id))} />}
@@ -551,7 +556,7 @@ export function Transactions({ unread, v, L, ledger, edit, readReceipt, saveLedg
             </>}
             {problem && <span class="formerr bad" role="alert">{problem}</span>}
           </div>}
-          {runs && !!shown.length && <p class="fx-sub fx-txrunning">After each day, what {acct!.name} {owed(acct!.kind) ? 'owed' : 'held'}: worked from the {moneyIn(acct!.balance, acct!.currency)} typed in on {dayShort(acct!.updated!)} through these transactions.</p>}
+          {runs && !!shown.length && <p class="fx-sub fx-txrunning">{sentence(() => <>After each day, what {acct!.name} {owed(acct!.kind) ? 'owed' : 'held'}: worked from the {moneyIn(acct!.balance, acct!.currency)} typed in on {dayShort(acct!.updated!)} through these transactions.</>)}</p>}
           {!!shown.length && <p class="fx-sub fx-txsummary"><span class="sr"><strong>{shown.length.toLocaleString('en-US')}</strong> {shown.length === 1 ? 'transaction' : 'transactions'}</span>
             <span>In <Amount value={shown.filter((t) => !moved(t) && partOf(t) > 0).reduce((s, t) => s + partOf(t), 0)} form="full" tone="in" /></span>
             <span>Out <Amount value={shown.filter((t) => !moved(t) && partOf(t) < 0).reduce((s, t) => s + partOf(t), 0)} form="full" /></span>

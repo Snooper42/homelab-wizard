@@ -2,7 +2,7 @@
 // Each is { name, screen, mock?, phone?, run }: shoot.mjs opens the screen with the mock and runs it, in light and dark.
 import { assertCleanLayout } from '../fixtures/layout.mjs';
 import { dayAt, hoursAgo } from '../fixtures/base.mjs';
-import { backups, duplicatiJobs, pageMock, status, watchdog } from '../fixtures/home.mjs';
+import { asides, backups, duplicatiJobs, pageMock, status, watchdog } from '../fixtures/home.mjs';
 import { cardMark, cardSays, findApp, toBackups } from '../fixtures/steps.mjs';
 
 // How far a copy's note starts from its app's name, in px.
@@ -407,6 +407,46 @@ export const homeBackupsSmokes = [
       const ran = await page.evaluate(() => JSON.stringify(window.__MOCK.homelabRan));
       throw new Error('Add ran no duplicati setup: ' + ran);
     }
+  } },
+  // What a roll back set aside: folded, each with its app, day and size; Delete asks first and names what goes, never for
+  // one Undo needs; a failure stays in the question.
+  { name: 'Backups: what a roll back set aside is listed, and deleted only once asked', screen: 'backups', mock: { backups: { ...backups, asides } }, run: async (page) => {
+    const fold = page.locator('#copiesCard details#asides');
+    await fold.waitFor({ timeout: 5000 });
+    if (!/Set aside\s*3/.test(await fold.locator('summary').textContent())) throw new Error(`its row: ${await fold.locator('summary').textContent()}`);
+    if (await fold.locator('li').first().isVisible()) throw new Error('the copies show before it is opened');
+    await fold.locator('summary').click();
+    const row = (name) => fold.locator(`li:has-text("${name}")`);
+    if (!/\d:\d\d [AP]M · 240 MB/.test(await row('Memos').textContent())) throw new Error(`Memos' row: ${await row('Memos').textContent()}`);
+    if (await row('Vikunja').locator('button').count() || !(await row('Vikunja').textContent()).includes('Needed for Undo')) throw new Error("the one Undo needs can be deleted");
+    const asked = () => page.evaluate(() => window.__MOCK.asideDeleted || []);
+    await row('Memos').locator('button').click();
+    await page.locator('#asideSheet h2:has-text("Delete what Memos held on")').waitFor({ timeout: 3000 });
+    if (!(await page.textContent('#asideSheet')).includes("240 MB. It can't be brought back.")) throw new Error(await page.textContent('#asideSheet'));
+    if (await page.evaluate(() => document.activeElement?.id === 'asideGo')) throw new Error('Return alone would delete it');
+    await assertCleanLayout(page);
+    await page.click('#asideSheet button:text-is("Cancel")');
+    await page.locator('#asideSheet').waitFor({ state: 'hidden', timeout: 3000 });
+    if ((await asked()).length) throw new Error('Cancel deleted it');
+    await page.evaluate(() => { window.__MOCK.asideFails = 'The disk is read-only'; });
+    await row('Memos').locator('button').click();
+    await page.click('#asideGo');
+    await page.locator('#asideSheet [role=alert]:text-is("The disk is read-only")').waitFor({ timeout: 3000 });
+    await page.evaluate(() => { window.__MOCK.asideFails = ''; });
+    await page.click('#asideGo');
+    await page.locator('#asideSheet').waitFor({ state: 'hidden', timeout: 5000 });
+    await row('Memos').waitFor({ state: 'detached', timeout: 5000 });
+    if ((await asked()).join() !== 'memos/20261230-053100') throw new Error(`deleted ${await asked()}`);
+  } },
+  { name: 'Backups on a phone: what a roll back set aside is listed, with no Delete', screen: 'backups', phone: ['companion', 'can-change'], mock: { backups: { ...backups, asides } }, run: async (page) => {
+    await page.click('#asides summary', { timeout: 5000 });
+    await page.locator('#asides li:has-text("Memos")').waitFor({ timeout: 3000 });
+    if (await page.locator('#asides button:has-text("Delete")').count()) throw new Error('a phone offers Delete');
+    await assertCleanLayout(page);
+  } },
+  { name: 'Backups: nothing set aside, no row for it', screen: 'backups', run: async (page) => {
+    await page.waitForSelector('#backupRows tr.copygroup', { timeout: 5000 });
+    if (await page.locator('#asides').count()) throw new Error('an empty Set aside shows');
   } },
   // Each app's columns named, its rows opening the app's page (a database, its app's: tested above), no dot
   // before the name; one time format on the screen.

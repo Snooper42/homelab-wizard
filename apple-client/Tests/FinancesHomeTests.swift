@@ -82,6 +82,9 @@ struct FinancesHomeTests {
         #expect(abs(view.recurringPerMonth - (15.49 + 1200 + 10 * 52 / 12)) < 0.001)
         #expect(view.plan.payments.contains { $0.id == "odd" && $0.schedule == nil })
         #expect(FinanceSchedule(every: "2 weeks", start: nil).words == "Every 2 weeks")
+        #expect(FinanceSchedule(every: "6 months", start: nil).words == "Every 6 months")
+        #expect(FinanceSchedule(every: "6 months", start: nil).perMonth == 1.0 / 6)
+        #expect(FinanceSchedule(every: "2 years", start: nil).perMonth == 1.0 / 24)
     }
 
     @Test func accountsBySort() throws {

@@ -5,6 +5,7 @@ import { useState } from 'preact/hooks';
 import { ago, clockText, dayText } from '../format';
 import { CardHead } from '../parts/Card';
 import { Hover } from '../parts/Hover';
+import { Icon } from '../Icon';
 import { Row, Rows } from '../parts/Row';
 
 export interface PhonesActions {
@@ -72,6 +73,47 @@ function Pairing({ p, wall, asked, done }: { p: app.PhonePairing; wall: boolean;
 /** It may do more than look (make changes, or see Finances beyond the money card): that is what can end. */
 const more = (p: companion.Phone) => p.canChange || p.finances === 'view' || p.finances === 'edit';
 
+/** What it may do, in a few words: for its row, whose gear changes it. */
+function may(p: companion.Phone) {
+  if (p.unencrypted) return 'Looks only, paired over the home Wi-Fi';
+  if (p.person) return `${p.personName || p.person}’s own`;
+  if (p.canChange && p.finances === 'edit') return 'Makes changes, Finances too';
+  const money = { edit: 'changes Finances', view: 'sees Finances', card: 'sees the money card' }[p.finances || ''];
+  return (p.canChange ? 'Makes changes' : 'Looks only') + (money ? ', ' + money : '');
+}
+
+/** A device: what it may do and when it was here, and a gear that opens its choices under it (the owner, Jan 1: "a lot
+ * cleaner with like a gear icon or a drop down"; three lists and Remove stood open under every one). */
+function Device({ p, people, pickMay, on }: { p: companion.Phone; people: people.Person[]; pickMay: (p: companion.Phone, v: string) => void; on: PhonesActions }) {
+  const [open, setOpen] = useState(false);
+  const panel = `device-${p.id}`;
+  return (
+    <Row lead={<DeviceIcon name={p.name} />} title={p.name}
+      sub={<>{may(p)} · {ago(p.lastSeen)}{p.until && more(p) ? <span class="phoneuntil"> · until {untilText(p.until)}, then it only looks</span> : ''}</>} end={<>
+        <button type="button" class="iconbtn devicegear" title={`What ${p.name} may do`} aria-label={`What ${p.name} may do`} aria-expanded={open} aria-controls={panel} onClick={() => setOpen(!open)}><Icon name="gear" /></button>
+        {open && <div class="deviceset" id={panel}>
+          {!p.unencrypted && <>
+            <label><span>Access</span>
+              <select class="changepick" aria-label={`What ${p.name} may do`} value={p.person ? '@' + p.person : p.canChange ? 'change' : 'look'} onChange={(e) => pickMay(p, e.currentTarget.value)}>
+                <option value="look">Look only</option>
+                <option value="change">Make changes</option>
+                {p.person && !people.some((x) => x.username === p.person) && <option value={'@' + p.person}>{p.personName || p.person}’s own</option>}
+                {people.map((x) => <option key={x.username} value={'@' + x.username}>{x.name.split(' ')[0]}’s own</option>)}
+              </select></label>
+            <label><span>Finances</span><FinancesPick paired value={p.finances || ''} set={(level) => on.setFinances(p.id, level)} label={`Finances on ${p.name}`} /></label>
+            {/* Only what may end has an end. */}
+            {more(p) && <label><span>For how long</span>
+              <select class="untilpick" aria-label={`How long ${p.name} keeps it`} value={p.until ? 'set' : '0'} onChange={(e) => on.setUntil(p.id, Number(e.currentTarget.value))}>
+                {p.until && <option value="set" disabled>Until {untilText(p.until)}</option>}
+                {untilChoices.map(([h, t]) => <option key={h} value={String(h)}>{t}</option>)}
+              </select></label>}
+          </>}
+          <button type="button" class="small danger" title="Unpair it: it stops working at once" onClick={() => on.remove(p.id)}>Remove</button>
+        </div>}
+      </>} />
+  );
+}
+
 export function Phones({ phones, people = [], on }: { phones: companion.Phone[]; people?: people.Person[]; on: PhonesActions }) {
   const [name, setName] = useState('');
   const [canChange, setCanChange] = useState(false);
@@ -93,30 +135,7 @@ export function Phones({ phones, people = [], on }: { phones: companion.Phone[];
       <CardHead title={<>Paired<Hover label="i" cls="helptip" tip="Never on the internet. A device can only look unless you allow changes." /></>}><span class="muted">{phones.length || 'None yet'}</span></CardHead>
       {!!phones.length && <CardBody>
         <Rows>
-          {phones.map((p) => (
-            <Row key={p.id} lead={<DeviceIcon name={p.name} />} title={p.name}
-              sub={<>{p.unencrypted && 'Looks only (paired over the home Wi-Fi) · '}Last seen {ago(p.lastSeen)}{p.until && more(p) ? <span class="phoneuntil"> · until {untilText(p.until)}, then it only looks</span> : ''}</>} end={<>
-              {/* The same controls on every phone, in the same places: what it may do, Finances, for how long, Remove.
-                  What they say isn't said again under the name; a phone without them says why it only looks. */}
-              {!p.unencrypted && (
-                <select class="changepick" aria-label={`What ${p.name} may do`} value={p.person ? '@' + p.person : p.canChange ? 'change' : 'look'} onChange={(e) => pickMay(p, e.currentTarget.value)}>
-                  <option value="look">Looks only</option>
-                  <option value="change">Can make changes</option>
-                  {p.person && !people.some((x) => x.username === p.person) && <option value={'@' + p.person}>{p.personName || p.person}’s own</option>}
-                  {people.map((x) => <option key={x.username} value={'@' + x.username}>{x.name.split(' ')[0]}’s own</option>)}
-                </select>
-              )}
-              {!p.unencrypted && <FinancesPick paired value={p.finances || ''} set={(level) => on.setFinances(p.id, level)} label={`Finances on ${p.name}`} />}
-              {!p.unencrypted && (
-                <select class="untilpick" aria-label={`How long ${p.name} keeps it`} value={p.until && more(p) ? 'set' : '0'} disabled={!more(p)}
-                  title={more(p) ? undefined : 'Only for a phone that may make changes or see Finances'} onChange={(e) => on.setUntil(p.id, Number(e.currentTarget.value))}>
-                  {p.until && more(p) && <option value="set" disabled>Until {untilText(p.until)}</option>}
-                  {untilChoices.map(([h, t]) => <option key={h} value={String(h)}>{t}</option>)}
-                </select>
-              )}
-              <button class="small" title="Unpair it: it stops working at once" onClick={() => on.remove(p.id)}>Remove</button>
-            </>} />
-          ))}
+          {phones.map((p) => <Device key={p.id} p={p} people={people} pickMay={pickMay} on={on} />)}
         </Rows>
       </CardBody>}
       {/* What the new device may do, a row each, then the buttons that pair it; its code and link take the rows' place. */}

@@ -330,6 +330,12 @@ jobs:
       - name: The free signing certificate for real - made by scripts/signing-cert.sh, two builds signed with it, and macOS takes the second for the same app
         if: runner.os == 'macOS'
         run: go test -tags forreal -run TheSigningCertificateLastsForReal -count=1 -v ./internal/selfupdate
+      - name: A second job goes on while its signed app is replaced, and comes back as the new build, for real (launchd)
+        if: runner.os == 'macOS'
+        timeout-minutes: 8
+        run: |
+          trap 'launchctl bootout "gui/$(id -u)/test.homelab-wizard.goes-on" 2>/dev/null || true' EXIT
+          go test -tags forreal -run AJobGoesOnThroughAnUpdateForReal -count=1 -timeout 7m -v ./internal/selfupdate
       - name: An alert's notification, seen in Notification Center's own record of what it delivered
         if: runner.os == 'macOS'
         run: go test -tags forreal -run DesktopAlertArrivesForReal -count=1 -v ./internal/notify

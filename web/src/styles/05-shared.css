@@ -66,6 +66,8 @@ input, textarea, select, pre, code, dd, .error { -webkit-user-select:text; user-
 img, svg, a { -webkit-user-drag:none; }
 h1:focus, button:focus, summary:focus, .chip:focus, .starter:focus, .app:focus { outline:none; }
 button:focus-visible, summary:focus-visible, .chip:focus-visible, .starter:focus-visible, .app:focus-visible, a:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+/* A field with no ring of its own: the app's colour, not the browser's blue. */
+:where(input, select, textarea):focus-visible { outline:2px solid var(--accent); }
 
 html.os-mac body { font-size:13px; background:transparent; }
 html.os-mac.preview body { background:var(--mac-desktop-light); }
@@ -143,17 +145,17 @@ html.os-linux :is(.btn, button.small):where(:not(.primary, .tint, .copied, .dang
   html.os-linux .btn:not(.primary), html.os-linux button.small:not(.primary) { background:var(--glow-1); }
 }
 
-html.os-mac { --bg:#f5f5f7; --panel:#fff; --sunken:#fafafa; --text:#1d1d1f; --muted:#636366; --line:#e5e5ea; --line-strong:#d1d1d6; --accent:#007aff; --accent-soft:#e8f1ff; --accent-text:#fff; --link:#0066cc; }
-html.os-windows { --bg:#f9f9f9; --panel:#fff; --sunken:#fbfbfb; --text:#1a1a1a; --muted:#5d5d5d; --line:#e5e5e5; --line-strong:#d1d1d1; --accent:#005fb8; --accent-soft:#e6eff8; --accent-text:#fff; --link:var(--accent); }
-html.os-linux { --bg:#fafafb; --panel:#fff; --sunken:#f6f6f7; --text:#2e2e33; --muted:#5e5c64; --line:#e0e0e2; --line-strong:#cdcdd1; --accent:#3584e4; --accent-soft:#e7f0fc; --accent-text:#fff; --link:#1a5fb4; }
+html.os-mac { --bg:#f5f5f7; --panel:#fff; --sunken:#fafafa; --text:#1d1d1f; --muted:#636366; --line:#e5e5ea; --line-strong:#d1d1d6; }
+html.os-windows { --bg:#f9f9f9; --panel:#fff; --sunken:#fbfbfb; --text:#1a1a1a; --muted:#5d5d5d; --line:#e5e5e5; --line-strong:#d1d1d1; }
+html.os-linux { --bg:#fafafb; --panel:#fff; --sunken:#f6f6f7; --text:#2e2e33; --muted:#5e5c64; --line:#e0e0e2; --line-strong:#cdcdd1; }
 @media (prefers-color-scheme: dark) {
-  html.os-mac { --bg:#1e1e1e; --panel:#2a2a2c; --sunken:#232325; --text:#f5f5f7; --muted:#98989d; --line:#3a3a3c; --line-strong:#48484a; --accent:#0a84ff; --accent-soft:#0f2a4a; --accent-text:#fff; --link:#409cff; --primary:#0870d9; --primary-text:#fff; }
-  html.os-windows { --bg:#272727; --panel:#2d2d2d; --sunken:#262626; --text:#fff; --muted:#c5c5c5; --line:#3d3d3d; --line-strong:#4a4a4a; --accent:#60cdff; --accent-soft:#16303d; --accent-text:#000; --link:var(--accent); }
-  html.os-linux { --bad:#fca5a5; --bg:#222226; --panel:#36363a; --sunken:#2a2a2e; --text:#f2f2f3; --muted:#a8a8ad; --line:#3d3d42; --line-strong:#4b4b50; --accent:#78aeed; --accent-soft:#1d2c40; --accent-text:#0d1a2b; --link:var(--accent); }
+  html.os-mac { --bg:#1e1e1e; --panel:#2a2a2c; --sunken:#232325; --text:#f5f5f7; --muted:#98989d; --line:#3a3a3c; --line-strong:#48484a; }
+  html.os-windows { --bg:#272727; --panel:#2d2d2d; --sunken:#262626; --text:#fff; --muted:#c5c5c5; --line:#3d3d3d; --line-strong:#4a4a4a; }
+  html.os-linux { --bad:#fca5a5; --bg:#222226; --panel:#36363a; --sunken:#2a2a2e; --text:#f2f2f3; --muted:#a8a8ad; --line:#3d3d42; --line-strong:#4b4b50; }
 }
-html.sys-accent:is(.os-windows, .os-mac, .os-linux) { --accent:var(--sys-accent-light); --accent-soft:color-mix(in srgb, var(--sys-accent-light) 10%, var(--panel)); --link:var(--sys-link-light); --primary:var(--sys-primary-light); --primary-text:var(--sys-primary-light-text); }
+html.sys-accent:is(.os-windows, .os-mac, .os-linux) { --accent:var(--sys-accent-light); --accent-text:var(--sys-accent-text-light); --accent-soft:color-mix(in srgb, var(--sys-accent-light) 10%, var(--panel)); --link:var(--sys-link-light); --primary:var(--sys-primary-light); --primary-text:var(--sys-primary-light-text); }
 @media (prefers-color-scheme: dark) {
-  html.sys-accent:is(.os-windows, .os-mac, .os-linux) { --accent:var(--sys-accent-dark); --accent-soft:color-mix(in srgb, var(--sys-accent-dark) 15%, var(--panel)); --link:var(--sys-link-dark); --primary:var(--sys-primary-dark); --primary-text:var(--sys-primary-dark-text); }
+  html.sys-accent:is(.os-windows, .os-mac, .os-linux) { --accent:var(--sys-accent-dark); --accent-text:var(--sys-accent-text-dark); --accent-soft:color-mix(in srgb, var(--sys-accent-dark) 15%, var(--panel)); --link:var(--sys-link-dark); --primary:var(--sys-primary-dark); --primary-text:var(--sys-primary-dark-text); }
 }
 
 html.user-accent, html.user-accent:is(.os-windows, .os-mac, .os-linux) { --accent:var(--user-accent-light); --accent-soft:color-mix(in srgb, var(--user-accent-light) 10%, var(--panel)); --accent-text:var(--user-accent-text-light); --link:var(--user-link-light); --primary:var(--user-primary-light); --primary-text:var(--user-primary-light-text); }

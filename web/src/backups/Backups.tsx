@@ -1,9 +1,12 @@
 import { render } from '../parts/guard';
-import { useState } from 'preact/hooks';
+import { useEffect, useState } from 'preact/hooks';
 import { ago, bytes, clockText, dateTimeText, dayText, never, untilText } from '../format';
 import { Card, CardFigure, CardHead } from '../parts/Card';
 import { Hover } from '../parts/Hover';
 import { AppMark } from '../parts/AppMark';
+import { Sheet } from '../parts/Sheet';
+import { errorText } from '../core';
+import { theHost } from '../mirror';
 import { Row, Rows, type Tone } from '../parts/Row';
 
 /** "45 seconds", "3 minutes". */
@@ -450,3 +453,37 @@ export function Gaps({ gaps, add }: { gaps: duplicati.Gap[]; add: () => void }) 
 }
 
 export const mountGaps = (el: Element, props: { gaps: duplicati.Gap[]; add: () => void } | null) => render(props && props.gaps.length ? <Gaps {...props} /> : null, el);
+
+/** What roll backs set aside: each app's data from before one, kept until someone at the homelab's computer deletes it.
+ * remove is missing on any other device, which only lists them. */
+export function Asides({ asides, remove }: { asides: backup.Aside[]; remove?: (a: backup.Aside) => Promise<unknown> }) {
+  const [asked, setAsked] = useState<backup.Aside | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [why, setWhy] = useState('');
+  const day = (a: backup.Aside) => (never(a.when) ? 'an unknown day' : dateTimeText(new Date(a.when)));
+  const close = () => { if (!busy) setAsked(null); };
+  useEffect(() => { const el = document.getElementById('asideSheet'); if (el) el.hidden = !asked; }, [asked]);
+  const go = async () => {
+    setBusy(true); setWhy('');
+    try { await remove!(asked!); setAsked(null); } catch (e) { setWhy(errorText(e)); } finally { setBusy(false); }
+  };
+  return (
+    <>
+      {!!asides.length && <details class="gapsfold" id="asides">
+        <summary><span class="chev" aria-hidden="true" /><strong>Set aside</strong><span class="n">{asides.length}</span><Hover label="i" cls="helptip" tip={`What an app held before it was rolled back. Kept until it's deleted${remove ? '' : `, only on ${theHost}`}.`} /></summary>
+        <Rows kind="gaplist">
+          {asides.map((a) => <Row key={a.app + a.id} title={a.name} sub={`${never(a.when) ? 'Day unknown' : day(a)} · ${bytes(a.size)}${a.needed ? ' · Needed for Undo' : ''}`}
+            end={a.needed ? undefined : remove ? <button type="button" class="small" aria-label={`Delete what ${a.name} held on ${day(a)}`} onClick={() => { setWhy(''); setAsked(a); }}>Delete…</button> : undefined} />)}
+        </Rows>
+      </details>}
+      <Sheet id="asideSheet" titleId="asideTitle">
+        <h2 id="asideTitle">{asked && `Delete what ${asked.name} held on ${day(asked)}?`}</h2>
+        <p class="lead">{asked && `${bytes(asked.size)}. It can't be brought back.`}</p>
+        {why && <p class="bad" role="alert">{why}</p>}
+        <div class="actions"><button type="button" class="small" disabled={busy} onClick={close}>Cancel</button><button type="button" class="btn danger" id="asideGo" disabled={busy} onClick={go}>{busy ? 'Deleting…' : 'Delete'}</button></div>
+      </Sheet>
+    </>
+  );
+}
+
+export const mountAsides = (el: Element, props: { asides: backup.Aside[]; remove?: (a: backup.Aside) => Promise<unknown> }) => render(<Asides {...props} />, el);

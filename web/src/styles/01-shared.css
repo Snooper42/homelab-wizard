@@ -1,7 +1,7 @@
 :root {
   --bg:#f4f6fa; --panel:#fff; --sunken:#f8fafc; --text:#0f172a; --muted:#64748b; --line:#e2e8f0; --line-strong:#cbd5e1;
-  --accent:#2563eb; --accent-soft:#eff4ff; --accent-text:#fff; --link:var(--accent);
-  --primary:var(--link); --primary-text:#fff;
+  --accent:#6d4ae0; --accent-soft:#efebfc; --accent-text:#fff; --link:#5b3fd6;
+  --primary:var(--accent); --primary-text:#fff;
   --ok:#15803d; --ok-soft:#ecfdf3; --warn:#b45309; --warn-soft:#fff7e6; --bad:#b91c1c; --bad-soft:#fef1f1;
   --nav:#0b1324; --nav-text:#cbd5e1; --nav-muted:#7c8aa5; --nav-active:#17223b;
   --shadow:0 1px 2px rgba(15,23,42,.05), 0 1px 3px rgba(15,23,42,.06);
@@ -26,7 +26,7 @@
 @media (prefers-color-scheme: dark) {
   :root {
     --bg:#0b1020; --panel:#121a2c; --sunken:#0e1526; --text:#e5e9f2; --muted:#94a3b8; --line:#222c42; --line-strong:#33405c;
-    --accent:#60a5fa; --accent-soft:#16233f; --accent-text:#06101f;
+    --accent:#9c86f5; --accent-soft:#251f3d; --accent-text:#140c33; --link:#b8a9ff;
     --primary:var(--accent); --primary-text:var(--accent-text);
     --ok:#4ade80; --ok-soft:#10261b; --warn:#fbbf24; --warn-soft:#2a2110; --bad:#f87171; --bad-soft:#2c1517;
     --nav:#070c18; --nav-text:#cbd5e1; --nav-muted:#7c8aa5; --nav-active:#14203a;
@@ -49,6 +49,8 @@ body { font-variant-numeric:tabular-nums; }
 /* A headline figure stands alone, not in a column: its own proportional digits, which also keep it whole at 213px. */
 .antfig { font-variant-numeric:proportional-nums; }
 [hidden] { display:none !important; }
+/* Safari alone gives these 2px around: a split button came apart on an iPhone (the owner, Jan 1). */
+:where(button, select, textarea, input:not([type=checkbox], [type=radio], [type=range])) { margin:0; }
 button { font:inherit; }
 a { color:var(--link); cursor:pointer; text-decoration:none; } a:hover { text-decoration:underline; }
 .muted { color:var(--muted); }
@@ -78,6 +80,10 @@ html:not(.companion) nav:has(> button:is([data-screen="finances"], [data-screen=
 main { flex:1; min-width:0; overflow:auto; padding:26px 30px 40px; position:relative; }
 /* How far the shell's bar (.shellnav) reaches below main's top padding: a screen's own sticky header holds under it. */
 main { --below-bar:26px; }
+/* The backdrop (the owner, Dec 31: "what happened to the purple hue everywhere in the app?"): two soft glows on the page's
+ * own colour, in the accent and teal, still while the page scrolls. None with more contrast asked for. */
+@media (prefers-contrast: no-preference) { html:not(.kiosk) main { background-image:radial-gradient(85% 65% at 22% 0, color-mix(in srgb, var(--accent) var(--glow-a, 16%), transparent), transparent 70%), radial-gradient(60% 50% at 100% 100%, color-mix(in srgb, var(--cyan) var(--glow-b, 9%), transparent), transparent 70%) !important; } }
+@media (prefers-color-scheme: dark) { main { --glow-a:30%; --glow-b:12%; } }
 .screen { display:none; max-width:1280px; } .screen.active { display:block; }
 main > .screen { margin-inline:auto; }
 h1 { font-size:24px; line-height:1.2; margin:0; letter-spacing:-.02em; }

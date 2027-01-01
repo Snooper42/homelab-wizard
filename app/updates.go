@@ -17,6 +17,7 @@ import (
 	"github.com/Snooper42/homelab-wizard/internal/diskspace"
 	"github.com/Snooper42/homelab-wizard/internal/selfupdate"
 	"github.com/Snooper42/homelab-wizard/internal/tray"
+	"github.com/Snooper42/homelab-wizard/internal/turn"
 )
 
 // One look for updates covers the homelab files and the app's own build:
@@ -256,13 +257,17 @@ func (a *App) look() {
 
 // UpdateStep is how far Update now has come, sent as "update:step".
 type UpdateStep struct {
-	Step    string `json:"step"`    // files, wait (behind an install), app, done, failed
+	Step    string `json:"step"`    // files, wait (behind another job), app, done, failed
 	Percent int    `json:"percent"` // the whole update's, 0 to 100
 	Error   string `json:"error,omitempty"`
 }
 
 // busyRetry is how often an update waiting for an install looks again.
 var busyRetry = 2 * time.Second
+
+// sayWait is how often an update that waits says so again: a page on a phone
+// takes one that was quiet for a quarter of an hour for closed.
+var sayWait = 5 * time.Minute
 
 // UpdateNow puts the update in place: the homelab files first, then the
 // app's new build, which quits this one and opens again. With only the
@@ -320,6 +325,12 @@ func (a *App) UpdateNow() error {
 		a.look()
 		return nil
 	}
+	// The new build restarts the background agent, and what it runs ends with
+	// it: a nightly backup halfway through leaves apps stopped.
+	release, err := a.holdForUpdate(func() { step("wait", 60) })
+	if err != nil {
+		return fail(err)
+	}
 	step("app", 60)
 	to := ""
 	if r := a.pendingRelease(); r != nil {
@@ -327,10 +338,44 @@ func (a *App) UpdateNow() error {
 	}
 	saveUpdated(Updated{Version: s.Version, Notes: s.Notes, News: s.News, At: time.Now(), Commit: to})
 	if err := a.InstallAppUpdate(); err != nil {
+		release()
 		_ = os.Remove(updatedPath())
 		return fail(err)
 	}
+	// Kept as the app closes, so no other job starts: it goes with this
+	// process. One still open long after wasn't replaced, and holds nobody up.
+	time.AfterFunc(keepTurn, release)
 	return nil
+}
+
+// keepTurn is far past what closing takes (selfupdate's swapScript).
+const keepTurn = 5 * time.Minute
+
+// holdForUpdate waits for the job that has the turn (internal/turn) to end,
+// saying so meanwhile, and takes the turn.
+func (a *App) holdForUpdate(waits func()) (release func(), err error) {
+	if a.root == "" {
+		return func() {}, nil
+	}
+	if _, busy := turn.First(a.root); busy {
+		waits()
+		t, over := time.NewTicker(sayWait), make(chan struct{})
+		said := make(chan struct{})
+		go func() {
+			defer close(said)
+			defer t.Stop()
+			for {
+				select {
+				case <-over:
+					return
+				case <-t.C:
+					waits()
+				}
+			}
+		}()
+		defer func() { close(over); <-said }()
+	}
+	return turn.Hold(a.ctx, a.root, "updating Homelab Wizard")
 }
 
 // ClearUpdated takes "Updated to …" away once it was seen.

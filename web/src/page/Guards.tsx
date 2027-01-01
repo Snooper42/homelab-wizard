@@ -28,7 +28,7 @@ export function Stopped({ stopped, clear }: { stopped: crowdsec.Protection | nul
   const count = groups.reduce((t, g) => t + g.count, 0);
   const more = groups.length - stoppedShown;
   const head = s && count ? `${count} today` + (s.bannedNow ? ` · ${s.bannedNow} banned now` : '') : '';
-  const quiet = !s ? '' : s.cleared ? `Nothing new since ${clockText(new Date(s.cleared))}.` : s.week ? `Nothing yet today; ${s.week === 1 ? '1' : s.week} this week${s.recent?.[0] ? `, the last ${ago(s.recent[0].when)}` : ''}.` : 'Nothing this week.';
+  const quiet = !s ? '' : s.cleared ? `Nothing new since ${clockText(new Date(s.cleared))}.` : s.week ? `Nothing yet today; ${s.week === 1 ? '1' : s.week} this week${s.recent?.[0] ? `, the last ${ago(s.recent[0].when)}` : ''}.` : 'Nothing today or this week.';
   const sheet = () => { const el = document.getElementById('stoppedSheet'); if (el) el.hidden = !el.hidden; };
   return (
     <Card kind="alerts pagecard" id="appStopped">
@@ -73,7 +73,7 @@ export function Private({ privacy, connect, givePassword, busy }: { privacy: wir
             end={v.fix === 'wire' ? <button class="small change" disabled={busy} onClick={connect}>Connect apps</button>
               : v.fix === 'qbit-password' && <button class="small change" disabled={busy} title="qBittorrent restarts; downloads stay" onClick={givePassword}>Fix password</button>} />
           {/* Searching (Prowlarr) too: through the VPN when it lives in Gluetun's network (SEARCH_THROUGH_VPN). */}
-          {v.search && <Row dot={/through ProtonVPN/.test(v.search) ? 'ok' : 'warn'} title={/through ProtonVPN/.test(v.search) ? 'Searching: through the VPN too' : 'Searching: from your home connection'} sub={v.search} />}
+          {v.search && <Row dot={/through ProtonVPN/.test(v.search) ? 'ok' : 'warn'} title={/through ProtonVPN/.test(v.search) ? 'Searching: through the VPN too' : /^FlareSolverr/.test(v.search) ? 'Searching: partly from your home connection' : 'Searching: from your home connection'} sub={v.search} />}
         </Rows>
       )}
     </Card>

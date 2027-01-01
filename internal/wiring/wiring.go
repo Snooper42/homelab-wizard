@@ -63,6 +63,8 @@ type App struct {
 	// Stale, when set, says why other apps can't reach it: it lives in the
 	// network of a Gluetun that has since been made again (followContainers).
 	Stale string
+	// Tunnel: it lives in Gluetun's network (followContainers), so it reaches the internet as the VPN does.
+	Tunnel bool
 	// Household is where the household's players reach it, for Decypharr's
 	// link files (decypharrconf.Address); "" for the other apps.
 	Household string
@@ -117,6 +119,8 @@ type Wirer struct {
 	notUp   map[string]error
 	retryIn time.Duration     // pause between attempts to save; 5s unless a test sets it
 	fixes   map[string]string // a step's one-click fix, by its text (Link.Fix)
+	// comicBack is until when Kapowarr may be away: a changed proxy restarts it (comicrequests.go).
+	comicBack time.Time
 	// needleToken is DroppedNeedle's sign-in for the run (droppedneedle.go).
 	needleToken string
 	// bookToken is ReadMeABook's (readmeabook.go).
@@ -150,6 +154,12 @@ func New(c *catalog.Catalog, containers []docker.Container, env map[string]strin
 // its searches still leave from home. One left in the network of a Gluetun
 // made again since has no network at all (Stale).
 func followContainers(apps map[string]App, report *detect.Report) {
+	if s, ok := apps[catalog.SolverApp]; ok {
+		if _, m := report.State(catalog.SolverApp); m != nil && m.Container.NetworkMode != "" {
+			s.Tunnel = strings.HasPrefix(m.Container.NetworkMode, "container:")
+			apps[catalog.SolverApp] = s
+		}
+	}
 	p, ok := apps[catalog.SearchApp]
 	if !ok {
 		return
@@ -164,11 +174,11 @@ func followContainers(apps map[string]App, report *detect.Report) {
 	port := p.Internal[strings.LastIndex(p.Internal, ":")+1:]
 	mode := m.Container.NetworkMode
 	if !strings.HasPrefix(mode, "container:") {
-		p.Internal = "http://" + catalog.SearchApp + ":" + port
+		p.Internal, p.Tunnel = "http://"+catalog.SearchApp+":"+port, false
 		apps[catalog.SearchApp] = p
 		return
 	}
-	p.Internal = "http://" + catalog.VPNApp + ":" + port
+	p.Internal, p.Tunnel = "http://"+catalog.VPNApp+":"+port, true
 	if _, g := report.State(catalog.VPNApp); g != nil && g.Container.ID != "" && !strings.HasPrefix(g.Container.ID, strings.TrimPrefix(mode, "container:")) {
 		p.Stale = "Prowlarr is still on the network of a VPN container that has since been replaced, so nothing can reach it. Start media automation again (homelab up, or Fix it on Home), then Connect apps."
 	}
@@ -195,8 +205,8 @@ func AppsFrom(c *catalog.Catalog, running func(id string) bool, env map[string]s
 		if strings.HasPrefix(a.NetworkMode, "service:") {
 			host = strings.TrimPrefix(a.NetworkMode, "service:")
 		}
-		if a.ID == catalog.SearchApp && catalog.SearchThroughVPN(lookup) {
-			host = catalog.VPNApp // compose/overlays/search-through-vpn.yaml
+		if (a.ID == catalog.SearchApp || a.ID == catalog.SolverApp) && catalog.SearchThroughVPN(lookup) {
+			host, app.Tunnel = catalog.VPNApp, true // compose/overlays/search-through-vpn.yaml
 		}
 		if p := a.WebContainerPort(lookup); p > 0 {
 			app.Internal = "http://" + host + ":" + strconv.Itoa(p)
@@ -390,6 +400,7 @@ func (w *Wirer) Plan() []Link {
 // Apply makes each link, reporting each one as it finishes.
 func (w *Wirer) Apply(ctx context.Context, progress func(Link)) []Link {
 	w.keys, w.notUp, w.needleToken, w.bookToken = map[string]string{}, map[string]error{}, "", ""
+	w.comicBack = time.Time{}
 	defer func() { w.JellyfinAdmin = nil }() // used by every sign-in of this run, then forgotten
 	links := []Link{}
 	failedWith := map[string]string{} // each app's first failure, by app
@@ -705,13 +716,24 @@ func (w *Wirer) prowlarrApp(ctx context.Context, client, impl string) (string, s
 	})
 }
 
+// solverFor is where app reaches FlareSolverr: beside it when both live in Gluetun's network.
+func (w *Wirer) solverFor(app string) string {
+	host := catalog.SolverApp
+	if w.Apps[catalog.SolverApp].Tunnel {
+		if host = catalog.VPNApp; w.Apps[app].Tunnel {
+			host = "localhost"
+		}
+	}
+	return "http://" + host + ":8191"
+}
+
 func (w *Wirer) flareSolverr(ctx context.Context) (string, string, error) {
 	key, err := w.ready(ctx, "prowlarr")
 	if err != nil {
 		return "", "", err
 	}
 	const tip = "add the flaresolverr tag to indexers behind Cloudflare"
-	host := map[string]any{"host": "http://flaresolverr:8191/"}
+	host := map[string]any{"host": w.solverFor("prowlarr") + "/"}
 	state, detail, err := w.ensure(ctx, "prowlarr", key, "indexerProxy", "FlareSolverr", host, func() (resource, error) {
 		var tag struct {
 			ID int `json:"id"`

@@ -1,3 +1,4 @@
+import { sentence } from '../ui/veil';
 import { Row, Rows } from '../../parts/Row';
 import { Amount } from '../ui/Amount';
 import { Widget } from '../ui/Widget';
@@ -28,7 +29,7 @@ export function HomelabWidget({ v, replaced, keep }: { v: finance.View; replaced
             when={<><Amount value={year(r.payment)} form="full" /> a year</>} whenPlain />
         ))}
       </Rows>}
-      {!!cancelled.length && <p class="fx-sub fx-cancelled">Cancelled because of the homelab: <strong>{money(total)} a year</strong> ({cancelled.map((c) => c.name).join(', ')}).</p>}
+      {!!cancelled.length && <p class="fx-sub fx-cancelled">{sentence(() => <>Cancelled because of the homelab: <strong>{money(total)} a year</strong> ({cancelled.map((c) => c.name).join(', ')}).</>)}</p>}
     </Widget>
   );
 }

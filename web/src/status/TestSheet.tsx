@@ -13,7 +13,7 @@ import { state, statusById } from './state';
 const kinds: [string, RegExp][] = [
   ['Drives', /^(drive health|disk space|disk runway) \(|^apps' drive$/],
   ['Backups', / backup$|^duplicati /],
-  ['Addresses', /^(website certificate|app addresses|home dns|the devices' DNS|cloudflare tunnel|tunnel)$|^home only \(/],
+  ['Addresses', /^(website certificate|domain registration|app addresses|home dns|the devices' DNS|cloudflare tunnel|tunnel)$|^home only \(/],
   ['Requests', /^requests arriving$|^saved key \(TorBox/],
   ['Protection', /^crowdsec bouncer$|^vaultwarden sign-ups$/],
 ];

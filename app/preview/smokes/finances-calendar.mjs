@@ -336,8 +336,8 @@ export const financesCalendarSmokes = [
       if (await page.$('#finances .fx-board > .fx-goals')) throw new Error('the goals show on the computer’s Dashboard');
       return;
     }
-    const first = await page.evaluate(() => [...document.querySelectorAll('#finances .fx-board > .card')].slice(0, 3).map((e) => e.querySelector('h2, strong')?.textContent));
-    if (first.join() !== 'Safe to spend,Recurring,Coming up') throw new Error('the Dashboard opens with ' + first.join(', '));
+    const first = await page.evaluate(() => [...document.querySelectorAll('#finances .fx-board > .card')].slice(0, 4).map((e) => e.querySelector('h2, strong')?.textContent));
+    if (first.join() !== 'After payday,Safe to spend,Recurring,Coming up') throw new Error('the Dashboard opens with ' + first.join(', '));
     // A few bills at first; the rest on asking.
     if ((await page.$$('.fx-comingrows > li')).length !== 5) throw new Error('not five bills at first');
     await page.click('.fx-comingup .fx-showrest');

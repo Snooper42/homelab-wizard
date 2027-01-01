@@ -283,6 +283,7 @@ try { if ((window.__MOCK || {}).tidyTab) localStorage.setItem('homelab.tidyTab',
     // Devices on the tailnet: none unless a case gives them (Tailscale not running).
     TailnetDevices: () => (M.tailnetDevices ? later(M.tailnetDevices) : Promise.reject(new Error('Tailscale is not running'))),
     DuplicatiJobs: () => (M.duplicatiError ? Promise.reject(new Error(M.duplicatiError)) : later(M.duplicatiJobs || [])),
+    DeleteAside: (app, id) => (M.asideFails ? Promise.reject(new Error(M.asideFails)) : later(null).then(() => { (M.asideDeleted ||= []).push(`${app}/${id}`); M.backups = { ...M.backups, asides: M.backups.asides.filter((a) => a.app !== app || a.id !== id) }; })),
     BackupGaps: () => (M.duplicatiError ? Promise.reject(new Error(M.duplicatiError)) : later(M.backupGaps || [])),
     Alerts: () => later(M.alerts || []),
     AlertLog: () => later(M.alertLog || []),
@@ -331,6 +332,18 @@ try { if ((window.__MOCK || {}).tidyTab) localStorage.setItem('homelab.tidyTab',
       M.accepted = [...(M.accepted || []), id];
       M.notes = { ...M.notes, status: { ...st, pending_devices: st.pending_devices.filter((p) => p.id !== id) } };
       return later(null);
+    },
+    // Ad blocking, on unless a check says otherwise (M.ads); a pause ends by itself, as AdGuard Home's does. adsFail refuses a change.
+    AdBlocking: () => {
+      if (M.ads?.until && Date.parse(M.ads.until) <= Date.now()) M.ads = { on: true };
+      M.adsAsked = (M.adsAsked || 0) + 1;
+      return later({ on: true, ...M.ads });
+    },
+    PauseAdBlocking: (minutes) => {
+      M.adsSet = [...(M.adsSet || []), minutes];
+      if (M.adsFail) return Promise.reject(new Error(M.adsFail));
+      M.ads = minutes ? { on: false, until: new Date(Date.now() + minutes * 60000).toISOString() } : { on: true };
+      return later(M.ads);
     },
     HomeDNS: () => (M.homeDNS ? later(M.homeDNS) : Promise.reject(new Error('AdGuard Home is not running'))),
     // Status's Downloads card (arr item 6): none unless a check gives one (M.downloads).
@@ -627,8 +640,8 @@ try { if ((window.__MOCK || {}).tidyTab) localStorage.setItem('homelab.tidyTab',
     FinancesTap: (what) => {
       (M.tapped ??= []).push(what);
       if (what === 'on' && M.tapProblem) return later(null).then(() => { throw new Error(M.tapProblem); });
-      if (what) M.tapLink = what === 'on' ? { on: true, url: 'https://homelab.tail1.ts.net:8099/finances/add', key: String(M.tapped.length).repeat(48) } : { on: false };
-      return later(M.tapLink || { on: false });
+      if (what) M.tapLink = what === 'on' ? { on: true, url: 'https://homelab.tail1.ts.net:8099/finances/add', key: String(M.tapped.length).repeat(48), heard: {} } : { on: false, heard: {} };
+      return later(M.tapLink ? { ...M.tapLink } : { on: false, heard: {} });
     },
     // An export saved where the dialog said: exportPick, '' for cancelled; each kept in exported.
     ExportFinances: (name, text) => { (M.exported ??= []).push({ name, text }); return later(M.exportPick ?? `/Users/alex/Downloads/${name}`); },
@@ -738,6 +751,28 @@ try { if ((window.__MOCK || {}).tidyTab) localStorage.setItem('homelab.tidyTab',
       if (action === 'restore-test' && M.restoreSkip) M.backups = { ...M.backups, restoreTest: { ...M.backups.restoreTest, lastSkipped: new Date().toISOString(), skipReason: M.restoreSkip } };
       if (apply && action === 'fix') M.fixPlan = M.fixPlanAfter || { runtime: true, items: [] };
       if (apply && action === 'remove') M.status = { ...M.status, apps: M.status.apps.map((a) => (a.id === target ? { ...a, state: 'missing', health: undefined, since: undefined } : a)) };
+    },
+    async WatchAddress(name, address) {
+      (M.addressSet ||= []).push([name, address]);
+      await later(null);
+      if (M.addressError) throw new Error(M.addressError);
+      const rest = (M.status.others || []).filter((o) => !o.address || o.name !== name), now = new Date().toISOString();
+      M.status = { ...M.status, others: address ? [...rest, { name, address, state: 'running', watched: true, since: now, checked: now, ms: 12 }] : rest };
+    },
+    // What Uptime Kuma watches (M.kuma); kumaError: it can't be read.
+    async UptimeKuma() {
+      await later(null);
+      if (M.kumaError) throw new Error(M.kumaError);
+      return M.kuma || { found: [] };
+    },
+    // Homepage's bookmarks (M.bookmarks).
+    async HomepageLinks() { await later(null); return M.bookmarks || { found: [] }; },
+    async WatchAddresses(list) {
+      M.addressesSet = [...(M.addressesSet || []), list];
+      await later(null);
+      const now = new Date().toISOString();
+      M.status = { ...M.status, others: [...(M.status.others || []).filter((o) => !list.some((a) => o.address && a.name === o.name)),
+        ...list.map(({ name, address, quiet, everyone }) => ({ name, address, everyone, state: 'running', ...(quiet ? {} : { watched: true, since: now, checked: now, ms: 12 }) }))] };
     },
     async WatchContainer(name, on) {
       (M.watchSet ||= []).push([name, on]);
@@ -903,6 +938,16 @@ try { if ((window.__MOCK || {}).tidyTab) localStorage.setItem('homelab.tidyTab',
         RequestsPoster: (name) => { (M.requestPosters ||= []).push(name); return later(window.__tidyCover('movies', name)); },
         RequestsAsk: (t) => change(['ask', t.kind, t.id], (rows) => (rows.some((r) => !not(t.kind, t.id)(r)) ? rows : [{ ...t, state: 'sending', asked: new Date().toISOString() }, ...rows])),
         RequestsRemove: (kind, id) => change(['remove', kind, id], (rows) => rows.filter(not(kind, id))),
+        // M.requestTop is what the best are, for any picks (M.requestPicks keeps them).
+        RequestsTop: (p) => { (M.requestPicks ||= []).push(p); return M.requestTopFails ? Promise.reject(new Error(M.requestTopFails)) : later({ hits: (M.requestTop || []).filter((h) => h.kind === p.kind).slice(0, p.top) }); },
+        RequestsAddList: (name, titles) => { (M.requestCalls ||= []).push(['list', name, titles.map((t) => t.id)]); if (M.requestFails) return Promise.reject(new Error(M.requestFails)); const d = now();
+          keep({ ...d, lists: [...(d.lists || []), { id: 'l' + ((d.lists || []).length + 1), name, kind: titles[0].kind, done: 0, of: titles.length, left: titles.length * 2 }] }); return later(all()); },
+        RequestsLookMissing: (id) => { (M.requestCalls ||= []).push(['missing', id]); if (M.requestFails) return Promise.reject(new Error(M.requestFails)); const d = now();
+          keep({ ...d, missing: d.missing.map((m) => (m.id === id ? { ...m, seasons: m.seasons.map((s) => (s.coming ? s : { ...s, look: true })) } : m)) }); return later(all()); },
+        RequestsLookForAll: () => { (M.requestCalls ||= []).push(['every']); if (M.requestFails) return Promise.reject(new Error(M.requestFails)); const d = now(), of = d.missing.flatMap((m) => m.seasons).filter((s) => !s.coming).length;
+          keep({ ...d, lists: [...(d.lists || []), { id: 'all', name: 'Missing episodes', kind: 'tv', look: true, done: 0, of, left: of * 2 }] }); return later(all()); },
+        RequestsListDo: (id, what) => { (M.requestCalls ||= []).push([what, id]); if (M.requestFails) return Promise.reject(new Error(M.requestFails)); const d = now();
+          keep({ ...d, lists: what === 'stop' ? d.lists.filter((b) => b.id !== id) : d.lists.map((b) => (b.id === id ? { ...b, paused: what === 'pause' } : b)) }); return later(all()); },
         RequestsLook: (kind, id) => change(['look', kind, id], (rows) => rows.map((r) => (not(kind, id)(r) ? r : { ...r, look: true }))),
       };
     })(),
@@ -1096,7 +1141,7 @@ try { if ((window.__MOCK || {}).tidyTab) localStorage.setItem('homelab.tidyTab',
     // The form as a phone gets it (serve_phone.go's listPhoneSettings): every setting, and the ones it may not change.
     const desk = app.Settings, deskSave = app.SaveSettings;
     // PhoneEveryday, as TestThePreviewsPhoneSettings keeps it: all but these stay the computer's.
-    const everyday = ['TZ', 'SHOW_LIBRARY', 'SHOW_FINANCES', 'KEEP_AWAKE', 'BATTERY_SAVER', 'DESKTOP_ALERTS', 'QUIET_HOURS', 'WATCHTOWER_SCHEDULE', 'UPDATE_COPY_LIMIT', 'AUTO_ROLLBACK', 'AUTO_HEAL',
+    const everyday = ['TZ', 'SHOW_LIBRARY', 'SHOW_FINANCES', 'KEEP_AWAKE', 'BATTERY_SAVER', 'DESKTOP_ALERTS', 'READY_ALERTS', 'QUIET_HOURS', 'WATCHTOWER_SCHEDULE', 'UPDATE_COPY_LIMIT', 'AUTO_ROLLBACK', 'AUTO_HEAL',
       'UPDATES_HELD', 'OLLAMA_MODEL', 'SPEEDTEST_SCHEDULE', 'TIDY_UP', 'TIDY_INBOX', 'TIDY_INBOX_WHEN', 'TIDY_SCRUB', 'TIDY_TDARR_REST', 'TIDY_ARR_REST',
       'TIDY_KEEP_LANGUAGES', 'TIDY_VIDEO_CODEC', 'TIDY_SHRINK_LOSSLESS', 'TIDY_LYRICS', 'TIDY_MUSIC_ENGINE', 'PAPERLESS_OCR_LANGUAGE', 'PROTONVPN_SERVER_COUNTRIES'];
     const phoneForm = (list) => ({ settings: list, computerOnly: (list || []).filter((x) => x.secret || !everyday.includes(x.key)).map((x) => x.key) });
@@ -1152,7 +1197,7 @@ try { if ((window.__MOCK || {}).tidyTab) localStorage.setItem('homelab.tidyTab',
     // Only their apps come to their phone (OnlyTheirs): M.mineApps.
     if (M.mineApps && M.status) M.status = { ...M.status, apps: M.mineApps.map((id) => (M.mineAsleep || []).includes(id) ? { ...M.status.apps.find((x) => x.id === id), id, name: M.catalog?.apps?.find((x) => x.id === id)?.name || id, url: 'http://localhost:1/' + id, address: id + '.example.test', state: 'stopped', health: '', asleep: true } : M.status.apps.find((x) => x.id === id) || { id, name: M.catalog?.apps?.find((x) => x.id === id)?.name || id, state: 'running', health: 'healthy', url: 'http://homelab.local:8080' }) };
     const items = app.TidyItems, item = app.TidyItem, newest = app.TidyNewest;
-    app.MyHome = () => (M.mineError ? later(null).then(() => { throw new Error(M.mineError); }) : later({ name: 'Anna', home: { ...M.mine }, restart: M.stuck || [], ...(M.lockFirst && !M.sealed ? { lockFirst: true } : {}) }));
+    app.MyHome = () => (M.mineError ? later(null).then(() => { throw new Error(M.mineError); }) : later({ name: 'Anna', home: { ...M.mine }, restart: M.stuck || [], links: M.myLinks, ...(M.lockFirst && !M.sealed ? { lockFirst: true } : {}) }));
     app.SaveMyHome = (home) => later(null).then(() => { if (M.saveMineError) throw new Error(M.saveMineError); (M.mineSaved ??= []).push(home); M.mine = home; return null; });
     app.RestartMine = (id) => later(null, 300).then(() => { (M.restarted ??= []).push(id); if (M.restartError) throw new Error(M.restartError); M.stuck = (M.stuck || []).filter((x) => x !== id); M.status = { ...M.status, apps: M.status.apps.map((a) => (a.id === id && a.asleep ? { ...a, asleep: false, state: 'running', health: 'healthy' } : a)) }; return null; });
     const lib = (fn) => (...args) => (M.libraryError ? later(null).then(() => { throw new Error(M.libraryError); }) : fn(...args));

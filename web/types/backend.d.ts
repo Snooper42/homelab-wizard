@@ -53,6 +53,7 @@ declare namespace api {
     upFor?: string;
     oneSignIn?: string;
     asleep?: boolean;
+    halfPutBack?: boolean;
     reach?: string;
     waitingFor?: string;
     stoppedAt?: string;
@@ -179,6 +180,7 @@ declare namespace api {
     unmatched: number;
     others?: outside.Other[];
     savings: number;
+    savingsLibrary?: number;
     pinned?: string[];
     updates: updates.State;
     batteryPaused?: string[];
@@ -333,6 +335,7 @@ declare namespace app {
   interface LinksView {
     installed: boolean;
     links?: links.Status | null;
+    player?: links.Player | null;
   }
   interface MenuEntry {
     available: boolean;
@@ -489,6 +492,14 @@ declare namespace ask {
 }
 
 declare namespace backup {
+  interface Aside {
+    app: string;
+    name: string;
+    id: string;
+    when: string;
+    size: number;
+    needed?: boolean;
+  }
   interface Copy {
     id: string;
     name: string;
@@ -529,6 +540,7 @@ declare namespace backup {
     plainExports?: string[];
     kopia?: backup.Engine | null;
     nights?: backup.Night[];
+    asides?: backup.Aside[];
   }
   interface RestoreLog {
     lastTest: string;
@@ -624,6 +636,11 @@ declare namespace companion {
 }
 
 declare namespace core {
+  interface Blocking {
+    on: boolean;
+    until?: string;
+    problem?: string;
+  }
   interface Sections {
     library: boolean;
     finances: boolean;
@@ -834,6 +851,7 @@ declare namespace finance {
     detail?: string;
     whose?: string;
     updated?: string;
+    typedAt?: string;
     history?: finance.Point[];
     paidEach?: boolean;
     spend?: number;
@@ -885,6 +903,11 @@ declare namespace finance {
     last: string;
     spent: number;
     categories: finance.CategorySpend[];
+  }
+  interface CancelBy {
+    payment: string;
+    by: string;
+    renews: string;
   }
   interface Cancelled {
     name: string;
@@ -1105,6 +1128,8 @@ declare namespace finance {
     type?: string;
     payer?: string;
     trial?: boolean;
+    notice?: number;
+    kept?: string;
   }
   interface Payoff {
     account: string;
@@ -1172,6 +1197,7 @@ declare namespace finance {
     calendarKey?: string;
     calendarAmounts?: boolean;
     hideAmounts?: boolean;
+    said?: finance.Said[];
     holdingsRead?: string;
     readByHand?: boolean;
     rev?: string;
@@ -1205,6 +1231,13 @@ declare namespace finance {
     max?: number;
     account?: string;
     tag?: string;
+  }
+  interface Said {
+    last: string;
+    on: string;
+    left: number;
+    in: number;
+    out: number;
   }
   interface SavedReport {
     name: string;
@@ -1267,6 +1300,7 @@ declare namespace finance {
     back?: number;
     backBy?: string;
     review?: boolean;
+    at?: string;
     tap?: string;
     unsure?: boolean;
   }
@@ -1283,6 +1317,7 @@ declare namespace finance {
     start: Record<string, number>;
     since: finance.Past[];
     back?: finance.Owing[];
+    cancelBy?: finance.CancelBy[];
     payIn?: finance.PayIn[];
     payDue?: finance.PayDue[];
     periods: finance.Period[];
@@ -1842,6 +1877,14 @@ declare namespace library {
 }
 
 declare namespace links {
+  interface Player {
+    on: boolean;
+    running: boolean;
+    address?: string;
+    links: number;
+    lost: number;
+    able: boolean;
+  }
   interface Status {
     reached: boolean;
     problem?: string;
@@ -1854,6 +1897,7 @@ declare namespace links {
     checkedAt?: string | null;
     nextCheck?: string | null;
     held?: string;
+    unprotected?: string;
     words: string;
     warn: boolean;
   }
@@ -2019,14 +2063,30 @@ declare namespace notify {
 }
 
 declare namespace outside {
+  interface Address {
+    name: string;
+    address: string;
+    quiet?: boolean;
+    everyone?: boolean;
+  }
+  interface Kuma {
+    found: outside.Address[];
+    apps?: number;
+    already?: number;
+    left?: string[];
+  }
   interface Other {
     name: string;
     image?: string;
+    address?: string;
+    checked?: string | null;
+    ms?: number;
     state: string;
     since?: string | null;
     wrong?: string;
     watched?: boolean;
     listed?: boolean;
+    everyone?: boolean;
   }
 }
 
@@ -2091,6 +2151,18 @@ declare namespace releases {
 }
 
 declare namespace requests {
+  interface Batch {
+    id: string;
+    name: string;
+    kind: string;
+    look?: boolean;
+    done: number;
+    of: number;
+    paused?: boolean;
+    left: number;
+    held?: string;
+    until?: string;
+  }
   interface Found {
     hits: requests.Hit[];
     trouble?: string;
@@ -2107,7 +2179,29 @@ declare namespace requests {
     version: string;
     same?: boolean;
     rows: requests.Row[];
+    lists?: requests.Batch[];
+    missing?: requests.Missing[];
     trouble?: string;
+  }
+  interface Missing {
+    id: number;
+    title: string;
+    poster?: string;
+    seasons: requests.MissingSeason[];
+  }
+  interface MissingSeason {
+    season: number;
+    episodes: number;
+    coming?: boolean;
+    why?: string;
+    next?: string;
+    look?: boolean;
+  }
+  interface Picks {
+    kind: string;
+    top: number;
+    decade?: number;
+    genre?: number;
   }
   interface Row {
     kind: string;
@@ -2124,6 +2218,7 @@ declare namespace requests {
     by?: string;
     percent?: number;
     look?: boolean;
+    unknown?: boolean;
   }
   interface Title {
     kind: string;
@@ -2160,6 +2255,7 @@ declare namespace savings {
   interface Point {
     date: string;
     annual: number;
+    library?: number | null;
   }
 }
 
@@ -2194,6 +2290,7 @@ declare namespace settings {
     secret: boolean;
     set: boolean;
     value?: string;
+    ends?: string;
   }
 }
 
@@ -2278,6 +2375,7 @@ declare namespace stopped {
     why?: string;
     restarts?: number;
     freed?: number;
+    was?: stopped.Stop | null;
   }
 }
 
@@ -2312,10 +2410,16 @@ declare namespace tailnet {
 }
 
 declare namespace tapadd {
+  interface Heard {
+    at?: string;
+    added?: string;
+    problem?: string;
+  }
   interface Link {
     on: boolean;
     url?: string;
     key?: string;
+    heard: tapadd.Heard;
   }
 }
 
@@ -2467,6 +2571,7 @@ declare namespace wiring {
 /** The Go methods the frontend calls: window.go.main.App. */
 interface Backend {
     AcceptNotesDevice(arg1: string): Promise<void>;
+    AdBlocking(): Promise<core.Blocking>;
     AddCustom(arg1: custom.Spec): Promise<api.Catalog>;
     AddNotesVault(arg1: string, arg2: string): Promise<void>;
     AlertLog(): Promise<history.Alert[]>;
@@ -2494,6 +2599,7 @@ interface Backend {
     CopySetting(arg1: string): Promise<void>;
     CrashSeen(): Promise<void>;
     CreateHomelab(): Promise<app.HostInfo>;
+    DeleteAside(arg1: string, arg2: string): Promise<void>;
     Downloads(): Promise<downloads.Card>;
     DownloadsPrivate(): Promise<wiring.Privacy>;
     DropBox(): Promise<app.DropBox>;
@@ -2547,6 +2653,7 @@ interface Backend {
     History(arg1: string, arg2: string, arg3: number): Promise<history.Entry[]>;
     HomeDNS(): Promise<dnsguard.Devices>;
     Homelab(arg1: string, arg2: string, arg3: boolean): Promise<void>;
+    HomepageLinks(): Promise<outside.Kuma>;
     Host(): Promise<app.HostInfo>;
     Install(arg1: string[], arg2: Record<string, string>): Promise<api.Started[]>;
     InstallAppUpdate(): Promise<void>;
@@ -2582,6 +2689,7 @@ interface Backend {
     OpenWelcome(arg1: string): Promise<void>;
     PairPerson(arg1: string): Promise<app.PhonePairing>;
     PairPhone(arg1: string, arg2: boolean, arg3: string): Promise<app.PhonePairing>;
+    PauseAdBlocking(arg1: number): Promise<core.Blocking>;
     PendingAppUpdate(): Promise<app.PendingUpdate | null>;
     People(): Promise<people.Person[]>;
     PersonAction(arg1: string, arg2: string, arg3: string, arg4: string[]): Promise<void>;
@@ -2598,11 +2706,16 @@ interface Backend {
     RemovePhone(arg1: string): Promise<companion.Phone[]>;
     RemoveStack(arg1: string): Promise<api.Catalog>;
     Requests(arg1: string): Promise<requests.List>;
+    RequestsAddList(arg1: string, arg2: requests.Title[]): Promise<requests.List>;
     RequestsAsk(arg1: requests.Title): Promise<requests.List>;
     RequestsFind(arg1: string): Promise<requests.Found>;
+    RequestsListDo(arg1: string, arg2: string): Promise<requests.List>;
     RequestsLook(arg1: string, arg2: number): Promise<requests.List>;
+    RequestsLookForAll(): Promise<requests.List>;
+    RequestsLookMissing(arg1: number): Promise<requests.List>;
     RequestsPoster(arg1: string): Promise<string>;
     RequestsRemove(arg1: string, arg2: number): Promise<requests.List>;
+    RequestsTop(arg1: requests.Picks): Promise<requests.Found>;
     RestoreBackup(arg1: string, arg2: string): Promise<string[]>;
     RestoreFolder(): Promise<app.Restore>;
     RestoreLeft(): Promise<app.Restore>;
@@ -2704,9 +2817,12 @@ interface Backend {
     UpdatePlan(): Promise<api.UpdatePlan>;
     UpdateState(): Promise<app.UpdateState>;
     UpgradeCheck(arg1: boolean): Promise<app.UpgradeInfo>;
+    UptimeKuma(): Promise<outside.Kuma>;
     Usage(): Promise<docker.Stat[]>;
     UsageHistory(arg1: number): Promise<usage.History>;
     UseLoginItem(arg1: boolean): Promise<boolean>;
+    WatchAddress(arg1: string, arg2: string): Promise<void>;
+    WatchAddresses(arg1: outside.Address[]): Promise<void>;
     WatchContainer(arg1: string, arg2: boolean): Promise<void>;
     Watchdog(): Promise<health.Summary>;
     WayIntoPocketID(): Promise<api.SignInWay>;

@@ -282,6 +282,8 @@ type Status struct {
 	// Savings is what the running apps replace in subscriptions a year,
 	// from docs/Savings.md.
 	Savings float64 `json:"savings"`
+	// SavingsLibrary is how much of it is your own media in a paid service's place.
+	SavingsLibrary float64 `json:"savingsLibrary,omitempty"`
 	// Pinned are the apps pinned to the top, in the order they were
 	// pinned (only those in the catalog).
 	Pinned []string `json:"pinned,omitempty"`
@@ -353,6 +355,9 @@ type AppStatus struct {
 	OneSignIn string `json:"oneSignIn,omitempty"`
 	// Asleep is one stopped for that now: opening it wakes it.
 	Asleep bool `json:"asleep,omitempty"`
+	// HalfPutBack is one whose rollback was cut short (stopped.HalfPutBack):
+	// nothing starts it until that is undone.
+	HalfPutBack bool `json:"halfPutBack,omitempty"`
 	// Reach is how a public app may be reached once the domain has the
 	// Cloudflare tunnel: "away" (from anywhere, through the tunnel) or
 	// "home" (home only, homelab away off); "" for every other app.

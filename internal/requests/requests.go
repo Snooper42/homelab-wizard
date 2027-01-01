@@ -84,6 +84,8 @@ type Row struct {
 	Percent int `json:"percent,omitempty"`
 	// Look: Look now was pressed, and hasn't been done yet.
 	Look bool `json:"look,omitempty"`
+	// Unknown: Seerr has no name for it. With an empty title and without this, it is still being looked up.
+	Unknown bool `json:"unknown,omitempty"`
 }
 
 // List is the page. With Same, nothing changed since the version asked about, and the rest is empty.
@@ -91,6 +93,10 @@ type List struct {
 	Version string `json:"version"`
 	Same    bool   `json:"same,omitempty"`
 	Rows    []Row  `json:"rows"`
+	// Lists are those being asked for, the one that goes on first.
+	Lists []Batch `json:"lists,omitempty"`
+	// Missing is the shows with episodes that aren't here, and aren't in Rows.
+	Missing []Missing `json:"missing,omitempty"`
 	// Trouble is why Seerr can't take a request now (Seerr…); empty when it can.
 	Trouble string `json:"trouble,omitempty"`
 }
@@ -106,8 +112,9 @@ type item struct {
 	Title
 	At   time.Time `json:"at"`
 	By   string    `json:"by,omitempty"`
-	Sent time.Time `json:"sent,omitzero"` // Seerr has it
-	Err  string    `json:"err,omitempty"` // Refused or Nothing
+	List bool      `json:"list,omitempty"` // from Add a list
+	Sent time.Time `json:"sent,omitzero"`  // Seerr has it
+	Err  string    `json:"err,omitempty"`  // Refused or Nothing
 	// Tries and Next: handing it on failed, and is tried again.
 	Tries int       `json:"tries,omitempty"`
 	Next  time.Time `json:"next,omitzero"`
@@ -144,6 +151,16 @@ type kept struct {
 	Seen   []seen           `json:"seen,omitempty"`   // so the page stands while Seerr doesn't answer
 	SeenAt time.Time        `json:"seen_at,omitzero"` // when that changed
 	Titles map[string]Title `json:"titles,omitempty"` // names of those asked for in Seerr itself
+	// Part is those whose picture Seerr is still to be asked for; Nameless those it had no name for.
+	Part     map[string]bool     `json:"part,omitempty"`
+	Nameless map[string]nameless `json:"nameless,omitempty"`
+
+	Lists []batch `json:"lists,omitempty"`
+	// Fed is when a list last had one asked for, FedKind which; Held is why none goes on now, until HeldUntil.
+	Fed       time.Time `json:"fed,omitzero"`
+	FedKind   string    `json:"fed_kind,omitempty"`
+	Held      string    `json:"held,omitempty"`
+	HeldUntil time.Time `json:"held_until,omitzero"`
 }
 
 func path(root string) string { return filepath.Join(root, "data", "asked.json") }
@@ -156,6 +173,12 @@ func parse(b []byte) kept {
 	}
 	if k.Titles == nil {
 		k.Titles = map[string]Title{}
+	}
+	if k.Part == nil {
+		k.Part = map[string]bool{}
+	}
+	if k.Nameless == nil {
+		k.Nameless = map[string]nameless{}
 	}
 	return k
 }
@@ -176,30 +199,41 @@ func update(root string, change func(*kept)) error {
 	})
 }
 
-// Ask keeps that it is wanted, and only then answers; handing it on follows by itself.
-func Ask(root string, t Title, by string, now time.Time) error {
+// clean is a title as it is kept, or why it can't be.
+func clean(t Title) (Title, error) {
 	if err := t.valid(); err != nil {
-		return err
+		return t, err
 	}
 	t.Title = strings.TrimSpace(t.Title)
 	if t.Title == "" || len(t.Title) > 300 {
-		return errors.New("That title has no name")
+		return t, errors.New("That title has no name")
 	}
 	if !posterName.MatchString(t.Poster) {
 		t.Poster = ""
 	}
-	err := update(root, func(k *kept) {
-		it, ok := k.Items[t.key()]
-		if ok && it.Gone.IsZero() && it.Err == "" {
-			return // asked for already: once is enough
-		}
-		n := item{Title: t, At: now.UTC(), By: by}
-		if ok && !it.Gone.IsZero() && !it.Dropped && !it.Sent.IsZero() && !it.Quiet {
-			n.Sent = it.Sent // Seerr never let go of it
-		}
-		k.Items[t.key()] = n
-	})
+	return t, nil
+}
+
+// want adds one to what is asked for; asked for already, once is enough.
+func (k *kept) want(t Title, by string, now time.Time) {
+	it, ok := k.Items[t.key()]
+	if ok && it.Gone.IsZero() && it.Err == "" {
+		return
+	}
+	n := item{Title: t, At: now.UTC(), By: by}
+	if ok && !it.Gone.IsZero() && !it.Dropped && !it.Sent.IsZero() && !it.Quiet {
+		n.Sent = it.Sent // Seerr never let go of it
+	}
+	k.Items[t.key()] = n
+}
+
+// Ask keeps that it is wanted, and only then answers; handing it on follows by itself.
+func Ask(root string, t Title, by string, now time.Time) error {
+	t, err := clean(t)
 	if err != nil {
+		return err
+	}
+	if err := update(root, func(k *kept) { k.want(t, by, now) }); err != nil {
 		return err
 	}
 	handing.Go(func() { carrySoon(root) })
@@ -285,7 +319,8 @@ func Look(root, kind string, id int, now time.Time) error {
 // Read is the page as it stands; since is the version the asker has.
 func Read(ctx context.Context, root, since string) List {
 	k := load(root)
-	trouble := refresh(ctx, root, len(k.Seen)+len(k.Items) == 0)
+	noName := slices.ContainsFunc(unnamed(k, wiring.LoadBest(wiring.BestPath(root)), time.Now()), func(t Title) bool { return k.Titles[t.key()].Title == "" })
+	trouble := refresh(ctx, root, len(k.Seen)+len(k.Items) == 0, noName)
 	l := list(root, trouble)
 	if since == l.Version {
 		return List{Version: l.Version, Same: true, Rows: []Row{}}
@@ -297,7 +332,11 @@ func Read(ctx context.Context, root, since string) List {
 func Kept(root string) List { return list(root, troubleOf(root)) }
 
 func list(root, trouble string) List {
-	l := List{Rows: rows(load(root), wiring.LoadBest(wiring.BestPath(root)), time.Now()), Trouble: trouble}
+	k := load(root)
+	path := wiring.BestPath(root)
+	best := wiring.LoadBest(path)
+	l := List{Rows: rows(k, best, time.Now()), Lists: batches(k), Trouble: trouble}
+	l.Missing = missing(k, best, wiring.AskedFor(path), l.Rows)
 	b, _ := json.Marshal(l)
 	sum := sha256.Sum256(b)
 	l.Version = hex.EncodeToString(sum[:8])
@@ -320,7 +359,7 @@ func rows(k kept, best wiring.Best, now time.Time) []Row {
 			t = Title{Kind: s.Kind, ID: s.ID}
 		}
 		done[s.key()] = true
-		r := Row{Title: t, Asked: s.Asked, By: it.By, Look: !it.Look.IsZero()}
+		r := Row{Title: t, Asked: s.Asked, By: it.By, Look: !it.Look.IsZero(), Unknown: t.Title == "" && k.Nameless[s.key()].unknown()}
 		if stand(&r, s, best) && (r.State != Arrived || now.Sub(r.Done) < arrivedFor) {
 			out = append(out, r)
 		}

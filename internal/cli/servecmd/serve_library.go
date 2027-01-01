@@ -167,6 +167,50 @@ func (h *Cmd) libraryMethods() map[string]companion.Method {
 			}
 			return requests.Kept(root), nil
 		}),
+		"RequestsTop": read(func(ctx context.Context, args []json.RawMessage) (any, error) {
+			var p requests.Picks
+			if err := arg(args, 0, &p); err != nil {
+				return nil, err
+			}
+			return requests.Top(ctx, root, p)
+		}),
+		"RequestsAddList": change(func(ctx context.Context, args []json.RawMessage) (any, error) {
+			var name string
+			var titles []requests.Title
+			if arg(args, 0, &name) != nil || arg(args, 1, &titles) != nil {
+				return nil, errors.New("Library didn't get the list")
+			}
+			if err := requests.AddList(root, name, titles, cli.WhoAsked(ctx), time.Now()); err != nil {
+				return nil, err
+			}
+			return requests.Kept(root), nil
+		}),
+		"RequestsListDo": change(func(_ context.Context, args []json.RawMessage) (any, error) {
+			var id, what string
+			if arg(args, 0, &id) != nil || arg(args, 1, &what) != nil {
+				return nil, errors.New("Library didn't get which list")
+			}
+			if err := requests.ListDo(root, id, what); err != nil {
+				return nil, err
+			}
+			return requests.Kept(root), nil
+		}),
+		"RequestsLookMissing": change(func(_ context.Context, args []json.RawMessage) (any, error) {
+			var show int
+			if arg(args, 0, &show) != nil {
+				return nil, errors.New("Library didn't get which show")
+			}
+			if err := requests.LookMissing(root, show); err != nil {
+				return nil, err
+			}
+			return requests.Kept(root), nil
+		}),
+		"RequestsLookForAll": change(func(ctx context.Context, _ []json.RawMessage) (any, error) {
+			if err := requests.LookForAll(root, cli.WhoAsked(ctx), time.Now()); err != nil {
+				return nil, err
+			}
+			return requests.Kept(root), nil
+		}),
 		"TidyLetGo": read(func(context.Context, []json.RawMessage) (any, error) { return library.LetGo(root), nil }),
 		// Only a mark: what is let go moves on the host alone (companion.OnlyOnHostJobs).
 		"TidyDecide": change(func(_ context.Context, args []json.RawMessage) (any, error) {

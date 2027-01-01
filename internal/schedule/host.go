@@ -12,13 +12,15 @@ import (
 	"github.com/Snooper42/homelab-wizard/internal/procattr"
 )
 
-// Jobs are the scheduled jobs homelab installs: one agent that starts the
+const agentLabel = "com.homelab.agent"
+
+// Jobs are the scheduled jobs every homelab has: one agent that starts the
 // apps at login, keeps the machine awake on power, serves the phone
 // companion, and runs the watchdog and the nightly backup, so the system's
 // login items list one entry, not five.
 func Jobs() []Job {
 	return []Job{
-		{Label: "com.homelab.agent", Description: "start the apps at login, keep awake on power, the phone companion, the watchdog every 15 minutes, and the nightly backup at 03:30", Args: []string{"agent"}, RunAtLoad: true, KeepAlive: true},
+		{Label: agentLabel, Description: "start the apps at login, keep awake on power, the phone companion, the watchdog every 15 minutes, and the nightly backup at 03:30", Args: []string{"agent"}, RunAtLoad: true, KeepAlive: true},
 	}
 }
 

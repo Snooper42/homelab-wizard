@@ -25,7 +25,7 @@ It can't write to Comics. A finished issue goes in `kapowarr` in `${DOWNLOADS_RO
 
 ## Setup
 
-`./homelab install kapowarr`, then **Connect apps**. It asks for a free Comic Vine key, the same one Library's Comics page uses. Connect apps gives it that key, its sign-in and its folder, and FlareSolverr when that's installed.
+`./homelab install kapowarr`, then **Connect apps**. It asks for a free Comic Vine key, the same one Library's Comics page uses. Connect apps gives it that key, its sign-in and its folder, and FlareSolverr when that's installed. While searching goes through the VPN (`SEARCH_THROUGH_VPN`), it also has Kapowarr leave through Gluetun's proxy (`gluetun:8888`), unless you gave it a proxy of your own; Gluetun then stays up while Kapowarr runs.
 
 To follow a series, open it, press **Add Volume**, search, and add.
 

@@ -223,6 +223,21 @@ export const financesGoalsSmokes = [
     await page.waitForSelector('.fx-setaside .fx-setasidesays:has-text("“Set aside for bills” moves it into BofA Savings.")', { timeout: 5000 });
     if (await page.$('.fx-setaside button')) throw new Error('offered again when it is up to date');
   } },
+  // Every 6 months and every 2 years, wherever a rhythm is said: picked in the form, on its row, and in what is set aside.
+  { name: 'Finances: a bill every 6 months and one every 2 years', screen: 'finances', mock: { finances: { ...finances, plan: { ...finances.plan, payments: [...finances.plan.payments,
+    { id: 'carins', name: 'Car insurance twice a year', amount: 540, kind: 'car', schedule: { every: '6 months', start: '2026-07-15' } },
+    { id: 'domain', name: 'Domain name', amount: 48, kind: 'subscriptions', type: 'software', schedule: { every: '2 years', start: '2026-03-03' } }] } } }, run: async (page) => {
+    await finTab(page, 'Pay › More', { timeout: 5000 });
+    await page.waitForSelector('.fx-setaside li:has-text("Car insurance twice a year"):has-text("$1,080.00 a year")', { timeout: 5000 });
+    await page.waitForSelector('.fx-setaside li:has-text("Domain name"):has-text("$24.00 a year")', { timeout: 5000 });
+    await finTab(page, 'Recurring', { timeout: 5000 });
+    await page.click('#finRoot .fx-payments .seg button:has-text("Subscriptions")');
+    await page.waitForSelector('.fx-subs li:has-text("Domain name"):has-text("Every 2 years on Mar 3 · $24 a year")', { timeout: 5000 });
+    await page.waitForSelector('.fx-subsplit:has-text("Paid yearly or less often: 2 subscriptions")', { timeout: 5000 });
+    await finAdd(page, 'Add a payment', { timeout: 5000 });
+    const has = await page.$$eval('#finSheet select option', (os) => os.map((o) => o.textContent));
+    for (const t of ['Every 2 months', 'Every 4 months', 'Every 6 months', 'Every 2 years']) if (!has.includes(t)) throw new Error('not offered: ' + t);
+  } },
   { name: 'Finances: set aside brought up to date when the bills changed', screen: 'finances', mock: { finances: { ...finances, plan: { ...finances.plan, payments: [...finances.plan.payments, { id: 'aside', name: 'Set aside for bills', amount: 10, kind: 'savings', to: 'sav', schedule: { every: 'paycheck', start: '2026-10-30' } }] } } }, run: async (page) => {
     await finTab(page, 'Pay › More', { timeout: 5000 });
     await page.waitForSelector('.fx-setaside .fx-setasidesays:has-text("“Set aside for bills” moves $10.00 now.")', { timeout: 5000 });

@@ -1,10 +1,11 @@
+import { sentence } from '../ui/veil';
 import { useState } from 'preact/hooks';
 import { Row, Rows } from '../../parts/Row';
 import { Amount } from '../ui/Amount';
 import { Widget } from '../ui/Widget';
 import { brandOf, kindForBrand, Mark, subTypeName, suggestType } from '../Mark';
 import { cleanPayee } from '../payees';
-import { allPayments, dayShort, money, plural } from '../money';
+import { allPayments, dayShort, money, plural, rhythmWords } from '../money';
 
 type Sub = financeapps.Subscription;
 
@@ -61,7 +62,8 @@ export function pricedOtherwise(have: Sub[], plan: finance.Plan): { sub: Sub; pa
   });
 }
 
-const rhythm: Record<string, string> = { week: 'a week', '2 weeks': 'every other week', month: 'a month', '3 months': 'every 3 months', year: 'a year' };
+/** After a price: "a month", "every 6 months"; a rhythm Finances keeps none of has none. */
+const rhythm = (every: string) => (['week', 'month', 'year'].includes(every) ? 'a ' + every : rhythmWords(every));
 
 export function WallosWidget({ v, read, keep }: { v: finance.View; read: () => Promise<Sub[]>; keep: (plan: finance.Plan) => Promise<boolean> }) {
   const [got, setGot] = useState<{ busy?: boolean; subs?: Sub[]; problem?: string }>({});
@@ -85,7 +87,7 @@ export function WallosWidget({ v, read, keep }: { v: finance.View; read: () => P
             {sorted.add.map((s) => {
               const x = paymentFromWallos(s, v.today);
               return <Row key={s.name} lead={<Mark brand={x.institution} name={s.name} kind={x.kind} type={x.type} />} title={s.name}
-                sub={[rhythm[s.every] ? `${money(s.amount)} ${rhythm[s.every]}` : '', s.next && `next ${dayShort(s.next)}`, x.type && subTypeName(x.type)].filter(Boolean).join(' · ')}
+                sub={sentence(() => [s.every ? `${money(s.amount)} ${rhythm(s.every)}` : '', s.next && `next ${dayShort(s.next)}`, x.type && subTypeName(x.type)].filter(Boolean).join(' · '))}
                 end={<button type="button" class="small" onClick={() => add([s])} aria-label={`Add ${s.name} to the plan`}>Add</button>}
                 when={<Amount value={s.amount} form="full" />} whenPlain />;
             })}

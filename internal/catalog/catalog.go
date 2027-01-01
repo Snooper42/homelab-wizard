@@ -26,6 +26,7 @@ type Catalog struct {
 	Root       string
 	Files      []*compose.File // compose.yaml first, then stacks in name order
 	Apps       []*App
+	helpers    []*App // the homelab's own helpers (compose.Native.On)
 	Categories []compose.Category
 	Bundles    []compose.Bundle
 	// Outside are the Compose projects of stacks run outside the homelab
@@ -177,10 +178,15 @@ func New(files ...*compose.File) *Catalog {
 	}
 	for i := range root.Natives {
 		n := &root.Natives[i]
-		add(&App{native: n, Service: &compose.Service{ID: n.ID, File: root, Labels: map[string]string{}, Meta: compose.Meta{
+		a := &App{native: n, Service: &compose.Service{ID: n.ID, File: root, Labels: map[string]string{}, Meta: compose.Meta{
 			Name: n.Name, Category: n.Category, Description: n.Description, Subdomain: n.Subdomain,
 			Web: compose.WebPort{Set: true, Port: n.Port}, Public: n.Public, Doc: n.Doc, Conflicts: standIn(n),
-		}}})
+		}}}
+		if n.On != "" {
+			c.helpers = append(c.helpers, a)
+			continue
+		}
+		add(a)
 	}
 	for _, a := range c.Apps {
 		for _, alias := range a.Meta.Aliases {

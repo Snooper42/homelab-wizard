@@ -40,7 +40,7 @@ const wallosSubs = [
   { name: 'Netflix Premium', amount: 22.99, every: 'month', cycle: 'every month', next: '2026-11-12', category: 'Entertainment' },
   { name: 'Proton Mail', amount: 9.99, every: 'month', cycle: 'every month', next: '2026-11-20', category: 'Software' },
   { name: 'YouTube Premium', amount: 139.99, every: 'year', cycle: 'every year', next: '2027-02-03', category: 'Entertainment' },
-  { name: 'Home insurance', amount: 610, every: '', cycle: 'every 6 months', next: '2027-01-15', category: 'Insurance' },
+  { name: 'Home insurance', amount: 610, every: '', cycle: 'every 3 years', next: '2027-01-15', category: 'Insurance' },
   { name: 'Hulu', amount: 7.99, every: 'month', cycle: 'every month', next: '2026-11-08', off: true },
 ];
 // The car loan read from its papers: $6,997.69 at 8.38%, $221.28 a month from Aug 9, three made; half of it a payment in the plan.

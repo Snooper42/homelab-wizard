@@ -44,6 +44,7 @@ const (
 	waitDrive    = "drive"    // the library can't be read whole
 	waitWrite    = "write"    // links that couldn't be written
 	waitKind     = "kind"     // links that have no signature to give
+	waitUnknown  = "unknown"  // links at an address that isn't known to be the homelab's
 	waitJellyfin = "jellyfin" // addresses it still has from before, or its answer
 	waitPlaying  = "playing"
 	waitTomorrow = "tomorrow" // a link didn't play with it on
@@ -65,6 +66,22 @@ type signRecord struct {
 	Since time.Time `json:"since,omitzero"` // getting ready since
 	Wait  string    `json:"wait,omitempty"` // for what, and how many are left
 	Left  int       `json:"left,omitempty"`
+	Told  int       `json:"told,omitempty"` // of so many that keep it off the household was told
+}
+
+// keptOff is why some links keep the check off, and for how long to come, in words; "" when none do.
+func (r signRecord) keptOff() string {
+	links, open, are := strconv.Itoa(r.Left)+" links", "open", "are"
+	if r.Left == 1 {
+		links, open, are = "1 link", "opens", "is"
+	}
+	switch r.Wait {
+	case waitUnknown:
+		return links + " " + open + " at an address the homelab doesn't know."
+	case waitKind:
+		return links + " " + are + " of an old kind that can't be checked."
+	}
+	return ""
 }
 
 func signPath(root string) string { return filepath.Join(root, "data", "links-signed.json") }
@@ -114,7 +131,9 @@ func secretMark(secret string) string {
 // signer is what signing needs of the homelab, so that a test stands in for it.
 type signer struct {
 	root, conf, base string // the homelab; Decypharr's /app folder, and its address here
-	expect           int    // how many links the last check found
+	household        string // where the household's players are to reach it
+	own              links.Own
+	expect           int // how many links the last check found
 	read             func(ctx context.Context) ([]byte, error)
 	write            func(ctx context.Context, some []links.Resign) error
 	tell             func(ctx context.Context, paths []string) error
@@ -129,6 +148,8 @@ type signed struct {
 	Again int  // links signed again
 	On    bool // links are checked from now on
 	Back  bool // they were, a link didn't play, and it was turned back
+	// KeptOff is why some links keep it off, a day on: said once, and again only when they are more.
+	KeptOff string
 }
 
 func (s signer) round(ctx context.Context, now time.Time) (did signed, err error) {
@@ -149,11 +170,14 @@ func (s signer) round(ctx context.Context, now time.Time) (did signed, err error
 	}
 	wait := func(why string, left int, err error) (signed, error) {
 		rec.Wait, rec.Left = why, left
+		if off := rec.keptOff(); off != "" && left > rec.Told && now.Sub(rec.Since) >= 24*time.Hour {
+			rec.Told, did.KeptOff = left, off
+		}
 		return did, errors.Join(err, rec.save(s.root))
 	}
 	look := func() (links.SignedLibrary, error) {
 		out, err := s.read(ctx)
-		return links.ParseSigned(out, set.Secret), err
+		return links.ParseSigned(out, set.Secret, s.ours(), s.own), err
 	}
 	l, err := look()
 	if err != nil || l.Links < s.expect-s.expect/10 {
@@ -190,7 +214,7 @@ func (s signer) round(ctx context.Context, now time.Time) (did signed, err error
 		}
 	}
 	finish := func() error {
-		rec.Checked, rec.Trying, rec.Since, rec.Wait, rec.Left = now, false, time.Time{}, "", 0
+		rec.Checked, rec.Trying, rec.Since, rec.Wait, rec.Left, rec.Told = now, false, time.Time{}, "", 0, 0
 		return rec.save(s.root)
 	}
 	if set.Checked {
@@ -201,6 +225,9 @@ func (s signer) round(ctx context.Context, now time.Time) (did signed, err error
 	}
 	if l.Unsignable > 0 {
 		return wait(waitKind, l.Unsignable, nil)
+	}
+	if l.Others > 0 { // the homelab's all the same, perhaps, from long ago: with the check on it would stop playing
+		return wait(waitUnknown, l.Others, nil)
 	}
 	old, known, err := s.jellyfin(ctx, set.Secret)
 	if err != nil || old > 0 || !known && now.Sub(rec.Signed) < jellyfinUnasked {
@@ -307,22 +334,18 @@ func (s signer) proven(ctx context.Context, some []string, before []int) bool {
 	return true
 }
 
-// signLinks is one round for this homelab.
-func (h *Cmd) signLinks(ctx context.Context, w *wiring.Wirer, now time.Time) error {
-	a, ok := w.Apps["decypharr"]
-	if !ok || a.ConfigDir == "" || h.JobRunning() {
-		return nil
-	}
-	env := h.EnvMap()
+// signer is this homelab's, with its own Decypharr a.
+func (h *Cmd) signer(a wiring.App, env map[string]string, now time.Time) signer {
 	j := jellyfin{port: env["JELLYFIN_PORT"], key: strings.TrimSpace(env["JELLYFIN_API_KEY"])}
-	s := signer{
-		root: h.Root, conf: a.ConfigDir, base: a.URL, read: h.readLibrary, write: h.resign,
+	own := h.ownLinks(env)
+	return signer{
+		own: own, root: h.Root, conf: a.ConfigDir, base: a.URL, household: a.Household, read: h.readLibrary, write: h.resign,
 		tell: func(ctx context.Context, paths []string) error { return h.tellResigned(ctx, j, paths) },
 		jellyfin: func(ctx context.Context, secret string) (int, bool, error) {
 			if j.key == "" {
 				return 0, false, nil
 			}
-			n, err := j.oldLinks(ctx, secret)
+			n, err := j.oldLinks(ctx, secret, own)
 			return n, true, err
 		},
 		calm: func(ctx context.Context) bool {
@@ -345,9 +368,32 @@ func (h *Cmd) signLinks(ctx context.Context, w *wiring.Wirer, now time.Time) err
 			return client.WhileStopped(ctx, c.Name, do)
 		},
 	}
+}
+
+// signLinks is one round for this homelab.
+func (h *Cmd) signLinks(ctx context.Context, w *wiring.Wirer, now time.Time) error {
+	a, ok := w.Apps["decypharr"]
+	if !ok || a.ConfigDir == "" || h.JobRunning() {
+		return nil
+	}
+	s := h.signer(a, h.EnvMap(), now)
 	s.expect = 1 // none at all, before any check: the drive may be away
 	if last := links.LoadReport(links.CheckPath(h.Root)); last != nil {
 		s.expect = last.Links
+	}
+	went, merr := s.follow(ctx, now)
+	if went.Now > 0 {
+		did := fmt.Sprintf("%d links open at the new address", went.Now)
+		if went.Others > 0 {
+			did += fmt.Sprintf("; %d at others' stay", went.Others)
+		}
+		h.Record("settings", "decypharr", history.ThisComputer, did)
+	}
+	if went.Late != "" {
+		h.Alert(ctx, cli.DigestTopic, notify.Message{Title: "Homelab: links open at the old address", Body: lateWhy(went.Late), Priority: 4, Tags: []string{"link"}})
+	}
+	if merr != nil {
+		h.warn("Links' address: %v", merr) // their signatures are still looked at
 	}
 	did, err := s.round(ctx, now)
 	switch {
@@ -355,6 +401,9 @@ func (h *Cmd) signLinks(ctx context.Context, w *wiring.Wirer, now time.Time) err
 		h.Record("settings", "decypharr", history.ThisComputer, "Decypharr's links are checked before they play")
 	case did.Back:
 		h.Alert(ctx, cli.DigestTopic, notify.Message{Title: "Homelab: link check turned back", Body: "A link didn't play with it on. It's tried again tomorrow.", Priority: 3, Tags: []string{"link"}})
+	}
+	if did.KeptOff != "" {
+		h.Alert(ctx, cli.DigestTopic, notify.Message{Title: "Homelab: link protection is off", Body: did.KeptOff + " They play as before, and nothing needs doing.", Priority: 2, Tags: []string{"link"}})
 	}
 	if err != nil {
 		return fmt.Errorf("Links: %w", err)
@@ -431,8 +480,8 @@ func (h *Cmd) tellResigned(ctx context.Context, j jellyfin, paths []string) erro
 // jellyfinPage is how many titles Jellyfin is asked for at a time.
 const jellyfinPage = 200
 
-// oldLinks is how many of the addresses Jellyfin plays aren't signed with this secret.
-func (j jellyfin) oldLinks(ctx context.Context, secret string) (int, error) {
+// oldLinks is how many of the addresses Jellyfin plays from Decypharr aren't signed with this secret.
+func (j jellyfin) oldLinks(ctx context.Context, secret string, own links.Own) (int, error) {
 	old := 0
 	for at := 0; ; at += jellyfinPage {
 		var page struct {
@@ -445,7 +494,7 @@ func (j jellyfin) oldLinks(ctx context.Context, secret string) (int, error) {
 		}
 		for _, it := range page.Items {
 			for _, m := range it.MediaSources {
-				if _, how := links.Sign(m.Path, secret); how == links.Old || how == links.Unsignable {
+				if _, how := links.Sign(m.Path, secret); !own.Has(m.Path) && (how == links.Old || how == links.Unsignable) {
 					old++
 				}
 			}

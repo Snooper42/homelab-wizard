@@ -3,6 +3,9 @@ package main
 import (
 	"context"
 	"errors"
+	"net/http"
+	"net/http/httptest"
+	"net/url"
 	"strings"
 	"testing"
 	"time"
@@ -10,6 +13,7 @@ import (
 	"github.com/Snooper42/homelab-wizard/internal/cli/clitest"
 	"github.com/Snooper42/homelab-wizard/internal/cli/domaincmd"
 	"github.com/Snooper42/homelab-wizard/internal/docker"
+	"github.com/Snooper42/homelab-wizard/internal/domainend"
 	"github.com/Snooper42/homelab-wizard/internal/tailnet"
 )
 
@@ -17,6 +21,10 @@ import (
 // says otherwise.
 func init() {
 	domaincmd.ProbeDNS = func(context.Context, string, time.Duration) error { return nil }
+	// Nor a domain's registry.
+	domainend.Ask = func(context.Context, string) (time.Time, error) {
+		return time.Time{}, errors.New("no registry in the tests")
+	}
 	// Nor is this machine's own address read: a test that needs one says
 	// what it is (fakeLAN).
 	domaincmd.LanAddress = func() (string, error) { return "", errors.New("no home network in the tests") }
@@ -189,5 +197,32 @@ func TestWatchdogPassesAdguardWhenItsDNSAnswers(t *testing.T) {
 	// the address the household's devices ask (dnsguard.go).
 	if strings.Join(*asked, " ") != "127.0.0.1:53 192.168.1.10:53" {
 		t.Errorf("asked %v, want AdGuard Home alone, on this machine and at its home address", *asked)
+	}
+}
+
+// Ad blocking paused from AdGuard Home's page is AdGuard Home's to end: the watchdog says nothing of it and touches
+// nothing, as long as names are looked up.
+func TestWatchdogLeavesAnAdBlockingPauseAlone(t *testing.T) {
+	var changed []string
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodGet {
+			changed = append(changed, r.URL.Path)
+		}
+		_, _ = w.Write([]byte(`{"running":true,"protection_enabled":false,"protection_disabled_duration":1500000}`))
+	}))
+	defer srv.Close()
+	u, _ := url.Parse(srv.URL)
+	calls := clitest.FakeDocker(t, adguardRunning())
+	root, _ := clitest.RepoCopy(t, "UPDATES_PAUSED=true", "TUNNEL_TOKEN=", "ADGUARD_PASSWORD=x", "ADGUARD_PORT="+u.Port())
+	fakeProbe(t)
+	lan := "192.168.1.10"
+	fakeLAN(t, &lan)
+	homelabCmd(t, root, "", "watchdog")
+	out, _ := homelabCmd(t, root, "", "watchdog")
+	if !strings.Contains(out, "✓ adguard-home") || strings.Contains(strings.ToLower(out), "ad blocking") {
+		t.Errorf("a pause worried the watchdog:\n%s", out)
+	}
+	if len(changed) != 0 || strings.Contains(clitest.ReadCalls(t, calls), "restart adguard-home") {
+		t.Errorf("a pause was undone: %v", changed)
 	}
 }

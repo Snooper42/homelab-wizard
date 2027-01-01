@@ -199,9 +199,18 @@ func parse(s string) time.Time {
 // from the newest version of the job named job into restorePath (e.g.
 // /staging/restore-test), and waits up to wait for it to finish.
 func (c *Client) Restore(ctx context.Context, job string, paths []string, restorePath string, wait time.Duration) error {
-	jobs, err := c.Jobs(ctx, time.Now())
+	id, err := c.jobID(ctx, job)
 	if err != nil {
 		return err
+	}
+	return c.restore(ctx, id, "now", paths, restorePath, false, wait)
+}
+
+// jobID is the ID of the job named job, in any case.
+func (c *Client) jobID(ctx context.Context, job string) (string, error) {
+	jobs, err := c.Jobs(ctx, time.Now())
+	if err != nil {
+		return "", err
 	}
 	id := ""
 	for _, j := range jobs {
@@ -210,9 +219,15 @@ func (c *Client) Restore(ctx context.Context, job string, paths []string, restor
 		}
 	}
 	if id == "" {
-		return fmt.Errorf("Duplicati has no job named %q (docs/Automation.md lists the jobs)", job)
+		return "", fmt.Errorf("Duplicati has no job named %q (docs/Automation.md lists the jobs)", job)
 	}
-	body, _ := json.Marshal(map[string]any{"paths": paths, "time": "now", "restore_path": restorePath, "overwrite": true, "permissions": false, "skip_metadata": false})
+	return id, nil
+}
+
+// restore is Restore from the version at when, in Duplicati's own words;
+// with modes, each file gets the mode it had, else any account may read it.
+func (c *Client) restore(ctx context.Context, id, when string, paths []string, restorePath string, modes bool, wait time.Duration) error {
+	body, _ := json.Marshal(map[string]any{"paths": paths, "time": when, "restore_path": restorePath, "overwrite": true, "permissions": modes, "skip_metadata": false})
 	var started struct {
 		ID     int64
 		Status string

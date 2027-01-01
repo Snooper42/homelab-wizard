@@ -147,7 +147,11 @@ type agentRun struct {
 	// stops answering, the watchdog runs at once rather than in up to 15
 	// minutes, and restarts it on its second run (dnscheck.go).
 	probing, dnsEarly atomic.Bool
-	dns               domaincmd.DNSWatch
+	// The apps' containers and the watched addresses every minute, beside the
+	// timetable too, so what stops is alerted about in minutes (glance.go).
+	glancing atomic.Bool
+	looks    looks
+	dns      domaincmd.DNSWatch
 }
 
 // loginItem is the agent started by macOS as the app's login item
@@ -350,6 +354,7 @@ func (a *agentRun) timetable() error {
 	for {
 		now := time.Now()
 		a.probeDNS()
+		a.glance(now)
 		a.tidy()
 		a.sample(now)
 		a.watch(now)

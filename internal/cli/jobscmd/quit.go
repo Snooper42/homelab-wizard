@@ -11,7 +11,10 @@ import (
 
 	"github.com/Snooper42/homelab-wizard/internal/cli"
 	"github.com/Snooper42/homelab-wizard/internal/core"
+	"github.com/Snooper42/homelab-wizard/internal/docker"
 	"github.com/Snooper42/homelab-wizard/internal/lockedfile"
+	"github.com/Snooper42/homelab-wizard/internal/schedule"
+	"github.com/Snooper42/homelab-wizard/internal/stopped"
 )
 
 // StoppedApps is what homelab quit stopped, kept in scripts/logs/stopped.json
@@ -61,7 +64,10 @@ func (h *Cmd) Quit(ctx context.Context, args []string) error {
 	if l, err := h.Scheduler(); err != nil {
 		u.Warn("the background agent: %v", err)
 	} else {
-		for _, j := range Jobs() {
+		for _, j := range schedule.Every() {
+			if !l.Status(j.Label).Installed && j.Label != Jobs()[0].Label {
+				continue // an optional one that is off
+			}
 			if err := l.Pause(j.Label); err != nil {
 				u.Warn("%s: %v", j.Label, err)
 				continue
@@ -135,7 +141,7 @@ func (h *Cmd) Resume(ctx context.Context, args []string) error {
 	u := h.UI
 	// The agent first: it is quick, and the Setup steps count it.
 	if l, err := h.Scheduler(); err == nil {
-		for _, j := range Jobs() {
+		for _, j := range schedule.Every() {
 			if err := l.Resume(j.Label); err != nil {
 				u.Warn("%s: %v", j.Label, err)
 			}
@@ -162,6 +168,22 @@ func (h *Cmd) startStopped(ctx context.Context) (int, error) {
 	if err != nil {
 		h.UI.Warn("%s: %v", h.Rel(h.stoppedFile()), err)
 		return 0, os.Remove(h.stoppedFile())
+	}
+	if len(s.Containers) > 0 {
+		client, err := h.Docker(ctx)
+		if err != nil {
+			return 0, err
+		}
+		// Rolled back meanwhile, and cut short: not on half of each day.
+		cs, err := client.Containers(ctx)
+		if err != nil {
+			return 0, err
+		}
+		s.Containers = slices.DeleteFunc(s.Containers, func(name string) bool {
+			return slices.ContainsFunc(cs, func(c docker.Container) bool {
+				return (c.Name == name || c.ID == name) && stopped.CutShort(h.Root, c.Service())
+			})
+		})
 	}
 	started := len(s.Containers)
 	if len(s.Containers) > 0 {

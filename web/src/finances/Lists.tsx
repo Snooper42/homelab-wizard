@@ -1,3 +1,4 @@
+import { sentence, veil } from './ui/veil';
 import { useEffect, useState } from 'preact/hooks';
 import { Blank } from './ui/Blank';
 import { Card } from '../parts/Card';
@@ -13,13 +14,16 @@ import { SetAsideWidget } from './widgets/SetAside';
 import { FairWidget } from './widgets/Fair';
 import { ForecastWidget } from './widgets/Forecast';
 import { PastPaychecks } from './widgets/PastPaychecks';
+import { usualSpending } from './trust';
+import { AddUpWidget } from './widgets/AddUp';
+import { HowCloseWidget } from './widgets/HowClose';
 import { PaycheckWidget } from './widgets/Paycheck';
 import { HomelabWidget } from './widgets/Homelab';
 import { WallosWidget } from './widgets/Wallos';
 import { replacedBy, type Running } from './homelab';
 import { SubscriptionsSummary } from './widgets/Subscriptions';
 import { todayOf } from './model';
-import { amountsHidden, allPayments, currencySign, dayLong, dayShort, daysBetween, type Lookup, money, parseAmount, payOn, perMonth, plural, saving, scheduleText, todayISO, whole, times } from './money';
+import { amountsHidden, allPayments, currencySign, dayLong, dayShort, daysBetween, type Lookup, money, parseAmount, payOn, perMonth, plural, rhythmWords, saving, scheduleText, todayISO, whole, times } from './money';
 
 export interface ListProps {
   v: finance.View;
@@ -72,7 +76,7 @@ function CalendarFeed({ v, calendar, busy, set }: { v: finance.View; calendar: (
 }
 
 /** The reminders Finances sends, as the household reads them (internal/finance's RemindKinds). */
-const reminders: [string, string][] = [['due', 'A bill or card due tomorrow'], ['cushion', 'Three days before a paycheck leaves checking under the cushion'], ['renewal', 'A week before a yearly payment renews'], ['balances', 'Each week the balances go without an update'], ['chase', 'A free trial about to end, or money not back yet']];
+const reminders: [string, string][] = [['due', 'A bill or card due tomorrow'], ['cushion', 'Three days before a paycheck leaves checking under the cushion'], ['renewal', 'A week before a payment made yearly or every 2 years renews'], ['balances', 'Each week the balances go without an update'], ['chase', 'A free trial about to end, or money not back yet']];
 const calendars: [string, string][] = [['us', 'US bank holidays'], ['uk', 'UK bank holidays (England and Wales)'], ['none', 'Weekends only']];
 
 function Settings({ v, save, calendar }: { v: finance.View; save: SaveSettings; calendar?: () => Promise<string> }) {
@@ -151,13 +155,12 @@ const kindFromCategory = (cat: string | undefined, cats: finance.Category[] | un
 
 function FoundWidget({ v, add }: { v: finance.View; add?: (x: finance.Payment) => void }) {
   if (!v.found?.length || !add) return null;
-  const every: Record<string, string> = { week: 'weekly', '2 weeks': 'every other week', month: 'monthly', '3 months': 'every 3 months', year: 'yearly' };
   return (
     <Widget title="Found in your transactions" span="all" kind="fx-found">
       <Rows kind="fx-rows">
         {v.found.map((f) => (
           <Row key={f.payee + f.account} lead={<Mark brand={brandOf(f.institution, f.payee)} name={f.payee} />} title={f.payee}
-            sub={`${money(f.amount)} ${every[f.every] || f.every} since ${dayShort(f.since)} · ${times(f.times)}${f.next ? ` · next about ${dayShort(f.next)}` : ''}`}
+            sub={sentence(() => `${money(f.amount)} ${rhythmWords(f.every)} since ${dayShort(f.since)} · ${times(f.times)}${f.next ? ` · next about ${dayShort(f.next)}` : ''}`)}
             end={<button type="button" class="small" onClick={() => add({ id: '', name: f.payee, amount: f.amount, institution: f.institution,
               kind: kindForBrand(brandOf(f.institution, f.payee)) || kindFromCategory(f.category, v.categories),
               from: f.account === v.checking ? undefined : f.account, schedule: { every: f.every, start: f.next || f.last } })}>Add to the plan</button>} />
@@ -187,7 +190,7 @@ export function Recurring({ v, L, edit, keep, running, fromWallos, phone }: List
     const pd = (v.paid || []).filter((q) => q.payment === x.id && daysBetween(q.date, v.today) <= 42).sort((a, b) => b.date.localeCompare(a.date))[0];
     if (!pd) return null;
     const off = pd.amount - pd.planned;
-    return <span class="fx-kept fx-paidline">Paid {dayShort(pd.date)}{pd.due !== pd.date ? `, for ${dayShort(pd.due)}` : ''}{Math.abs(off) >= 0.005 && <>: {money(pd.amount)}{!amountsHidden() && <>, <span class={off > 0 ? 'fx-out' : 'fx-in'}>{off > 0 ? `${money(off)} more` : `${money(-off)} less`}</span> than planned</>}</>}</span>;
+    return <span class="fx-kept fx-paidline">Paid {dayShort(pd.date)}{pd.due !== pd.date ? `, for ${dayShort(pd.due)}` : ''}{Math.abs(off) >= 0.005 && <>: {money(pd.amount)}{veil(() => <>, <span class={off > 0 ? 'fx-out' : 'fx-in'}>{off > 0 ? `${money(off)} more` : `${money(-off)} less`}</span> than planned</>)}</>}</span>;
   };
   // Soonest first is by the paycheck that pays them, each with what it pays in all.
   const homelab = <HomelabWidget v={v} replaced={replacedBy(v.plan, running || [])} keep={keep} />;
@@ -281,8 +284,10 @@ export function Pay({ v, L, edit, saveSettings, keep, calendar, tryChange, tryPl
     <div class="fin">
       <div class="fx-payviews"><Segmented label="Paychecks" value={view} pick={(k) => setView(k as PayView)} options={[['forecast', 'Forecast'], ...(phone ? [['check', 'Paycheck']] : []), ['income', 'Income'], ['more', 'More']] as [string, string][]} /></div>
       <ArrangedBoard page={`finances.pay.${view}`} phone={phone}>
+        {(view === 'check' || view === 'forecast' && !phone) && <Place id="addup" title="What you'll have"><AddUpWidget v={v} L={L} sel={sel} pick={pick} edit={edit && ((what, id) => edit(what, id))} usual={usualSpending(v, ledger?.transactions || [])} /></Place>}
         {view === 'forecast' && <Place id="forecast" title="Forecast"><ForecastWidget v={v} L={L} sel={sel} pick={pick} open={phone ? (i) => { pick(i); setView('check'); } : undefined} tryChange={tryChange} tryPlan={tryPlan} keep={keep} /></Place>}
-        {(view === 'check' || view === 'forecast' && !phone) && <Place id="check" title="This paycheck"><PaycheckWidget v={v} L={L} sel={sel} pick={pick} edit={edit && ((what, id) => edit(what, id))} update={update} /></Place>}
+        {(view === 'check' || view === 'forecast' && !phone) && <Place id="check" title="This paycheck"><PaycheckWidget phone={phone} v={v} L={L} sel={sel} pick={pick} edit={edit && ((what, id) => edit(what, id))} update={update} /></Place>}
+        {(view === 'check' || view === 'forecast' && !phone) && <Place id="close" title="How close it came"><HowCloseWidget v={v} ledger={ledger} /></Place>}
         {view === 'income' && <>
         {people.map((typed) => {
           // As paid today; the changes still ahead are listed under it.
@@ -293,7 +298,7 @@ export function Pay({ v, L, edit, saveSettings, keep, calendar, tryChange, tryPl
           return (
             <Place key={e.id} id={`person:${e.id}`} title={e.name} width="half"><Widget kind="fx-person" title={<span class="fx-who"><Who name={e.name} n={L.order[e.id] ?? 0} size="lg" /><span>{e.name}<span class="fx-sub">{scheduleText(e.schedule)} · into {L.account[e.account || v.checking]?.name || 'checking'}</span></span></span>}
               actions={edit && <IconButton icon="edit" label={`Edit ${e.name}'s pay`} onClick={() => edit('person', e.id)} />}>
-              <Stat value={<Amount value={e.net} />} caption={<>Take-home, each paycheck · about {whole(e.net * perMonth(e.schedule) * 12)} a year</>} />
+              <Stat value={<Amount value={e.net} />} caption={sentence(() => `Take-home, each paycheck · about ${whole(e.net * perMonth(e.schedule) * 12)} a year`)} />
               {/* No gross or deductions yet: say what they would show, and open the form for them. */}
               {!e.gross && !ded.length && edit && <p class="fx-sub fx-payhint">Add the gross and what's taken out. <button type="button" class="small" onClick={() => edit('person', e.id)}>Add them</button></p>}
               {!!e.gross && (() => {

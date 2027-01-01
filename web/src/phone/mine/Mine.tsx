@@ -9,6 +9,7 @@ import { AppMark } from '../../parts/AppMark';
 import { Card, CardHead } from '../../parts/Card';
 import { Empty } from '../../parts/Empty';
 import { openAt } from '../../status/openAt';
+import { openSite } from '../../status/Others';
 import { hello, mine, theirApps, words, type Mine } from './data';
 
 export interface MineProps {
@@ -79,6 +80,10 @@ export function MineHome({ me, failed, apps, money, shared, finances, edit, agai
       {show.length ? <ul>{show.map((a) => <App key={a.id} a={a} stuck={stuck.has(a.id)} again={again} />)}</ul>
         : <Empty>{!apps ? 'Reading your apps…' : all.length ? 'You took every app off. Edit brings them back.' : 'No apps yet.'}</Empty>}
     </Card>
+    {!!me.links?.length && <Card kind="minelinks">
+      <CardHead title="Links" />
+      <ul>{me.links.map((l) => <li key={l.name}><button type="button" title={l.address} onClick={() => openSite(l.address)}>{l.name}</button></li>)}</ul>
+    </Card>}
     {line && <Card kind="minemoney"><button type="button" onClick={() => navigate('finances')}>
       <span class="minelabel">My money</span><strong>{line[0]}</strong><span class="muted">{line[1]}</span>
       <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><polyline points="9 18 15 12 9 6" /></svg>

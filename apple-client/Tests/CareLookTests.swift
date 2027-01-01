@@ -15,6 +15,7 @@ import Testing
         #expect(CareLook.row("AUTO_ROLLBACK", value: "true")?.subtitle == "Puts the version before back by itself")
         #expect(CareLook.row("QUIET_HOURS", value: "22-7")?.subtitle == "10 PM – 7 AM")
         #expect(CareLook.row("DESKTOP_ALERTS", value: "true")?.subtitle == nil)
+        #expect(CareLook.row("READY_ALERTS", value: "true")?.title == "Ready to watch")
         #expect(CareLook.row("DOMAIN", value: "example.com") == nil)
     }
 

@@ -9,6 +9,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"maps"
 	"net/http"
 	"net/url"
 	"os"
@@ -206,7 +207,11 @@ type reading struct {
 	trouble string
 	ever    bool          // one has ended
 	done    chan struct{} // one is under way, until it's closed
-	staled  int           // how often stale was called: one that began before leaves the next to be read afresh
+	// sought is what Radarr and Sonarr were asked for already; naming is whether Seerr is being asked for the rest.
+	sought map[string]bool
+	naming bool
+	filled time.Time // Fill, last
+	staled int       // how often stale was called: one that began before leaves the next to be read afresh
 }
 
 const seenFor = 10 * time.Second
@@ -240,14 +245,15 @@ var patience = 700 * time.Millisecond
 // refresh has what Seerr says now kept, by itself: an app that hangs never holds up a page. It waits for it a moment,
 // and not at all when Seerr didn't answer last time. The next reading, a few seconds on, has what came later. Only
 // the first ever, with nothing kept to show, is waited for: "Nothing requested yet" could be wrong.
-func refresh(ctx context.Context, root string, nothing bool) (trouble string) {
+// One without the names of what it shows first waits a little longer.
+func refresh(ctx context.Context, root string, nothing, nameless bool) (trouble string) {
 	r := readingOf(root)
 	r.mu.Lock()
 	if r.done == nil && time.Since(r.at) >= seenFor {
 		done, staled := make(chan struct{}), r.staled
 		r.done = done
 		handing.Go(func() {
-			trouble := askSeerr(root)
+			trouble, seerr := askSeerr(root)
 			r.mu.Lock()
 			r.trouble, r.ever, r.done = trouble, true, nil
 			if r.staled == staled {
@@ -255,6 +261,9 @@ func refresh(ctx context.Context, root string, nothing bool) (trouble string) {
 			}
 			r.mu.Unlock()
 			close(done)
+			if trouble == "" {
+				nameRest(root, seerr)
+			}
 		})
 	}
 	done, wait := r.done, patience
@@ -263,6 +272,8 @@ func refresh(ctx context.Context, root string, nothing bool) (trouble string) {
 		wait = readFor + time.Second
 	case r.trouble == SeerrSilent:
 		wait = 0
+	case nameless:
+		wait *= 4
 	}
 	r.mu.Unlock()
 	if done != nil && wait > 0 {
@@ -288,44 +299,57 @@ func troubleOf(root string) string {
 // readFor is how long Seerr has to answer.
 const readFor = 20 * time.Second
 
-func askSeerr(root string) (trouble string) {
+func askSeerr(root string) (trouble string, seerr app) {
 	ctx, cancel := context.WithTimeout(context.Background(), readFor)
 	defer cancel()
 	a := findApps(ctx, root)
-	if a.trouble == "" && keep(ctx, root, a.seerr) != nil {
-		return SeerrSilent
+	if a.trouble != "" {
+		return a.trouble, a.seerr
 	}
-	return a.trouble
+	if keep(ctx, root, a) != nil {
+		return SeerrSilent, a.seerr
+	}
+	_ = fromSeerr(ctx, root, a.seerr, 2*askInOne) // what the page opens with; nameRest goes on
+	return "", a.seerr
 }
 
 // letGo is how long one Seerr took may be missing from its list before it counts as removed there.
 const letGo = 10 * time.Minute
 
-// keep reads Seerr's list into data/asked.json, with the names it doesn't come with.
-func keep(ctx context.Context, root string, seerr app) error {
-	list, err := readSeen(ctx, seerr)
+// keep reads Seerr's list into data/asked.json, with the names Radarr and Sonarr have.
+func keep(ctx context.Context, root string, a apps) error {
+	list, err := readSeen(ctx, a.seerr)
 	if err != nil {
 		return err
 	}
 	best := wiring.LoadBest(wiring.BestPath(root))
-	names := nameThem(ctx, seerr, load(root), list)
+	names := fromArr(ctx, root, a, load(root), list)
 	now := time.Now().UTC()
 	return update(root, func(k *kept) {
 		if !same(k.Seen, list) {
 			k.Seen, k.SeenAt = list, now
 		}
-		for _, t := range names {
-			k.Titles[t.key()] = t
+		for key, t := range names {
+			if k.Titles[key].Title != "" {
+				continue // Seerr named it meanwhile
+			}
+			if k.Titles[key] = t; t.Poster == "" {
+				k.Part[key] = true
+			}
 		}
 		there := map[string]bool{}
 		for _, s := range list {
 			there[s.key()] = true
 		}
-		for key := range k.Titles {
-			if !there[key] {
-				delete(k.Titles, key)
+		for _, s := range list { // one asked for on this page came with its name
+			if it, ok := k.Items[s.key()]; ok && k.Titles[s.key()].Title == "" {
+				k.Titles[s.key()] = it.Title
 			}
 		}
+		gone := func(key string) bool { return !there[key] }
+		maps.DeleteFunc(k.Titles, func(key string, _ Title) bool { return gone(key) })
+		maps.DeleteFunc(k.Part, func(key string, _ bool) bool { return gone(key) })
+		maps.DeleteFunc(k.Nameless, func(key string, _ nameless) bool { return gone(key) })
 		for key, it := range k.Items {
 			switch {
 			case !it.Gone.IsZero():
@@ -347,39 +371,6 @@ func same(a, b []seen) bool {
 	x, _ := json.Marshal(a)
 	y, _ := json.Marshal(b)
 	return string(x) == string(y)
-}
-
-// namesAtOnce is how many names are asked for in one reading; the rest follow in the next.
-const namesAtOnce = 40
-
-// nameThem asks Seerr what those asked for on its own page are called.
-func nameThem(ctx context.Context, seerr app, k kept, list []seen) []Title {
-	var out []Title
-	for _, s := range list {
-		if _, ok := k.Titles[s.key()]; ok || len(out) == namesAtOnce {
-			continue
-		}
-		if it, ok := k.Items[s.key()]; ok {
-			out = append(out, it.Title)
-			continue
-		}
-		var d struct {
-			Title  string `json:"title"`
-			Name   string `json:"name"`
-			Out    string `json:"releaseDate"`
-			Air    string `json:"firstAirDate"`
-			Poster string `json:"posterPath"`
-		}
-		what := map[string]string{Film: "movie", Show: "tv"}[s.Kind]
-		if _, err := seerr.ask(ctx, http.MethodGet, "/api/v1/"+what+"/"+strconv.Itoa(s.ID), nil, &d); err != nil {
-			if ctx.Err() != nil {
-				break
-			}
-			continue // next time
-		}
-		out = append(out, title(s.Kind, s.ID, cmp.Or(d.Title, d.Name), cmp.Or(d.Out, d.Air), d.Poster))
-	}
-	return out
 }
 
 func title(kind string, id int, name, out, poster string) Title {
@@ -425,32 +416,43 @@ func Find(ctx context.Context, root, query string) (Found, error) {
 		return out, nil
 	}
 	var got struct {
-		Results []struct {
-			ID     int    `json:"id"`
-			Type   string `json:"mediaType"`
-			Title  string `json:"title"`
-			Name   string `json:"name"`
-			Out    string `json:"releaseDate"`
-			Air    string `json:"firstAirDate"`
-			Poster string `json:"posterPath"`
-			Adult  bool   `json:"adult"`
-			Media  *struct {
-				Status int `json:"status"`
-			} `json:"mediaInfo"`
-		} `json:"results"`
+		Results []result `json:"results"`
 	}
 	// Seerr reads a "+" as itself.
 	if _, err := a.seerr.ask(ctx, http.MethodGet, "/api/v1/search?page=1&query="+url.PathEscape(query), nil, &got); err != nil {
 		return out, errors.New("The search didn't answer")
 	}
+	out.Hits = hits(root, got.Results, hitsMost)
+	return out, nil
+}
+
+// result is a film or a show as Seerr finds it.
+type result struct {
+	ID     int    `json:"id"`
+	Type   string `json:"mediaType"`
+	Title  string `json:"title"`
+	Name   string `json:"name"`
+	Out    string `json:"releaseDate"`
+	Air    string `json:"firstAirDate"`
+	Poster string `json:"posterPath"`
+	Adult  bool   `json:"adult"`
+	Genres []int  `json:"genreIds"`
+	Media  *struct {
+		Status int `json:"status"`
+	} `json:"mediaInfo"`
+}
+
+// hits is the first so many of them, each with where it stands here.
+func hits(root string, results []result, most int) []Hit {
+	out := []Hit{}
 	k := load(root)
 	states := map[string]string{}
 	for _, r := range rows(k, wiring.LoadBest(wiring.BestPath(root)), time.Now()) {
 		states[r.key()] = r.State
 	}
-	for _, r := range got.Results {
+	for _, r := range results {
 		kind := kinds[r.Type]
-		if kind == "" || r.Adult || len(out.Hits) == hitsMost {
+		if kind == "" || r.Adult || len(out) == most {
 			continue
 		}
 		h := Hit{Title: title(kind, r.ID, cmp.Or(r.Title, r.Name), cmp.Or(r.Out, r.Air), r.Poster)}
@@ -473,10 +475,10 @@ func Find(ctx context.Context, root, query string) (Found, error) {
 		}
 		if h.Title.Title != "" {
 			shown(h.Poster)
-			out.Hits = append(out.Hits, h)
+			out = append(out, h)
 		}
 	}
-	return out, nil
+	return out
 }
 
 // posterName is a picture's name at TMDB, as Seerr gives it: nothing else is ever fetched.
@@ -504,7 +506,7 @@ func shown(name string) {
 	defer latelyMu.Unlock()
 	if name != "" && !slices.Contains(lately, name) {
 		lately = append(lately, name)
-		lately = lately[max(0, len(lately)-200):]
+		lately = lately[max(0, len(lately)-2*listMost):]
 	}
 }
 

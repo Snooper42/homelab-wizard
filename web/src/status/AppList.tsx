@@ -1,9 +1,10 @@
 import { useState } from 'preact/hooks';
 import { Icon } from '../Icon';
-import { keptRestarting, stoppedByItself, stoppedWords } from './stopFor';
+import { stopNeedsLook, stoppedByItself, stoppedWords } from './stopFor';
 import { busy } from '../job/busy';
 import { heavyWords } from './memory';
 import { type RowMenuActions } from './RowMenu';
+import { onPhone } from '../core';
 import { hostOnlyWords, mirrored } from '../mirror';
 import { besides, openAt } from './openAt';
 
@@ -82,7 +83,7 @@ export function stateOf(a: api.AppStatus, batteryPaused: Set<string>, held: Reco
   // Being updated by a running job (job/busy.ts): a plain dot, whatever its container says for the moment.
   if (busy(a.id)) return ['', 'Updating'];
   // Stopped on purpose is no trouble: a plain dot. Stopped by the watchdog for restarting over and over is.
-  if (a.state === 'stopped' && held[a.id]) return [keptRestarting(held[a.id]) ? 'bad' : '', stoppedWords(held[a.id])];
+  if (a.state === 'stopped' && held[a.id]) return [stopNeedsLook(held[a.id]) ? 'bad' : '', stoppedWords(held[a.id])];
   if (a.state !== 'running' && batteryPaused.has(a.id)) return ['warn', 'Paused on battery'];
   if (a.state === 'stopped' && a.waitingFor) return ['warn', `Waiting for the ${a.waitingFor.replace(/^\/Volumes\//, '')} drive`];
   // Stopped by itself, not from here: when, and why when Docker knows (a crash needs a look: a red dot).
@@ -102,7 +103,7 @@ export function stateOf(a: api.AppStatus, batteryPaused: Set<string>, held: Reco
 }
 
 // What a row says the moment its button is clicked, and when that failed.
-const doing: Record<string, string> = { wake: 'Waking…', start: 'Starting…', stop: 'Stopping…', restart: 'Restarting…', update: 'Updating…', rollback: 'Rolling back…' };
+const doing: Record<string, string> = { wake: 'Waking…', start: 'Starting…', stop: 'Stopping…', restart: 'Restarting…', update: 'Updating…', rollback: 'Rolling back…', undo: 'Undoing…' };
 
 /** The dot and the words a row shows: what its button is doing while it works, else its state. */
 const rowWords = (a: api.AppStatus, p: AppListProps): [string, string] => {
@@ -157,6 +158,8 @@ export function Actions({ a, entry, busy, os, on, marks }: { a: api.AppStatus; e
   }
   if (a.state === 'elsewhere') return null;
   if (a.state === 'missing') return <button class="small" onClick={() => on.install(a)}>{mark('update')}Install</button>;
+  // Its roll back was cut short: Start would run it on half of each day. Undo replaces its data, so only at the computer.
+  if (a.halfPutBack) return onPhone() ? <span class="muted hostonly">{hostOnlyWords}</span> : <button class={'small rowmain' + (marks ? ' primary' : '')} title="Put back what it held before the roll back, and start it" disabled={busy} onClick={() => on.act(a, 'undo')}>{mark('rollback')}Undo</button>;
   // A phone that only looks has no Start (html.companion:not(.can-change) hides .change): it says where to start it.
   if (a.state !== 'running' && !(a.asleep && openAt(a))) return <><button class={'small rowmain change' + (marks ? ' primary' : '')} title={`Start ${a.name}`} disabled={busy} onClick={() => on.act(a, 'start')}>{mark('start')}Start</button><span class="lookonly muted">Start it from the computer</span></>;
   const url = openAt(a);

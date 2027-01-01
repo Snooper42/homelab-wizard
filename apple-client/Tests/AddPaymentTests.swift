@@ -69,7 +69,7 @@ struct AddPaymentTests {
 
     @Test func everyChoiceIsOneTheComputerKnows() {
         // internal/finance/schedule.go's everies; paycheck is offered by person.
-        #expect(Set(FinancePlanEdit.paymentEveries.map(\.id)) == ["month", "2 weeks", "week", "twice a month", "3 months", "year", "once"])
+        #expect(Set(FinancePlanEdit.paymentEveries.map(\.id)) == ["month", "2 weeks", "week", "twice a month", "2 months", "3 months", "4 months", "6 months", "year", "2 years", "once"])
         #expect(FinancePlanEdit.paymentKinds.map(\.id) == ["home", "utilities", "car", "subscriptions", "loans", "cards", "spending", "savings", "other"])
     }
 

@@ -20,6 +20,7 @@ type projection struct {
 	kind             map[string]string
 	bal              map[string]float64
 	typed            map[string]time.Time // the day each balance was typed in
+	typedAt          map[string]string    // and the moment
 	inBalance        map[string]bool      // Plan.InBalance
 	papered          map[string]bool      // loans read from their papers
 	owing            map[string]float64   // what a papered loan owes now
@@ -72,6 +73,7 @@ func (pr *projection) readPlan(p Plan, l Ledger) {
 func (pr *projection) readBalances() {
 	p, today, v := pr.p, pr.today, &pr.v
 	pr.kind, pr.bal, pr.typed = map[string]string{}, map[string]float64{}, map[string]time.Time{}
+	pr.typedAt = map[string]string{}
 	pr.start = today
 	for _, a := range p.Accounts {
 		pr.kind[a.ID] = a.Kind
@@ -92,7 +94,7 @@ func (pr *projection) readBalances() {
 		if t.Before(today.AddDate(0, 0, -horizon)) {
 			t = today.AddDate(0, 0, -horizon)
 		}
-		pr.typed[a.ID] = t
+		pr.typed[a.ID], pr.typedAt[a.ID] = t, a.TypedAt
 		if t.Before(pr.start) {
 			pr.start = t
 		}
@@ -129,7 +131,7 @@ func (pr *projection) readEvents() {
 		waiting[k] = true
 	}
 	pr.events = events(pr.p, pr.v.Checking, pr.start, pr.today, pr.end, pr.bal, pr.typed, waiting)
-	pr.events, pr.v.Paid = matchLedger(pr.p, pr.events, pr.l.Transactions, pr.start, pr.loc)
+	pr.events, pr.v.Paid = matchLedger(pr.p, pr.v.Checking, pr.events, pr.l.Transactions, pr.start, pr.today, pr.loc)
 	pr.events = slices.DeleteFunc(pr.events, func(e event) bool { return e.pay != nil && slices.Contains(pr.p.Skipped, e.key) })
 	pr.v.PayIn = matchPay(pr.p, pr.v.Checking, pr.l.Transactions, pr.today)
 	pr.v.PayDue = payDues(pr.p, pr.v.PayIn, pr.today)
@@ -305,6 +307,7 @@ func (pr *projection) readViews() {
 	v.Worth = worth(p, today)
 	v.WorthEstimated, v.WorthBack = worthBack(p, l, today)
 	v.Next = nextDays(p, today)
+	v.CancelBy = cancelBy(p, v.Next, today)
 	v.Last = lastDays(p, today)
 	v.Dues = dueDays(p, today)
 	pr.monthOn = today.AddDate(0, 1, 0)
@@ -450,17 +453,29 @@ func (pr *projection) day(d time.Time) bool {
 }
 
 // ledgerDay: what the ledger says happened that day, on each account whose
-// balance was typed in before it (today's is in today's start).
+// balance was typed in before it (today's is in today's start): the day
+// before, or that day and earlier than the transaction was added.
 func (pr *projection) ledgerDay(d time.Time, k string) {
 	for _, t := range pr.happened[k] {
 		before := pr.bal[pr.v.Checking]
 		for _, sd := range txSides(t) {
-			if tt, ok := pr.typed[sd.account]; ok && d.After(tt) {
+			if tt, ok := pr.typed[sd.account]; ok && (d.After(tt) || d.Equal(tt) && later(t.At, pr.typedAt[sd.account])) {
 				move(pr.bal, pr.kind, sd.account, sd.amount)
 			}
 		}
 		pr.note(d, Step{Transaction: t.ID, Name: t.Payee}, before)
 	}
+}
+
+// later says whether a transaction was added after the balance was typed
+// in. One with no moment of its own never was.
+func later(added, typed string) bool {
+	at, err := time.Parse(time.RFC3339, added)
+	if err != nil {
+		return false
+	}
+	was, err := time.Parse(time.RFC3339, typed)
+	return err != nil || at.After(was)
 }
 
 // payday is the day's paychecks: a payday, when anything of them counts.

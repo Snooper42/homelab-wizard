@@ -337,15 +337,16 @@ export const homePhoneSmokes = [
     const kind = await page.$eval('#alertHistoryCard .alertlist li', (row) => row.querySelector('.badge').getBoundingClientRect().left - row.querySelector('.grow').getBoundingClientRect().left);
     if (Math.abs(kind) > 2) throw new Error(`an alert's kind starts ${Math.round(kind)}px off its words`);
     await phoneSettings(page, 'Devices');
-    await page.waitForSelector('#phonesCard .alertlist > li > select', { state: 'visible', timeout: 5000 });
+    await page.locator('#phonesCard .devicegear').first().click();
+    await page.waitForSelector('#phonesCard .deviceset select', { state: 'visible', timeout: 5000 });
     const dev = await page.$eval('#phonesCard .alertlist > li', (li) => {
       const at = (e) => { const r = e.getBoundingClientRect(); return { left: Math.round(r.left), right: Math.round(r.right), top: Math.round(r.top), bottom: Math.round(r.bottom) }; };
-      return { name: at(li.querySelector('.grow')), remove: [...li.querySelectorAll(':scope > button')].map(at), lists: [...li.querySelectorAll(':scope > select')].map(at) };
+      return { name: at(li.querySelector('.grow')), gear: at(li.querySelector('.devicegear')), remove: at(li.querySelector('.deviceset > button')), lists: [...li.querySelectorAll('.deviceset select')].map(at) };
     });
-    const [can, money, until] = dev.lists, rm = dev.remove[0];
-    if (dev.remove.length !== 1 || rm.left < dev.name.right - 1 || rm.top >= dev.name.bottom || rm.bottom <= dev.name.top) throw new Error('Remove is not beside the device: ' + JSON.stringify(dev));
-    if (dev.lists.length !== 3 || can.top !== money.top || until.top < can.bottom || Math.abs((can.right - can.left) - (money.right - money.left)) > 1 || new Set(dev.lists.map((l) => l.bottom - l.top)).size !== 1
-      || Math.abs(can.left - until.left) > 1 || Math.abs(money.right - until.right) > 1 || Math.abs(money.right - rm.right) > 1 || can.top < rm.bottom) throw new Error("a device's lists do not line up under it: " + JSON.stringify(dev));
+    const { gear, remove, lists, name } = dev;
+    if (gear.left < name.right - 1 || gear.top >= name.bottom || gear.bottom <= name.top) throw new Error('the gear is not beside the device: ' + JSON.stringify(dev));
+    if (lists.length !== 3 || new Set(lists.map((l) => `${l.left} ${l.right} ${l.bottom - l.top}`)).size !== 1 || lists[0].top < name.bottom || lists.some((l, i) => i && l.top < lists[i - 1].bottom)
+      || remove.top < lists[2].bottom || Math.abs(remove.right - lists[2].right) > 1) throw new Error("a device's lists do not line up under it: " + JSON.stringify(dev));
     // An app's own page goes back to Apps, then to the list; so does the browser's Back.
     await phoneSettings(page, 'Apps');
     await page.click('#appsListCard .boxrow:has(.boxname:text-is("Paperless-ngx"))');
@@ -576,11 +577,12 @@ export const homePhoneSmokes = [
     const ipad = await box(820, 1180);
     if (ipad.x < 40 || ipad.y + ipad.height > 1100) throw new Error('on an iPad: ' + JSON.stringify(ipad));
   } },
-  { name: 'On an iPad held upright, Home’s cards are one short row each, with its controls on the name’s row', screen: 'status', phone: ['companion', 'can-change'], run: async (page) => {
+  { name: 'On an iPad held upright, Home’s cards are one short row together, with its controls on the name’s row', screen: 'status', phone: ['companion', 'can-change'], run: async (page) => {
     await page.setViewportSize({ width: 820, height: 1180 });
     await page.waitForSelector('#statusMachine .antfig, #statusMac .antfig', { timeout: 5000 });
-    for (const c of await page.$$eval('#tiles .ovcard', (n) => n.map((x) => ({ id: x.id, h: x.offsetHeight, side: x.querySelector('.antfig').getBoundingClientRect().left - x.querySelector('.anthead').getBoundingClientRect().right }))))
-      if (c.h > 110 || c.side < 0) throw new Error(`${c.id}: ${c.h} tall, its figure ${c.side} beside its name`);
+    const cards = await page.$$eval('#tiles .ovcard', (n) => n.map((x) => x.getBoundingClientRect().toJSON()));
+    const top = Math.min(...cards.map((c) => c.top)), foot = Math.max(...cards.map((c) => c.bottom));
+    if (cards.length !== 3 || foot - top > 120) throw new Error(`${cards.length} cards, ${foot - top} tall together`);
     const [name, more] = await Promise.all(['#status > .row.header h1', '#statusMore'].map((s) => page.locator(s).boundingBox()));
     if (Math.abs(name.y + name.height / 2 - more.y - more.height / 2) > 6) throw new Error('More… is on a row of its own');
   } },
@@ -605,14 +607,18 @@ export const homePhoneSmokes = [
     await page.waitForTimeout(700);
     if (await page.locator('.undonote').count()) throw new Error('Restart is offered on a device that only looks');
   } },
-  { name: 'On a phone, an app’s page keeps each switch and button at the end of its row, and Copy beside Address', screen: 'app:vikunja', phone: ['companion', 'can-change'], run: async (page) => {
+  { name: 'On a phone, an app’s page keeps each switch and button at the end of its row, and the copy sign beside the address', screen: 'app:vikunja', phone: ['companion', 'can-change'], run: async (page) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.waitForSelector('#appUpdates li .updwhen', { timeout: 5000 });
     const rows = await page.$$eval('#appUpdates li, #appSettings li', (n) => n.filter((li) => [...li.querySelectorAll('.switch, button')].some((e) => e.checkVisibility() && !e.closest('.grow'))).map((li) => { const a = li.querySelector('.grow').getBoundingClientRect(), b = [...li.querySelectorAll('.switch, button, .muted')].filter((e) => e.checkVisibility() && !e.closest('.grow')).pop().getBoundingClientRect(); return { t: li.textContent.slice(0, 30), under: b.top >= a.bottom, gap: li.getBoundingClientRect().right - b.right }; }));
     if (rows.length < 3) throw new Error('rows: ' + JSON.stringify(rows));
     for (const r of rows) if (r.under || r.gap > 12) throw new Error(JSON.stringify(r));
-    const [label, copy, value] = await page.$eval('#app .tiles.facts > .tile', (t) => [t.querySelector('.label'), t.querySelector('.sub button'), t.querySelector('.value')].map((e) => e.getBoundingClientRect().toJSON()));
-    if (copy.top > label.bottom || copy.bottom > value.bottom) throw new Error('Copy is on a line of its own');
+    const [addr, sign] = await page.$eval('#app .addrline', (t) => [t.querySelector('a'), t.querySelector('.copyicon')].map((e) => e.getBoundingClientRect().toJSON()));
+    if (sign.left > addr.right + 12 || Math.abs((sign.top + sign.bottom) - (addr.top + addr.bottom)) > 6) throw new Error('the copy sign is not beside the address');
+    // It draws small, and a finger anywhere in 44×44 presses it.
+    const miss = await page.$eval('#app .addrline .copyicon', (b) => { b.scrollIntoView({ block: 'center' }); const r = b.getBoundingClientRect(), x = r.right - 22, y = r.bottom + 4 - 22; return [[-21, 0], [21, 0], [0, -21], [0, 21]].map(([dx, dy]) => document.elementFromPoint(x + dx, y + dy)).filter((e) => e !== b).map((e) => e?.outerHTML.slice(0, 80) || 'nothing'); });
+    if (miss.length) throw new Error('the copy sign is too small for a finger: ' + miss.join(' | '));
+    if (await page.locator('#app .tiles.facts > .tile').first().locator('.sub button').count()) throw new Error('Copy is still under the address');
   } },
   { name: 'On a phone, Analytics’ apps are a table with their memory and CPU in columns', screen: 'status', phone: ['companion', 'can-change'], mock: { usageSeries }, run: async (page) => {
     await page.setViewportSize({ width: 390, height: 844 });
@@ -764,7 +770,7 @@ export const homePhoneSmokes = [
     // Spending's cards pair up; Today's are lists, each the full width (finances-dashboard.mjs checks those).
     if (!home) await page.click('#finRoot .fx-payviews button:text-is("Spending")', { timeout: 5000 });
     m = await at(669, 867);
-    if (!m.foot || m.side || m.over > 0 || (home ? m.tiles !== 2 || m.rows !== 2 : m.cards !== 2)) said(m, 'open');
+    if (!m.foot || m.side || m.over > 0 || (home ? m.tiles !== 3 || m.rows !== 2 : m.cards !== 2)) said(m, 'open');
     // A wider phone turned, or an iPad, has the sidebar: no bar at its foot.
     m = await at(951, 585);
     if (m.foot || m.side || !m.left || m.over > 0) said(m, 'open and turned');
@@ -784,12 +790,53 @@ export const homePhoneSmokes = [
     await page.setViewportSize({ width: 382, height: 580 });
     if (!(await bar())) throw new Error('the bar did not come back');
   } },
+  // The owner, Jan 1: on the Home Screen the bar stood in the middle of the screen, as if the keyboard were still open.
+  { name: 'From the Home Screen, the page is whole again once the keyboard has gone, though the phone keeps the smaller height', screen: 'status', phone: ['companion', 'can-change'], run: async (page) => {
+    const tall = () => page.evaluate(() => Math.round(document.body.getBoundingClientRect().height));
+    const size = (height, width = 382) => page.setViewportSize({ width, height });
+    const settled = (want, what) => page.waitForFunction((h) => Math.abs(document.body.getBoundingClientRect().height - h) < 2, want, { timeout: 3000 }).catch(async () => { throw new Error(`${what}: ${await tall()}, not ${want}`); });
+    const type = async () => { await size(580); await settled(580, 'before'); await page.locator('main input[type=search]:visible, main input[placeholder*="Find"]:visible').first().click(); await size(300); await settled(300, 'typing'); };
+    // In Safari the toolbar comes and goes: what it shows is the height, whatever it was.
+    await type();
+    await page.evaluate(() => document.activeElement.blur());
+    await page.waitForTimeout(900);
+    if (await tall() !== 300) throw new Error('in Safari the page is taller than what shows: ' + await tall());
+    await page.evaluate(() => Object.defineProperty(navigator, 'standalone', { value: true }));
+    await type();
+    await page.evaluate(() => document.activeElement.blur());
+    await settled(580, 'after the keyboard');
+    const foot = await page.evaluate(() => document.querySelector('nav').getBoundingClientRect().bottom);
+    if (Math.abs(foot - 580) > 2) throw new Error(`the bar ends at ${foot}`);
+    // The phone says its real height later, or is turned, or typed on again: that is the height.
+    await size(580); await settled(580, 'once it has said so');
+    await page.waitForTimeout(2200);
+    await size(400); await settled(400, 'a smaller window');
+    await type(); await page.evaluate(() => document.activeElement.blur()); await settled(580, 'again');
+    await size(382, 580); await settled(382, 'turned');
+    // With bigger text, the same.
+    await page.evaluate(() => document.documentElement.style.setProperty('--zoom', '1.2'));
+    const foot2 = () => page.evaluate(() => Math.round(document.querySelector('nav').getBoundingClientRect().bottom));
+    await size(580); await page.waitForTimeout(100); const was = await foot2();
+    await page.locator('main input[type=search]:visible, main input[placeholder*="Find"]:visible').first().click(); await size(300);
+    await page.evaluate(() => document.activeElement.blur()); await page.waitForTimeout(1000);
+    if (await foot2() !== was) throw new Error(`bigger text: the bar ends at ${await foot2()}, not ${was}`);
+  } },
+  { name: 'A field’s ring is the app’s own colour, not the browser’s', screen: 'settings', phone: ['companion', 'can-change'], run: async (page) => {
+    await page.waitForSelector('#settings.active', { timeout: 5000 });
+    const ring = await page.evaluate(() => ['text', 'password', 'number', 'select', 'textarea'].map((t) => {
+      const e = document.createElement(/select|textarea/.test(t) ? t : 'input'); if (e.tagName === 'INPUT') e.type = t;
+      document.querySelector('#settings').append(e); e.focus();
+      const probe = document.createElement('i'); probe.style.color = 'var(--accent)'; document.body.append(probe);
+      const cs = getComputedStyle(e), out = [t, cs.outlineStyle, cs.outlineColor === getComputedStyle(probe).color]; e.remove(); probe.remove(); return out.join(' ');
+    }).filter((x) => !/ solid true$/.test(x)));
+    if (ring.length) throw new Error(ring.join('; '));
+  } },
   // The owner, Dec 24: every version of the app on every phone. A stack's name broke in the middle of a word, a paired
   // device's lists were cut, an app's facts had a line down the left, and Update stood alone on the left.
   ...[
     ['A stack you made', (page) => page.$eval('.storehead h1', (h) => { const r = document.createRange(); r.selectNodeContents(h); return new Set([...r.getClientRects()].map((q) => Math.round(q.top))).size === 1 ? '' : 'the name is broken in two'; })],
-    ['Settings › Devices', (page) => page.$$eval('#phonesCard .alertlist > li > select', (l) => { const c = document.createElement('canvas').getContext('2d');
-      return l.filter((e) => { if (!e.offsetParent) return !(e.disabled && e.matches('.untilpick')); const cs = getComputedStyle(e); c.font = `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`; return c.measureText(e.selectedOptions[0].text).width > e.clientWidth - parseFloat(cs.paddingLeft) - 16; }).map((e) => e.selectedOptions[0].text + ' is cut').join(', ') || (l.length ? '' : 'no devices'); })],
+    ['Settings › Devices', async (page) => { for (const shut = page.locator('#phonesCard .devicegear[aria-expanded="false"]'); await shut.count();) await shut.first().click(); return page.$$eval('#phonesCard .deviceset select', (l) => { const c = document.createElement('canvas').getContext('2d');
+      return l.filter((e) => { if (!e.offsetParent) return !(e.disabled && e.matches('.untilpick')); const cs = getComputedStyle(e); c.font = `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`; return c.measureText(e.selectedOptions[0].text).width > e.clientWidth - parseFloat(cs.paddingLeft) - 16; }).map((e) => e.selectedOptions[0].text + ' is cut').join(', ') || (l.length ? '' : 'no devices'); }); }],
     ['Settings › This Mac, an update waiting', (page) => page.$eval('#updateWizard', (b) => { const r = b.closest('li').getBoundingClientRect(); return r.right - b.getBoundingClientRect().right < 24 ? '' : 'Update stands away from the right'; })],
   ].map(([label, wrong]) => { const [, screen, go, extra] = webLayoutScreens.find((x) => x[0] === label);
     return { name: `On the smallest phone, and on its side: ${label}`, screen, phone: ['companion', 'can-change'], ...extra, run: async (page) => {

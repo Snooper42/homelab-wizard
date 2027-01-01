@@ -164,6 +164,9 @@ type Plan struct {
 	// a screenshot or a screen others can see. Kept in the plan so each
 	// device that shows it follows; none (older files) shows them.
 	HideAmounts bool `json:"hideAmounts,omitempty"`
+	// Said is what the plan said each paycheck would leave in checking,
+	// kept at each save (said.go).
+	Said []Said `json:"said,omitempty"`
 	// HoldingsRead is when the investments were last read from Ghostfolio
 	// (RFC 3339), none before the first Read now. After it, Finances reads
 	// them again on opening once a day, unless ReadByHand.
@@ -275,8 +278,11 @@ type Account struct {
 	Detail string `json:"detail,omitempty"`
 	// Whose is the person (Earner.ID) it belongs to; "" is everyone's.
 	Whose string `json:"whose,omitempty"`
-	// Updated is the day the balance was last typed in (YYYY-MM-DD).
+	// Updated is the day the balance was last typed in (YYYY-MM-DD), and
+	// TypedAt the moment (RFC 3339, UTC): what is added later that day
+	// (Transaction.At) comes on top of it.
 	Updated string `json:"updated,omitempty"`
+	TypedAt string `json:"typedAt,omitempty"`
 	// History is the balance on each day one was typed in, oldest first:
 	// what was there, or for a card or loan what was owed (pending
 	// included). Clean keeps it, from Updated and the balance.
@@ -481,6 +487,11 @@ type Payment struct {
 	// Trial is a free trial: its first payment, on Schedule.Start, is the
 	// first one charged, and there is time to cancel until then.
 	Trial bool `json:"trial,omitempty"`
+	// Notice is how many days before it renews it must be cancelled (a gym, an insurance): 0, it can be cancelled up to
+	// the day. Only one that comes every 2 months or more seldom has it.
+	Notice int `json:"notice,omitempty"`
+	// Kept is the renewal (YYYY-MM-DD) the household has decided to keep it past, so nothing asks about that one again.
+	Kept string `json:"kept,omitempty"`
 }
 
 // Dates are the days a schedule comes from from through to: its own, or

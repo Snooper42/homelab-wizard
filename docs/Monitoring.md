@@ -61,6 +61,7 @@ These monitors check that each app answers on the Docker network. They do not pr
 - each running app's newest database dump, which fails when it is over 26 hours old (backups that quietly stopped);
 - each Duplicati job, with `DUPLICATI_PASSWORD` set: one whose last run failed, or with no successful run for over a week (jobs never run yet are left alone), and one whose last weekly check (`homelab backup-check`) found a damaged file, until a check passes again;
 - the proxy's CrowdSec bouncer, while CrowdSec and the proxy run: missing, revoked, or without a pull for over 5 minutes means bans are not enforced (it pulls every 10 seconds). It reads every entry CrowdSec keeps for the proxy, `nginx_proxy_manager` and the `nginx_proxy_manager@<address>` it adds when the proxy comes back with a new address;
+- *with a domain*, how long it is still yours: from 30 days before it runs out the check fails, with the date. Its registry is asked once a week (daily near the end) and the answer kept in `data/domain-end.json`. An ending whose registry has no lookup (`.de`), or no answer, is no check rather than a failure;
 - free space on each disk the homelab writes to: the homelab folder's, and those under `IMMICH_UPLOAD_LOCATION`, `MEDIA_ROOT`, `DOWNLOADS_ROOT`, `BACKUP_DESTINATION`, `JELLYFIN_DATA_DIR`, and `SYNC_ROOT` that are connected. A disk fails under 5% free, at least 10 GB and at most 50 GB (a full disk stops databases, downloads, and the container runtime, whose disk image lives on the Mac's own disk). This check runs even while the runtime is down. `homelab doctor` and Settings › This Mac › Storage show the same. Well before that, at 15% free (`DISK_WARN_PERCENT`; `0` turns it off), This Mac's card on Home says *Getting full* in yellow (the free space and what grew most this week on hover), `homelab doctor` warns, and the phone hears it once: not every run, and again only after the disk had room in between. It is a heads-up, not a failing check, so it doesn't fail the heartbeat. It has no ×: it goes by itself once the disk has more than that free (Home reads the disks again every 5 minutes);
 - each drive's own health report (SMART), when `smartctl` is installed (`brew install smartmontools`): a drive that says it is failing fails the check. Containers cannot read a Mac's disks, which is why this runs on the host rather than as an app like Scrutiny. Many USB enclosures do not pass the report through; those drives are listed by `homelab doctor` as having no report and are left alone. `doctor` also warns about early signs on a passing drive: reallocated or pending sectors, media errors, or an SSD past 90% of its rated wear.
 - the apps' memory, against what Docker has (the whole machine on Linux; Docker Desktop's or OrbStack's share on a Mac or Windows): above 90% on two runs in a row at least 10 minutes apart, it alerts once, *Homelab: memory nearly full*, with the three biggest apps and how much each uses, and Home › **Analytics** lists them, each with **Stop**, until it comes down (then *memory is back to normal*, once). A moment's peak, such as an import, says nothing.
@@ -87,7 +88,7 @@ A new error worth a name goes in `internal/logwatch/known.go`, with a line of th
 
 On Sundays (or the next night, if the machine was off) the nightly backup also sends *Homelab this week* to the `tunnel-watchdog` topic: the apps (all healthy, or which need a look), the watchdog (still running every 15 minutes, and any other check it alerted about, such as a public address or the CrowdSec bouncer), the database copies, the off-site jobs, the last restore test, a due or readable vault export, the free space on each disk (or which is low), the two or three folders that grew most this week (`DIGEST_GROWTH`; from the sizes the nightly backup and Library already measure, kept a day at a time in `data/growth.json`), each drive's health (passing, wearing, or failing), homelab updates waiting on GitHub, how many attacks CrowdSec caught, the yearly savings, and, once Finances has a plan, what the next paycheck leaves, the biggest bills before it, net worth with its change since last week, and, from the transactions, what went out in the last seven days and where most of it went. A good week arrives quietly (low priority) as *all well*; otherwise the title counts the things that need a look. `./homelab digest` prints the same summary at any time, and `--send` sends it now. Sending waits until **Set up the alert token** has run.
 
-The nightly backup also sends Finances' reminders to the same topic, each on its one day: a bill or card due tomorrow, three days before a paycheck that will leave checking under the cushion, a week before a yearly payment renews, and each week the balances go without an update. Finances › Pay › Paydays and money turns each off.
+The nightly backup also sends Finances' reminders to the same topic, each on its one day: a bill or card due tomorrow, three days before a paycheck that will leave checking under the cushion, a week before a payment made yearly or every 2 years renews, and each week the balances go without an update. Finances › Pay › Paydays and money turns each off.
 
 ### External heartbeat
 
@@ -96,6 +97,20 @@ When OrbStack is down, ntfy is down too: the alert shows on this Mac's screen an
 ### Containers run outside the homelab
 
 Home links to the containers that aren't the homelab's (*2 other containers ›*). **Your own apps** lists each one, and its *Alerts* switch has every watchdog run check it: it alerts when the container stops, keeps restarting, turns unhealthy or is gone. Off ends that. The homelab only looks: it never starts, stops, updates, backs up or removes one. The same from a terminal: `./homelab outside watch <container>`.
+
+### Every minute
+
+Between the watchdog's runs, the background job looks each minute at every app's container and at the addresses you watch, and alerts on the third look in a row that finds one stopped, unhealthy or silent: about three minutes, not up to half an hour. It says an app is back after two good looks. An app with no health check of its own, whose page has to be opened, waits for the watchdog, as do the drives, backups and certificates. Restarting an app that hangs, and undoing an update, stay the watchdog's, on its second run, so a slow start is never cut short. While an update or another job runs, it doesn't look.
+
+### Addresses of your own
+
+**Home › Your own apps › Add a link or address** has it asked every minute, and alerts when it misses three in a row, as for an app. Type a site (`https://example.com`), a device and port (`nas.local:445`), or a device alone (`192.168.1.1`), which is pinged. It is asked once when you add it.
+
+A site that answers with an error of its own (HTTP 500 and up) or whose certificate isn't valid counts as down. On your home network a certificate the device signed itself is fine. The address shows on your devices, so one with a password, or anything after a `?`, is refused.
+
+A site also opens from Home. Turn off *Alert me when it stops* and it is only a link, never asked; *On everyone’s Home* puts it on the household members’ Home too. **Bring over from Homepage** lists the bookmarks in its `bookmarks.yaml` to add as links.
+
+**Bring over from Uptime Kuma** lists what it watches beside your apps, from its last nightly copy, for you to tick and add. Uptime Kuma isn't changed. What stays behind is named: push and DNS monitors, ones that should be down, another container's name, and an address with a password or a `?`. A keyword monitor comes over as a plain address: whether it answers, not what it says.
 
 ### Stacks run outside the homelab
 
@@ -123,6 +138,8 @@ A misspelt field is an error, said by `./homelab outside` (the same checks, now)
 ## On this machine's screen
 
 Every alert the homelab's own jobs send (the watchdog, backups, the weekly summary) also shows as a notification on the machine running the homelab: Notification Center on a Mac, the desktop's notifications on Linux, a toast on Windows. So alerts reach someone before the phone is set up, and while ntfy itself is down. `DESKTOP_ALERTS=false` in Settings sends them to the phone only. Until **Set up the alert token** has run, the screen is the only place they go.
+
+*Ready to watch* says when a film or show asked for is in Jellyfin; what *Add a list* brought is told of together, once a day at most (`READY_ALERTS`).
 
 ## On an iPad, a phone or a browser
 

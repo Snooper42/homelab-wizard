@@ -25,7 +25,9 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"net/url"
 	"os"
+	"path"
 	"path/filepath"
 	"regexp"
 	"sort"
@@ -101,6 +103,7 @@ func SaveReport(path string, r Report) error {
 type LinkFile struct {
 	Path string
 	Hash string // lower case
+	Name string // the file's, in the release
 }
 
 // Checker asks TorBox about the library's links. Its key never leaves the
@@ -282,7 +285,11 @@ func ParseLibrary(out []byte) []LinkFile {
 			continue
 		}
 		if m := streamRe.FindStringSubmatch(body); m != nil {
-			files = append(files, LinkFile{Path: p, Hash: strings.ToLower(m[1])})
+			f := LinkFile{Path: p, Hash: strings.ToLower(m[1])}
+			if u, err := url.Parse(strings.TrimSpace(body)); err == nil {
+				f.Name = path.Base(u.Path)
+			}
+			files = append(files, f)
 		}
 	}
 	return files

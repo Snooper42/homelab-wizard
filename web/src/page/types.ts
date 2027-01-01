@@ -10,7 +10,7 @@ export interface AppPageActions {
   from?: { label: string; go: () => void } | null;
   /** Status' overview. */
   overview?: () => void;
-  /** start, stop, restart, or rollback. */
+  /** start, stop, restart, rollback, or undo (a roll back cut short). */
   act: (action: string) => void;
   /** The output of its last command, in a sheet (after a failure). */
   /** Stop for a while: it starts again by itself at until. */
@@ -31,6 +31,11 @@ export interface AppPageActions {
   /** AdGuard Home's page on a Mac, on this computer: the apps' names lead to the Mac's own Tailscale (homelab adguard names tailnet). */
   namesTailnet?: () => void;
   checkLinks?: () => Promise<void>;
+  playerOff?: () => Promise<void>;
+  /** AdGuard Home's page: ad blocking paused for so many minutes, 0 turns it on now; none on a device that only looks. */
+  pauseAds?: (minutes: number) => Promise<void>;
+  /** AdGuard Home's page: ask again whether it blocks ads. */
+  readAds?: () => void;
   /** AdGuard Home's page, on this computer: read the house's DNS again (the setup's "check a device"). */
   checkDNS?: () => void;
   /** Syncthing's page, in this window only: add a device that asked to connect, with every vault (homelab notes accept). */
@@ -121,6 +126,8 @@ export interface AppPageProps {
   privacy?: wiring.Privacy | null | 'reading';
   /** AdGuard Home's page, on this computer: the address to give the phones and computers, and whether the house reaches it ('reading' until it answers, null when it could not be read). Left out elsewhere. */
   dns?: dnsguard.Devices | null | 'reading';
+  /** AdGuard Home's page, while it runs: whether it blocks ads; null when that couldn't be asked. */
+  ads?: core.Blocking | null | 'reading';
   /** Syncthing's and CouchDB's pages, in this window: the Obsidian vaults that sync through it ('reading' until it answers, null when it could not be read). Left out elsewhere, and on the phone and the web page. */
   notes?: companion.NotesView | null | 'reading';
   /** Decypharr's page, in this window only: how its links stand (homelab links). */

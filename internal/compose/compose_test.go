@@ -67,7 +67,7 @@ func TestLoadRepoCompose(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if f.Name != "homelab_core" || len(f.Bundles) == 0 || len(f.Categories) != 9 || len(f.Natives) != 2 || f.Natives[0].Port != 8096 || f.Natives[1].Port != 8099 {
+	if f.Name != "homelab_core" || len(f.Bundles) == 0 || len(f.Categories) != 9 || len(f.Natives) != 3 || f.Natives[0].Port != 8096 || f.Natives[1].Port != 8099 || f.Natives[2].On != "STREAM" {
 		t.Fatalf("catalog file: name %q, bundles %d, categories %d, natives %+v", f.Name, len(f.Bundles), len(f.Categories), f.Natives)
 	}
 	load := func(name string) *File {

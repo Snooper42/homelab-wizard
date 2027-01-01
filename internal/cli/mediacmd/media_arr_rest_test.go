@@ -451,6 +451,30 @@ func TestArrRestKeepsSlskdsTunnel(t *testing.T) {
 	}
 }
 
+// Kapowarr leaves by Gluetun's proxy while searching goes through the VPN, so Gluetun stays up for it, and only then.
+func TestArrRestKeepsKapowarrsTunnel(t *testing.T) {
+	was := arrPendingNow
+	arrPendingNow = func(context.Context, map[string]wiring.App, map[string]string) arrNow { return arrNow{} }
+	t.Cleanup(func() { arrPendingNow = was })
+	for through, stays := range map[string]bool{"on": true, "off": false} {
+		root, _ := clitest.RepoCopy(t, "PROTONVPN_WIREGUARD_PRIVATE_KEY=made-up", "SEARCH_THROUGH_VPN="+through)
+		h, err := newCmd(&ui.UI{Out: &bytes.Buffer{}}, root)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var ctrs []docker.FakeContainer
+		for _, s := range []string{"sonarr", "gluetun", "kapowarr"} {
+			ctrs = append(ctrs, docker.FakeContainer{Name: "homelab_media_automation-" + s + "-1", Image: "x", Running: true, Health: "healthy", Project: "homelab_media_automation", Service: s})
+		}
+		calls := clitest.FakeDocker(t, ctrs)
+		h.restArr(context.Background(), h.EnvMap(), time.Now())
+		log := clitest.ReadCalls(t, calls)
+		if !strings.Contains(log, "stop sonarr") || strings.Contains(log, "stop gluetun") == stays {
+			t.Errorf("through the VPN %s:\n%s", through, log)
+		}
+	}
+}
+
 // TestArrWakeStartsProwlarrsTunnel: searching through the VPN, Prowlarr has no network but Gluetun's, and Docker
 // won't start it without: Gluetun starts first, on battery too, where the downloaders stay asleep.
 func TestArrWakeStartsProwlarrsTunnel(t *testing.T) {

@@ -256,6 +256,14 @@ struct ProblemsTests {
         #expect(!r.rows.contains { ($0.title + $0.says + $0.fix).contains("boom") || $0.title.contains("10.0.0.4") })
     }
 
+    @Test func whatKeepsComingBackIsOneRow() throws {
+        let r = try report(#"""
+        {"problems":[{"text":"boom","count":18,"repeating":true},{"text":"bang","count":10,"repeating":true},{"text":"eof","count":1}]}
+        """#)
+        #expect(r.rows.map(\.title) == ["2 Repeating Errors", "One Other Error"])
+        #expect(r.rows[0].says == "28 times")
+    }
+
     @Test func noneIsNoRows() throws {
         #expect(try report(#"{"app":"immich","name":"Immich","problems":null,"help":""}"#).rows.isEmpty)
         #expect(try report(#"{"problems":[{"text":"x","count":1,"last":"2026-12-30T10:00:00Z"}]}"#).rows.first?.title == "One Other Error")

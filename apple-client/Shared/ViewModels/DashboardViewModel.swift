@@ -580,7 +580,7 @@ struct AppGroup: Identifiable, Equatable, Sendable {
     var isFine: Bool {
         !alert && !pinned && apps.allSatisfy { app in
             app.isRunning || app.awaitingJobs
-                || (app.state == "stopped" && app.stoppedOnPurpose != nil && app.stoppedOnPurpose?.keptRestarting != true)
+                || (app.state == "stopped" && app.stoppedOnPurpose != nil && app.stoppedOnPurpose?.needsLook != true)
         }
     }
 }

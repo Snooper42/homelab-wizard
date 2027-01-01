@@ -304,7 +304,7 @@ export const financesDashboardSmokes = [
     const free = Math.round((Math.min(...finances.days.map((d) => d.balance)) - 200) * 100) / 100;
     const got = (await page.textContent('.fx-safe .fx-figure')).trim();
     if (got !== '$' + free.toFixed(2)) throw new Error(`safe to spend ${got}, not ${free}`);
-    if (where && !(await page.evaluate(() => document.querySelector('#finRoot .fx-board > *')?.matches('.fx-safe')))) throw new Error('it is not first on the phone');
+    if (where && !(await page.evaluate(() => document.querySelector('#finRoot .fx-board > .fx-postpay + *')?.matches('.fx-safe')))) throw new Error('it is not right under After payday on the phone');
     await page.click('.fx-safebtn');
     await page.waitForSelector('.fx-working:has-text("Checking’s lowest"):has-text("Your cushion"):has-text("−$200.00")', { timeout: 5000 });
   } })),
@@ -357,6 +357,28 @@ export const financesDashboardSmokes = [
     if (!(await page.locator('#finRoot .finbody .card').count())) throw new Error('Budgets opened empty');
     await finTab(page, 'Dashboard');
     await page.waitForSelector(`${btn}:has-text("Dashboard")`, { timeout: 5000 });
+  } },
+  // Arranged with holes between the cards: Fill the gaps closes them, and Undo has them as they were.
+  { name: 'Finances: Fill the gaps closes the holes in an arranged Dashboard', screen: 'finances', mock: { ledger: ledgerMonths }, run: async (page) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.click('#finRoot button[aria-label="Arrange the Dashboard"]', { timeout: 5000 });
+    await page.waitForSelector('#finRoot .fx-board.arranged.editing .fx-slot[data-card="networth"] .fx-slotmenu', { timeout: 5000 });
+    const pick = async (id, what) => { await page.click(`#finRoot .fx-slot[data-card="${id}"] .fx-slotmenu button[aria-haspopup]`); await page.click(`#finRoot .fx-slot[data-card="${id}"] [role=menuitem]:text-is("${what}")`); };
+    for (const id of ['now', 'latest']) if (await page.locator(`#finRoot .fx-slot[data-card="${id}"] [role=menuitem]`).count() === 0) await pick(id, 'A third').catch(() => {});
+    const empty = () => page.evaluate(() => { const b = document.querySelector('#finRoot .fx-board.arranged'), cards = [...b.querySelectorAll(':scope > .fx-slot')].filter((e) => e.offsetHeight); return Math.round(100 * (1 - cards.reduce((t, e) => t + (e.offsetWidth + 20) * (e.offsetHeight + 20), 0) / ((b.offsetWidth + 20) * (b.offsetHeight + 20)))); });
+    const looks = () => page.$$eval('#finRoot .fx-board.arranged > .fx-slot', (l) => JSON.stringify(l.map((e) => [e.dataset.card, e.dataset.width])));
+    const had = await empty(), was = await looks();
+    const start = Date.now();
+    await page.click('#finRoot .fx-arrange button:text-is("Fill the gaps")');
+    await page.waitForTimeout(400);
+    const now = await empty();
+    if (Date.now() - start > 4000) throw new Error(`it took ${Date.now() - start} ms`);
+    if (now > had || now > 12) throw new Error(`${had}% empty before, ${now}% after`);
+    if (process.env.SMOKE_SHOTS) await page.screenshot({ path: `${process.env.SMOKE_SHOTS}/filled-${await page.evaluate(() => (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'))}.png`, fullPage: true });
+    if (await looks() !== was) {
+      await page.click('#finRoot .fx-arrange button:text-is("Undo")');
+      if (await looks() !== was) throw new Error('Undo did not put them back');
+    }
   } },
   { name: 'Finances: the Dashboard is arranged, kept on this device, and Reset', screen: 'finances', run: async (page) => {
     const ids = () => page.$$eval('#finRoot .fx-board.arranged > .fx-slot', (l) => l.filter((x) => x.querySelector('.card')).map((x) => x.dataset.card));
@@ -619,7 +641,7 @@ export const financesDashboardSmokes = [
       await page.waitForTimeout(150);
       // What only looks may stay: an account's row on Net worth (it opens the account's page, which only looks: its own case),
       // the views and ranges, the pay period's ‹ › and Today, Renewing soon's, Budgets to watch's, and Goals' See all, Coming up's Calendar, a paycheck's column, the forecast's (each draws an account or opens a paycheck to read), Show all, Open Net worth, the calculator (it saves nothing), Export (which saves a copy and changes nothing), checking's two figures (each shows how it adds up), a holding on Investments (it opens its worth at each read), and what opens Transactions on what is behind it (Latest transactions' See all, a category of Spent this month, a month of Cash flow's six, a budget), a card's title that opens what it sums up, the look back's account and how far back, and the order Recurring's payments are listed in.
-      const found = await page.evaluate(() => [...document.querySelectorAll('#finances button, #finances select, #finances input')].filter((e) => e.checkVisibility() && !e.closest('.calcopen, .seg, .fintabs, .fx-reportsum select, .fx-safe, .fx-showrest, .fx-forecast table, .fx-forecast [aria-label$=" paychecks"], .finpost thead, .fx-clearfig, .fx-moneyflow, .fx-paycheck .fx-actions, #finPeriod, .fx-renewing .fx-actions, .fx-budgets .fx-actions, .fx-comingup .fx-actions, .fx-goals .fx-actions, .fx-more, .fx-export, .fx-holdings, .fx-latest .fx-actions, .fx-spentrows, .fx-monthbars, .fx-budgets .fx-rows, .fx-paytotal, .fx-ownlist .rowopen, .fx-owelist .rowopen, .fx-titleopen, .fx-trend .fx-actions') && !/, (show|hide) its accounts$/.test(e.getAttribute('aria-label') || e.textContent) && !e.matches('button[aria-label^="Open "]') && e.textContent !== 'Export CSV').map((e) => e.textContent.trim() || e.getAttribute('aria-label') || e.tagName));
+      const found = await page.evaluate(() => [...document.querySelectorAll('#finances button, #finances select, #finances input')].filter((e) => e.checkVisibility() && !e.closest('.fx-postpay .fx-period, .fx-postpay [aria-pressed], .calcopen, .seg, .fintabs, .fx-reportsum select, .fx-safe, .fx-showrest, .fx-forecast table, .fx-forecast [aria-label$=" paychecks"], .finpost thead, .fx-clearfig, .fx-moneyflow, .fx-paycheck .fx-actions, #finPeriod, .fx-renewing .fx-actions, .fx-budgets .fx-actions, .fx-comingup .fx-actions, .fx-goals .fx-actions, .fx-more, .fx-export, .fx-holdings, .fx-latest .fx-actions, .fx-spentrows, .fx-monthbars, .fx-budgets .fx-rows, .fx-paytotal, .fx-ownlist .rowopen, .fx-owelist .rowopen, .fx-titleopen, .fx-trend .fx-actions') && !/, (show|hide) its accounts$/.test(e.getAttribute('aria-label') || e.textContent) && !e.matches('button[aria-label^="Open "]') && e.textContent !== 'Export CSV').map((e) => e.textContent.trim() || e.getAttribute('aria-label') || e.tagName));
       if (found.length) throw new Error(`${view}: ${found.join(', ')}`);
     }
     await finTab(page, 'Net worth');
@@ -1040,7 +1062,7 @@ export const financesDashboardSmokes = [
     await page.waitForSelector('#finSheet', { state: 'hidden', timeout: 5000 });
   } },
   // The owner, Dec 23: "Most screens should have this customizability if possible and feasible."
-  ...[['Reports', 'finances.reports', 'flow', 'fx-reportsum'], ['Net worth', 'finances.worth', 'moved', 'fx-worthchart'], ['Budgets', 'finances.budgets', 'budgets', 'month'], ['Goals', 'finances.goals', 'fire', 'goals'], ['Paychecks', 'finances.pay.forecast', 'check', 'forecast']].map(([name, key, second, first]) => (
+  ...[['Reports', 'finances.reports', 'flow', 'fx-reportsum'], ['Net worth', 'finances.worth', 'moved', 'fx-worthchart'], ['Budgets', 'finances.budgets', 'budgets', 'month'], ['Goals', 'finances.goals', 'fire', 'goals'], ['Paychecks', 'finances.pay.forecast', 'forecast', 'addup']].map(([name, key, second, first]) => (
   { name: `Finances: ${name} is arranged as the Dashboard is, and only that page`, screen: 'finances', mock: { ledger: ledgerMonths }, run: async (page) => {
     await finTab(page, name);
     const ids = () => page.$$eval('#finRoot .fx-board.arranged > .fx-slot', (l) => l.filter((x) => x.querySelector('.card')).map((x) => x.dataset.card));

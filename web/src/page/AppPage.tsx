@@ -2,7 +2,7 @@ import { AppMark } from '../parts/AppMark';
 import { Crumbs } from '../parts/Crumbs';
 import { type ComponentChildren } from 'preact';
 import { render } from '../parts/guard';
-import { useEffect, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { ActionLink } from '../ActionLink';
 import { ago, dayText, never } from '../format';
 import { Icon } from '../Icon';
@@ -15,19 +15,20 @@ import { Row, Rows } from '../parts/Row';
 import { Segmented } from '../parts/Segmented';
 import { Sheet } from '../parts/Sheet';
 import { Tile, whyOf } from '../status/Tiles';
-import { stopChoices } from '../status/stopFor';
+import { stopChoices, keepsYouIn } from '../status/stopFor';
 import { dismiss, isDismissed, reason } from '../status/dismissed';
+import { AdBlocking } from './AdBlocking';
 import { DevicesDNS } from './DevicesDNS';
 import { Links } from './Links';
 import { Notes } from './Notes';
 import { Private, Stopped } from './Guards';
 import { Problems } from './Problems';
 import { AppPageActions, AppPageProps, Day } from './types';
-import { dayTone, doneSub, memory, onInternet, uptime, versionOf, weekShare, weekWords, weekdaysText, when } from './words';
-import { CopyButton, Switch } from './controls';
+import { dayTone, doneRows, doneSub, memory, uptime, versionOf, weekShare, weekWords, weekdaysText, when } from './words';
+import { CopyIcon, Switch } from './controls';
 import { thisMachine } from '../core';
 import { onlyThere, openAt } from '../status/openAt';
-const doing: Record<string, string> = { start: 'Starting…', stop: 'Stopping…', restart: 'Restarting…', update: 'Updating…', rollback: 'Rolling back…' };
+const doing: Record<string, string> = { start: 'Starting…', stop: 'Stopping…', restart: 'Restarting…', update: 'Updating…', rollback: 'Rolling back…', undo: 'Undoing…' };
 
 /** A day's bar in words: up, or how many checks it missed and, for the day it was last down, why. */
 export function dayWords(d: Day, why = ''): string {
@@ -73,9 +74,10 @@ function Header({ p }: { p: AppPageProps }) {
     return () => clearTimeout(t);
   }, [sure]);
   const stop = (
-    <button class={'btn change' + (sure ? ' danger confirm' : '')} title="Stop it; its data is kept, and nothing starts it again by itself until you do" disabled={busy}
+    <button class={'btn change twice' + (sure ? ' danger confirm' : '')} data-or={sure ? 'Stop' : 'Sure?'} aria-label={sure ? `Click again to stop ${a.name}` : undefined} title="Stop it; its data is kept, and nothing starts it again by itself until you do" disabled={busy}
       onBlur={() => setSure(false)} onClick={() => { if (!sure) { setSure(true); return; } setSure(false); on.act('stop'); }}>
-      {sure ? 'Click again to stop' : 'Stop'}
+      {/* As wide asked again as before: wider, it sent the key to a second row and the page moved (the owner, Jan 1). */}
+      {sure ? 'Sure?' : 'Stop'}
     </button>
   );
   return (
@@ -94,21 +96,22 @@ function Header({ p }: { p: AppPageProps }) {
             ) : <span class={'pill ' + tone} title={words === 'Not answering' ? whyOf(a) : undefined}><span class={'dot ' + tone} />{words}{up && ` · ${up}`}</span>}
           </div>
           {p.next?.[0] && !pending && (
-            <p class="stopnext" role="note">{p.next[0]}{p.next[1] && <span class="change"> {p.next[1]}</span>}
-              {p.next[1] && <span class="lookonly"> Start it from the computer: this phone can only look.</span>}</p>
+            <p class="stopnext" role="note">{p.next[0]}{a.halfPutBack ? <span> {p.companion ? 'Undo the roll back on the computer.' : p.next[1]}</span> : p.next[1] && <span class="change"> {p.next[1]}</span>}
+              {!a.halfPutBack && p.next[1] && <span class="lookonly"> Start it from the computer: this phone can only look.</span>}</p>
           )}
-          {pending?.failed && <p class="rowerr" role="status">Could not {pending.action === 'rollback' ? 'roll back' : pending.action}: {pending.failed}</p>}
+          {pending?.failed && <p class="rowerr" role="status">Could not {pending.action === 'rollback' ? 'roll back' : pending.action === 'undo' ? 'undo the roll back' : pending.action}: {pending.failed}</p>}
         </div>
       </div>
       <div class="toolbar">
         {container && (a.state === 'running'
           ? <>
             {/* Stop's own ▾ holds Stop for a while (the owner, Dec 18: a clock alone said nothing of what it did). */}
-            <span class="btngroup" role="group" aria-label="Run">{run('restart', 'Restart', 'Restart it')}{stop}
+            <span class="btngroup" role="group" aria-label="Run">{run('restart', 'Restart', 'Restart it')}{!keepsYouIn(a.id) && stop}
               <MenuButton label={<span class="sr">Stop for a while</span>} title="Stop for a while" menuLabel={`Stop ${a.name} for a while`} disabled={busy}
                 cls="btn change caret" items={stopChoices().map((c) => ({ label: c.label, onClick: () => on.stopFor(c.until) }))} foot="It starts again by itself then." />
             </span>
           </>
+          : a.halfPutBack ? !p.companion && <button class="primary small" title="Put back what it held before the roll back, and start it" disabled={busy} onClick={() => on.act('undo')}>Undo the roll back</button>
           : !(a.asleep && url) && run('start', 'Start', 'Start it'))}
         {a.state === 'elsewhere' && <button class="btn change" title="Run it in the homelab, with its data" disabled={busy} onClick={on.moveIn}>Move in</button>}
         {a.state === 'running' && a.address && <button class="btn openphone iconish" title="Open on a phone" disabled={busy} onClick={on.phone}><Icon name="phone" /><span class="sr">Open on a phone</span></button>}
@@ -120,6 +123,34 @@ function Header({ p }: { p: AppPageProps }) {
   );
 }
 
+/** An address and its copy sign, side by side. Of two lines, a link is as wide as its room, not its words, and the
+ * sign stood far from them (the owner, Jan 1): it's given the width of its longest line. */
+function AddressLine({ url, on }: { url: string; on: AppPageActions }) {
+  const line = useRef<HTMLSpanElement>(null), link = useRef<HTMLAnchorElement>(null);
+  const text = url.replace(/^https?:\/\//, '');
+  useLayoutEffect(() => {
+    const a = link.current, room = line.current;
+    if (!a || !room) return;
+    const fit = () => {
+      a.style.width = '';
+      const box = a.getBoundingClientRect(), words = document.createRange();
+      if (!box.width) return;
+      words.selectNodeContents(a);
+      const lines = [...words.getClientRects()], longest = Math.max(...lines.map((r) => r.right)) - Math.min(...lines.map((r) => r.left));
+      // In the page's own pixels, whatever its text size; a pixel over, so that no line breaks anew.
+      if (longest < box.width - 2) a.style.width = `${Math.ceil(longest * a.offsetWidth / box.width) + 1}px`;
+    };
+    fit();
+    const watch = new ResizeObserver(fit);
+    watch.observe(room);
+    return () => watch.disconnect();
+  }, [text]);
+  return <span class="addrline" ref={line}><a ref={link} href={url} onClick={(e) => { e.preventDefault(); on.open(url); }}><Address text={text} /></a><CopyIcon text={url} what="Copy address" copy={on.copy} /></span>;
+}
+
+/** The phone companion's id: a part of Homelab Wizard, with no container of its own. */
+const companionID = 'homelab-companion';
+
 function Facts({ p }: { p: AppPageProps }) {
   const { a, entry, usage, disk, days, backup: o, on } = p;
   const url = openAt({ ...a, start: '' }), there = onlyThere(a);
@@ -127,21 +158,24 @@ function Facts({ p }: { p: AppPageProps }) {
   const [weekValue, weekWhy] = weekWords(days, p.outages, Date.now(), seen);
   // Its backup, one time in one place (the owner, Dec 18: the strip said 11:32 PM, Settings 11:26 PM): its own
   // database's copy when it has one, the newest that holds it; else the night's run, which copies its folder.
-  const container = entry?.kind !== 'native' && a.state !== 'missing' && a.state !== 'elsewhere';
+  // The companion is the homelab's own: its phones, Finances and the rest of data/ go with each nightly backup.
+  const own = a.id === companionID, native = entry?.kind === 'native' && !own;
+  const nightly = !native && a.state !== 'missing' && a.state !== 'elsewhere';
   const ids = [a.id, ...(entry?.dependsOn || [])];
   const copy = o?.copies?.find((c) => ids.includes(c.id) && !c.volume && !never(c.newest));
   const last = copy ? copy.newest : o?.lastRun || '';
   const late = !!o && !never(last) && Date.now() - new Date(last).getTime() > (o.staleAfterHours || 30) * 36e5;
   return (
     <div class="tiles facts">
-      <Tile label="Address" value={url ? <a href={url} onClick={(e) => { e.preventDefault(); on.open(url); }}><Address text={url.replace(/^https?:\/\//, '')} /></a> : <span class="muted">{there ? `Only on the ${thisMachine.replace('This ', '')}` : 'None'}</span>}
-        sub={<>{there ? '' : url ? onInternet(a, entry) && 'Also on the internet' : 'No web page'}{url && <CopyButton text={url} copy={on.copy} />}</>} />
-      <Tile label="Memory" value={a.state !== 'running' ? <span class="muted">—</span> : usage ? memory(usage.mem) : <span class="muted">{usage === null ? 'Not measured' : '…'}</span>}
-        sub={a.state === 'elsewhere' ? 'Not measured' : a.state !== 'running' ? 'Not running' : ''} />
+      <Tile label="Address" value={url ? <AddressLine url={url} on={on} /> : <span class="muted">{there ? `Only on the ${thisMachine.replace('This ', '')}` : 'None'}</span>}
+        sub={there || url ? '' : 'No web page'} />
+      {/* One without a container is never measured: nothing said of it. */}
+      {entry?.kind !== 'native' && <Tile label="Memory" value={a.state !== 'running' ? <span class="muted">—</span> : usage ? memory(usage.mem) : <span class="muted">{usage === null ? 'Not measured' : '…'}</span>}
+        sub={a.state === 'elsewhere' ? 'Not measured' : a.state !== 'running' ? 'Not running' : ''} />}
       <Tile label="This week" value={days.some((d) => d.all) ? weekValue : <span class="muted">{weekValue}</span>} tone={weekShare(days) < 0.99 ? 'warn' : ''} title={weekWhy || undefined} sub={<Week days={days} outages={p.outages} />} />
       <Tile label="Last backup" tone={late ? 'warn' : ''} id="appBackup"
-        value={!container ? <span class="muted">{a.state === 'missing' ? 'None' : 'Outside the homelab'}</span> : !o ? <span class="muted">…</span> : never(last) ? <span class="muted">Not yet</span> : <>{when(last)}{!late && <span class="ok"> <Icon name="check" /></span>}</>}
-        sub={<>{a.state === 'missing' ? 'Not installed' : o && !never(o.restoreTest?.lastTest) ? `Tested ${dayText(new Date(o.restoreTest.lastTest), { day: 'numeric', month: 'short' })}` : o ? 'Not tested yet' : ''}<ActionLink onClick={on.openBackups}>Backups ›</ActionLink></>} />
+        value={!nightly ? <span class="muted">{a.state === 'missing' ? 'None' : native ? 'Not in the nightly one' : 'Outside the homelab'}</span> : !o ? <span class="muted">…</span> : never(last) ? <span class="muted">Not yet</span> : <>{when(last)}{!late && <span class="ok"> <Icon name="check" /></span>}</>}
+        sub={<>{a.state === 'missing' ? 'Not installed' : !nightly ? '' : o && !never(o.restoreTest?.lastTest) ? `Tested ${dayText(new Date(o.restoreTest.lastTest), { day: 'numeric', month: 'short' })}` : o ? 'Not tested yet' : ''}<ActionLink onClick={on.openBackups}>Backups ›</ActionLink></>} />
     </div>
   );
 }
@@ -170,9 +204,17 @@ function Updates({ p }: { p: AppPageProps }) {
         <Segmented label="When it updates" value={when} pick={pick} options={[['nightly', 'Nightly'], ['days', `${daysText} only`], ['off', 'Off']]} />
       </span>} />);
   }
-  if (a.updatedAt) {
+  if (a.updatedAt && !a.halfPutBack) {
     rows.push(<Row key="now" title="Last update" sub={ago(a.updatedAt)}
       end={<button class="small change" disabled={busy} title="Go back to the version it ran before, and hold its updates" onClick={() => on.act('rollback')}>Roll back</button>} />);
+  }
+  if (entry?.kind === 'native') {
+    return (
+      <Card kind="alerts pagecard" id="appUpdates">
+        <CardHead title="Updates">{null}</CardHead>
+        <Empty>{a.id === companionID ? 'It updates with Homelab Wizard.' : `${a.name} updates in its own app.`}</Empty>
+      </Card>
+    );
   }
   return (
     <Card kind="alerts pagecard" id="appUpdates">
@@ -184,9 +226,9 @@ function Updates({ p }: { p: AppPageProps }) {
   );
 }
 
-/** What was done to this app (internal/history): its newest few, and
+/** What was done to this app (internal/history): its newest few, in as few rows as say it, and
  * everything that was done, searchable, in a sheet. */
-function Done({ on }: { on: AppPageActions }) {
+function Done({ app, on }: { app: string; on: AppPageActions }) {
   const [rows, setRows] = useState<history.Entry[] | null>(null);
   const [problem, setProblem] = useState('');
   const [all, setAll] = useState<history.Entry[] | null>(null);
@@ -204,7 +246,7 @@ function Done({ on }: { on: AppPageActions }) {
     if (s) s.hidden = false;
   };
   const close = () => { const s = document.getElementById('doneSheet'); if (s) s.hidden = true; };
-  const shown = (rows || []).slice(0, 6);
+  const shown = doneRows(rows || [], app).slice(0, 6);
   return (
     <Card kind="alerts pagecard" id="appDone">
       <CardHead title="Activity">
@@ -212,7 +254,7 @@ function Done({ on }: { on: AppPageActions }) {
       </CardHead>
       {problem ? <Empty>{problem}</Empty>
         : rows === null ? <Empty>Reading…</Empty>
-          : shown.length ? <Rows>{shown.map((e) => <Row key={e.id} title={e.text} sub={doneSub(e)} />)}</Rows>
+          : shown.length ? <Rows>{shown.map((e) => <Row key={e.id} title={e.text} sub={e.sub} />)}</Rows>
             : <Empty>Nothing yet.</Empty>}
       <Sheet id="doneSheet" titleId="doneTitle">
         <h2 id="doneTitle">All activity</h2>
@@ -275,25 +317,46 @@ function More({ p }: { p: AppPageProps }) {
   );
 }
 
+/** Whether the page's cards stand in two columns, as the styles have it at this width (.pagecols), and its ref. */
+function useTwoColumns() {
+  const cols = useRef<HTMLDivElement>(null);
+  const [two, setTwo] = useState(true);
+  useLayoutEffect(() => {
+    const el = cols.current;
+    if (!el) return;
+    // Hidden, it has no tracks to count: what was last seen stands.
+    const read = () => { if (el.offsetWidth) setTwo(getComputedStyle(el).gridTemplateColumns.split(' ').length > 1); };
+    read();
+    const watch = new ResizeObserver(read);
+    watch.observe(el);
+    return () => watch.disconnect();
+  }, []);
+  return [cols, two] as const;
+}
+
 export function AppPage(p: AppPageProps) {
+  // Beside each other, Updates is under Settings, so that neither side stands empty; in one column it keeps its place.
+  const [cols, two] = useTwoColumns();
   return (
     <div class="apppage">
       <Crumbs trail={p.on.from ? [{ label: 'Home', go: p.on.overview || p.on.back }, p.on.from] : [{ label: 'Home', go: p.on.back }]} here={p.a.name} />
       <Header p={p} />
       <Facts p={p} />
-      <div class="pagecols">
+      <div class="pagecols" ref={cols}>
         <div class="pagecol">
+          {p.ads !== undefined && <AdBlocking ads={p.ads} on={p.on} />}
           {p.dns !== undefined && <DevicesDNS dns={p.dns} machine={p.machine} on={p.on} switching={p.relaySwitching || ''} />}
           {p.notes !== undefined && <Notes app={p.a.id} notes={p.notes} on={p.on} />}
-          {p.links !== undefined && <Links links={p.links} check={p.on.checkLinks} />}
+          {p.links !== undefined && <Links links={p.links} check={p.on.checkLinks} playerOff={p.on.playerOff} />}
           {p.entry?.kind !== 'native' && p.a.state !== 'missing' && p.a.state !== 'elsewhere' && <Problems explainer={p.explainer} machine={p.machine} on={p.on} />}
           {p.stopped !== undefined && <Stopped stopped={p.stopped} clear={p.on.clearStopped} />}
           {p.privacy !== undefined && <Private privacy={p.privacy} connect={p.on.connect} givePassword={p.on.givePassword} busy={p.busy} />}
-          <Updates p={p} />
-          <Done on={p.on} />
+          {!two && <Updates p={p} />}
+          <Done app={p.a.name} on={p.on} />
         </div>
         <div class="pagecol">
           <Settings p={p} />
+          {two && <Updates p={p} />}
           <People p={p} />
           <More p={p} />
         </div>

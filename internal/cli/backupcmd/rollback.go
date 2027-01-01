@@ -17,6 +17,7 @@ import (
 	"github.com/Snooper42/homelab-wizard/internal/envfile"
 	"github.com/Snooper42/homelab-wizard/internal/health"
 	"github.com/Snooper42/homelab-wizard/internal/notify"
+	"github.com/Snooper42/homelab-wizard/internal/stopped"
 	"github.com/Snooper42/homelab-wizard/internal/updates"
 )
 
@@ -138,12 +139,23 @@ func (h *Cmd) doRollback(ctx context.Context, client *docker.Client, a *catalog.
 		if _, err := client.ImageID(ctx, updates.RollbackRef(a.ID)); err != nil {
 			return "", fmt.Errorf("the earlier image of %s is not here any more, %w: %w", a.Name(), errUnchanged, err)
 		}
+		// One cut short before left it stopped: it ran until then.
+		_, cut, err := h.cutShort(ctx, client, a)
+		if err != nil {
+			return "", err
+		}
 		if aside, err = h.putBack(ctx, client, a, *cp); errors.Is(err, errPartlyPutBack) {
 			// Half from before the update and half from today: not started
 			// on that, on either image (errPartlyPutBack).
 			return aside, h.leftStopped(a, aside, err)
 		} else if err != nil {
-			return "", h.asItWas(ctx, client, a, ctr.Running, err)
+			return "", h.asItWas(ctx, client, a, ctr.Running || cut == leftMixed && !h.theirs(a.ID), err)
+		}
+		// Before the image is changed: cut short between the two, the newer
+		// one starts on the older data, as in the update. The other way
+		// round, the older would start on data it may not know.
+		if err := h.wholeAgain(a, backup.UpdateCopy{Dir: aside}); err != nil {
+			return aside, h.leftStopped(a, aside, err)
 		}
 	}
 	// Under the name its compose file uses, which is what up starts: after
@@ -151,6 +163,8 @@ func (h *Cmd) doRollback(ctx context.Context, client *docker.Client, a *catalog.
 	if err := client.Tag(ctx, updates.RollbackRef(a.ID), h.ImageRef(a, docker.Container{Image: r.Ref})); err != nil {
 		err = fmt.Errorf("going back to the earlier image: %w", err)
 		if cp != nil {
+			// Marked again, so --undo can put today's back.
+			err = errors.Join(err, stopped.HoldHalf(stopped.Path(h.Root), time.Now(), a.ID), backup.UpdateCopy{App: a.ID, Dir: aside}.Begin())
 			err = h.leftStopped(a, aside, err) // the newer image must not start on the older data
 		}
 		return aside, err
@@ -187,7 +201,7 @@ func (h *Cmd) asItWas(ctx context.Context, client *docker.Client, a *catalog.App
 // leftStopped is a rollback that ended with the app's data changed and no
 // version it can run on.
 func (h *Cmd) leftStopped(a *catalog.App, aside string, err error) error {
-	return fmt.Errorf("%s is left stopped, so nothing changes its data further: %w. What it held today is in %s; docs/Disaster Recovery.md says how to put it back", a.Name(), err, h.Rel(aside))
+	return fmt.Errorf("%s is left stopped, so nothing changes its data further: %w. What it held today is in %s; homelab rollback %s --undo puts it back", a.Name(), err, h.Rel(aside), a.ID)
 }
 
 // copyFor is the copy made before the update that brought the image
@@ -217,12 +231,19 @@ func (h *Cmd) Rollback(ctx context.Context, args []string) error {
 	apply := cli.ApplyFlag(fs)
 	imageOnly := fs.Bool("image-only", false, "")
 	dataOnly := fs.Bool("data", false, "")
+	undo := fs.Bool("undo", false, "")
+	// Any --delete, an empty one too, only ever deletes: it must not read as a plain rollback.
+	var del *string
+	fs.Func("delete", "", func(s string) error { del = &s; return nil })
 	pos, err := cli.ParseFlags(fs, args)
 	if err != nil {
 		return err
 	}
-	if len(pos) != 1 || *imageOnly && *dataOnly {
-		return fmt.Errorf("usage: homelab rollback <app> [--image-only | --data]")
+	if n := map[bool]int{true: 1}; len(pos) != 1 || n[*imageOnly]+n[*dataOnly]+n[*undo]+n[del != nil] > 1 {
+		return fmt.Errorf("usage: homelab rollback <app> [--image-only | --data | --undo | --delete <copy>]")
+	}
+	if del != nil {
+		return h.deleteAside(pos[0], *del, *apply)
 	}
 	a, ok := h.Catalog.Get(pos[0])
 	if !ok || a.Native() != nil {
@@ -244,6 +265,9 @@ func (h *Cmd) Rollback(ctx context.Context, args []string) error {
 				ctr, ok = c, true
 			}
 		}
+	}
+	if *undo {
+		return h.undoRollback(ctx, client, a, ok, *apply)
 	}
 	if !ok {
 		return fmt.Errorf("%s is not installed", a.ID)
@@ -272,6 +296,13 @@ func (h *Cmd) Rollback(ctx context.Context, args []string) error {
 		u.Info("its data stays as it is: no copy from before that update is kept")
 	}
 	u.Info("hold its nightly updates until homelab updates release %s", a.ID)
+	if cp == nil {
+		if _, cut, err := h.cutShort(ctx, client, a); err != nil {
+			return err
+		} else if cut == leftMixed {
+			return fmt.Errorf("the last rollback of %s was cut short, so its data is a mix of two days, for no version to run on: homelab rollback %s --undo puts today's back first", a.Name(), a.ID)
+		}
+	}
 	if err := h.GoAhead(*apply, "\nRoll back?"); err != nil {
 		return err
 	}
@@ -315,9 +346,20 @@ func (h *Cmd) restoreData(ctx context.Context, client *docker.Client, a *catalog
 	if errors.Is(err, errPartlyPutBack) {
 		return h.leftStopped(a, aside, err)
 	}
+	if err == nil {
+		if err := h.wholeAgain(a, backup.UpdateCopy{Dir: aside}); err != nil {
+			return h.leftStopped(a, aside, err)
+		}
+	}
+	if err != nil {
+		ctx = context.WithoutCancel(ctx) // interrupted: it holds today's data, and runs again
+	}
 	uerr := client.Compose(ctx, h.Project(a.File), a.Profiles, "up", "--detach", "--no-deps", a.ID)
 	if uerr == nil {
 		h.jobDone(a.ID)
+	}
+	if err != nil && uerr != nil {
+		return fmt.Errorf("%w. It did not start again (%w): homelab start %s", err, uerr, a.ID)
 	}
 	if err == nil {
 		err = uerr
@@ -409,5 +451,42 @@ func (h *Cmd) DumpBefore(ctx context.Context, client *docker.Client, apps []*cat
 	if err := h.Backup(ctx, []string{"--apply", "--apps", strings.Join(dumps, ",")}); err != nil {
 		return fmt.Errorf("the dump before %s failed, so it was not done: %w", what, err)
 	}
+	return nil
+}
+
+// undoRollback is homelab rollback <app> --undo: after a rollback cut short
+// while it replaced the app's data, today's goes back in and the app starts
+// again on the version it had.
+func (h *Cmd) undoRollback(ctx context.Context, client *docker.Client, a *catalog.App, here, apply bool) error {
+	today, cut, err := h.cutShort(ctx, client, a)
+	switch {
+	case err != nil:
+		return err
+	case cut == notCut:
+		return fmt.Errorf("no rollback of %s was cut short, so there is nothing to undo", a.Name())
+	case cut == ranSince:
+		return fmt.Errorf("%s has run since its rollback was cut short, so what it holds now may be newer, and is left as it is. What it held on %s is in %s", a.Name(), today.When.Local().Format("Mon 2 Jan 15:04"), h.Rel(today.Dir))
+	}
+	h.UI.Title("Undo the rollback of " + a.Name())
+	h.UI.Info("put back what it held on %s, from %s", today.When.Local().Format("Mon 2 Jan 15:04"), h.Rel(today.Dir))
+	if err := h.GoAhead(apply, "\nPut it back?"); err != nil {
+		return err
+	}
+	if err := h.undoPutBack(ctx, client, a, today); err != nil {
+		return h.leftStopped(a, today.Dir, partly(err))
+	}
+	if h.theirs(a.ID) {
+		h.UI.OK("%s holds what it did before the rollback, and stays stopped, as it was", a.Name())
+		return nil
+	}
+	// Removed since, it has no container to start: made again.
+	verb := []string{"start", a.ID}
+	if !here {
+		verb = []string{"up", "--detach", a.ID}
+	}
+	if err := client.Compose(ctx, h.Project(a.File), a.Profiles, verb...); err != nil {
+		return err
+	}
+	h.UI.OK("%s holds what it did before the rollback, and runs again", a.Name())
 	return nil
 }

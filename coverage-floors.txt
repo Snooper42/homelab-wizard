@@ -48,6 +48,7 @@ internal/docker 84  # target 60
 internal/dockerapi 82
 internal/docs 92
 internal/domain 83  # target 70
+internal/domainend 93
 internal/downloads 68
 internal/dropin 85
 internal/duplicati 86
@@ -104,6 +105,7 @@ internal/maccheck 97
 internal/applist 83
 internal/stopped 92
 internal/storage 86
+internal/stream  88
 internal/sysmem 89
 internal/tailnet 93
 internal/ui 95

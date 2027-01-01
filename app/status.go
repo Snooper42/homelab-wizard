@@ -25,6 +25,7 @@ import (
 	"github.com/Snooper42/homelab-wizard/internal/health"
 	"github.com/Snooper42/homelab-wizard/internal/history"
 	"github.com/Snooper42/homelab-wizard/internal/notify"
+	"github.com/Snooper42/homelab-wizard/internal/outside"
 	"github.com/Snooper42/homelab-wizard/internal/savings"
 	"github.com/Snooper42/homelab-wizard/internal/storage"
 	"github.com/Snooper42/homelab-wizard/internal/tailnet"
@@ -263,6 +264,26 @@ func (a *App) HomeDNS() (dnsguard.Devices, error) {
 	return core.HomeDNS(ctx, a.root)
 }
 
+// AdBlocking is AdGuard Home's page's Ad blocking card: on, paused until
+// when, off, or why it can't be read.
+func (a *App) AdBlocking() core.Blocking {
+	ctx, cancel := a.timed()
+	defer cancel()
+	return core.AdBlocking(ctx, a.root)
+}
+
+// PauseAdBlocking pauses ad blocking for 5, 30 or 60 minutes, after which
+// AdGuard Home turns it back on by itself; 0 turns it on now.
+func (a *App) PauseAdBlocking(minutes int) (core.Blocking, error) {
+	ctx, cancel := a.timed()
+	defer cancel()
+	b, err := core.PauseAdBlocking(ctx, a.root, minutes)
+	if err == nil {
+		history.Record(a.root, history.Entry{Kind: "settings", App: "adguard-home", Who: history.ThisComputer, Text: core.AdBlockingWords(minutes)})
+	}
+	return b, err
+}
+
 // Downloads is Status's Downloads card: what the media apps have on the
 // way, in plain words, and how full the media drive is (arr item 6); the
 // zero card when no media app is installed.
@@ -398,4 +419,23 @@ func (a *App) SetFreeSoftware(replaces string, used bool) error {
 // (Home › Your own apps). The container itself is never touched.
 func (a *App) WatchContainer(name string, on bool) error {
 	return core.Watch(a.ctx, a.root, name, on)
+}
+
+// WatchAddress has the watchdog check an address of your own (a site, a port, or a device) and alert when it stops
+// answering; no address lets go of the one of that name (Home › Your own apps).
+func (a *App) WatchAddress(name, address string) error {
+	return core.WatchAddress(a.ctx, a.root, name, address)
+}
+
+// UptimeKuma is what Uptime Kuma watches that Addresses could, read from its last nightly copy.
+func (a *App) UptimeKuma() (outside.Kuma, error) {
+	return core.UptimeKuma(a.ctx, a.root)
+}
+
+// HomepageLinks are Homepage's bookmarks that could be links of your own (Home › Your own apps).
+func (a *App) HomepageLinks() (outside.Kuma, error) { return core.HomepageLinks(a.root) }
+
+// WatchAddresses has the watchdog check several addresses at once: what UptimeKuma found.
+func (a *App) WatchAddresses(list []outside.Address) error {
+	return core.WatchAddresses(a.ctx, a.root, list)
 }

@@ -30,6 +30,8 @@ export interface EditProps {
   dues?: Record<string, string[]>;
   /** What the plan took to have happened since the balances were typed in (View.Since): what one that is off is checked against. */
   since?: finance.Past[];
+  /** Checking's paychecks and bills still counted today (View.Days' first): Update balances asks whether the balance has them. */
+  todays?: finance.Event[];
   /** Each card paid off with each paycheck: what goes on it between paychecks, as the ledger says (View.CardSpend). */
   cardSpend?: Record<string, number>;
   /** Today (View.Today), each budget now (View.Budgets), and budgets made from what was spent (View.BudgetIdeas): Budgets' form. */
@@ -117,7 +119,7 @@ export const cents = (n: number) => (Number.isInteger(n) ? String(n) : n.toFixed
 export const money2 = (n?: number) => (n ? cents(n) : '');
 export const input = (set: (s: string) => void) => (e: Event) => set((e.target as HTMLInputElement).value);
 
-const everies: [string, string][] = [['month', 'Monthly'], ['2 weeks', 'Every 2 weeks'], ['week', 'Weekly'], ['twice a month', 'Twice a month'], ['3 months', 'Every 3 months'], ['year', 'Yearly'], ['once', 'Once']];
+const everies: [string, string][] = [['month', 'Monthly'], ['2 weeks', 'Every 2 weeks'], ['week', 'Weekly'], ['twice a month', 'Twice a month'], ['2 months', 'Every 2 months'], ['3 months', 'Every 3 months'], ['4 months', 'Every 4 months'], ['6 months', 'Every 6 months'], ['year', 'Yearly'], ['2 years', 'Every 2 years'], ['once', 'Once']];
 export { kindNames as categories } from '../model';
 import { kindNames as categories } from '../model';
 /** The name an account takes from its bank when none is typed: "Fidelity brokerage". */

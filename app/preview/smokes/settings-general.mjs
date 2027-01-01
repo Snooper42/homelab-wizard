@@ -1,7 +1,7 @@
 // Settings' smokes: its pages, the settings themselves, search, Appearance and how it looks.
 // Each is { name, screen, mock?, phone?, run }: shoot.mjs opens the screen with the mock and runs it, in light and dark.
 import { hoursAgo } from '../fixtures/base.mjs';
-import { alertLog, alertLogRich, host, status, watchdog } from '../fixtures/home.mjs';
+import { alertLog, alertLogRich, domainEnds, host, status, watchdog } from '../fixtures/home.mjs';
 import { homeCount, phoneSettings, pickScreen, settingsPage, thisMachinePage, webSettingsPage } from '../fixtures/steps.mjs';
 import { assertCleanLayout } from '../fixtures/layout.mjs';
 
@@ -139,6 +139,15 @@ export const settingsGeneralSmokes = [
     await page.click('#settingsNav .pagebtn[data-page="Alerts"]', { timeout: 5000 });
     await page.locator('#alertHistoryCard').getByText('No alerts yet', { exact: true }).waitFor({ timeout: 5000 });
   } },
+  { name: 'Appearance: purple first, then the system’s accent, each kept as picked', screen: 'settings', mock: { host: { ...host, accent: { light: '#ff2d55', dark: '#ff375f' } } }, run: async (page) => {
+    await page.click('#settingsNav .pagebtn[data-page="Appearance"]', { timeout: 5000 });
+    await page.waitForSelector('#lookBox .swatch.on[title="Purple"]', { timeout: 5000 });
+    await page.click('#lookBox .swatch[title="The system’s accent"]');
+    await page.waitForSelector('html.sys-accent #lookBox .swatch.on[title="The system’s accent"]', { timeout: 5000 });
+    if (await page.evaluate(() => window.__MOCK.look.accent) !== 'system') throw new Error('not kept');
+    await page.click('#lookBox .swatch[title="Purple"]');
+    await page.waitForSelector('html:not(.sys-accent, .user-accent) #lookBox .swatch.on[title="Purple"]', { timeout: 5000 });
+  } },
   { name: 'Appearance on Linux with no system accent says why', screen: 'settings', mock: { platform: 'Linux x86_64', host: { ...host, os: 'Ubuntu 22.04', machine: 'this machine', desktop: 'gnome', accent: undefined } }, run: async (page) => {
     await page.click('#settingsNav .pagebtn[data-page="Appearance"]', { timeout: 5000 });
     // Why, in Accent's ⓘ rather than a line under it.
@@ -263,6 +272,8 @@ export const settingsGeneralSmokes = [
     const boxes = await page.$$eval('#peopleCard .setgroup', (e) => e.map((g) => { const h = g.querySelector(':scope > .boxhead'), b = g.querySelector(':scope > .setbox'); return { head: h?.textContent, over: !!h && !!b && h.getBoundingClientRect().bottom <= b.getBoundingClientRect().top }; }));
     if (!boxes.length || boxes.some((b) => !b.over)) throw new Error(`People's titles are not over their boxes: ${JSON.stringify(boxes)}`);
     await settingsPage(page, 'Devices');
+    for (const g of await page.locator('#phonesCard .devicegear').all()) await g.click();
+    await page.waitForSelector('#phonesCard .deviceset select', { timeout: 3000 });
     const radii = await page.$$eval('#phonesCard .alertlist li:first-child select', (e) => [...new Set(e.map((x) => getComputedStyle(x).borderRadius + ' ' + getComputedStyle(x).paddingLeft))]);
     if (radii.length !== 1) throw new Error(`a phone's pop-ups differ: ${radii.join(' | ')}`);
     // Every page's name on one line in the list (Apps among them), and the names in one column.
@@ -332,6 +343,20 @@ export const settingsGeneralSmokes = [
     await page.setViewportSize({ width: 600, height: 800 });
     await page.waitForSelector('#settingsPick select', { state: 'visible', timeout: 5000 });
     if (await page.isVisible('#settingsTitle')) throw new Error('the title over its own drop-down');
+  } },
+  // How long the domain is the household's (Lead, Dec 31): one line under it, red in its last 30 days; none for a domain being typed, nor before its registry has said.
+  ...[[400, /^Yours until \w+ \d+, \d{4}$|^Yours until \d+ \w+ \d{4}$/, 'muted'], [12, /^Runs out /, 'bad'], [-2, /^Ran out /, 'bad']].map(([days, words, tone]) => ({
+    name: `Settings: the domain says when it runs out, ${days} days off`, screen: 'settings', mock: { settings: domainEnds(days) }, run: async (page) => {
+      await settingsPage(page, 'Access');
+      const line = page.locator('#setting-HOMELAB_DOMAIN .test');
+      if (!words.test(await line.innerText()) || !(await line.getAttribute('class')).includes(tone)) throw new Error(`${await line.getAttribute('class')}: ${await line.innerText()}`);
+      if ((await page.locator('.setting .test:visible').count()) !== 1) throw new Error('another setting says a date');
+      await page.fill('#setting-HOMELAB_DOMAIN input', 'example.org');
+      if (await line.isVisible()) throw new Error("the saved domain's date under another one");
+    } })),
+  { name: 'Settings: a domain whose registry has said nothing has no line', screen: 'settings', run: async (page) => {
+    await settingsPage(page, 'Access');
+    if (await page.locator('#setting-HOMELAB_DOMAIN .test').isVisible()) throw new Error(await page.innerText('#setting-HOMELAB_DOMAIN .test'));
   } },
   // A saved password is dots, not a sentence in the field ("set · leave empty to keep"); one not there says so.
   { name: 'Settings: a saved password is dots, one not saved says Not set, and saving leaves it alone', screen: 'settings', run: async (page) => {
@@ -432,7 +457,7 @@ export const settingsGeneralSmokes = [
     const heads = await page.$$eval('#settingsForm .group:not([hidden]) .setgroup:not([hidden]) .boxhead', (h) => h.filter((x) => x.offsetParent).map((x) => x.textContent));
     if (heads.join('|') !== 'Filing|Video|Downloads|Music|Send to Kindle') throw new Error(`boxes: ${heads.join('|')}`);
     const rows = await page.$$eval('#settingsForm .setting:not([hidden])', (r) => r.filter((x) => x.offsetParent).map((x) => x.querySelector('.label').textContent));
-    if (rows.length !== 17 || !rows.some((t) => t.includes('Whole files when there’s no link'))) throw new Error(`rows up front: ${rows.join(', ')}`);
+    if (rows.length !== 18 || !rows.some((t) => t.includes('Most albums from Lidarr')) || !rows.some((t) => t.includes('Whole files when there’s no link'))) throw new Error(`rows up front: ${rows.join(', ')}`);
     if (rows.some((t) => /[A-Z]{2,}_/.test(t))) throw new Error(`a .env name as a label: ${rows.join(', ')}`);
     for (const key of ['PLEX_URL', 'PLEX_TOKEN', 'TIDY_MUSIC_ENGINE', 'TIDY_INBOX_FOLDERS', 'TDARR_API_KEY', 'COMICVINE_API_KEY']) {
       if (await page.isVisible(`#setting-${key}`)) throw new Error(`${key} up front`);
@@ -599,12 +624,14 @@ export const settingsGeneralSmokes = [
       if ((await page.isVisible('#setting-HOMELAB_BASELINE')) !== (name === 'This Mac')) throw new Error(`which apps start with the homelab: ${name}`);
     }
   } },
-  { name: 'Settings on an iPad upright: a device has Remove beside its name and no list with nothing to end', screen: 'settings', phone: ['companion', 'can-change'], run: async (page) => {
+  { name: 'Settings on an iPad upright: a device has its gear beside its name and no list with nothing to end', screen: 'settings', phone: ['companion', 'can-change'], run: async (page) => {
     await page.setViewportSize({ width: 834, height: 1194 });
     await page.click('#settingsNav .pagebtn[data-page="Devices"]', { timeout: 5000 });
+    for (const g of await page.locator('#phonesCard .devicegear').all()) await g.click();
+    await page.waitForSelector('#phonesCard .deviceset', { timeout: 3000 });
     const bad = await page.$$eval('#phonesCard .alertlist > li', (l) => l.flatMap((li) => {
-      const at = (e) => e.getBoundingClientRect(), name = at(li.querySelector('.grow')), remove = at(li.querySelector(':scope > button')), until = li.querySelector('.untilpick');
-      return [remove.top >= name.bottom && 'Remove is under the name', remove.width > 120 && 'Remove is as wide as a list', until?.disabled && until.checkVisibility() && 'an until with nothing to end'].filter(Boolean);
+      const at = (e) => e.getBoundingClientRect(), name = at(li.querySelector('.grow')), gear = at(li.querySelector('.devicegear')), remove = at(li.querySelector('.deviceset > button')), until = li.querySelector('.untilpick');
+      return [gear.top >= name.bottom && 'the gear is under the name', remove.width > 120 && 'Remove is as wide as a list', until?.disabled && until.checkVisibility() && 'an until with nothing to end'].filter(Boolean);
     }));
     if (bad.length) throw new Error(bad.join('; '));
     await assertCleanLayout(page);

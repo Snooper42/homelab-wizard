@@ -5,8 +5,8 @@ import { Widget } from '../ui/Widget';
 import { PayMark, Who } from '../Mark';
 import { showUndo } from '../../status/UndoNote';
 import { startWith } from '../forms/shared';
-import { dayLong, dayShort, daysBetween, type Lookup, money } from '../money';
-import { maybePaid, recurringDue, skipKey, transactionOf, type Waiting } from '../recurring';
+import { dayLong, dayShort, daysBetween, type Lookup, money, amountsHidden } from '../money';
+import { addedAt, maybePaid, recurringDue, skipKey, transactionOf, type Waiting } from '../recurring';
 
 export interface RecurringProps {
   v: finance.View;
@@ -59,10 +59,10 @@ export function RecurringWidget({ v, L, ledger, saveLedger, keep, edit }: Recurr
     run(ws, ws.length === 1 ? `${nameOf(ws[0])} added` : `${ws.length} added`, () => {
       const l = now.current.ledger!;
       had = new Set(l.transactions.map((t) => t.id));
-      return saveLedger!({ ...l, transactions: [...l.transactions, ...ws.map((w) => transactionOf(v, l, w))] });
+      return saveLedger!({ ...l, transactions: [...l.transactions, ...ws.map((w) => { const t = transactionOf(v, l, w); return { ...t, at: addedAt(t, v) }; })] });
     }, () => {
-      const l = now.current.ledger!, mine = new Set(ws.map(skipKey));
-      return saveLedger!({ ...l, transactions: l.transactions.filter((t) => had.has(t.id) || !mine.has(skipKey({ payment: t.payment || '', person: t.pay, due: t.date }))) });
+      const l = now.current.ledger!;
+      return saveLedger!({ ...l, transactions: l.transactions.filter((t) => had.has(t.id) || !ws.some((w) => (w.person ? t.pay === w.person && t.date === w.due : t.payment === w.payment && (t.date === w.due || t.date === v.today)))) });
     });
   };
   const match = (w: Waiting, id: string) => {
@@ -88,7 +88,7 @@ export function RecurringWidget({ v, L, ledger, saveLedger, keep, edit }: Recurr
           const face = <>
             {w.person ? <Who name={L.person[w.person]!.name} n={L.order[w.person] ?? 0} /> : <PayMark x={x} />}
             <span class="fx-recname"><strong>{name}</strong>
-              <span class="muted"><Amount value={t.amount} sign={t.amount > 0} tone={t.amount > 0 ? 'in' : ''} form="full" /> · {dayOf(w.due)}</span></span>
+              <span class="muted">{amountsHidden() ? <span class="fx-amount fx-masked">{money(t.amount)}</span> : <Amount value={t.amount} sign={t.amount > 0} tone={t.amount > 0 ? 'in' : ''} form="full" />} · {dayOf(w.due)}</span></span>
           </>;
           return <li key={skipKey(w)}>
             {canAdd && edit ? <button type="button" class="fx-recface" title="Change it first" onClick={() => { startWith(t); edit(); }}>{face}<span class="sr">, change it first</span></button> : <span class="fx-recface">{face}</span>}

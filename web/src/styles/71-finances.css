@@ -11,3 +11,16 @@
   #finSheet .finway.fx-oneline .seg:has(> :nth-child(5)) { display:flex; }
   #finSheet .finway.fx-oneline .seg button { flex:1 1 auto; padding:4px 8px; }
 }
+/* Paychecks: the household's own number for the day, beside this one. */
+.fx-comparemine { margin:4px 0 14px; padding:12px 14px; border-radius:var(--fin-radius-sm); background:var(--accent-soft); }
+.fx-comparemine label { display:flex; flex-wrap:wrap; align-items:center; gap:6px 10px; font-weight:500; }
+.fx-comparemine p { margin:6px 0 0; }
+.fx-comparemine .moneyfield { display:inline-flex; align-items:center; gap:4px; padding:0 10px; border:1px solid var(--line-strong); border-radius:6px; background:var(--panel); color:var(--muted); }
+.fx-comparemine .moneyfield:focus-within { outline:2px solid var(--link); outline-offset:1px; }
+.fx-comparemine .moneyfield input { width:7em; padding:7px 0; border:0; outline:0; background:none; color:var(--text); font:inherit; font-variant-numeric:tabular-nums; }
+.fx-paycheck .when strong .fx-amount { font-weight:700; }
+.fx-addup .when strong .fx-amount { font-weight:700; }
+/* A line opened: what it is made of, set in under it. */
+.fx-addup .fx-rows > li.fx-addparts { display:block; padding:2px 0 8px 16px; }
+.fx-addup .fx-addparts .fx-rows { width:100%; }
+.fx-addup .fx-addparts .fx-rows > li { padding:6px 0; border:0; }

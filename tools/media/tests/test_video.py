@@ -765,6 +765,45 @@ class Collect(Base):
         self.assertEqual(mc.load_state("movies")["files"][str(orig)]["status"], "failed")
 
 
+    def cannot_be_named(self):
+        """The last rename fails, as when another program holds the file."""
+        real = os.replace
+
+        def replace(a, b, **kw):
+            if ".tidy-new" in str(a):
+                raise PermissionError(13, "held by another program")
+            return real(a, b, **kw)
+        p = mock.patch.object(os, "replace", side_effect=replace)
+        p.start()
+        self.addCleanup(p.stop)
+
+    def test_a_copy_that_cannot_take_its_place_puts_the_original_back(self):
+        orig = self.touch(self.lib["movies"] / "X (2001)" / "X (2001).mkv", size=300)
+        out = self.touch(self.lib["movies"] / ".tdarr-output" / "X (2001)" / "X (2001).mkv", size=100)
+        mc.save_state("movies", {"files": {str(orig): {"status": "queued", "size": 300}}, "pending": {}})
+        mock.patch.object(mc, "ffprobe", side_effect=lambda p: facts_info(
+            codec="hevc" if ".tdarr-output" in str(p) else "h264", size=Path(p).stat().st_size)).start()
+        self.http_mock.return_value = {"TranscodeDecisionMaker": "Transcode success"}
+        self.cannot_be_named()
+        with self.assertRaises(OSError):
+            movies_organizer.Movies().collect()
+        self.assertEqual(self.trashed, [str(orig)])
+        self.assertEqual([(p.name, p.stat().st_size) for p in orig.parent.iterdir()], [("X (2001).mkv", 300)],
+                         "the film is back under its name, and nothing beside it")
+        self.assertTrue(out.exists(), "the smaller copy waits for the next Collect")
+
+    def test_a_download_that_cannot_take_its_place_puts_the_film_back(self):
+        have = self.touch(self.lib["movies"] / "Heat (1995)" / "Heat (1995).mkv", size=300)
+        mock.patch.object(mc, "ffprobe", side_effect=lambda p: facts_info(codec="h264", size=9_000_000_000)
+                          if Path(p).name == have.name else facts_info(codec="av1", size=3_000_000_000)).start()
+        dl = self.touch(self.tmp / "Downloads" / "Heat.1995.1080p.AV1.mkv", size=100)
+        self.cannot_be_named()
+        with self.assertRaises(OSError):
+            movies_organizer.Movies().file([dl])
+        self.assertEqual([(p.name, p.stat().st_size) for p in have.parent.iterdir()], [("Heat (1995).mkv", 300)])
+        self.assertTrue(dl.exists(), "the download is where it was")
+
+
 class TVFiling(Base):
     def test_multi_episode_and_anime(self):
         mock.patch.object(mc, "ffprobe", return_value=facts_info(codec="hevc")).start()
