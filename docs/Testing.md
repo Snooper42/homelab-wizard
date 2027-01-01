@@ -528,7 +528,7 @@ Answer: `App pages: all right but ___`
 | 4 | Search Settings for *VPN* | *Search through the VPN* is a switch | 0176 |
 | 5 | An app to add that needs a key | The key's box is above *Install* | 0176 |
 | 6 | ✎ **Alerts › Quiet hours** on, 11 PM to 6 AM, then `grep QUIET_HOURS .env`. Set yours again after | `QUIET_HOURS=23-6` | 0071 |
-| 7 | *Alerts sent*: click an app's name | Its page opens, with what goes wrong under *Problems* | 0071 |
+| 7 | *Alerts sent*: click an app's name; then back, and choose *Problems* in the list beside the title | The app's page opens, with what goes wrong under *Problems*; then only red ones show | 0071 |
 
 Answer: `Settings: all right but ___`
 
