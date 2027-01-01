@@ -152,8 +152,15 @@ func (h *Cmd) webStatusMethods() map[string]companion.Method {
 			}
 			return out, nil
 		}),
-		"Usage":            webRead(func(ctx context.Context, _ []json.RawMessage) (any, error) { return core.Usage(ctx) }),
-		"Storage":          webRead(func(context.Context, []json.RawMessage) (any, error) { return storage.Load(storage.Path(root)), nil }),
+		"Usage":   webRead(func(ctx context.Context, _ []json.RawMessage) (any, error) { return core.Usage(ctx) }),
+		"Storage": webRead(func(context.Context, []json.RawMessage) (any, error) { return storage.Load(storage.Path(root)), nil }),
+		"Month": webRead(func(_ context.Context, args []json.RawMessage) (any, error) {
+			var month string
+			if len(args) > 0 {
+				_ = json.Unmarshal(args[0], &month)
+			}
+			return core.Month(root, month, time.Now()), nil
+		}),
 		"SecondCopy":       webRead(func(context.Context, []json.RawMessage) (any, error) { return core.SecondCopy(root), nil }),
 		"BackupGaps":       webRead(func(ctx context.Context, _ []json.RawMessage) (any, error) { return core.BackupGaps(ctx, root) }),
 		"DownloadsPrivate": webRead(func(ctx context.Context, _ []json.RawMessage) (any, error) { return core.DownloadsPrivate(ctx, root) }),

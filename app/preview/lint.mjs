@@ -115,6 +115,7 @@ const colourData = {
   'web/src/settings/Appearance.tsx': 'the accent swatches: the colour a pick keeps in appearance.json',
   'web/src/finances/logos.ts': "the brands' own colours behind their marks (simple-icons)",
   'web/src/finances/drawn.ts': "the brands' own colours in the accounts' logos drawn for the app (web/accountlogos.py)",
+  'web/src/status/monthPrint.ts': "the printed month of the homelab: a file of its own too, as Finances' below",
   'web/src/finances/exportData.ts': "the printed month's page: a file of its own, opened in the browser away from style.css, in grey and black on white paper",
 };
 for (const f of sources) {
