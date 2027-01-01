@@ -102,7 +102,7 @@ func TestAnAppGoesBackToANight(t *testing.T) {
 	f, calls := toGoBack(t, &well)
 	out, code := f.goBack(t, "memos")
 	log := clitest.ReadCalls(t, calls)
-	if code != 0 || !strings.Contains(out, "Memos is back to Wed, Dec 30 2026, 5:30 AM") || !strings.Contains(out, "homelab updates release memos") {
+	if code != 0 || !strings.Contains(out, "Memos is back to Wed, Dec 30 2026, 5:30 AM") || !strings.Contains(out, "homelab updates release memos") || !strings.Contains(out, "homelab rollback memos --undo") {
 		t.Fatalf("exit %d:\n%s\n%s", code, out, log)
 	}
 	staging := filepath.Join(f.root, "recovery-staging")
@@ -245,12 +245,13 @@ func TestGoingBackToANightThatFailsHalfway(t *testing.T) {
 		t.Fatalf("exit %d:\n%s", code, out)
 	}
 	calls = clitest.FakeDocker(t, []docker.FakeContainer{{Name: "memos", Image: "neosmemo/memos:stable", ImageID: "sha256:memos", Project: "homelab_documents", Service: "memos"}})
+	f.here(t, calls, "sha256:memos")
 	t.Setenv("FAKE_LOAD_FAILS_AT", "")
 	if out, code = f.goBack(t, "memos", "--keep"); code == 0 || !strings.Contains(out, "--undo") {
 		t.Errorf("over half of each day: exit %d:\n%s", code, out)
 	}
 	untouched(t, clitest.ReadCalls(t, calls))
-	if out, code = homelabCmd(t, f.root, "", "rollback", "memos", "--undo", "--apply"); code != 0 || !strings.Contains(clitest.ReadCalls(t, calls), " start memos\n") {
+	if out, code = homelabCmd(t, f.root, "", "rollback", "memos", "--undo", "--apply"); code != 0 || !strings.Contains(clitest.ReadCalls(t, calls), " up --detach --no-deps memos\n") {
 		t.Errorf("undo: exit %d:\n%s", code, out)
 	}
 }
@@ -264,6 +265,8 @@ func TestGoingBackIsRefusedBeforeTheAppIsStopped(t *testing.T) {
 		"Vaultwarden":     {"vaultwarden", "by hand", nil},
 		"Immich":          {"immich-server", "by hand", nil},
 		"Tailscale":       {"tailscale", "off your tailnet", nil},
+		"Duplicati":       {"duplicati", "it makes the backups", nil},
+		"Kopia":           {"kopia", "it makes the backups", nil},
 		"Gluetun":         {"gluetun", "connects through it", nil},
 		"not installed":   {"sonarr", "not installed", nil},
 		"from a phone":    {"memos", "only at the homelab's computer", func(t *testing.T, _ *fakeNights, _ string) { t.Setenv(cli.ActorEnv, "A phone") }},
@@ -321,5 +324,173 @@ func TestTheNightsNameTheAppsThatCantGoBack(t *testing.T) {
 	_, no, ok := strings.Cut(out, "Can't go back by itself yet")
 	if code != 0 || !ok || !strings.Contains(no, "Vaultwarden") || !strings.Contains(no, "by hand") || strings.Contains(no, "Memos") || strings.Contains(no, "Docmost") {
 		t.Errorf("exit %d:\n%s", code, out)
+	}
+}
+
+// wentBack is a Memos on a newer version, taken back to the night and then given something new; calls is the log since.
+func wentBack(t *testing.T, well *bool) (f *fakeNights, calls string) {
+	t.Helper()
+	f, _ = toGoBack(t, well)
+	memos := func(image string) string {
+		return clitest.FakeDocker(t, []docker.FakeContainer{{Name: "memos", Image: "neosmemo/memos:stable", ImageID: image, Running: true, Project: "homelab_documents", Service: "memos"}})
+	}
+	put := func(calls, name string, v any) {
+		data, _ := json.Marshal(v)
+		if err := os.WriteFile(filepath.Join(filepath.Dir(calls), name), data, 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	calls = memos("sha256:newer")
+	put(calls, "imageids.json", map[string]string{"neosmemo/memos:stable": "sha256:newer", "sha256:newer": "sha256:newer", "sha256:memos": "sha256:memos"})
+	put(calls, "digests.json", map[string][]string{"sha256:newer": {"neosmemo/memos@sha256:bb"}})
+	if out, code := f.goBack(t, "memos"); code != 0 {
+		t.Fatalf("exit %d:\n%s\n%s", code, out, clitest.ReadCalls(t, calls))
+	}
+	// The newer version is gone from here since, and only its registry has it.
+	calls = memos("sha256:memos")
+	put(calls, "imageids.json", map[string]string{"neosmemo/memos:stable": "sha256:memos", "sha256:memos": "sha256:memos", "neosmemo/memos@sha256:bb": "sha256:newer"})
+	put(calls, "registry.json", map[string]string{"neosmemo/memos@sha256:bb": "sha256:bb"})
+	return f, calls
+}
+
+// A return to the wrong night is undone: what the app held goes back in with the version it ran, fetched again, and what
+// it got since is set aside in its turn.
+func TestAReturnToANightIsUndone(t *testing.T) {
+	for name, held := range map[string]bool{"updates on before": false, "updates held before": true} {
+		t.Run(name, func(t *testing.T) {
+			well := true
+			f, calls := wentBack(t, &well)
+			staging := filepath.Join(f.root, "recovery-staging")
+			first, ok := backup.ToUndo(staging, "memos")
+			if !ok || first.ImageID != "sha256:newer" || first.Digest != "neosmemo/memos@sha256:bb" || first.WentBack.Held {
+				t.Fatalf("its record: %+v, %v", first, ok)
+			}
+			if held {
+				first.WentBack.Held = true
+				if err := first.Save(); err != nil {
+					t.Fatal(err)
+				}
+			}
+			out, code := homelabCmd(t, f.root, "", "rollback", "memos", "--undo", "--apply")
+			log := clitest.ReadCalls(t, calls)
+			if code != 0 || !strings.Contains(out, "Undo taking Memos back to Wed, Dec 30 2026, 5:30 AM") || !strings.Contains(out, "again. What it held until now is in") {
+				t.Fatalf("exit %d:\n%s\n%s", code, out, log)
+			}
+			inOrder(t, log, "pull --quiet neosmemo/memos@sha256:bb", " stop memos\n", "/data/appdata/memos:/data:ro alpine:3 tar czf", "tar xzf", "image tag sha256:newer neosmemo/memos:stable", "--force-recreate memos", "/data/memos_prod.db")
+			if got := slices.Contains(f.held(t), "memos"); got != held {
+				t.Errorf("updates held: %v, want %v", got, held)
+			}
+			if r := updates.LoadHistory(updates.HistoryPath(f.root)).Apps["memos"]; r == nil || r.Current != "sha256:newer" || r.Previous != "" {
+				t.Errorf("its record: %+v", r)
+			}
+			// Both stay, and there is nothing more to undo: not the undo either.
+			if kept, _ := filepath.Glob(filepath.Join(staging, backup.RolledBackFolder, "memos", "*", "*.tar.gz")); len(kept) != 2 {
+				t.Errorf("set aside: %v", kept)
+			}
+			if out, code = homelabCmd(t, f.root, "", "rollback", "memos", "--undo", "--apply"); code == 0 || !strings.Contains(out, "nothing to undo") {
+				t.Errorf("once more: exit %d:\n%s", code, out)
+			}
+		})
+	}
+}
+
+// What can't be undone is found before the app is stopped, and can still be undone after.
+func TestAReturnToANightThatCantBeUndone(t *testing.T) {
+	for name, c := range map[string]struct {
+		says  string
+		spoil func(t *testing.T, f *fakeNights, calls string)
+	}{
+		"from a phone": {"only at the homelab's computer", func(t *testing.T, _ *fakeNights, _ string) { t.Setenv(cli.ActorEnv, "A phone") }},
+		"no version": {"isn't here", func(t *testing.T, f *fakeNights, calls string) { f.here(t, calls, "sha256:memos") }},
+		"a full drive": {"not enough room", func(t *testing.T, _ *fakeNights, _ string) { t.Setenv("FAKE_DU_KB", "999999999999") }},
+		"a torn copy": {"isn't whole, so nothing was changed", func(t *testing.T, f *fakeNights, _ string) {
+			kept, _ := filepath.Glob(filepath.Join(f.aside("memos")[0], "*.tar.gz"))
+			if err := os.WriteFile(kept[0], []byte("torn"), 0o600); err != nil {
+				t.Fatal(err)
+			}
+		}},
+	} {
+		t.Run(name, func(t *testing.T) {
+			well := true
+			f, calls := wentBack(t, &well)
+			c.spoil(t, f, calls)
+			out, code := homelabCmd(t, f.root, "", "rollback", "memos", "--undo", "--apply")
+			if code == 0 || !strings.Contains(out, c.says) {
+				t.Errorf("exit %d:\n%s", code, out)
+			}
+			untouched(t, clitest.ReadCalls(t, calls))
+			if _, ok := backup.ToUndo(filepath.Join(f.root, "recovery-staging"), "memos"); !ok || len(f.aside("memos")) != 1 {
+				t.Errorf("set aside: %v, to undo: %v", f.aside("memos"), ok)
+			}
+		})
+	}
+}
+
+// An app that isn't well on what it is given back stays on the night, still held, and can be tried again.
+func TestAnUndoneReturnThatIsntWell(t *testing.T) {
+	well := true
+	f, calls := wentBack(t, &well)
+	well = false
+	out, code := homelabCmd(t, f.root, "", "rollback", "memos", "--undo", "--apply")
+	log := clitest.ReadCalls(t, calls)
+	if code == 0 || !strings.Contains(out, "did not get back what was set aside") || !strings.Contains(out, "It is as it was before") {
+		t.Fatalf("exit %d:\n%s\n%s", code, out, log)
+	}
+	inOrder(t, log, "image tag sha256:newer", "--force-recreate memos", "image tag sha256:memos", "tar xzf", "--force-recreate memos")
+	if to, ok := backup.ToUndo(filepath.Join(f.root, "recovery-staging"), "memos"); !ok || to.ImageID != "sha256:newer" || !slices.Contains(f.held(t), "memos") {
+		t.Errorf("to undo: %+v, %v; held %v", to, ok, f.held(t))
+	}
+}
+
+// A return that failed and put today's back leaves nothing to undo, and neither does a plain rollback.
+func TestOnlyAReturnThatWorkedIsUndone(t *testing.T) {
+	well := false
+	f, _ := toGoBack(t, &well)
+	if out, code := f.goBack(t, "memos"); code == 0 {
+		t.Fatalf("it went back:\n%s", out)
+	}
+	if out, code := homelabCmd(t, f.root, "", "rollback", "memos", "--undo", "--apply"); code == 0 || !strings.Contains(out, "nothing to undo") || len(f.aside("memos")) != 1 {
+		t.Errorf("after one that failed: exit %d:\n%s", code, out)
+	}
+	root, _ := toRollBack(t)
+	if out, code := homelabCmd(t, root, "", "rollback", "ntfy", "--apply"); code != 0 {
+		t.Fatalf("exit %d:\n%s", code, out)
+	}
+	if out, code := homelabCmd(t, root, "", "rollback", "ntfy", "--undo", "--apply"); code == 0 || !strings.Contains(out, "nothing to undo") {
+		t.Errorf("after a plain rollback: exit %d:\n%s", code, out)
+	}
+}
+
+// Cut short with the night's version under the app's name already: today's version goes back with today's data.
+func TestAReturnCutShortGetsItsVersionBack(t *testing.T) {
+	well := true
+	f, calls := wentBack(t, &well)
+	cut, _ := backup.ToUndo(filepath.Join(f.root, "recovery-staging"), "memos")
+	if err := cut.Begin(); err != nil {
+		t.Fatal(err)
+	}
+	stop := []docker.FakeContainer{{Name: "memos", Image: "neosmemo/memos:stable", ImageID: "sha256:memos", Project: "homelab_documents", Service: "memos"}}
+	was := filepath.Dir(calls)
+	calls = clitest.FakeDocker(t, stop)
+	for _, n := range []string{"imageids.json", "registry.json"} {
+		data, err := os.ReadFile(filepath.Join(was, n))
+		if err == nil {
+			err = os.WriteFile(filepath.Join(filepath.Dir(calls), n), data, 0o600)
+		}
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+	out, code := homelabCmd(t, f.root, "", "rollback", "memos", "--undo", "--apply")
+	log := clitest.ReadCalls(t, calls)
+	if code != 0 {
+		t.Fatalf("exit %d:\n%s\n%s", code, out, log)
+	}
+	inOrder(t, log, "image tag sha256:newer neosmemo/memos:stable", "tar xzf", "up --detach --no-deps memos")
+	if r := updates.LoadHistory(updates.HistoryPath(f.root)).Apps["memos"]; r == nil || r.Current != "sha256:newer" || len(f.held(t)) != 0 {
+		t.Errorf("its record: %+v, held %v", r, f.held(t))
+	}
+	if _, ok := backup.ToUndo(filepath.Join(f.root, "recovery-staging"), "memos"); ok || stopped.CutShort(f.root, "memos") {
+		t.Error("still something to undo")
 	}
 }

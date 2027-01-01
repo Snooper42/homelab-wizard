@@ -1,6 +1,7 @@
 package backupcmd
 
 import (
+	"compress/gzip"
 	"context"
 	"errors"
 	"fmt"
@@ -33,6 +34,10 @@ func (h *Cmd) restorable(a *catalog.App) (folders []nightFolder, beside []string
 	switch a.ID {
 	case "vaultwarden":
 		return nil, nil, nil, no("bring it back by hand (docs/Disaster Recovery.md)")
+	case "duplicati", "kopia":
+		// With an earlier record of what is at the destination, every backup
+		// after it could fail.
+		return nil, nil, nil, no("it makes the backups")
 	case "tailscale":
 		return nil, nil, nil, no("an earlier sign-in would take this computer off your tailnet")
 	}
@@ -104,6 +109,7 @@ func (h *Cmd) restoreApp(ctx context.Context, args []string) error {
 		u.Info("its %s stays as now", strings.Join(n.beside, " and "))
 	}
 	u.Info("hold its updates until homelab updates release %s", a.ID)
+	u.Info("homelab rollback %s --undo takes all of this back", a.ID)
 	if err := h.GoAhead(*apply, "\nTake it back?"); err != nil {
 		return err
 	}
@@ -147,24 +153,62 @@ func (h *Cmd) restoreApp(ctx context.Context, args []string) error {
 	}
 
 	u.Step(3, 4, "Putting it in place")
+	now := before{app: a, ctr: ctr, ref: ref, on: "that night's data", did: "go back to that night"}
+	note := h.leaves(ctx, client, now)
+	note.WentBack = &backup.WentBack{To: n.at, Held: slices.Contains(updates.Held(h.EnvMap()), a.ID)}
+	aside, err := h.swap(ctx, client, n, now, cp, note, "Nothing of that night is in place: put that right and try again")
+	if err != nil {
+		return err
+	}
+	h.Record("rollback", a.ID, h.Who(), "Took "+a.Name()+" back to "+nightWords(n.at))
+	u.OK("%s is back to %s. What it held until now is in %s", a.Name(), nightWords(n.at), h.Rel(aside))
+	u.Info("the wrong night? homelab rollback %s --undo puts that back, with its version", a.ID)
+	u.Info("its updates are held, so it stays on that night's version: homelab updates release %s", a.ID)
+	if len(n.beside) > 0 {
+		u.Info("its %s is as it was: have %s scan it again", strings.Join(n.beside, " and "), a.Name())
+	}
+	return nil
+}
+
+// leaves is the version an app is about to leave, for the record of what is
+// set aside.
+func (h *Cmd) leaves(ctx context.Context, client *docker.Client, now before) backup.UpdateCopy {
+	note := backup.UpdateCopy{ImageID: now.ctr.ImageID}
+	if digests, err := client.RepoDigests(ctx, now.ctr.ImageID); err == nil {
+		note.Digest = backup.RepoDigest(now.ref, digests)
+	}
+	return note
+}
+
+// swap puts cp in place of what an app holds, with the version it belongs to
+// (cp.ImageID, which is here), sets what it held aside with note, holds its
+// updates, and waits until it is well. An app that isn't gets back what it
+// held and ran (todayAgain).
+func (h *Cmd) swap(ctx context.Context, client *docker.Client, n *night, today before, cp, note backup.UpdateCopy, again string) (string, error) {
+	a, u := today.app, h.UI
 	path := updates.HistoryPath(h.Root)
 	hist := updates.LoadHistory(path)
 	was := hist.Clone()
-	today := before{app: a, ctr: ctr, image: ctr.ImageID, ref: ref, held: slices.Contains(updates.Held(h.EnvMap()), a.ID)}
-	if now, _ := client.ImageID(ctx, ref); now == image {
-		image, today.image = "", "" // the name has it already, and keeps it
+	today.held = slices.Contains(updates.Held(h.EnvMap()), a.ID)
+	image := cp.ImageID
+	today.image = today.ctr.ImageID
+	if now, _ := client.ImageID(ctx, today.ref); now == image {
+		image = "" // the name has it already, and keeps it
+		if today.image == cp.ImageID {
+			today.image = ""
+		}
 	}
-	aside, err := h.goBackTo(ctx, client, a, ctr, image, ref, &cp, "Nothing of that night is in place: put that right and try again")
+	aside, err := h.goBackTo(ctx, client, a, today.ctr, image, today.ref, &cp, note, again)
 	today.aside = aside
 	if err != nil {
 		if aside == "" || errors.Is(err, errPartlyPutBack) || stopped.CutShort(h.Root, a.ID) {
-			return err
+			return "", err
 		}
-		// That night's data is in, and the app wouldn't start on it.
-		return h.todayAgain(ctx, client, today, err)
+		// The other data is in, and the app wouldn't start on it.
+		return "", h.todayAgain(ctx, client, today, err)
 	}
-	// It runs what it ran that night, which is no update to go back from.
-	hist.Apps[a.ID] = &updates.Record{Ref: ctr.Image, Current: cp.ImageID}
+	// It runs what belongs to that data, which is no update to go back from.
+	hist.Apps[a.ID] = &updates.Record{Ref: today.ctr.Image, Current: cp.ImageID}
 	if err := errors.Join(updates.SaveChanges(path, was, hist), h.HoldUpdates(a.ID, true)); err != nil {
 		u.Warn("its updates could not be held: %v", err)
 	}
@@ -173,21 +217,175 @@ func (h *Cmd) restoreApp(ctx context.Context, args []string) error {
 		if serr := updates.SaveChanges(path, hist, was); serr != nil {
 			u.Warn("could not save the update history: %v", serr)
 		}
-		return h.todayAgain(ctx, client, today, err)
+		return "", h.todayAgain(ctx, client, today, err)
 	}
 	_ = client.RemoveImage(ctx, updates.RollbackRef(a.ID))
 	h.KeepVersions(ctx, client)
-	h.Record("rollback", a.ID, h.Who(), "Took "+a.Name()+" back to "+nightWords(n.at))
-	u.OK("%s is back to %s. What it held until now is in %s", a.Name(), nightWords(n.at), h.Rel(aside))
-	u.Info("its updates are held, so it stays on that night's version: homelab updates release %s", a.ID)
-	if len(n.beside) > 0 {
-		u.Info("its %s is as it was: have %s scan it again", strings.Join(n.beside, " and "), a.Name())
+	return aside, nil
+}
+
+// undoNight is homelab rollback <app> --undo after a return to a night that
+// worked: what it set aside goes back in, with the version the app ran then,
+// and what the app holds now is set aside in its turn.
+func (h *Cmd) undoNight(ctx context.Context, client *docker.Client, a *catalog.App, apply bool) error {
+	if h.Who() != history.ThisComputer {
+		return errors.New("a return to a night is undone only at the homelab's computer")
+	}
+	cp, ctr, n, err := h.readyToUndo(ctx, client, a)
+	if err != nil {
+		return err
+	}
+	u := h.UI
+	u.Title("Undo taking " + a.Name() + " back to " + nightWords(cp.WentBack.To))
+	u.Info("put back what it held on %s, and the version it ran then", nightWords(cp.When))
+	u.Info("what it holds now, and anything new in it since, is set aside in %s, never deleted", h.Rel(h.StagingDir(backup.RolledBackFolder, a.ID)))
+	if err := h.GoAhead(apply, "\nPut it back?"); err != nil {
+		return err
+	}
+
+	// Again, now that no other job can change it.
+	if cp, ctr, n, err = h.readyToUndo(ctx, client, a); err != nil {
+		return err
+	}
+	u.Step(1, 4, "Checking what was set aside")
+	for _, m := range cp.Mounts {
+		if err := wholeGzip(filepath.Join(cp.Dir, m.Archive)); err != nil {
+			return fmt.Errorf("what was set aside isn't whole, so nothing was changed: %w", err)
+		}
+	}
+	for _, d := range cp.Dumps {
+		if err := wholeGzip(filepath.Join(cp.Dir, d.File)); err != nil {
+			return fmt.Errorf("what was set aside isn't whole, so nothing was changed: %w", err)
+		}
+	}
+	if err := h.roomToUndo(ctx, client, cp); err != nil {
+		return err
+	}
+	u.Step(2, 4, "Finding its version")
+	now := before{app: a, ctr: ctr, ref: h.ImageRef(a, ctr), on: "what was set aside", did: "get back what was set aside"}
+	if cp.ImageID, err = h.versionHere(ctx, client, a, cp.ImageID, cp.Digest, now.ref); err != nil {
+		return err
+	}
+	u.Step(3, 4, "Putting it in place")
+	aside, err := h.swap(ctx, client, n, now, cp, h.leaves(ctx, client, now), "What was set aside is still there: put that right and try again")
+	if err != nil {
+		return err
+	}
+	held := cp.WentBack.Held
+	cp.WentBack = nil // undone
+	if err := cp.Save(); err != nil {
+		u.Warn("%s is still noted as not put back: %v", h.Rel(cp.Dir), err)
+	}
+	if !held {
+		if err := h.HoldUpdates(a.ID, false); err != nil {
+			u.Warn("its updates are still held: homelab updates release %s (%v)", a.ID, err)
+		}
+	}
+	h.Record("rollback", a.ID, h.Who(), "Put back what "+a.Name()+" held before it went back to a night")
+	u.OK("%s holds what it did on %s again. What it held until now is in %s", a.Name(), nightWords(cp.When), h.Rel(aside))
+	return nil
+}
+
+// readyToUndo is what undoNight puts back, the app's container, and what
+// wellOnNight looks at; or why it can't go now.
+func (h *Cmd) readyToUndo(ctx context.Context, client *docker.Client, a *catalog.App) (backup.UpdateCopy, docker.Container, *night, error) {
+	n := &night{app: a}
+	cp, ok := backup.ToUndo(h.StagingDir(), a.ID)
+	if !ok {
+		return cp, docker.Container{}, nil, fmt.Errorf("nothing of %s is set aside to put back", a.Name())
+	}
+	for _, m := range cp.Mounts {
+		n.folders = append(n.folders, nightFolder{here: m.Source, target: m.Target})
+	}
+	n.dump = cp.Dir // its database is among them
+	for _, d := range cp.Dumps {
+		if db, ok := h.Catalog.Get(d.App); ok && db.Meta.Dump == "postgres" {
+			n.db = db
+		}
+	}
+	ctr, err := h.whole(ctx, client, n)
+	return cp, ctr, n, err
+}
+
+// roomToUndo is whether the drive has room to set aside what the app holds
+// now, and for what goes in its place.
+func (h *Cmd) roomToUndo(ctx context.Context, client *docker.Client, cp backup.UpdateCopy) error {
+	var need int64
+	for _, m := range cp.Mounts {
+		now, err := mountSize(ctx, client, m.Source)
+		if err != nil {
+			return err
+		}
+		need += now
+		if st, err := os.Stat(filepath.Join(cp.Dir, m.Archive)); err == nil {
+			need += 2 * st.Size()
+		}
+	}
+	return h.roomFor(nil, uint64(max(need, 0))) // #nosec G115 -- never negative
+}
+
+// wholeGzip reads a compressed file to its end: one cut short or damaged is
+// an error.
+func wholeGzip(file string) error {
+	f, err := os.Open(file)
+	if err != nil {
+		return err
+	}
+	defer f.Close()
+	z, err := gzip.NewReader(f)
+	if err == nil {
+		_, err = io.Copy(io.Discard, z) // #nosec G110 -- only read
+	}
+	if err != nil {
+		return fmt.Errorf("%s: %w", filepath.Base(file), err)
 	}
 	return nil
 }
 
+// versionAgain gives an app's image name back to the version it ran when
+// today was set aside, which is then no update.
+func (h *Cmd) versionAgain(ctx context.Context, client *docker.Client, a *catalog.App, ctr docker.Container, today backup.UpdateCopy) error {
+	ref := h.ImageRef(a, ctr)
+	id, err := h.versionHere(ctx, client, a, today.ImageID, today.Digest, ref)
+	if err != nil {
+		return err
+	}
+	if now, _ := client.ImageID(ctx, ref); now == id {
+		return nil
+	}
+	if err := client.Tag(ctx, id, ref); err != nil {
+		return err
+	}
+	path := updates.HistoryPath(h.Root)
+	hist := updates.LoadHistory(path)
+	was := hist.Clone()
+	hist.Apps[a.ID] = &updates.Record{Ref: ref, Current: id}
+	return updates.SaveChanges(path, was, hist)
+}
+
 // readyToGoBack is the app's container, or why it can't go back now.
 func (h *Cmd) readyToGoBack(ctx context.Context, client *docker.Client, n *night, keep bool) (docker.Container, error) {
+	a := n.app
+	for _, f := range n.folders {
+		if lacks, err := backup.Unreadable(f.here); err != nil {
+			return docker.Container{}, err
+		} else if lacks {
+			return docker.Container{}, &notByItself{a.Name(), "some of its files are for it alone to read, so no backup has them"}
+		}
+	}
+	if !keep {
+		for _, s := range h.asides() {
+			if s.App == a.ID {
+				return docker.Container{}, fmt.Errorf("what %s held until %s is still set aside. To keep that too, add --keep; to delete it: homelab rollback %s --delete %s", a.Name(), s.When.Local().Format("Mon 2 Jan 15:04"), a.ID, s.ID)
+			}
+		}
+	}
+	return h.whole(ctx, client, n)
+}
+
+// whole is the app's container, or why its data can't be replaced now: it
+// isn't installed, or what it holds is half of something else.
+func (h *Cmd) whole(ctx context.Context, client *docker.Client, n *night) (docker.Container, error) {
 	a := n.app
 	containers, err := client.Containers(ctx)
 	if err != nil {
@@ -202,22 +400,8 @@ func (h *Cmd) readyToGoBack(ctx context.Context, client *docker.Client, n *night
 	} else if cut == leftMixed {
 		return docker.Container{}, &stopped.CutShortError{App: a.ID}
 	}
-	for _, f := range n.folders {
-		if lacks, err := backup.Unreadable(f.here); err != nil {
-			return docker.Container{}, err
-		} else if lacks {
-			return docker.Container{}, &notByItself{a.Name(), "some of its files are for it alone to read, so no backup has them"}
-		}
-	}
 	if half := HalfDBUpgrade(h.Root); n.db != nil && half != "" {
 		return docker.Container{}, fmt.Errorf("an upgrade of %s stopped halfway: homelab db upgrade puts it back first", half)
-	}
-	if !keep {
-		for _, s := range h.asides() {
-			if s.App == a.ID {
-				return docker.Container{}, fmt.Errorf("what %s held until %s is still set aside. To keep that too, add --keep; to delete it: homelab rollback %s --delete %s", a.Name(), s.When.Local().Format("Mon 2 Jan 15:04"), a.ID, s.ID)
-			}
-		}
 	}
 	return containers[i], nil
 }
@@ -246,17 +430,26 @@ func (h *Cmd) nightImage(ctx context.Context, client *docker.Client, n *night, r
 	if err != nil {
 		return "", err
 	}
-	id, err := client.ImageID(ctx, rec.ImageID)
+	return h.versionHere(ctx, client, n.app, rec.ImageID, rec.Digest, ref)
+}
+
+// versionHere is the ID of the image an app ran then, fetched by its digest if
+// it isn't here, and able to take ref, the name its compose file uses.
+func (h *Cmd) versionHere(ctx context.Context, client *docker.Client, a *catalog.App, image, digest, ref string) (string, error) {
+	id, err := client.ImageID(ctx, image)
 	if err != nil || id == "" {
-		if err := client.Pull(ctx, rec.Digest); err != nil {
-			return "", fmt.Errorf("the version %s ran that night could not be downloaded: %w", n.app.Name(), err)
+		if digest == "" {
+			return "", fmt.Errorf("the version %s ran then isn't here any more, and can't be downloaded", a.Name())
 		}
-		if id, err = client.ImageID(ctx, rec.Digest); err != nil || id == "" {
-			return "", fmt.Errorf("the version %s ran that night was downloaded, and isn't here: %w", n.app.Name(), err)
+		if err := client.Pull(ctx, digest); err != nil {
+			return "", fmt.Errorf("the version %s ran then could not be downloaded: %w", a.Name(), err)
+		}
+		if id, err = client.ImageID(ctx, digest); err != nil || id == "" {
+			return "", fmt.Errorf("the version %s ran then was downloaded, and isn't here: %w", a.Name(), err)
 		}
 	}
 	if now, _ := client.ImageID(ctx, ref); now != id && strings.Contains(ref, "@") {
-		return "", fmt.Errorf("%s is set to one version (%s), not the one it ran that night", n.app.Name(), ref)
+		return "", fmt.Errorf("%s is set to one version (%s), not the one it ran then", a.Name(), ref)
 	}
 	return id, nil
 }
@@ -433,6 +626,8 @@ type before struct {
 	image string // the one it ran, "" when ref still stands for what it did
 	ref   string
 	held  bool // its updates were
+
+	on, did string // what was put in its place, and what it was to do, in words
 }
 
 // todayAgain puts an app that isn't well on a night's data back as it was:
@@ -441,7 +636,7 @@ type before struct {
 func (h *Cmd) todayAgain(ctx context.Context, client *docker.Client, was before, why error) error {
 	ctx = context.WithoutCancel(ctx) // interrupted too: it isn't left like that
 	a := was.app
-	h.UI.Warn("%s isn't well on that night's data (%v): putting today's back", a.Name(), why)
+	h.UI.Warn("%s isn't well on %s (%v): putting today's back", a.Name(), was.on, why)
 	err := client.Compose(ctx, h.Project(a.File), a.Profiles, "stop", a.ID)
 	if err == nil {
 		err = errors.Join(stopped.HoldHalf(stopped.Path(h.Root), time.Now(), a.ID), backup.UpdateCopy{App: a.ID, Dir: was.aside}.Begin())
@@ -472,7 +667,7 @@ func (h *Cmd) todayAgain(ctx context.Context, client *docker.Client, was before,
 		return fmt.Errorf("%s holds what it did before, but did not start (%w): homelab start %s", a.Name(), err, a.ID)
 	}
 	h.jobDone(a.ID)
-	return fmt.Errorf("%s did not go back to that night: %w. It is as it was before, data and version", a.Name(), why)
+	return fmt.Errorf("%s did not %s: %w. It is as it was before, data and version", a.Name(), was.did, why)
 }
 
 // cantGoBack is a row for each installed app that keeps data and can't go

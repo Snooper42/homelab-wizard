@@ -248,8 +248,9 @@ func (h *Cmd) jobDone(ids ...string) {
 // it), its databases' too, puts each folder and volume back from the copy,
 // and loads its PostgreSQL dumps. One that fails after it changed anything
 // puts today's back again. The caller starts the app, and calls Finish on
-// what was set aside.
-func (h *Cmd) putBack(ctx context.Context, client *docker.Client, a *catalog.App, cp backup.UpdateCopy) (aside string, err error) {
+// what was set aside. note is what else its record says (ImageID, Digest,
+// WentBack).
+func (h *Cmd) putBack(ctx context.Context, client *docker.Client, a *catalog.App, cp, note backup.UpdateCopy) (aside string, err error) {
 	// One cut short before: what the app holds now is a mix of two days, so
 	// its own data goes back first, or the mix would be set aside as today's.
 	was, cut, err := h.cutShort(ctx, client, a)
@@ -295,7 +296,7 @@ func (h *Cmd) putBack(ctx context.Context, client *docker.Client, a *catalog.App
 	if err := client.Compose(ctx, h.Project(a.File), a.Profiles, "stop", a.ID); err != nil {
 		return aside, err
 	}
-	today := backup.UpdateCopy{App: a.ID, When: time.Now(), Mounts: cp.Mounts, Dir: aside}
+	today := backup.UpdateCopy{App: a.ID, When: time.Now(), ImageID: note.ImageID, Digest: note.Digest, WentBack: note.WentBack, Mounts: cp.Mounts, Dir: aside}
 	for _, m := range cp.Mounts {
 		if err := archiveMount(ctx, client, m.Source, filepath.Join(aside, m.Archive)); err != nil {
 			return aside, fmt.Errorf("setting today's %s aside: %w", m.Source, err)
@@ -521,6 +522,12 @@ func (h *Cmd) undoPutBack(ctx context.Context, client *docker.Client, a *catalog
 		}
 		if out, err := RestoreDump(ctx, client, ctr, filepath.Join(today.Dir, d.File)); err != nil {
 			return fmt.Errorf("loading %s's dump: %w\n%s", d.App, err, lastLines(out, 5))
+		}
+	}
+	if today.WentBack != nil { // in place again: nothing to undo
+		today.WentBack = nil
+		if err := today.Save(); err != nil {
+			return err
 		}
 	}
 	return h.wholeAgain(a, today)
