@@ -253,9 +253,33 @@ type sigstoreBundle struct {
 	} `json:"dsseEnvelope"`
 }
 
+// The workflows whose files the app takes, each for its own kind alone: an
+// app build is never taken from the image check's, nor its list from the
+// release's.
+const (
+	releaseWorkflow    = "/.github/workflows/release.yml@refs/heads/main"
+	imageCheckWorkflow = "/.github/workflows/image-check.yml@refs/heads/main"
+)
+
 // verifyBundle checks one attestation for the file name with SHA-256 sha,
 // built by repo's release workflow on main, and returns its certificate.
 func verifyBundle(raw []byte, repo, name, sha string) (*x509.Certificate, error) {
+	return verifySigned(raw, repo, releaseWorkflow, name, sha)
+}
+
+// builtBy is whether a certificate was given to a run of exactly that
+// workflow, in repo. GitHub's owner and repository names are the same in
+// any case; the workflow's path and branch are not.
+func builtBy(leaf *x509.Certificate, repo, workflow string) bool {
+	if len(leaf.URIs) != 1 {
+		return false
+	}
+	prefix, ok := strings.CutSuffix(leaf.URIs[0].String(), workflow)
+	return ok && strings.EqualFold(prefix, "https://github.com/"+repo)
+}
+
+// verifySigned is verifyBundle for a file of the given workflow.
+func verifySigned(raw []byte, repo, workflow, name, sha string) (*x509.Certificate, error) {
 	var b sigstoreBundle
 	if err := json.Unmarshal(raw, &b); err != nil {
 		return nil, errors.New("its build provenance is not a Sigstore bundle")
@@ -276,7 +300,7 @@ func verifyBundle(raw []byte, repo, name, sha string) (*x509.Certificate, error)
 	at := time.Unix(logged, 0)
 
 	// The certificate: Fulcio's, at the time it was logged, for this
-	// repository's release workflow on main, issued for GitHub Actions.
+	// repository's workflow on main, issued for GitHub Actions.
 	leaf, err := x509.ParseCertificate(b.VerificationMaterial.Certificate.RawBytes)
 	if err != nil {
 		return nil, errors.New("its build provenance has no certificate")
@@ -300,15 +324,8 @@ func verifyBundle(raw []byte, repo, name, sha string) (*x509.Certificate, error)
 	if _, err := leaf.Verify(x509.VerifyOptions{Roots: roots, Intermediates: inter, CurrentTime: at, KeyUsages: []x509.ExtKeyUsage{x509.ExtKeyUsageCodeSigning}}); err != nil {
 		return nil, errors.New("its certificate is not Sigstore's")
 	}
-	// GitHub's owner and repository names are the same in any case; the
-	// workflow's path and branch are not.
-	const workflow = "/.github/workflows/release.yml@refs/heads/main"
-	uri := ""
-	if len(leaf.URIs) == 1 {
-		uri = leaf.URIs[0].String()
-	}
-	if prefix, ok := strings.CutSuffix(uri, workflow); !ok || !strings.EqualFold(prefix, "https://github.com/"+repo) {
-		return nil, errors.New("it was not built by this app's release workflow on main")
+	if !builtBy(leaf, repo, workflow) {
+		return nil, errors.New("it was not built by this app's own workflow on main")
 	}
 	if issuer(leaf) != githubIssuer {
 		return nil, errors.New("it was not built on GitHub Actions")
