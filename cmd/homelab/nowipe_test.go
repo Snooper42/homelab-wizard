@@ -145,7 +145,7 @@ func TestServedCodeNamesNoDeletingCommand(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	deleting := regexp.MustCompile(`"(uninstall|--data|--backups|--volumes|--everything-else|--folder|prune)"`)
+	deleting := regexp.MustCompile(`"(uninstall|--data|--backups|--volumes|--everything-else|--folder|prune|--delete)["=]`)
 	read := 0
 	for _, f := range files {
 		if strings.HasSuffix(f, "_test.go") {
