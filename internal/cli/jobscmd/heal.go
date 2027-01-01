@@ -60,7 +60,7 @@ func (h *Cmd) heal(ctx context.Context, client *docker.Client, unwell, missing [
 	lost := cutOff(ctx, client)
 	for _, id := range append(slices.Clone(unwell), missing...) {
 		a, ok := h.Catalog.Get(id)
-		if !ok || !state.Confirmed(id) || now.Sub(last[id]) < healEvery || held.Has(id) || lost[id] {
+		if !ok || !state.Settled(id) || now.Sub(last[id]) < healEvery || held.Has(id) || lost[id] {
 			continue
 		}
 		if rollback && hist.Apps[id].Deciding(now) {

@@ -28,7 +28,7 @@ import { dayTone, doneSub, memory, uptime, versionOf, weekShare, weekWords, week
 import { CopyIcon, Switch } from './controls';
 import { thisMachine } from '../core';
 import { onlyThere, openAt } from '../status/openAt';
-const doing: Record<string, string> = { start: 'Starting…', stop: 'Stopping…', restart: 'Restarting…', update: 'Updating…', rollback: 'Rolling back…' };
+const doing: Record<string, string> = { start: 'Starting…', stop: 'Stopping…', restart: 'Restarting…', update: 'Updating…', rollback: 'Rolling back…', undo: 'Undoing…' };
 
 /** A day's bar in words: up, or how many checks it missed and, for the day it was last down, why. */
 export function dayWords(d: Day, why = ''): string {
@@ -95,10 +95,10 @@ function Header({ p }: { p: AppPageProps }) {
             ) : <span class={'pill ' + tone} title={words === 'Not answering' ? whyOf(a) : undefined}><span class={'dot ' + tone} />{words}{up && ` · ${up}`}</span>}
           </div>
           {p.next?.[0] && !pending && (
-            <p class="stopnext" role="note">{p.next[0]}{p.next[1] && <span class="change"> {p.next[1]}</span>}
-              {p.next[1] && <span class="lookonly"> Start it from the computer: this phone can only look.</span>}</p>
+            <p class="stopnext" role="note">{p.next[0]}{a.halfPutBack ? <span> {p.companion ? 'Undo the roll back on the computer.' : p.next[1]}</span> : p.next[1] && <span class="change"> {p.next[1]}</span>}
+              {!a.halfPutBack && p.next[1] && <span class="lookonly"> Start it from the computer: this phone can only look.</span>}</p>
           )}
-          {pending?.failed && <p class="rowerr" role="status">Could not {pending.action === 'rollback' ? 'roll back' : pending.action}: {pending.failed}</p>}
+          {pending?.failed && <p class="rowerr" role="status">Could not {pending.action === 'rollback' ? 'roll back' : pending.action === 'undo' ? 'undo the roll back' : pending.action}: {pending.failed}</p>}
         </div>
       </div>
       <div class="toolbar">
@@ -110,6 +110,7 @@ function Header({ p }: { p: AppPageProps }) {
                 cls="btn change caret" items={stopChoices().map((c) => ({ label: c.label, onClick: () => on.stopFor(c.until) }))} foot="It starts again by itself then." />
             </span>
           </>
+          : a.halfPutBack ? !p.companion && <button class="primary small" title="Put back what it held before the roll back, and start it" disabled={busy} onClick={() => on.act('undo')}>Undo the roll back</button>
           : !(a.asleep && url) && run('start', 'Start', 'Start it'))}
         {a.state === 'elsewhere' && <button class="btn change" title="Run it in the homelab, with its data" disabled={busy} onClick={on.moveIn}>Move in</button>}
         {a.state === 'running' && a.address && <button class="btn openphone iconish" title="Open on a phone" disabled={busy} onClick={on.phone}><Icon name="phone" /><span class="sr">Open on a phone</span></button>}
@@ -171,7 +172,7 @@ function Updates({ p }: { p: AppPageProps }) {
         <Segmented label="When it updates" value={when} pick={pick} options={[['nightly', 'Nightly'], ['days', `${daysText} only`], ['off', 'Off']]} />
       </span>} />);
   }
-  if (a.updatedAt) {
+  if (a.updatedAt && !a.halfPutBack) {
     rows.push(<Row key="now" title="Last update" sub={ago(a.updatedAt)}
       end={<button class="small change" disabled={busy} title="Go back to the version it ran before, and hold its updates" onClick={() => on.act('rollback')}>Roll back</button>} />);
   }

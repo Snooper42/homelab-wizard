@@ -14,15 +14,23 @@ import (
 // gone is what a watched container that isn't there any more says.
 const gone = "its container is gone"
 
-// Other is a container that isn't the homelab's, as Home shows it. The
+// Other is a container that isn't the homelab's, or an address the
+// household has watched, as Home shows it. The
 // homelab only looks: it never starts, stops, updates or removes one.
 type Other struct {
-	// Name is the container's own.
+	// Name is the container's own, or the one an address was given.
 	Name  string `json:"name"`
 	Image string `json:"image,omitempty"`
-	// State is running, stopped, restarting, unhealthy or gone.
+	// Address is a watched address (Addresses), "" for a container; Checked
+	// is when it was last asked, and Ms how long its answer took.
+	Address string     `json:"address,omitempty"`
+	Checked *time.Time `json:"checked,omitempty"`
+	Ms      int        `json:"ms,omitempty"`
+	// State is running, stopped, restarting, unhealthy or gone; silent for
+	// an address that doesn't answer.
 	State string `json:"state"`
-	// Since is when it started, while it runs.
+	// Since is when it started, while it runs; when an address began to
+	// answer, or stopped.
 	Since *time.Time `json:"since,omitempty"`
 	// Wrong is what is wrong with it, "" when nothing is.
 	Wrong string `json:"wrong,omitempty"`
@@ -30,11 +38,13 @@ type Other struct {
 	// because its stack is in data/outside.json, so only that file ends it.
 	Watched bool `json:"watched,omitempty"`
 	Listed  bool `json:"listed,omitempty"`
+	// Everyone: a site the household's members have on their Home too.
+	Everyone bool `json:"everyone,omitempty"`
 }
 
 // Others are the containers of a machine that aren't the homelab's: those
 // running (unmatched, from detect), and the watched ones whatever became
-// of them, by name.
+// of them; and the watched addresses; by name.
 func Others(root string, unmatched, all []docker.Container) []Other {
 	watched := applist.Watched.Load(root, nil)
 	listed := Projects(root)
@@ -72,6 +82,7 @@ func Others(root string, unmatched, all []docker.Container) []Other {
 			out = append(out, Other{Name: name, State: "gone", Wrong: gone, Watched: true})
 		}
 	}
+	out = append(out, addressRows(root)...)
 	slices.SortFunc(out, func(a, b Other) int { return strings.Compare(strings.ToLower(a.Name), strings.ToLower(b.Name)) })
 	return out
 }
