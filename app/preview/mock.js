@@ -283,6 +283,7 @@ try { if ((window.__MOCK || {}).tidyTab) localStorage.setItem('homelab.tidyTab',
     // Devices on the tailnet: none unless a case gives them (Tailscale not running).
     TailnetDevices: () => (M.tailnetDevices ? later(M.tailnetDevices) : Promise.reject(new Error('Tailscale is not running'))),
     DuplicatiJobs: () => (M.duplicatiError ? Promise.reject(new Error(M.duplicatiError)) : later(M.duplicatiJobs || [])),
+    DeleteAside: (app, id) => (M.asideFails ? Promise.reject(new Error(M.asideFails)) : later(null).then(() => { (M.asideDeleted ||= []).push(`${app}/${id}`); M.backups = { ...M.backups, asides: M.backups.asides.filter((a) => a.app !== app || a.id !== id) }; })),
     BackupGaps: () => (M.duplicatiError ? Promise.reject(new Error(M.duplicatiError)) : later(M.backupGaps || [])),
     Alerts: () => later(M.alerts || []),
     AlertLog: () => later(M.alertLog || []),
@@ -639,8 +640,8 @@ try { if ((window.__MOCK || {}).tidyTab) localStorage.setItem('homelab.tidyTab',
     FinancesTap: (what) => {
       (M.tapped ??= []).push(what);
       if (what === 'on' && M.tapProblem) return later(null).then(() => { throw new Error(M.tapProblem); });
-      if (what) M.tapLink = what === 'on' ? { on: true, url: 'https://homelab.tail1.ts.net:8099/finances/add', key: String(M.tapped.length).repeat(48) } : { on: false };
-      return later(M.tapLink || { on: false });
+      if (what) M.tapLink = what === 'on' ? { on: true, url: 'https://homelab.tail1.ts.net:8099/finances/add', key: String(M.tapped.length).repeat(48), heard: {} } : { on: false, heard: {} };
+      return later(M.tapLink ? { ...M.tapLink } : { on: false, heard: {} });
     },
     // An export saved where the dialog said: exportPick, '' for cancelled; each kept in exported.
     ExportFinances: (name, text) => { (M.exported ??= []).push({ name, text }); return later(M.exportPick ?? `/Users/alex/Downloads/${name}`); },

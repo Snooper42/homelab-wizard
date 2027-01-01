@@ -6,7 +6,7 @@ import { PayMark, Who } from '../Mark';
 import { showUndo } from '../../status/UndoNote';
 import { startWith } from '../forms/shared';
 import { dayLong, dayShort, daysBetween, type Lookup, money, amountsHidden } from '../money';
-import { maybePaid, recurringDue, skipKey, transactionOf, type Waiting } from '../recurring';
+import { addedAt, maybePaid, recurringDue, skipKey, transactionOf, type Waiting } from '../recurring';
 
 export interface RecurringProps {
   v: finance.View;
@@ -59,10 +59,10 @@ export function RecurringWidget({ v, L, ledger, saveLedger, keep, edit }: Recurr
     run(ws, ws.length === 1 ? `${nameOf(ws[0])} added` : `${ws.length} added`, () => {
       const l = now.current.ledger!;
       had = new Set(l.transactions.map((t) => t.id));
-      return saveLedger!({ ...l, transactions: [...l.transactions, ...ws.map((w) => transactionOf(v, l, w))] });
+      return saveLedger!({ ...l, transactions: [...l.transactions, ...ws.map((w) => { const t = transactionOf(v, l, w); return { ...t, at: addedAt(t, v) }; })] });
     }, () => {
-      const l = now.current.ledger!, mine = new Set(ws.map(skipKey));
-      return saveLedger!({ ...l, transactions: l.transactions.filter((t) => had.has(t.id) || !mine.has(skipKey({ payment: t.payment || '', person: t.pay, due: t.date }))) });
+      const l = now.current.ledger!;
+      return saveLedger!({ ...l, transactions: l.transactions.filter((t) => had.has(t.id) || !ws.some((w) => (w.person ? t.pay === w.person && t.date === w.due : t.payment === w.payment && (t.date === w.due || t.date === v.today)))) });
     });
   };
   const match = (w: Waiting, id: string) => {

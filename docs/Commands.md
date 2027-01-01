@@ -60,6 +60,7 @@ Every command that takes apps (`install`, `plan`, `start`, `stop`, `restart`, `u
 ./homelab rollback <app> --data  # after a rollback that kept today's data: put back the copy from before the update
 ./homelab rollback <app> --undo  # after a rollback cut short halfway (the power, a crash): today's data goes back in, and the app starts
 ./homelab start <app> --as-it-is  # after a rollback cut short, only if you want it on that mix of two days; what it held before stays in recovery-staging
+./homelab rollback <app> --delete 20261230-053100  # delete what one rollback set aside (Backups › Set aside lists them): nothing else ever does
 ./homelab remove <app>           # remove it and the helpers only it needs; data stays, and it stays removed
 ./homelab logs <app> -f
 ./homelab problems               # errors that keep coming back, in every app's log, and saved keys that no longer work

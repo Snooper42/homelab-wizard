@@ -458,6 +458,15 @@ func TestPhoneMethods(t *testing.T) {
 	if err != nil || len(log) == 0 || log[0] != "$ homelab restart ntfy" {
 		t.Fatalf("restart: %v %q", err, log)
 	}
+	// The proxy, stopped from a phone, locks the phone out: it can only be for a while.
+	for _, id := range []string{"nginx-proxy-manager", "adguard-home", "tailscale"} {
+		if _, log, err := call("AppAction", id, "stop"); err == nil || len(log) != 0 || !strings.Contains(err.Error(), "could lock you out") {
+			t.Errorf("stop %s: %v %q", id, err, log)
+		}
+		if _, log, err := call("StopUntil", id, "21:00"); err != nil || len(log) == 0 || log[0] != "$ homelab stop "+id+" --until 21:00" {
+			t.Errorf("stop %s for a while: %v %q", id, err, log)
+		}
+	}
 	if _, log, err := call("StopUntil", "ntfy", "21:00"); err != nil || len(log) == 0 || log[0] != "$ homelab stop ntfy --until 21:00" {
 		t.Fatalf("stop for a while: %v %q", err, log)
 	}

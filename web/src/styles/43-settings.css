@@ -51,7 +51,6 @@ html #settings #versionRows > .alertlist strong { font-weight:400; }
 html #settings #versionRows:not(:empty) + #updatesSettings > .alertlist > li:first-child { border-top:.5px solid var(--line); }
 html #settings #versionRows .alertlist > li > button + button, html #settings #versionRows .alertlist > li > button { margin-left:6px; }
 /* A device's icon in place of the dot: its name keeps the first line beside it. */
-html #settings #phonesCard .alertlist > li:has(> .deviceicon) > .grow { flex-basis:calc(100% - 48px); }
 /* Update apps' rows (status/UpdateRows.tsx): Fix it's rows, then the rest folded in a count, the held in a line. */
 .updrows .updsay { margin:0 0 10px; font-size:13px; }
 .updrows .fixname { align-items:flex-start; }

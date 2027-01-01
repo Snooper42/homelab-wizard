@@ -701,13 +701,13 @@ func (s *Server) files(w http.ResponseWriter, r *http.Request) {
 // address again, so its tab kept a letter after the logo was there (the
 // owner's iPad, Dec 23).
 func (s *Server) freshIcons(page []byte) []byte {
-	for _, name := range []string{"favicon.ico", "favicon.png", "icon-180.png"} {
+	for _, name := range []string{"favicon.ico", "favicon.png", "icon-180.png", "icon-180-dark.png"} {
 		icon, err := fs.ReadFile(s.Files, name)
 		if err != nil {
 			continue
 		}
 		sum := sha256.Sum256(icon)
-		page = bytes.Replace(page, []byte(`href="`+name+`"`), []byte(`href="`+name+`?v=`+hex.EncodeToString(sum[:4])+`"`), 1)
+		page = bytes.Replace(page, []byte(`="`+name+`"`), []byte(`="`+name+`?v=`+hex.EncodeToString(sum[:4])+`"`), 1)
 	}
 	return page
 }
@@ -724,7 +724,7 @@ func Page(index []byte, hostOS string) []byte {
 <meta name="theme-color" content="` + splashDark + `" media="(prefers-color-scheme: dark)">
 <link rel="icon" type="image/x-icon" sizes="16x16 32x32 48x48" href="favicon.ico">
 <link rel="icon" type="image/png" sizes="96x96" href="favicon.png">
-<link rel="apple-touch-icon" sizes="180x180" href="icon-180.png">
+<link rel="apple-touch-icon" sizes="180x180" href="icon-180.png" data-dark="icon-180-dark.png">
 </head>`
 	out := bytes.Replace(index, []byte("</head>"), []byte(head), 1)
 	out = bytes.Replace(out, []byte(`<html lang="en">`), []byte(`<html lang="en" class="companion" data-host-os="`+hostOS+`">`), 1)

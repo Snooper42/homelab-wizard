@@ -78,7 +78,8 @@ No screen shows the log itself; in a terminal, `./homelab logs <app>` does. With
 |---|---|
 | *Finances were changed on another device after this was read* | Someone saved on a phone (or the computer) after this screen read the plan. The latest is shown: check your change and save it again. Neither save undoes the other |
 | The heading says *Balances from …: N days ago* | The balances in checking and the cards were typed in a week or more ago, and Finances reads forward from that day. **Update balances** on the dashboard types today's in, each box starting at what is expected |
-| A paycheck or bill shows under **Taken as done** but has not happened yet | It is dated between the day the balances were typed in and today, so it is taken as in them. Click **Not yet** beside it: it then comes today |
+| A paycheck or bill shows under **Since you typed your balances** but has not happened yet | It is dated between the day the balances were typed in and today, so it is taken as in them. Click **Not yet** beside it: it then comes today |
+| Checking is too low, by the cards and bills due the day you typed your balances | The bank had paid them already, and Finances takes them out once more. On the Dashboard, under **Since you typed your balances**, click **All paid**, or **Paid** beside each one. *Update balances* asks this itself now |
 | A loan or card owes more or less than its statement | Give it its interest rate (the account's form): interest is charged a day at a time and each payment pays it first. A card paid in full each time is charged none |
 | Finances do not show on a phone, or show no Edit | Settings › Devices: **Sees Finances** or **Changes Finances** beside it. A phone paired with the `http:` link never gets them ([Phone companion](<../services/system/Phone companion.md#troubleshooting>)) |
 

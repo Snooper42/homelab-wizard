@@ -32,7 +32,7 @@ func TestNoWipeFromThePhone(t *testing.T) {
 	served := h.ServeCmd().ServedMethods()
 	for name := range served {
 		lower := strings.ToLower(name)
-		for _, bad := range []string{"uninstall", "wipe", "erase", "deletedata", "deletebackup", "purge"} {
+		for _, bad := range []string{"uninstall", "wipe", "erase", "deletedata", "deletebackup", "deleteaside", "purge"} {
 			if strings.Contains(lower, bad) {
 				t.Errorf("%s is served to phones and the web page: deleting the homelab's data stays on the computer", name)
 			}
@@ -145,7 +145,7 @@ func TestServedCodeNamesNoDeletingCommand(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	deleting := regexp.MustCompile(`"(uninstall|--data|--backups|--volumes|--everything-else|--folder|prune)"`)
+	deleting := regexp.MustCompile(`"(uninstall|--data|--backups|--volumes|--everything-else|--folder|prune|--delete)["=]`)
 	read := 0
 	for _, f := range files {
 		if strings.HasSuffix(f, "_test.go") {

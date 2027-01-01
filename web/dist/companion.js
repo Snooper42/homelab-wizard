@@ -25,6 +25,14 @@
     try { is ? localStorage.setItem(MEMBER, '1') : localStorage.removeItem(MEMBER); } catch (e) { /* learned again */ }
   };
   try { if (localStorage.getItem(MEMBER)) member(true); } catch (e) { /* learned from /api/me */ }
+  // Add to Home Screen takes one picture, the one the page names then: in Dark Mode the dark one, as the apps beside it.
+  const homeIcon = document.querySelector('link[rel="apple-touch-icon"]');
+  if (homeIcon && homeIcon.dataset.dark) {
+    const night = matchMedia('(prefers-color-scheme: dark)'), bright = homeIcon.getAttribute('href');
+    const pick = () => homeIcon.setAttribute('href', night.matches ? homeIcon.dataset.dark : bright);
+    pick();
+    night.addEventListener?.('change', pick);
+  }
   const emit = (name, data) => (listeners[name] || []).forEach((fn) => fn(data));
   let token = '';
   try { token = localStorage.getItem(KEY) || ''; } catch (e) { /* private browsing: pair each visit */ }

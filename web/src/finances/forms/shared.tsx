@@ -30,6 +30,8 @@ export interface EditProps {
   dues?: Record<string, string[]>;
   /** What the plan took to have happened since the balances were typed in (View.Since): what one that is off is checked against. */
   since?: finance.Past[];
+  /** Checking's paychecks and bills still counted today (View.Days' first): Update balances asks whether the balance has them. */
+  todays?: finance.Event[];
   /** Each card paid off with each paycheck: what goes on it between paychecks, as the ledger says (View.CardSpend). */
   cardSpend?: Record<string, number>;
   /** Today (View.Today), each budget now (View.Budgets), and budgets made from what was spent (View.BudgetIdeas): Budgets' form. */

@@ -272,6 +272,8 @@ export const settingsGeneralSmokes = [
     const boxes = await page.$$eval('#peopleCard .setgroup', (e) => e.map((g) => { const h = g.querySelector(':scope > .boxhead'), b = g.querySelector(':scope > .setbox'); return { head: h?.textContent, over: !!h && !!b && h.getBoundingClientRect().bottom <= b.getBoundingClientRect().top }; }));
     if (!boxes.length || boxes.some((b) => !b.over)) throw new Error(`People's titles are not over their boxes: ${JSON.stringify(boxes)}`);
     await settingsPage(page, 'Devices');
+    for (const g of await page.locator('#phonesCard .devicegear').all()) await g.click();
+    await page.waitForSelector('#phonesCard .deviceset select', { timeout: 3000 });
     const radii = await page.$$eval('#phonesCard .alertlist li:first-child select', (e) => [...new Set(e.map((x) => getComputedStyle(x).borderRadius + ' ' + getComputedStyle(x).paddingLeft))]);
     if (radii.length !== 1) throw new Error(`a phone's pop-ups differ: ${radii.join(' | ')}`);
     // Every page's name on one line in the list (Apps among them), and the names in one column.
@@ -622,12 +624,14 @@ export const settingsGeneralSmokes = [
       if ((await page.isVisible('#setting-HOMELAB_BASELINE')) !== (name === 'This Mac')) throw new Error(`which apps start with the homelab: ${name}`);
     }
   } },
-  { name: 'Settings on an iPad upright: a device has Remove beside its name and no list with nothing to end', screen: 'settings', phone: ['companion', 'can-change'], run: async (page) => {
+  { name: 'Settings on an iPad upright: a device has its gear beside its name and no list with nothing to end', screen: 'settings', phone: ['companion', 'can-change'], run: async (page) => {
     await page.setViewportSize({ width: 834, height: 1194 });
     await page.click('#settingsNav .pagebtn[data-page="Devices"]', { timeout: 5000 });
+    for (const g of await page.locator('#phonesCard .devicegear').all()) await g.click();
+    await page.waitForSelector('#phonesCard .deviceset', { timeout: 3000 });
     const bad = await page.$$eval('#phonesCard .alertlist > li', (l) => l.flatMap((li) => {
-      const at = (e) => e.getBoundingClientRect(), name = at(li.querySelector('.grow')), remove = at(li.querySelector(':scope > button')), until = li.querySelector('.untilpick');
-      return [remove.top >= name.bottom && 'Remove is under the name', remove.width > 120 && 'Remove is as wide as a list', until?.disabled && until.checkVisibility() && 'an until with nothing to end'].filter(Boolean);
+      const at = (e) => e.getBoundingClientRect(), name = at(li.querySelector('.grow')), gear = at(li.querySelector('.devicegear')), remove = at(li.querySelector('.deviceset > button')), until = li.querySelector('.untilpick');
+      return [gear.top >= name.bottom && 'the gear is under the name', remove.width > 120 && 'Remove is as wide as a list', until?.disabled && until.checkVisibility() && 'an until with nothing to end'].filter(Boolean);
     }));
     if (bad.length) throw new Error(bad.join('; '));
     await assertCleanLayout(page);
