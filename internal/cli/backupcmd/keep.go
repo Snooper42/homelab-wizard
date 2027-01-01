@@ -19,6 +19,7 @@ import (
 	"github.com/Snooper42/homelab-wizard/internal/catalog"
 	"github.com/Snooper42/homelab-wizard/internal/cli"
 	"github.com/Snooper42/homelab-wizard/internal/docker"
+	"github.com/Snooper42/homelab-wizard/internal/history"
 	"github.com/Snooper42/homelab-wizard/internal/stopped"
 	"github.com/Snooper42/homelab-wizard/internal/updates"
 )
@@ -663,11 +664,11 @@ func (h *Cmd) BackAfterFailedUp(ctx context.Context, client *docker.Client, copi
 				}
 			}
 			h.UI.OK("%s: %v, so it runs the one from before again, with its data from just before", a.Name(), why)
-			h.Record("rollback", id, h.Who(), "Went back to the version from before its update, which was cut short")
+			h.Record("rollback", id, h.Who(), history.CutShort)
 			continue
 		}
 		h.UI.OK("%s: its new image did not start, so it runs the one from before again, with its data from just before; its updates are held until homelab updates release %s", a.Name(), id)
-		h.Record("rollback", id, h.Who(), "Went back to the version from before its update, which did not start")
+		h.Record("rollback", id, h.Who(), history.NotStarted)
 	}
 	if err := updates.SaveChanges(path, was, hist); err != nil {
 		h.UI.Warn("could not save the update history: %v", err)

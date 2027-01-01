@@ -610,6 +610,7 @@ Finances: picking a kind of payment no longer moves the page, and the Dashboard,
 <!-- Lane A (the system side): add a line just below this one. -->
 - **Alerts sent:** an older alert that never said what it was about is no longer labelled *Something stops*.
 - **Settings › Alerts could open without its choices,** and the alerts sent without their kinds, when they arrived at the wrong moment. They always show now.
+- **Update apps turns nightly updates back on** for apps a failed update had turned them off for: *Turn on*, one press each.
 - **One app that can't be updated no longer holds back the others.** An image that couldn't be downloaded, or a new version that didn't start, left every app beside it on its old version, and could turn their nightly updates off. The night's alert now says which apps, why, and what to press. An app that needs one left behind waits for it, and keeps its nightly updates on.
 - **On a phone, the purple glow has no hard edge under the status bar:** it comes up softly out of the bar's own color, light and dark.
 - **Connect apps waits for Kapowarr** to start again once its way through the VPN has changed.

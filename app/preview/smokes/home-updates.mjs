@@ -364,6 +364,33 @@ export const homeUpdatesSmokes = [
     await page.click('#appUpdates button:text-is("Roll back")', { timeout: 5000 });
     await page.waitForSelector('#cliTitle:has-text("Vikunja")', { timeout: 5000 });
   } },
+  // Lead and Bugs, Jan 1: until then, an app that didn't start turned off the nightly updates of every app beside it, unsaid.
+  // Those an update turned off are offered back, one press each; one a person turned off is only named.
+  { name: 'Update apps: nightly updates an update turned off are turned on again by a press, never a person’s', screen: 'status', phone: ['companion', 'can-change'], mock: { updatePlan: { apps: [], held: [{ id: 'sonarr', name: 'Sonarr' }, { id: 'radarr', name: 'Radarr', byUpdate: true }, { id: 'vikunja', name: 'Vikunja', byUpdate: true }] } }, run: async (page) => {
+    await page.click('#statusMore', { timeout: 5000 });
+    await page.click('#updateAllMenu', { timeout: 5000 });
+    await page.waitForSelector('#cliApps .updoff li', { timeout: 5000 });
+    const off = page.locator('#cliApps .updoff');
+    const rows = () => off.locator('li').evaluateAll((l) => l.map((li) => li.querySelector('.fixname').textContent + ' / ' + li.querySelector('.fixdo').textContent).join(' | '));
+    if (await rows() !== 'Radarr / Turn on | Vikunja / Turn on') throw new Error(`offered: ${await rows()}`);
+    if (!(await off.innerText()).includes('Any of them may fail again')) throw new Error('no word that one of them may be at fault');
+    if ((await page.textContent('#cliApps .updheld')).trim() !== 'Updates off: Sonarr') throw new Error(`a person's own: ${await page.textContent('#cliApps .updheld')}`);
+    if (await page.evaluate(() => (window.__MOCK.settingsSet || []).length)) throw new Error('turned on with nothing pressed');
+    await assertCleanLayout(page);
+    // A refusal leaves the button there, to press again.
+    await page.evaluate(() => { window.__MOCK.settingError = 'Library is moving files'; });
+    await off.locator('li[data-key="radarr"] button').click();
+    await page.waitForFunction(() => (window.__MOCK.settingsSet || []).length === 1, null, { timeout: 5000 });
+    await page.waitForTimeout(200);
+    if (await rows() !== 'Radarr / Turn on | Vikunja / Turn on') throw new Error(`after a refusal: ${await rows()}`);
+    await page.evaluate(() => { window.__MOCK.settingError = ''; });
+    await off.locator('li[data-key="radarr"] button').click();
+    await page.waitForFunction(() => document.querySelector('#cliApps .updoff li[data-key="radarr"] .fixdo').textContent === 'On', null, { timeout: 5000 });
+    if (await rows() !== 'Radarr / On | Vikunja / Turn on') throw new Error(`after the press: ${await rows()}`);
+    const set = await page.evaluate(() => JSON.stringify(window.__MOCK.settingsSet));
+    if (set !== '[["radarr","updates",true],["radarr","updates",true]]') throw new Error(`asked for: ${set}`);
+    await assertCleanLayout(page);
+  } },
   // Update apps for someone who has never updated an app (the owner, Dec 22, picked the simple list): only the apps with
   // an update, each with its own Update, Update all beside the title, the rest one quiet line, nothing run yet.
   { name: 'Update apps: a row per app with an update ready, the rest folded, nothing run yet', screen: 'status', mock: { releaseNotes: { navidrome: { app: 'navidrome', releases: [{ tag: 'v0.54.0', notes: 'Plays faster on phones' }] } }, updatePlan: { apps: [

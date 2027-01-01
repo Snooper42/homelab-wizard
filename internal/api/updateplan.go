@@ -5,8 +5,16 @@ package api
 // app with a newer release; it changes nothing.
 type UpdatePlan struct {
 	Apps []UpdateApp `json:"apps"`
-	// Held are the apps the owner held (Hold updates on its page): update --all leaves them alone.
-	Held []FixApp `json:"held"`
+	// Held are the apps whose nightly updates are off: update --all leaves them alone.
+	Held []HeldApp `json:"held"`
+}
+
+// HeldApp is an app whose nightly updates are off.
+type HeldApp struct {
+	ID   string `json:"id"`
+	Name string `json:"name"`
+	// ByUpdate: an update that failed turned them off, not a person. Not that its own was at fault: nothing kept says.
+	ByUpdate bool `json:"byUpdate,omitempty"`
 }
 
 // UpdateApp is one app update --all would update.

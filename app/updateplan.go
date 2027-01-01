@@ -46,7 +46,7 @@ func updatePlan(out []byte) (api.UpdatePlan, error) {
 				l.Data.Apps = []api.UpdateApp{}
 			}
 			if l.Data.Held == nil {
-				l.Data.Held = []api.FixApp{}
+				l.Data.Held = []api.HeldApp{}
 			}
 			return l.Data, nil
 		}

@@ -424,10 +424,17 @@ export async function updateFlow(only?: api.AppStatus) {
     view = afterUpdate(view, ids, moved, failed, (id) => (ids.length > 1 ? whyOf(`${said}\n${problem}`, id) : updateWhy(said + problem)), up);
     show();
   };
+  const turnOn = async (id: string) => {
+    const a = view.off.find((x) => x.id === id)!;
+    try { await inTurn(`${a.name}: updates`, () => go().SetAppSetting(id, 'updates', true)); } catch (e) { showError(e); return; }
+    view = { ...view, off: view.off.map((x) => (x.id === id ? { ...x, on: true } : x)) };
+    if (open) show();
+    void loadStatus();
+  };
   const show = () => {
     const left = waiting(view), ran = view.rows.some((r) => r.state && r.state !== 'unknown');
     $('cliTitle').textContent = updateTitle(view);
-    mountSheet($('cliApps'), vnode(UpdateRows, { view, update: run, load: (id: string) => go().ReleaseNotes(id), open: (url: string) => { go().Open(url); }, page: (id: string) => { close(); pageOpener.open(id); } }));
+    mountSheet($('cliApps'), vnode(UpdateRows, { view, update: run, turnOn, load: (id: string) => go().ReleaseNotes(id), open: (url: string) => { go().Open(url); }, page: (id: string) => { close(); pageOpener.open(id); } }));
     const shut: SheetButton = { label: ran ? 'Done' : 'Close', primary: !left.length, onClick: close };
     cliButtons(left.length > 1 ? [shut, { label: 'Update all', primary: true, onClick: () => run(left.map((r) => r.id)) }]
       : !view.rows.length && view.unknown.length ? [{ label: 'Check again', onClick: () => { void updateFlow(); } }, shut] : [shut]);
