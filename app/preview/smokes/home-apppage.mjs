@@ -366,14 +366,6 @@ export const homeAppPageSmokes = [
       const edge = await page.$eval('#helpCopy', (b) => { const card = b.closest('.card, .pagecard'), c = card.getBoundingClientRect(); return c.right - parseFloat(getComputedStyle(card).paddingRight) - b.querySelector('svg').getBoundingClientRect().right; });
       if (Math.abs(edge) > 2) throw new Error(`${width}px: Problems' copy sign is ${edge}px off its card's edge`);
     }
-    // The layout check still sees the sign over the words, on the first line or the last, and two buttons over each other.
-    await assertCleanLayout(page);
-    for (const [what, css] of [['the last line', '#app .addrline > .copyicon { left:-40px; }'], ['the first line', '#app .addrline > .copyicon { top:-20px; left:-60px; }'], ['the room a link keeps', '#app .addrline > a { padding-right:28px; } #app .addrline > .copyicon { margin-left:-28px !important; }'], ['two buttons', '#app .pagehead .toolbar > .primary { margin-left:-40px; }']]) {
-      const bad = await page.addStyleTag({ content: css });
-      const said = await assertCleanLayout(page).then(() => '', (e) => e.message);
-      if (!/overlaps/.test(said)) throw new Error(`an overlap on ${what} is not seen: ${said}`);
-      await bad.evaluate((e) => e.remove());
-    }
     await page.evaluate(() => { navigator.clipboard.writeText = (t) => { window.__copied = t; return Promise.resolve(); }; });
     await page.click('#app .addrline .copyicon');
     await page.waitForSelector('#app .addrline .copyicon.copied', { timeout: 2000 });

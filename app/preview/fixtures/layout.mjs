@@ -135,15 +135,15 @@ async function assertCleanLayout(page, opts = {}) {
         }
       }
     }
-    // 2. Controls side by side that overlap: line by line, as a link of two lines has nothing after its last word.
+    // 2. Controls side by side that overlap.
     const controls = [...root.querySelectorAll('button, a[href], input:not([type=hidden]), select, [role=button], .pill[tabindex]')].filter((e) => shown(e) && !allowed(e) && !floats(e));
     const byParent = new Map();
     for (const e of controls) { const k = e.parentElement; byParent.set(k, [...(byParent.get(k) || []), e]); }
     for (const [, list] of byParent) {
       for (let i = 0; i < list.length; i++) for (let j = i + 1; j < list.length; j++) {
         const a = list[i].getBoundingClientRect(), b = list[j].getBoundingClientRect();
-        const over = [...list[i].getClientRects()].some((p) => [...list[j].getClientRects()].some((q) => Math.min(p.right, q.right) - Math.max(p.left, q.left) > slack && Math.min(p.bottom, q.bottom) - Math.max(p.top, q.top) > slack));
-        if (over) out.push(`${path(list[i])} ${box(a)} overlaps ${path(list[j])} ${box(b)}`);
+        const w = Math.min(a.right, b.right) - Math.max(a.left, b.left), h = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
+        if (w > slack && h > slack) out.push(`${path(list[i])} ${box(a)} overlaps ${path(list[j])} ${box(b)}`);
       }
     }
     // 2c. Buttons with edges of their own, touching: a few to choose from belong in one control (Segmented, Choices), and
