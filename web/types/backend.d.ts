@@ -851,6 +851,7 @@ declare namespace finance {
     detail?: string;
     whose?: string;
     updated?: string;
+    typedAt?: string;
     history?: finance.Point[];
     paidEach?: boolean;
     spend?: number;
@@ -1299,6 +1300,7 @@ declare namespace finance {
     back?: number;
     backBy?: string;
     review?: boolean;
+    at?: string;
     tap?: string;
     unsure?: boolean;
   }
@@ -2408,10 +2410,16 @@ declare namespace tailnet {
 }
 
 declare namespace tapadd {
+  interface Heard {
+    at?: string;
+    added?: string;
+    problem?: string;
+  }
   interface Link {
     on: boolean;
     url?: string;
     key?: string;
+    heard: tapadd.Heard;
   }
 }
 

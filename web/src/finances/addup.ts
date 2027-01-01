@@ -62,3 +62,45 @@ export function addUp(v: finance.View, L: Lookup, i: number): AddUp | undefined 
   for (const list of [out.bills, out.saved, out.owed, out.spending, out.other]) list.sort((a, b) => b.amount - a.amount);
   return out;
 }
+
+/** The household's own sum, as its spreadsheet does it: what checking holds once the n-th paycheck is in, its bills are out and
+ *  every card is paid what it owes now. Only what was typed in or is on the calendar: nothing guessed about spending to come. */
+export interface PostPay { date: string; now: number; pay: Part[]; other: Part[]; bills: Part[]; saved: Part[]; cards: Part[]; left: number; savings?: { now: number; then: number } }
+
+/** How many paychecks it can count. */
+export const paychecksAhead = (v: finance.View): number => v.periods.filter((p) => p.pay).length;
+
+export function postPay(v: finance.View, L: Lookup, n: number): PostPay | undefined {
+  const upTo: finance.Period[] = [];
+  let pays = 0;
+  for (const p of v.periods) { if (p.pay && ++pays > n) break; upTo.push(p); }
+  const last = upTo.filter((p) => p.pay).at(-1);
+  if (!v.checking || !last?.pay) return undefined;
+  const date = last.pay.date, r = { ...emptyPost(), date, now: upTo[0].carried };
+  const put = (list: Part[], id: string, name: string, amount: number) => {
+    if (amount < 0.005) return;
+    const had = list.find((x) => x.id === id);
+    if (had) { had.times++; had.amount = cents(had.amount + amount); } else list.push({ id, name, times: 1, amount: cents(amount) });
+  };
+  for (const p of upTo) {
+    if (p.pay) put(r.pay, p.pay.people.join('+'), `${p.pay.people.map((id) => L.person[id]?.name || id).join(' and ')}'s paycheck`, p.pay.amount);
+    for (const row of p.rows) {
+      const x = L.payment[row.payment];
+      // A card's payment is its card's line below: what it owes now, once.
+      if (row.outside || row.date > date || x?.card) continue;
+      put(row.into ? r.other : row.saved ? r.saved : r.bills, row.payment, x?.name || row.payment, row.amount);
+    }
+  }
+  for (const a of v.plan.accounts || []) if (a.kind === 'card') r.cards.push({ id: a.id, name: a.name, times: 1, amount: cents(Math.max(0, v.start?.[a.id] ?? (a.balance + (a.pending || 0)) * rateOf(v.plan, a))) });
+  for (const list of [r.other, r.bills, r.saved, r.cards]) list.sort((a, b) => b.amount - a.amount);
+  r.left = cents(r.now + sumOf(r.pay) + sumOf(r.other) - sumOf(r.bills) - sumOf(r.saved) - sumOf(r.cards));
+  const kept = (v.plan.accounts || []).filter((a) => a.kind === 'savings');
+  if (kept.length) {
+    const into = upTo.flatMap((p) => p.rows).filter((q) => !q.outside && q.date <= date && kept.some((a) => a.id === L.payment[q.payment]?.to)).reduce((t, q) => t + q.amount, 0);
+    const now = cents(kept.reduce((t, a) => t + (v.start?.[a.id] ?? 0), 0));
+    r.savings = { now, then: cents(now + into) };
+  }
+  return r;
+}
+
+const emptyPost = (): PostPay => ({ date: '', now: 0, pay: [], other: [], bills: [], saved: [], cards: [], left: 0 });

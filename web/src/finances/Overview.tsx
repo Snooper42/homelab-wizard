@@ -2,6 +2,7 @@ import { ScoresNow } from './widgets/Scores';
 import { Card } from '../parts/Card';
 import { Empty } from '../parts/Empty';
 import { Row, Rows } from '../parts/Row';
+import { PostPayWidget } from './widgets/AddUp';
 import { Mark } from './Mark';
 import { Widget } from './ui/Widget';
 import type { Lookup } from './money';
@@ -53,7 +54,7 @@ export interface OverviewProps {
   /** The ledger, for a real month's money flow; null until it is read. */
   ledger?: finance.Ledger | null;
   /** Says what became of a paycheck or payment taken as done: counted, waiting (it comes today), or a bill the balance has already. */
-  setSince?: (key: string, state: SinceState) => Promise<boolean>;
+  setSince?: (keys: string[], state: SinceState) => Promise<boolean>;
   /** Keeps the plan (a subscription's new price); left out on a phone allowed only to look. */
   keep?: (plan: finance.Plan) => Promise<boolean>;
   /** Keeps the ledger (a transaction to review taken or fixed); left out on a phone allowed only to look. */
@@ -171,6 +172,7 @@ export function Overview({ v, tryDemo, L, sel, pick, add, edit, setSince, keep, 
       {!phone && <TopPeriod bar={bar} />}
       {phone ? <ArrangedBoard phone slots={([
         // First on a phone: what came round today is a tap each, before the ones typed in.
+        { id: 'postpay', part: 'today', title: 'After payday', width: 'full', node: <PostPayWidget v={v} L={L} update={edit && ((id) => edit('balances', id))} /> },
         { id: 'safe', part: 'today', title: 'Safe to spend', width: 'full', node: <SafeWidget v={v} L={L} /> },
         { id: 'missing', part: 'today', title: 'Recurring', width: 'full', node: <RecurringWidget v={v} L={L} ledger={ledger} saveLedger={saveLedger} keep={keep} edit={add && (() => add('transaction'))} /> },
         { id: 'chase', part: 'today', title: 'To chase', width: 'full', node: <ChaseWidget v={v} L={L} ledger={ledger} saveLedger={saveLedger} keep={keep} edit={edit} /> },
@@ -201,6 +203,7 @@ export function Overview({ v, tryDemo, L, sel, pick, add, edit, setSince, keep, 
         { id: 'credit', part: 'worth', title: 'Credit scores', width: 'full', node: <ScoresNow v={v} L={L} open={openWorth} /> },
       ] as (Slot & { part: DashPart })[]).filter((c) => parts.shows(c.part))} />
         : <ArrangedBoard kind="fx-dash" slots={[
+        { id: 'postpay', title: 'After payday', width: 'full', node: !was && (!month || month.when === 'now') && <PostPayWidget v={v} L={L} update={edit && ((id) => edit('balances', id))} /> },
         { id: 'review', title: 'To review', width: 'full', node: ledger && saveLedger && <ReviewWidget v={v} L={L} ledger={ledger} save={saveLedger} keep={keep} few={3} all={openTransactions} /> },
         { id: 'monthreview', title: 'Last month in review', width: 'full', node: <MonthReviewWidget v={v} ledger={ledger} open={openLastMonth} openYear={openLastYear} see={showIn && ((f) => showIn({ ...f, month: f.month || `year:${Number(v.today.slice(0, 4)) - 1}` }))} /> },
         { id: 'since', title: 'Since the balances', width: 'full', node: !!v.since?.length && <SinceWidget v={v} L={L} set={setSince} /> },

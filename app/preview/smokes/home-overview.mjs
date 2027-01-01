@@ -558,7 +558,7 @@ export const homeOverviewSmokes = [
   } },
   // The owner, Dec 26: each card's line has an icon for how it stands: a green shield, an amber triangle, a red octagon.
   // The owner, Dec 26: the coloured cards and their marks were off centre at many sizes.
-  ...[['a Mac', null, 1280, 800], ['a small window', null, 900, 640], ['an iPad', 1, 1180, 820], ['an iPad upright', 1, 820, 1180], ['an iPhone', 1, 390, 844], ['a small iPhone', 1, 320, 568], ['an iPhone turned', 1, 844, 390], ['an opened Duo', 1, 669, 867]]
+  ...[['a Mac', null, 1280, 800], ['a small window', null, 900, 640], ['an iPad', 1, 1180, 820], ['an iPad upright', 1, 820, 1180], ['an iPhone', 1, 390, 844], ['a small iPhone', 1, 320, 568], ['an iPhone turned', 1, 844, 390], ['a turned Duo', 1, 594, 368], ['an opened Duo', 1, 669, 867]]
     .map(([on, web, w, h]) => ({ name: `Home's cards: marks centred, figures whole, on ${on}`, screen: 'status', phone: web ? ['companion', 'can-change', 'finances'] : undefined, run: async (page) => {
       await page.setViewportSize({ width: w, height: h });
       await page.waitForSelector('#tiles .statemark', { timeout: 8000 });
@@ -567,14 +567,15 @@ export const homeOverviewSmokes = [
         const out = [], mid = (r) => (r.top + r.bottom) / 2;
         for (const c of document.querySelectorAll('#tiles .ovcard')) {
           const box = c.getBoundingClientRect(), name = c.querySelector('h2').textContent, mark = c.querySelector('.homemark').getBoundingClientRect(), fig = c.querySelector('.antfig').getBoundingClientRect();
-          const f = c.querySelector('.antfig'), flat = mark.height > 34, s = c.querySelector('.statebtn svg')?.getBoundingClientRect(), b = c.querySelector('.statebtn')?.getBoundingClientRect();
+          const f = c.querySelector('.antfig'), flat = mark.height > 34, stacked = c.querySelector('h2').getBoundingClientRect().top >= mark.bottom, s = c.querySelector('.statebtn svg')?.getBoundingClientRect(), b = c.querySelector('.statebtn')?.getBoundingClientRect();
           if (!s) { out.push(`${name}: no mark for how it stands`); continue; }
           if (flat && Math.abs(mid(mark) - mid(box)) > 1) out.push(`${name}: the icon is ${mid(mark) - mid(box)} off the card's middle`);
           if (flat && Math.abs(mid(s) - mid(box)) > 1) out.push(`${name}: the mark is ${mid(s) - mid(box)} off the card's middle`);
-          if (!flat && Math.abs(mid(mark) - mid(c.querySelector('h2').getBoundingClientRect())) > 1.5) out.push(`${name}: the icon is off its name`);
-          if (!flat && Math.abs(mid(s) - mid(fig)) > 3) out.push(`${name}: the mark is ${mid(s) - mid(fig)} off its figure`);
+          if (stacked && Math.abs(mid(s) - mid(mark)) > 1) out.push(`${name}: the mark is ${mid(s) - mid(mark)} off its icon`);
+          if (!flat && !stacked && Math.abs(mid(mark) - mid(c.querySelector('h2').getBoundingClientRect())) > 1.5) out.push(`${name}: the icon is off its name`);
+          if (!flat && !stacked && Math.abs(mid(s) - mid(fig)) > 3) out.push(`${name}: the mark is ${mid(s) - mid(fig)} off its figure`);
           if (b.width < 44 || b.height < 44) out.push(`${name}: a mark ${b.width} by ${b.height} to press`);
-          if (Math.abs(s.width - 20) > 0.5 || s.right > box.right - 8 || s.bottom > box.bottom - 6) out.push(`${name}: the mark is cut or runs out of its card`);
+          if (Math.abs(s.width - 26) > 0.5 || s.right > box.right - 8 || s.bottom > box.bottom - 6) out.push(`${name}: the mark is cut or runs out of its card`);
           if (f.scrollWidth > f.clientWidth + 1) out.push(`${name}: the figure is cut`);
           const g = document.createRange(); g.selectNodeContents(f);
           const t = g.getBoundingClientRect();

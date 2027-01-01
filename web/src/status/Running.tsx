@@ -1,5 +1,6 @@
 // Memory's Running now (the owner, Dec 28): every app running and what it holds, its database and cache with it, sorted by
 // either, alone or by group; one, several, a group or all of them stopped at once, with Undo after (actions.ts).
+import { keepsYouIn } from './stopFor';
 import { useEffect, useState } from 'preact/hooks';
 import { catLabel } from '../choose/InstallSheet';
 import { AppMark } from '../parts/AppMark';
@@ -37,7 +38,7 @@ export function Running({ p }: { p: AnalyticsProps }) {
   }
   const groups = by === 'groups' ? Object.keys(cats).sort(order((c) => cats[c].name, (c) => sum(cats[c].ids))).map((c) => cats[c]) : [{ id: '', name: '', ids: sorted }];
   const most = Math.max(1, ...sorted.map((id) => mem[id] || 0));
-  const free = (l: string[]) => l.filter((id) => ids.includes(id) && !doing(id));
+  const free = (l: string[]) => l.filter((id) => ids.includes(id) && !doing(id) && !keepsYouIn(id));
   const toggle = (l: string[], add: boolean) => { setSure(''); setOn(add ? [...new Set([...picked, ...l])] : picked.filter((id) => !l.includes(id))); };
   // Pressed twice, as Stop is in an app's menu.
   const stop = (key: string, l: string[]) => {
@@ -81,7 +82,7 @@ export function Running({ p }: { p: AnalyticsProps }) {
                   {may && <td class="pick">{!only.includes(id) && box(`Select ${nameOf(id)}`, free([id]))}</td>}
                   <td><button type="button" class="antname" onClick={() => p.page(byId[id])}><AppMark id={id} name={nameOf(id)} icon={p.icons?.[id] || ''} small /><span class="antappname">{nameOf(id)}</span>{only.includes(id) && <span class="muted antwhy">Helpers only</span>}{upForWords[byId[id]?.upFor || ''] && <span class="muted antwhy">{upForWords[byId[id].upFor!]}</span>}</button></td>
                   <td class="num" title={parts[id]?.length > 1 || only.includes(id) && parts[id] ? parts[id].map((x) => `${x.name} ${heldText(x.bytes)}`).join('\n') : undefined}><span class="antmem"><span class="antbar" aria-hidden="true"><span style={{ width: `${Math.max(2, Math.round(((mem[id] || 0) / most) * 100))}%` }} /></span>{pending[id]?.failed ? <span class="bad" title={pending[id].failed}>Didn't stop</span> : <span class="antmemfig">{pending[id] ? pending[id].note || 'Stopping…' : heldText(mem[id] || 0)}</span>}</span></td>
-                  {may && <td class="act">{!only.includes(id) && (!pending[id] || pending[id].failed) && stopButton(id, [id], nameOf(id))}</td>}
+                  {may && <td class="act">{!only.includes(id) && !keepsYouIn(id) && (!pending[id] || pending[id].failed) && stopButton(id, [id], nameOf(id))}</td>}
                 </tr>
               ))}
             </tbody>

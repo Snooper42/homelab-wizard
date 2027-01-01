@@ -82,3 +82,8 @@ export function stoppedNext(a: { state: string; stoppedWhy?: string; waitingFor?
   }
   return ['It was stopped outside the homelab (by Docker, or a shutdown).', 'Start starts it again.'];
 }
+
+/** What another device may reach the homelab through (Go's wayIn, which refuses it): stopped from there for good, it
+ * locks that device out (the owner, Jan 1). Restart and Stop for a while stay. */
+export const keepsYouIn = (id: string): boolean => ['nginx-proxy-manager', 'adguard-home', 'tailscale'].includes(id)
+  && ['companion', 'mirror'].some((c) => document.documentElement.classList.contains(c));
