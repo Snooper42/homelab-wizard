@@ -73,7 +73,7 @@ func (h *Cmd) SendWeekly(ctx context.Context) {
 }
 
 func (h *Cmd) digestMessage(title, body string) notify.Message {
-	m := notify.Message{Title: title, Body: body, Priority: 2, Tags: []string{"house"}}
+	m := notify.Message{Kind: notify.KindWeekly, Title: title, Body: body, Priority: 2, Tags: []string{"house"}}
 	if title != "Homelab this week: all well" {
 		m.Priority, m.Tags = 3, []string{"house", "eyes"}
 	}

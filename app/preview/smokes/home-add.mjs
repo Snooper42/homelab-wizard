@@ -845,7 +845,7 @@ export const homeAddSmokes = [
         gluetunWords: /tunnel that|traffic is forced/.test(document.querySelector('#started').textContent),
       };
     });
-    if (card.head !== '✓qBittorrent is ready' || card.also !== 'With Gluetun · Running' || card.buttons.at(-1) !== 'Done') throw new Error('the card: ' + JSON.stringify(card));
+    if (card.head !== 'qBittorrent is ready' || card.also !== 'With Gluetun · Running' || card.buttons.at(-1) !== 'Done') throw new Error('the card: ' + JSON.stringify(card));
     if (card.plan || card.install || card.bar || card.rows || card.inputs || card.nothing || card.gluetunWords) throw new Error('left in the card: ' + JSON.stringify(card));
   } },
   // Usability task 3, item 18: picking Frigate, the plan says where its recordings go and the room there; once it's
@@ -960,7 +960,7 @@ export const homeAddSmokes = [
     if (await page.$$eval('#installApps li:not(.done)', (l) => l.length)) throw new Error('an app row did not finish');
     if (await page.$$eval('#installProgress .step', (e) => e[0].textContent) !== 'Done') throw new Error('the bar did not end on Done');
     // Several apps: a row each with its Open, and the bar and rows give way to the card.
-    if (!/^✓\d+ apps are ready$/.test(await page.textContent('#started .readyhead'))) throw new Error(`the card's head: ${await page.textContent('#started .readyhead')}`);
+    if (!/^\d+ apps are ready$/.test(await page.textContent('#started .readyhead'))) throw new Error(`the card's head: ${await page.textContent('#started .readyhead')}`);
     if (!(await page.locator('#started .readyapps li').count())) throw new Error('no row per app ready');
     if (await page.isVisible('#installProgress') || await page.isVisible('#installApps li') || await page.isVisible('#installBtn')) throw new Error('the bar, rows or Install stayed with the card');
   } },
@@ -1080,6 +1080,21 @@ export const homeAddSmokes = [
       if (sum.lines > 1 || sum.over > 0 || sum.cut > 0) throw new Error(`${width}px: the count is cut or broken: ${JSON.stringify(sum)}`);
     }
   } },
+  // Why Kapowarr failed and what to do next, whole at a phone's width, each under its own rule.
+  { name: 'Connect apps on a phone: Kapowarr says why it failed and what to do next, all of it in view', screen: 'status', phone: ['companion', 'can-change'], mock: { wireLinks: [...wiredLinks, { text: 'Kapowarr leaves finished comics for Library', app: 'kapowarr', label: 'Leaves finished comics for Library', state: 'failed', detail: "Kapowarr can't write its database (disk I/O error): restart Kapowarr, then connect again" }, { text: 'Kapowarr searches', app: 'kapowarr', label: 'Searches the way Prowlarr does', state: 'failed', detail: "Kapowarr can't reach the internet through the VPN: check Gluetun is up, then connect again" }] }, run: async (page) => {
+    await page.evaluate(() => document.getElementById('connect')?.click());
+    const row = page.locator('#connectSheet .trouble[data-app="kapowarr"]');
+    await row.waitFor({ timeout: 5000 });
+    await row.locator('.connectmore').click();
+    const said = await row.locator('.connectrules .muted').allTextContents();
+    if (!/disk I\/O error\): restart Kapowarr, then connect again$/.test(said[0]) || !/through the VPN: check Gluetun is up/.test(said[1])) throw new Error(`said: ${said}`);
+    for (const width of [320, 390, 430]) {
+      await page.setViewportSize({ width, height: 844 });
+      await page.waitForTimeout(60);
+      const bad = await row.evaluate((r) => { const s = r.closest('.sheet').getBoundingClientRect(); return [...r.querySelectorAll('.connectrules span')].filter((e) => { const b = e.getBoundingClientRect(); return e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).display !== 'inline' || b.left < s.left || b.right > s.right || b.height < 1; }).map((e) => e.textContent); });
+      if (bad.length) throw new Error(`${width}px: cut: ${bad}`);
+    }
+  } },
   // Connect apps opens its own sheet (the owner, Dec 18): More… closed at once, nothing written onto Home, the links in
   // rows by app. What needs you first, one row an app: DroppedNeedle's sign-in with the three links it blocks under it, no
   // setting named by its .env key, Open Settings straight to them; LazyLibrarian's step with Open LazyLibrarian. Then
@@ -1170,13 +1185,13 @@ export const homeAddSmokes = [
   } },
   // The owner, Dec 23 ("Let's improve this drop down UI a bit"): an app's own list is settings rows, what's set on the
   // left and what it's set to, or a tick, on the right, all ending on one line; one arrow that turns, no ▸ or ▾.
-  { name: 'Connect apps: an app opens to rows, each with its value or a tick at the right', screen: 'status', mock: { wireLinks: [{ state: 'already', text: 'Sonarr quality', app: 'sonarr', label: 'Quality: 1080p, 4K when there is one' }, { state: 'already', text: 'Sonarr to Prowlarr', app: 'sonarr', label: 'Indexers from Prowlarr' }] }, run: async (page) => {
+  { name: 'Connect apps: an app opens to rows, each with its value, or Connected, at the right', screen: 'status', mock: { wireLinks: [{ state: 'already', text: 'Sonarr quality', app: 'sonarr', label: 'Quality: 1080p, 4K when there is one' }, { state: 'already', text: 'Sonarr to Prowlarr', app: 'sonarr', label: 'Indexers from Prowlarr' }] }, run: async (page) => {
     await page.click('#statusMore');
     await page.click('#connect');
     const row = page.locator('#connectSheet .connectrow[data-app="sonarr"]');
     await row.locator('button.connectmain').click({ timeout: 5000 });
-    const got = await row.locator('.connectset li').evaluateAll((ls) => ls.map((l) => { const end = l.lastElementChild; return { rule: l.querySelector('.rule').textContent, value: l.querySelector('.ruleval')?.textContent || '', tick: end.matches('.connecttick'), right: Math.round(end.getBoundingClientRect().right) }; }));
-    if (got.length !== 2 || got[0].rule !== 'Quality' || got[0].value !== '1080p, 4K when there is one' || got[0].tick || got[1].rule !== 'Indexers from Prowlarr' || !got[1].tick) throw new Error(JSON.stringify(got));
+    const got = await row.locator('.connectset li').evaluateAll((ls) => ls.map((l) => { const end = l.lastElementChild; return { rule: l.querySelector('.rule').textContent, value: l.querySelector('.ruleval')?.textContent || '', right: Math.round(end.getBoundingClientRect().right) }; }));
+    if (got.length !== 2 || got[0].rule !== 'Quality' || got[0].value !== '1080p, 4K when there is one' || got[1].rule !== 'Indexers from Prowlarr' || got[1].value !== 'Connected') throw new Error(JSON.stringify(got));
     if (Math.abs(got[0].right - got[1].right) > 1) throw new Error(`the right side is ragged: ${got.map((g) => g.right)}`);
     if (/[▸▾]/.test(await page.textContent('#connectSheet'))) throw new Error('the old triangles are back');
     if (await page.isVisible('#connectSheet .connectfold')) throw new Error('Connected says itself over the only list');

@@ -789,6 +789,523 @@
    }
   }
  ],
+ "postPay": [
+  {
+   "date": "2026-11-30",
+   "checks": 1,
+   "now": 980,
+   "pay": [
+    {
+     "id": "jo",
+     "name": "Jo's paycheck",
+     "times": 1,
+     "amount": 2100
+    }
+   ],
+   "other": [],
+   "bills": [
+    {
+     "id": "car",
+     "name": "Car payment",
+     "times": 1,
+     "amount": 310
+    },
+    {
+     "id": "phone",
+     "name": "Phone",
+     "times": 1,
+     "amount": 40
+    }
+   ],
+   "saved": [],
+   "cards": [],
+   "left": 2730
+  },
+  {
+   "date": "2026-12-30",
+   "checks": 2,
+   "now": 980,
+   "pay": [
+    {
+     "id": "jo",
+     "name": "Jo's paycheck",
+     "times": 2,
+     "amount": 4200
+    }
+   ],
+   "other": [
+    {
+     "id": "rent-share",
+     "name": "Rent share",
+     "times": 1,
+     "amount": 400
+    }
+   ],
+   "bills": [
+    {
+     "id": "car",
+     "name": "Car payment",
+     "times": 2,
+     "amount": 620
+    },
+    {
+     "id": "gym",
+     "name": "Gym",
+     "times": 1,
+     "amount": 120
+    },
+    {
+     "id": "phone",
+     "name": "Phone",
+     "times": 2,
+     "amount": 80
+    }
+   ],
+   "saved": [],
+   "cards": [],
+   "left": 4760
+  },
+  {
+   "date": "2027-01-29",
+   "checks": 3,
+   "now": 980,
+   "pay": [
+    {
+     "id": "jo",
+     "name": "Jo's paycheck",
+     "times": 3,
+     "amount": 6300
+    }
+   ],
+   "other": [
+    {
+     "id": "rent-share",
+     "name": "Rent share",
+     "times": 2,
+     "amount": 800
+    }
+   ],
+   "bills": [
+    {
+     "id": "car",
+     "name": "Car payment",
+     "times": 3,
+     "amount": 930
+    },
+    {
+     "id": "phone",
+     "name": "Phone",
+     "times": 3,
+     "amount": 120
+    },
+    {
+     "id": "gym",
+     "name": "Gym",
+     "times": 1,
+     "amount": 120
+    }
+   ],
+   "saved": [],
+   "cards": [],
+   "left": 6910
+  },
+  {
+   "date": "2027-02-26",
+   "checks": 4,
+   "now": 980,
+   "pay": [
+    {
+     "id": "jo",
+     "name": "Jo's paycheck",
+     "times": 4,
+     "amount": 8400
+    }
+   ],
+   "other": [
+    {
+     "id": "rent-share",
+     "name": "Rent share",
+     "times": 3,
+     "amount": 1200
+    }
+   ],
+   "bills": [
+    {
+     "id": "car",
+     "name": "Car payment",
+     "times": 4,
+     "amount": 1240
+    },
+    {
+     "id": "phone",
+     "name": "Phone",
+     "times": 3,
+     "amount": 120
+    },
+    {
+     "id": "gym",
+     "name": "Gym",
+     "times": 1,
+     "amount": 120
+    }
+   ],
+   "saved": [],
+   "cards": [],
+   "left": 9100
+  },
+  {
+   "date": "2027-03-30",
+   "checks": 5,
+   "now": 980,
+   "pay": [
+    {
+     "id": "jo",
+     "name": "Jo's paycheck",
+     "times": 5,
+     "amount": 10500
+    }
+   ],
+   "other": [
+    {
+     "id": "rent-share",
+     "name": "Rent share",
+     "times": 4,
+     "amount": 1600
+    }
+   ],
+   "bills": [
+    {
+     "id": "car",
+     "name": "Car payment",
+     "times": 5,
+     "amount": 1550
+    },
+    {
+     "id": "gym",
+     "name": "Gym",
+     "times": 2,
+     "amount": 240
+    },
+    {
+     "id": "phone",
+     "name": "Phone",
+     "times": 5,
+     "amount": 200
+    }
+   ],
+   "saved": [],
+   "cards": [],
+   "left": 11090
+  },
+  {
+   "date": "2027-04-30",
+   "checks": 6,
+   "now": 980,
+   "pay": [
+    {
+     "id": "jo",
+     "name": "Jo's paycheck",
+     "times": 6,
+     "amount": 12600
+    }
+   ],
+   "other": [
+    {
+     "id": "rent-share",
+     "name": "Rent share",
+     "times": 5,
+     "amount": 2000
+    }
+   ],
+   "bills": [
+    {
+     "id": "car",
+     "name": "Car payment",
+     "times": 6,
+     "amount": 1860
+    },
+    {
+     "id": "phone",
+     "name": "Phone",
+     "times": 6,
+     "amount": 240
+    },
+    {
+     "id": "gym",
+     "name": "Gym",
+     "times": 2,
+     "amount": 240
+    }
+   ],
+   "saved": [],
+   "cards": [],
+   "left": 13240
+  },
+  {
+   "date": "2027-05-28",
+   "checks": 7,
+   "now": 980,
+   "pay": [
+    {
+     "id": "jo",
+     "name": "Jo's paycheck",
+     "times": 7,
+     "amount": 14700
+    }
+   ],
+   "other": [
+    {
+     "id": "rent-share",
+     "name": "Rent share",
+     "times": 6,
+     "amount": 2400
+    }
+   ],
+   "bills": [
+    {
+     "id": "car",
+     "name": "Car payment",
+     "times": 7,
+     "amount": 2170
+    },
+    {
+     "id": "phone",
+     "name": "Phone",
+     "times": 7,
+     "amount": 280
+    },
+    {
+     "id": "gym",
+     "name": "Gym",
+     "times": 2,
+     "amount": 240
+    }
+   ],
+   "saved": [],
+   "cards": [],
+   "left": 15390
+  },
+  {
+   "date": "2027-06-30",
+   "checks": 8,
+   "now": 980,
+   "pay": [
+    {
+     "id": "jo",
+     "name": "Jo's paycheck",
+     "times": 8,
+     "amount": 16800
+    }
+   ],
+   "other": [
+    {
+     "id": "rent-share",
+     "name": "Rent share",
+     "times": 7,
+     "amount": 2800
+    }
+   ],
+   "bills": [
+    {
+     "id": "car",
+     "name": "Car payment",
+     "times": 8,
+     "amount": 2480
+    },
+    {
+     "id": "gym",
+     "name": "Gym",
+     "times": 3,
+     "amount": 360
+    },
+    {
+     "id": "phone",
+     "name": "Phone",
+     "times": 8,
+     "amount": 320
+    }
+   ],
+   "saved": [],
+   "cards": [],
+   "left": 17420
+  },
+  {
+   "date": "2027-07-30",
+   "checks": 9,
+   "now": 980,
+   "pay": [
+    {
+     "id": "jo",
+     "name": "Jo's paycheck",
+     "times": 9,
+     "amount": 18900
+    }
+   ],
+   "other": [
+    {
+     "id": "rent-share",
+     "name": "Rent share",
+     "times": 8,
+     "amount": 3200
+    }
+   ],
+   "bills": [
+    {
+     "id": "car",
+     "name": "Car payment",
+     "times": 9,
+     "amount": 2790
+    },
+    {
+     "id": "phone",
+     "name": "Phone",
+     "times": 9,
+     "amount": 360
+    },
+    {
+     "id": "gym",
+     "name": "Gym",
+     "times": 3,
+     "amount": 360
+    }
+   ],
+   "saved": [],
+   "cards": [],
+   "left": 19570
+  },
+  {
+   "date": "2027-08-30",
+   "checks": 10,
+   "now": 980,
+   "pay": [
+    {
+     "id": "jo",
+     "name": "Jo's paycheck",
+     "times": 10,
+     "amount": 21000
+    }
+   ],
+   "other": [
+    {
+     "id": "rent-share",
+     "name": "Rent share",
+     "times": 9,
+     "amount": 3600
+    }
+   ],
+   "bills": [
+    {
+     "id": "car",
+     "name": "Car payment",
+     "times": 10,
+     "amount": 3100
+    },
+    {
+     "id": "phone",
+     "name": "Phone",
+     "times": 10,
+     "amount": 400
+    },
+    {
+     "id": "gym",
+     "name": "Gym",
+     "times": 3,
+     "amount": 360
+    }
+   ],
+   "saved": [],
+   "cards": [],
+   "left": 21720
+  },
+  {
+   "date": "2027-09-30",
+   "checks": 11,
+   "now": 980,
+   "pay": [
+    {
+     "id": "jo",
+     "name": "Jo's paycheck",
+     "times": 11,
+     "amount": 23100
+    }
+   ],
+   "other": [
+    {
+     "id": "rent-share",
+     "name": "Rent share",
+     "times": 10,
+     "amount": 4000
+    }
+   ],
+   "bills": [
+    {
+     "id": "car",
+     "name": "Car payment",
+     "times": 11,
+     "amount": 3410
+    },
+    {
+     "id": "gym",
+     "name": "Gym",
+     "times": 4,
+     "amount": 480
+    },
+    {
+     "id": "phone",
+     "name": "Phone",
+     "times": 11,
+     "amount": 440
+    }
+   ],
+   "saved": [],
+   "cards": [],
+   "left": 23750
+  },
+  {
+   "date": "2027-10-29",
+   "checks": 12,
+   "now": 980,
+   "pay": [
+    {
+     "id": "jo",
+     "name": "Jo's paycheck",
+     "times": 12,
+     "amount": 25200
+    }
+   ],
+   "other": [
+    {
+     "id": "rent-share",
+     "name": "Rent share",
+     "times": 11,
+     "amount": 4400
+    }
+   ],
+   "bills": [
+    {
+     "id": "car",
+     "name": "Car payment",
+     "times": 12,
+     "amount": 3720
+    },
+    {
+     "id": "phone",
+     "name": "Phone",
+     "times": 12,
+     "amount": 480
+    },
+    {
+     "id": "gym",
+     "name": "Gym",
+     "times": 4,
+     "amount": 480
+    }
+   ],
+   "saved": [],
+   "cards": [],
+   "left": 25900
+  }
+ ],
  "paydays": [
   {
    "date": "2026-11-30",

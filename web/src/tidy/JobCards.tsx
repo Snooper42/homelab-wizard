@@ -85,13 +85,13 @@ export function JobPanel({ job, stop, done, fix, again, settings, comicKey }: { 
   const sum = st === 'done' ? summary(job) : null;
   const trouble = st === 'done' || st === 'failed' ? problems(job) : [];
   const close = <button type="button" class="iconbtn jobclose" aria-label="Close" title="Close" onClick={done}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg></button>;
-  const icon = (k: 'ok' | 'bad' | 'pause') => <span class={'jobicon ' + k} aria-hidden="true"><svg viewBox="0 0 24 24"><path d={k === 'ok' ? 'M20 6 9 17l-5-5' : k === 'bad' ? 'M12 8v5M12 16.5v.5' : 'M9 6v12M15 6v12'} /></svg></span>;
+  const icon = (k: 'bad' | 'pause') => <span class={'jobicon ' + k} aria-hidden="true"><svg viewBox="0 0 24 24"><path d={k === 'bad' ? 'M12 8v5M12 16.5v.5' : 'M9 6v12M15 6v12'} /></svg></span>;
   const said = st === 'done' ? sum!.headline : st === 'failed' ? `${job.title}: ${calm ? 'nothing to compare with yet' : "didn't finish"}` : st === 'paused' ? pausedLine(job) : st === 'stopping' ? `${job.title}: stopping` : `${job.title}${p ? ': ' + howFar(p) : ''}`;
   return (
     <Card kind={'tidyjob jobcard ' + st + (calm ? ' calm' : '')} id="tidyJob">
       <p class="sr" role="status">{said}</p>
       <div class="jobtop">
-        {st === 'done' ? <>{icon('ok')}<h2 class="jobhead">{sum!.headline}{sum!.chips.length > 0 && <Hover label="" cls="helptip tidyhint jobmore" lazy
+        {st === 'done' ? <><h2 class="jobhead">{sum!.headline}{sum!.chips.length > 0 && <Hover label="" cls="helptip tidyhint jobmore" lazy
             tip={<ul class="jobfigs" aria-label="What it counted">{sum!.chips.map((c) => <li key={c.words} title={c.title}><strong>{c.n.toLocaleString('en-US')}</strong> {c.words}</li>)}</ul>} />}</h2></>
           : st === 'failed' ? (calm ? <>{icon('pause')}<h2 class="jobhead">{job.title}: nothing to compare with yet</h2></> : <>{icon('bad')}<h2 class="jobhead">{job.title}: didn't finish</h2></>)
           : st === 'paused' ? <>{icon('pause')}<h2 class="jobhead">{pausedLine(job)}</h2></>

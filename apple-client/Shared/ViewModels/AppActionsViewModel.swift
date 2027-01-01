@@ -202,6 +202,31 @@ final class AppActionsViewModel {
         return me.computer?.answers("AppPeople") == true
     }
 
+    /// Ad Blocking on AdGuard Home's page: as Who Uses It, the owner's device over https.
+    var canSeeAds: Bool {
+        guard let me = device(), !me.isMember, !me.unencrypted else { return false }
+        return me.computer?.answers("AdBlocking") == true
+    }
+
+    var canPauseAds: Bool { canSeeAds && canChange && computerAnswers("PauseAdBlocking") }
+
+    func adBlocking() async throws -> AdBlocking { try await api.adBlocking() }
+
+    /// Pauses ad blocking for the whole house, or turns it back on (nil), after
+    /// Face ID. Nil when that was declined: nothing changed.
+    func pauseAds(_ pause: AdPause?) async throws -> AdBlocking? {
+        guard canPauseAds, await authorize(pause.map { "Pause ad blocking for \($0.spoken)." } ?? "Turn ad blocking back on.") else { return nil }
+        do {
+            let now = try await api.pauseAdBlocking(pause)
+            successCount += 1
+            return now
+        } catch {
+            Log.ui.error("PauseAdBlocking failed: \(APIError.from(error).logName, privacy: .public)")
+            failureCount += 1
+            throw error
+        }
+    }
+
     /// Who uses `app`, for its page's Who Uses It.
     func appPeople(for app: AppStatus) async throws -> AppPeople {
         try await api.appPeople(appID: app.id)

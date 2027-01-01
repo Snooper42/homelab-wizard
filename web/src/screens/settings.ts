@@ -4,6 +4,7 @@ import { inTurn, waitWords } from '../job/queue';
 import { type FormActions, formProblem, type FormProps, mountForm, type Page as FormPage, shown as shownSettings, type View as FormView } from '../settings/Form';
 import { mountGeneral } from '../settings/General';
 import { mountAlertHistory } from '../settings/AlertHistory';
+import { mountAlerts } from '../settings/Alerts';
 import { mountOwn } from '../settings/Own';
 import { mountUninstall, type UninstallActions } from '../settings/Uninstall';
 import { store } from '../store';
@@ -20,7 +21,7 @@ import { everyday, keyApp, settingBox, settingChoice, settingLabel, settingUnit 
 import { catalog } from './choose';
 import { keepsTabs, tabChanged } from '../tabs';
 import { connections } from '../settings/connections';
-import { appActions, pageOpener, statusById } from './status';
+import { appActions, loadStatus, pageOpener, statusById } from './status';
 import { show } from '../app';
 import { $, $1, compact, errorText, go, mayChange, narrowScreen, onPhone, remote, showError, thisMachine } from '../core';
 import { mirrorHost, mirrored } from '../mirror';
@@ -46,6 +47,17 @@ export function renderGeneral() {
     setAtLogin: (on) => setTrayAtLogin(on),
     loginItem: h?.itemOff && !onPhone() ? async () => { try { await turnOnLoginItem(); } catch (e) { showError(e); } await hostData.load(); } : undefined,
     section: async (which, on) => { try { await setSections({ [which]: on }); } catch (e) { showError(e); } settingsData.load(); },
+  } : null);
+}
+
+// Settings › Alerts' own rows (settings/Alerts.tsx): what is told of, where and when, each change kept at once.
+const alertKeys = ['DESKTOP_ALERTS', 'READY_ALERTS', 'QUIET_HOURS'];
+function drawAlerts(on: boolean) {
+  $('alertsCard').classList.toggle('offpage', !on);
+  mountAlerts($('alertsCard'), on ? {
+    phone: onPhone(),
+    apps: Object.values(statusById || {}).filter((a) => a.state !== 'missing').map(({ id, name, quiet }) => ({ id, name, quiet })).sort((a, b) => a.name.localeCompare(b.name)),
+    setApp: (id, want) => { void (async () => { try { await inTurn(`${statusById[id]?.name || id}'s alerts`, () => go().SetAppSetting(id, 'alerts', want)); } catch (e) { showError(e); } await loadStatus(); filterSettings(); })(); },
   } : null);
 }
 
@@ -193,7 +205,7 @@ const formActions: FormActions = {
     }
     try {
       const r = await go().TestSetting(key);
-      return { result: { tone: r.ok ? 'ok' : 'bad', text: (r.ok ? '✓ ' : '✗ ') + r.message }, used };
+      return { result: { tone: r.ok ? 'ok' : 'bad', text: r.message }, used };
     } catch (e) {
       return { result: { tone: 'bad', text: errorText(e) }, used };
     }
@@ -201,7 +213,7 @@ const formActions: FormActions = {
   copy: async (key) => {
     try {
       await go().CopySetting(key);
-      return { tone: 'ok', text: '✓ Copied' };
+      return { tone: 'ok', text: 'Copied' };
     } catch (e) {
       return { tone: 'bad', text: errorText(e) };
     }
@@ -312,7 +324,9 @@ function filterSettings() {
   $('settings').classList.toggle('front', front);
   // General draws its own rows (General.tsx); a search still finds them, as form rows.
   const board = !searching && settingsPage === 'General';
-  mountForm($('settingsForm'), board ? { ...form, pages: form.pages.map((pg) => (pg.name === 'General' ? { ...pg, items: [] } : pg)) } : form, formVersion);
+  // Alerts' own rows too (Alerts.tsx): each kept as it's changed, with no Save.
+  const ownRows = (pg: FormPage) => (pg.name === 'Alerts' ? { ...pg, items: pg.items.filter((s) => !alertKeys.includes(s.key)) } : pg);
+  mountForm($('settingsForm'), searching ? form : { ...form, pages: form.pages.map((pg) => (board && pg.name === 'General' ? { ...pg, items: [] } : ownRows(pg))) }, formVersion);
   const sh = shownSettings(form.pages, form.view, form.wanted, form.label, form.checks);
   // Apps' list on its page; an app's own page has its logo and name over its settings.
   const appShown = appNavPages.find((p) => p.name === settingsPage) || null;
@@ -323,6 +337,7 @@ function filterSettings() {
   const own = onPhone() && !searching && (settingsPage === 'Alerts' || settingsPage === 'Devices') ? settingsPage : '';
   $('ownCard').classList.toggle('offpage', !own);
   mountOwn($('ownCard'), own); // this device's own alerts and lock: the web page's alone
+  drawAlerts(!searching && settingsPage === 'Alerts');
   loadAlertHistory();
   if ($('settingsNav').parentElement !== $('settingsSide')) $('settingsSide').appendChild($('settingsNav'));
   renderSettingsNav(form.pages); // Setup in the list or not (DEV-12), as Setup shows now

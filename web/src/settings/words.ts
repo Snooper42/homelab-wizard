@@ -20,7 +20,7 @@ export const everyday = new Set(['TZ', 'SHOW_LIBRARY', 'SHOW_FINANCES', 'HOMELAB
   'TIDY_TDARR_PACE', 'TIDY_ARR_REST', 'WHOLE_FILES', 'LIDARR_ALBUMS_A_DAY']);
 
 /** The homelab's computer inside a sentence: "this Mac", "this PC", "this machine". */
-const here = thisMachine.replace(/^This/, 'this');
+export const here = thisMachine.replace(/^This/, 'this');
 
 // A setting's name for people; the .env key stays beside it.
 const settingLabels = {
@@ -41,7 +41,7 @@ const settingLabels = {
   USENET_CONNECTIONS: 'Usenet connections', TORRENT_DELAY_MINUTES: 'Wait for Usenet',
   ADGUARD_DNS_BIND_IP: 'AdGuard Home DNS listens on', ADGUARD_DNS_RELAY: `Answer the house’s DNS from ${here}`, NAMES_ON_TAILNET: `Apps’ names lead to ${here}’s Tailscale`, HOST_GATEWAY: `Apps reach ${here}’s own apps at`, SSO_HOST: 'Pocket ID address for the apps', HOMEBOX_ALLOW_REGISTRATION: 'Homebox sign-ups open', KARAKEEP_DISABLE_SIGNUPS: 'Karakeep sign-ups closed',
   AUTO_ROLLBACK: 'Undo an update that breaks an app', AUTO_HEAL: 'Restart an app that stops answering', UPDATE_CHANNEL: 'Homelab update channel',
-  WATCHTOWER_SCHEDULE: 'When apps update', SPEEDTEST_SCHEDULE: 'When the speed test runs', OLLAMA_MODEL: 'Model that explains logs',
+  WATCHTOWER_SCHEDULE: 'When apps update', SPEEDTEST_SCHEDULE: 'When the speed test runs', OLLAMA_MODEL: 'AI model for explaining problems',
   UPDATES_HELD: 'Apps with updates held',
   // Whichever Jellyfin runs, the Mac's own or the container: not named after the container's catalog entry.
   JELLYFIN_API_KEY: 'Jellyfin API key', JELLYFIN_PORT: 'Jellyfin port', COMICVINE_API_KEY: 'Comic Vine API key',

@@ -20,7 +20,11 @@ type Alert struct {
 	ID int64     `json:"id"`
 	At time.Time `json:"at"`
 	// Topic is ntfy's topic it went to (tunnel-watchdog, duplicati-alerts…).
-	Topic    string `json:"topic"`
+	Topic string `json:"topic"`
+	// Kind is what it is about (notify.Kind), "" for one from before they
+	// were told apart. Kept after the topic ("tunnel-watchdog/back"), so an
+	// earlier version still opens the database.
+	Kind     string `json:"kind,omitempty"`
 	Title    string `json:"title"`
 	Body     string `json:"body,omitempty"`
 	Priority int    `json:"priority,omitempty"`
@@ -62,10 +66,18 @@ func (d *DB) AddAlert(a Alert) error {
 		}
 	}
 	if _, err := d.db.Exec(`INSERT INTO alerts (at, topic, title, body, priority, checks) VALUES (?, ?, ?, ?, ?, ?)`,
-		a.At.UnixMilli(), clean(a.Topic, 80), a.Title, cleanLines(a.Body, maxAlertBody), a.Priority, strings.Join(checks, "\n")); err != nil {
+		a.At.UnixMilli(), topicKept(a), a.Title, cleanLines(a.Body, maxAlertBody), a.Priority, strings.Join(checks, "\n")); err != nil {
 		return err
 	}
 	return d.trimAlerts(time.Now())
+}
+
+// topicKept is the topic as the database has it, with the kind after it.
+func topicKept(a Alert) string {
+	if a.Kind == "" {
+		return clean(a.Topic, 80)
+	}
+	return clean(a.Topic+"/"+a.Kind, 80)
 }
 
 // trimAlerts lets go of alerts older than Keep, and all but the newest
@@ -165,6 +177,7 @@ func (d *DB) Alerts(limit int) ([]Alert, error) {
 		if checks != "" {
 			a.Checks = strings.Split(checks, "\n")
 		}
+		a.Topic, a.Kind, _ = strings.Cut(a.Topic, "/")
 		if cleared > 0 {
 			t := time.UnixMilli(cleared)
 			a.ClearedAt = &t

@@ -736,6 +736,757 @@
    }
   }
  ],
+ "postPay": [
+  {
+   "date": "2026-11-13",
+   "checks": 1,
+   "now": 2237.05,
+   "pay": [
+    {
+     "id": "sam",
+     "name": "Sam's paycheck",
+     "times": 1,
+     "amount": 1400
+    }
+   ],
+   "other": [],
+   "bills": [],
+   "saved": [],
+   "cards": [
+    {
+     "id": "visa",
+     "name": "Example Card",
+     "times": 1,
+     "amount": 640.2
+    }
+   ],
+   "left": 2996.85,
+   "savings": {
+    "now": 5201.17,
+    "then": 5201.17
+   }
+  },
+  {
+   "date": "2026-11-20",
+   "checks": 2,
+   "now": 2237.05,
+   "pay": [
+    {
+     "id": "sam",
+     "name": "Sam's paycheck",
+     "times": 1,
+     "amount": 1400
+    },
+    {
+     "id": "alex",
+     "name": "Alex's paycheck",
+     "times": 1,
+     "amount": 1850
+    }
+   ],
+   "other": [],
+   "bills": [
+    {
+     "id": "power",
+     "name": "Power",
+     "times": 1,
+     "amount": 95
+    }
+   ],
+   "saved": [
+    {
+     "id": "save",
+     "name": "To savings",
+     "times": 1,
+     "amount": 200
+    }
+   ],
+   "cards": [
+    {
+     "id": "visa",
+     "name": "Example Card",
+     "times": 1,
+     "amount": 640.2
+    }
+   ],
+   "left": 4551.85,
+   "savings": {
+    "now": 5201.17,
+    "then": 5401.17
+   }
+  },
+  {
+   "date": "2026-12-01",
+   "checks": 3,
+   "now": 2237.05,
+   "pay": [
+    {
+     "id": "sam",
+     "name": "Sam's paycheck",
+     "times": 2,
+     "amount": 2800
+    },
+    {
+     "id": "alex",
+     "name": "Alex's paycheck",
+     "times": 1,
+     "amount": 1850
+    }
+   ],
+   "other": [],
+   "bills": [
+    {
+     "id": "rent",
+     "name": "Rent",
+     "times": 1,
+     "amount": 1600
+    },
+    {
+     "id": "power",
+     "name": "Power",
+     "times": 1,
+     "amount": 95
+    }
+   ],
+   "saved": [
+    {
+     "id": "save",
+     "name": "To savings",
+     "times": 1,
+     "amount": 200
+    }
+   ],
+   "cards": [
+    {
+     "id": "visa",
+     "name": "Example Card",
+     "times": 1,
+     "amount": 640.2
+    }
+   ],
+   "left": 4351.85,
+   "savings": {
+    "now": 5201.17,
+    "then": 5401.17
+   }
+  },
+  {
+   "date": "2026-12-04",
+   "checks": 4,
+   "now": 2237.05,
+   "pay": [
+    {
+     "id": "sam",
+     "name": "Sam's paycheck",
+     "times": 2,
+     "amount": 2800
+    },
+    {
+     "id": "alex",
+     "name": "Alex's paycheck",
+     "times": 2,
+     "amount": 3700
+    }
+   ],
+   "other": [],
+   "bills": [
+    {
+     "id": "rent",
+     "name": "Rent",
+     "times": 1,
+     "amount": 1600
+    },
+    {
+     "id": "power",
+     "name": "Power",
+     "times": 1,
+     "amount": 95
+    }
+   ],
+   "saved": [
+    {
+     "id": "save",
+     "name": "To savings",
+     "times": 2,
+     "amount": 400
+    }
+   ],
+   "cards": [
+    {
+     "id": "visa",
+     "name": "Example Card",
+     "times": 1,
+     "amount": 640.2
+    }
+   ],
+   "left": 6001.85,
+   "savings": {
+    "now": 5201.17,
+    "then": 5601.17
+   }
+  },
+  {
+   "date": "2026-12-15",
+   "checks": 5,
+   "now": 2237.05,
+   "pay": [
+    {
+     "id": "sam",
+     "name": "Sam's paycheck",
+     "times": 3,
+     "amount": 4200
+    },
+    {
+     "id": "alex",
+     "name": "Alex's paycheck",
+     "times": 2,
+     "amount": 3700
+    }
+   ],
+   "other": [],
+   "bills": [
+    {
+     "id": "rent",
+     "name": "Rent",
+     "times": 1,
+     "amount": 1600
+    },
+    {
+     "id": "power",
+     "name": "Power",
+     "times": 1,
+     "amount": 95
+    }
+   ],
+   "saved": [
+    {
+     "id": "save",
+     "name": "To savings",
+     "times": 2,
+     "amount": 400
+    }
+   ],
+   "cards": [
+    {
+     "id": "visa",
+     "name": "Example Card",
+     "times": 1,
+     "amount": 640.2
+    }
+   ],
+   "left": 7401.85,
+   "savings": {
+    "now": 5201.17,
+    "then": 5601.17
+   }
+  },
+  {
+   "date": "2026-12-18",
+   "checks": 6,
+   "now": 2237.05,
+   "pay": [
+    {
+     "id": "sam",
+     "name": "Sam's paycheck",
+     "times": 3,
+     "amount": 4200
+    },
+    {
+     "id": "alex",
+     "name": "Alex's paycheck",
+     "times": 3,
+     "amount": 5550
+    }
+   ],
+   "other": [],
+   "bills": [
+    {
+     "id": "rent",
+     "name": "Rent",
+     "times": 1,
+     "amount": 1600
+    },
+    {
+     "id": "power",
+     "name": "Power",
+     "times": 2,
+     "amount": 190
+    }
+   ],
+   "saved": [
+    {
+     "id": "save",
+     "name": "To savings",
+     "times": 3,
+     "amount": 600
+    }
+   ],
+   "cards": [
+    {
+     "id": "visa",
+     "name": "Example Card",
+     "times": 1,
+     "amount": 640.2
+    }
+   ],
+   "left": 8956.85,
+   "savings": {
+    "now": 5201.17,
+    "then": 5801.17
+   }
+  },
+  {
+   "date": "2026-12-31",
+   "checks": 7,
+   "now": 2237.05,
+   "pay": [
+    {
+     "id": "sam",
+     "name": "Sam's paycheck",
+     "times": 3,
+     "amount": 4200
+    },
+    {
+     "id": "alex",
+     "name": "Alex's paycheck",
+     "times": 3,
+     "amount": 5550
+    },
+    {
+     "id": "alex+sam",
+     "name": "Alex and Sam's paycheck",
+     "times": 1,
+     "amount": 3250
+    }
+   ],
+   "other": [],
+   "bills": [
+    {
+     "id": "rent",
+     "name": "Rent",
+     "times": 1,
+     "amount": 1600
+    },
+    {
+     "id": "power",
+     "name": "Power",
+     "times": 2,
+     "amount": 190
+    }
+   ],
+   "saved": [
+    {
+     "id": "save",
+     "name": "To savings",
+     "times": 4,
+     "amount": 800
+    }
+   ],
+   "cards": [
+    {
+     "id": "visa",
+     "name": "Example Card",
+     "times": 1,
+     "amount": 640.2
+    }
+   ],
+   "left": 12006.85,
+   "savings": {
+    "now": 5201.17,
+    "then": 6001.17
+   }
+  },
+  {
+   "date": "2027-01-15",
+   "checks": 8,
+   "now": 2237.05,
+   "pay": [
+    {
+     "id": "sam",
+     "name": "Sam's paycheck",
+     "times": 3,
+     "amount": 4200
+    },
+    {
+     "id": "alex",
+     "name": "Alex's paycheck",
+     "times": 3,
+     "amount": 5550
+    },
+    {
+     "id": "alex+sam",
+     "name": "Alex and Sam's paycheck",
+     "times": 2,
+     "amount": 6500
+    }
+   ],
+   "other": [],
+   "bills": [
+    {
+     "id": "rent",
+     "name": "Rent",
+     "times": 2,
+     "amount": 3200
+    },
+    {
+     "id": "power",
+     "name": "Power",
+     "times": 2,
+     "amount": 190
+    }
+   ],
+   "saved": [
+    {
+     "id": "save",
+     "name": "To savings",
+     "times": 5,
+     "amount": 1000
+    }
+   ],
+   "cards": [
+    {
+     "id": "visa",
+     "name": "Example Card",
+     "times": 1,
+     "amount": 640.2
+    }
+   ],
+   "left": 13456.85,
+   "savings": {
+    "now": 5201.17,
+    "then": 6201.17
+   }
+  },
+  {
+   "date": "2027-01-29",
+   "checks": 9,
+   "now": 2237.05,
+   "pay": [
+    {
+     "id": "sam",
+     "name": "Sam's paycheck",
+     "times": 3,
+     "amount": 4200
+    },
+    {
+     "id": "alex",
+     "name": "Alex's paycheck",
+     "times": 4,
+     "amount": 7400
+    },
+    {
+     "id": "alex+sam",
+     "name": "Alex and Sam's paycheck",
+     "times": 2,
+     "amount": 6500
+    }
+   ],
+   "other": [],
+   "bills": [
+    {
+     "id": "rent",
+     "name": "Rent",
+     "times": 2,
+     "amount": 3200
+    },
+    {
+     "id": "power",
+     "name": "Power",
+     "times": 3,
+     "amount": 285
+    }
+   ],
+   "saved": [
+    {
+     "id": "save",
+     "name": "To savings",
+     "times": 6,
+     "amount": 1200
+    }
+   ],
+   "cards": [
+    {
+     "id": "visa",
+     "name": "Example Card",
+     "times": 1,
+     "amount": 640.2
+    }
+   ],
+   "left": 15011.85,
+   "savings": {
+    "now": 5201.17,
+    "then": 6401.17
+   }
+  },
+  {
+   "date": "2027-02-01",
+   "checks": 10,
+   "now": 2237.05,
+   "pay": [
+    {
+     "id": "sam",
+     "name": "Sam's paycheck",
+     "times": 4,
+     "amount": 5600
+    },
+    {
+     "id": "alex",
+     "name": "Alex's paycheck",
+     "times": 4,
+     "amount": 7400
+    },
+    {
+     "id": "alex+sam",
+     "name": "Alex and Sam's paycheck",
+     "times": 2,
+     "amount": 6500
+    }
+   ],
+   "other": [],
+   "bills": [
+    {
+     "id": "rent",
+     "name": "Rent",
+     "times": 3,
+     "amount": 4800
+    },
+    {
+     "id": "power",
+     "name": "Power",
+     "times": 3,
+     "amount": 285
+    },
+    {
+     "id": "renters",
+     "name": "Renters insurance",
+     "times": 1,
+     "amount": 180
+    }
+   ],
+   "saved": [
+    {
+     "id": "save",
+     "name": "To savings",
+     "times": 6,
+     "amount": 1200
+    }
+   ],
+   "cards": [
+    {
+     "id": "visa",
+     "name": "Example Card",
+     "times": 1,
+     "amount": 640.2
+    }
+   ],
+   "left": 14631.85,
+   "savings": {
+    "now": 5201.17,
+    "then": 6401.17
+   }
+  },
+  {
+   "date": "2027-02-12",
+   "checks": 11,
+   "now": 2237.05,
+   "pay": [
+    {
+     "id": "sam",
+     "name": "Sam's paycheck",
+     "times": 4,
+     "amount": 5600
+    },
+    {
+     "id": "alex",
+     "name": "Alex's paycheck",
+     "times": 4,
+     "amount": 7400
+    },
+    {
+     "id": "alex+sam",
+     "name": "Alex and Sam's paycheck",
+     "times": 3,
+     "amount": 9750
+    }
+   ],
+   "other": [],
+   "bills": [
+    {
+     "id": "rent",
+     "name": "Rent",
+     "times": 3,
+     "amount": 4800
+    },
+    {
+     "id": "power",
+     "name": "Power",
+     "times": 3,
+     "amount": 285
+    },
+    {
+     "id": "renters",
+     "name": "Renters insurance",
+     "times": 1,
+     "amount": 180
+    }
+   ],
+   "saved": [
+    {
+     "id": "save",
+     "name": "To savings",
+     "times": 7,
+     "amount": 1400
+    }
+   ],
+   "cards": [
+    {
+     "id": "visa",
+     "name": "Example Card",
+     "times": 1,
+     "amount": 640.2
+    }
+   ],
+   "left": 17681.85,
+   "savings": {
+    "now": 5201.17,
+    "then": 6601.17
+   }
+  },
+  {
+   "date": "2027-02-26",
+   "checks": 12,
+   "now": 2237.05,
+   "pay": [
+    {
+     "id": "sam",
+     "name": "Sam's paycheck",
+     "times": 4,
+     "amount": 5600
+    },
+    {
+     "id": "alex",
+     "name": "Alex's paycheck",
+     "times": 5,
+     "amount": 9250
+    },
+    {
+     "id": "alex+sam",
+     "name": "Alex and Sam's paycheck",
+     "times": 3,
+     "amount": 9750
+    }
+   ],
+   "other": [],
+   "bills": [
+    {
+     "id": "rent",
+     "name": "Rent",
+     "times": 3,
+     "amount": 4800
+    },
+    {
+     "id": "power",
+     "name": "Power",
+     "times": 4,
+     "amount": 380
+    },
+    {
+     "id": "renters",
+     "name": "Renters insurance",
+     "times": 1,
+     "amount": 180
+    }
+   ],
+   "saved": [
+    {
+     "id": "save",
+     "name": "To savings",
+     "times": 8,
+     "amount": 1600
+    }
+   ],
+   "cards": [
+    {
+     "id": "visa",
+     "name": "Example Card",
+     "times": 1,
+     "amount": 640.2
+    }
+   ],
+   "left": 19236.85,
+   "savings": {
+    "now": 5201.17,
+    "then": 6801.17
+   }
+  },
+  {
+   "date": "2027-03-01",
+   "checks": 13,
+   "now": 2237.05,
+   "pay": [
+    {
+     "id": "sam",
+     "name": "Sam's paycheck",
+     "times": 5,
+     "amount": 7000
+    },
+    {
+     "id": "alex",
+     "name": "Alex's paycheck",
+     "times": 5,
+     "amount": 9250
+    },
+    {
+     "id": "alex+sam",
+     "name": "Alex and Sam's paycheck",
+     "times": 3,
+     "amount": 9750
+    }
+   ],
+   "other": [],
+   "bills": [
+    {
+     "id": "rent",
+     "name": "Rent",
+     "times": 4,
+     "amount": 6400
+    },
+    {
+     "id": "power",
+     "name": "Power",
+     "times": 4,
+     "amount": 380
+    },
+    {
+     "id": "renters",
+     "name": "Renters insurance",
+     "times": 1,
+     "amount": 180
+    }
+   ],
+   "saved": [
+    {
+     "id": "save",
+     "name": "To savings",
+     "times": 8,
+     "amount": 1600
+    }
+   ],
+   "cards": [
+    {
+     "id": "visa",
+     "name": "Example Card",
+     "times": 1,
+     "amount": 640.2
+    }
+   ],
+   "left": 19036.85,
+   "savings": {
+    "now": 5201.17,
+    "then": 6801.17
+   }
+  }
+ ],
  "paydays": [
   {
    "date": "2026-11-13",

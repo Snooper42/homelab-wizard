@@ -98,7 +98,7 @@ export const homeOverviewSmokes = [
     const buttons = await page.$$eval('#cliActions button', (bs) => bs.map((b) => b.textContent.trim()));
     if (buttons.join('|') !== 'Cancel|Fix 2 apps') throw new Error('buttons: ' + buttons.join(', '));
     await page.click('#cliActions button:has-text("Fix 2 apps")');
-    await page.waitForSelector('#cliPanel .fixrows li[data-key="changed:prowlarr"] .ok:has-text("Fixed")', { timeout: 8000 });
+    await page.waitForSelector('#cliPanel .fixrows li[data-key="changed:prowlarr"] .muted:text-is("Fixed")', { timeout: 8000 });
     if (await page.locator('#cliPanel .fixrows .bad').count()) throw new Error('a row said it didn\'t work');
     if ((await page.$$eval('#cliActions button', (bs) => bs.map((b) => b.textContent.trim()))).join('|') !== 'Done') throw new Error('not Done alone');
     await page.click('#cliActions button:has-text("Done")');
@@ -111,7 +111,7 @@ export const homeOverviewSmokes = [
     await page.click('#fixIt');
     await page.click('#cliActions button:has-text("Fix 2 apps")', { timeout: 5000 });
     await page.waitForSelector('#cliPanel .fixrows li[data-key="unwell:navidrome"] .bad:has-text("Didn’t work")', { timeout: 8000 });
-    await page.waitForSelector('#cliPanel .fixrows li[data-key="changed:prowlarr"] .ok', { timeout: 3000 });
+    await page.waitForSelector('#cliPanel .fixrows li[data-key="changed:prowlarr"] .muted:text-is("Fixed")', { timeout: 3000 });
     if ((await page.$$eval('#cliActions button', (bs) => bs.map((b) => b.textContent.trim()))).join('|') !== 'Try again|Done') throw new Error('no Try again');
     await page.click('#cliPanel .fixrows li[data-key="unwell:navidrome"] button:text-is("Open its page")');
     await page.waitForSelector('#cliPanel', { state: 'hidden', timeout: 3000 });

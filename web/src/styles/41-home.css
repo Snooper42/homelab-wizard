@@ -11,7 +11,6 @@
 .fixrows .fixdo { font-size:12px; text-align:right; white-space:nowrap; }
 .fixrows .fixdo .ok, .fixrows .fixdo .bad { font-weight:600; }
 .fixclear { display:flex; align-items:center; gap:10px; font-size:14px; padding:6px 0 4px; }
-.fixclear .fixtick { width:22px; height:22px; border-radius:50%; background:var(--ok-soft); color:var(--ok); display:grid; place-items:center; font-weight:700; font-size:12px; }
 /* Fix it's buttons at the right, as the mock-up; its log under Show details only once something ran. */
 #cliPanel:has(.fixrows, .fixclear) #cliActions { justify-content:flex-end; }
 /* On a phone: no key to press in the search, and a name too long for its line goes on to a second, not to "…". */

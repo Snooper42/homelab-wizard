@@ -16,6 +16,8 @@ import (
 	"fmt"
 	"net/http"
 	"net/url"
+	"regexp"
+	"slices"
 	"strings"
 	"time"
 
@@ -42,7 +44,7 @@ func (w *Wirer) comicSteps() []step {
 		{"Kapowarr finds comics with your Comic Vine key", w.kapowarrVine},
 	}
 	if w.has(catalog.VPNApp) {
-		out = append(out, step{"Kapowarr searches the way Prowlarr does, through the VPN or not", w.kapowarrTunnel})
+		out = append(out, step{"Kapowarr searches the way Prowlarr does", w.kapowarrTunnel})
 	}
 	if w.has("flaresolverr") {
 		out = append(out, step{"Kapowarr gets past browser checks with FlareSolverr", w.kapowarrSolver})
@@ -54,7 +56,7 @@ func (w *Wirer) comicSteps() []step {
 // the address and a refused value in the answer, so an error has neither: it
 // says what was being done instead (doing), in our own words.
 func (w *Wirer) kapowarrSend(ctx context.Context, doing, method, path, key string, body, out any) error {
-	data := []byte(nil)
+	data, at := []byte(nil), "/api"+path
 	if body != nil {
 		data, _ = json.Marshal(body)
 	}
@@ -69,11 +71,84 @@ func (w *Wirer) kapowarrSend(ctx context.Context, doing, method, path, key strin
 	var ue *url.Error
 	switch {
 	case errors.As(err, &se):
-		return &statusError{"Kapowarr refused it while " + doing + " (" + http.StatusText(se.code) + ")", se.code}
+		return &statusError{w.kapowarrSays(ctx, doing, method, at, se), se.code, se.over}
 	case errors.As(err, &ue):
 		return fmt.Errorf("%w: %s", errComicAway, ue.Err)
 	}
 	return err
+}
+
+// kapowarrSays is what a refusal is called: the proxy it tries again at every save, the cause of a fault of its own as
+// its log has it, else what was being done.
+func (w *Wirer) kapowarrSays(ctx context.Context, doing, method, at string, se *statusError) string {
+	if se.aboutProxy() {
+		if se.over.Value == catalog.VPNApp {
+			return "Kapowarr can't reach the internet through the VPN: check Gluetun is up, then connect again"
+		}
+		return "Kapowarr can't reach the internet through the proxy it was given: check it, then connect again"
+	}
+	why := http.StatusText(se.code)
+	if c := w.Apps[comicArr].container; se.code == http.StatusInternalServerError && w.Log != nil && c != "" {
+		kind, db := kapowarrFault(w.Log(ctx, c), at+" ["+method+"]")
+		do, next := "write", "restart Kapowarr, then connect again"
+		if method == http.MethodGet {
+			do = "read"
+		}
+		if db == damagedDB { // a restart can mend the others, never this
+			next = "restore Kapowarr from a backup, then connect again"
+		}
+		switch {
+		case db != "":
+			return "Kapowarr can't " + do + " its database (" + db + "): " + next
+		case kind != "":
+			why += ": " + kind
+		}
+	}
+	return "Kapowarr refused it while " + doing + " (" + why + ")"
+}
+
+// aboutProxy is whether it is the proxy Kapowarr turned down.
+func (e *statusError) aboutProxy() bool {
+	return e.code == http.StatusBadRequest && strings.HasPrefix(e.over.Key, "proxy_")
+}
+
+var (
+	// A line its log starts anew with; a fault's own lines have no time.
+	kapowarrEntry = regexp.MustCompile(`^(?:\x1b\[[0-9;:]*m)*\[\d\d:\d\d:\d\d\]`)
+	// A fault's last line: its kind, then words that can hold a key.
+	kapowarrKind = regexp.MustCompile(`^((?:[A-Za-z_]\w*\.)*)([A-Za-z_]\w{0,60}(?:Error|Exception))(?:: (.*))?$`)
+	colours      = regexp.MustCompile(`\x1b\[[0-9;:]*m`)
+)
+
+// sqliteWords are the only words of a fault that are repeated: SQLite's own, which hold nothing of the owner's.
+var sqliteWords = []string{"database is locked", "disk I/O error", "attempt to write a readonly database",
+	"unable to open database file", damagedDB}
+
+const damagedDB = "database disk image is malformed"
+
+// kapowarrFault is the last fault in its log for one request ("/api/settings [PUT]"): its kind and, from SQLite, which
+// of sqliteWords it said. The log holds every setting it was sent, keys too, so nothing else of it is kept.
+func kapowarrFault(log, request string) (kind, db string) {
+	in := false
+	for _, line := range strings.Split(log, "\n") {
+		line = strings.TrimRight(line, "\r")
+		if kapowarrEntry.MatchString(line) {
+			in = strings.HasSuffix(colours.ReplaceAllString(line, ""), " Exception on "+request)
+			if in {
+				kind, db = "", ""
+			}
+			continue
+		}
+		m := kapowarrKind.FindStringSubmatch(colours.ReplaceAllString(line, ""))
+		if !in || m == nil {
+			continue
+		}
+		kind, db = m[2], ""
+		if m[1] == "sqlite3." && slices.Contains(sqliteWords, m[3]) {
+			db = m[3]
+		}
+	}
+	return kind, db
 }
 
 // kapowarr is one call to its API; the first of a run signs in, once it answers.
@@ -193,8 +268,17 @@ func (w *Wirer) kapowarrSet(ctx context.Context, doing, name, value, refused str
 		return "already", "", nil
 	}
 	err := w.kapowarr(ctx, doing, http.MethodPut, "/settings", map[string]string{name: value}, nil)
-	var se *statusError
+	var se, proxy *statusError
 	if errors.As(err, &se) && se.code == http.StatusBadRequest {
+		if se.aboutProxy() {
+			return "", "", err
+		}
+		// It tries the value through its proxy before it tries the proxy. Saving nothing tries the proxy alone.
+		if kind, _ := cfg["proxy_type"].(string); kind != "" {
+			if perr := w.kapowarr(ctx, "trying its proxy", http.MethodPut, "/settings", map[string]any{}, nil); errors.As(perr, &proxy) && proxy.aboutProxy() {
+				return "", "", perr
+			}
+		}
 		return "", "", errors.New(refused)
 	}
 	return "done", "", err

@@ -74,6 +74,22 @@ func TestDesktop(t *testing.T) {
 		t.Errorf("Linux: %q", c.Args)
 	}
 
+	// With a sound only when asked, by each system's own way.
+	got = nil
+	if err := Desktop(Aloud(ctx), title, body); err != nil || !slices.Equal(got[0].Args[1:], []string{"--app-name=Homelab", "--hint=string:sound-name:message-new-instant", "--", title, body}) {
+		t.Errorf("Linux, with a sound: %v %q", err, got)
+	}
+	goos = "darwin"
+	for _, c := range []struct {
+		ctx   context.Context
+		sound bool
+	}{{Aloud(ctx), true}, {ctx, false}} {
+		got = nil
+		if err := Desktop(c.ctx, title, body); err != nil || strings.Contains(strings.Join(got[0].Args, " "), `sound name "Glass"`) != c.sound {
+			t.Errorf("macOS, sound %v: %v %q", c.sound, err, got)
+		}
+	}
+
 	goos, got = "windows", nil
 	if err := Desktop(ctx, title, body); err != nil {
 		t.Fatal(err)

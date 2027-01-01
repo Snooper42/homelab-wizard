@@ -11,7 +11,7 @@ dl { margin:0; }
 .checklist > li { display:grid; grid-template-columns:auto minmax(0,1fr) auto; column-gap:12px; align-items:start; }
 .checklist .body { min-width:0; }
 .checklist .mark { width:26px; height:26px; flex:none; border-radius:50%; display:inline-flex; align-items:center; justify-content:center; font-size:12px; font-weight:700; border:2px solid var(--line-strong); color:var(--muted); }
-.checklist .done .mark { background:var(--ok); border-color:var(--ok); color:var(--white); }
+.checklist .done .mark { background:none; border-color:transparent; } .checklist .mark .dot { margin:0; }
 .checklist .todo .mark { border-color:var(--accent); color:var(--link); background:var(--accent-soft); }
 .checklist .waiting { opacity:.6; box-shadow:none; }
 .checklist .done .title { color:var(--muted); font-weight:600; }

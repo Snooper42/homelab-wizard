@@ -95,12 +95,12 @@ func MemoryAlert(m health.Memory, now time.Time) notify.Message {
 		body += " (or homelab stop " + m.Biggest[0].ID + ")"
 	}
 	body += "."
-	return notify.Message{Title: "Homelab: memory nearly full", Body: body, Priority: 4, Tags: []string{"warning"}}
+	return notify.Message{Kind: notify.KindDrives, Title: "Homelab: memory nearly full", Body: body, Priority: 4, Tags: []string{"warning"}}
 }
 
 // MemoryBack is the alert when it has come down again.
 func MemoryBack(m health.Memory) notify.Message {
-	return notify.Message{Title: "Homelab: memory is back to normal", Body: fmt.Sprintf("The apps use %d%% of the memory Docker has now.", percent(m)), Tags: []string{"white_check_mark"}}
+	return notify.Message{Kind: notify.KindBack, Title: "Homelab: memory is back to normal", Body: fmt.Sprintf("The apps use %d%% of the memory Docker has now.", percent(m)), Tags: []string{"white_check_mark"}}
 }
 
 func percent(m health.Memory) int {

@@ -64,7 +64,7 @@ func countOf(n int, word string) string {
 
 // bankAlerts tells the household, once each, that the bank needs them.
 func (h *Cmd) bankAlerts(ctx context.Context, out banksync.Outcome) {
-	m := notify.Message{Priority: 3, Tags: []string{"bank"}}
+	m := notify.Message{Kind: notify.KindFinances, Priority: 3, Tags: []string{"bank"}}
 	switch {
 	case out.Reconnect:
 		m.Title, m.Body = "Finances can't read your bank", "Connect it again: Finances › Transactions › From the bank."

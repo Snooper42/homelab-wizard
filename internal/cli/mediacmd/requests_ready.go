@@ -20,7 +20,7 @@ const (
 
 // readyAlert is what can be watched now, as one alert.
 func readyAlert(names []string, lists bool) notify.Message {
-	m := notify.Message{Title: "Ready to watch", Body: strings.Join(names, "\n"), Priority: 3, Tags: []string{"clapper"},
+	m := notify.Message{Kind: notify.KindReady, Title: "Ready to watch", Body: strings.Join(names, "\n"), Priority: 3, Tags: []string{"clapper"},
 		Actions: []notify.Action{{Label: "Library", URL: "homelab://library"}}}
 	n := len(names)
 	if lists {

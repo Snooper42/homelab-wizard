@@ -50,7 +50,7 @@ func (h *Cmd) Wire(ctx context.Context, args []string) error {
 	home, _ := os.UserHomeDir()
 	w := wiring.New(h.Catalog, containers, h.EnvMap(), home)
 	w.Wait, w.Docker, w.Stopped = WireWait, client, stopped.Path(h.Root)
-	w.JellyfinAdmin = admin
+	w.JellyfinAdmin, w.Log = admin, h.EndOfLog(client)
 	u := h.UI
 	plan := w.Plan()
 	if u.JSON {
