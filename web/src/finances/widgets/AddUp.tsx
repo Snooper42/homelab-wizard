@@ -1,7 +1,8 @@
 import type { ComponentChildren } from 'preact';
 import { useState } from 'preact/hooks';
 import { Row, Rows } from '../../parts/Row';
-import { type AddUp, addUp, type Part, sumOf } from '../addup';
+import { type AddUp, addUp, type Part, paychecksAhead, postPay, sumOf } from '../addup';
+import { AcctMark } from '../Mark';
 import { linesBehind } from '../trust';
 import { amountsHidden, currencySign, dayLong, dayShort, daysBetween, type Lookup, money, parseAmount, plural, whole } from '../money';
 import { Amount, Stat } from '../ui/Amount';
@@ -24,6 +25,35 @@ function Line({ title, sub, parts, minus, children }: { title: string; sub?: Com
       when={<Amount value={minus ? -total : total} sign={!minus} tone={minus ? '' : 'in'} form="full" />} whenPlain />
     {open && <li class="fx-addparts"><Rows kind="fx-rows">{parts.map((x) => <Row key={x.id} title={x.name} sub={x.sub || (x.times > 1 ? `${x.times} times` : undefined)} when={<Amount value={minus ? -x.amount : x.amount} form="full" />} whenPlain />)}{children}</Rows></li>}
   </>;
+}
+
+/** The Dashboard's first card: the household's own sum, line by line. Cards go up as they're spent on, and this goes down by it. */
+export function PostPayWidget({ v, L, update }: { v: finance.View; L: Lookup; update?: (id?: string) => void }) {
+  const [want, setN] = useState(1);
+  const most = Math.min(26, paychecksAhead(v)), n = Math.max(1, Math.min(want, most)), s = postPay(v, L, n);
+  if (!s) return null;
+  const card = (id: string) => (v.plan.accounts || []).find((a) => a.id === id)!;
+  return (
+    <Widget title="After payday" span="all" kind="fx-addup fx-postpay" actions={<span class="fx-period" role="group" aria-label="How many paychecks">
+        <IconButton icon="minus" label="One paycheck fewer" disabled={n === 1} onClick={() => setN(n - 1)} />
+        <span class="fx-periodname" aria-live="polite">{plural(n, 'paycheck')}</span>
+        <IconButton icon="plus" label="One paycheck more" disabled={n >= most} onClick={() => setN(n + 1)} />
+      </span>}>
+      <Stat value={<Amount value={s.left} tone={s.left < 0 ? 'out' : ''} />} caption={`In checking on ${dayLong(s.date)}, cards and bills paid`}
+        aside={s.savings && <div class="fx-right"><Amount value={s.savings.then} form="full" /><div class="fx-sub">in savings</div></div>} />
+      <Rows kind="fx-rows">
+        <Row title="Checking now" sub={v.checkingNow && startsFrom(v.checkingNow, v.today)} when={<Amount value={s.now} form="full" />} whenPlain
+          end={update && <button type="button" class="small" onClick={() => update()}>Update</button>} />
+        <Line title={plural(s.pay.reduce((t, x) => t + x.times, 0), 'paycheck')} parts={s.pay} />
+        <Line title="Other money in" parts={s.other} />
+        <Line title="Bills" sub={`${plural(s.bills.reduce((t, x) => t + x.times, 0), 'payment')} by ${dayShort(s.date)}`} parts={s.bills} minus />
+        <Line title="Savings and investments" parts={s.saved} minus />
+        {s.cards.map((c) => { const a = card(c.id), pending = a.pending || 0;
+          return <Row key={c.id} lead={<AcctMark a={a} size="sm" />} title={c.name} sub={pending > 0 ? sentence(() => `${money(pending)} pending`) : 'Owes now'}
+            onOpen={update && (() => update(c.id))} openLabel="type what it owes" when={<Amount value={-c.amount} form="full" />} whenPlain />; })}
+      </Rows>
+    </Widget>
+  );
 }
 
 /** Checking after so many paychecks, added up as on paper: now, plus the paychecks, less the bills and what the cards owe. */

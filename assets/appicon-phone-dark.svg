@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <!-- The same icon for an iPhone in Dark Mode, beside the dark icons iOS
+       draws of the other apps: the tile is the iPhone app's dark one
+       (apple-client's ios-dark), the shield in the app's own purple. -->
+  <defs>
+    <linearGradient id="tile" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#241f33"/>
+      <stop offset="1" stop-color="#110f17"/>
+    </linearGradient>
+    <linearGradient id="shield" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#b3a1ff"/>
+      <stop offset="1" stop-color="#8468f0"/>
+    </linearGradient>
+  </defs>
+  <rect width="1024" height="1024" fill="url(#tile)"/>
+  <!-- A quarter larger than the other: only iOS takes this one, so no shape of Android's cuts it. -->
+  <g transform="translate(512 500) scale(1.25) translate(-512 -500)">
+  <path d="M512 212 752 300v180c0 160-97 263-240 307-143-44-240-147-240-307V300l240-88Z" fill="url(#shield)"/>
+  <path d="M386 520 512 414l126 106v146H386Z" fill="#17131f"/>
+  <rect x="485" y="572" width="54" height="94" rx="14" fill="#9c86f5"/>
+  </g>
+</svg>

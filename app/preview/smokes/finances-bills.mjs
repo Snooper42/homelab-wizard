@@ -877,10 +877,77 @@ export const financesBillsSmokes = [
     await page.click(undo);
     await page.waitForSelector(row, { timeout: 5000 });
   } },
+  // After payday: the household's own sum, line by line. Another paycheck adds its pay and its bills; the cards are what they owe
+  // now, once, with nothing guessed; a card's line opens what it owes to type it in.
+  ...[false, true].map((phone) => ({ name: `Finances: After payday adds up as a spreadsheet does${phone ? ', on the phone' : ''}`, screen: phone ? 'status' : 'finances', phone: phone ? ['companion', 'finances', 'can-change'] : undefined, run: async (page) => {
+    if (phone) { await page.setViewportSize({ width: 390, height: 844 }); await page.click('nav button[data-screen="finances"]'); }
+    await page.waitForSelector('.fx-postpay .fx-rows', { timeout: 5000 });
+    const num = (s) => Number(s.replace(/[^0-9.−-]/g, '').replace('−', '-'));
+    const read = async () => { const [total, lines] = await page.$eval('.fx-postpay', (e) => [e.querySelector('.fx-stat, .fx-figure, [class*=stat]')?.textContent, [...e.querySelectorAll('.fx-rows > li:not(.fx-addparts)')].map((l) => [l.querySelector('strong').textContent, l.querySelector('.when').textContent])]); return { total: num(total.split(/In checking/)[0]), lines: Object.fromEntries(lines.map(([k, v]) => [k, num(v)])) }; };
+    const adds = (r) => { const sum = Object.values(r.lines).reduce((t, n) => t + n, 0); if (Math.abs(sum - r.total) > 0.005) throw new Error(`the lines come to ${sum}, the figure is ${r.total}: ${JSON.stringify(r.lines)}`); };
+    const one = await read(); adds(one);
+    if (one.lines['Chase Freedom'] !== -1324.65 || one.lines['Amex Gold'] !== -386.2) throw new Error(`the cards: ${JSON.stringify(one.lines)}`);
+    if (process.env.SMOKE_SHOTS) await page.screenshot({ path: `${process.env.SMOKE_SHOTS}/postpay-${phone ? 'phone' : 'mac'}-${await page.evaluate(() => (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'))}.png` });
+    await page.click('.fx-postpay button[aria-label="One paycheck more"]');
+    await page.waitForSelector('.fx-postpay .fx-periodname:text-is("2 paychecks")', { timeout: 5000 });
+    const two = await read(); adds(two);
+    if (!(two.lines['2 paychecks'] > one.lines['1 paycheck']) || two.lines['Chase Freedom'] !== -1324.65) throw new Error(`two paychecks: ${JSON.stringify(two.lines)}`);
+    if (!phone) await assertCleanLayout(page);
+    await page.locator('.fx-postpay .fx-rows li:has-text("Chase Freedom") button').first().click();
+    await page.waitForSelector('#finSheet input#bal-visa', { timeout: 5000 });
+    if (await page.$('#finSheet input#bal-chk')) throw new Error('a card\'s line opens every account');
+  } })),
+  // Payday: the balances typed in that day, then the card and a bill paid with a tap each. Each is kept with the
+  // moment, as the balance typed earlier doesn't have it, and Undo takes it back; one the balance has already isn't asked about.
+  ...[false, true].map((phone) => ({ name: `Finances: a card and a bill paid on payday come out of the balances typed that day${phone ? ', on the phone' : ''}`, screen: phone ? 'status' : 'finances', phone: phone ? ['companion', 'finances', 'can-change'] : undefined, mock: { ledger: { rev: 'r1', transactions: [{ id: 'old', date: '2026-10-01', account: 'chk', amount: -5, payee: 'Cafe' }] },
+    finances: { ...finances, dues: { hoa: ['2026-10-30'] }, payDue: [], plan: { ...finances.plan, updated: '2026-10-30', accounts: finances.plan.accounts.map((a) => ({ ...a, updated: '2026-10-30', ...(a.id === 'chk' ? { balance: 3000 } : a.id === 'visa' ? { balance: 500, pending: 100, paidEach: true } : {}) })) },
+      since: [{ key: 'payment:card:visa:2026-10-30', date: '2026-10-30', payment: 'card:visa', amount: 600, typed: true }, { key: 'payment:hoa:2026-10-30', date: '2026-10-30', payment: 'hoa', amount: 310, typed: true }, { key: 'payment:card:amex:2026-10-30', date: '2026-10-30', payment: 'card:amex', amount: 386.2, typed: true, inBalance: true }] } }, run: async (page) => {
+    if (phone) { await page.setViewportSize({ width: 390, height: 844 }); await page.click('nav button[data-screen="finances"]'); }
+    const row = (name) => `.fx-recurring li:has-text("${name}")`;
+    await page.waitForSelector(`${row('Chase Freedom')}:has-text("600.00")`, { timeout: 5000 });
+    if (await page.$(row('Amex'))) throw new Error('a card already in the balance is asked about');
+    if (process.env.SMOKE_SHOTS) await page.screenshot({ path: `${process.env.SMOKE_SHOTS}/payday-${phone ? 'phone' : 'mac'}-${await page.evaluate(() => (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'))}.png` });
+    await page.click(`${row('Chase Freedom')} button:text-is("Add")`);
+    await page.waitForSelector('#undoNote:has-text("Chase Freedom added")', { timeout: 5000 });
+    const t = await page.evaluate(() => window.__MOCK.ledger.transactions.at(-1));
+    if (t.to !== 'visa' || t.account !== 'chk' || t.amount !== -600 || t.payment !== 'card:visa' || t.date !== '2026-10-30') throw new Error(`added ${JSON.stringify(t)}`);
+    if (!t.at) throw new Error('no moment kept: the balance typed today would be taken to have it');
+    await page.click('#undoNote button:text-is("Undo")');
+    await page.waitForFunction(() => window.__MOCK.ledger.transactions.length === 1, null, { timeout: 5000 });
+    // Opened to change first: the same once saved, by what was typed.
+    await page.click(`${row('HOA')} .fx-recface`, { timeout: 5000 });
+    await page.locator('#finSheet label.field').filter({ hasText: /^Amount/ }).locator('input').fill('320');
+    await page.click('#finSheet button:text-is("Save")');
+    await page.waitForSelector('#finSheet', { state: 'hidden', timeout: 5000 });
+    const hoa = await page.evaluate(() => window.__MOCK.ledger.transactions.find((t) => t.payment === 'hoa'));
+    if (hoa?.amount !== -320 || !hoa.at) throw new Error(`changed first: ${JSON.stringify(hoa)}`);
+    if (await page.evaluate(() => window.__MOCK.financesSaved?.length)) throw new Error('the balances typed in were changed');
+  } })),
+  // A purchase today, once today's balances are typed: on top of them, unless said to be in them. The form's day is the real one.
+  ...[false, true].map((phone) => ({ name: `Finances: a purchase the day its balance was typed goes on top of it${phone ? ', on the phone' : ''}`, screen: phone ? 'status' : 'finances', phone: phone ? ['companion', 'finances', 'can-change'] : undefined, mock: { finances: (() => {
+    const d = new Date(), today = [d.getFullYear(), d.getMonth() + 1, d.getDate()].map((n) => String(n).padStart(2, '0')).join('-');
+    return { ...finances, today, plan: { ...finances.plan, updated: today, accounts: finances.plan.accounts.map((a) => ({ ...a, updated: today })) } };
+  })() }, run: async (page) => {
+    if (phone) { await page.setViewportSize({ width: 390, height: 844 }); await page.click('nav button[data-screen="finances"]'); }
+    for (const had of [false, true]) {
+      await page.click('#finRoot .fx-addsplit > .btn', { timeout: 5000 });
+      await page.locator('#finSheet label.field').filter({ hasText: /^Paid to/ }).locator('input').fill(had ? 'Had' : 'Lunch');
+      await page.locator('#finSheet label.field').filter({ hasText: /^Amount/ }).locator('input').fill('40');
+      const box = page.locator('#finSheet label:has-text("Already in the balance typed today") input');
+      await box.waitFor({ timeout: 5000 });
+      if (had) await box.check();
+      if (!phone && !had) await assertCleanLayout(page, { root: '#finSheet' });
+      if (process.env.SMOKE_SHOTS && !had) await page.screenshot({ path: `${process.env.SMOKE_SHOTS}/hadit-${phone ? 'phone' : 'mac'}.png` });
+      await page.click('#finSheet button:text-is("Save")');
+      await page.waitForSelector('#finSheet', { state: 'hidden', timeout: 5000 });
+      const at = await page.evaluate((n) => window.__MOCK.ledger.transactions.find((t) => t.payee === n)?.at, had ? 'Had' : 'Lunch');
+      if (!!at === had) throw new Error(`${had ? 'said to be in it' : 'not in it'}, kept at ${at}`);
+    }
+  } })),
   // Taps one after another, faster than the homelab keeps them: every one counts. Add all, and its Undo, are one change.
   { name: 'The phone, Finances: Recurring, taps in a row all count, and Add all', screen: 'finances', phone: ['companion', 'finances', 'can-change'], run: async (page) => {
     await page.waitForSelector('.fx-recurring li:has-text("HOA")', { timeout: 5000 });
-    const first = await page.evaluate(() => { const c = [...document.querySelectorAll('#finRoot .fx-board > *')]; return c[0]?.classList.contains('fx-safe') && c[1]?.classList.contains('fx-recurring'); });
+    const first = await page.evaluate(() => { const c = [...document.querySelectorAll('#finRoot .fx-board > *')]; return c.shift()?.classList.contains('fx-postpay') && c[0]?.classList.contains('fx-safe') && c[1]?.classList.contains('fx-recurring'); });
     if (!first) throw new Error('not first on the phone, under Safe to spend');
     for (const b of await page.$$('.fx-reclist button.small')) { const r = await b.boundingBox(); if (r.height < 44 || r.width < 44) throw new Error(`a button ${r.width}×${r.height}`); }
     if (process.env.SMOKE_SHOTS) await page.screenshot({ path: `${process.env.SMOKE_SHOTS}/recurring-phone-${await page.evaluate(() => (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'))}.png` });
@@ -1104,28 +1171,64 @@ export const financesBillsSmokes = [
     if (saved?.schedule?.until !== '2027-01-15') throw new Error('the end not saved: ' + JSON.stringify(saved?.schedule));
   } },
   { name: 'Finances: what is taken as done since the balances were typed in can be marked Not yet', screen: 'finances', mock: { finances: since }, run: async (page) => {
-    await page.waitForSelector('.fx-since li:has-text("Jordan\'s paycheck"):has-text("since the balance") [role=radio][aria-checked=true]:text-is("In")', { timeout: 5000 });
+    await page.waitForSelector('.fx-since li:has-text("Jordan\'s paycheck"):has-text("since you typed it") [role=radio][aria-checked=true]:text-is("In")', { timeout: 5000 });
     await page.waitForSelector('.fx-since li:has-text("HOA"):has-text("not yet: it comes today") [role=radio][aria-checked=true]:text-is("Not yet")', { timeout: 5000 });
     await page.click('.fx-since li:has-text("Jordan\'s paycheck") [role=radio]:text-is("Not yet")');
     await page.waitForFunction(() => window.__MOCK.financesSaved?.length === 1, null, { timeout: 5000 });
     const saved = await page.evaluate(() => window.__MOCK.financesSaved[0]);
     if (saved.waiting?.join() !== 'payment:hoa:2026-10-28,pay:jordan:2026-10-26' || saved.notYet) throw new Error(`waiting ${saved.waiting}, notYet ${saved.notYet}`);
   } },
-  // A bill due the day the balances were typed in comes out that day; Already in says the balance has it, and is kept.
-  { name: 'Finances: a bill on the day the balances were typed comes out, unless Already in', screen: 'finances', mock: { finances: { ...since, plan: { ...since.plan, waiting: ['payment:hoa:2026-10-28'] }, since: [
+  // A bill due the day the balances were typed in comes out that day; Paid says the balance has it, and is kept.
+  { name: 'Finances: a bill on the day the balances were typed comes out, unless Paid', screen: 'finances', mock: { finances: { ...since, plan: { ...since.plan, waiting: ['payment:hoa:2026-10-28'] }, since: [
     { key: 'payment:netflix:2026-10-25', date: '2026-10-25', payment: 'netflix', amount: 15.49, typed: true },
     ...since.since,
   ] } }, run: async (page) => {
-    await page.waitForSelector('.fx-since li:has-text("Netflix"):has-text("due the day the balance was typed") [role=radio][aria-checked=true]:text-is("Comes out")', { timeout: 5000 });
-    if (!(await page.textContent('.fx-since .fx-lead')).includes('A bill due that day still comes out')) throw new Error('the list does not say a bill that day comes out');
-    await page.click('.fx-since li:has-text("Netflix") [role=radio]:text-is("Already in")');
+    await page.waitForSelector('.fx-since li:has-text("Netflix"):has-text("still comes out") [role=radio][aria-checked=true]:text-is("Not yet")', { timeout: 5000 });
+    if (!(await page.textContent('.fx-since .fx-lead')).includes('Did the balance you typed have these already?')) throw new Error('the list does not ask about a bill that day');
+    await page.click('.fx-since li:has-text("Netflix") [role=radio]:text-is("Paid")');
     await page.waitForFunction(() => window.__MOCK.financesSaved?.length === 1, null, { timeout: 5000 });
     const saved = await page.evaluate(() => window.__MOCK.financesSaved[0]);
     // What waits stays waiting; the bill is now in the balance.
     if (saved.inBalance?.join() !== 'payment:netflix:2026-10-25' || saved.waiting?.join() !== 'payment:hoa:2026-10-28') throw new Error(`in the balance ${saved.inBalance}, waiting ${saved.waiting}`);
   } },
+  // Balances typed on a payday: whether the bank has the paycheck, the bill and the card's payment already is asked where they are typed,
+  // with checking at the end of today as it is answered; All paid answers for the bills. The card pays what it is typed to owe.
+  ...[false, true].map((phone) => ({ name: `Finances: Update balances asks what was due today is in them${phone ? ', on the phone' : ''}`, screen: phone ? 'status' : 'finances', phone: phone ? ['companion', 'finances', 'can-change'] : undefined, mock: { finances: { ...finances,
+    plan: { ...finances.plan, payments: [...finances.plan.payments, { id: 'visapay', name: 'Chase Freedom', amount: 400, kind: 'debt', card: 'visa', to: 'visa', schedule: { every: 'biweekly', start: '2026-10-30' } }] },
+    since: [{ key: 'pay:jordan:2026-10-30', date: '2026-10-30', person: 'jordan', amount: 2400, in: true, typed: true }, { key: 'payment:hoa:2026-10-30', date: '2026-10-30', payment: 'hoa', amount: 310, typed: true }],
+    days: [{ ...finances.days[0], events: [{ payment: 'visapay', amount: -1324.65 }, { payment: 'hoa', amount: -310 }] }, ...finances.days.slice(1)] } }, run: async (page) => {
+    if (phone) { await page.setViewportSize({ width: 390, height: 844 }); await page.click('nav button[data-screen="finances"]'); }
+    await finAdd(page, 'Update balances', { timeout: 5000 });
+    const row = (name) => `#finSheet .baldue li:has-text("${name}")`, tonight = (sum) => page.waitForSelector(`#finSheet .baltonight strong:text-is("${sum}")`, { timeout: 5000 });
+    await page.waitForSelector(`${row("Jordan's paycheck")} [role=radio][aria-checked=true]:text-is("Arrived")`, { timeout: 5000 });
+    await page.fill('#finSheet input#bal-chk', '3000');
+    await page.fill('#finSheet input#bal-visa', '500');
+    await page.fill('#finSheet input[aria-label="Chase Freedom pending"]', '100');
+    await tonight('$2,090.00'); // 3,000 less the card's 600 and the HOA's 310
+    await page.$eval('#finSheet .baltonight', (e) => e.scrollIntoView({ block: 'end' }));
+    await assertCleanLayout(page, { root: '#finSheet' });
+    const shot = async (n) => { if (process.env.SMOKE_SHOTS) await page.screenshot({ path: `${process.env.SMOKE_SHOTS}/duetoday-${phone ? 'phone' : 'mac'}-${n}-${await page.evaluate(() => (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'))}.png` }); };
+    await shot(1);
+    // Its payment added here is today's: nothing more comes out for the card.
+    const add = page.locator('#finSheet li:has(#bal-visa) .balwhy button:text-is("Add a payment")');
+    await add.click({ timeout: 5000 });
+    await page.waitForSelector(`${row('Chase Freedom')} [role=radio][aria-checked=true]:text-is("Paid")`, { timeout: 5000 });
+    await page.locator('#finSheet li:has(#bal-visa) .balwhy button:has-text("Payment")').click();
+    await page.waitForSelector(`${row('Chase Freedom')} [role=radio][aria-checked=true]:text-is("Not yet")`, { timeout: 5000 });
+    await page.click(`${row("Jordan's paycheck")} [role=radio]:text-is("Not yet")`);
+    await tonight('$4,490.00');
+    await page.click('#finSheet .baldue button:text-is("All paid")');
+    await tonight('$5,400.00');
+    await shot(2);
+    await page.click(`${row('HOA')} [role=radio]:text-is("Not yet")`);
+    await tonight('$5,090.00');
+    await page.click('#finSheet button:text-is("Save")');
+    await page.waitForSelector('#finSheet', { state: 'hidden', timeout: 5000 });
+    const saved = await page.evaluate(() => window.__MOCK.financesSaved[0]);
+    if (saved.inBalance?.join() !== 'payment:visapay:2026-10-30' || saved.waiting?.join() !== 'pay:jordan:2026-10-30') throw new Error(`in the balance ${saved.inBalance}, waiting ${saved.waiting}`);
+  } })),
   { name: 'The phone, view only: what is taken as done is shown, with nothing to mark', screen: 'finances', phone: ['companion', 'finances'], mock: { finances: { ...since, readOnly: true, since: [{ key: 'payment:netflix:2026-10-25', date: '2026-10-25', payment: 'netflix', amount: 15.49, typed: true, inBalance: true }, ...since.since] } }, run: async (page) => {
-    await page.waitForSelector('.fx-since li:has-text("Netflix"):has-text("already in the balance")', { timeout: 5000 });
+    await page.waitForSelector('.fx-since li:has-text("Netflix"):has-text("in the balance")', { timeout: 5000 });
     if (await page.$('.fx-since [role=radio]')) throw new Error('a phone that may only look can mark what is taken as done');
   } },
   { name: 'Finances: typed changes are not dropped by one Cancel or Escape', screen: 'finances', run: async (page) => {

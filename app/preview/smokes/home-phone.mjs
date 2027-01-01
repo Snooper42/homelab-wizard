@@ -337,15 +337,16 @@ export const homePhoneSmokes = [
     const kind = await page.$eval('#alertHistoryCard .alertlist li', (row) => row.querySelector('.badge').getBoundingClientRect().left - row.querySelector('.grow').getBoundingClientRect().left);
     if (Math.abs(kind) > 2) throw new Error(`an alert's kind starts ${Math.round(kind)}px off its words`);
     await phoneSettings(page, 'Devices');
-    await page.waitForSelector('#phonesCard .alertlist > li > select', { state: 'visible', timeout: 5000 });
+    await page.locator('#phonesCard .devicegear').first().click();
+    await page.waitForSelector('#phonesCard .deviceset select', { state: 'visible', timeout: 5000 });
     const dev = await page.$eval('#phonesCard .alertlist > li', (li) => {
       const at = (e) => { const r = e.getBoundingClientRect(); return { left: Math.round(r.left), right: Math.round(r.right), top: Math.round(r.top), bottom: Math.round(r.bottom) }; };
-      return { name: at(li.querySelector('.grow')), remove: [...li.querySelectorAll(':scope > button')].map(at), lists: [...li.querySelectorAll(':scope > select')].map(at) };
+      return { name: at(li.querySelector('.grow')), gear: at(li.querySelector('.devicegear')), remove: at(li.querySelector('.deviceset > button')), lists: [...li.querySelectorAll('.deviceset select')].map(at) };
     });
-    const [can, money, until] = dev.lists, rm = dev.remove[0];
-    if (dev.remove.length !== 1 || rm.left < dev.name.right - 1 || rm.top >= dev.name.bottom || rm.bottom <= dev.name.top) throw new Error('Remove is not beside the device: ' + JSON.stringify(dev));
-    if (dev.lists.length !== 3 || can.top !== money.top || until.top < can.bottom || Math.abs((can.right - can.left) - (money.right - money.left)) > 1 || new Set(dev.lists.map((l) => l.bottom - l.top)).size !== 1
-      || Math.abs(can.left - until.left) > 1 || Math.abs(money.right - until.right) > 1 || Math.abs(money.right - rm.right) > 1 || can.top < rm.bottom) throw new Error("a device's lists do not line up under it: " + JSON.stringify(dev));
+    const { gear, remove, lists, name } = dev;
+    if (gear.left < name.right - 1 || gear.top >= name.bottom || gear.bottom <= name.top) throw new Error('the gear is not beside the device: ' + JSON.stringify(dev));
+    if (lists.length !== 3 || new Set(lists.map((l) => `${l.left} ${l.right} ${l.bottom - l.top}`)).size !== 1 || lists[0].top < name.bottom || lists.some((l, i) => i && l.top < lists[i - 1].bottom)
+      || remove.top < lists[2].bottom || Math.abs(remove.right - lists[2].right) > 1) throw new Error("a device's lists do not line up under it: " + JSON.stringify(dev));
     // An app's own page goes back to Apps, then to the list; so does the browser's Back.
     await phoneSettings(page, 'Apps');
     await page.click('#appsListCard .boxrow:has(.boxname:text-is("Paperless-ngx"))');
@@ -576,11 +577,12 @@ export const homePhoneSmokes = [
     const ipad = await box(820, 1180);
     if (ipad.x < 40 || ipad.y + ipad.height > 1100) throw new Error('on an iPad: ' + JSON.stringify(ipad));
   } },
-  { name: 'On an iPad held upright, Home’s cards are one short row each, with its controls on the name’s row', screen: 'status', phone: ['companion', 'can-change'], run: async (page) => {
+  { name: 'On an iPad held upright, Home’s cards are one short row together, with its controls on the name’s row', screen: 'status', phone: ['companion', 'can-change'], run: async (page) => {
     await page.setViewportSize({ width: 820, height: 1180 });
     await page.waitForSelector('#statusMachine .antfig, #statusMac .antfig', { timeout: 5000 });
-    for (const c of await page.$$eval('#tiles .ovcard', (n) => n.map((x) => ({ id: x.id, h: x.offsetHeight, side: x.querySelector('.antfig').getBoundingClientRect().left - x.querySelector('.anthead').getBoundingClientRect().right }))))
-      if (c.h > 110 || c.side < 0) throw new Error(`${c.id}: ${c.h} tall, its figure ${c.side} beside its name`);
+    const cards = await page.$$eval('#tiles .ovcard', (n) => n.map((x) => x.getBoundingClientRect().toJSON()));
+    const top = Math.min(...cards.map((c) => c.top)), foot = Math.max(...cards.map((c) => c.bottom));
+    if (cards.length !== 3 || foot - top > 120) throw new Error(`${cards.length} cards, ${foot - top} tall together`);
     const [name, more] = await Promise.all(['#status > .row.header h1', '#statusMore'].map((s) => page.locator(s).boundingBox()));
     if (Math.abs(name.y + name.height / 2 - more.y - more.height / 2) > 6) throw new Error('More… is on a row of its own');
   } },
@@ -768,7 +770,7 @@ export const homePhoneSmokes = [
     // Spending's cards pair up; Today's are lists, each the full width (finances-dashboard.mjs checks those).
     if (!home) await page.click('#finRoot .fx-payviews button:text-is("Spending")', { timeout: 5000 });
     m = await at(669, 867);
-    if (!m.foot || m.side || m.over > 0 || (home ? m.tiles !== 2 || m.rows !== 2 : m.cards !== 2)) said(m, 'open');
+    if (!m.foot || m.side || m.over > 0 || (home ? m.tiles !== 3 || m.rows !== 2 : m.cards !== 2)) said(m, 'open');
     // A wider phone turned, or an iPad, has the sidebar: no bar at its foot.
     m = await at(951, 585);
     if (m.foot || m.side || !m.left || m.over > 0) said(m, 'open and turned');
@@ -792,8 +794,8 @@ export const homePhoneSmokes = [
   // device's lists were cut, an app's facts had a line down the left, and Update stood alone on the left.
   ...[
     ['A stack you made', (page) => page.$eval('.storehead h1', (h) => { const r = document.createRange(); r.selectNodeContents(h); return new Set([...r.getClientRects()].map((q) => Math.round(q.top))).size === 1 ? '' : 'the name is broken in two'; })],
-    ['Settings › Devices', (page) => page.$$eval('#phonesCard .alertlist > li > select', (l) => { const c = document.createElement('canvas').getContext('2d');
-      return l.filter((e) => { if (!e.offsetParent) return !(e.disabled && e.matches('.untilpick')); const cs = getComputedStyle(e); c.font = `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`; return c.measureText(e.selectedOptions[0].text).width > e.clientWidth - parseFloat(cs.paddingLeft) - 16; }).map((e) => e.selectedOptions[0].text + ' is cut').join(', ') || (l.length ? '' : 'no devices'); })],
+    ['Settings › Devices', async (page) => { for (const shut = page.locator('#phonesCard .devicegear[aria-expanded="false"]'); await shut.count();) await shut.first().click(); return page.$$eval('#phonesCard .deviceset select', (l) => { const c = document.createElement('canvas').getContext('2d');
+      return l.filter((e) => { if (!e.offsetParent) return !(e.disabled && e.matches('.untilpick')); const cs = getComputedStyle(e); c.font = `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`; return c.measureText(e.selectedOptions[0].text).width > e.clientWidth - parseFloat(cs.paddingLeft) - 16; }).map((e) => e.selectedOptions[0].text + ' is cut').join(', ') || (l.length ? '' : 'no devices'); }); }],
     ['Settings › This Mac, an update waiting', (page) => page.$eval('#updateWizard', (b) => { const r = b.closest('li').getBoundingClientRect(); return r.right - b.getBoundingClientRect().right < 24 ? '' : 'Update stands away from the right'; })],
   ].map(([label, wrong]) => { const [, screen, go, extra] = webLayoutScreens.find((x) => x[0] === label);
     return { name: `On the smallest phone, and on its side: ${label}`, screen, phone: ['companion', 'can-change'], ...extra, run: async (page) => {

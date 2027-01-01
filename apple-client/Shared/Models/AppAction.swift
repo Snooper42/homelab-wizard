@@ -247,6 +247,9 @@ extension AppStatus {
     /// so a phone can't start or stop it.
     var isNative: Bool { health == "native" }
 
+    /// The phone companion, a part of Homelab Wizard: its phones and Finances go with each nightly backup.
+    var isCompanion: Bool { id == "homelab-companion" }
+
     /// Runs in a container, so the computer can say what goes wrong with it (`LogProblems`).
     var isContainerApp: Bool { !isNative && Self.isValidID(id) }
 

@@ -92,16 +92,18 @@ export const settingsMachineSmokes = [
     const saved = await page.evaluate(() => window.__MOCK.saved);
     if (saved.PROTONVPN_SERVER_COUNTRIES !== 'Netherlands,United States' || saved.PAPERLESS_OCR_LANGUAGE !== 'eng+deu') throw new Error(JSON.stringify(saved));
   } },
-  // In the app's smallest window (app/window.go): a device's Remove was alone on a line of its own at the left, the last
+  // In the app's smallest window (app/window.go): the last
   // accent dropped under the others, and a name's ⓘ went on to a line by itself.
-  { name: 'Settings in the smallest window: a device’s controls, the accents, and a name with its ⓘ each stay together', screen: 'settings', run: async (page) => {
+  { name: 'Settings in the smallest window: a device’s gear, the accents, and a name with its ⓘ each stay together', screen: 'settings', run: async (page) => {
     await page.setViewportSize({ width: 860, height: 560 });
     const mid = (sel) => page.$$eval(sel, (es) => es.map((e) => { const r = e.getBoundingClientRect(); return Math.round(r.top + r.height / 2); }));
     const oneLine = (ys) => ys.length > 1 && Math.max(...ys) - Math.min(...ys) <= 3;
     await settingsPage(page, 'Devices');
-    await page.waitForSelector('#phonesCard .alertlist > li select', { timeout: 5000 });
-    const row = await mid('#phonesCard .alertlist > li:first-child > :is(select, button)');
-    if (row.length !== 4 || !oneLine(row)) throw new Error('a device’s three pop-ups and Remove, at ' + row.join(', '));
+    await page.waitForSelector('#phonesCard .devicegear', { timeout: 5000 });
+    const row = await mid('#phonesCard .alertlist > li:first-child > :is(.grow, button)');
+    if (row.length !== 2 || !oneLine(row)) throw new Error('a device’s name and gear, at ' + row.join(', '));
+    for (const g of await page.locator('#phonesCard .devicegear').all()) await g.click();
+    await page.waitForSelector('#phonesCard .deviceset select', { timeout: 3000 });
     // In dark a pop-up's outline was black on a near-black card, so it read as plain words.
     const faint = await page.$$eval('#phonesCard select', (es) => es.filter((e) => e.offsetParent).filter((e) => {
       const c = getComputedStyle(e); const rgb = (v) => (v.match(/[\d.]+/g) || []).map(Number);

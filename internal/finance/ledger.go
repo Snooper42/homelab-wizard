@@ -82,6 +82,10 @@ type Transaction struct {
 	// not looked over yet: it waits under To review until its category is
 	// taken or fixed.
 	Review bool `json:"review,omitempty"`
+	// At is the moment it was added (RFC 3339, UTC), for one the balance
+	// typed in that day doesn't have unless it was typed in later
+	// (Account.TypedAt). None: a balance typed in that day has it.
+	At string `json:"at,omitempty"`
 	// Tap is the card Apple Pay said paid it, by its name in Wallet, when
 	// the phone added it (internal/tapadd): the next tap with it goes on the
 	// same account. Unsure is one whose account was a guess.
@@ -318,6 +322,9 @@ func CleanLedger(l Ledger, p Plan) (Ledger, error) {
 			}
 		}
 		t.Tap = strings.TrimSpace(t.Tap)
+		if _, err := time.Parse(time.RFC3339, t.At); err != nil {
+			t.At = ""
+		}
 		t.Unsure = t.Unsure && t.Review // Looked over, it is sure.
 		t.Tags = tags(t.Tags)
 		t.ID = ledgerID(t.ID, used)
