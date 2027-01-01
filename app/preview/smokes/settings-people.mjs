@@ -62,6 +62,7 @@ export const settingsPeopleSmokes = [
     const sw = page.locator('#ownCard .switch').first();
     await sw.waitFor({ timeout: 5000 });
     if ((await page.textContent('#ownCard .boxhead')) !== 'On this browser') throw new Error('it is named ' + await page.textContent('#ownCard .boxhead'));
+    await page.waitForSelector('#alertKinds', { timeout: 5000 }); // the choices are read on their own, and can come after
     // First on the page, and the computer's own notifications are said to be the computer's.
     const heads = await page.$$eval('#settings .boxhead', (hs) => hs.filter((h) => h.checkVisibility()).map((h) => h.textContent));
     if (heads.slice(0, 2).join() !== 'On this browser,What to tell you' || !heads.some((h) => /^On this (Mac|PC|machine)$/.test(h))) throw new Error('the headings: ' + heads.join(', '));

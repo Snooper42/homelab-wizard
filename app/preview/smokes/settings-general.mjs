@@ -488,6 +488,7 @@ export const settingsGeneralSmokes = [
     const fold = card.locator('details.alertfold');
     if ((await fold.locator('summary').innerText()).trim() !== 'Updated 5 apps') throw new Error(`the update fold: ${await fold.locator('summary').innerText()}`);
     if (await fold.locator('summary + *').isVisible()) throw new Error('every updated app listed before the fold opens');
+    await card.locator('li .badge').first().waitFor({ timeout: 5000 }); // the kinds are read on their own, and can come after the alerts
     const chips = await card.locator('select[aria-label="Show"] option').allInnerTexts();
     if (chips.join('|') !== 'All alerts|Problems (3)|Something stops (5)|Updates (2)|Backups (6)') throw new Error(`filters: ${chips.join('|')}`);
     await card.locator('select[aria-label="Show"]').selectOption('updates');
@@ -1108,6 +1109,7 @@ export const settingsGeneralSmokes = [
   { name: 'Settings › Alerts on a phone turned on its side: quiet hours on one line, each whole', screen: 'settings', phone: ['companion', 'can-change'], run: async (page) => {
     await page.setViewportSize({ width: 594, height: 368 });
     await webSettingsPage(page, 'Alerts');
+    await page.waitForSelector('#alertWhen select', { timeout: 5000 }); // the choices are read on their own, and can come after
     for (const [width, height] of [[594, 368], [669, 867]]) {
       await page.setViewportSize({ width, height });
       const at = await page.$$eval('#alertWhen select', (es) => es.map((e) => { const r = e.getBoundingClientRect(); return { mid: Math.round((r.top + r.bottom) / 2), w: Math.round(r.width) }; }));
