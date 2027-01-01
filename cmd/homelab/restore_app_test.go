@@ -72,9 +72,10 @@ func (f *fakeNights) held(t *testing.T) []string {
 	return updates.Held(env.Map())
 }
 
-// inOrder checks that each of want is in the log, after the one before it.
+// inOrder checks that each of want is in the log, after the one before it. Folders are written with / on Windows too.
 func inOrder(t *testing.T, log string, want ...string) {
 	t.Helper()
+	log = strings.ReplaceAll(log, `\`, "/")
 	at := 0
 	for _, w := range want {
 		i := strings.Index(log[at:], w)
