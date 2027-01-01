@@ -1,6 +1,7 @@
 package appscmd
 
 import (
+	"slices"
 	"strings"
 )
 
@@ -79,6 +80,8 @@ func (h *Cmd) TurnWhat(cmd string, args []string) string {
 		return "the nightly update"
 	case cmd == "update" && hasArg(args, "--all"):
 		return "Update all apps now"
+	case cmd == "rollback" && slices.ContainsFunc(args, func(a string) bool { return strings.HasPrefix(a, "--delete") }):
+		return "deleting what a roll back set aside"
 	case verb != "" && apps != "":
 		return verb + " " + apps
 	case cmd == "backup":

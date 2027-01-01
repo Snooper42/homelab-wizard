@@ -491,6 +491,14 @@ declare namespace ask {
 }
 
 declare namespace backup {
+  interface Aside {
+    app: string;
+    name: string;
+    id: string;
+    when: string;
+    size: number;
+    needed?: boolean;
+  }
   interface Copy {
     id: string;
     name: string;
@@ -531,6 +539,7 @@ declare namespace backup {
     plainExports?: string[];
     kopia?: backup.Engine | null;
     nights?: backup.Night[];
+    asides?: backup.Aside[];
   }
   interface RestoreLog {
     lastTest: string;
@@ -2573,6 +2582,7 @@ interface Backend {
     CopySetting(arg1: string): Promise<void>;
     CrashSeen(): Promise<void>;
     CreateHomelab(): Promise<app.HostInfo>;
+    DeleteAside(arg1: string, arg2: string): Promise<void>;
     Downloads(): Promise<downloads.Card>;
     DownloadsPrivate(): Promise<wiring.Privacy>;
     DropBox(): Promise<app.DropBox>;
