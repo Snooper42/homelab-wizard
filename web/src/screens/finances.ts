@@ -490,15 +490,17 @@ function putBack(was: finance.Transaction[], only = false) {
   if (now) saveLedger({ ...now, transactions: only ? was : now.transactions.map((t) => back.get(t.id) || t) });
 }
 
-function setSince(key: string, state: SinceState) {
+function setSince(keys: string[], state: SinceState) {
   const v = financesData.value!;
   // What waits now, by its key (NotYet, the day's paychecks before, is one of them), and what the balances have.
   const waiting = new Set((v.since || []).filter((s) => s.waiting).map((s) => s.key));
   const held = new Set((v.since || []).filter((s) => s.inBalance).map((s) => s.key));
-  waiting.delete(key);
-  held.delete(key);
-  if (state === 'waiting') waiting.add(key);
-  if (state === 'inBalance') held.add(key);
+  for (const key of keys) {
+    waiting.delete(key);
+    held.delete(key);
+    if (state === 'waiting') waiting.add(key);
+    if (state === 'inBalance') held.add(key);
+  }
   return save({ ...v.plan, waiting: [...waiting], inBalance: held.size ? [...held] : undefined, notYet: undefined });
 }
 
@@ -521,7 +523,7 @@ function formView(): finance.View | undefined {
   const b = away.on ? readBare() : null;
   return b ? { plan: { accounts: b.accounts }, checking: b.checking, categories: b.categories, today: todayISO() } as unknown as finance.View : undefined;
 }
-const sheetFor = (v: finance.View) => ({ ...editing!, refused, plan: v.plan, checking: v.checking, start: v.start, dues: v.dues, since: v.since, cardSpend: v.cardSpend, today: v.today, budgetsNow: v.budgets, budgetIdeas: v.budgetIdeas, months: v.months, tryPlan: tryOn, loans: v.loans, categories: v.categories, ledger: ledgerData.value, save, saveLedger, putBack, receipts: away.on ? undefined : receipts, openPaperless: openPaperless(), cardPictures, fetchLogo, fromApps: fromApps(), bank, link: away.on ? undefined : link, sync: syncBank, tap: tapPay, close });
+const sheetFor = (v: finance.View) => ({ ...editing!, refused, plan: v.plan, checking: v.checking, start: v.start, dues: v.dues, since: v.since, todays: v.days?.[0]?.events, cardSpend: v.cardSpend, today: v.today, budgetsNow: v.budgets, budgetIdeas: v.budgetIdeas, months: v.months, tryPlan: tryOn, loans: v.loans, categories: v.categories, ledger: ledgerData.value, save, saveLedger, putBack, receipts: away.on ? undefined : receipts, openPaperless: openPaperless(), cardPictures, fetchLogo, fromApps: fromApps(), bank, link: away.on ? undefined : link, sync: syncBank, tap: tapPay, close });
 
 /** Whether Settings lists what Finances reads from: to the household's own devices that may change Finances. */
 const mayConnect = () => !demoOn() && !!financesData.value && !financesData.value.readOnly && privateState() === 'none';

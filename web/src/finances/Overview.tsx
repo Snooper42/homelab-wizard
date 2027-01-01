@@ -53,7 +53,7 @@ export interface OverviewProps {
   /** The ledger, for a real month's money flow; null until it is read. */
   ledger?: finance.Ledger | null;
   /** Says what became of a paycheck or payment taken as done: counted, waiting (it comes today), or a bill the balance has already. */
-  setSince?: (key: string, state: SinceState) => Promise<boolean>;
+  setSince?: (keys: string[], state: SinceState) => Promise<boolean>;
   /** Keeps the plan (a subscription's new price); left out on a phone allowed only to look. */
   keep?: (plan: finance.Plan) => Promise<boolean>;
   /** Keeps the ledger (a transaction to review taken or fixed); left out on a phone allowed only to look. */

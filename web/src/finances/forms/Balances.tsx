@@ -1,9 +1,12 @@
+import { Fragment } from 'preact';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { Amount } from '../ui/Amount';
 import { cardPayment, correction, offBy, paidFrom, type Why, whyOff } from '../check';
-import { AcctMark } from '../Mark';
+import { AcctMark, PayMark, Who } from '../Mark';
 import { currencyCode, currencySign, money, moneyIn, owed, signOf, todayISO } from '../money';
+import { amountOf, answered, type DueToday, dueToday, tonight } from '../dueToday';
 import { groups, rateOf } from '../model';
+import { Segmented } from '../../parts/Segmented';
 import { Dot } from '../ui/Legend';
 import { Actions, type EditProps, cents, held, input, typedAmount, useSaving } from './shared';
 
@@ -30,6 +33,7 @@ export function BalancesForm(props: EditProps) {
   const { busy, keep, touched, watch } = useSaving(props);
   const [problem, setProblem] = useState('');
   const [keeping, setKeeping] = useState(false);
+  const due0 = useRef<DueToday[]>([]);
   const first = useRef<HTMLInputElement>(null);
   useLayoutEffect(() => { first.current?.focus(); first.current?.select(); }, []);
   // The first box shown takes the cursor: the first account of the first group with any.
@@ -45,6 +49,14 @@ export function BalancesForm(props: EditProps) {
     for (const a of accounts) if (t[a.id] === typed[a.id] && typed[a.id] === cents(est(a))) next[a.id] = cents(estAs(a, t, p, on));
     setTyped(next); setPicked(p); setPaidOn(on);
   };
+  // What falls due today: whether the balance typed has it is asked here, where it is typed.
+  const check = accounts.find((a) => a.id === props.checking);
+  const [due, setDue] = useState(() => (check ? dueToday(plan, props.today || todayISO(), props.since, props.todays) : []));
+  useEffect(() => { due0.current = due; }, []);
+  const owes = (c: finance.Account) => (accounts.includes(c) ? read(c.id, est(c)) + read(c.id + ':p', c.pending || 0) : c.balance + (c.pending || 0));
+  // A card that owes nothing has nothing to pay.
+  const asked = due.filter((d) => amountOf(d, plan, owes) >= 0.005);
+  const say = (keys: string[], done: boolean) => setDue(due.map((d) => (keys.includes(d.key) ? { ...d, done } : d)));
   const known = { today: props.today || todayISO(), checking: props.checking, since: props.since, dues: props.dues, categories: props.categories };
   const offOf = (a: finance.Account) => (papered(a) || held(a.kind) ? 0 : a.kind === 'card' ? cardOff(a, typed) : offBy(a, read(a.id, est(a)), est(a)));
   const reasons = (a: finance.Account): Why[] => (props.saveLedger && offOf(a) ? whyOff(a, offOf(a), plan, props.ledger, known) : []);
@@ -73,6 +85,7 @@ export function BalancesForm(props: EditProps) {
     const typedIn = (a: finance.Account) => ({ ...a, updated: today,
       balance: Math.round((read(a.id, est(a)) + (a.kind === 'card' ? 0 : more[a.id] || 0)) * 100) / 100,
       pending: a.kind === 'card' ? Math.max(0, Math.round((read(a.id + ':p', a.pending || 0) - (more[a.id] || 0)) * 100) / 100) : a.pending });
+    if (due.length) next = answered(next, due, props.since);
     if (list !== had) {
       setKeeping(true);
       const ok = await props.saveLedger!({ ...(props.ledger || { transactions: [] }), transactions: list });
@@ -102,6 +115,22 @@ export function BalancesForm(props: EditProps) {
       setPulled({ said: `${filled.length ? `Filled from ${app.name}: ${filled.join(', ')}.` : `Nothing in ${app.name} matched these accounts.`}${left.length ? ` Not matched: ${left.join(', ')}.` : ''} Check them, then Save.` });
     } catch (e) { setPulled({ problem: String((e as Error)?.message || e) }); }
   };
+  const dueNow = check && !!asked.length && <section class="balgroup baldue" aria-labelledby="balg-due">
+      <div class="baldue-head"><h3 id="balg-due" class="balgrouphead">Due today</h3>
+        {asked.filter((d) => !d.pay && !d.done).length > 1 && <button type="button" class="small" onClick={() => say(asked.filter((d) => !d.pay).map((d) => d.key), true)}>All paid</button>}</div>
+      <p class="muted">Does the {check.name} balance above have these already?</p>
+      <ul class="balancelist">
+        {asked.map((d) => <li key={d.key}>
+          {d.card ? <AcctMark a={accounts.find((a) => a.id === d.card) || (plan.accounts || []).find((a) => a.id === d.card)!} size="sm" /> : d.person ? <Who size="sm" name={(plan.people || []).find((p) => p.id === d.person)?.name} n={(plan.people || []).findIndex((p) => p.id === d.person)} /> : <PayMark size="sm" x={(plan.payments || []).find((p) => p.id === d.payment)} />}
+          <span class="grow"><strong>{d.name}</strong><small>{d.pay ? '+' : '−'}{money(amountOf(d, plan, owes))}</small></span>
+          <Segmented label={`${d.name}, today`} value={d.done ? 'yes' : 'no'} pick={(c) => say([d.key], c === 'yes')} options={d.pay ? [['no', 'Not yet'], ['yes', 'Arrived']] : [['no', 'Not yet'], ['yes', 'Paid']]} />
+        </li>)}
+      </ul>
+      <p class="baltonight" role="status"><span>{check.name} at the end of today</span><strong>{money(tonight(read(check.id, est(check)) * rateOf(plan, check), asked, plan, owes))}</strong></p>
+    </section>;
+  // Right under checking and the cards, which it is about.
+  const shown = groups.map((g) => ({ g, list: accounts.filter((a) => g.kinds.includes(a.kind)) })).filter((x) => x.list.length);
+  const dueAfter = shown.filter((x) => x.list.some((a) => a.kind === 'card' || a.id === props.checking)).at(-1)?.g.key;
   return (
     <form class="finform finbalances" onSubmit={submit} {...watch}>
       <div class="formhead"><h2 id="finSheetTitle">{one ? `Update ${one.name}` : 'Update balances'}</h2></div>
@@ -112,8 +141,8 @@ export function BalancesForm(props: EditProps) {
         {pulled.problem && <span class="formerr bad" role="alert">{pulled.problem}</span>}
       </div>}
       {/* Under each group's heading, in its colour (Cash, Credit cards, Investments, Home & car, Loans), as the sidebar has them. */}
-      {groups.map((g) => ({ g, list: accounts.filter((a) => g.kinds.includes(a.kind)) })).filter((x) => x.list.length).map(({ g, list }) => (
-      <section key={g.key} class="balgroup" aria-labelledby={'balg-' + g.key}>
+      {shown.map(({ g, list }) => (<Fragment key={g.key}>
+      <section class="balgroup" aria-labelledby={'balg-' + g.key}>
       <h3 id={'balg-' + g.key} class="balgrouphead"><Dot color={g.color} />{g.name}</h3>
       <ul class={'balancelist' + (accounts.some((a) => a.kind === 'card') ? ' cards' : '')}>
         {list.map((a) => {
@@ -135,7 +164,8 @@ export function BalancesForm(props: EditProps) {
           );
         })}
       </ul>
-      </section>))}
+      </section>
+      {g.key === dueAfter && dueNow}</Fragment>))}
       {!accounts.length && <p class="muted">No accounts yet: add one first.</p>}
       {(() => {
         // What Save changes in all: how many differ from what was expected, and net worth by how much (in the plan's currency;
@@ -149,7 +179,7 @@ export function BalancesForm(props: EditProps) {
         return <p class="muted balsum" role="status">{off.length === 1 ? '1 balance differs' : `${off.length} balances differ`} from what was expected{Math.abs(worth) >= 0.005 ? <>: net worth <span class={worth < 0 ? 'bad' : 'ok'}>{(worth < 0 ? '−' : '+') + money(Math.abs(worth))}</span></> : ', net worth the same'}.</p>;
       })()}
       {!one && <label class="field cushion">Flag checking under <span class="moneyfield"><span aria-hidden="true">{currencySign()}</span><input inputmode="decimal" value={typed.cushion} onInput={type('cushion')} /></span></label>}
-      <Actions busy={busy || keeping} exists={false} remove={() => {}} close={props.close} problem={problem} touched={touched || Object.values(picked).some(Boolean)} />
+      <Actions busy={busy || keeping} exists={false} remove={() => {}} close={props.close} problem={problem} touched={touched || Object.values(picked).some(Boolean) || due.some((d, i) => d !== due0.current[i])} />
     </form>
   );
 }
