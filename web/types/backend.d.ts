@@ -237,6 +237,7 @@ declare namespace api {
     releases?: number;
     page?: string;
     image?: string;
+    fixes?: string[];
   }
   interface UpdatePlan {
     apps: api.UpdateApp[];

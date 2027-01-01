@@ -327,15 +327,20 @@ func (h *Cmd) emitUpdatePlan(ctx context.Context, ids []string, fresh bool) erro
 	known := map[string]releases.Preview{}
 	// The registries and the releases asked at once: each has its own wait.
 	images := make(chan map[string]string, 1)
+	holes := make(chan func(string) []string, 1)
 	go func() { images <- h.imageStatesNow(ctx, ids, fresh) }()
+	go func() { holes <- h.closedHoles(ctx) }()
 	if h.Previews != nil && len(ids) > 0 {
 		for _, p := range h.Previews(ctx, ids) {
 			known[p.App] = p
 		}
 	}
-	states := <-images
+	states, closed := <-images, <-holes
 	for _, id := range ids {
 		u := api.UpdateApp{ID: id, Name: h.AppName(id), Image: states[id]}
+		if u.Image == api.ImageReady {
+			u.Fixes = closed(id)
+		}
 		if p, ok := known[id]; ok {
 			u.Running, u.Page = p.Running, p.Page
 			switch {
