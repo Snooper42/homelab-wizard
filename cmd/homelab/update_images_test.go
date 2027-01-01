@@ -1,13 +1,18 @@
 package main
 
 import (
+	"context"
 	"encoding/json"
+	"fmt"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/Snooper42/homelab-wizard/internal/api"
+	"github.com/Snooper42/homelab-wizard/internal/cli/appscmd"
 	"github.com/Snooper42/homelab-wizard/internal/cli/clitest"
 	"github.com/Snooper42/homelab-wizard/internal/docker"
 )
@@ -70,6 +75,28 @@ func TestUpdatePlanAsksTheRegistries(t *testing.T) {
 				t.Errorf("%s: %+v (listed %v), want image %q", id, a, ok, image)
 			}
 		}
+	}
+	// Tdarr's update closes a critical hole, by the daily image check; Gluetun, up to date, is said nothing of.
+	old := appscmd.ImageCheck
+	t.Cleanup(func() { appscmd.ImageCheck = old })
+	at := time.Now().UTC().Format(time.RFC3339)
+	holed := func(image, was, newest string) string {
+		return fmt.Sprintf(`{"image":%q,"platforms":{%q:{"newest":%q,"builds":[
+			{"index":%q,"digest":%q,"checkedAt":%q,"critical":0},{"index":%q,"digest":%q,"checkedAt":%q,"critical":2,"fixedByUpdate":["CVE-1","CVE-2"]}]}}}`,
+			image, runtime.GOARCH, newest, newest, newest, at, was, was, at)
+	}
+	appscmd.ImageCheck = func(context.Context) ([]byte, error) {
+		return []byte(`{"version":1,"madeAt":"` + at + `","images":[` + holed("docker.io/haveagitgat/tdarr:latest", "sha256:old", "sha256:new") + "," +
+			holed("docker.io/qmcgaw/gluetun:latest", "sha256:same", "sha256:newer") + "]}"), nil
+	}
+	if p := plan(); strings.Join(p["tdarr"].Fixes, " ") != "CVE-1 CVE-2" || len(p["gluetun"].Fixes) != 0 || len(p["ntfy"].Fixes) != 0 {
+		t.Errorf("the holes updates close: Tdarr %v, Gluetun %v, ntfy %v", p["tdarr"].Fixes, p["gluetun"].Fixes, p["ntfy"].Fixes)
+	}
+	if err := os.Remove(filepath.Join(root, "data", "digests.json")); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Truncate(calls, 0); err != nil {
+		t.Fatal(err)
 	}
 	check(plan(), map[string]string{"tdarr": api.ImageReady, "gluetun": api.ImageCurrent, "ntfy": "", "nginx-proxy-manager": api.ImageCurrent})
 	if c := clitest.ReadCalls(t, calls); strings.Contains(c, "pull") {

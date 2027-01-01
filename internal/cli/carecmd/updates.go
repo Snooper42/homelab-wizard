@@ -81,6 +81,8 @@ func (h *Cmd) Updates(ctx context.Context, args []string) error {
 		if err := h.Backup().HoldUpdates(a.ID, action == "hold"); err != nil {
 			return err
 		}
+		// Who turned them off is told apart from an update that didn't start (BackAfterFailedUp).
+		h.Record("settings", a.ID, h.Who(), map[bool]string{true: "Turned its nightly updates off", false: "Turned its nightly updates on"}[action == "hold"])
 		if action == "hold" {
 			u.OK("%s is left out of nightly updates (homelab updates release %s)", a.Name(), a.ID)
 		} else {

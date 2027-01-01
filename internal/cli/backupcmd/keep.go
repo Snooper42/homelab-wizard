@@ -539,15 +539,26 @@ func (h *Cmd) databaseUp(ctx context.Context, client *docker.Client, db *catalog
 
 // CopyUpdating copies the data of each app whose image the pull just
 // changed, and returns the apps to start on their new images. An app whose
-// copy failed starts again as it was and is not updated.
-func (h *Cmd) CopyUpdating(ctx context.Context, client *docker.Client, ids []string) (update, notCopied []string, copied map[string]docker.Container) {
-	copied = map[string]docker.Container{}
+// copy failed starts again as it was and is not updated: notCopied, with why.
+// waits, asked of each in turn, says why one isn't to be updated, given those
+// before it that weren't: it is neither stopped nor copied, as a new copy takes
+// the place of the one from its last update (PruneCopies).
+func (h *Cmd) CopyUpdating(ctx context.Context, client *docker.Client, ids []string, waits func(id string, notCopied map[string]error) error) (update []string, notCopied map[string]error, copied map[string]docker.Container) {
+	copied, notCopied = map[string]docker.Container{}, map[string]error{}
 	containers, err := client.Containers(ctx)
 	if err != nil {
 		h.UI.Warn("no copies before the update: %v", err)
-		return nil, ids, copied
+		for _, id := range ids {
+			notCopied[id] = err
+		}
+		return nil, notCopied, copied
 	}
 	for _, id := range ids {
+		if why := waits(id, notCopied); why != nil {
+			h.UI.Warn("%s: %v", id, why)
+			notCopied[id] = why
+			continue
+		}
 		a, ok := h.Catalog.Get(id)
 		var ctr docker.Container
 		found := false
@@ -574,7 +585,7 @@ func (h *Cmd) CopyUpdating(ctx context.Context, client *docker.Client, ids []str
 				h.jobDone(a.ID)
 			}
 			_ = os.RemoveAll(cp.Dir)
-			notCopied = append(notCopied, id)
+			notCopied[id] = err
 			continue
 		}
 		h.UI.Info("%s: %s (%s)", a.Name(), h.CopySaid(cp), h.Rel(cp.Dir))
@@ -600,14 +611,14 @@ func ranOn(ctx context.Context, client *docker.Client, a *catalog.App, old strin
 // so nothing new is lost (ADR-0020). Before, it stayed stopped: the update
 // had stopped it, the watchdog starts no stopped app, and no rollback knew
 // of an earlier image, as the new one had never run (Phase 3, flow 3).
-func (h *Cmd) BackAfterFailedUp(ctx context.Context, client *docker.Client, copied map[string]docker.Container, why error) {
+func (h *Cmd) BackAfterFailedUp(ctx context.Context, client *docker.Client, copied map[string]docker.Container, why error, hold bool) {
 	if len(copied) == 0 {
 		return
 	}
 	ctx = context.WithoutCancel(ctx) // an interrupted update too: they are stopped
 	path := updates.HistoryPath(h.Root)
 	hist := updates.LoadHistory(path)
-	was := hist.Clone()
+	was, heldBefore := hist.Clone(), updates.Held(h.EnvMap())
 	for _, id := range slices.Sorted(maps.Keys(copied)) {
 		ctr := copied[id]
 		a, ok := h.Catalog.Get(id)
@@ -641,6 +652,18 @@ func (h *Cmd) BackAfterFailedUp(ctx context.Context, client *docker.Client, copi
 		}
 		if err != nil {
 			h.UI.Warn("%s: its new image did not start, and going back failed too: %v", a.Name(), err)
+			continue
+		}
+		if !hold {
+			// Another app's fault: its own new image was never shown to be
+			// bad, so the next night tries it again.
+			if !slices.Contains(heldBefore, id) {
+				if err := h.HoldUpdates(id, false); err != nil {
+					h.UI.Warn("%s: its nightly updates are still off: %v", a.Name(), err)
+				}
+			}
+			h.UI.OK("%s: %v, so it runs the one from before again, with its data from just before", a.Name(), why)
+			h.Record("rollback", id, h.Who(), "Went back to the version from before its update, which was cut short")
 			continue
 		}
 		h.UI.OK("%s: its new image did not start, so it runs the one from before again, with its data from just before; its updates are held until homelab updates release %s", a.Name(), id)

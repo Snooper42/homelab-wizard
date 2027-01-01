@@ -3,12 +3,19 @@ import { render } from '../parts/guard';
 import { diskBytes, purgeableWords } from '../format';
 import { diskTone, diskWord } from '../parts/diskState';
 import { segments, StorageLegend, StorageParts } from '../parts/storage';
+import { Row, Rows } from '../parts/Row';
+import { Sheet } from '../parts/Sheet';
+import { errorText } from '../core';
+import { hostOnlyWords, hostSystem } from '../mirror';
+
+/** Where a drive's own Trash is emptied: macOS lets no other app do it. */
+const bin = hostSystem === 'mac' ? 'empty it in Finder' : hostSystem === 'windows' ? 'empty it in File Explorer' : 'empty it in your file manager';
 
 /** One disk as a storage bar, as in System Settings: its name and what is free, the used part split by what takes it
  * (Movies, Photos, Apps…) with a legend; one fill until it is first measured. Every disk is drawn the same way: one
  * getting full (yellow) or nearly full (red: diskState) says so in its words alone (the owner, Dec 22). What lives on
  * it, why it is full and what could be freed, on hover. */
-function DiskBar({ d }: { d: app.Disk }) {
+function DiskBar({ d, empty }: { d: app.Disk; empty?: () => void }) {
   const used = d.total ? Math.min(100, Math.max(1, Math.round(100 * (1 - d.free / d.total)))) : 0;
   const tone = diskTone(d);
   const segs = segments(d);
@@ -27,6 +34,10 @@ function DiskBar({ d }: { d: app.Disk }) {
       {segs.length
         ? <StorageLegend segs={segs} />
         : <div class="muted small">{d.label}</div>}
+      {!!d.held?.length && <Rows kind="heldlist">{d.held.map((h) => h.library
+        ? <Row key="library" title="Library’s trash" sub={`${diskBytes(h.bytes)} · empties itself within a week`}
+          end={empty ? <button type="button" class="small" aria-label={`Empty Library’s trash on ${d.name}`} onClick={empty}>Empty…</button> : <span class="muted small">{hostOnlyWords}</span>} />
+        : <Row key="own" title="Trash" sub={`${diskBytes(h.bytes)} · ${bin}`} />)}</Rows>}
     </div>
   );
 }
@@ -35,25 +46,42 @@ export interface DisksProps {
   disks: app.Disk[];
   /** Measures the folders now and gives the disks back (Measure now); none on a phone or a paired computer. */
   measure?: () => Promise<app.Disk[]>;
+  /** Empties Library's trash on a drive; only at the homelab's computer. */
+  empty?: (d: app.Disk) => Promise<unknown>;
 }
 
 /** Settings › Storage: the disks the homelab uses, over its storage settings (they were on This Mac's page, the Settings handoff). */
-export function Disks({ disks, measure }: DisksProps) {
+export function Disks({ disks, measure, empty }: DisksProps) {
   const [shown, setShown] = useState<app.Disk[] | null>(null);
   const [busy, setBusy] = useState(false);
   useEffect(() => setShown(null), [disks]); // the machine read again: its disks, not the last Measure now's
+  const [asked, setAsked] = useState<app.Disk | null>(null);
+  const [emptying, setEmptying] = useState(false);
+  const [why, setWhy] = useState('');
+  useEffect(() => { const el = document.getElementById('trashSheet'); if (el) el.hidden = !asked; }, [asked]);
   const list = shown || disks;
   if (!list.length) return null;
   const now = async () => {
     setBusy(true);
     try { setShown(await measure!()); } catch { /* the error is shown by the caller */ } finally { setBusy(false); }
   };
-  return (
+  const go = async () => {
+    setEmptying(true); setWhy('');
+    try { await empty!(asked!); setAsked(null); } catch (e) { setWhy(errorText(e)); } finally { setEmptying(false); }
+  };
+  const holds = asked?.held?.find((h) => h.library)?.bytes || 0;
+  return (<>
     <section class="setgroup">
       {measure && <div class="disksbar"><button class="small" id="measureNow" disabled={busy} onClick={now}>{busy ? 'Measuring…' : 'Measure now'}</button></div>}
-      <div class="setbox"><div id="diskSpace" class="disks">{list.map((d) => <DiskBar key={d.label + d.name} d={d} />)}</div></div>
+      <div class="setbox"><div id="diskSpace" class="disks">{list.map((d) => <DiskBar key={d.label + d.name} d={d} empty={empty && d.name ? () => { setWhy(''); setAsked(d); } : undefined} />)}</div></div>
     </section>
-  );
+    <Sheet id="trashSheet" titleId="trashTitle">
+      <h2 id="trashTitle">{asked && `Empty Library’s trash on ${asked.name}?`}</h2>
+      <p class="lead">{asked && `${diskBytes(holds)} that Library replaced or threw away, deleted for good. Undo can’t bring it back. Your libraries stay as they are.`}</p>
+      {why && <p class="bad" role="alert">{why}</p>}
+      <div class="actions"><button type="button" class="small" disabled={emptying} onClick={() => setAsked(null)}>Cancel</button><button type="button" class="btn danger" id="trashGo" disabled={emptying} onClick={go}>{emptying ? 'Emptying…' : 'Empty it'}</button></div>
+    </Sheet>
+  </>);
 }
 
-export const mountDisks = (el: Element, disks: app.Disk[], measure?: () => Promise<app.Disk[]>) => render(<Disks disks={disks} measure={measure} />, el);
+export const mountDisks = (el: Element, props: DisksProps) => render(<Disks {...props} />, el);

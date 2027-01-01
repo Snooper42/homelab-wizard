@@ -237,6 +237,7 @@ declare namespace api {
     releases?: number;
     page?: string;
     image?: string;
+    fixes?: string[];
   }
   interface UpdatePlan {
     apps: api.UpdateApp[];
@@ -285,6 +286,7 @@ declare namespace app {
     grew?: string;
     purgeable?: number;
     parts?: diskspace.Part[];
+    held?: diskspace.Held[];
     fullIn?: number;
   }
   interface Download {
@@ -750,6 +752,10 @@ declare namespace custom {
 }
 
 declare namespace diskspace {
+  interface Held {
+    bytes: number;
+    library?: boolean;
+  }
   interface Part {
     kind: string;
     name: string;
@@ -2699,6 +2705,7 @@ interface Backend {
     DuplicatiJobs(): Promise<duplicati.Job[]>;
     EmailReport(): Promise<void>;
     EmptyRecycleBin(): Promise<wiring.BestData>;
+    EmptyTrash(arg1: string): Promise<void>;
     ExplainLogs(arg1: string): Promise<string>;
     Explainer(): Promise<string>;
     ExportFinances(arg1: string, arg2: string): Promise<string>;

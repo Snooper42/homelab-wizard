@@ -258,6 +258,13 @@ actor APIClient {
         return try await call("AppPeople", [.string(appID)], as: AppPeople.self)
     }
 
+    /// How many play something from an app now, never who or what: 0 when
+    /// it can't be asked. The owner's phones over https.
+    func playing(appID: String) async throws -> Int {
+        guard AppStatus.isValidID(appID) else { throw APIError.invalidAppID }
+        return try await call("Playing", [.string(appID)], as: Int.self)
+    }
+
     /// Whether AdGuard Home blocks ads now: the owner's phones over https.
     func adBlocking() async throws -> AdBlocking {
         try await call("AdBlocking", as: AdBlocking.self)

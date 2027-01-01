@@ -50,6 +50,8 @@ final class AppActionsViewModel {
         let action: AppAction
         let apps: [AppStatus]
         var until: StopChoice? = nil
+        /// How many play something from it now: a Stop or Restart cuts them off.
+        var playing = 0
 
         var title: String {
             apps.count == 1 ? action.confirmationTitle(for: apps[0]) : "\(action.title) \(apps.count) apps?"
@@ -60,6 +62,10 @@ final class AppActionsViewModel {
         }
 
         var message: String {
+            if apps.count == 1, playing > 0, action == .stop || action == .restart {
+                let now = "\(playing) playing now: that stops."
+                return action == .stop ? "\(now) \(apps[0].name) stays stopped until you start it again." : now
+            }
             if apps.count == 1 { return action.confirmationMessage(for: apps[0]) }
             let names = apps.prefix(6).map(\.name).joined(separator: ", ") + (apps.count > 6 ? ", …" : "")
             return "\(names). Nothing starts them again by itself until you do. Anyone using them right now loses them."
@@ -67,6 +73,8 @@ final class AppActionsViewModel {
     }
 
     private(set) var group: GroupProgress?
+    /// How many play something from the app whose page is open, once known.
+    private(set) var playing: [AppStatus.ID: Int] = [:]
 
     var confirmation: Confirmation?
     /// A setting being saved, as the person set it, shown until Status agrees.
@@ -202,6 +210,27 @@ final class AppActionsViewModel {
         return me.computer?.answers("AppPeople") == true
     }
 
+    /// The apps that can say how many play from them, as the computer's `internal/playing`.
+    static let playsMedia: Set<AppStatus.ID> = ["jellyfin", "navidrome", "decypharr"]
+
+    /// Reads how many play from `app` now, every half minute while its page is
+    /// open: the owner's device over https, from a computer that answers it.
+    func watchPlaying(_ app: AppStatus) async {
+        guard Self.playsMedia.contains(app.id), app.isRunning, let me = device(), !me.isMember, !me.unencrypted,
+              me.computer?.answers("Playing") == true
+        else { return }
+        defer { playing[app.id] = nil }
+        while !Task.isCancelled {
+            await readPlaying(app)
+            try? await Task.sleep(for: .seconds(30))
+        }
+    }
+
+    /// Unanswered, it's not known, and nothing more is asked than before.
+    func readPlaying(_ app: AppStatus) async {
+        playing[app.id] = try? await api.playing(appID: app.id)
+    }
+
     /// Ad Blocking on AdGuard Home's page: as Who Uses It, the owner's device over https.
     var canSeeAds: Bool {
         guard let me = device(), !me.isMember, !me.unencrypted else { return false }
@@ -280,10 +309,12 @@ final class AppActionsViewModel {
 
     // MARK: Running
 
-    /// From a button: Stop and Roll back ask for confirmation first, and the others run.
+    /// From a button: Stop and Roll back ask for confirmation first, and so
+    /// does Restart while somebody plays from it. The others run.
     func request(_ action: AppAction, on app: AppStatus) {
-        if action.needsConfirmation {
-            confirmation = Confirmation(action: action, apps: [app])
+        let now = playing[app.id] ?? 0
+        if action.needsConfirmation || (action == .restart && now > 0) {
+            confirmation = Confirmation(action: action, apps: [app], playing: now)
         } else {
             Task { await run(action, on: app) }
         }
