@@ -36,7 +36,7 @@ Every outside address Homelab Wizard itself contacts. What each request carries,
 | Alerts on the web page | Your browser's push service (Apple, Google, Mozilla or Microsoft) | That an alert was sent. Its words, a film's name among them, are encrypted |
 | A bank connection | SimpleFIN Bridge or Plaid (`production.plaid.com`), once a day | Which account to read. Nothing of yours is sent but its key |
 | A Logo.dev key | Logo.dev (`img.logo.dev`), once per name | The name of a shop, service or payee. Never an amount or a person |
-| TorBox | TorBox (`api.torbox.app`), up to every minute | Which releases you want or play, with your key |
+| TorBox | TorBox (`api.torbox.app`), up to every minute, and its file servers while something plays | Which releases you want or play, with your key |
 | Saved Cloudflare, Hardcover and Comic Vine keys | Their own service, every 6 hours, to see that the key still works | The key |
 | Game requests | GitHub (`raw.githubusercontent.com`), every 90 days, on **Connect apps** | Nothing of yours: lists of which games exist |
 | Library, for music | LRCLIB (`lrclib.net`), MusicBrainz (`musicbrainz.org`), Cover Art Archive, iTunes, Amazon, AlbumArt.org and Last.fm; AcoustID, only with its `fpcalc` tool installed | Songs' and albums' titles, artists and lengths, from new music or a cleanup. AcoustID gets a song's sound fingerprint. Never a file |
