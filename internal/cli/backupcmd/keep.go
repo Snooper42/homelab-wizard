@@ -540,7 +540,10 @@ func (h *Cmd) databaseUp(ctx context.Context, client *docker.Client, db *catalog
 // CopyUpdating copies the data of each app whose image the pull just
 // changed, and returns the apps to start on their new images. An app whose
 // copy failed starts again as it was and is not updated: notCopied, with why.
-func (h *Cmd) CopyUpdating(ctx context.Context, client *docker.Client, ids []string) (update []string, notCopied map[string]error, copied map[string]docker.Container) {
+// waits, asked of each in turn, says why one isn't to be updated, given those
+// before it that weren't: it is neither stopped nor copied, as a new copy takes
+// the place of the one from its last update (PruneCopies).
+func (h *Cmd) CopyUpdating(ctx context.Context, client *docker.Client, ids []string, waits func(id string, notCopied map[string]error) error) (update []string, notCopied map[string]error, copied map[string]docker.Container) {
 	copied, notCopied = map[string]docker.Container{}, map[string]error{}
 	containers, err := client.Containers(ctx)
 	if err != nil {
@@ -551,6 +554,11 @@ func (h *Cmd) CopyUpdating(ctx context.Context, client *docker.Client, ids []str
 		return nil, notCopied, copied
 	}
 	for _, id := range ids {
+		if why := waits(id, notCopied); why != nil {
+			h.UI.Warn("%s: %v", id, why)
+			notCopied[id] = why
+			continue
+		}
 		a, ok := h.Catalog.Get(id)
 		var ctr docker.Container
 		found := false
@@ -570,7 +578,12 @@ func (h *Cmd) CopyUpdating(ctx context.Context, client *docker.Client, ids []str
 		cp, err := h.CopyBeforeUpdate(ctx, client, a, ctr)
 		if err != nil {
 			h.UI.Warn("%s: the copy of its data before the update failed, so it was not updated: %v", a.Name(), err)
-			h.StartAsItWas(ctx, client, id)
+			// An interrupted update too: the copy had stopped it.
+			if serr := client.Compose(context.WithoutCancel(ctx), h.Project(a.File), a.Profiles, "start", a.ID); serr != nil {
+				h.UI.Warn("%s: starting it again failed too: %v", a.Name(), serr)
+			} else {
+				h.jobDone(a.ID)
+			}
 			_ = os.RemoveAll(cp.Dir)
 			notCopied[id] = err
 			continue
@@ -580,20 +593,6 @@ func (h *Cmd) CopyUpdating(ctx context.Context, client *docker.Client, ids []str
 		copied[id] = ctr
 	}
 	return update, notCopied, copied
-}
-
-// StartAsItWas starts an app its copy had stopped, on the image it has: an
-// interrupted update's too.
-func (h *Cmd) StartAsItWas(ctx context.Context, client *docker.Client, id string) {
-	a, ok := h.Catalog.Get(id)
-	if !ok {
-		return
-	}
-	if err := client.Compose(context.WithoutCancel(ctx), h.Project(a.File), a.Profiles, "start", a.ID); err != nil {
-		h.UI.Warn("%s: starting it again failed too: %v", a.Name(), err)
-		return
-	}
-	h.jobDone(a.ID)
 }
 
 // ranOn says whether an app's container on another image than old ever started,

@@ -397,33 +397,20 @@ func (h *Cmd) lifecycleProject(ctx context.Context, client *docker.Client, actio
 	run := func(args ...string) error { return client.Compose(ctx, p, pa.Profiles, args...) }
 	switch action {
 	case "update":
-		// The new images are here (fetchUpdates): a copy of each app's
-		// data before it moves to its new one.
-		ids, notCopied, copied := h.Backup().CopyUpdating(ctx, client, pa.IDs)
-		left = notCopied
 		containers, _ := client.Containers(ctx)
 		// Compose's up of an app brings up what it needs too, on its new
 		// image: one that needs an app left behind (its copy failed, or it
 		// didn't start) isn't started, or it would move that one as well.
-		needs := func(id string, left notMoved) error {
+		needs := func(id string, left map[string]error) error {
 			if via := h.needsOneOf(id, left, containers); via != "" {
 				return needsErr(h.AppName(via))
 			}
 			return nil
 		}
-		ids = h.neededFirst(ids, containers)
-		ids = slices.DeleteFunc(ids, func(id string) bool {
-			why := needs(id, left)
-			if why == nil {
-				return false
-			}
-			if _, stopped := copied[id]; stopped {
-				h.Backup().StartAsItWas(ctx, client, id)
-			}
-			h.UI.Warn("%s: %v", id, why)
-			left[id] = why
-			return true
-		})
+		// The new images are here (fetchUpdates): a copy of each app's
+		// data before it moves to its new one.
+		ids, notCopied, copied := h.Backup().CopyUpdating(ctx, client, h.neededFirst(pa.IDs, containers), needs)
+		left = notCopied
 		var notUp notMoved
 		updated, notUp = eachAlone(ctx, ids, func(ids []string) error { return run(append([]string{"up", "--detach"}, ids...)...) }, needs)
 		for _, id := range ids { // what others need, first
@@ -532,7 +519,7 @@ var aloneFor = 15 * time.Minute
 // couldn't be fetched, or didn't start, held back every app of its project.
 // not, when there is one, says why an app isn't to be tried, given the ones
 // that failed before it.
-func eachAlone(ctx context.Context, ids []string, do func(ids []string) error, not func(id string, failed notMoved) error) (done []string, failed notMoved) {
+func eachAlone(ctx context.Context, ids []string, do func(ids []string) error, not func(id string, failed map[string]error) error) (done []string, failed notMoved) {
 	failed = notMoved{}
 	if len(ids) == 0 {
 		return nil, failed

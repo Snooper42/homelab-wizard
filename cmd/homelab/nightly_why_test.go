@@ -2,11 +2,16 @@ package main
 
 import (
 	"context"
+	"errors"
+	"os"
+	"path/filepath"
 	"regexp"
 	"slices"
 	"strings"
 	"testing"
+	"time"
 
+	"github.com/Snooper42/homelab-wizard/internal/backup"
 	"github.com/Snooper42/homelab-wizard/internal/cli"
 	"github.com/Snooper42/homelab-wizard/internal/cli/clitest"
 	"github.com/Snooper42/homelab-wizard/internal/docker"
@@ -22,7 +27,7 @@ func nightOf(t *testing.T, gluetun string) (alert, calls string) {
 }
 
 // nightIn is nightOf with these apps' nightly updates off, and the homelab it ran in.
-func nightIn(t *testing.T, gluetun, held string) (alert, calls, root string) {
+func nightIn(t *testing.T, gluetun, held string, before ...func(root string)) (alert, calls, root string) {
 	t.Helper()
 	var shown []string
 	saved := cli.DesktopNotify
@@ -39,6 +44,9 @@ func nightIn(t *testing.T, gluetun, held string) (alert, calls, root string) {
 		{Name: "tdarr", Image: "x", ImageID: "sha256:t1", Running: true, Health: "healthy", Project: media, Service: "tdarr"},
 	})
 	root, _ = clitest.RepoCopy(t, "TUNNEL_TOKEN=", "UPDATES_HELD="+held)
+	for _, do := range before {
+		do(root)
+	}
 	out, _ := homelabCmd(t, root, "", "update", "--all", "--nightly", "--apply")
 	if len(shown) != 1 {
 		t.Fatalf("%d alerts: %q\n%s", len(shown), shown, out)
@@ -105,7 +113,14 @@ func ups(calls string) (out []string) {
 // isn't started on its own either, and both run on as they were. The apps that need neither are updated.
 func TestNoAppIsMovedPastACopyThatFailed(t *testing.T) {
 	t.Setenv("FAKE_FAILS", " stop gluetun")
-	alert, calls, root := nightIn(t, "healthy", "")
+	earlier := ""
+	alert, calls, root := nightIn(t, "healthy", "", func(root string) {
+		cp := backup.NewCopy(filepath.Join(root, "recovery-staging"), "qbittorrent", "sha256:q0", time.Now().Add(-48*time.Hour))
+		if err := errors.Join(os.MkdirAll(cp.Dir, 0o700), cp.Save()); err != nil {
+			t.Fatal(err)
+		}
+		earlier = cp.Dir
+	})
 	if len(ups(calls)) == 0 {
 		t.Fatalf("nothing updated:\n%s", calls)
 	}
@@ -114,8 +129,12 @@ func TestNoAppIsMovedPastACopyThatFailed(t *testing.T) {
 			t.Errorf("moved past the copy that failed: %s", l)
 		}
 	}
-	if !strings.Contains(calls, " start gluetun") || !strings.Contains(calls, " start qbittorrent") {
-		t.Errorf("stopped for their copies, and not started again:\n%s", calls)
+	if !strings.Contains(calls, " start gluetun") || strings.Contains(calls, " stop qbittorrent") {
+		t.Errorf("Gluetun not started again, or qBittorrent stopped for nothing:\n%s", calls)
+	}
+	// Its copy from its last update is still the one to go back to, and no other was made.
+	if cs := backup.Copies(filepath.Join(root, "recovery-staging"), "qbittorrent"); len(cs) != 1 || cs[0].Dir != earlier {
+		t.Errorf("qBittorrent's copies: %+v, want the one from before, %s", cs, earlier)
 	}
 	if !strings.Contains(alert, "\nqBittorrent: it needs Gluetun, which wasn't updated.") || !regexp.MustCompile(`Updated: [^.]*Radarr`).MatchString(alert) {
 		t.Errorf("the alert:\n%s", alert)
