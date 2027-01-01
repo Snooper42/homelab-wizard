@@ -30,6 +30,7 @@ Runs a speed test every six hours (`SPEEDTEST_SCHEDULE`) and keeps the history, 
 - A Laravel (PHP) web app with a Filament admin interface, packaged by LinuxServer.io with nginx and PHP in one container.
 - On the `SPEEDTEST_SCHEDULE` cron (every six hours by default), its scheduler runs Ookla's Speedtest CLI inside the container and stores the result: download, upload, ping, jitter, packet loss, and the server used.
 - Results and settings are in SQLite (`DB_CONNECTION: sqlite`) in its `/config` folder.
+- Home › **Analytics** reads the last 30 days of results from that file for its **Internet** card: the time, speeds and ping of each test, never the address or place a test also records.
 - `APP_KEY` (`SPEEDTEST_APP_KEY`) encrypts its sessions and stored secrets; `APP_URL` is its https address.
 - The test runs from the container over this Mac's connection, so anything that slows the Mac's connection (a VPN, a big download) shows in the results.
 

@@ -505,6 +505,7 @@ try { if ((window.__MOCK || {}).tidyTab) localStorage.setItem('homelab.tidyTab',
       const months = M.months || {}, list = Object.keys(months).sort().reverse(), m = month || list[0] || '2026-12';
       return later({ months: list, report: months[m] || { month: m, days: 0, of: 0, checks: 0, passed: 0, down: [], nights: 0, nightsFailed: 0, tests: 0, testsFailed: 0, updates: 0, updated: [], undone: [], healed: 0, saved: 0 } });
     },
+    NetSpeed: () => (M.netSpeedError ? Promise.reject(new Error(M.netSpeedError)) : later(M.netSpeed || { usual: { day: '', down: 0, up: 0 }, days: [] })),
     PrintMonth: (month, html) => { (M.printed ??= []).push({ name: month, html }); return later(null); },
     SavingsHistory: () => later(M.savingsHistory || []),
     // Finances: the example household read forward (finance.json, from internal/finance's TestPreview); a save keeps the plan as typed.

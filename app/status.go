@@ -24,6 +24,7 @@ import (
 	"github.com/Snooper42/homelab-wizard/internal/duplicati"
 	"github.com/Snooper42/homelab-wizard/internal/health"
 	"github.com/Snooper42/homelab-wizard/internal/history"
+	"github.com/Snooper42/homelab-wizard/internal/netspeed"
 	"github.com/Snooper42/homelab-wizard/internal/notify"
 	"github.com/Snooper42/homelab-wizard/internal/outside"
 	"github.com/Snooper42/homelab-wizard/internal/savings"
@@ -383,6 +384,12 @@ func (a *App) Usage() ([]docker.Stat, error) {
 // Month is one month added up ("2026-12"; "" for the newest), for Analytics'
 // This month.
 func (a *App) Month(month string) core.MonthView { return core.Month(a.root, month, time.Now()) }
+
+// NetSpeed is how fast the internet connection is, as Speedtest Tracker
+// tested it, for Analytics' Internet card; empty before its first test.
+func (a *App) NetSpeed() (netspeed.Speed, error) {
+	return netspeed.Read(netspeed.Path(a.root), time.Now())
+}
 
 // UsageHistory is the last days (1 to 31) of what the apps took from the
 // machine, oldest first, as the agent sampled it every 5 minutes: the

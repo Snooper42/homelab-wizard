@@ -236,7 +236,7 @@ func TestWebMethodTablesDoNotOverlap(t *testing.T) {
 	}
 	slices.Sort(got)
 	want := []string{"Answers", "BackupGaps", "ClearStopped", "CopyAppKey", "CopySetting", "CrashSeen", "DownloadsPrivate", "Explainer",
-		"Kept", "MarkKept", "MeasureStorage", "Month", "People", "QR", "RecoveryKit", "SecondCopy", "SendTargets", "SendToPhone", "StartRuntime", "Storage", "Unkept", "UpdateWizard", "Usage", "WizardUpdate"}
+		"Kept", "MarkKept", "MeasureStorage", "Month", "NetSpeed", "People", "QR", "RecoveryKit", "SecondCopy", "SendTargets", "SendToPhone", "StartRuntime", "Storage", "Unkept", "UpdateWizard", "Usage", "WizardUpdate"}
 	if !slices.Equal(got, want) || len(seen) != len(want) {
 		t.Errorf("webMethods = %v (%d in the tables), want %v", got, len(seen), want)
 	}

@@ -26,6 +26,7 @@ import (
 	"github.com/Snooper42/homelab-wizard/internal/explain"
 	"github.com/Snooper42/homelab-wizard/internal/host"
 	"github.com/Snooper42/homelab-wizard/internal/kept"
+	"github.com/Snooper42/homelab-wizard/internal/netspeed"
 	"github.com/Snooper42/homelab-wizard/internal/people"
 	"github.com/Snooper42/homelab-wizard/internal/selfupdate"
 	"github.com/Snooper42/homelab-wizard/internal/settings"
@@ -160,6 +161,9 @@ func (h *Cmd) webStatusMethods() map[string]companion.Method {
 				_ = json.Unmarshal(args[0], &month)
 			}
 			return core.Month(root, month, time.Now()), nil
+		}),
+		"NetSpeed": webRead(func(context.Context, []json.RawMessage) (any, error) {
+			return netspeed.Read(netspeed.Path(root), time.Now())
 		}),
 		"SecondCopy":       webRead(func(context.Context, []json.RawMessage) (any, error) { return core.SecondCopy(root), nil }),
 		"BackupGaps":       webRead(func(ctx context.Context, _ []json.RawMessage) (any, error) { return core.BackupGaps(ctx, root) }),

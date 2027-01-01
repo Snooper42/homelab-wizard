@@ -44,6 +44,10 @@ const aMonth = { month: '2026-12', days: 29, of: 31, checks: 88120, passed: 0.99
 const quietMonth = { ...aMonth, month: '2026-11', days: 30, of: 30, passed: 1, down: [], nights: 30, nightsFailed: 0, tests: 0, updates: 0, updated: [], undone: [], healed: 0, saved: 0 };
 const months = { '2026-12': aMonth, '2026-11': quietMonth };
 const words = (page, sel) => page.$eval(sel, (e) => e.innerText.replace(/\s+/g, ' ').trim());
+const hoursBack = (h) => new Date(Date.now() - h * 36e5).toISOString();
+// A month of tests, a day's dip among them.
+const netSpeed = { last: { at: hoursBack(2), down: 480e6, up: 38.4e6, ping: 12.3 }, usual: { day: '', down: 470e6, up: 38e6 },
+  days: Array.from({ length: 30 }, (_, i) => ({ day: hoursBack((29 - i) * 24).slice(0, 10), down: (i === 17 ? 210 : 455 + (i * 7) % 40) * 1e6, up: 38e6 })) };
 export const homeAnalyticsSmokes = [
   { name: 'This month: what was down, the backups, the updates and what it saved; an earlier month; Print', screen: 'status', mock: { months }, run: async (page) => {
     await toStatusPart(page, 'analytics');
@@ -75,6 +79,34 @@ export const homeAnalyticsSmokes = [
     await page.waitForSelector('#monthUp', { timeout: 5000 });
     await assertCleanLayout(page);
     if (await page.$('.monthtools button')) throw new Error('Print is the computer’s');
+  } },
+  { name: 'Analytics: the internet’s speed, what is usual, a slow one and one that failed', screen: 'status', mock: { netSpeed }, run: async (page) => {
+    await toStatusPart(page, 'analytics');
+    await page.waitForSelector('#antNet', { timeout: 5000 });
+    const said = await words(page, '#antNet');
+    if (!/^Internet 2 hours ago 480 Mbps down 38 Mbps up · 12 ms · usually 470 Mbps Last 30 days/.test(said)) throw new Error('said: ' + said);
+    if (await page.$('#antNet .antfig.warn')) throw new Error('a usual speed marked slow');
+    if (await page.locator('#antNet .antticks span').count() !== 3 || /Now|AM|PM/.test(await words(page, '#antNet .antticks'))) throw new Error('the line’s days: ' + await words(page, '#antNet .antticks'));
+    for (const [w, h] of [[1024, 720], [1280, 800]]) { await page.setViewportSize({ width: w, height: h }); await assertCleanLayout(page); }
+    if (await page.$eval('#antNet .antmarks span', (e) => e.getBoundingClientRect().height) > 20) throw new Error('the scale wraps');
+    await page.locator('#antNet').scrollIntoViewIfNeeded();
+  } },
+  { name: 'Analytics on a phone: a slow internet and a test that failed fit', screen: 'status', phone: ['companion', 'can-change'],
+    mock: { netSpeed: { ...netSpeed, last: { ...netSpeed.last, down: 92e6 }, failed: hoursBack(1) } }, run: async (page) => {
+      await page.setViewportSize({ width: 390, height: 844 });
+      await page.click('#statusChips .sidedropbtn');
+      await page.click('#statusChips .sideunder');
+      await page.click('#statusChips [data-key="analytics"]');
+      await page.waitForSelector('#antNet .antfig.warn', { timeout: 5000 });
+      if (!/^Internet Last test failed an hour ago 92 Mbps down/.test(await words(page, '#antNet'))) throw new Error('said: ' + await words(page, '#antNet'));
+      await page.locator('#antNet').scrollIntoViewIfNeeded();
+      await assertCleanLayout(page);
+    } },
+  { name: 'Analytics before the first speed test has no Internet card', screen: 'status', run: async (page) => {
+    await toStatusPart(page, 'analytics');
+    await page.waitForSelector('#antApps', { timeout: 5000 });
+    await page.waitForTimeout(300);
+    if (await page.$('#antNet')) throw new Error('an empty card');
   } },
   { name: 'This month with nothing on record yet says so', screen: 'status', run: async (page) => {
     await toStatusPart(page, 'analytics');

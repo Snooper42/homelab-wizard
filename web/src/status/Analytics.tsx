@@ -9,6 +9,7 @@ import { ago, bytes, diskBytes } from '../format';
 import { formatMem, helperOwners, homelabMemory, memoryByApp, type Footprint } from './memory';
 import { segments, StorageLegend, StorageParts } from '../parts/storage';
 import { AnalyticsPart, type PartKey } from './AnalyticsPart';
+import { InternetCard } from './InternetCard';
 import type { Pending } from './AppList';
 
 /** The whole machine's samples, oldest first: the apps' processor (percent of one core) and memory (bytes). */
@@ -99,15 +100,17 @@ export const cpuText = (n: number) => `${(Math.round(n * 10) / 10).toFixed(1)}%`
 const minutesOf = (t: Totals) => (t.at.length > 1 ? Math.max(1, Math.round((t.at[t.at.length - 1] - t.at[0]) / 60000)) : 0);
 const clock = (ms: number) => new Date(ms).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
 
+type ChartKind = 'cpu' | 'mem' | 'net';
 /** The scale's step: the smallest round one whose four hold the peak. */
-function roundStep(peak: number, kind: 'cpu' | 'mem') {
-  const steps = kind === 'cpu' ? [2.5, 5, 10, 15, 20, 25] : [0.1, 0.25, 0.5, 1, 2, 3, 4, 5, 8, 10, 15, 20, 30, 40, 80];
+function roundStep(peak: number, kind: ChartKind) {
+  const steps = kind === 'net' ? [1, 2.5, 5, 10, 25, 50, 100, 250, 500, 1000, 2500] : kind === 'cpu' ? [2.5, 5, 10, 15, 20, 25] : [0.1, 0.25, 0.5, 1, 2, 3, 4, 5, 8, 10, 15, 20, 30, 40, 80];
   return steps.find((s) => s * 4 >= peak * 1.05) ?? peak / 4;
 }
 
 /** A line over time with its area under it, scaled from 0 to past its peak in round steps: three marks on the right, its start, middle and
  * end below it, and the reading under the pointer on hover. */
-export function Chart({ values, at, kind, label, mark, unit = 1 }: { values: number[]; at: number[]; kind: 'cpu' | 'mem'; label: string; mark: (v: number) => string;
+export function Chart({ values, at, kind, label, mark, unit = 1, when = clock, end = 'Now' }: { values: number[]; at: number[]; kind: ChartKind; label: string; mark: (v: number) => string;
+  /** How a time is said, and the last one: the hour and Now, unless it is days. */ when?: (ms: number) => string; end?: string;
   /** What one of the scale's units is in values: a percent of the processor, a GB. */ unit?: number }) {
   const [hover, setHover] = useState(-1);
   const w = 600, h = 110;
@@ -119,12 +122,12 @@ export function Chart({ values, at, kind, label, mark, unit = 1 }: { values: num
     setHover(Math.max(0, Math.min(values.length - 1, Math.round(((e.clientX - r.left) / Math.max(1, r.width)) * (values.length - 1)))));
   };
   // Its start, middle and Now; a window just opened has all of them in one minute, and says that minute once.
-  const ticks = at.length > 1 ? [...new Set([clock(at[0]), clock(at[Math.floor((at.length - 1) / 2)])])].filter((t) => t !== clock(at[at.length - 1])).concat('Now') : [];
+  const ticks = at.length > 1 ? [...new Set([when(at[0]), when(at[Math.floor((at.length - 1) / 2)])])].filter((t) => t !== when(at[at.length - 1])).concat(end || when(at[at.length - 1])) : [];
   return (
     <figure class={'antimeline ' + kind}>
-      <figcaption>{label}{hover >= 0 && <span class="antread">{clock(at[hover])} · {mark(values[hover])}</span>}</figcaption>
+      <figcaption>{label}{hover >= 0 && <span class="antread">{when(at[hover])} · {mark(values[hover])}</span>}</figcaption>
       <div class="antplot">
-        <svg viewBox={`0 0 ${w} ${h}`} preserveAspectRatio="none" role="img" aria-label={`${label}: ${mark(values[values.length - 1])} now, ${mark(Math.max(...values))} at most`}
+        <svg viewBox={`0 0 ${w} ${h}`} preserveAspectRatio="none" role="img" aria-label={`${label}: ${mark(values[values.length - 1])} ${end ? 'now' : 'last'}, ${mark(Math.max(...values))} at most`}
           onMouseMove={move} onMouseLeave={() => setHover(-1)}>
           {[0.25, 0.5, 0.75].map((f) => <line key={f} class="grid" x1="0" x2={w} y1={h * f} y2={h * f} />)}
           <polygon class="area" points={`0,${h} ${line} ${w},${h}`} />
@@ -316,6 +319,7 @@ export function Analytics({ open, stats, totals, cores, ram, disk, storage, apps
         <Chart values={totals.cpu} at={totals.at} kind="cpu" label="Processor" unit={cores || 1} mark={(v) => `${Math.round(cores ? v / cores : v)}%`} />
         <Chart values={totals.mem} at={totals.at} kind="mem" label="Memory" unit={1e9} mark={(v) => formatMem(v)} />
       </Card>}
+      {byId['speedtest-tracker'] && <InternetCard open={() => page(byId['speedtest-tracker'])} />}
       <Card kind="antapps" id="antApps">
         <div class="anthead">
           <h2>Apps</h2>

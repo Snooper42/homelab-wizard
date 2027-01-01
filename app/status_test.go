@@ -168,6 +168,9 @@ func TestReadingScreens(t *testing.T) {
 	if v := a.Month(""); v.Report.Month == "" || v.Months == nil {
 		t.Fatalf("Month = %+v", v)
 	}
+	if s, err := a.NetSpeed(); err != nil || s.Last != nil || s.Days == nil {
+		t.Fatalf("NetSpeed: %+v %v", s, err)
+	}
 	if list, err := a.People(); err != nil || list == nil {
 		t.Fatalf("People: %v %v", list, err)
 	}
