@@ -181,7 +181,7 @@ export const libraryOverviewSmokes = [
     const text = await page.textContent(row);
     if (!text.includes('12 songs show two languages on one line')) throw new Error('the row says ' + text);
     await page.click(`${row} button:text-is("Tidy lyrics")`);
-    await page.waitForSelector('#tidyJob .jobicon.ok', { timeout: 5000 });
+    await page.waitForSelector('#tidyJob.done .jobhead', { timeout: 5000 });
     const ran = await page.evaluate(() => window.__MOCK.tidyRuns || []);
     // Set right on this computer: never a wait on LRCLIB.
     if (!ran.some((r) => r[0] === 'music' && r[1] === 'lyrics' && (r[2] || []).includes('--tidy'))) throw new Error('ran ' + JSON.stringify(ran));

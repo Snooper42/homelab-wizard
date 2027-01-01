@@ -20,7 +20,7 @@ export function overall(apps: progress.Update[]): number {
 
 function Mark({ u }: { u: progress.Update }) {
   if (u.failed) return <span class="jobmark bad" aria-hidden="true">!</span>;
-  if (u.done) return <span class="jobmark ok" aria-hidden="true">✓</span>;
+  if (u.done) return <span class="jobmark ok" aria-hidden="true" />;
   // Its new version is here and nothing happens to it until its turn: no turning ring.
   if (u.stage === 'downloaded') return <span class="jobmark here" aria-hidden="true">↓</span>;
   return <span class="jobmark busy" aria-hidden="true" />;

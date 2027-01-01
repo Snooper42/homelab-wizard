@@ -58,6 +58,8 @@
 | `data/home-only.json` | `homelab away off\|on <app>` (an app's page › **Reach it away from home**, or a phone); a new install of a public app adds it | The public apps kept off the internet: Set up the domain leaves them out of the tunnel and Cloudflare's DNS, and `homelab away off` removes the tunnel rule and DNS record the homelab made for one. Never a `.env` key |
 | `data/removed.json` | `homelab remove <app>` (an app's page › **Remove**) | The standard apps taken out on purpose: nothing calls them missing or starts them again. Installing or starting one takes it off |
 | `data/alerts-snoozed.json` | `homelab notify snooze <check> 1h\|1d\|off`, or Settings › Alerts › **Snooze…** beside a failing check | Each snoozed check and when it wakes: the watchdog still checks it but does not alert about it until then, and alerts then if it still fails. Safe to delete (every check alerts again) |
+| `data/alerts-choices.json` | Settings › Alerts | What was chosen for each kind of alert, the daily summary's hour and a pause. Safe to delete (every alert comes, at once, everywhere) |
+| `data/alerts-summary.json` | An alert whose kind waits for the daily summary | Its title and first line until the summary is sent, never an amount of money; the newest 100 |
 | `data/alerts-unsent.json` | An alert ntfy couldn’t take; the watchdog sends it once ntfy answers, within 12 hours, and removes the file |
 | `data/signups-open.json` | `homelab signups open`: until when Vaultwarden takes new accounts; removed once it runs with them closed |
 | `data/media-health.json` | Library's pass | Which of the media apps' health problems were seen, since when, and which were said (arr item 4). Safe to delete: each problem still there is said once more |

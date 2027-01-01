@@ -117,6 +117,8 @@ struct FinancesPlanView: Decodable, Sendable, Equatable {
     /// what it owes.
     let start: [String: Double]
     let periods: [FinancePeriod]
+    /// After payday's sum for one paycheck, two, and so on; empty from an older computer.
+    let postPay: [PostPay]
     let plan: FinancePlan
     /// The computer marks this for a device allowed only to look.
     let readOnly: Bool
@@ -154,7 +156,7 @@ struct FinancesPlanView: Decodable, Sendable, Equatable {
     }
 
     enum CodingKeys: String, CodingKey {
-        case today, checking, start, periods, plan, readOnly, budgets, unbudgeted, budgetIdeas, goals, loans, categories, since, checkingNow, afterPay, worthEstimated, dues, days, before
+        case today, checking, start, periods, postPay, plan, readOnly, budgets, unbudgeted, budgetIdeas, goals, loans, categories, since, checkingNow, afterPay, worthEstimated, dues, days, before
     }
 
     init(from decoder: Decoder) throws {
@@ -164,6 +166,7 @@ struct FinancesPlanView: Decodable, Sendable, Equatable {
         checking = try c.decodeIfPresent(String.self, forKey: .checking) ?? ""
         start = try c.decodeIfPresent([String: Double].self, forKey: .start) ?? [:]
         periods = try c.decodeIfPresent([FinancePeriod].self, forKey: .periods) ?? []
+        postPay = (try? c.decodeIfPresent([PostPay].self, forKey: .postPay)) ?? []
         plan = try c.decode(FinancePlan.self, forKey: .plan)
         readOnly = try c.decodeIfPresent(Bool.self, forKey: .readOnly) ?? false
         // These are extras: one that doesn't read costs only itself.

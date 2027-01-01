@@ -149,6 +149,11 @@ if (tints.length < 16 || pale.length) {
   console.error(tints.length < 16 ? `read only ${tints.length} category tints from style.css (8 in light and 8 in dark)` : `category colours under 4.5:1 on their tints:\n  ${pale.join('\n  ')}`);
   process.exit(1);
 }
+// No check mark says that something is well (the owner, Dec 31: "strip it from the entire app"): a word does, or a small
+// dot. A tick is only a menu's or a list's choice, and the moment after a copy.
+const tickers = ['web/src/icons.ts', 'web/src/page/controls.tsx', 'web/src/page/Problems.tsx', 'web/src/parts/Choices.tsx', 'web/src/updates/WhatsNew.tsx'];
+const ticks = sources.map((f) => relative(root, f).replaceAll('\\', '/')).filter((rel) => !tickers.includes(rel) && /name="check"|'check' : '|M20 6 ?[lL] ?9 17|M5 12\.5l4\.5 4\.5|22 4 12 14/.test(readFileSync(join(root, rel), 'utf8')));
+if (ticks.length) { console.error(`a check mark where a word or a small dot says it:\n  ${ticks.join('\n  ')}`); process.exit(1); }
 // Two things under one id: a click on the second does nothing, since the page only ever finds the first.
 const pageIds = [...html.matchAll(/\sid="([^"]+)"/g)].map((m) => m[1]);
 const twice = [...new Set(pageIds.filter((id, i) => pageIds.indexOf(id) !== i))];

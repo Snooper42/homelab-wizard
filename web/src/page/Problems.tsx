@@ -48,7 +48,6 @@ const marks: Record<string, [string, string]> = {
   names: ['blue', 'M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zM2 12h20M12 2a15.300 15.300 0 0 1 4 10 15.300 15.300 0 0 1-4 10 15.300 15.300 0 0 1-4-10 15.300 15.300 0 0 1 4-10z'],
 };
 const other: [string, string] = ['gray', 'M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zM12 8v4M12 16h.01'];
-const fine: [string, string] = ['green', 'M20 6L9 17l-5-5'];
 const Mark = ({ of: [tint, d] }: { of: [string, string] }) =>
   <span class={'problemmark ' + tint} aria-hidden="true"><svg class="icon" viewBox="0 0 24 24"><path d={d} /></svg></span>;
 
@@ -110,7 +109,7 @@ export function Problems({ explainer, machine, on }: { explainer: string; machin
       {report === 'reading' ? <p class="muted">Looking…</p>
         : !report ? <p class="muted">Couldn't look</p>
           : wrong.length ? <List list={wrong} fix={on.fix} />
-            : <ul class="problems"><Row mark={fine} title="No problems today" /></ul>}
+            : <p class="muted noproblems">No problems today</p>}
       {(answer || problem) && !asking && (
         <div class="explained" role="status">
           {answer && <p class="answer">{answer}</p>}

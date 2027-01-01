@@ -264,6 +264,14 @@ func (a *App) HomeDNS() (dnsguard.Devices, error) {
 	return core.HomeDNS(ctx, a.root)
 }
 
+// Playing is how many people play something from an app now (Jellyfin,
+// Navidrome), 0 too when it can't say: its page asks before it is stopped.
+func (a *App) Playing(app string) int {
+	ctx, cancel := a.timed()
+	defer cancel()
+	return core.Playing(ctx, a.root, app)
+}
+
 // AdBlocking is AdGuard Home's page's Ad blocking card: on, paused until
 // when, off, or why it can't be read.
 func (a *App) AdBlocking() core.Blocking {

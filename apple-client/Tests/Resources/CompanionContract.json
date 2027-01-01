@@ -15,6 +15,7 @@
         "AddPlaces",
         "AddSend",
         "AlertLog",
+        "AlertSettings",
         "Alerts",
         "Answers",
         "AppAction",
@@ -112,6 +113,7 @@
         "Phones",
         "Plan",
         "PlayerFilms",
+        "Playing",
         "PrivateFinances",
         "Protection",
         "Push",
@@ -152,11 +154,13 @@
         "Sections",
         "SendTargets",
         "SendToPhone",
+        "SetAlerts",
         "SetAppSetting",
         "SetAsk",
         "SetBestVersions",
         "SetCloudflareToken",
         "SetFreeSoftware",
+        "SetMyAlerts",
         "SetPhoneCanChange",
         "SetPhoneFinances",
         "SetPhonePerson",
@@ -179,6 +183,7 @@
         "Storage",
         "SubscriptionLogos",
         "TailnetDevices",
+        "TestAlert",
         "TestSetting",
         "TidyArtwork",
         "TidyBookState",
@@ -364,5 +369,89 @@
       "title": "Homelab: an update was rolled back",
       "body": "Navidrome"
     }
-  ]
+  ],
+  "alertSettings": {
+    "kinds": [
+      {
+        "id": "down",
+        "name": "Something stops",
+        "says": "An app, a public address or a check fails.",
+        "serious": true,
+        "choice": {}
+      },
+      {
+        "id": "back",
+        "name": "Back to normal",
+        "says": "What had stopped works again.",
+        "canWait": true,
+        "choice": {}
+      },
+      {
+        "id": "updates",
+        "name": "Updates",
+        "says": "What the nightly updates did, and one undone.",
+        "canWait": true,
+        "choice": {
+          "summary": true
+        }
+      },
+      {
+        "id": "backups",
+        "name": "Backups",
+        "says": "A backup that failed, and the monthly reminders.",
+        "serious": true,
+        "canWait": true,
+        "choice": {}
+      },
+      {
+        "id": "drives",
+        "name": "Drives and memory",
+        "says": "A drive filling up, or memory nearly full.",
+        "canWait": true,
+        "choice": {}
+      },
+      {
+        "id": "library",
+        "name": "Library",
+        "says": "Broken links, and downloads that need a look.",
+        "canWait": true,
+        "choice": {}
+      },
+      {
+        "id": "ready",
+        "name": "Ready to watch",
+        "says": "Something you asked for has arrived.",
+        "canWait": true,
+        "choice": {}
+      },
+      {
+        "id": "finances",
+        "name": "Finances",
+        "says": "Bills due, paydays, and a bank to sign in to.",
+        "choice": {}
+      },
+      {
+        "id": "weekly",
+        "name": "Weekly summary",
+        "says": "The homelab's week, on Sundays.",
+        "choice": {}
+      }
+    ],
+    "screen": true,
+    "screenSound": false,
+    "quiet": "22-7",
+    "summaryHour": 18,
+    "devices": [
+      {
+        "id": "a1b2c3",
+        "name": "iPad",
+        "on": true,
+        "muted": [
+          "weekly"
+        ],
+        "private": true
+      }
+    ],
+    "mayChange": true
+  }
 }

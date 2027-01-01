@@ -35,14 +35,14 @@ export function CleanupRows({ rows }: { rows: CleanupRow[] }) {
               <AppMark id={r.app} name={r.appName} icon="" small />
               <span class="fixname"><strong>{r.appName}</strong><span class="muted">{r.image}</span></span>
               <span class="fixdo">
-                {r.state === 'removed' ? <span class="ok">Removed ✓</span>
+                {r.state === 'removed' ? <span class="muted">Removed</span>
                   : r.state === 'kept' ? <span class="muted">Not removed</span>
                   : <span class="muted">Stopped</span>}
               </span>
             </li>
           ))}
         </ul>
-      ) : <div class="fixclear"><span class="fixtick" aria-hidden="true">✓</span>No old containers left behind</div>}
+      ) : <div class="fixclear">No old containers left behind</div>}
       {rows.length > 0 && !ran && <p class="updheld muted">Volumes and folders stay <Hover label="i" cls="helptip" tip="Only the stopped containers go. Their volumes stay unless you run homelab cleanup --volumes on this computer; the folders they used are never touched." /></p>}
     </div>
   );

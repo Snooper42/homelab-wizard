@@ -1295,8 +1295,8 @@ struct HealthLineBar: View {
             let layout = stacked ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4)) : AnyLayout(HStackLayout(spacing: 8))
             layout {
                 if line.isEmpty {
-                    Label("All well", systemImage: "checkmark.circle.fill")
-                        .foregroundStyle(Theme.success)
+                    Text("All well")
+                        .foregroundStyle(Theme.secondaryInk)
                 } else {
                     Label {
                         Text(verbatim: line).lineLimit(stacked ? 3 : 2)

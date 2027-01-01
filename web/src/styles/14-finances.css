@@ -388,7 +388,7 @@ img.fx-cardpic { object-fit:cover; padding:0; }
 .fx-reviewok:disabled { opacity:.5; cursor:default; }
 .fx-reviewok svg { width:16px; height:16px; fill:none; stroke:var(--fin-in); stroke-width:2.2; stroke-linecap:round; stroke-linejoin:round; }
 .fx-reviewed { display:inline-flex; align-items:center; justify-content:center; width:30px; height:30px; }
-.fx-reviewed svg { width:16px; height:16px; fill:none; stroke:var(--ok); stroke-width:2.2; stroke-linecap:round; stroke-linejoin:round; }
+.fx-reviewed svg { width:16px; height:16px; fill:none; stroke:var(--muted); stroke-width:2.2; stroke-linecap:round; stroke-linejoin:round; }
 .finform .fx-looks { display:block; margin-top:4px; font-size:12px; }
 .fx-txtags { display:inline-flex; flex-wrap:wrap; gap:4px; margin-left:6px; vertical-align:baseline; }
 .fx-tag { display:inline-block; border:1px solid var(--line-strong); border-radius:999px; padding:0 7px; font-size:12px; line-height:18px; color:var(--text); background:var(--panel); white-space:nowrap; }

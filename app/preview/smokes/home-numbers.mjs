@@ -129,7 +129,7 @@ export const homeNumbersSmokes = [
     await assertCleanLayout(page);
     await page.click(`${row} button:text-is("Fix")`);
     await page.waitForSelector(`${row} .fixdo:has-text("Fixing…")`, { timeout: 5000 });
-    await page.waitForSelector(`${row} .ok:text-is("Fixed")`, { timeout: 8000 });
+    await page.waitForSelector(`${row} .muted:text-is("Fixed")`, { timeout: 8000 });
     await number(page, 'statusCount', '');
     const ran = await page.evaluate(() => window.__MOCK.homelabFor);
     if (JSON.stringify(ran) !== '[["domain-repair",""]]') throw new Error(JSON.stringify(ran));
@@ -145,7 +145,7 @@ export const homeNumbersSmokes = [
     await assertCleanLayout(page);
     await page.click(`${row} button:text-is("Fix")`);
     await page.waitForSelector(`${row} .fixdo:has-text("Restarting Decypharr…")`, { timeout: 5000 });
-    await page.waitForSelector(`${row} .ok:text-is("Sent again")`, { timeout: 8000 });
+    await page.waitForSelector(`${row} .muted:text-is("Sent again")`, { timeout: 8000 });
     const ran = await page.evaluate(() => window.__MOCK.homelabFor);
     if (JSON.stringify(ran) !== '[["links-unstick",""]]') throw new Error(JSON.stringify(ran));
   } },
@@ -161,7 +161,7 @@ export const homeNumbersSmokes = [
     await page.waitForSelector(`${row} .fixdo:has-text("Testing the sites…")`, { timeout: 5000 });
     if (/Decypharr/.test(await page.innerText(row))) throw new Error('it says Decypharr is restarted, which it is not');
     await assertCleanLayout(page);
-    await page.waitForSelector(`${row} .ok:text-is("Answering again")`, { timeout: 8000 });
+    await page.waitForSelector(`${row} .muted:text-is("Answering again")`, { timeout: 8000 });
     if (await page.locator(`${row}:has-text("Sent again")`).count()) throw new Error('it says something was sent');
     const ran = await page.evaluate(() => window.__MOCK.homelabFor);
     if (JSON.stringify(ran) !== '[["links-unstick",""]]') throw new Error(JSON.stringify(ran));
@@ -223,7 +223,7 @@ export const homeNumbersSmokes = [
     await page.waitForTimeout(200);
     await page.evaluate(() => { window.__MOCK.loginItemAllowed = true; });
     await back();
-    await page.waitForSelector(`${row} .ok:text-is("On")`, { timeout: 5000 });
+    await page.waitForSelector(`${row} .muted:text-is("On")`, { timeout: 5000 });
     await number(page, 'statusCount', '');
     if (JSON.stringify(await page.evaluate(() => window.__MOCK.loginItemTries)) !== '[true,false,true,false,true,false]') throw new Error('tried again unasked');
   } },
@@ -246,7 +246,7 @@ export const homeNumbersSmokes = [
     if (await page.isVisible(`${row} button:text-is("Restart OrbStack")`)) throw new Error('the button is still there while it runs');
     await assertCleanLayout(page);
     await picture(page, 'drive-busy');
-    await page.waitForSelector(`${row} .ok:text-is("Drive is back")`, { timeout: 8000 });
+    await page.waitForSelector(`${row} .muted:text-is("Drive is back")`, { timeout: 8000 });
     await number(page, 'statusCount', '');
     const ran = await page.evaluate(() => window.__MOCK.homelabFor);
     if (JSON.stringify(ran) !== '[["drives-reconnect",""]]') throw new Error(JSON.stringify(ran));
@@ -279,11 +279,11 @@ export const homeNumbersSmokes = [
     await page.click('#numbersSheet button:text-is("Renew")');
     await page.waitForSelector('#numbersSheet li:has-text("Website certificate") .fixdo:has-text("Renewing…")', { timeout: 5000 });
     await page.evaluate((w) => { window.__MOCK.checkNow = { ...w, failing: w.failing.slice(2) }; }, needsWatchdog);
-    await page.waitForSelector('#numbersSheet li:has-text("Website certificate") .ok:text-is("Renewed")', { timeout: 8000 });
+    await page.waitForSelector('#numbersSheet li:has-text("Website certificate") .muted:text-is("Renewed")', { timeout: 8000 });
     await number(page, 'statusCount', '1');
     await page.evaluate((w) => { window.__MOCK.checkNow = { ...w, failing: [] }; }, needsWatchdog);
     await page.click('#numbersSheet button:text-is("Back up now")');
-    await page.waitForSelector('#numbersSheet li:has-text("Photos backup") .ok:text-is("Backed up")', { timeout: 8000 });
+    await page.waitForSelector('#numbersSheet li:has-text("Photos backup") .muted:text-is("Backed up")', { timeout: 8000 });
     await number(page, 'statusCount', '');
     if (await page.isVisible('#numbersSheet button:text-is("Hide the number")')) throw new Error('a number to hide, with none left');
     const ran = await page.evaluate(() => window.__MOCK.homelabFor);
@@ -306,7 +306,7 @@ export const homeNumbersSmokes = [
     await page.waitForSelector('#numbersSheet input[aria-label="Cloudflare token"]', { timeout: 5000 });
     await picture(page, 'needs-field');
     await page.evaluate(() => { const d = new DataTransfer(); d.setData('text', 'fake-good-token'); document.querySelector('#numbersSheet input').dispatchEvent(new ClipboardEvent('paste', { clipboardData: d, bubbles: true, cancelable: true })); });
-    await page.waitForSelector('#numbersSheet .ok:text-is("Renewed")', { timeout: 8000 });
+    await page.waitForSelector('#numbersSheet .muted:text-is("Renewed")', { timeout: 8000 });
     await number(page, 'statusCount', '');
     const [set, ran, left] = await page.evaluate(() => [window.tokenSet, window.__MOCK.homelabRan, document.body.innerHTML.includes('fake-good-token')]);
     if (JSON.stringify(set) !== '["fake-bad-token","fake-good-token"]' || ran.length !== 2 || left) throw new Error(JSON.stringify([set, ran, left]));
@@ -323,7 +323,7 @@ export const homeNumbersSmokes = [
     await picture(page, 'needs-comic-key');
     await page.evaluate((w) => { window.__MOCK.clipboard = 'fake-good-key'; window.__MOCK.checkNow = { ...w, failing: [] }; }, needsWatchdog);
     await page.click('#numbersSheet button:text-is("Paste key")');
-    await page.waitForSelector('#numbersSheet .ok:text-is("Saved")', { timeout: 8000 });
+    await page.waitForSelector('#numbersSheet .muted:text-is("Saved")', { timeout: 8000 });
     await number(page, 'statusCount', '');
     const [keys, left] = await page.evaluate(() => [window.__MOCK.comicKeys, document.body.innerHTML.includes('fake-good-key')]);
     if (JSON.stringify(keys) !== '["fake-bad-key","fake-good-key"]' || left) throw new Error(JSON.stringify([keys, left]));

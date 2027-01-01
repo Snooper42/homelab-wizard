@@ -48,10 +48,10 @@ struct HealthWidgetView: View {
 
     private var symbol: String {
         guard let summary = entry.summary, entry.enabled else { return "server.rack" }
-        return summary.needALook == 0 ? "checkmark.circle.fill" : "exclamationmark.triangle.fill"
+        return summary.needALook == 0 ? "server.rack" : "exclamationmark.triangle.fill"
     }
 
-    /// On the Lock Screen, round: a tick, or how many need a look.
+    /// On the Lock Screen, round: the homelab, or how many need a look.
     private var circular: some View {
         ZStack {
             AccessoryWidgetBackground()
@@ -116,9 +116,9 @@ struct HealthWidgetView: View {
             } else if let summary = entry.summary {
                 // Hidden while the device is locked (StandBy, a locked Mac's desktop).
                 Group {
-                    Label(summary.words, systemImage: summary.needALook == 0 ? "checkmark.circle.fill" : "exclamationmark.triangle.fill")
+                    Label(summary.words, systemImage: summary.needALook == 0 ? "server.rack" : "exclamationmark.triangle.fill")
                         .font(.headline)
-                        .foregroundStyle(summary.needALook == 0 ? Theme.success : Theme.warning)
+                        .foregroundStyle(summary.needALook == 0 ? Color.primary : Theme.warning)
                     (Text("Read ") + Text(summary.at, style: .relative) + Text(" ago"))
                         .font(.caption2)
                         .foregroundStyle(.secondary)
@@ -331,9 +331,9 @@ struct BothWidgetView: View {
                 Text("Turn on the widget in Homelab › Settings.").font(.caption).foregroundStyle(.secondary)
             } else if let summary = entry.health.summary {
                 Group {
-                    Label(summary.words, systemImage: summary.needALook == 0 ? "checkmark.circle.fill" : "exclamationmark.triangle.fill")
+                    Label(summary.words, systemImage: summary.needALook == 0 ? "server.rack" : "exclamationmark.triangle.fill")
                         .font(.headline)
-                        .foregroundStyle(summary.needALook == 0 ? Theme.success : Theme.warning)
+                        .foregroundStyle(summary.needALook == 0 ? Color.primary : Theme.warning)
                         .lineLimit(2)
                     (Text("Read ") + Text(summary.at, style: .relative) + Text(" ago"))
                         .font(.caption2)

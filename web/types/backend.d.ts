@@ -2,6 +2,47 @@
 // binds and the events app.go sends; do not edit. To update it:
 //   cd app && go test -run TestBindings -update .
 
+declare namespace alertset {
+  interface Change {
+    kind?: string;
+    choice?: notify.Choice | null;
+    screen?: boolean | null;
+    screenSound?: boolean | null;
+    quiet?: string | null;
+    summaryHour?: number | null;
+    pause?: number | null;
+    device?: string;
+    alerts?: companion.DeviceAlerts | null;
+  }
+  interface Device {
+    id: string;
+    name: string;
+    on: boolean;
+    me?: boolean;
+    muted?: string[];
+    private?: boolean;
+    noBadge?: boolean;
+  }
+  interface Kind {
+    id: string;
+    name: string;
+    says: string;
+    serious?: boolean;
+    canWait?: boolean;
+    choice: notify.Choice;
+  }
+  interface View {
+    kinds: alertset.Kind[];
+    screen: boolean;
+    screenSound: boolean;
+    quiet: string;
+    summaryHour: number;
+    pausedUntil?: string;
+    devices: alertset.Device[];
+    mayChange: boolean;
+  }
+}
+
 declare namespace api {
   interface App {
     id: string;
@@ -617,6 +658,11 @@ declare namespace companion {
     from?: string;
     at: string;
   }
+  interface DeviceAlerts {
+    muted?: string[];
+    private?: boolean;
+    noBadge?: boolean;
+  }
   interface NotesView {
     status: notes.Status;
     deviceQR: string;
@@ -1107,6 +1153,16 @@ declare namespace finance {
     planned: number;
     transaction: string;
   }
+  interface PayKept {
+    now: number;
+    then: number;
+  }
+  interface PayPart {
+    id: string;
+    name: string;
+    times: number;
+    amount: number;
+  }
   interface Payday {
     date: string;
     people: string[];
@@ -1206,6 +1262,18 @@ declare namespace finance {
   interface Point {
     date: string;
     amount: number;
+  }
+  interface PostPay {
+    date: string;
+    checks: number;
+    now: number;
+    pay: finance.PayPart[];
+    other: finance.PayPart[];
+    bills: finance.PayPart[];
+    saved: finance.PayPart[];
+    cards: finance.PayPart[];
+    left: number;
+    savings?: finance.PayKept | null;
   }
   interface Reward {
     category?: string;
@@ -1321,6 +1389,7 @@ declare namespace finance {
     payIn?: finance.PayIn[];
     payDue?: finance.PayDue[];
     periods: finance.Period[];
+    postPay?: finance.PostPay[];
     paydays: finance.Payday[];
     before?: finance.Payday[];
     days: finance.Day[];
@@ -1457,6 +1526,7 @@ declare namespace history {
     id: number;
     at: string;
     topic: string;
+    kind?: string;
     title: string;
     body?: string;
     priority?: number;
@@ -2060,6 +2130,14 @@ declare namespace notes {
 }
 
 declare namespace notify {
+  interface Choice {
+    off?: boolean;
+    screenOff?: boolean;
+    phonesOff?: boolean;
+    soundOff?: boolean;
+    waitsOff?: boolean;
+    summary?: boolean;
+  }
   interface Event {
     id: string;
     time: string;
@@ -2584,6 +2662,7 @@ interface Backend {
     AddCustom(arg1: custom.Spec): Promise<api.Catalog>;
     AddNotesVault(arg1: string, arg2: string): Promise<void>;
     AlertLog(): Promise<history.Alert[]>;
+    AlertSettings(): Promise<alertset.View>;
     Alerts(): Promise<notify.Event[]>;
     Answers(): Promise<Record<string, string>>;
     AppAction(arg1: string, arg2: string): Promise<void>;
@@ -2705,6 +2784,7 @@ interface Backend {
     Phones(): Promise<companion.Phone[]>;
     Plan(arg1: string[], arg2: Record<string, string>): Promise<api.Plan>;
     PlayerFilms(arg1: string): Promise<links.Films>;
+    Playing(arg1: string): Promise<number>;
     PrintFinances(arg1: string, arg2: string): Promise<string>;
     PrivateFinances(): Promise<Record<string, string>>;
     Protection(): Promise<crowdsec.Protection>;
@@ -2744,6 +2824,7 @@ interface Backend {
     Sections(): Promise<core.Sections>;
     SendTargets(): Promise<app.SendTarget[]>;
     SendToPhone(arg1: string, arg2: string, arg3: string): Promise<void>;
+    SetAlerts(arg1: alertset.Change): Promise<alertset.View>;
     SetAppSetting(arg1: string, arg2: string, arg3: boolean): Promise<void>;
     SetAppearance(arg1: tray.Appearance): Promise<tray.Appearance>;
     SetAsk(arg1: ask.Set): Promise<ask.State>;
@@ -2775,6 +2856,7 @@ interface Backend {
     Storage(): Promise<storage.Record>;
     SubscriptionLogos(): Promise<servicelogo.Logos>;
     TailnetDevices(): Promise<tailnet.Device[]>;
+    TestAlert(arg1: string): Promise<void>;
     TestSetting(arg1: string): Promise<setup.Result>;
     TidyArtwork(arg1: string): Promise<string[]>;
     TidyBookState(arg1: string, arg2: number): Promise<library.SentBook>;

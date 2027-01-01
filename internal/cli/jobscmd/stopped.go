@@ -150,11 +150,26 @@ func (h *Cmd) UndoDBUpgradeWhenDue(ctx context.Context) error {
 	return h.Backup().UndoHalfDBUpgrade(ctx, false)
 }
 
+// ClearNightWhenDue removes what the check of a night left when it ended
+// halfway (this machine restarted, say): it may be a password vault's files.
+func (h *Cmd) ClearNightWhenDue(ctx context.Context) error {
+	// The check itself may still be running: it holds the turn.
+	if !backupcmd.NightLeft(h.Root) || h.JobRunning() {
+		return nil
+	}
+	release, err := turn.Hold(ctx, h.Root, "Clearing up after the check of a backup")
+	if err != nil {
+		return err
+	}
+	defer release()
+	return h.Backup().ClearNight(ctx)
+}
+
 // ResumeStopped runs StartWhenDue every PowerEvery, beside ResumeOnPower in
 // the awake job, so an app stopped until 9 PM starts within a minute of it.
 // It asks Docker only while the record holds something.
 func (h *Cmd) ResumeStopped(ctx context.Context) {
-	undone := false
+	undone, cleared := false, false
 	for {
 		select {
 		case <-ctx.Done():
@@ -164,6 +179,9 @@ func (h *Cmd) ResumeStopped(ctx context.Context) {
 		if !undone && backupcmd.HalfDBUpgrade(h.Root) != "" && !h.JobRunning() {
 			undone = true // tried once here, soon; after that by each watchdog
 			_ = h.UndoDBUpgradeWhenDue(ctx)
+		}
+		if !cleared && backupcmd.NightLeft(h.Root) && !h.JobRunning() {
+			cleared = h.ClearNightWhenDue(ctx) != nil // tried once here, soon; after that by each watchdog
 		}
 		// A failure is said by the watchdog, not every minute.
 		_ = h.CloseSignupsWhenDue(ctx, time.Now())

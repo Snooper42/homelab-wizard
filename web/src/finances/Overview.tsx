@@ -96,7 +96,7 @@ function StartThree({ v, add, tryDemo }: { v: finance.View; add: NonNullable<Ove
   const person = (v.plan.people || [])[0];
   const bill = (v.plan.payments || [])[0];
   const row = (done: string, lead: preact.ComponentChildren, title: string, sub: string, label: string, onAdd: () => void) => (
-    <Row lead={lead} title={done ? `✓ ${done}` : title} sub={done ? 'Done' : sub} end={done ? undefined : <button class="small" onClick={onAdd}>{label}</button>} />
+    <Row lead={lead} title={done || title} sub={done ? 'Done' : sub} end={done ? undefined : <button class="small" onClick={onAdd}>{label}</button>} />
   );
   return (
     <Widget title="Start with three things" span="all" kind="finstart">

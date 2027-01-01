@@ -9,6 +9,8 @@ Notes are grouped as **New**, **Improved**, and **Fixed**, one line each, in pla
 ### New
 
 <!-- The iPhone and iPad app (lane 4): add a line just below this one. -->
+- **Pause ad blocking from the iPhone and iPad app:** AdGuard Home's page says whether ads are blocked, and pauses it for 5 minutes, 30 minutes or 1 hour. It comes back by itself.
+- **Choose your alerts, kind by kind:** Settings › Alerts has nine kinds, from *Something stops* to *Weekly summary*. Each has its own choices: on or off, on the computer, on phones, with a sound, and right away or in one daily summary. Pause them all for a while, choose what each device hears, and hide the details on one others can see. The iPhone, iPad and Mac app has the same, in Settings › Alerts.
 - **Requests on the iPhone, iPad and Mac app.** Library › Requests searches for a film or a show, asks for it, and shows where each stands. It's read again every few seconds while it's open.
 - **From what was spent** on the iPhone and iPad: *Add a Budget* lists a typical month for each group without one; tap it and its category and amount are filled in.
 - **Look around before you pair:** the iPhone and iPad app opens a sample homelab from its first screen, every page filled with made-up data. Nothing is sent, and **Pair Yours** leaves it.
@@ -20,7 +22,7 @@ Notes are grouped as **New**, **Improved**, and **Fixed**, one line each, in pla
 - **Storage with logos and fewer words:** on the iPhone and iPad, Settings › Storage shows each app's logo beside its folder's size, and says when it was measured (*5 hours ago*) instead of *Each app's folder, as the nightly backup measured it… Photos and films on their own drive aren't counted.* An app whose logo ships under its part's name (Immich, MoneyMatter) shows it everywhere, as on the computer.
 <!-- Lane A (the system side): add a line just below this one. -->
 - **What a roll back set aside:** Backups › Each app › Set aside lists the data an app held before it was rolled back, with its day and size. Delete… removes one, on the homelab's computer only.
-- **Check a night before you need it:** `homelab restore check memos --night 2026-12-30` tries one app's backup to one side.
+- **Check a night before you need it:** `homelab restore check memos --night 2026-12-30` tries one app's backup to one side. Vaultwarden's too: nobody else on the computer can open what comes back, and none of its files is named.
 - **See the nights you can go back to:** `homelab restore` lists every one Duplicati and Kopia still keep.
 - **A warning before your domain runs out:** an alert from 30 days before, with the date, and Settings › Access says until when it's yours. Only the name you bought is sent, to its own registry, once a week.
 - **Quit and Stop says what it would cut short:** with a backup or an update running, the question names it.
@@ -417,11 +419,12 @@ Finances: picking a kind of payment no longer moves the page, and the Dashboard,
 
 ### Improved
 
+- **No more green checks:** Save goes once it has saved, a finished row says so in words, and a copy button says *Copied*. The iPhone, iPad and Mac app too.
 - **Transactions on an iPhone, tidier:** opened from a card, it has no second way back above the heading; the pages' menu is right there. With amounts hidden, In, Out and Together stand on one line, and each day's total at its edge.
 - **Buttons in Safari keep together:** the two halves of **Add** had a gap between them on an iPhone.
 - **Settings › Devices, a row each:** what a device may do in a few words, and a gear that opens its access, Finances, how long, and Remove. Three lists stood open under every one.
 - **Apple Pay set up a step at a time:** Finances › Transactions › Manage › Apple Pay shows one step, each with a copy sign, in the words newer iPhones use, and says by itself when your iPhone got through. It opens where you left off.
-- **After payday, added up as a spreadsheet does:** the Dashboard's first card is checking now, plus as many paychecks as you pick, less the bills by then and what each card owes now. Every line is there, and nothing is guessed. Tap a card to type its balance and what's pending.
+- **After payday, added up as a spreadsheet does:** the Dashboard's first card is checking now, plus as many paychecks as you pick, less the bills by then and what each card owes now. Every line is there, and nothing is guessed. Tap a card to type its balance and what's pending. The iPhone, iPad and Mac app opens with the same card and the same number: the homelab adds it up once, for both.
 - **Cards on Recurring:** a card due on payday is listed with your bills. **Add** records its payment, and checking and the card go down with it.
 - **Purchases count the day you type a balance:** one added later that day, by hand or from Apple Pay, now raises its card at once. Before, a balance typed in the same day was taken to have it already. If it does, tick *Already in the balance typed today*. A balance from the bank or the iPhone app has the purchases added before it.
 - **Update balances asks what the bank has already:** typed on a payday, checking came out too low by every card and bill paid that day. Right under your cards it now lists what's due today, each *Paid* or *Not yet*, with checking at the end of the day. The Dashboard has **All paid** too.

@@ -65,7 +65,7 @@ export const libraryJobsSmokes = [
     await page.waitForSelector('#tidySheet:not([hidden]) h2:text-is("Swap in your tidy library?")', { timeout: 5000 });
     if ((await page.evaluate(() => window.__MOCK.tidyRuns || [])).length) throw new Error('it ran before the yes');
     await page.click('#tidySheet button:text-is("Swap in")');
-    await page.waitForSelector('#tidyJob .jobicon.ok', { timeout: 5000 });
+    await page.waitForSelector('#tidyJob.done .jobhead', { timeout: 5000 });
     const runs = await page.evaluate(() => window.__MOCK.tidyRuns);
     if (JSON.stringify(runs) !== JSON.stringify([['music', 'finalize', [], true]])) throw new Error('runs: ' + JSON.stringify(runs));
     // The card says what changed; no log to open (the owner, Dec 21).
@@ -209,7 +209,7 @@ export const libraryJobsSmokes = [
         { type: 'warn', text: "Couldn't tell Navidrome about the new lyrics: no admin login: put a Navidrome administrator's user name and password in Settings › Navidrome" },
         { type: 'result', action: 'lyrics', ok: true, songs: 13933, added: 0, upgraded: 2, synced: 10963, plain: 440, instrumental: 673, not_found: 1826, untagged: 0, failed: 33 }] } }, run: async (page) => {
         await start(page, false);
-        await page.waitForSelector('#tidyJob .jobicon.ok', { timeout: 5000 });
+        await page.waitForSelector('#tidyJob.done .jobhead', { timeout: 5000 });
         if ((await page.textContent('#tidyJob .jobhead')).trim() !== 'Lyrics updated — 2 songs upgraded to synced lyrics') throw new Error('the headline: ' + (await page.textContent('#tidyJob .jobhead')));
         // Its figures behind ⓘ beside the headline, not a row of chips under it (negative).
         if (await page.locator('#tidyJob .jobchips').count()) throw new Error('the chips are still under the headline');

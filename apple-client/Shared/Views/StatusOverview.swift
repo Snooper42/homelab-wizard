@@ -529,15 +529,9 @@ struct CategoryRow: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             let pill = category.pill
-            HStack(spacing: 3) {
-                if pill.fine {
-                    Image(systemName: "checkmark")
-                        .font(.caption.weight(.bold))
-                }
-                Text(verbatim: pill.words)
-                    .lineLimit(1)
-            }
-            .pill(pill.fine ? Theme.success : Theme.warning)
+            Text(verbatim: pill.words)
+                .lineLimit(1)
+                .pill(pill.fine ? Theme.success : Theme.warning)
         }
         .padding(.vertical, 4)
         .contentShape(Rectangle())
