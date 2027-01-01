@@ -150,6 +150,16 @@ When the old machine is gone and only the backup folder is left.
 
 For a guest's phone, or one lent for a while, pick **For a day**, **For a week**, or **For a month** beside it (`./homelab phone until <id> 7d`): its row says until when, and then it only looks, with no Finances, without anyone remembering to take them back. A wall screen keeps its money card.
 
+## Let a guest in for a while
+
+1. Settings › People › **Add a person**: their name and email, the apps they may use, and **Access ends** in a day, a week, a month, or on a day you pick (`./homelab person add "Sam Lee" --email sam@example.com --apps jellyfin --until 7d`).
+2. Send them their welcome page.
+3. To change the day, open them in Settings › People (`./homelab person until sam 2w`, or `never`). Do it before it runs out; after that, add them again with the same name.
+
+When the time is up, their phone is refused at once. Within 15 minutes their sign-in goes off, with the Jellyfin and Navidrome accounts the homelab made for them. Nothing of theirs is deleted. An app they have open may stay open until it asks them to sign in again, and an account you made for them by hand in an app is yours to remove.
+
+**Check:** their row in Settings › People says until when.
+
 ## Restart the Mac safely
 
 1. Close nothing; the containers stop with OrbStack.
