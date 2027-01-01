@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/Snooper42/homelab-wizard/internal/cli"
+	"github.com/Snooper42/homelab-wizard/internal/history"
 	"github.com/Snooper42/homelab-wizard/internal/updates"
 )
 
@@ -82,7 +83,7 @@ func (h *Cmd) Updates(ctx context.Context, args []string) error {
 			return err
 		}
 		// Who turned them off is told apart from an update that didn't start (BackAfterFailedUp).
-		h.Record("settings", a.ID, h.Who(), map[bool]string{true: "Turned its nightly updates off", false: "Turned its nightly updates on"}[action == "hold"])
+		h.Record("settings", a.ID, h.Who(), map[bool]string{true: history.UpdatesOff, false: history.UpdatesOn}[action == "hold"])
 		if action == "hold" {
 			u.OK("%s is left out of nightly updates (homelab updates release %s)", a.Name(), a.ID)
 		} else {

@@ -26,3 +26,8 @@
 html.companion body:has(#settings.active #thisMacCard:not(.offpage) #updateWizard) #updateLine.waits { display:none; }
 /* A drive's Trash in the storage bars: the text's own colour, apart from the kinds and from Other's grey. */
 :is(.storagebar.parts > span, .dlegend .dot).trash { background:color-mix(in srgb, var(--text) 80%, transparent); }
+
+/* Update apps: the apps whose nightly updates an update turned off. */
+.updrows .updoff { margin-top:16px; }
+.updrows .updoff h3 { margin:0; font-size:13px; }
+.updrows .updoff p { margin:0 0 8px; font-size:13px; }

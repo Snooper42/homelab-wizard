@@ -19,6 +19,7 @@ import (
 	"github.com/Snooper42/homelab-wizard/internal/detect"
 	"github.com/Snooper42/homelab-wizard/internal/docker"
 	"github.com/Snooper42/homelab-wizard/internal/health"
+	"github.com/Snooper42/homelab-wizard/internal/history"
 	"github.com/Snooper42/homelab-wizard/internal/media"
 	"github.com/Snooper42/homelab-wizard/internal/notify"
 	"github.com/Snooper42/homelab-wizard/internal/releases"
@@ -325,7 +326,7 @@ func (h *Cmd) checkUpdates(ctx context.Context, tokens []string) error {
 
 // emitUpdatePlan says, as JSON, what update --all would update and what each update brings (api.UpdatePlan).
 func (h *Cmd) emitUpdatePlan(ctx context.Context, ids []string, fresh bool) error {
-	plan := api.UpdatePlan{Apps: []api.UpdateApp{}, Held: []api.FixApp{}}
+	plan := api.UpdatePlan{Apps: []api.UpdateApp{}, Held: []api.HeldApp{}}
 	known := map[string]releases.Preview{}
 	// The registries and the releases asked at once: each has its own wait.
 	images := make(chan map[string]string, 1)
@@ -357,8 +358,10 @@ func (h *Cmd) emitUpdatePlan(ctx context.Context, ids []string, fresh bool) erro
 		}
 		plan.Apps = append(plan.Apps, u)
 	}
-	for _, id := range updates.Held(h.EnvMap()) {
-		plan.Held = append(plan.Held, api.FixApp{ID: id, Name: h.AppName(id)})
+	held := updates.Held(h.EnvMap())
+	byUpdate := history.HeldByUpdate(h.Root, held)
+	for _, id := range held {
+		plan.Held = append(plan.Held, api.HeldApp{ID: id, Name: h.AppName(id), ByUpdate: byUpdate[id]})
 	}
 	cli.Emit(h.UI, "update-plan", plan)
 	return nil

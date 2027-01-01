@@ -142,6 +142,11 @@ declare namespace api {
     runtime: boolean;
     items: api.FixItem[];
   }
+  interface HeldApp {
+    id: string;
+    name: string;
+    byUpdate?: boolean;
+  }
   interface LogReport {
     app: string;
     name: string;
@@ -241,7 +246,7 @@ declare namespace api {
   }
   interface UpdatePlan {
     apps: api.UpdateApp[];
-    held: api.FixApp[];
+    held: api.HeldApp[];
   }
 }
 

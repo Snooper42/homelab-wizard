@@ -184,6 +184,11 @@ func TestHistorySaysWhoTurnedNightlyUpdatesOff(t *testing.T) {
 	_, _, root := nightIn(t, "healthy", "gluetun")
 	homelabCmd(t, root, "", "updates", "hold", "tdarr")
 	homelabCmd(t, root, "", "updates", "release", "tdarr")
+	homelabCmd(t, root, "", "updates", "hold", "tdarr")
+	plan, _ := homelabCmd(t, root, "", "update", "--all", "--json")
+	if !strings.Contains(plan, `{"id":"radarr","name":"Radarr","byUpdate":true}`) || !strings.Contains(plan, `{"id":"tdarr","name":"Tdarr"}`) || !strings.Contains(plan, `{"id":"gluetun","name":"Gluetun"}`) {
+		t.Errorf("who turned each off, in the plan:\n%s", plan)
+	}
 	said := func(app string) (out []string) {
 		es, err := history.List(root, history.Filter{App: app})
 		if err != nil {
@@ -199,7 +204,7 @@ func TestHistorySaysWhoTurnedNightlyUpdatesOff(t *testing.T) {
 	if got := said("radarr"); !slices.Equal(got, []string{"Went back to the version from before its update, which did not start"}) {
 		t.Errorf("Radarr: %q", got)
 	}
-	if got := said("tdarr"); !slices.Equal(got, []string{"Turned its nightly updates on", "Turned its nightly updates off"}) {
+	if got := said("tdarr"); !slices.Equal(got, []string{history.UpdatesOff, history.UpdatesOn, history.UpdatesOff}) {
 		t.Errorf("Tdarr: %q", got)
 	}
 }

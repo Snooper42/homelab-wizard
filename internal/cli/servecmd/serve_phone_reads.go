@@ -646,7 +646,7 @@ func (h *Cmd) readUpdates(ctx context.Context, args ...string) (api.UpdatePlan, 
 				l.Data.Apps = []api.UpdateApp{}
 			}
 			if l.Data.Held == nil {
-				l.Data.Held = []api.FixApp{}
+				l.Data.Held = []api.HeldApp{}
 			}
 			return l.Data, nil
 		}

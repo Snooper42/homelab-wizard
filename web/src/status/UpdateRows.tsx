@@ -26,13 +26,16 @@ export interface UpdateView {
   rows: UpdateRow[];
   current: UpdateRow[];
   unknown: UpdateRow[];
+  /** The apps whose nightly updates a person turned off, by name; and the ones an update that failed turned off. */
   held: string[];
+  off: { id: string; name: string; on?: boolean }[];
   /** The app's name, in its own sheet. */
   one?: string;
 }
 
 export function updateView(p: api.UpdatePlan): UpdateView {
-  const v: UpdateView = { rows: [], current: [], unknown: [], held: (p.held || []).map((h) => h.name) };
+  const v: UpdateView = { rows: [], current: [], unknown: [], held: (p.held || []).filter((h) => !h.byUpdate).map((h) => h.name),
+    off: (p.held || []).filter((h) => h.byUpdate).map(({ id, name }) => ({ id, name })) };
   for (const a of p.apps || []) {
     const newer = a.news === 'new' && !!a.running;
     const row = { id: a.id, name: a.name, page: a.page, from: a.running, to: newer ? a.newest : undefined, holes: a.fixes?.length || undefined };
@@ -51,8 +54,8 @@ export const waiting = (v: UpdateView) => v.rows.filter((r) => !r.state || r.sta
 /** One app's own view, from its page: always its row, with Update even when the check couldn't tell. */
 export function oneView(p: api.UpdatePlan, id: string, name: string): UpdateView {
   const v = updateView(p);
-  if (v.rows.length || v.current.length) return { ...v, held: [], one: name };
-  return { rows: [{ ...(v.unknown[0] || { id, name }), state: 'unknown' }], current: [], unknown: [], held: [], one: name };
+  if (v.rows.length || v.current.length) return { ...v, held: [], off: [], one: name };
+  return { rows: [{ ...(v.unknown[0] || { id, name }), state: 'unknown' }], current: [], unknown: [], held: [], off: [], one: name };
 }
 
 /** The sheet's title: how many are ready, or how the last run went. */
@@ -146,11 +149,13 @@ export interface UpdateRowsProps {
   load: (id: string) => Promise<releases.Preview>;
   open: (url: string) => void;
   update: (ids: string[]) => void;
+  /** Turns an app's nightly updates back on. */
+  turnOn: (id: string) => void;
   /** An app's own page, for one an update left stopped. */
   page: (id: string) => void;
 }
 
-export function UpdateRows({ view, load, open, update, page }: UpdateRowsProps) {
+export function UpdateRows({ view, load, open, update, turnOn, page }: UpdateRowsProps) {
   // In an app's own sheet, what's new is open from the start.
   const [news, setNews] = useState(view.one && view.rows[0]?.page && !view.rows[0].state ? view.rows[0].id : '');
   const ran = view.rows.some((r) => r.state && r.state !== 'unknown') ? ' ran' : '';
@@ -198,6 +203,22 @@ export function UpdateRows({ view, load, open, update, page }: UpdateRowsProps) 
             ))}
           </ul>
         </details>
+      )}
+      {view.off.length > 0 && (
+        <section class="updoff">
+          <h3>Nightly updates off after a failed update</h3>
+          <p class="muted">Any of them may fail again</p>
+          <ul class="fixrows">
+            {view.off.map((a) => (
+              <li key={a.id} data-key={a.id}>
+                <AppMark id={a.id} name={a.name} icon="" small />
+                <span class="fixname"><strong>{a.name}</strong></span>
+                <span class="fixdo">{a.on ? <span class="muted">On</span>
+                  : <button type="button" class="small" aria-label={`Turn on ${a.name}’s nightly updates`} onClick={() => turnOn(a.id)}>Turn on</button>}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
       )}
       {view.held.length > 0 && <p class="updheld muted">Updates off: {view.held.join(', ')}</p>}
     </div>
