@@ -47,6 +47,7 @@ type night struct {
 	app     *catalog.App
 	at      time.Time // the files' version
 	folders []nightFolder
+	beside  []string     // what else it writes to, which no night brings back: "library", "downloads"
 	db      *catalog.App // its PostgreSQL, if it has one
 	copies  time.Time    // the Databases job's version
 	dump    string       // its database's copy, as Duplicati sees it; "" for none
@@ -86,7 +87,7 @@ func (h *Cmd) checkNight(ctx context.Context, args []string) error {
 		return fmt.Errorf("unknown app %q", pos[0])
 	}
 	n := &night{app: a}
-	if n.folders, n.db, err = h.canGoBack(a); err != nil {
+	if n.folders, n.beside, n.db, err = h.canGoBack(a); err != nil {
 		return err
 	}
 	c, err := h.DuplicatiLogin(ctx)
@@ -134,14 +135,24 @@ func (h *Cmd) checkNight(ctx context.Context, args []string) error {
 		}
 	}
 	u.OK("%s can go back to %s: all %d files came back whole. Nothing was changed", a.Name(), nightWords(n.at), files)
+	if len(n.beside) > 0 {
+		u.Info("its %s would stay as now: after going back, %s knows that as it was that night, until it scans again", strings.Join(n.beside, " and "), a.Name())
+	}
 	return nil
 }
 
-// canGoBack is the folders an app keeps its data in and its PostgreSQL, or
-// why the homelab can't take it back to an earlier night by itself.
-func (h *Cmd) canGoBack(a *catalog.App) (folders []nightFolder, db *catalog.App, err error) {
-	no := func(why string) ([]nightFolder, *catalog.App, error) {
-		return nil, nil, fmt.Errorf("%s can't go back to a night by itself yet: %s", a.Name(), why)
+// besideANight are the places an app may write to outside its own folders and
+// still go back: the household's files, which stay as they are. By their
+// setting, never by where they are, so that an app's own data kept on the same
+// drive still refuses.
+var besideANight = []struct{ setting, name string }{{"MEDIA_ROOT", "library"}, {"DOWNLOADS_ROOT", "downloads"}}
+
+// canGoBack is the folders an app keeps its data in, what it writes to beside
+// them, and its PostgreSQL, or why the homelab can't take it back to an
+// earlier night by itself.
+func (h *Cmd) canGoBack(a *catalog.App) (folders []nightFolder, beside []string, db *catalog.App, err error) {
+	no := func(why string) ([]nightFolder, []string, *catalog.App, error) {
+		return nil, nil, nil, fmt.Errorf("%s can't go back to a night by itself yet: %s", a.Name(), why)
 	}
 	switch {
 	case a.Native() != nil:
@@ -159,7 +170,7 @@ func (h *Cmd) canGoBack(a *catalog.App) (folders []nightFolder, db *catalog.App,
 		}
 		at, err := v.Resolve(lookup, a.File.Dir, home)
 		if err != nil {
-			return nil, nil, err
+			return nil, nil, nil, err
 		}
 		if !at.Bind {
 			return no("it keeps data in a Docker volume")
@@ -169,6 +180,11 @@ func (h *Cmd) canGoBack(a *catalog.App) (folders []nightFolder, db *catalog.App,
 			f.job, f.source = appDataJob, "/source/appdata/"+rel+"/"
 		} else if rel, ok := below(at.Source, filepath.Join(h.Root, "appdata")); ok {
 			f.job, f.source = stackDataJob, "/source/homelab-appdata/"+rel+"/"
+		} else if i := slices.IndexFunc(besideANight, func(b struct{ setting, name string }) bool { return strings.HasPrefix(v.Source, "${"+b.setting) }); i >= 0 {
+			if name := besideANight[i].name; !slices.Contains(beside, name) {
+				beside = append(beside, name)
+			}
+			continue
 		} else {
 			return no("it also writes to " + h.Rel(at.Source) + ", which isn't in the apps' folder")
 		}
@@ -205,7 +221,7 @@ func (h *Cmd) canGoBack(a *catalog.App) (folders []nightFolder, db *catalog.App,
 			}
 		}
 	}
-	return folders, db, nil
+	return folders, beside, db, nil
 }
 
 // below is path relative to dir, with /, when it is inside it.
@@ -479,6 +495,11 @@ func (h *Cmd) nightDatabases(ctx context.Context, client *docker.Client, n *nigh
 			}
 			rel, _ := filepath.Rel(f.back, p)
 			if own != "" && filepath.ToSlash(rel) == own {
+				return nil
+			}
+			// What Sonarr and its like log, written all the time, so often torn in a night. They run with a damaged one
+			// (seen with Sonarr 4.0.20), and make it when there is none: nothing to go back to.
+			if own != "" && filepath.ToSlash(rel) == path.Join(path.Dir(own), "logs.db") {
 				return nil
 			}
 			if is, err := isSQLite(p); err != nil || !is {

@@ -71,6 +71,10 @@ func newNights(t *testing.T) (*fakeNights, string) {
 				"/source/appdata/memos/more/search.db": "SQLite format 3\x00its own",
 				"/source/appdata/mealie/mealie.db":     "another app's",
 
+				"/source/appdata/sonarr/sonarr.db":  "SQLite format 3\x00torn",
+				"/source/appdata/sonarr/logs.db":    "SQLite format 3\x00torn too",
+				"/source/appdata/sonarr/config.xml": "<Config/>",
+
 				"/source/appdata/vaultwarden/db.sqlite3":               "SQLite format 3\x00torn",
 				"/source/appdata/vaultwarden/rsa_key.pem":              "key",
 				"/source/appdata/vaultwarden/attachments/c1/passport1": "sealed",
@@ -80,10 +84,11 @@ func newNights(t *testing.T) (*fakeNights, string) {
 			"Homelab Databases": {
 				"/staging/databases/memos/memos-20261229-033000.sqlite.gz":             gz(t, "SQLite format 3\x00older"),
 				"/staging/databases/memos/memos-20261230-033000.sqlite.gz":             gz(t, "SQLite format 3\x00that night's"),
+				"/staging/databases/sonarr/sonarr-20261230-033000.sqlite.gz":           gz(t, "SQLite format 3\x00that night's"),
 				"/staging/databases/vaultwarden/vaultwarden-20261230-033000.sqlite.gz": gz(t, "SQLite format 3\x00that night's"),
 
 				"/staging/databases/docmost-db/docmost-db-20261230-033000.sql.gz": gz(t, "CREATE TABLE pages();\n"),
-				"/staging/databases/images/images-20261230-033000.json":           `{"apps":{"memos":{"ref":"neosmemo/memos:stable","imageId":"sha256:memos","digest":"neosmemo/memos@sha256:aa"},"docmost":{"ref":"docmost/docmost:latest","imageId":"sha256:docmost"},"vaultwarden":{"ref":"vaultwarden/server:latest","imageId":"sha256:vw"}}}`,
+				"/staging/databases/images/images-20261230-033000.json":           `{"apps":{"memos":{"ref":"neosmemo/memos:stable","imageId":"sha256:memos","digest":"neosmemo/memos@sha256:aa"},"docmost":{"ref":"docmost/docmost:latest","imageId":"sha256:docmost"},"sonarr":{"ref":"lscr.io/linuxserver/sonarr:latest","imageId":"sha256:sonarr"},"vaultwarden":{"ref":"vaultwarden/server:latest","imageId":"sha256:vw"}}}`,
 			},
 		},
 	}
@@ -96,7 +101,7 @@ func newNights(t *testing.T) (*fakeNights, string) {
 		{Name: "docmost", Image: "docmost/docmost:latest", ImageID: "sha256:docmost", Running: true, Project: "homelab_docmost", Service: "docmost"},
 		{Name: "docmost-db", Image: "postgres:17", ImageID: "sha256:pg", Running: true, Project: "homelab_docmost", Service: "docmost-db"},
 	})
-	f.here(t, calls, "sha256:memos", "sha256:docmost", "sha256:vw")
+	f.here(t, calls, "sha256:memos", "sha256:docmost", "sha256:vw", "sha256:sonarr")
 	return f, calls
 }
 
@@ -268,6 +273,32 @@ func TestANightIsCheckedToOneSide(t *testing.T) {
 	}
 }
 
+// An app that also writes to the library and the downloads goes back by its own data alone, and the answer says what it
+// won't know. What it logs, in a database of its own, is no reason to refuse.
+func TestAnAppOfTheLibraryIsCheckedWithoutTheLibrary(t *testing.T) {
+	f, calls := newNights(t)
+	t.Setenv("FAKE_SQLITE", "/night/folder-1/logs.db=damaged")
+	out, code := f.check(t, "sonarr")
+	if code != 0 || !strings.Contains(out, "Sonarr can go back to Wed, Dec 30 2026, 5:30 AM") || !strings.Contains(out, "its library and downloads would stay as now: after going back, Sonarr knows that as it was that night") {
+		t.Fatalf("exit %d:\n%s", code, out)
+	}
+	want := []string{"/source/appdata/sonarr/*", "/staging/databases/images/images-20261230-033000.json", "/staging/databases/sonarr/sonarr-20261230-033000.sqlite.gz"}
+	slices.Sort(f.asked)
+	if !slices.Equal(f.asked, want) {
+		t.Errorf("asked for %q, want %q", f.asked, want)
+	}
+	if log := clitest.ReadCalls(t, calls); !strings.Contains(log, "/night/database/copy.db") || strings.Contains(log, "logs.db") {
+		t.Errorf("its database opened, and not its log:\n%s", log)
+	}
+	t.Setenv("FAKE_SQLITE", "/night/database/copy.db=damaged")
+	if out, code := f.check(t, "sonarr"); code == 0 || !strings.Contains(out, "copy.db, is damaged") {
+		t.Errorf("its own database damaged: exit %d:\n%s", code, out)
+	}
+	if out, code := f.check(t, "memos"); code == 0 || strings.Contains(out, "would stay as now") {
+		t.Errorf("memos has no library: exit %d:\n%s", code, out)
+	}
+}
+
 // Whatever is wrong with a night is said, and it never reads as one to go back to.
 func TestANightThatIsNotWholeIsRefused(t *testing.T) {
 	const images = "/staging/databases/images/images-20261230-033000.json"
@@ -326,7 +357,8 @@ func TestAppsThatCannotGoBackToANightAreNamed(t *testing.T) {
 		"immich-server":       "by hand",
 		"docmost-db":          "another app's database",
 		"nginx-proxy-manager": "a Docker volume",
-		"sonarr":              "which isn't in the apps' folder",
+		"frigate":             "which isn't in the apps' folder", // its recordings, on the library's drive
+		"syncthing":           "which isn't in the apps' folder",
 		"nextcloud":           "writes to the same folder",
 		"dozzle":              "keeps no data of its own",
 		"jellyfin":            "doesn't run in a container",
