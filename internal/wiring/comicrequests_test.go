@@ -9,6 +9,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 )
 
 // fakeKapowarr answers as 1.3.2 does: its key to anyone until it has a
@@ -19,9 +20,14 @@ type fakeKapowarr struct {
 	refuse string
 	breaks string // "PUT auth_username" or "GET /api/rootfolder": a fault of its own there, which repeats what it was sent
 	saves  int
+	away   time.Duration // how long it is gone once its proxy changes, which restarts it
+	back   time.Time
 }
 
 func (f *fakeKapowarr) serve(w http.ResponseWriter, r *http.Request) {
+	if time.Now().Before(f.back) { // restarting: the connection is dropped
+		panic(http.ErrAbortHandler)
+	}
 	var b map[string]any
 	if r.Method != http.MethodGet {
 		json.NewDecoder(r.Body).Decode(&b)
@@ -58,6 +64,9 @@ func (f *fakeKapowarr) serve(w http.ResponseWriter, r *http.Request) {
 				return
 			}
 			f.cfg[k] = v
+		}
+		if _, proxy := b["proxy_type"]; proxy && f.away > 0 {
+			f.back = time.Now().Add(f.away)
 		}
 		out := map[string]any{}
 		for k, v := range f.cfg {
@@ -269,5 +278,28 @@ func TestKapowarrSaysWhichPartItRefused(t *testing.T) {
 	}
 	if failed != 2 {
 		t.Errorf("%d links failed, want 2", failed)
+	}
+}
+
+// A changed proxy restarts Kapowarr: the steps after it wait for it to answer again, as long as an app may take to
+// start, and no longer.
+func TestKapowarrIsWaitedForAfterItsProxyChanges(t *testing.T) {
+	const solver = "Kapowarr gets past browser checks with FlareSolverr"
+	f, w := comicHome(t)
+	f.cfg["proxy_type"], f.away, w.Wait = nil, 1500*time.Millisecond, 20*time.Second
+	w.Apps["gluetun"], w.Env["PROTONVPN_WIREGUARD_PRIVATE_KEY"] = App{Name: "Gluetun"}, "k"
+	if got := comicRun(t, w)[solver]; got != "done" {
+		t.Errorf("right after the restart: %s", got)
+	}
+	if f.cfg["flaresolverr_base_url"] == "" {
+		t.Error("FlareSolverr was never given")
+	}
+	f.cfg["proxy_type"], f.cfg["flaresolverr_base_url"], f.away, w.Wait = nil, "", time.Hour, 2*time.Second
+	began := time.Now()
+	if got := comicRun(t, w)[solver]; !strings.Contains(got, "didn't answer") {
+		t.Errorf("gone for good: %s", got)
+	}
+	if took := time.Since(began); took > 15*time.Second {
+		t.Errorf("waited %s for one that stays away", took)
 	}
 }

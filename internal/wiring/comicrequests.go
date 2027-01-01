@@ -13,6 +13,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"net/http"
 	"net/url"
 	"strings"
@@ -29,6 +30,8 @@ const (
 
 	readingIt = "reading its settings"
 )
+
+var errComicAway = errors.New("Kapowarr didn't answer")
 
 func (w *Wirer) comicSteps() []step {
 	if !w.has(comicArr) {
@@ -68,7 +71,7 @@ func (w *Wirer) kapowarrSend(ctx context.Context, doing, method, path, key strin
 	case errors.As(err, &se):
 		return &statusError{"Kapowarr refused it while " + doing + " (" + http.StatusText(se.code) + ")", se.code}
 	case errors.As(err, &ue):
-		return errors.New("Kapowarr didn't answer: " + ue.Err.Error())
+		return fmt.Errorf("%w: %s", errComicAway, ue.Err)
 	}
 	return err
 }
@@ -91,7 +94,17 @@ func (w *Wirer) kapowarr(ctx context.Context, doing, method, path string, body, 
 		}
 		w.keys[comicArr] = key
 	}
-	return w.kapowarrSend(ctx, doing, method, path, w.keys[comicArr], body, out)
+	for {
+		err := w.kapowarrSend(ctx, doing, method, path, w.keys[comicArr], body, out)
+		if !errors.Is(err, errComicAway) || time.Now().After(w.comicBack) {
+			return err
+		}
+		select {
+		case <-ctx.Done():
+			return ctx.Err()
+		case <-time.After(time.Second):
+		}
+	}
 }
 
 func (w *Wirer) kapowarrKey(ctx context.Context) (string, error) {
@@ -213,6 +226,9 @@ func (w *Wirer) kapowarrTunnel(ctx context.Context) (string, string, error) {
 	var se *statusError
 	if errors.As(err, &se) && se.code == http.StatusBadRequest {
 		return "", "", errors.New("Kapowarr couldn't reach the internet through the VPN, so it still searches from your home connection: check Gluetun is up, then connect again")
+	}
+	if err == nil {
+		w.comicBack = time.Now().Add(w.Wait) // it restarts: what comes next waits for it
 	}
 	return "done", "", err
 }
