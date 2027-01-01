@@ -2,6 +2,8 @@ package main
 
 import (
 	"io"
+	"os"
+	"path/filepath"
 	"runtime"
 	"strings"
 	"testing"
@@ -13,6 +15,24 @@ import (
 	"github.com/Snooper42/homelab-wizard/internal/schedule"
 	"github.com/Snooper42/homelab-wizard/internal/ui"
 )
+
+// fakeLaunchctl is a launchctl that knows which jobs were loaded, as the real one does: the usual stand-in says yes to
+// each it is asked about, one never installed too.
+func fakeLaunchctl(t *testing.T) {
+	t.Helper()
+	bin, loaded := t.TempDir(), t.TempDir()
+	script := `#!/bin/sh
+case "$1" in
+bootstrap) : >"` + loaded + `/$(basename "$3" .plist)" ;;
+bootout) rm "` + loaded + `/${2##*/}" 2>/dev/null || exit 3 ;;
+print) [ -e "` + loaded + `/${2##*/}" ] || exit 113; echo "	state = running" ;;
+esac
+`
+	if err := os.WriteFile(filepath.Join(bin, "launchctl"), []byte(script), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("PATH", bin+string(os.PathListSeparator)+os.Getenv("PATH"))
+}
 
 // A job only some homelabs want is there while its setting is on and gone once it is off, never said to be missing;
 // quit and resume carry it, and uninstall leaves none.
@@ -30,6 +50,7 @@ func TestAnOptionalJobFollowsItsSetting(t *testing.T) {
 	}}
 	clitest.FakeDocker(t, nil)
 	fakeSystemctl(t)
+	fakeLaunchctl(t)
 	root, _ := clitest.RepoCopy(t)
 	run := func(args ...string) string {
 		t.Helper()
