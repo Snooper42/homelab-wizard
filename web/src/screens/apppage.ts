@@ -191,6 +191,13 @@ function fixes(a: api.AppStatus, to: string): ReturnType<AppPageActions['fix']> 
   return undefined;
 }
 
+/** One film to the homelab's own player, or back (Try one film); the card's count after. Why it failed is the sheet's to say. */
+async function filmTo(title: string, action: string, f: links.Film) {
+  const at = id;
+  await inTurn(title, () => go().Homelab(action, f.path, true));
+  try { const read = await go().Links(); if (at === id) { linksView = read; draw(); } } catch { /* the film went; the count waits for the next look */ }
+}
+
 function draw() {
   if (!id) return;
   const a = statusById[id];
@@ -249,6 +256,12 @@ function draw() {
         let read: typeof linksView = null;
         try { read = await go().Links(); } catch { /* the card says it can't be read */ }
         if (at === id) { linksView = read; draw(); }
+      },
+      // Each is undone by the other, so a phone that may make changes has both.
+      films: !mayChange() ? undefined : {
+        find: (words) => go().PlayerFilms(words),
+        move: (f) => filmTo('Trying a film', 'player-move', f),
+        back: (f) => filmTo('Taking a film back', 'player-back', f),
       },
       checkDNS: () => { void homeDNSNow(); },
       readAds: () => { void adsNow(); },

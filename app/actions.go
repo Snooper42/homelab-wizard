@@ -206,6 +206,12 @@ func (a *App) Homelab(action, target string, apply bool) error {
 	case "player-off":
 		// The homelab's own player (Decypharr's page, Links): only at this computer.
 		args, apply, lock = []string{"links", "stream", "--off"}, true, true
+	case "player-move", "player-back":
+		// One link to the homelab's own player, or back to Decypharr (Try one film): each is undone by the other.
+		if target == "" {
+			return errors.New("choose a film first")
+		}
+		args, apply, lock = []string{"links", "stream", map[string]string{"player-move": "--move=", "player-back": "--back="}[action] + target}, true, true
 	case "drives-reconnect":
 		// The runtime lost a drive: restarted, every app with it (Home's Needs you).
 		args, apply, lock = []string{"drives", "reconnect"}, true, true

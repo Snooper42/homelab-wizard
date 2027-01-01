@@ -83,6 +83,20 @@ func TestCopyRecordsTakesTheRecordsAndLeavesTheRest(t *testing.T) {
 	}
 }
 
+// A film moved to the homelab's own player finds its way back by data/links-player.json: each night's copy has it, as the
+// .json record it is.
+func TestTheNightlyCopyHasTheLinksWayBack(t *testing.T) {
+	data, dst := t.TempDir(), filepath.Join(t.TempDir(), "secrets", RecordsFolder)
+	const kept = `{"aaaa/bbbb":"http://links.example.org/stream/aaaa/1/Heat.mkv?s="}`
+	write(t, filepath.Join(data, "links-player.json"), kept)
+	if _, err := CopyRecords(data, dst); err != nil {
+		t.Fatal(err)
+	}
+	if got, err := os.ReadFile(filepath.Join(dst, "links-player.json")); err != nil || string(got) != kept {
+		t.Errorf("%s, %v", got, err)
+	}
+}
+
 func TestCopyRecordsWithNothingToCopy(t *testing.T) {
 	root := t.TempDir()
 	dst := filepath.Join(root, "secrets", RecordsFolder)
