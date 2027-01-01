@@ -15,14 +15,14 @@ function startsFrom(w: finance.Working, today: string): string {
 }
 
 /** One line of the sum; opened, the parts it is made of. */
-function Line({ title, sub, parts, minus, children }: { title: string; sub?: ComponentChildren; parts: Part[]; minus?: boolean; children?: ComponentChildren }) {
+function Line({ title, sub, parts, minus, children }: { title: string; sub?: ComponentChildren; parts: (Part & { sub?: string })[]; minus?: boolean; children?: ComponentChildren }) {
   const [open, setOpen] = useState(false);
   const total = sumOf(parts);
   if (!parts.length) return null;
   return <>
     <Row title={title} sub={sub} onOpen={() => setOpen(!open)} openLabel={open ? 'hide what it is made of' : 'show what it is made of'} pressed={open}
       when={<Amount value={minus ? -total : total} sign={!minus} tone={minus ? '' : 'in'} form="full" />} whenPlain />
-    {open && <li class="fx-addparts"><Rows kind="fx-rows">{parts.map((x) => <Row key={x.id} title={x.name} sub={x.times > 1 ? `${x.times} times` : undefined} when={<Amount value={minus ? -x.amount : x.amount} form="full" />} whenPlain />)}{children}</Rows></li>}
+    {open && <li class="fx-addparts"><Rows kind="fx-rows">{parts.map((x) => <Row key={x.id} title={x.name} sub={x.sub || (x.times > 1 ? `${x.times} times` : undefined)} when={<Amount value={minus ? -x.amount : x.amount} form="full" />} whenPlain />)}{children}</Rows></li>}
   </>;
 }
 
@@ -36,6 +36,9 @@ export function AddUpWidget({ v, L, sel, pick, edit, usual }: { v: finance.View;
   if (!s) return null;
   const cushion = v.plan.cushion || 0;
   const other = usual ? Math.round(usual.daily * daysBetween(v.today, s.last) * 100) / 100 : 0;
+  // One line for the cards; opened, what each owes now, then what is still to go on it.
+  const ahead = sumOf(s.spending);
+  const cards = [...s.owed.map((x) => ({ ...x, id: 'owed:' + x.id, times: 1, sub: 'Owes now' })), ...s.spending.map((x) => ({ ...x, id: 'more:' + x.id, times: 1, sub: 'Still to go on it, by what usually does' }))];
   return (
     <Widget title="What you'll have" span="all" kind="fx-addup" actions={<>
       <button type="button" class="small" aria-expanded={comparing} onClick={() => setComparing(!comparing)}>Compare</button>
@@ -52,15 +55,10 @@ export function AddUpWidget({ v, L, sel, pick, edit, usual }: { v: finance.View;
         <Line title={plural(s.pay.reduce((t, x) => t + x.times, 0), 'paycheck')} sub={s.pay.map((x) => x.name + (x.times > 1 ? `, ${x.times} times` : '')).join(' · ')} parts={s.pay} />
         <Line title="Other money in" parts={s.other} />
         <Line title="Bills" sub={plural(s.bills.reduce((t, x) => t + x.times, 0), 'payment')} parts={s.bills} minus />
-        <Line title="To savings and investments" parts={s.saved} minus />
-        <Line title="Cards, what they owe now" sub={s.owed.map((x) => x.name).join(' · ')} parts={s.owed} minus />
-        <Line title="Cards, spending until then" sub="Estimated from what usually goes on them" parts={s.spending} minus />
+        <Line title="Savings and investments" parts={s.saved} minus />
+        <Line title="Credit cards" sub={sentence(() => (ahead >= 1 ? `What they owe now, and about ${whole(ahead)} more by then` : 'What they owe now'))} parts={cards} minus />
         {Math.abs(s.interest) >= 0.005 && <Row title="Interest" when={<Amount value={s.interest} sign form="full" />} whenPlain />}
-        <Row title={<strong>Left in checking</strong>} when={<strong><Amount value={s.left} form="full" tone={s.left < 0 ? 'out' : ''} /></strong>} whenPlain />
-        {other >= 1 && <>
-          <Row title="Other spending, if it goes as usual" sub={sentence(() => `About ${whole(usual!.daily)} a day no bill plans, by the last ${usual!.weeks} weeks`)} when={<Amount value={-other} form="full" />} whenPlain />
-          <Row title={<strong>Likely left</strong>} when={<strong><Amount value={s.left - other} form="full" tone={s.left - other < 0 ? 'out' : ''} /></strong>} whenPlain />
-        </>}
+        <Row title={<strong>Left in checking</strong>} sub={other >= 1 && sentence(() => `About ${whole(s.left - other)} if other spending goes as usual, ${whole(usual!.daily)} a day`)} when={<strong><Amount value={s.left} form="full" tone={s.left < 0 ? 'out' : ''} /></strong>} whenPlain />
         {s.unpaid.map((x) => <Row key={x.id} title={`${x.name} isn't counted`} subTone="warn" sub={sentence(() => `It owes ${money(x.amount)}, and nothing here pays it`)}
           end={edit && <button type="button" class="small" onClick={() => edit('account', x.id)}>Pay it off each paycheck</button>} />)}
       </Rows>

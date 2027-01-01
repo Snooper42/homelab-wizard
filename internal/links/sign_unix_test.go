@@ -46,7 +46,7 @@ func TestResignScript(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		return ParseSigned(out, "made-up")
+		return ParseSigned(out, "made-up", func(string) bool { return true })
 	}
 	l := read()
 	if l.Links != 4 || len(l.Old) != 3 {
@@ -126,5 +126,33 @@ func TestResignScriptWhereToolsFail(t *testing.T) {
 				t.Errorf("left %d files", len(left))
 			}
 		})
+	}
+}
+
+// A library's link may be the same file as the one in Decypharr's own folder (Sonarr files with a hard link where it
+// can), and Decypharr writes its own in place (v2.7.2, pkg/strm/reconcile.go, writeStrm). Written again by us it is a
+// file of its own, which nothing Decypharr does reaches.
+func TestALinkWrittenAgainIsNoLongerDecypharrs(t *testing.T) {
+	dir := t.TempDir()
+	theirs, ours := filepath.Join(dir, "strm.strm"), filepath.Join(dir, "library.strm")
+	if err := os.WriteFile(theirs, []byte("one\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Link(theirs, ours); err != nil {
+		t.Fatal(err)
+	}
+	c := exec.Command("sh", "-c", ResignScript, "sh", dir)
+	c.Stdin = strings.NewReader(ResignInput([]Resign{{ours, "one", "two"}}))
+	if out, err := c.CombinedOutput(); err != nil || strings.TrimSpace(string(out)) != "0" {
+		t.Fatalf("%v, printed %q", err, out)
+	}
+	if got, _ := os.ReadFile(theirs); string(got) != "one\n" {
+		t.Errorf("Decypharr's own became %q", got)
+	}
+	if err := os.WriteFile(theirs, []byte("three\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if got, _ := os.ReadFile(ours); string(got) != "two\n" {
+		t.Errorf("Decypharr's writing reached the library: %q", got)
 	}
 }

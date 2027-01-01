@@ -275,7 +275,7 @@ def empty_old_tidy_trash(now=None):
 
 
 ROOM_MARGIN = 5  # making room goes on until the drive is this many points above getting full
-NO_ROOM = 5  # percent free under which even a shrunk file's original from today goes
+NO_ROOM = 10  # percent free under which even a shrunk file's original from today goes: its smaller copy is in the library
 
 
 def free_percent(p):
@@ -289,7 +289,7 @@ def make_room(path, now=None):
     .tidy-trash is emptied oldest day first: shrunk files' originals first, then the days Undo can't reach, then
     the rest, until the drive is ROOM_MARGIN points above getting full. What was thrown away today or yesterday
     stays, whatever the room: a run may still need it back (an album beets then failed on was gone for good). So do
-    originals, unless the drive is all but full (NO_ROOM). What went, as (folder, bytes); said as a warning."""
+    originals, unless the drive has little left (NO_ROOM). What went, as (folder, bytes); said as a warning."""
     try:
         top = mc._beside_root(Path(path)) / ".tidy-trash"
     except OSError:

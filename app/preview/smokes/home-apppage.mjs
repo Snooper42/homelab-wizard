@@ -2,7 +2,7 @@
 // Each is { name, screen, mock?, phone?, run }: shoot.mjs opens the screen with the mock and runs it, in light and dark.
 import { toStatusPart } from '../fixtures/steps.mjs';
 import { hoursAgo } from '../fixtures/base.mjs';
-import { linksBroken, linksHeld, logTrouble, pageMock, protection, qbit, runningToo, sampleIcon, status, stoppedByItself, tinyIcon, watchdog } from '../fixtures/home.mjs';
+import { linksBroken, linksHeld, linksUnprotected, logTrouble, pageMock, protection, qbit, runningToo, sampleIcon, status, stoppedByItself, tinyIcon, watchdog } from '../fixtures/home.mjs';
 import { homeRows, openAppPage } from '../fixtures/steps.mjs';
 import { assertCleanLayout } from '../fixtures/layout.mjs';
 
@@ -30,6 +30,16 @@ export const homeAppPageSmokes = [
     await page.waitForFunction(() => window.__MOCK.homelabFor?.[0]?.[0] === 'links-check', null, { timeout: 5000 });
     if (await page.locator('#appLinks li:has-text("Broken") button').count()) throw new Error('Fix on counts taken in an outage');
   } },
+  ...[[], ['companion']].map((phone) => ({ name: `Decypharr’s page: links that keep protection off are said quietly${phone.length ? ', on a phone' : ''}`, screen: 'app:decypharr', ...(phone.length && { phone }), mock: { status: linkApps, links: linksUnprotected }, run: async (page) => {
+    if (phone.length) await page.setViewportSize({ width: 390, height: 844 });
+    const row = page.locator('#appLinks li:has-text("Link protection")');
+    await row.waitFor({ timeout: 5000 });
+    if (await page.locator('#appLinks .warn').count()) throw new Error('yellow, with nothing broken');
+    if (await page.getByText("doesn't know").isVisible()) throw new Error('the reason shows before it is asked for');
+    await row.getByText('Off', { exact: true }).click();
+    await page.getByText("3 links open at an address the homelab doesn't know. Everything plays as before, and nothing needs doing.").waitFor({ timeout: 3000 });
+    await assertCleanLayout(page);
+  } })),
   { name: 'The web page: Decypharr’s links, with Fix where changes are allowed', screen: 'app:decypharr', phone: ['companion', 'can-change'], mock: { status: linkApps, links: linksBroken }, run: async (page) => {
     await page.click('#appLinks li:has-text("Broken") button:text-is("Fix")', { timeout: 5000 });
     await page.waitForFunction(() => window.__MOCK.homelabFor?.[0]?.[0] === 'links-check', null, { timeout: 5000 });

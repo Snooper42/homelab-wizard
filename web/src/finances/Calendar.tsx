@@ -341,7 +341,7 @@ function TxRows({ v, L, d, edit }: { v: finance.View; L: Lookup; d: DayInfo; edi
         const a = L.account[t.account];
         const where = t.to ? `${a?.name || t.account} → ${L.account[t.to]?.name || t.to}` : a?.name || t.account;
         const what = t.splits?.length ? t.splits.map((sp) => sp.category).join(', ') : t.category || (t.to ? 'Transfer' : 'No category');
-        return <Row key={t.id} lead={<TxMark t={t} categories={v.categories} />} title={txTitle(t, L)} sub={`${what} · ${where}`}
+        return <Row key={t.id} lead={<TxMark t={t} categories={v.categories} to={L.account[t.to || '']} />} title={txTitle(t, L)} sub={`${what} · ${where}`}
           when={<Amount value={t.amount} sign={t.amount > 0} tone={t.amount > 0 && !t.to ? 'in' : ''} form="full" currency={a?.currency} />} whenPlain
           onOpen={edit ? () => edit('transaction', t.id) : undefined} openLabel={edit ? 'edit' : undefined} />;
       })}

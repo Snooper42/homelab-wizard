@@ -51,6 +51,11 @@ const still = (list) => async (page) => {
     // A covered digit's room is a hair narrower than a digit in some fonts: 4 across, 2 down.
     // The first to change is the cause: those after it moved because of it.
     if (moved.length) wrong.push(`${name}: ${moved.length} moved, first ${moved.slice(0, 3).map(([k, a]) => `"${k}" ${a} to ${hidden.at[k] || 'gone'}`).join('; ')}`);
+    // A figure left alone over a covered line is level with its row, and nothing trails off after a covered one ("FICO ·").
+    const off = await page.evaluate(() => [...document.querySelectorAll('#finRoot .fx-whenstack:has(> .fx-veil)')].filter((e) => e.offsetParent).map((e) => { const a = e.querySelector('.fx-masked').getBoundingClientRect(), b = e.getBoundingClientRect(); return Math.round(a.y + a.height / 2 - b.y - b.height / 2); }).filter((n) => Math.abs(n) > 3));
+    if (off.length) wrong.push(`${name}: an amount is ${off[0]} off its row's middle`);
+    const trails = await page.evaluate(() => [...document.querySelectorAll('#finRoot .fx-rows > li')].filter((e) => e.offsetParent).flatMap((e) => e.innerText.split('\n')).find((l) => /\S\s*·\s*$/.test(l)));
+    if (trails) wrong.push(`${name}: "${trails}" ends in nothing`);
     const past = Object.entries(hidden.over).filter(([k, n]) => n > (shown.over[k] || 0) + 1);
     if (past.length) wrong.push(`${name}: runs past its box, ${past.map((x) => x.join(' by ')).join(', ')}`);
     // Neither in the words nor in what holds a figure's width open: noughts, whatever the figure.

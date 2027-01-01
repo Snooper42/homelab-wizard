@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { guides, hoursAgo } from './base.mjs';
-import { domainEnds, duplicatiJobs, logTrouble, alertLogRich, byHand, firstSteps, setup, noEngineSteps, dnsOnMac, dnsReached, dnsUnreached, fillingDisks, host, linksBroken, linksDown, linksHeld, linksNone, linksPlaying, linksUnchecked, lastUpdate, notesAsked, notesNone, notesView, otherContainers, pastedRead, runningToo, status, update, upgrade, usageSeries, watchdog, withOwnStack } from './home.mjs';
+import { domainEnds, duplicatiJobs, logTrouble, alertLogRich, byHand, firstSteps, setup, noEngineSteps, dnsOnMac, dnsReached, dnsUnreached, fillingDisks, host, linksBroken, linksDown, linksHeld, linksNone, linksPlaying, linksUnchecked, linksUnprotected, lastUpdate, notesAsked, notesNone, notesView, otherContainers, pastedRead, runningToo, status, update, upgrade, usageSeries, watchdog, withOwnStack } from './home.mjs';
 import { finances, insightLedger, ledger as ledgerData, reviewLedger, financesPending, financesTwo } from './finances.mjs';
 import { openUpdateAllRunning, storeGuide, updateAllRunning, wiredLinks, openUpdateAllGetting, updateFour } from '../smokes/home-add.mjs';
 import { tidy, absMatched, absTidy, gamesBiosTidy, gamesFiled, gamesToFile, gamesUnseen, comicsBooks, comicsChecked, comicsFiled, comicsLeft, comicsNoKey, comicsNoTagger, comicsUnchecked, arrNeeds, mirrorTidyBusy, podsBehind, podsDown, podsUp, tidyAway } from './library.mjs';
@@ -331,7 +331,7 @@ const layoutScreens = [
   ['The web page › Library › Needs a look, downloads Radarr or Sonarr read otherwise', 'tidy', async (page) => { await page.waitForSelector('#tidy .tidyneedslook li:has-text("Sonarr says")', { timeout: 5000 }); }, { mock: { tidy: arrNeeds }, phone: ['companion', 'can-change'] }],
   ['The mirror › Library, with what is Mac-only in its lists', 'tidy', async (page) => { await page.waitForSelector('#tidy .tidyneedslook li', { timeout: 5000 }); }, { mock: mirrorTidyBusy }],
   ['The mirror › Library › Books, applied', 'tidy', async (page) => { await tidyTab(page, 'Books'); await page.waitForSelector('#tidyReview .hostonly', { timeout: 5000 }); }, { mock: mirrorTidyBusy }],
-  ['The mirror › Library › Folders and when', 'tidy', async (page) => { await page.waitForSelector('#tidyRoot .tidyneeds li', { timeout: 5000 }); await page.click('#tidy .tidyfoldersbtn'); await page.waitForSelector('#tidy .tidyinbox .hostonly', { timeout: 3000 }); }, { mock: mirrorMock }],
+  ['The mirror › Library › Folders and when', 'tidy', async (page) => { await page.waitForSelector('#tidyRoot .tidyneeds li', { timeout: 5000 }); await page.click('#tidy .tidyfoldersbtn'); await page.waitForSelector('#tidy .tidyinbox .seg', { timeout: 3000 }); }, { mock: mirrorMock }],
   ['Home › Overview, disks getting full', 'status', async (page) => { await toStatusPart(page, 'overview'); await page.waitForSelector('#statusMac .statemark.warn', { timeout: 5000 }); }, { mock: { host: { ...host, disks: fillingDisks } } }],
   ["Home › Overview, a card's mark open", 'status', async (page) => { await toStatusPart(page, 'overview'); await page.click('#statusBackups .statebtn', { timeout: 8000 }); await page.waitForSelector('.statepop li', { timeout: 5000 }); }],
   // The web page on a laptop's browser: Finances as the desktop app draws it (its menu in the sidebar).
@@ -569,6 +569,8 @@ const layoutScreens = [
     { mock: { status: runningToo('decypharr', 'sonarr', 'radarr'), links: linksHeld } }],
   ["Decypharr's page, Links, not checked", 'app:decypharr', async (page) => { await page.waitForSelector('#appLinks .linksword.warn:text-is("Off")', { timeout: 5000 }); },
     { mock: { status: runningToo('decypharr', 'sonarr', 'radarr'), links: linksUnchecked } }],
+  ["Decypharr's page, Links, protection off", 'app:decypharr', async (page) => { await page.waitForSelector('#appLinks li:has-text("Link protection")', { timeout: 5000 }); },
+    { mock: { status: runningToo('decypharr', 'sonarr', 'radarr'), links: linksUnprotected } }],
   ["Decypharr's page, Links, none yet", 'app:decypharr', async (page) => { await page.waitForSelector('#appLinks .linksword:text-is("Not yet")', { timeout: 5000 }); },
     { mock: { status: runningToo('decypharr', 'sonarr', 'radarr'), links: linksNone } }],
   ["Decypharr's page, Links, not answering", 'app:decypharr', async (page) => {

@@ -161,6 +161,23 @@ class Files(Base):
         self.assertEqual(self.run_it("names")["done"], 0)
         self.assertTrue(p.exists())
 
+    def test_a_song_really_called_untitled_is_left(self):
+        # The owner, Dec 31: "[untitled]: Fixed, but it came back".
+        for name in ("[untitled]", "Untitled"):
+            with self.subTest(name):
+                p = self.song("Sigur/( )/01 %s.mp3" % name, artist="Sigur", albumartist="Sigur", album="( ) One", title=name)
+                look = self.run_it()
+                self.assertEqual((look["names"], look["unnamed"]), ([], []))
+                self.assertEqual(self.says(p)[3], name)
+        p = self.song("Sigur/( )/02 Vaka.mp3", artist="Sigur", title="Untitled")
+        self.answers["Sigur", "Vaka"] = {"artist": "Sigur", "title": "Vaka", "album": "( ) One", "by": "Sigur", "track": "2/8"}
+        self.assertEqual([r["name"] for r in self.run_it()["names"]], ["Vaka"], "no album: still a missing name")
+
+    def test_a_name_that_would_change_nothing_is_not_found(self):
+        self.song("ABBA/Gold/01 Unknown.mp3", artist="ABBA", album="Gold", title="Unknown")
+        self.answers["ABBA", "Unknown"] = {"artist": "ABBA", "title": "Unknown", "album": "Gold", "by": "ABBA", "track": ""}
+        self.assertEqual(self.run_it()["names"], [])
+
     def test_the_albums_other_songs_say_which_it_is(self):
         for i in (1, 2):
             self.song("ABBA/Gold/%02d Song %d.mp3" % (i, i), artist="ABBA", album="Gold", title="Song %d" % i, tracknumber=str(i))

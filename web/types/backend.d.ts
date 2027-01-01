@@ -1876,6 +1876,7 @@ declare namespace links {
     checkedAt?: string | null;
     nextCheck?: string | null;
     held?: string;
+    unprotected?: string;
     words: string;
     warn: boolean;
   }

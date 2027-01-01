@@ -40,7 +40,7 @@ func TestAlbumsAllowed(t *testing.T) {
 		{"under the minimum", 0, 0, 36 * gb, 50 * gb, 0},
 		{"no minimum set, a full drive", 0, 0, 0, 0, 0},
 	} {
-		if got := albumsAllowed(c.asked, c.coming, c.free, c.keep); got != c.want {
+		if got := albumsAllowed(albumsADay, c.asked, c.coming, c.free, c.keep); got != c.want {
 			t.Errorf("%s: %d, want %d", c.why, got, c.want)
 		}
 	}
@@ -58,6 +58,7 @@ type lidarrHome struct {
 	missing []map[string]any
 	history map[string][]map[string]any // by the kind of event
 	names   []string                    // each command it was sent
+	newest  float64                     // how often it takes its search sites' newest, in minutes
 	albums  [][]int                     // the albums of each search
 }
 
@@ -98,6 +99,16 @@ func newFewHome(t *testing.T, id, portKey string) *lidarrHome {
 				}
 			}
 			_ = json.NewEncoder(w).Encode(out)
+		case r.URL.Path == "/api/v1/config/indexer":
+			_ = json.NewEncoder(w).Encode(map[string]any{"id": 1, "rssSyncInterval": l.newest, "retention": 7})
+		case r.URL.Path == "/api/v1/config/indexer/1" && r.Method == http.MethodPut:
+			var c struct {
+				RssSyncInterval float64
+				Retention       int
+			}
+			if json.NewDecoder(r.Body).Decode(&c); c.Retention == 7 {
+				l.newest = c.RssSyncInterval
+			}
 		case r.URL.Path == "/api/v1/command":
 			var b struct {
 				Name     string
@@ -279,5 +290,89 @@ func TestChaptarrNGIsAskedForAFewBooksADay(t *testing.T) {
 	l.free, l.unread = 900<<30, true
 	if got := l.wake(t); len(got) != 0 {
 		t.Errorf("its history can't be read, and asked for %v", got)
+	}
+}
+
+// Lidarr took what its search sites had new by itself, over 50 albums in a day: that is off, and what it fetches otherwise
+// counts for the day.
+func TestEveryAlbumOfTheDayCounts(t *testing.T) {
+	l := newLidarrHome(t)
+	l.newest = 15
+	at := func(id int, ago time.Duration) map[string]any {
+		return map[string]any{"albumId": id, "date": l.now.UTC().Add(-ago)}
+	}
+	// Six fetched by hand today, one of them still coming; one yesterday.
+	l.history = map[string][]map[string]any{"grabbed": {at(25, time.Hour), at(24, time.Hour), at(101, 2*time.Hour), at(102, 3*time.Hour), at(103, 4*time.Hour), at(104, 5*time.Hour), at(105, 30*time.Hour)}}
+	l.queue = []map[string]any{{"albumId": 25, "status": "downloading"}}
+	if got := l.wake(t); !slices.Equal(got, []int{23, 22, 21, 20}) {
+		t.Errorf("six fetched today: %v, want four more", got)
+	}
+	if l.newest != 0 {
+		t.Errorf("it still takes the newest every %v minutes", l.newest)
+	}
+	if slices.Contains(l.names, "RssSync") {
+		t.Error("it was asked for the newest")
+	}
+}
+
+func TestAlbumsADaySetting(t *testing.T) {
+	for set, want := range map[string]int{"": 10, "3": 3, "0": 0, "-1": 10, "many": 10, " 25 ": 25} {
+		if got := albumsWanted(map[string]string{AlbumsKey: set}); got != want {
+			t.Errorf("%q: %d, want %d", set, got, want)
+		}
+	}
+	for set, want := range map[string]int{"3": 3, "0": 0, "14": 14} {
+		l := newLidarrHome(t)
+		l.newest = 15
+		f, err := os.OpenFile(filepath.Join(l.h.Root, ".env"), os.O_APPEND|os.O_WRONLY, 0o600)
+		if err != nil {
+			t.Fatal(err)
+		}
+		_, _ = f.WriteString(AlbumsKey + "=" + set + "\n")
+		_ = f.Close()
+		if got := l.wake(t); len(got) != want || l.newest != 0 {
+			t.Errorf("%s a day: %v, the newest every %v minutes", set, got, l.newest)
+		}
+	}
+}
+
+// Kept running, nothing wakes them: the day's albums are looked for all the same, an hour apart.
+func TestAlbumsWhereTheAppsNeverRest(t *testing.T) {
+	l := newLidarrHome(t)
+	env := map[string]string{"TIDY_ARR_REST": "false"}
+	l.h.restArr(t.Context(), env, l.now)
+	if got := slices.Concat(l.albums...); len(got) != 10 {
+		t.Fatalf("asked for %v", got)
+	}
+	l.albums, l.now = nil, l.now.Add(24*time.Hour)
+	l.h.restArr(t.Context(), env, l.now)
+	l.h.restArr(t.Context(), env, l.now.Add(time.Minute))
+	if len(l.albums) != 1 {
+		t.Errorf("the next day it was asked %d times", len(l.albums))
+	}
+}
+
+// Held back while no download app answered: only the RSS sync, which is off, would take it up, so it is asked for again and
+// takes no place from the others.
+func TestAnAlbumHeldBackHasItsTurnAgain(t *testing.T) {
+	for _, status := range []string{"downloadClientUnavailable", "Delay", "fallback"} {
+		l := newLidarrHome(t)
+		first := l.wake(t)
+		if len(first) != 10 {
+			t.Fatalf("asked for %v", first)
+		}
+		for _, id := range first {
+			l.queue = append(l.queue, map[string]any{"albumId": id, "status": status})
+		}
+		l.now = l.now.Add(24 * time.Hour)
+		second := l.wake(t)
+		l.now = l.now.Add(24 * time.Hour)
+		third := l.wake(t)
+		if len(second) != 10 || len(third) != 10 {
+			t.Fatalf("%s: then %v and %v", status, second, third)
+		}
+		if again := slices.Concat(second, third); !slices.ContainsFunc(first, func(id int) bool { return slices.Contains(again, id) }) {
+			t.Errorf("%s: none held back was asked for again: %v, then %v", status, first, again)
+		}
 	}
 }

@@ -25,10 +25,15 @@ import (
 //     notice, and one filed a song short or as another edition stays missing there, to be fetched whole every time;
 //   - those never asked for first, then the ones asked longest ago, so that each has its turn.
 //
-// What Lidarr takes by itself from its search sites' newest, and an album someone searches for in Lidarr, isn't counted.
+// Every album it fetched that day counts, whoever asked. What it took by itself from its search sites' newest had no limit
+// (over 50 albums in a day, 32 GB of originals), so that is off (newestOff): a new album is missing, and has its turn here first.
 //
 // ChaptarrNG's missing books go the same way, with ten a day of their own: its API is Lidarr's with book for album
 // (snapetech-org/chaptarrng, Chaptarr.Api.V1: Wanted, Queue, History/since; BookSearchCommand).
+
+// AlbumsKey is the setting for Lidarr's albums a day; 0 has it look for none by itself.
+const AlbumsKey = "LIDARR_ALBUMS_A_DAY"
+
 const (
 	albumsADay  = 10
 	albumsDay   = 22 * time.Hour // a little under a day: the night's wake is never to the second
@@ -38,14 +43,22 @@ const (
 	albumPages  = 50
 )
 
-// albumsAllowed is how many albums may be asked for now: asked is how many were in the last day, coming how many are
-// still downloading, and free the least room where music is written.
-func albumsAllowed(asked, coming int, free, keep uint64) int {
+// albumsWanted is the setting: ten unless it is a whole number of its own.
+func albumsWanted(env map[string]string) int {
+	if n, err := strconv.Atoi(strings.TrimSpace(env[AlbumsKey])); err == nil && n >= 0 {
+		return min(n, 1000)
+	}
+	return albumsADay
+}
+
+// albumsAllowed is how many albums may be asked for now: day is how many a day may have, asked how many were in the last
+// one, coming how many are still downloading, and free the least room where music is written.
+func albumsAllowed(day, asked, coming int, free, keep uint64) int {
 	if free <= keep {
 		return 0
 	}
-	room := int(min((free-keep)/albumRoom, albumsADay)) // #nosec G115 -- at most albumsADay
-	return max(min(albumsADay-asked, room)-coming, 0)
+	room := int(min((free-keep)/albumRoom, 1000)) // #nosec G115 -- at most 1000
+	return max(min(day-asked, room)-coming, 0)
 }
 
 // roomOn is the free space on the drive a folder is on. False where that can't be told, or nothing can be written there:
@@ -98,8 +111,12 @@ type lidarrAlbum struct {
 	ReleaseDate time.Time `json:"releaseDate"`
 }
 
+// heldBack is what the queue says of a release that was found and not sent to a download app (Lidarr's PendingReleaseReason).
+var heldBack = []string{"delay", "downloadClientUnavailable", "fallback"}
+
 // missingAlbums are the monitored albums (or books) the app lacks, and queued those in its queue: true while still on the way,
-// false once downloaded and waiting to be filed.
+// false once downloaded and waiting to be filed. One the app only holds back isn't on its way: no download app answered, or it
+// waits for a better one. Only its RSS sync, which is off, would take that up again, so it stays missing and has its turn.
 func missingAlbums(ctx context.Context, client *http.Client, url, key string, app fewADay) (missing []lidarrAlbum, queued map[int]bool, err error) {
 	queued = map[int]bool{}
 	pages := func(path string, add func(json.RawMessage) error) error {
@@ -129,6 +146,9 @@ func missingAlbums(ctx context.Context, client *http.Client, url, key string, ap
 		}
 		var status string
 		_ = json.Unmarshal(q["status"], &status)
+		if slices.ContainsFunc(heldBack, func(s string) bool { return strings.EqualFold(s, status) }) {
+			return nil
+		}
 		id := numbered(q, app.id)
 		queued[id] = queued[id] || !strings.EqualFold(status, "completed")
 		return nil
@@ -148,35 +168,71 @@ func missingAlbums(ctx context.Context, client *http.Client, url, key string, ap
 	return missing, queued, err
 }
 
-// fetchedAlbums are those the app took a download of since, and that didn't fail after.
-func fetchedAlbums(ctx context.Context, client *http.Client, url, key string, app fewADay, since time.Time) (map[int]bool, error) {
+// fetchedAlbums are those the app took a download of since, and that didn't fail after; took is when each was last taken.
+func fetchedAlbums(ctx context.Context, client *http.Client, url, key string, app fewADay, since time.Time) (fetched map[int]bool, took map[int]time.Time, err error) {
 	last := map[string]map[int]time.Time{}
 	for _, event := range []string{"grabbed", "downloadFailed"} {
 		var events []map[string]json.RawMessage
 		if err := arrGet(ctx, client, url, "/api/v1/history/since?date="+since.UTC().Format(time.RFC3339)+"&eventType="+event, key, &events); err != nil {
-			return nil, err
+			return nil, nil, err
 		}
 		last[event] = map[int]time.Time{}
 		for _, e := range events {
 			var at time.Time
 			if err := json.Unmarshal(e["date"], &at); err != nil {
-				return nil, err // unread, it would be fetched again
+				return nil, nil, err // unread, it would be fetched again
 			}
 			if id := numbered(e, app.id); at.After(last[event][id]) {
 				last[event][id] = at
 			}
 		}
 	}
-	fetched := map[int]bool{}
+	fetched = map[int]bool{}
 	for id, at := range last["grabbed"] {
 		fetched[id] = at.After(last["downloadFailed"][id])
 	}
-	return fetched, nil
+	return fetched, last["grabbed"], nil
+}
+
+// newestOff stops the app taking whatever its search sites have new, every quarter of an hour, as many as there are
+// (Settings › Indexers › RSS Sync Interval; 0 is off). Its own answer is changed in that one field.
+func newestOff(ctx context.Context, client *http.Client, url, key string) {
+	var cfg map[string]any
+	if arrGet(ctx, client, url, "/api/v1/config/indexer", key, &cfg) != nil {
+		return
+	}
+	id, ok := cfg["id"].(float64)
+	if every, set := cfg["rssSyncInterval"].(float64); !ok || !set || every == 0 {
+		return
+	}
+	cfg["rssSyncInterval"] = 0
+	body, _ := json.Marshal(cfg)
+	_ = arrSend(ctx, client, http.MethodPut, fmt.Sprintf("%s/api/v1/config/indexer/%d", strings.TrimRight(url, "/"), int(id)), key, string(body))
+}
+
+// albumsAwake looks for the day's albums and books, an hour apart, where the apps never rest: nothing wakes them there.
+func (h *Cmd) albumsAwake(ctx context.Context, now time.Time) {
+	rec := media.LoadRecord(h.Root)
+	if now.Sub(rec.AlbumsLooked) < time.Hour {
+		return
+	}
+	rec.AlbumsLooked = now.UTC()
+	if rec.Save(h.Root) == nil {
+		h.arrSearch(ctx, []string{"lidarr", "chaptarrng"})
+	}
 }
 
 // searchAlbums has Lidarr, or ChaptarrNG, look for the few missing albums or books whose turn it is.
 func (h *Cmd) searchAlbums(ctx context.Context, client *http.Client, a wiring.App, key string, app fewADay) {
+	newestOff(ctx, client, a.URL, key)
 	env, now := h.EnvMap(), TickNow().UTC()
+	day := albumsADay
+	if a.ID == "lidarr" {
+		day = albumsWanted(env)
+	}
+	if day == 0 {
+		return
+	}
 	free, ok := h.albumFree(env)
 	if !ok {
 		return
@@ -185,7 +241,7 @@ func (h *Cmd) searchAlbums(ctx context.Context, client *http.Client, a wiring.Ap
 	if err != nil {
 		return // starting, or busy: the next wake asks
 	}
-	fetched, err := fetchedAlbums(ctx, client, a.URL, key, app, now.Add(-albumsAgain))
+	fetched, took, err := fetchedAlbums(ctx, client, a.URL, key, app, now.Add(-albumsAgain))
 	if err != nil {
 		return
 	}
@@ -209,13 +265,21 @@ func (h *Cmd) searchAlbums(ctx context.Context, client *http.Client, a wiring.Ap
 			asked[id] = at
 		}
 	}
+	// What it took without being asked here, by hand in the app say, counts for the day too.
+	counted := map[int]bool{}
+	for id, at := range took {
+		if s := strconv.Itoa(id); now.Sub(at) < albumsDay && now.Sub((*kept)[s]) >= albumsDay {
+			counted[id] = true
+			today++
+		}
+	}
 	coming := 0
 	for id, on := range queued {
-		if _, ours := asked[strconv.Itoa(id)]; on && (!ours || now.Sub(asked[strconv.Itoa(id)]) >= albumsDay) {
+		if _, ours := asked[strconv.Itoa(id)]; on && !counted[id] && (!ours || now.Sub(asked[strconv.Itoa(id)]) >= albumsDay) {
 			coming++ // one asked for today is counted already
 		}
 	}
-	n := albumsAllowed(today, coming, free, uint64(wiring.ImportMinimumGB(env))<<30) // #nosec G115 -- never negative
+	n := albumsAllowed(day, today, coming, free, uint64(wiring.ImportMinimumGB(env))<<30) // #nosec G115 -- never negative
 	missing = slices.DeleteFunc(missing, func(m lidarrAlbum) bool { _, on := queued[m.ID]; return on || fetched[m.ID] })
 	slices.SortStableFunc(missing, func(x, y lidarrAlbum) int {
 		return cmp.Or(asked[strconv.Itoa(x.ID)].Compare(asked[strconv.Itoa(y.ID)]), y.ReleaseDate.Compare(x.ReleaseDate), cmp.Compare(x.ID, y.ID))

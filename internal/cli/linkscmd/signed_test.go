@@ -109,6 +109,9 @@ func newSignHome(t *testing.T, checked bool) *signHome {
 
 func (h *signHome) write(settings string) {
 	h.t.Helper()
+	if !strings.Contains(settings, "app_url") { // where its links open
+		settings = strings.Replace(settings, "{", `{"app_url":"http://links.example.org",`, 1)
+	}
 	if err := os.WriteFile(filepath.Join(h.s.conf, decypharrconf.Path), []byte(settings), 0o600); err != nil {
 		h.t.Fatal(err)
 	}

@@ -90,7 +90,7 @@ func TestLinksAreCheckedBeforeTheyPlay(t *testing.T) {
 	}
 	conf = filepath.Join(root, "data", "appdata", "decypharr")
 	os.MkdirAll(conf, 0o755)
-	os.WriteFile(filepath.Join(conf, decypharrconf.Path), []byte(`{"port":"8282","strm":{"secret":"`+secret+`"}}`), 0o600)
+	os.WriteFile(filepath.Join(conf, decypharrconf.Path), []byte(`{"app_url":"http://decypharr.example","port":"8282","strm":{"secret":"`+secret+`"}}`), 0o600)
 
 	out, code := homelabCmd(t, root, "", "links", "file")
 	if set, err := decypharrconf.ReadLinks(conf); code != 0 || err != nil || !set.Checked {

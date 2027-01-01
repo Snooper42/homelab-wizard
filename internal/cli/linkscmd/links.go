@@ -243,6 +243,9 @@ func (h *Cmd) gather(ctx context.Context) (Data, error) {
 	token := decypharrconf.Token(a.ConfigDir, env["DECYPHARR_API_TOKEN"])
 	checkOn := token != "" && env["TORBOX_API_KEY"] != ""
 	st := links.Read(rctx, nil, a.URL, token, links.LoadReport(links.CheckPath(h.Root)), checkOn, links.NextCheck(time.Now(), wiring.LoadBest(wiring.BestPath(h.Root)).On))
+	if set, err := decypharrconf.ReadLinks(a.ConfigDir); err == nil && !set.Checked {
+		st.Unprotected = loadSigned(h.Root).keptOff()
+	}
 	return Data{Installed: true, Links: &st}, nil
 }
 
