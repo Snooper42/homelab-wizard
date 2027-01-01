@@ -126,3 +126,17 @@
 #tidy .reqhead { display:flex; align-items:center; justify-content:space-between; gap:12px; }
 #tidy .reqhead .linkbtn { margin-right:14px; }
 @media (max-width: 700px) { #tidy .reqhead .linkbtn { margin-block:-10px; } }
+/* Try one film (Decypharr's page): a name to find, then each film with its one button. */
+#filmsSheet .filmsfind { display:flex; gap:8px; margin:4px 0 10px; }
+#filmsSheet .filmsfind .search { flex:1 1 auto; width:auto; min-width:0; margin:0; }
+/* Below 16px an iPhone zooms the page in as it is typed in. */
+html.companion #filmsSheet .filmsfind .search { font-size:16px; }
+#filmsSheet p { margin:10px 0; font-size:13px; }
+#filmsSheet .filmssaid { display:flex; flex-direction:column; gap:2px; margin:0 0 10px; font-size:13px; overflow-wrap:anywhere; }
+#filmsSheet .filmslist { list-style:none; margin:0; padding:0; border:1px solid var(--line); border-radius:10px; }
+#filmsSheet .filmslist li { display:flex; align-items:center; gap:10px; padding:8px 12px; }
+#filmsSheet .filmslist li + li { border-top:1px solid var(--line); }
+#filmsSheet .filmsname { display:flex; flex-direction:column; flex:1 1 auto; min-width:0; font-size:13px; }
+#filmsSheet .filmsname strong { overflow-wrap:anywhere; }
+#filmsSheet .filmsname > span { font-size:12px; }
+#filmsSheet .filmslist button { flex:none; }

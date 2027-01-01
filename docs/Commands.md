@@ -96,6 +96,7 @@ Every command that takes apps (`install`, `plan`, `start`, `stop`, `restart`, `u
 ./homelab links stream                     # whether the homelab plays TorBox's files itself, without Decypharr (off)
 ./homelab links stream --move "part of a title"   # once that is on: that one title plays without Decypharr (--apply)
 ./homelab links stream --back "part of a title"   # and gives it back to Decypharr (--apply)
+./homelab links stream --find "words"      # the films of that name, and which player has each (no words: the ones the homelab plays itself)
 ./homelab move out --to /Volumes/Drive/homelab.tar   # moving machines: back up, stop, pack it into one file
 ./homelab move in /Volumes/Drive/homelab.tar         # on the new machine: unpack, load the databases, start what ran
 ./homelab rebuild ~/ProtonDrive/Homelab\ Backups      # the machine is lost: restore .env and the data from Duplicati's backups, start what ran

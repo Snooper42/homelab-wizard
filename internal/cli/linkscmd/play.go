@@ -91,10 +91,13 @@ func fileOf(files map[string]int64, link links.LinkFile) (string, error) {
 	return file, nil
 }
 
-// pick is the one link of the library a few words name: in its path, in any case.
+// pick is the one link of the library a few words name: in its path, in any case. A whole path is that one alone.
 func pick(library []links.LinkFile, words string) (links.LinkFile, error) {
 	var found []links.LinkFile
 	for _, l := range library {
+		if l.Path == words {
+			return l, nil
+		}
 		if strings.Contains(strings.ToLower(l.Path), strings.ToLower(words)) {
 			found = append(found, l)
 		}

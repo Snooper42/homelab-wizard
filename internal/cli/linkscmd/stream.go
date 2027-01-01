@@ -3,6 +3,7 @@ package linkscmd
 import (
 	"context"
 	"errors"
+	"flag"
 	"fmt"
 	"io"
 	"net"
@@ -25,26 +26,32 @@ import (
 // seconds, and Tailscale gets a certificate for it first.
 var streamUp, streamThere = 20 * time.Second, 90 * time.Second
 
-// streamSwitch is homelab links stream [--on | --off | --move <title> | --back <title>] [--apply]: whether the homelab
+// streamSwitch is homelab links stream [--on | --off | --move <title> | --back <title> | --find <words>]
+// [--apply]: whether the homelab
 // plays TorBox's files itself. Turned on, nothing uses it until a link is moved to it. It stays on only when it answers
 // at the address the household's players use; turned off, no link may still point at it.
 func (h *Cmd) streamSwitch(ctx context.Context, args []string) error {
 	fs := cli.NewFlags("links stream")
 	on, off := fs.Bool("on", false, ""), fs.Bool("off", false, "")
 	to, back := fs.String("move", "", ""), fs.String("back", "", "")
+	find := fs.String("find", "", "")
 	apply := cli.ApplyFlag(fs)
 	if _, err := cli.ParseFlags(fs, args); err != nil {
 		return err
 	}
+	finds := false // an empty --find lists the ones moved
+	fs.Visit(func(f *flag.Flag) { finds = finds || f.Name == "find" })
 	n := 0
-	for _, asked := range []bool{*on, *off, *to != "", *back != ""} {
+	for _, asked := range []bool{*on, *off, *to != "", *back != "", finds} {
 		if asked {
 			n++
 		}
 	}
 	switch {
 	case n > 1:
-		return errors.New("one of --on, --off, --move and --back at a time")
+		return errors.New("one of --on, --off, --move, --back and --find at a time")
+	case finds:
+		return h.findFilms(ctx, *find)
 	case *to != "":
 		return h.moveOne(ctx, *to, *apply)
 	case *back != "":

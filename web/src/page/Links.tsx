@@ -1,10 +1,12 @@
 // Decypharr's page: how its link files stand (homelab links), in four rows that are always there, the same in every
 // state, a fifth while links keep protection off, and the homelab’s own player while it is on: how many play, how many TorBox dropped, what's on its way, and when the homelab last checked. Details on hover.
-import { useState } from 'preact/hooks';
+import { useRef, useState } from 'preact/hooks';
 import { ago } from '../format';
 import { Card, CardHead } from '../parts/Card';
 import { Hover } from '../parts/Hover';
 import { Row, Rows } from '../parts/Row';
+import { Films, openFilms } from './Films';
+import type { FilmsDo } from './types';
 
 const n = (x: number) => x.toLocaleString('en-US');
 
@@ -19,11 +21,13 @@ export interface LinksProps {
   check?: () => Promise<void>;
   /** Turns the homelab's own player off. Only at the homelab's computer. */
   playerOff?: () => Promise<void>;
+  /** Gives the player one film, or takes it back. */
+  films?: FilmsDo;
 }
 
 /** Play without Decypharr: the homelab's own player, while it is on. It is turned on with homelab links stream until it
     has been tried on a real homelab. Elsewhere the row only says. */
-function Player({ player: p, off }: { player?: links.Player | null; off?: LinksProps['playerOff'] }) {
+function Player({ player: p, off, films }: { player?: links.Player | null; off?: LinksProps['playerOff']; films?: FilmsDo }) {
   const [busy, setBusy] = useState(false);
   if (!p?.on) return null;
   const sub = busy ? 'Turning off…' : !p.running ? 'Not answering' : p.lost ? `${n(p.lost)} don’t play`
@@ -32,17 +36,20 @@ function Player({ player: p, off }: { player?: links.Player | null; off?: LinksP
     <Row title={<>Play without Decypharr <Hover label="i" cls="helptip" tip={p.links ? 'The homelab plays these links itself. The rest play through Decypharr.'
       : 'The homelab can play TorBox’s files itself. Decypharr still plays every link.'} /></>}
       sub={sub} subTone={!busy && (!p.running || p.lost) ? 'warn' : undefined}
-      end={off ? <input type="checkbox" class="switch" role="switch" aria-label="Play without Decypharr" checked={!busy} disabled={busy} onChange={() => { setBusy(true); void off().finally(() => setBusy(false)); }} />
-        : <span class="linksword">On</span>} />
+      end={<>{films && <button type="button" class="small" id="filmsOpen" onClick={openFilms}>Try one film</button>}{off ? <input type="checkbox" class="switch" role="switch" aria-label="Play without Decypharr" checked={!busy} disabled={busy} onChange={() => { setBusy(true); void off().finally(() => setBusy(false)); }} />
+        : <span class="linksword">On</span>}</>} />
   );
 }
 
-export function Links({ links: v, check, playerOff }: LinksProps) {
+export function Links({ links: v, check, playerOff, films }: LinksProps) {
   const [busy, setBusy] = useState(false);
   const act = (label: string, doing: string) => check && <button class="small" disabled={busy}
     onClick={() => { setBusy(true); void check().finally(() => setBusy(false)); }}>{busy ? doing : label}</button>;
   const st = v && v !== 'reading' ? v.links : null;
-  const player = <Player player={v && v !== 'reading' ? v.player : null} off={playerOff} />;
+  // Once the player was on, the sheet stays through a look that fails: it may be open.
+  const wasOn = useRef(false);
+  if (v && v !== 'reading') wasOn.current = !!v.player?.on;
+  const player = <Player player={v && v !== 'reading' ? v.player : null} off={playerOff} films={films} />;
   return (
     <Card kind="alerts pagecard" id="appLinks">
       <CardHead title="Links">
@@ -76,6 +83,7 @@ export function Links({ links: v, check, playerOff }: LinksProps) {
           {player}
         </Rows>
       )}
+      {wasOn.current && films && <Films on={films} />}
     </Card>
   );
 }
