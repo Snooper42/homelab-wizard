@@ -48,7 +48,7 @@ func TestHomeScreenIcons(t *testing.T) {
 	}
 
 	page := string(Page([]byte(`<html lang="en"><head></head><body><script src="app.js"></script></body></html>`), "darwin"))
-	if !strings.Contains(page, `<link rel="apple-touch-icon" sizes="180x180" href="icon-180.png">`) {
+	if !strings.Contains(page, `<link rel="apple-touch-icon" sizes="180x180" href="icon-180.png" data-dark="icon-180-dark.png">`) {
 		t.Errorf("no PNG apple-touch-icon:\n%s", page)
 	}
 	for _, want := range []string{`content="` + splashLight + `" media="(prefers-color-scheme: light)"`, `content="` + splashDark + `" media="(prefers-color-scheme: dark)"`} {
@@ -60,6 +60,7 @@ func TestHomeScreenIcons(t *testing.T) {
 		t.Errorf("the page isn't marked with the homelab's own system:\n%s", page)
 	}
 	opaque("icon-180.png", 180)
+	opaque("icon-180-dark.png", 180)
 
 	rec := httptest.NewRecorder()
 	manifest(rec, httptest.NewRequest("GET", "/manifest.webmanifest", nil))
@@ -163,7 +164,7 @@ func TestTabIcon(t *testing.T) {
 // have an address of their picture's own, which answers, and which a new
 // picture changes.
 func TestIconsHaveTheirPicturesAddress(t *testing.T) {
-	icons := regexp.MustCompile(`href="((?:favicon\.ico|favicon\.png|icon-180\.png)\?v=[0-9a-f]{8})"`)
+	icons := regexp.MustCompile(`="((?:favicon\.ico|favicon\.png|icon-180(?:-dark)?\.png)\?v=[0-9a-f]{8})"`)
 	named := func(s *Server) []string {
 		rec := httptest.NewRecorder()
 		s.files(rec, httptest.NewRequest("GET", "/", nil))
@@ -175,8 +176,8 @@ func TestIconsHaveTheirPicturesAddress(t *testing.T) {
 	}
 	s := &Server{Files: web.Files()}
 	now := named(s)
-	if len(now) != 3 {
-		t.Fatalf("the page's icons are %q, not the tab's two and the Home Screen's", now)
+	if len(now) != 4 {
+		t.Fatalf("the page's icons are %q, not the tab's two and the Home Screen's light and dark", now)
 	}
 	for _, path := range now {
 		rec := httptest.NewRecorder()
@@ -191,8 +192,8 @@ func TestIconsHaveTheirPicturesAddress(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	other := named(&Server{Files: fstest.MapFS{"index.html": {Data: index}, "favicon.ico": {Data: []byte("a third")}, "favicon.png": {Data: []byte("another")}, "icon-180.png": {Data: []byte("picture")}}})
-	if len(other) != 3 || other[0] == now[0] || other[1] == now[1] || other[2] == now[2] {
+	other := named(&Server{Files: fstest.MapFS{"index.html": {Data: index}, "favicon.ico": {Data: []byte("a third")}, "favicon.png": {Data: []byte("another")}, "icon-180.png": {Data: []byte("picture")}, "icon-180-dark.png": {Data: []byte("night")}}})
+	if len(other) != 4 || other[0] == now[0] || other[1] == now[1] || other[2] == now[2] || other[3] == now[3] {
 		t.Errorf("another picture has the same address: %q and %q", now, other)
 	}
 }

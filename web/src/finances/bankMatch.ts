@@ -51,5 +51,5 @@ export function withBankBalance(a: finance.Account, b: simplefin.Account): finan
   const next = { ...a, simplefin: b.id, unposted: unposted.length ? unposted : undefined };
   if (!b.balanceDate) return next;
   if (a.kind === 'card') next.pending = Math.max(0, Math.round(-unposted.reduce((s, t) => s + t.amount, 0) * 100) / 100) || undefined;
-  return { ...next, balance: owed(a.kind) ? Math.round(-b.balance * 100) / 100 : b.balance, updated: b.balanceDate };
+  return { ...next, balance: owed(a.kind) ? Math.round(-b.balance * 100) / 100 : b.balance, updated: b.balanceDate, typedAt: new Date().toISOString() };
 }

@@ -54,17 +54,9 @@ func (h *Cmd) play(ctx context.Context, args []string) error {
 	if err != nil {
 		return err
 	}
-	file := ""
-	for p := range files {
-		if path.Base(p) == link.Name {
-			if file != "" {
-				return errors.New("the release has two files of that name")
-			}
-			file = p
-		}
-	}
-	if file == "" {
-		return errors.New("TorBox has the release, but not that file")
+	file, err := fileOf(files, link)
+	if err != nil {
+		return err
 	}
 	l, err := (&net.ListenConfig{}).Listen(ctx, "tcp", net.JoinHostPort(*on, "0"))
 	if err != nil {
@@ -80,6 +72,23 @@ func (h *Cmd) play(ctx context.Context, args []string) error {
 	}
 	h.UI.Info("Connections at once, at most: %d", s.Most())
 	return nil
+}
+
+// fileOf is which of a release's files a link plays: the one of its name.
+func fileOf(files map[string]int64, link links.LinkFile) (string, error) {
+	file := ""
+	for p := range files {
+		if path.Base(p) == link.Name {
+			if file != "" {
+				return "", errors.New("the release has two files of that name")
+			}
+			file = p
+		}
+	}
+	if file == "" {
+		return "", errors.New("TorBox has the release, but not that file")
+	}
+	return file, nil
 }
 
 // pick is the one link of the library a few words name: in its path, in any case.

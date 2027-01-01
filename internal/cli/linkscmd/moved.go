@@ -25,6 +25,7 @@ const movedTries = 5
 // movedRecord is kept in data/links-address.json: no link, and never a signature.
 type movedRecord struct {
 	Address string    `json:"address,omitempty"` // where links open
+	Own     string    `json:"own,omitempty"`     // and those the homelab plays itself
 	Earlier []string  `json:"earlier,omitempty"` // and where they did
 	Tried   time.Time `json:"tried,omitzero"`
 	Since   time.Time `json:"since,omitzero"` // moving since
@@ -87,7 +88,10 @@ func (s signer) follow(ctx context.Context, now time.Time) (did moved, err error
 		if rec.Address != "" {
 			earlier = append(earlier, rec.Address)
 		}
-		rec = movedRecord{Address: address, Earlier: earlier, Since: now}
+		rec = movedRecord{Address: address, Own: s.own.Address, Earlier: earlier, Since: now}
+	}
+	if s.own.Address != "" && rec.Own != s.own.Address {
+		rec = movedRecord{Address: address, Own: s.own.Address, Earlier: rec.Earlier, Since: now}
 	}
 	if !rec.due(now) {
 		return did, nil
@@ -106,23 +110,29 @@ func (s signer) follow(ctx context.Context, now time.Time) (did moved, err error
 
 	look := func() (links.MovedLibrary, error) {
 		out, err := s.read(ctx)
-		return links.ParseMoved(out, set.Secret, address, s.ours()), err
+		return links.ParseMoved(out, set.Secret, address, s.ours(), s.own), err
 	}
 	l, err := look()
 	if err != nil || l.Links < s.expect-s.expect/10 {
 		return wait(waitDrive, 0, err) // away, or a part of it
 	}
-	if before := len(l.Old); before > 0 {
-		if !s.opens(ctx, l.Old) {
+	if before := len(l.Old) + len(l.Own); before > 0 {
+		// Each kind has an address of its own, and goes there once a film opens at it.
+		var old []links.Resign
+		for _, its := range [][]links.Resign{l.Old, l.Own} {
+			if len(its) > 0 && s.opens(ctx, its) {
+				old = append(old, its...)
+			}
+		}
+		if len(old) == 0 {
 			return wait(waitAddress, before, ctx.Err())
 		}
-		old := l.Old
 		werr := s.write(ctx, old)
 		if l, err = look(); err != nil {
 			return wait(waitDrive, 0, errors.Join(werr, err))
 		}
 		left := map[string]bool{}
-		for _, o := range l.Old {
+		for _, o := range slices.Concat(l.Old, l.Own) {
 			left[o.Path] = true
 		}
 		var done []string
@@ -136,8 +146,11 @@ func (s signer) follow(ctx context.Context, now time.Time) (did moved, err error
 		if len(done) > 0 {
 			err = s.tell(ctx, done) // its own scan finds them too
 		}
-		if len(l.Old) > 0 {
-			return wait(waitWrite, len(l.Old), errors.Join(werr, err))
+		switch {
+		case len(done) < len(old):
+			return wait(waitWrite, len(left), errors.Join(werr, err))
+		case len(left) > 0:
+			return wait(waitAddress, len(left), err)
 		}
 	}
 	did.Others = l.Left

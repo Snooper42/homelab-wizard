@@ -1362,15 +1362,15 @@ Receipt: `ISSUE-0249: place: right/wrong/empty, amount: right/wrong/empty, day: 
 
 ## ISSUE-0250: Finances: Apple Pay adds the transaction itself
 
-**Apple Pay**, under *Transactions › Manage*, gives an iPhone Shortcut what it needs to add each tap by itself: the shop, the amount and the card, filed in its category like one typed in. A card is matched to its account by name, or by where its last tap was kept; a guess waits in *To review*. The Shortcut's key is made here, kept in `.env` only (`FINANCES_TAP_SECRET`), and can do nothing but add a purchase, at most 40 an hour; the same tap sent twice within two minutes is one. It is taken over https only (Tailscale or the domain), never through Cloudflare, and never over the home Wi-Fi unencrypted.
+**Apple Pay**, under *Transactions › Manage*, gives an iPhone Shortcut what it needs to add each tap by itself: the shop, the amount and the card, filed in its category like one typed in. A card is matched to its account by name, or by where its last tap was kept; a guess waits in *To review*. The Shortcut's key is made here, kept in `.env` only (`FINANCES_TAP_SECRET`), and can do nothing but add a purchase, at most 40 an hour; the same tap sent twice within two minutes is one. When it last got through is kept in `data/finance-tap.json`, without shop, card or amount. It is taken over https only (Tailscale or the domain), never through Cloudflare, and never over the home Wi-Fi unencrypted.
 
 Tested here by sending purchases to it, not from a real iPhone. Apple now and then sends a tap late, or without its shop: that one is added as *Apple Pay*. To check:
 
-1. On the iPhone, Finances: *Transactions*, *Manage*, *Apple Pay*, *Set it up*. Follow the four steps in Shortcuts.
+1. On the iPhone, Finances: *Transactions*, *Manage*, *Apple Pay*, *Set it up*. Follow the five steps in Shortcuts; the last says by itself when the iPhone got through.
 2. With Tailscale on, pay for something small by tapping the phone. It shows in Transactions within a minute, with its logo and category.
 3. Look at its account. If it's the wrong one, change it: the next tap with that card goes to the right one.
 
-Receipt: `ISSUE-0250: added by itself: yes/no, shop and amount right: yes/no, account right the second time: yes/no`
+Receipt: `ISSUE-0250: the last step said it works: yes/no, added by itself: yes/no, shop and amount right: yes/no, account right the second time: yes/no`
 
 ## ISSUE-0251: Finances: every screen as tidy as Paychecks, and shorter on a phone
 
@@ -3954,6 +3954,8 @@ Found on a Windows PC (October 2026): updating went round in a loop (the app clo
 **Not known until it is tried:** whether the containers' proxy reaches a program that listens on the Mac itself alone, as OrbStack is expected to let it. If it doesn't, the command says so and it goes off again by itself, with nothing else changed. Checked with stand-ins, never the real ones.
 
 Nor whether Nginx Proxy Manager keeps the player's addresses out of its logs, as it is told to: one is all it takes to play that film. The same lines did so in a plain nginx. This is looked at before the player is turned on for use.
+
+**One film at a time:** once it is on, `homelab links stream --move "part of a title"` gives it one title's link, and `--back` returns it to Decypharr. Either changes the link only after the film has opened where it is to go. The checks that sign Decypharr's links again leave the player's alone, and a new domain moves both kinds. Checked with stand-ins too.
 
 **Leave it off for now.** ISSUE-0326 comes first: how each player does with TorBox. The steps for this one are written here once that is known.
 

@@ -40,6 +40,12 @@ func Backups(ctx context.Context, root string) (backup.Overview, error) {
 	if k, ok := c.Get("kopia"); ok && installed(k) {
 		o.Kopia = backup.KopiaLine(o.RestoreTest, env, now)
 	}
+	o.Asides = backup.Asides(root, func(id string) string {
+		if a, ok := c.Get(id); ok {
+			return a.Name()
+		}
+		return id
+	})
 	return o, nil
 }
 

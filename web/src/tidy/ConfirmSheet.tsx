@@ -103,11 +103,11 @@ export function ConfirmSheet({ c, close }: { c: TidyConfirm | null; close: () =>
       )}
       <div class="actions">
         <button class="small" onClick={close}>{alone ? 'Close' : 'Cancel'}</button>
-        {c?.onHost ? <OnHost what={c.action} /> : c?.read ? null : <button class={'primary small' + (sure ? ' confirm' : '')} disabled={!ready || (!!c?.picks && !on.length) || (!!c?.find && !c.find.optional && !look?.picked)} onClick={() => {
+        {c?.onHost ? <OnHost what={c.action} /> : c?.read ? null : <button class={'primary small' + (c?.twice ? ' twice' : '') + (sure ? ' confirm' : '')} data-or={c?.twice ? (sure ? c.action : 'Sure?') : undefined} aria-label={c?.twice && sure ? `Click again: ${c.action.toLowerCase()}` : undefined} disabled={!ready || (!!c?.picks && !on.length) || (!!c?.find && !c.find.optional && !look?.picked)} onClick={() => {
           if (c?.twice && !sure) { setSure(true); return; }
           close();
           c?.go({ ...values(), ...(c.find ? { picked: look?.picked || '' } : {}) }, picked());
-        }}>{c?.twice && sure ? `Click again: ${c.action.toLowerCase()}` : c?.picks ? `${c.action} ${on.length.toLocaleString()}` : c?.action}</button>}
+        }}>{c?.twice && sure ? 'Sure?' : c?.picks ? `${c.action} ${on.length.toLocaleString()}` : c?.action}</button>}
       </div>
     </Sheet>
   );

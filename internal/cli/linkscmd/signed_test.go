@@ -15,6 +15,7 @@ import (
 
 	"github.com/Snooper42/homelab-wizard/internal/decypharrconf"
 	"github.com/Snooper42/homelab-wizard/internal/links"
+	"github.com/Snooper42/homelab-wizard/internal/stream"
 )
 
 // signHome is a homelab with a stand-in Decypharr that checks links as the real one does.
@@ -320,10 +321,10 @@ func TestJellyfinOldLinks(t *testing.T) {
 			_, _ = io.WriteString(w, `{"Items":[{"MediaSources":[{"Path":"`+h.files["/movies/B/b.strm"]+`"}]}]}`)
 			return
 		}
-		_, _ = io.WriteString(w, `{"Items":[{"MediaSources":[{"Path":"`+h.files["/tv/A/1.strm"]+`"},{"Path":"/m/movies/a.mkv"}]}`+strings.Repeat(`,{}`, jellyfinPage-1)+`]}`)
+		_, _ = io.WriteString(w, `{"Items":[{"MediaSources":[{"Path":"`+h.files["/tv/A/1.strm"]+`"},{"Path":"/m/movies/a.mkv"},{"Path":"`+own("https://stream.example.com")+`"}]}`+strings.Repeat(`,{}`, jellyfinPage-1)+`]}`)
 	}))
 	defer srv.Close()
-	n, err := (jellyfin{port: srv.URL[strings.LastIndex(srv.URL, ":")+1:], key: "k"}).oldLinks(context.Background(), h.secret)
+	n, err := (jellyfin{port: srv.URL[strings.LastIndex(srv.URL, ":")+1:], key: "k"}).oldLinks(context.Background(), h.secret, links.Own{Signed: func(a string) bool { return stream.Signed(a, playsWith) }})
 	if err != nil || n != 1 || asked != 2 {
 		t.Errorf("%d old in %d pages, %v; want 1 in 2", n, asked, err)
 	}

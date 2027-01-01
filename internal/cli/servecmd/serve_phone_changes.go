@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"slices"
 
 	"github.com/Snooper42/homelab-wizard/internal/api"
 	"github.com/Snooper42/homelab-wizard/internal/cli"
@@ -14,6 +15,11 @@ import (
 	"github.com/Snooper42/homelab-wizard/internal/notify"
 	"github.com/Snooper42/homelab-wizard/internal/statusfolds"
 )
+
+// wayIn is what a phone may reach the homelab through: its proxy, its names,
+// and the tailnet. Stopped from a phone away from home, one of them locked
+// the owner out (Jan 1), with nothing to start it again from.
+var wayIn = []string{"nginx-proxy-manager", "adguard-home", "tailscale"}
 
 // phoneChanges are the phone methods for changing the homelab, for a phone allowed to.
 func (h *Cmd) phoneChanges() map[string]companion.Method {
@@ -67,6 +73,9 @@ func (h *Cmd) phoneChanges() map[string]companion.Method {
 			}
 			if err := h.containerApp(id); err != nil {
 				return nil, nil, err
+			}
+			if a, _ := h.Catalog.Get(id); action == "stop" && slices.Contains(wayIn, id) {
+				return nil, nil, fmt.Errorf("%s is how this device reaches the homelab, so stopping it from here could lock you out. Restart it, or stop it for a while and it starts again by itself. To stop it for good, use the computer", a.Name())
 			}
 			log, err := run(ctx, cmd...)
 			return nil, log, err

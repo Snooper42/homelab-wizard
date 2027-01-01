@@ -216,6 +216,7 @@ struct AppSettingTests {
     @Test func nativeAppsHaveOnlyAlerts() throws {
         let native = try app(#"{"id":"jellyfin","name":"Jellyfin","state":"running","health":"native"}"#)
         #expect(AppSetting.available(for: native) == [.alerts, .pinned])
+        #expect(!native.isCompanion)
         #expect(AppSetting.allCases.map(\.rawValue) == ["updates", "sundays", "alerts", "pinned", "away"]) // what SetAppSetting takes
     }
 

@@ -1,3 +1,4 @@
+import { useNarrow } from '../parts/narrow';
 import { sentence } from './ui/veil';
 import { RecurringWidget } from './widgets/Recurring';
 import { Blank } from './ui/Blank';
@@ -241,6 +242,7 @@ let opening: { category?: string; month?: string; q?: string; account?: string }
 export const showTransactions = (f: { category?: string; month?: string; q?: string; account?: string }) => { opening = f; };
 
 export function Transactions({ unread, v, L, ledger, edit, readReceipt, saveLedger, keep, logos, bank, bankAgain, tap, sync, back, phone }: TransactionsProps) {
+  const narrow = useNarrow();
   // Taken once, as it opens: a later visit opens on everything.
   const [first] = useState(() => { const f = opening; opening = {}; return f; });
   // The receipt shown under its row, on a phone allowed only to look: read, still reading, or why not.
@@ -463,8 +465,9 @@ export function Transactions({ unread, v, L, ledger, edit, readReceipt, saveLedg
   };
   return (
     <div class="fin">
-      {/* Opened from another page (a report's row, a Dashboard card): the way back to it. */}
-      {back && <Crumbs trail={[{ label: back.label, go: back.go }]} here="Transactions" />}
+      {/* Opened from another page (a report's row, a Dashboard card): the way back to it. None on a phone, where the
+          pages' menu sits right above (the owner, Jan 1: "left over breadcrumbs"). */}
+      {back && !narrow && <Crumbs trail={[{ label: back.label, go: back.go }]} here="Transactions" />}
       <div class="fx-board">
         <RecurringWidget v={v} L={L} ledger={ledger} saveLedger={saveLedger} keep={keep} edit={edit && (() => edit('transaction'))} />
         {saveLedger && <ReviewWidget v={v} L={L} ledger={ledger} save={saveLedger} keep={keep} open={edit && ((id) => edit('transaction', id))} />}

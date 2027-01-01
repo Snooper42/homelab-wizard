@@ -664,10 +664,22 @@ func (h *Cmd) appChecks(ctx context.Context, containers []docker.Container, env 
 	local := &http.Client{Timeout: 10 * time.Second}
 	for _, s := range st.Apps {
 		a, ok := h.Catalog.Get(s.ID)
-		if !ok || a.Native() != nil {
+		if !ok {
 			continue
 		}
 		r := health.Result{Name: s.ID, Status: 200}
+		if a.Native() != nil {
+			// No container to look at: whether its port answers. One that hasn't
+			// run this week was left closed, or its job was never turned on.
+			if s.State != "running" {
+				if !ranThisWeek(seen, s.ID) {
+					continue
+				}
+				r.Err = errors.New("not running")
+			}
+			out = append(out, r)
+			continue
+		}
 		switch {
 		case s.State == "running" && s.Health == "unhealthy":
 			r.Err = fmt.Errorf("container unhealthy")
@@ -728,6 +740,9 @@ func (h *Cmd) appChecks(ctx context.Context, containers []docker.Container, env 
 			out = append(out, health.Result{Name: a.ID, Status: 200, Err: fmt.Errorf("not running")})
 			missing = append(missing, a.ID)
 		}
+	}
+	if pages {
+		out = append(out, h.Links().PlayerCheck(ctx, env)...) // no container: the homelab's own player
 	}
 	return out, unwell, missing
 }
