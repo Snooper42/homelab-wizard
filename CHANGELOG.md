@@ -19,6 +19,7 @@ Notes are grouped as **New**, **Improved**, and **Fixed**, one line each, in pla
 - **Library on the iPhone and iPad:** a tab of its own with your music, films, shows, books and games: what came lately, how the drive is filled, a search across all of them, and a page for each with its cover, files and missing episodes. **Open** starts it in Jellyfin, Navidrome or its own app. It only looks; nothing there changes a file.
 - **Storage with logos and fewer words:** on the iPhone and iPad, Settings › Storage shows each app's logo beside its folder's size, and says when it was measured (*5 hours ago*) instead of *Each app's folder, as the nightly backup measured it… Photos and films on their own drive aren't counted.* An app whose logo ships under its part's name (Immich, MoneyMatter) shows it everywhere, as on the computer.
 <!-- Lane A (the system side): add a line just below this one. -->
+- **Check a night before you need it:** `homelab restore check memos --night 2026-12-30` tries one app's backup to one side.
 - **See the nights you can go back to:** `homelab restore` lists every one Duplicati and Kopia still keep.
 - **A warning before your domain runs out:** an alert from 30 days before, with the date, and Settings › Access says until when it's yours. Only the name you bought is sent, to its own registry, once a week.
 - **Quit and Stop says what it would cut short:** with a backup or an update running, the question names it.
@@ -414,6 +415,7 @@ Finances: picking a kind of payment no longer moves the page, and the Dashboard,
 
 ### Improved
 
+- **An app's page, calmer:** its repeating errors are one row, each one's times on a press; *Activity* leaves out the app's own name and says a thing done several times once; and *Updates* sits beside, under *Settings*, so a wide window has no empty side. The iPhone, iPad and Mac app says its repeating errors once too.
 - **An app's address, tidier:** a small copy sign beside it in place of the Copy button, and no line under it about the internet: *Reach it away from home* says that.
 - **Jobs without the log:** every job panel shows a moving bar and how it went in a few words; the command log stays folded under Show details.
 
@@ -427,6 +429,7 @@ Finances: picking a kind of payment no longer moves the page, and the Dashboard,
 - **Remove old containers, as a list:** Home's *More… › Clean up old containers* shows a row per old container (its app's logo, name and old image) with *Remove N*, then *Removed ✓* on each; the command's words wait under *Show details*.
 - **Bills on the Homelab app shows a pay period as the computer does:** on the iPhone and iPad, each pay period starts with whose paycheck it is, says what checking holds on payday once its own payments are out and what the period itself comes to, lists every account after it with what changed, and says under each bill how it's paid: its kind, on a card, from another account, or from someone else.
 <!-- Lane A (the system side): add a line just below this one. -->
+- **Connect apps says which part Kapowarr refused:** its sign-in, its folder, or its way through the VPN, where every one read *Kapowarr refused it*.
 - **You hear sooner when something stops:** an app or a watched address that goes down is alerted about in about three minutes, not up to half an hour. Restarts still wait as long as before, so an app slow to start is left to finish.
 - **Move out no longer saves its file on a Desktop or in Documents that iCloud Drive syncs:** it holds every password, so it asks for another folder.
 - **Apps you open now and then rest until you open them,** and give their memory back: Stirling PDF, Komga, Kavita, RomM and a few more. Keep one running with *Sleep when not used*, on its page. Music, films, photos, passwords and DNS always run.

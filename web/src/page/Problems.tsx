@@ -30,7 +30,7 @@ function CopyHelp({ help }: { help: string }) {
 
 const clock = (t: string) => { const d = new Date(t); return (d.toDateString() === new Date().toDateString() ? '' : 'yesterday, ') + clockText(d); };
 /** "24 times, last 1:46 AM". */
-const often = (p: logwatch.Problem) => {
+const often = (p: Pick<logwatch.Problem, 'count' | 'last'>) => {
   const last = never(p.last) ? '' : clock(p.last!);
   if (p.count > 1) return `${p.count} times${last && `, last ${last}`}`;
   return last ? last[0].toUpperCase() + last.slice(1) : 'Once';
@@ -56,8 +56,15 @@ function Row({ mark, title, says, children }: { mark: [string, string]; title: s
   return <li><Mark of={mark} /><span class="problemwords"><strong>{title}</strong>{says && <span class="muted">{says}</span>}</span>{children}</li>;
 }
 
+/** Those that keep coming back without a name, as one: their times together, and the latest; each one's own on a press.
+ * A row each said the same words over and over (the owner's iPad, Dec 31, 2026). What each says is in Copy for help. */
+const together = (list: logwatch.Problem[]) => ({
+  count: list.reduce((n, p) => n + p.count, 0),
+  last: list.map((p) => p.last).filter((t) => !never(t)).sort((x, y) => Date.parse(x!) - Date.parse(y!)).pop(),
+});
+
 /** What goes wrong with the app, as rows in plain words, never the log's own lines (the owner, Dec 24: "No log UI"): the
- * ones the homelab knows by name, each with the way to its fix; the same error over and over; then the odd one in a row. */
+ * ones the homelab knows by name, each with the way to its fix; the others that keep coming back, in one row; then the odd ones. */
 function List({ list, fix }: { list: logwatch.Problem[]; fix: AppPageActions['fix'] }) {
   const known = list.filter((p) => p.known), again = list.filter((p) => !p.known && p.repeating), odd = list.filter((p) => !p.known && !p.repeating);
   return (
@@ -66,7 +73,13 @@ function List({ list, fix }: { list: logwatch.Problem[]; fix: AppPageActions['fi
         const go = p.fix ? fix(p.fix.go) : undefined;
         return <Row key={p.known} mark={marks[p.known!] || other} title={p.title!} says={often(p)}>{go === 'host' ? <span class="muted hostonly">{hostOnlyWords}</span> : go && <button type="button" class="small" onClick={go}>{p.fix!.label}</button>}</Row>;
       })}
-      {again.map((p) => <Row key={p.text} mark={other} title="A repeating error" says={often(p)} />)}
+      {again.length === 1 && <Row mark={other} title="A repeating error" says={often(again[0])} />}
+      {again.length > 1 && (
+        <li class="problemfold"><details>
+          <summary><Mark of={other} /><span class="problemwords"><strong>{again.length} repeating errors</strong><span class="muted">{often(together(again))}</span></span><Icon name="chevron" /></summary>
+          <ul>{again.map((p) => <li key={p.text} class="muted">{often(p)}</li>)}</ul>
+        </details></li>
+      )}
       {odd.length > 0 && <Row mark={other} title={odd.length === 1 ? 'One other error' : `${odd.length} other errors`} says="None that keeps coming back" />}
     </ul>
   );
