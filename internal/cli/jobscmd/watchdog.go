@@ -729,6 +729,9 @@ func (h *Cmd) appChecks(ctx context.Context, containers []docker.Container, env 
 			missing = append(missing, a.ID)
 		}
 	}
+	if pages {
+		out = append(out, h.Links().PlayerCheck(ctx, env)...) // no container: the homelab's own player
+	}
 	return out, unwell, missing
 }
 

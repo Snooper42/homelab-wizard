@@ -26,7 +26,7 @@ import (
 // Play without Decypharr: turned on it stays on only when it answers where the household's players ask, and turned off
 // only when no link needs it. What fails leaves it off, its job and its address gone.
 func TestStreamIsOnOnlyWhereItWorks(t *testing.T) {
-	up, there, docker0 := streamUp, streamThere, proxyReach()
+	up, there, docker0 := streamUp, streamThere, ProxyReach()
 	t.Cleanup(func() { streamUp, streamThere = up, there })
 	streamUp, streamThere = time.Second, time.Second
 
@@ -127,7 +127,7 @@ func TestStreamIsOnOnlyWhereItWorks(t *testing.T) {
 	if d := status(); !d.Able || d.On {
 		t.Errorf("with the key: %+v", d)
 	}
-	refused(turn("--on", "--off"), "not both")
+	refused(turn("--on", "--off"), "at a time")
 	refused(turn("--on", "--apply"), "another program has port "+port)
 	free.Close()
 
@@ -248,5 +248,36 @@ func TestStreamTurnsOff(t *testing.T) {
 	}
 	if err := h.Links(t.Context(), []string{"stream", "--off", "--apply"}); err != nil || len(did) != 2 {
 		t.Errorf("again: %v, %v", err, did)
+	}
+}
+
+// A homelab updated while the player's port was Kiwix's has that in .env: turned on for the first time, it takes its
+// own. One that has been on keeps the port it is known at.
+func TestStreamLeavesKiwixItsPort(t *testing.T) {
+	up := streamUp
+	t.Cleanup(func() { streamUp = up })
+	streamUp = time.Millisecond
+	clitest.FakeDocker(t, []docker.FakeContainer{
+		{Name: "homelab_media_automation-decypharr-1", Image: "cy01/blackhole:latest", Running: true, Project: "homelab_media_automation", Service: "decypharr"}})
+	for _, c := range []struct{ secret, want string }{{"", strconv.Itoa(StreamPort)}, {"made-up-secret", "8098"}} {
+		root, _ := clitest.RepoCopy(t, "TORBOX_API_KEY=made-up-key", "STREAM_PORT=8098", "STREAM_SECRET="+c.secret)
+		base, err := cli.New(&ui.UI{Out: io.Discard}, root)
+		if err != nil {
+			t.Fatal(err)
+		}
+		at := ""
+		h := &Cmd{Homelab: base, Addresses: func(context.Context) error { return nil }}
+		h.Jobs = func() error {
+			if env := h.EnvMap(); StreamOn(env) {
+				at = env["STREAM_PORT"]
+			}
+			return nil
+		}
+		if err := h.Links(t.Context(), []string{"stream", "--on"}); !errors.Is(err, cli.ErrPreview) || h.EnvMap()["STREAM_PORT"] != "8098" {
+			t.Errorf("a preview: %v, port %s", err, h.EnvMap()["STREAM_PORT"])
+		}
+		if err := h.Links(t.Context(), []string{"stream", "--on", "--apply"}); err == nil || at != c.want {
+			t.Errorf("secret %q: its job started on %q, want %s (%v)", c.secret, at, c.want, err)
+		}
 	}
 }
