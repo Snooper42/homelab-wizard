@@ -77,6 +77,8 @@ type Disk struct {
 	// latest measure of the homelab's folders (diskspace.Parts), for the
 	// storage bar's colours and legend; none before the first measure.
 	Parts []diskspace.Part `json:"parts,omitempty"`
+	// Held are the trashes on it worth emptying.
+	Held []diskspace.Held `json:"held,omitempty"`
 	// FullIn is in how many days it is full at the rate it fills; none when it isn't filling.
 	FullIn int `json:"fullIn,omitempty"`
 }

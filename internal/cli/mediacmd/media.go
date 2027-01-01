@@ -62,6 +62,8 @@ const mediaUsage = `homelab media: Library, your music, books, films, TV, and au
   homelab media fix [--apply]              names, tags and extra copies set right in every library
   homelab media fix undo [<part>]          put back what the last fix did
   homelab media restore <run> [--yes]      put back what one run put in %[1]s (Undo on Tidy Up)
+  homelab media empty-trash <drive> [--apply]
+                                           deletes Library's trash on a drive for good (.tidy-trash)
   homelab media arr [--apply]              Sonarr, Radarr and Lidarr stop renaming and importing:
                                            Tidy Up files their downloads instead
 
@@ -108,6 +110,8 @@ func (h *Cmd) Media(ctx context.Context, args []string) error {
 			return errors.New("homelab media restore <run> [--yes]: the run is in Library's record (data/media.json)")
 		}
 		return h.mediaEngine(ctx, "trash", "restore", args[1:])
+	case "empty-trash":
+		return h.emptyTrash(args[1:])
 	case "requests":
 		return errors.Join(h.tendWhole(ctx), h.tendBooks(ctx, time.Now()), h.tendGames(ctx, time.Now()), h.tendAudiobooks(ctx, time.Now()), h.tendMusic(ctx, time.Now()), h.tendRequests(ctx, time.Now()))
 	case "tick":

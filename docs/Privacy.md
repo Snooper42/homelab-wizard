@@ -20,6 +20,7 @@ Every outside address Homelab Wizard itself contacts. What each request carries,
 | Asks | For | It learns |
 |---|---|---|
 | GitHub (`api.github.com`, `github.com`) | Updates to Homelab Wizard, every 15 minutes | Which build is asked for |
+| GitHub (`api.github.com`, `github.com`) | The list of critical security holes in the apps' images, once a day at most | Nothing of yours: everyone gets the same list, and it is compared on your computer |
 | Each app's image registry (Docker Hub, GitHub's, Quay) | The apps, when installed and each night | Which app and version |
 | Alpine Linux's package servers, and GitHub | Two small parts the homelab builds itself: the database copier and the proxy's CrowdSec check | Nothing of yours |
 

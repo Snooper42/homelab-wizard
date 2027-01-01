@@ -27,16 +27,35 @@ type Player struct {
 	Able bool `json:"able"`
 }
 
+// Film is one of the library's links, and whether the homelab plays it itself.
+type Film struct {
+	Path string `json:"path"`
+	Name string `json:"name"`
+	Own  bool   `json:"own"`
+}
+
+// Films is what homelab links stream --find --json answers (a versioned contract: add fields only).
+type Films struct {
+	Films []Film `json:"films"`
+	More  int    `json:"more"` // beyond those
+}
+
 // ReadView is the "links" line of homelab links --json.
-func ReadView(out []byte) (View, error) {
+func ReadView(out []byte) (View, error) { return readLine[View](out, "links") }
+
+// ReadFilms is the "links-films" line of homelab links stream --find --json.
+func ReadFilms(out []byte) (Films, error) { return readLine[Films](out, "links-films") }
+
+func readLine[T any](out []byte, kind string) (T, error) {
 	for _, line := range strings.Split(string(out), "\n") {
 		var l struct {
 			Type string `json:"type"`
-			Data View   `json:"data"`
+			Data T      `json:"data"`
 		}
-		if json.Unmarshal([]byte(line), &l) == nil && l.Type == "links" {
+		if json.Unmarshal([]byte(line), &l) == nil && l.Type == kind {
 			return l.Data, nil
 		}
 	}
-	return View{}, errors.New("the links' status was empty")
+	var none T
+	return none, errors.New("the links' status was empty")
 }

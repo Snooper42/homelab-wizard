@@ -12,7 +12,7 @@
 #moveNotBack { max-width:none; }
 #moveNotBack .setgroup { margin:12px 0 0; }
 /* The question before what a roll back set aside is deleted. */
-#asideSheet:not([hidden]) { max-width:480px; }
-#asideSheet > :is(h2, .lead, .bad) { margin:0 0 8px; padding:0; }
-#asideSheet > .actions { margin-top:16px; justify-content:flex-end; }
-#asideGo { color:var(--bad); }
+:is(#asideSheet, #trashSheet):not([hidden]) { max-width:480px; }
+:is(#asideSheet, #trashSheet) > :is(h2, .lead, .bad) { margin:0 0 8px; padding:0; }
+:is(#asideSheet, #trashSheet) > .actions { margin-top:16px; justify-content:flex-end; }
+:is(#asideGo, #trashGo) { color:var(--bad); }

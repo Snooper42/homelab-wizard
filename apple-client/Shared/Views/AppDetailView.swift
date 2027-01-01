@@ -178,6 +178,8 @@ struct AppDetailView: View {
         #endif
         // The Backup line, read once if nothing has yet.
         .task { if dashboard.backups.overview == nil, !dashboard.backups.isLoading { await dashboard.backups.load() } }
+        // How many play from it: on its state, and asked about before a Restart.
+        .task(id: app.isRunning) { await actions.watchPlaying(app) }
         .sheet(item: $updating) { UpdateNotesSheet(app: $0) }
     }
 
@@ -349,7 +351,8 @@ struct AppDetailView: View {
                 .pill(Theme.info)
                 .transition(.blurReplace)
             } else {
-                Label(app.stateLabel, systemImage: app.symbolName)
+                let now = app.isRunning ? actions.playing[app.id] ?? 0 : 0
+                Label(now > 0 ? "\(app.stateLabel) · \(now) playing" : app.stateLabel, systemImage: app.symbolName)
                     .labelStyle(.titleAndIcon)
                     .contentTransition(.symbolEffect(.replace))
                     .pill(app.tint)

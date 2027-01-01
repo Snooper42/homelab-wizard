@@ -68,11 +68,21 @@ function Header({ p }: { p: AppPageProps }) {
   );
   const container = entry?.kind !== 'native' && a.state !== 'missing' && a.state !== 'elsewhere';
   const [sure, setSure] = useState(false);
+  const [cut, setCut] = useState(false); // Restart, asked once more while somebody plays from it
   useEffect(() => {
     if (!sure) return;
     const t = setTimeout(() => setSure(false), 5000);
     return () => clearTimeout(t);
   }, [sure]);
+  useEffect(() => {
+    if (!cut) return;
+    const t = setTimeout(() => setCut(false), 5000);
+    return () => clearTimeout(t);
+  }, [cut]);
+  const restart = !p.playing ? run('restart', 'Restart', 'Restart it') : (
+    <button class={'btn change twice' + (cut ? ' danger confirm' : '')} data-or={cut ? 'Restart' : 'Sure?'} aria-label={cut ? `Click again to restart ${a.name}` : undefined} title="Restart it: what plays now stops" disabled={busy}
+      onBlur={() => setCut(false)} onClick={() => { if (!cut) { setCut(true); return; } setCut(false); on.act('restart'); }}>{cut ? 'Sure?' : 'Restart'}</button>
+  );
   const stop = (
     <button class={'btn change twice' + (sure ? ' danger confirm' : '')} data-or={sure ? 'Stop' : 'Sure?'} aria-label={sure ? `Click again to stop ${a.name}` : undefined} title="Stop it; its data is kept, and nothing starts it again by itself until you do" disabled={busy}
       onBlur={() => setSure(false)} onClick={() => { if (!sure) { setSure(true); return; } setSure(false); on.act('stop'); }}>
@@ -93,7 +103,7 @@ function Header({ p }: { p: AppPageProps }) {
                 <button type="button" class="pillact" disabled={busy} title="Restart it with its new settings" onClick={() => on.act('restart')}>Apply new settings</button>
                 <button type="button" class="pillx" aria-label="Hide this warning" title="Hide this warning until something new goes wrong" onClick={() => { dismiss([a]); setClosed(true); }}><Icon name="x" /></button>
               </span>
-            ) : <span class={'pill ' + tone} title={words === 'Not answering' ? whyOf(a) : undefined}><span class={'dot ' + tone} />{words}{up && ` · ${up}`}</span>}
+            ) : <span class={'pill ' + tone} title={words === 'Not answering' ? whyOf(a) : undefined}><span class={'dot ' + tone} />{words}{p.playing && tone === 'ok' && !pending ? ` · ${p.playing} playing` : up && ` · ${up}`}</span>}
           </div>
           {p.next?.[0] && !pending && (
             <p class="stopnext" role="note">{p.next[0]}{a.halfPutBack ? <span> {p.companion ? 'Undo the roll back on the computer.' : p.next[1]}</span> : p.next[1] && <span class="change"> {p.next[1]}</span>}
@@ -106,9 +116,9 @@ function Header({ p }: { p: AppPageProps }) {
         {container && (a.state === 'running'
           ? <>
             {/* Stop's own ▾ holds Stop for a while (the owner, Dec 18: a clock alone said nothing of what it did). */}
-            <span class="btngroup" role="group" aria-label="Run">{run('restart', 'Restart', 'Restart it')}{!keepsYouIn(a.id) && stop}
+            <span class="btngroup" role="group" aria-label="Run">{restart}{!keepsYouIn(a.id) && stop}
               <MenuButton label={<span class="sr">Stop for a while</span>} title="Stop for a while" menuLabel={`Stop ${a.name} for a while`} disabled={busy}
-                cls="btn change caret" items={stopChoices().map((c) => ({ label: c.label, onClick: () => on.stopFor(c.until) }))} foot="It starts again by itself then." />
+                cls="btn change caret" items={stopChoices().map((c) => ({ label: c.label, onClick: () => on.stopFor(c.until) }))} foot={p.playing ? `${p.playing} playing now: that stops. It starts again by itself then.` : 'It starts again by itself then.'} />
             </span>
           </>
           : a.halfPutBack ? !p.companion && <button class="primary small" title="Put back what it held before the roll back, and start it" disabled={busy} onClick={() => on.act('undo')}>Undo the roll back</button>
@@ -347,7 +357,7 @@ export function AppPage(p: AppPageProps) {
           {p.ads !== undefined && <AdBlocking ads={p.ads} on={p.on} />}
           {p.dns !== undefined && <DevicesDNS dns={p.dns} machine={p.machine} on={p.on} switching={p.relaySwitching || ''} />}
           {p.notes !== undefined && <Notes app={p.a.id} notes={p.notes} on={p.on} />}
-          {p.links !== undefined && <Links links={p.links} check={p.on.checkLinks} playerOff={p.on.playerOff} />}
+          {p.links !== undefined && <Links links={p.links} check={p.on.checkLinks} playerOff={p.on.playerOff} films={p.on.films} />}
           {p.entry?.kind !== 'native' && p.a.state !== 'missing' && p.a.state !== 'elsewhere' && <Problems explainer={p.explainer} machine={p.machine} on={p.on} />}
           {p.stopped !== undefined && <Stopped stopped={p.stopped} clear={p.on.clearStopped} />}
           {p.privacy !== undefined && <Private privacy={p.privacy} connect={p.on.connect} givePassword={p.on.givePassword} busy={p.busy} />}

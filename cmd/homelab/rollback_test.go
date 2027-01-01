@@ -175,8 +175,8 @@ func TestUpdateAll(t *testing.T) {
 	if !strings.Contains(out, "These 2 apps have updates: Paperless-ngx, Sonarr.") && !strings.Contains(out, "These 2 apps have updates: Sonarr, Paperless-ngx.") {
 		t.Fatalf("the plan should name the two nightly apps, not the database:\n%s", out)
 	}
-	if !strings.Contains(out, "Their data is copied first, so each update can be undone: Paperless-ngx.") {
-		t.Errorf("the plan doesn't say Paperless's data is copied first:\n%s", out)
+	if !strings.Contains(out, "Their data is copied first, so each update can be undone: Paperless-ngx, Sonarr.") && !strings.Contains(out, "Their data is copied first, so each update can be undone: Sonarr, Paperless-ngx.") {
+		t.Errorf("the plan doesn't say both apps' data is copied first:\n%s", out)
 	}
 	for _, mark := range []string{"✓", "→", "paperless-db", "sonarr,"} {
 		if strings.Contains(out, mark) {

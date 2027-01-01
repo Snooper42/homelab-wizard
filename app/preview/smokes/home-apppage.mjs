@@ -2,7 +2,7 @@
 // Each is { name, screen, mock?, phone?, run }: shoot.mjs opens the screen with the mock and runs it, in light and dark.
 import { toStatusPart } from '../fixtures/steps.mjs';
 import { hoursAgo } from '../fixtures/base.mjs';
-import { linksBroken, linksHeld, linksUnprotected, playerDown, playerLost, playerOff, playerOn, logTrouble, pageMock, protection, qbit, runningToo, sampleIcon, status, stoppedByItself, tinyIcon, watchdog } from '../fixtures/home.mjs';
+import { linksBroken, linksHeld, linksUnprotected, films, playerDown, playerLost, playerNew, playerOff, playerOn, logTrouble, pageMock, protection, qbit, runningToo, sampleIcon, status, stoppedByItself, tinyIcon, watchdog } from '../fixtures/home.mjs';
 import { homeRows, openAppPage } from '../fixtures/steps.mjs';
 import { assertCleanLayout } from '../fixtures/layout.mjs';
 
@@ -63,6 +63,39 @@ export const homeAppPageSmokes = [
     await row.waitFor({ state: 'detached', timeout: 8000 });
     const ran = await page.evaluate(() => window.__MOCK.homelabFor.map((x) => x[0]).join());
     if (ran !== 'player-off,player-off') throw new Error(ran);
+  } },
+  ...[['the computer', undefined], ['a phone that may make changes', ['companion', 'can-change']]].map(([where, phone]) => ({ name: `Decypharr’s page: one film tried on the homelab’s own player and taken back, on ${where}`, screen: 'app:decypharr', phone, mock: { status: linkApps, links: playerNew, films, homelabDelay: 300, homelabFails: { 'player-back': "Heat (1995): Decypharr doesn't play it any more, so it stays" } }, run: async (page) => {
+    if (phone) await page.setViewportSize({ width: 390, height: 844 });
+    const sheet = page.locator('#filmsSheet');
+    await page.click('#filmsOpen', { timeout: 5000 });
+    await sheet.getByText('No films tried yet').waitFor({ timeout: 5000 });
+    await sheet.getByRole('searchbox').fill('heat');
+    await page.keyboard.press('Enter');
+    await sheet.getByRole('button', { name: 'Try Heat (1995)' }).click({ timeout: 5000 });
+    await sheet.getByText('Trying…').waitFor({ timeout: 3000 });
+    await sheet.getByText('Heat (1995) plays without Decypharr').waitFor({ timeout: 5000 });
+    await sheet.getByText('Play it in Infuse and in Jellyfin, skip ahead twice, and stop.').waitFor({ timeout: 3000 });
+    if (await sheet.getByRole('button', { name: 'Try Heat (1995)' }).count()) throw new Error('it can be tried again while the homelab plays it');
+    await assertCleanLayout(page);
+    // Refused, it stays, why is said, and nothing says it went.
+    const back = sheet.getByRole('button', { name: 'Take back Heat (1995)' });
+    await back.click();
+    await sheet.getByRole('alert').getByText("Decypharr doesn't play it any more").waitFor({ timeout: 5000 });
+    if (await sheet.locator('.filmssaid').count()) throw new Error('it says the film went, and it did not');
+    // Opened again, it starts at the one to take back.
+    await sheet.getByRole('button', { name: 'Done', exact: true }).click();
+    await page.locator('#appLinks li:has-text("Play without Decypharr")').getByText('1 link', { exact: true }).waitFor({ timeout: 5000 });
+    await page.evaluate(() => { window.__MOCK.homelabFails = {}; });
+    await page.click('#filmsOpen');
+    await back.click({ timeout: 5000 });
+    await sheet.getByText('Decypharr plays Heat (1995) again').waitFor({ timeout: 5000 });
+    const ran = await page.evaluate(() => JSON.stringify(window.__MOCK.homelabFor));
+    const heat = '/movies/Heat (1995)/Heat (1995).strm';
+    if (ran !== JSON.stringify([['player-move', heat], ['player-back', heat], ['player-back', heat]])) throw new Error(ran);
+  } })),
+  { name: 'Decypharr’s page: no film is tried from a device that only looks', screen: 'app:decypharr', phone: ['companion'], mock: { status: linkApps, links: playerNew, films }, run: async (page) => {
+    await page.locator('#appLinks').getByText('Play without Decypharr').waitFor({ timeout: 5000 });
+    if (await page.locator('#filmsOpen, #filmsSheet').count()) throw new Error('a film can be tried from a device that only looks');
   } },
   ...[['on', playerOn, '1,462 links'], ['not answering', playerDown, 'Not answering'], ['with links it can’t play', playerLost, '3 don’t play']].map(([state, links, says]) => ({ name: `The web page: the homelab’s own player ${state}, only to see, on a phone`, screen: 'app:decypharr', phone: ['companion', 'can-change'], mock: { status: linkApps, links }, run: async (page) => {
     await page.setViewportSize({ width: 390, height: 844 });
@@ -496,6 +529,26 @@ export const homeAppPageSmokes = [
     if (phone && (open || !/Only on the Mac/.test(address) || /localhost|Copy/.test(address))) throw new Error(`${open} Open, and it reads ${address}`);
     if (!phone && (!open || !/localhost:3456/.test(address))) throw new Error(`${open} Open, and it reads ${address}`);
   } })),
+  // Nobody's film is cut off by one press: who plays is counted, never named, and a Restart asks once more.
+  ...[false, true].map((phone) => ({ name: `Somebody plays from it: the page says so, and Restart asks first${phone ? ', on a phone' : ''}`, screen: 'app:navidrome', ...(phone && { phone: ['companion', 'can-change'] }), mock: { playing: { navidrome: 2 } }, run: async (page, shot) => {
+    if (phone) await page.setViewportSize({ width: 390, height: 844 });
+    await page.waitForSelector('#app .titlerow .pill:has-text("2 playing")', { timeout: 5000 });
+    const before = await page.locator('#app .toolbar').boundingBox();
+    await page.click('#app .toolbar button:text-is("Restart")', { timeout: 5000 });
+    if (await page.evaluate(() => window.__MOCK.calls.AppAction || 0)) throw new Error('one press restarted it under somebody');
+    await page.waitForSelector('#app .toolbar button:text-is("Sure?")', { timeout: 2000 });
+    const after = await page.locator('#app .toolbar').boundingBox();
+    if (Math.abs(after.height - before.height) > 1) throw new Error(`the buttons moved: ${before.height} to ${after.height}`);
+    if (shot) await shot(`Somebody plays${phone ? ' phone' : ''}`);
+    await page.click('#app .toolbar button:text-is("Sure?")', { timeout: 2000 });
+    await page.waitForFunction(() => window.__MOCK.calls.AppAction === 1, null, { timeout: 5000 });
+  } })),
+  { name: 'Nobody plays from it: Restart is one press, as ever', screen: 'app:navidrome', mock: { playing: {} }, run: async (page) => {
+    await page.waitForSelector('#app .titlerow .pill', { timeout: 5000 });
+    if (/playing/.test(await page.locator('#app .titlerow .pill').innerText())) throw new Error('it says somebody plays');
+    await page.click('#app .toolbar button:text-is("Restart")', { timeout: 5000 });
+    await page.waitForFunction(() => window.__MOCK.calls.AppAction === 1, null, { timeout: 5000 });
+  } },
   { name: 'A phone allowed to make changes can restart, from the page', screen: 'app:vikunja', phone: ['companion', 'can-change'], run: async (page) => {
     await page.click('#app button:text-is("Restart")', { timeout: 5000 });
     await page.waitForFunction(() => window.__MOCK.calls.AppAction >= 1, null, { timeout: 5000 });
