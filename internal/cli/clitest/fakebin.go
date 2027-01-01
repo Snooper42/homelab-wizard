@@ -543,6 +543,11 @@ func FakeDockerMain(d string, args []string) int {
 			return 0
 		}
 		if has(backup.SQLiteImage) {
+			// None at FAKE_NO_DATABASE yet, as the copy's script says it.
+			if db := args[len(args)-1]; db == os.Getenv("FAKE_NO_DATABASE") {
+				fmt.Fprintln(os.Stderr, "no database at "+db)
+				return 3
+			}
 			// A live SQLite database's copy, as sqlite3's .backup writes it.
 			fmt.Print("SQLite format 3\x00the rest of the database")
 		}
