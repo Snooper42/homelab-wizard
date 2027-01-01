@@ -2280,6 +2280,7 @@ declare namespace requests {
     rows: requests.Row[];
     lists?: requests.Batch[];
     missing?: requests.Missing[];
+    upcoming?: requests.Upcoming[];
     trouble?: string;
   }
   interface Missing {
@@ -2325,6 +2326,17 @@ declare namespace requests {
     title: string;
     year?: number;
     poster?: string;
+  }
+  interface Upcoming {
+    kind: string;
+    id: number;
+    title: string;
+    poster?: string;
+    day: string;
+    time?: string;
+    season?: number;
+    episode?: number;
+    episodes?: number;
   }
 }
 

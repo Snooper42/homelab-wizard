@@ -45,6 +45,15 @@ func newHome(t *testing.T) *home {
 	h := &home{T: t, root: t.TempDir(), down: map[string]bool{}, films: map[int]map[string]any{}}
 	srv := httptest.NewServer(h)
 	t.Cleanup(srv.Close)
+	// Its calendars were read a moment ago: upcoming_test.go has its own.
+	read := calendar{At: time.Now(), Tried: time.Now()}
+	b, _ := json.Marshal(calendars{"sonarr": read, "radarr": read})
+	if err := os.MkdirAll(filepath.Dir(upcomingPath(h.root)), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(upcomingPath(h.root), b, 0o600); err != nil {
+		t.Fatal(err)
+	}
 	Wait() // a test with several homes: the last one's is still reading these
 	wasFind, wasSoon, wasPatience := findApps, carrySoon, patience
 	t.Cleanup(func() { Wait(); findApps, carrySoon, patience = wasFind, wasSoon, wasPatience })

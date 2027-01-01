@@ -1,7 +1,7 @@
 // Library's smokes for Requests: asking, what was asked for, taking it back, and that a page opened again has it all.
 import { runningToo } from '../fixtures/home.mjs';
 import { best, bestMock } from '../fixtures/library-best.mjs';
-import { bestOff, gaps, hundreds, nameless, requestHits, requestTop, running, usual } from '../fixtures/library-requests.mjs';
+import { ahead, bestOff, gaps, hundreds, nameless, requestHits, requestTop, running, usual } from '../fixtures/library-requests.mjs';
 import { tidyTab } from '../fixtures/steps-library.mjs';
 
 const on = bestMock(best).status;
@@ -18,7 +18,7 @@ export const libraryRequestsSmokes = [
     same(await heads(page), 'On the way 3, Arrived 4, Waiting for a copy 5, Not out yet 2', 'the parts');
     const text = await page.textContent('#requests');
     for (const w of ['64%', 'Ready soon', 'Today', 'No copy yet', 'Not on TorBox yet', 'Looking', 'Needs approval', 'Trying again', 'No date yet']) if (!text.includes(w)) throw new Error(`no ${w}: ${text}`);
-    if (/Missing episodes|undefined|NaN|Invalid/.test(text)) throw new Error(text);
+    if (/Missing episodes|Coming up|undefined|NaN|Invalid/.test(text)) throw new Error(text);
     if (await page.locator('#reqArrived li').count() !== 3) throw new Error('more than three arrived show');
     await page.click('#reqArrived button:text-is("Show all 4")');
     if (await page.locator('#reqArrived li').count() !== 4 || await page.locator('#reqArrived .linkbtn').count()) throw new Error('Show all');
@@ -103,6 +103,34 @@ export const libraryRequestsSmokes = [
     await page.click('#reqComing li:first-child > button');
     await page.waitForSelector('#reqComing .reqmore', { timeout: 5000 });
     if (await page.locator('#reqComing .reqmore button').count()) throw new Error('one on its way can be removed');
+  } },
+  { name: 'Requests: what is coming up, by day, with nothing to press but the rest', screen: 'tidy', mock: { ...bestMock(best), requests: ahead }, run: async (page) => {
+    await tidyTab(page, 'requests');
+    await page.waitForSelector('#reqUpcoming', { timeout: 5000 });
+    same(await heads(page), 'On the way 3, Arrived 4, Waiting for a copy 3, Coming up 9, Not out yet 2', 'the parts');
+    const rows = await page.$$eval('#reqUpcoming li', (ls) => ls.map((l) => l.textContent.replace(/\u00a0/g, ' ')));
+    if (rows.length !== 6) throw new Error(`${rows.length} rows before Show all`);
+    if (!/^Severance\s*Season 3 · Episode 2 · 11:59.*Today$/.test(rows[0]) || !/^Dune: Part Three\s*Film\s*Tomorrow$/.test(rows[1]) || !rows[2].includes('Season 12 · 10 episodes') || !/Specials · Episode 7 · (8:00|20:00)/.test(rows[3])) throw new Error(JSON.stringify(rows));
+    if (/undefined|NaN|Invalid/.test(rows.join())) throw new Error(JSON.stringify(rows));
+    if (await page.locator('#reqUpcoming li button').count()) throw new Error('a row can be pressed, and does nothing');
+    await page.click('#reqUpcoming button:text-is("Show all 9")');
+    if (await page.locator('#reqUpcoming li').count() !== 9 || await page.locator('#reqUpcoming .linkbtn').count()) throw new Error('Show all');
+    // All of it came or aired: the part goes, and no empty one stays.
+    await page.evaluate(() => { window.__MOCK.requests = { rows: [] }; });
+    await page.waitForSelector('#requests :text("Nothing requested yet")', { timeout: 6000 });
+    if (await page.locator('#reqUpcoming').count()) throw new Error('an empty part');
+  } },
+  { name: 'Requests: with nothing requested, what is coming up is no empty page', screen: 'tidy', mock: { ...bestMock(best), requests: { rows: [], upcoming: ahead.upcoming } }, run: async (page) => {
+    await tidyTab(page, 'requests');
+    await page.waitForSelector('#reqUpcoming', { timeout: 5000 });
+    if (await page.locator('#requests :text("Nothing requested yet")').count()) throw new Error('it says there is nothing');
+  } },
+  { name: 'Requests: without Sonarr, what is coming up is films alone', screen: 'tidy', mock: { requests: { rows: [], upcoming: ahead.upcoming.filter((u) => u.kind === 'movies') } }, run: async (page) => {
+    await tidyTab(page, 'requests');
+    await page.waitForSelector('#reqUpcoming', { timeout: 5000 });
+    if (!/Sonarr isn’t installed/.test(await page.textContent('#reqMissing'))) throw new Error('the sample has Sonarr');
+    const rows = await page.$$eval('#reqUpcoming li', (ls) => ls.map((l) => l.textContent));
+    if (rows.length !== 1 || !rows[0].includes('Film')) throw new Error(JSON.stringify(rows));
   } },
   { name: 'Requests: with Seerr stopped, what was asked for stays, and Start is what’s left', screen: 'tidy', mock: { requests: { ...usual, trouble: 'stopped' } }, run: async (page) => {
     await tidyTab(page, 'requests');

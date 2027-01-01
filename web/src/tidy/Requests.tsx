@@ -1,6 +1,6 @@
 // Requests: one page to ask for a film or a show, and to see where everything asked for stands. The search is over it,
 // always; under it a list being asked for, what's on its way, what arrived, what's waited for and when it's looked for
-// next, episodes shows lack, and what isn't out.
+// next, episodes shows lack, what airs or comes out soon, and what isn't out.
 import type { ComponentChildren } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { clockText, never } from '../format';
@@ -10,6 +10,7 @@ import { whyWords } from './BestSheet';
 import { AddList, Lists } from './RequestLists';
 import { type Needs, MissingPart } from './RequestMissing';
 import { Poster } from './RequestPoster';
+import { UpcomingPart } from './RequestUpcoming';
 import { day, inside, lookWords } from './requestDays';
 import { changeRequests, readRequests, useRequests } from './requestsLive';
 import { LibIcon } from './shared';
@@ -169,8 +170,9 @@ export function RequestsPage({ act }: { act: RequestActs }) {
         <Part id="reqArrived" head="Arrived" rows={of('arrived')} first={3} />
         <Part id="reqLooking" head="Waiting for a copy" rows={of('sending', 'approval', 'again', 'looking', 'refused', 'nothing').sort(by('next'))} />
         <MissingPart shows={list.missing || []} running={!!list.lists?.some((b) => b.look)} needs={act.needs} />
+        <UpcomingPart list={list.upcoming || []} />
         <Part id="reqSoon" head="Not out yet" rows={of('soon').sort(by('out'))} />
-        {!rows.length && !list.lists?.length && !list.missing?.length && !trouble && <p class="muted reqsay">Nothing requested yet</p>}
+        {!rows.length && !list.lists?.length && !list.missing?.length && !list.upcoming?.length && !trouble && <p class="muted reqsay">Nothing requested yet</p>}
       </>}
     </div>
   );

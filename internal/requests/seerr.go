@@ -37,6 +37,8 @@ func (a app) ready() bool { return a.url != "" && a.key != "" }
 type apps struct {
 	seerr, radarr, sonarr app
 	trouble               string
+	// Not in this homelab at all; one that is only stopped is neither.
+	noRadarr, noSonarr bool
 }
 
 // findApps asks Docker. A test sets its own.
@@ -52,11 +54,12 @@ var findApps = func(ctx context.Context, root string) (a apps) {
 	}
 	home, _ := os.UserHomeDir()
 	a = Apps(wiring.New(c, containers, core.Env(root), home).Apps)
-	if a.trouble == SeerrStopped {
-		if _, there := detect.Analyze(c, containers).State("seerr"); there == nil {
-			a.trouble = SeerrMissing
-		}
+	known := detect.Analyze(c, containers)
+	missing := func(id string) bool { _, there := known.State(id); return there == nil }
+	if a.trouble == SeerrStopped && missing("seerr") {
+		a.trouble = SeerrMissing
 	}
+	a.noRadarr, a.noSonarr = missing("radarr"), missing("sonarr")
 	return
 }
 
@@ -208,10 +211,11 @@ type reading struct {
 	ever    bool          // one has ended
 	done    chan struct{} // one is under way, until it's closed
 	// sought is what Radarr and Sonarr were asked for already; naming is whether Seerr is being asked for the rest.
-	sought map[string]bool
-	naming bool
-	filled time.Time // Fill, last
-	staled int       // how often stale was called: one that began before leaves the next to be read afresh
+	sought   map[string]bool
+	naming   bool
+	filled   time.Time // Fill, last
+	upcoming bool      // the calendars are being read
+	staled   int       // how often stale was called: one that began before leaves the next to be read afresh
 }
 
 const seenFor = 10 * time.Second
