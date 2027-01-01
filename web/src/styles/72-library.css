@@ -30,7 +30,6 @@
 #tidySheet > .lead { overflow-wrap:anywhere; }
 
 /* Fix all: a part pressed opens what would change, old to new, before anything is. */
-#fixSheet .fixpart + .fixpart { border-top:1px solid var(--line); }
 #fixSheet .fixopen { width:100%; margin:0; border:0; border-radius:10px; background:none; box-shadow:none; color:inherit; font:inherit; text-align:left; cursor:pointer; }
 #fixSheet .fixopen:hover { background:var(--hover, color-mix(in srgb, currentColor 5%, transparent)); }
 #fixSheet .fixopen .fixend svg { width:14px; height:14px; transition:transform .15s; }
@@ -72,6 +71,11 @@
 #tidy .reqpart .boxname { min-width:0; }
 #tidy .reqpart .boxname strong { display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 #tidy .reqpart .boxend { display:flex; align-items:center; gap:10px; white-space:nowrap; }
+/* A name to come: a line of text's own height, so that no row moves when it is there. */
+.reqname { display:inline-block; position:relative; width:min(180px, 60%); }
+.reqname::before { content:"\00a0"; }
+.reqname::after { content:""; position:absolute; inset:22% 0; border-radius:4px; background:var(--line-strong); }
+.reqname.short { width:48px; }
 #tidy .reqsay { margin:0; padding:28px 0; text-align:center; }
 #tidy .reqacts { display:flex; gap:8px; }
 #tidy .tidytools[hidden] { display:none; }

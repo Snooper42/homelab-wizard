@@ -109,6 +109,7 @@ Every new homelab starts in Home mode: `HOMELAB_DOMAIN` is empty, and a domain i
 | `ASK_LIMIT` | `5` | The most the Ask box may cost in a month, in dollars, by its own count |
 | `IMMICH_API_KEY` | empty | Secret, kept when a key is pasted while adding photos to Immich (drop them on the window): only Immich is sent it |
 | `DESKTOP_ALERTS` | `true` | Alerts also show on this machine's screen (Notification Center on a Mac). `false`: the phone only |
+| `READY_ALERTS` | `true` | An alert when something asked for can be watched: once Jellyfin has it. `false`: none |
 | `QUIET_HOURS` | `22-7` | The night: alerts between these hours (22:00 to 07:00) reach the phone at ntfy's low priority, without a sound, unless serious (the vault unreachable, backups failing for two days). `13-15` for other hours; `off` sounds every alert |
 | `HELPER_EMAIL` | empty | Who helps you with the homelab: **Email it to my helper** writes to them with the diagnostics report |
 | `HEARTBEAT_URL` | empty | An external heartbeat (such as a healthchecks.io ping URL, period and grace 15 minutes). The watchdog pings it every run and pings `/fail` when something is down |
@@ -206,6 +207,7 @@ Each app's port on this machine is a variable named `<APP>_PORT` (for example `V
 | `TORBOX_API_KEY` | Secret, from TorBox (Settings, API Key). Decypharr stays off until it is set |
 | `DECYPHARR_API_TOKEN` | Secret. Decypharr's sign-in, and how Sonarr and Radarr reach it |
 | `WHOLE_FILES` | `true`: with Decypharr, films and TV that have no link may come as whole files onto your drive, while it has 100 GB free beyond `IMPORT_MIN_FREE_GB` and what is still coming. `false`: links only. A new homelab starts with `false`. Without Decypharr, whole files always come |
+| `LIDARR_ALBUMS_A_DAY` | `10`: the most albums Lidarr fetches in a day, whoever asked for them, fewer when space is short. Its own *RSS Sync* is turned off, as it had no limit. `0`: only those you search for in Lidarr |
 | `SOULSEEK_USER`, `SOULSEEK_PASSWORD` | Secret password. slskd's Soulseek login: any name and password, made on its first sign-in. slskd stays off until they are set |
 | `SLSKD_USER`, `SLSKD_PASSWORD` | `admin`, made at install. slskd's page sign-in |
 | `SLSKD_API_KEY` | Secret, made at install. The key DroppedNeedle asks slskd with |

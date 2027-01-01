@@ -316,6 +316,12 @@ func FakeDockerMain(d string, args []string) int {
 				return 0
 			}
 			fmt.Println(os.Getenv("FAKE_IMAGE_ID"))
+		case "tag":
+			// FAKE_TAG_FAILS: no image takes another name.
+			if os.Getenv("FAKE_TAG_FAILS") != "" {
+				fmt.Fprintln(os.Stderr, "Error response from daemon: no space left on device")
+				return 1
+			}
 		case "ls":
 			cat("images.txt")
 		}
@@ -389,6 +395,14 @@ func FakeDockerMain(d string, args []string) int {
 		if os.Getenv("FAKE_LOAD_FAILS") != "" && has("tar xzf") {
 			fmt.Fprintln(os.Stderr, "tar: short read")
 			return 2
+		}
+		// FAKE_LOAD_FAILS_AT: only the nth one of all fails.
+		if n := os.Getenv("FAKE_LOAD_FAILS_AT"); n != "" && has("tar xzf") {
+			data, _ := os.ReadFile(filepath.Join(d, "calls.log"))
+			if fmt.Sprint(strings.Count(string(data), "tar xzf")) == n {
+				fmt.Fprintln(os.Stderr, "tar: short read")
+				return 2
+			}
 		}
 		// A container writing into a folder shared with it (verify-live).
 		if has("/w/probe") {

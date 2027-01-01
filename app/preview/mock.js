@@ -751,6 +751,28 @@ try { if ((window.__MOCK || {}).tidyTab) localStorage.setItem('homelab.tidyTab',
       if (apply && action === 'fix') M.fixPlan = M.fixPlanAfter || { runtime: true, items: [] };
       if (apply && action === 'remove') M.status = { ...M.status, apps: M.status.apps.map((a) => (a.id === target ? { ...a, state: 'missing', health: undefined, since: undefined } : a)) };
     },
+    async WatchAddress(name, address) {
+      (M.addressSet ||= []).push([name, address]);
+      await later(null);
+      if (M.addressError) throw new Error(M.addressError);
+      const rest = (M.status.others || []).filter((o) => !o.address || o.name !== name), now = new Date().toISOString();
+      M.status = { ...M.status, others: address ? [...rest, { name, address, state: 'running', watched: true, since: now, checked: now, ms: 12 }] : rest };
+    },
+    // What Uptime Kuma watches (M.kuma); kumaError: it can't be read.
+    async UptimeKuma() {
+      await later(null);
+      if (M.kumaError) throw new Error(M.kumaError);
+      return M.kuma || { found: [] };
+    },
+    // Homepage's bookmarks (M.bookmarks).
+    async HomepageLinks() { await later(null); return M.bookmarks || { found: [] }; },
+    async WatchAddresses(list) {
+      M.addressesSet = [...(M.addressesSet || []), list];
+      await later(null);
+      const now = new Date().toISOString();
+      M.status = { ...M.status, others: [...(M.status.others || []).filter((o) => !list.some((a) => o.address && a.name === o.name)),
+        ...list.map(({ name, address, quiet, everyone }) => ({ name, address, everyone, state: 'running', ...(quiet ? {} : { watched: true, since: now, checked: now, ms: 12 }) }))] };
+    },
     async WatchContainer(name, on) {
       (M.watchSet ||= []).push([name, on]);
       await later(null);
@@ -1118,7 +1140,7 @@ try { if ((window.__MOCK || {}).tidyTab) localStorage.setItem('homelab.tidyTab',
     // The form as a phone gets it (serve_phone.go's listPhoneSettings): every setting, and the ones it may not change.
     const desk = app.Settings, deskSave = app.SaveSettings;
     // PhoneEveryday, as TestThePreviewsPhoneSettings keeps it: all but these stay the computer's.
-    const everyday = ['TZ', 'SHOW_LIBRARY', 'SHOW_FINANCES', 'KEEP_AWAKE', 'BATTERY_SAVER', 'DESKTOP_ALERTS', 'QUIET_HOURS', 'WATCHTOWER_SCHEDULE', 'UPDATE_COPY_LIMIT', 'AUTO_ROLLBACK', 'AUTO_HEAL',
+    const everyday = ['TZ', 'SHOW_LIBRARY', 'SHOW_FINANCES', 'KEEP_AWAKE', 'BATTERY_SAVER', 'DESKTOP_ALERTS', 'READY_ALERTS', 'QUIET_HOURS', 'WATCHTOWER_SCHEDULE', 'UPDATE_COPY_LIMIT', 'AUTO_ROLLBACK', 'AUTO_HEAL',
       'UPDATES_HELD', 'OLLAMA_MODEL', 'SPEEDTEST_SCHEDULE', 'TIDY_UP', 'TIDY_INBOX', 'TIDY_INBOX_WHEN', 'TIDY_SCRUB', 'TIDY_TDARR_REST', 'TIDY_ARR_REST',
       'TIDY_KEEP_LANGUAGES', 'TIDY_VIDEO_CODEC', 'TIDY_SHRINK_LOSSLESS', 'TIDY_LYRICS', 'TIDY_MUSIC_ENGINE', 'PAPERLESS_OCR_LANGUAGE', 'PROTONVPN_SERVER_COUNTRIES'];
     const phoneForm = (list) => ({ settings: list, computerOnly: (list || []).filter((x) => x.secret || !everyday.includes(x.key)).map((x) => x.key) });
@@ -1174,7 +1196,7 @@ try { if ((window.__MOCK || {}).tidyTab) localStorage.setItem('homelab.tidyTab',
     // Only their apps come to their phone (OnlyTheirs): M.mineApps.
     if (M.mineApps && M.status) M.status = { ...M.status, apps: M.mineApps.map((id) => (M.mineAsleep || []).includes(id) ? { ...M.status.apps.find((x) => x.id === id), id, name: M.catalog?.apps?.find((x) => x.id === id)?.name || id, url: 'http://localhost:1/' + id, address: id + '.example.test', state: 'stopped', health: '', asleep: true } : M.status.apps.find((x) => x.id === id) || { id, name: M.catalog?.apps?.find((x) => x.id === id)?.name || id, state: 'running', health: 'healthy', url: 'http://homelab.local:8080' }) };
     const items = app.TidyItems, item = app.TidyItem, newest = app.TidyNewest;
-    app.MyHome = () => (M.mineError ? later(null).then(() => { throw new Error(M.mineError); }) : later({ name: 'Anna', home: { ...M.mine }, restart: M.stuck || [], ...(M.lockFirst && !M.sealed ? { lockFirst: true } : {}) }));
+    app.MyHome = () => (M.mineError ? later(null).then(() => { throw new Error(M.mineError); }) : later({ name: 'Anna', home: { ...M.mine }, restart: M.stuck || [], links: M.myLinks, ...(M.lockFirst && !M.sealed ? { lockFirst: true } : {}) }));
     app.SaveMyHome = (home) => later(null).then(() => { if (M.saveMineError) throw new Error(M.saveMineError); (M.mineSaved ??= []).push(home); M.mine = home; return null; });
     app.RestartMine = (id) => later(null, 300).then(() => { (M.restarted ??= []).push(id); if (M.restartError) throw new Error(M.restartError); M.stuck = (M.stuck || []).filter((x) => x !== id); M.status = { ...M.status, apps: M.status.apps.map((a) => (a.id === id && a.asleep ? { ...a, asleep: false, state: 'running', health: 'healthy' } : a)) }; return null; });
     const lib = (fn) => (...args) => (M.libraryError ? later(null).then(() => { throw new Error(M.libraryError); }) : fn(...args));

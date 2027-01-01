@@ -16,10 +16,20 @@ import { Fold, FoldGroup, FoldRow } from './Fold';
 import type { Todo } from './todos';
 
 /** When Tidy Up files what's in the watched folders (TIDY_INBOX_WHEN). */
-const WHENS: [string, string][] = [['arrive', 'As things arrive'], ['daily', 'Once a day, 3 AM'], ['manual', 'Only when I press it']];
+const WHENS: [string, string][] = [['arrive', 'On arrival'], ['daily', 'At 3 AM'], ['manual', 'By hand']];
 
 /** A folder's own name, the last part of its path. */
 const folderName = (p: string) => p.replace(/[\\/]+$/, '').split(/[\\/]/).pop() || p;
+
+/** A folder as people say it: "Hobbies", "Hobbies › Media", "Home › Movies". Its whole path is its tooltip. */
+const placeOf = (p: string) => {
+  const parts = p.split(/[\\/]+/).filter(Boolean);
+  if (parts[0] === 'Volumes' && parts.length > 1) parts.shift();
+  else if ((parts[0] === 'Users' || parts[0] === 'home') && parts.length > 1) parts.splice(0, 2, 'Home');
+  return parts.join(' › ') || p;
+};
+/** Where a watched folder is: the folder it is in. */
+const place = (f: string) => placeOf(f.replace(/[\\/]+$/, '').replace(/[\\/][^\\/]*$/, ''));
 
 export function InboxWidget({ d, job, act }: { d: library.TidyUp; job: TidyJob | null; act: TidyActions }) {
   const ib = d.inbox;
@@ -33,24 +43,26 @@ export function InboxWidget({ d, job, act }: { d: library.TidyUp; job: TidyJob |
   // While a job runs (here or elsewhere), the card's controls wait, as every button on the screen does.
   const other = useContext(Elsewhere);
   const waits = busy(job) || !!other;
-  const state = (f: string) => gone.has(f) ? "Not there now: plug in its drive" : !ib.watching ? "Not watched: the homelab's background work is off in Settings" : when === 'manual' ? 'Tidied when you press Tidy up now' : when === 'daily' ? 'Tidied once a day, after 3 AM' : 'Watched: tidied as things arrive';
+  // Said only where something is off: when they are tidied stands once, below.
+  const off = (f: string) => (gone.has(f) ? 'Not there now: plug in its drive' : !ib.watching ? 'Not watched: background work is off in Settings' : '');
   return (
-    <Widget title="Drop anything here" span="all" kind="tidyinbox">
+    <Widget title="Folders" span="all" kind="tidyinbox" actions={<button type="button" class="linkbtn" onClick={() => act.settings()}>Settings</button>}>
       <fieldset class="tidyinboxset" disabled={waits}>
       <Rows kind="fx-rows tidytodo">
         {folders.map((f) => (
-          <Row key={f} lead={<LibIcon kind="folder" />} title={folderName(f)} sub={`${f} · ${state(f)}`} subTone={gone.has(f) ? 'warn' : undefined}
+          <Row key={f} lead={<LibIcon kind="folder" />} title={folderName(f)} sub={<span title={f}>{off(f) || place(f)}</span>} subTone={off(f) ? 'warn' : undefined}
             end={folders.length > 1 && <button class="small" aria-label={`Remove ${folderName(f)}`} onClick={() => act.inbox(folders.filter((x) => x !== f), when)}>Remove</button>} />
         ))}
-        <Row lead={<LibIcon kind="inbox" />} title="Add a folder…" sub="Another folder, or a folder on a drive, to watch" end={act.pickFolder ? <button class="small" onClick={add}>Add…</button> : <OnHost />} />
+        {/* Only where a folder can be picked: a phone has no button for it, and no line saying so. */}
+        {act.pickFolder && <Row lead={<LibIcon kind="inbox" />} title="Another folder" sub="On this computer or a drive" end={<button class="small" onClick={add}>Add…</button>} />}
+        <Row lead={<LibIcon kind="movies" />} title="Your libraries" sub={<span title={d.mediaRoot}>{placeOf(d.mediaRoot)}</span>}
+          end={<button type="button" class="small" aria-label="Change where your libraries live" disabled={waits} title={waits ? 'Waits for the job to finish' : undefined} onClick={() => act.places(true)}>Change…</button>} />
       </Rows>
       <div class="tidyinboxwhen">
-        <span class="muted">Tidy up</span>
+        <span>Tidy up</span>
         <Segmented label="When what's in these folders is filed" value={when} pick={(v) => act.inbox(folders, v)} options={WHENS} />
       </div>
       </fieldset>
-      <div class="tidyinboxgo"><button class="small" onClick={() => act.settings()}>More in Settings…</button></div>
-      <p class="tidyinboxwhere muted">Your libraries live in {d.mediaRoot}. <button type="button" class="linkbtn" disabled={waits} title={waits ? "Waits for the job to finish" : undefined} onClick={() => act.places(true)}>Change where your libraries live…</button></p>
     </Widget>
   );
 }

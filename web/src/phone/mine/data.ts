@@ -5,7 +5,7 @@ import { openAt } from '../../status/openAt';
 import { store } from '../../store';
 
 export interface Home { order?: string[]; hidden?: string[]; start?: string; colour?: string; look?: string }
-export interface Mine { name: string; home: Home; restart: string[]; lockFirst?: boolean }
+export interface Mine { name: string; home: Home; restart: string[]; lockFirst?: boolean; links?: { name: string; address: string }[] }
 
 interface MineCalls {
   MyHome(): Promise<Mine>;

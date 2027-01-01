@@ -2,7 +2,7 @@ import { type ComponentChildren, Fragment, type VNode, toChildArray } from 'prea
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { MenuButton } from '../parts/MenuButton';
 import { PackedBoard, type Box } from './ui/Packed';
-import { choices, columns, flow, nearest, spanOf, widthFor, widths, type Width } from './ui/flow';
+import { choices, columns, fill, flow, nearest, spanOf, widthFor, widths, type Width } from './ui/flow';
 
 export type { Width } from './ui/flow';
 
@@ -381,10 +381,30 @@ function Arranged({ slots: given, children, page = 'finances', phone, kind, rows
   const put = (l: Layout | null) => { keepLayout(l, page); setLayout(l); };
   const change = (l: Layout) => { setPast((p) => [...p, layout]); put(l); };
   const hide = (id: string, off: boolean) => change({ ...now, hidden: off ? [...now.hidden, id] : now.hidden.filter((x) => x !== id) });
+  /** Fills the holes between the cards: each measured at every width it may have, then moved or resized as little as that takes. */
+  const level = () => {
+    const board = whole.current?.querySelector<HTMLElement>('.fx-board.arranged');
+    if (!board) return;
+    const W = board.offsetWidth, gap = parseFloat(getComputedStyle(board).columnGap) || 0, col = (W + gap) / columns;
+    const found = ([...board.children] as HTMLElement[]).filter((e) => e.dataset.card && e.querySelector(card)), at = (e: HTMLElement) => all.findIndex((s) => s.id === e.dataset.card);
+    const els = found.sort((a, b) => at(a) - at(b)), can = choices(W);
+    const tall = els.map((e) => {
+      const { width, minHeight } = e.style, out: number[] = [];
+      e.style.minHeight = '';
+      for (const w of can) { const n = spanOf(w, W); e.style.width = `${n * col - gap}px`; out[n] = e.offsetHeight; }
+      Object.assign(e.style, { width, minHeight });
+      return out;
+    });
+    const spans = els.map((e) => spanOf(e.dataset.width as Width, W)), to = fill(tall, spans, gap);
+    const ids = to.map((x) => els[x.i].dataset.card!), widths = { ...now.widths };
+    for (const x of to) if (x.span !== spans[x.i]) widths[els[x.i].dataset.card!] = can.find((w) => spanOf(w, W) === x.span)!;
+    if (ids.some((id, n) => id !== els[n].dataset.card) || to.some((x) => x.span !== spans[x.i])) change({ ...now, order: [...ids, ...now.order.filter((x) => !ids.includes(x))], widths });
+  };
   return (
     <div ref={whole} class={rows}>
       {editing && <div class="fx-arrange">
         <span class="fx-arrangehint">{matchMedia('(pointer: coarse)').matches ? 'Hold a card to move it.' : 'Drag a card to move it.'}{!rows && ' Pull a side to resize.'}</span>
+        {!rows && <button type="button" class="btn" onClick={level}>Fill the gaps</button>}
         <button type="button" class="btn" disabled={!past.length} onClick={() => { put(past[past.length - 1]); setPast(past.slice(0, -1)); }}>Undo</button>
         <button type="button" class="btn" disabled={!layout} onClick={() => { setPast([...past, layout]); put(null); }}>Reset to the usual</button>
         <button type="button" class={rows ? 'primary small' : 'btn fx-primary'} onClick={() => setEditing(false)}>Done</button>

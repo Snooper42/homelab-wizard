@@ -133,6 +133,19 @@ private struct RequestPoster: View {
     }
 }
 
+/// What it's called; while the computer looks that up, a grey bar as high as the name.
+private struct RequestName: View {
+    let row: RequestRow
+
+    var body: some View {
+        if let name = row.name {
+            Text(verbatim: name)
+        } else {
+            Text(verbatim: "A name to come").redacted(reason: .placeholder).accessibilityLabel(Text("Loading"))
+        }
+    }
+}
+
 /// One asked for: its poster, its name, and where it stands.
 private struct RequestRowView: View {
     let row: RequestRow
@@ -145,12 +158,14 @@ private struct RequestRowView: View {
         HStack(spacing: 12) {
             RequestPoster(name: row.poster, kind: row.key.kind, posters: posters)
             VStack(alignment: .leading, spacing: 2) {
-                Text(verbatim: row.name)
+                RequestName(row: row)
                     .foregroundStyle(Theme.ink)
                     .lineLimit(typeSize.isAccessibilitySize ? 4 : 2)
                 let line = RequestWords.line(row)
                 if !line.isEmpty {
                     Text(verbatim: line).font(.subheadline).foregroundStyle(Theme.secondaryInk)
+                } else if row.name == nil {
+                    Text(verbatim: "1999").font(.subheadline).redacted(reason: .placeholder).accessibilityHidden(true)
                 }
                 if let failure {
                     Text(verbatim: failure).font(.footnote).foregroundStyle(Theme.warning)
@@ -249,7 +264,7 @@ struct RequestPage: View {
                     HStack(alignment: .top, spacing: 16) {
                         RequestPoster(name: row.poster, kind: key.kind, posters: model.posters, width: 80, height: 120)
                         VStack(alignment: .leading, spacing: 4) {
-                            Text(verbatim: row.name).font(.title3.weight(.semibold)).foregroundStyle(Theme.ink)
+                            RequestName(row: row).font(.title3.weight(.semibold)).foregroundStyle(Theme.ink)
                             if row.year > 0 { Text(verbatim: String(row.year)).foregroundStyle(Theme.secondaryInk) }
                             Text(verbatim: RequestWords().end(row)).font(.subheadline.weight(.medium)).foregroundStyle(Theme.ink)
                             let why = RequestWords.why(row)

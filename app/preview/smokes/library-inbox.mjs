@@ -9,7 +9,7 @@ import { assertCleanLayout } from '../fixtures/layout.mjs';
 
 const press = async (page, button) => { const b = await button.boundingBox(); await page.mouse.click(b.x + b.width / 2, b.y + b.height / 2); };
 export const libraryInboxSmokes = [
-  // Drop a bunch of files, and Library picks them up, once a day or by hand. Drop anything here, behind Folders and when… in the header: the folders
+  // Drop a bunch of files, and Library picks them up, once a day or by hand. The Folders card, behind Folders and when… in the header: the folders
   // watched (one gone with its drive said), Add… from the folder picker, Remove while another is left, when it tidies (kept
   // at once); and the header's Tidy up now.
   { name: 'The phone: a missing folder on Needs you breaks after a slash, never inside a word', screen: 'status', phone: ['companion', 'can-change'], run: async (page) => {
@@ -24,18 +24,34 @@ export const libraryInboxSmokes = [
     });
     if (cut.length) throw new Error(`cut inside a word: ${cut.join(', ')}`);
   } },
+  // The owner, Dec 31, on this card on a phone: "this type of UI cannot stay in the app". Nothing there that a phone can't
+  // do, no path, and the three choices on one line each.
+  { name: 'The phone: the Folders card is short, says places as people do, and has nothing only for the Mac', screen: 'status', phone: ['companion', 'can-change'], run: async (page) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.click('nav button[data-screen="tidy"]');
+    await page.click('#tidy .tidyfoldersbtn');
+    const card = page.locator('#tidy .tidyinbox');
+    await card.waitFor({ timeout: 5000 });
+    const said = await card.innerText();
+    for (const no of ['Only on the Mac', '/Volumes', 'Drop anything', 'Another folder']) if (said.includes(no)) throw new Error(`it says ${no}`);
+    const seg = await card.locator('.seg button').evaluateAll((bs) => bs.map((b) => { const r = document.createRange(); r.selectNodeContents(b); return [new Set([...r.getClientRects()].map((x) => Math.round(x.top))).size, b.getBoundingClientRect().height]; }));
+    if (seg.length !== 3 || seg.some(([lines, h]) => lines !== 1 || h < 40)) throw new Error('the choices: ' + JSON.stringify(seg));
+    const { height } = await card.boundingBox();
+    if (height > 420) throw new Error(`${height}px tall`);
+    await assertCleanLayout(page);
+  } },
   { name: 'Tidy Up: the Inbox card keeps its folders and when, and Tidy up now files what is waiting', screen: 'tidy', mock: { pickFolder: '/Volumes/Hobbies/Inbox', tidy: { ...tidy, inbox: { ...tidy.inbox, folders: ['/Users/you/Downloads'], gone: [] } } }, run: async (page) => {
     await tidyTab(page, 'Inbox');
     const card = '#tidy .tidyinbox';
     if (await page.$(card)) throw new Error('the folders show before Folders and when… is pressed');
     await page.click('#tidy .tidyfoldersbtn');
-    await page.waitForSelector(`${card} h2:text-is("Drop anything here")`, { timeout: 5000 });
-    await page.waitForSelector(`${card} li:has(strong:text-is("Downloads")):has-text("Watched: tidied as things arrive")`, { timeout: 2000 });
+    await page.waitForSelector(`${card} h2:text-is("Folders")`, { timeout: 5000 });
+    await page.waitForSelector(`${card} li:has(strong:text-is("Downloads")):has-text("Home")`, { timeout: 2000 });
     if (await page.$(`${card} li:has(strong:text-is("Downloads")) button:text-is("Remove")`)) throw new Error('the only folder can be removed');
     await page.click(`${card} button:text-is("Add…")`);
-    await page.waitForSelector(`${card} li:has(strong:text-is("Inbox")):has-text("/Volumes/Hobbies/Inbox")`, { timeout: 3000 });
-    await page.click(`${card} .seg button:text-is("Once a day, 3 AM")`);
-    await page.waitForSelector(`${card} .seg button[aria-checked="true"]:text-is("Once a day, 3 AM")`, { timeout: 3000 });
+    await page.waitForSelector(`${card} li:has(strong:text-is("Inbox")) [title]:text-is("Hobbies")`, { timeout: 3000 });
+    await page.click(`${card} .seg button:text-is("At 3 AM")`);
+    await page.waitForSelector(`${card} .seg button[aria-checked="true"]:text-is("At 3 AM")`, { timeout: 3000 });
     await page.click(`${card} li:has(strong:text-is("Downloads")) button:text-is("Remove")`);
     await page.waitForFunction(() => (window.__MOCK.tidyInbox || []).length === 3, null, { timeout: 3000 });
     const kept = await page.evaluate(() => window.__MOCK.tidyInbox);

@@ -12,6 +12,7 @@ import (
 	"strings"
 
 	"github.com/Snooper42/homelab-wizard/internal/calibre"
+	"github.com/Snooper42/homelab-wizard/internal/stopped"
 	"github.com/Snooper42/homelab-wizard/internal/wake"
 )
 
@@ -44,6 +45,11 @@ func (p Project) ComposeArgs(profiles []string) []string {
 
 // Compose runs `docker compose <args>` attached to the terminal.
 func (c *Client) Compose(ctx context.Context, p Project, profiles []string, args ...string) error {
+	// Every way an app is started comes through here, so none starts one
+	// whose data is half put back (stopped.CutShort).
+	if app := c.cutShort(p.EnvFile, args); app != "" {
+		return &stopped.CutShortError{App: app}
+	}
 	if len(args) > 0 && (args[0] == "up" || args[0] == "create" || args[0] == "start" || args[0] == "restart") {
 		if err := c.ensureFixedNetworks(ctx); err != nil {
 			return err
@@ -191,3 +197,41 @@ func (c *Client) sharedNetworkHashes(ctx context.Context, p Project, hashes map[
 // ConfigHashLabel is the label Compose keeps a container's configuration
 // hash in.
 const ConfigHashLabel = "com.docker.compose.config-hash"
+
+// cutShort is the first app args would start, itself or for another that
+// needs it, whose rollback was cut short; "" for none.
+func (c *Client) cutShort(envFile string, args []string) string {
+	root := filepath.Dir(envFile) // the homelab folder; a stack's project is in its own
+	if envFile == "" || len(args) == 0 || !slices.Contains([]string{"up", "start", "restart"}, args[0]) || slices.Contains(args, "--no-start") {
+		return ""
+	}
+	alone := c.DependsOn == nil || slices.Contains(args, "--no-deps")
+	seen := map[string]bool{}
+	var look func(app string) string
+	look = func(app string) string {
+		if seen[app] {
+			return ""
+		}
+		seen[app] = true
+		if stopped.CutShort(root, app) {
+			return app
+		}
+		if !alone {
+			for _, d := range c.DependsOn(app) {
+				if cut := look(d); cut != "" {
+					return cut
+				}
+			}
+		}
+		return ""
+	}
+	for _, app := range args[1:] {
+		if strings.HasPrefix(app, "-") {
+			continue
+		}
+		if cut := look(app); cut != "" {
+			return cut
+		}
+	}
+	return ""
+}

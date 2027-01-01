@@ -25,6 +25,7 @@ import (
 	"github.com/Snooper42/homelab-wizard/internal/health"
 	"github.com/Snooper42/homelab-wizard/internal/history"
 	"github.com/Snooper42/homelab-wizard/internal/notify"
+	"github.com/Snooper42/homelab-wizard/internal/outside"
 	"github.com/Snooper42/homelab-wizard/internal/savings"
 	"github.com/Snooper42/homelab-wizard/internal/storage"
 	"github.com/Snooper42/homelab-wizard/internal/tailnet"
@@ -418,4 +419,23 @@ func (a *App) SetFreeSoftware(replaces string, used bool) error {
 // (Home › Your own apps). The container itself is never touched.
 func (a *App) WatchContainer(name string, on bool) error {
 	return core.Watch(a.ctx, a.root, name, on)
+}
+
+// WatchAddress has the watchdog check an address of your own (a site, a port, or a device) and alert when it stops
+// answering; no address lets go of the one of that name (Home › Your own apps).
+func (a *App) WatchAddress(name, address string) error {
+	return core.WatchAddress(a.ctx, a.root, name, address)
+}
+
+// UptimeKuma is what Uptime Kuma watches that Addresses could, read from its last nightly copy.
+func (a *App) UptimeKuma() (outside.Kuma, error) {
+	return core.UptimeKuma(a.ctx, a.root)
+}
+
+// HomepageLinks are Homepage's bookmarks that could be links of your own (Home › Your own apps).
+func (a *App) HomepageLinks() (outside.Kuma, error) { return core.HomepageLinks(a.root) }
+
+// WatchAddresses has the watchdog check several addresses at once: what UptimeKuma found.
+func (a *App) WatchAddresses(list []outside.Address) error {
+	return core.WatchAddresses(a.ctx, a.root, list)
 }

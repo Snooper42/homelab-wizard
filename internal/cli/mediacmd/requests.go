@@ -130,6 +130,7 @@ func (h *Cmd) tendRequests(ctx context.Context, now time.Time) error {
 		}
 		requests.Carry(ctx, h.Root, requests.Apps(apps), now)
 	}
+	_ = requests.Fill(ctx, h.Root, requests.Apps(apps), now) // Seerr away is said below; the page asks for itself too
 	client := &http.Client{Timeout: 20 * time.Second}
 	read := func(filter string) ([]seerrAsked, error) {
 		var page struct {
@@ -146,6 +147,7 @@ func (h *Cmd) tendRequests(ctx context.Context, now time.Time) error {
 	if err != nil {
 		return nil
 	}
+	h.sayReady(ctx, apps, len(waiting) > 0, now)
 	rec := loadRequests(h.Root)
 	before, _ := json.Marshal(rec)
 	keep := func() error {

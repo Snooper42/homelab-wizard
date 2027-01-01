@@ -219,6 +219,7 @@ Library and Finances from Dec 21, 2026 (Lane B, ISSUE-0200 to 0299); the table a
 | ISSUE-0368 | Fix all changed everything at once, and nothing showed that it took | Medium | READY FOR MAC VERIFICATION; seen with ISSUE-0374 |
 | ISSUE-0367 | Updating Gluetun left Prowlarr, qBittorrent and slskd *Not answering* | High | READY FOR MAC VERIFICATION |
 | ISSUE-0366 | *Turn on…* opened Login Items with nothing there to switch on | Medium | READY FOR MAC VERIFICATION; seen with ISSUE-0370 |
+| ISSUE-0377 | Duplicati's restore leaves out links that point outside a folder, and says it completed | Medium | Open |
 | ISSUE-0376 | A start of the apps that hangs still holds up the nightly backup and updates | Medium | Open |
 | ISSUE-0341 | Apps' keys read from their own folder only, not yet seen with the real apps | Medium | READY FOR MAC VERIFICATION; seen with ISSUE-0134 |
 | ISSUE-0340 | Move out and Move in, not yet run on a real Mac | Medium | MERGED |
@@ -256,6 +257,10 @@ Library and Finances from Dec 21, 2026 (Lane B, ISSUE-0200 to 0299); the table a
 | ISSUE-0318 | Decypharr's links are checked before they play, not yet seen on the real homelab | High | READY FOR MAC VERIFICATION |
 | ISSUE-0319 | The download apps rested with episodes still missing, and forgot what was tried | High | MERGED |
 | ISSUE-0320 | A full drive had good downloads deleted and their releases refused for good | High | MERGED |
+| ISSUE-0329 | *Play without Decypharr*, not yet turned on at the real homelab | Medium | MERGED |
+| ISSUE-0328 | After a new domain or tailnet name, most of the library's links kept the old address and stopped playing | High | MERGED |
+| ISSUE-0327 | *Ready to watch* alerts, not yet seen on the real homelab | Medium | READY FOR MAC VERIFICATION |
+| ISSUE-0326 | Playing a title without Decypharr, not yet tried with TorBox or a player | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0325 | Requests › Missing episodes, not yet used on the real homelab | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0324 | Requests › Add a list, not yet used on the real homelab | Medium | READY FOR MAC VERIFICATION |
 | ISSUE-0323 | Library › Requests, not yet used on the real homelab or a real iPhone | Medium | READY FOR MAC VERIFICATION |
@@ -2028,6 +2033,9 @@ The inbox took each folder directly in downloads for one download, the apps' own
 ---
 
 <!-- Lane A (the system side): add an issue just below this one. -->
+## ISSUE-0377: Duplicati's restore leaves out links that point outside a folder, and says it completed
+Restored from Duplicati's own page, a link in an app's folder that points outside it (`/config/lib`) is left out, and Duplicati says *Completed* with no warning. Seen on 2.4.1.1, on Linux, Dec 31, 2026. `homelab rebuild` brings such links back; `homelab restore check` compares what came back with Duplicati's list of the night, and names what is missing.
+**Until then:** after a restore from Duplicati's page, compare the folder with the app's own before using it.
 ## ISSUE-0376: A start of the apps that hangs still holds up the nightly backup and updates
 When the apps' start after a restart never ends, the health checks run beside it from two hours in (#1503) and can alert. The rest of the timetable, the nightly backup and updates among it, still waits for the start to end.
 **Until then:** when the alert comes, restart OrbStack (or Docker), or the computer.
@@ -3938,6 +3946,83 @@ Found on a Windows PC (October 2026): updating went round in a loop (the app clo
 ---
 
 <!-- Lane B (Library, Finances): add an issue just below this one. -->
+
+## ISSUE-0329: *Play without Decypharr*, not yet turned on at the real homelab
+
+**What it is:** `homelab links stream`, typed at the computer. Turned on, the homelab runs its own player beside Decypharr, with an address at home and on the tailnet, never on the internet. No link uses it yet, so nothing plays differently. It is off in every homelab, and no install or update turns it on. The app shows a row for it on Decypharr's page only while it is on, and there it can only be turned off.
+
+**Not known until it is tried:** whether the containers' proxy reaches a program that listens on the Mac itself alone, as OrbStack is expected to let it. If it doesn't, the command says so and it goes off again by itself, with nothing else changed. Checked with stand-ins, never the real ones.
+
+Nor whether Nginx Proxy Manager keeps the player's addresses out of its logs, as it is told to: one is all it takes to play that film. The same lines did so in a plain nginx. This is looked at before the player is turned on for use.
+
+**Leave it off for now.** ISSUE-0326 comes first: how each player does with TorBox. The steps for this one are written here once that is known.
+
+---
+
+## ISSUE-0328: After a new domain or tailnet name, links kept the old address
+
+**What was wrong:** a link holds the whole address it plays from. With a new address, Decypharr writes only the links in its own folder again. One in the library followed only while it was the same file as Decypharr's, so a copy, one signed again by the homelab, and one whose release Decypharr had let go stayed at the old address and would no longer play. Found by reading Decypharr 2.7.2's source (`pkg/strm/reconcile.go`), not seen on a real homelab.
+
+**Now:** once Connect apps has given Decypharr its new address, the homelab opens a film there, then gives each link in the library that address and has Jellyfin read it again. Only the address changes, never the release, the file or the signature. It moves only its own links: those with Decypharr's signature, or at an earlier address of the homelab's. Any other stays, also when nothing answers there, and is no longer signed either. Activity says how many of each, and *Test everything* what is still waited for. If no film opens at the new address, or the drive is away, nothing is written, an alert says so after an hour, and it is tried again.
+
+**To put it back:** set the earlier domain or tailnet name again and connect apps. The links go back the same way.
+
+There is nothing to run on the Mac for this: it happens only with a new address.
+
+---
+
+## ISSUE-0327: *Ready to watch* alerts, not yet seen on the real homelab
+
+**What it is:** once a film or show you asked for is in Jellyfin, an alert says so, on each device that has alerts on. It was checked against stand-ins for Seerr and Jellyfin, never the real ones.
+
+**Not known until it is tried:** how long after a download ends Jellyfin has read it, and whether the alert arrives on the iPhone and opens Library there.
+
+**To check, once new requests are fine again:**
+
+1. On the iPhone's Homelab Wizard: *Settings › Alerts*. *Notifications* and *Ready to watch* are both on.
+2. Ask for one film in *Library › Requests*, one that isn't in the library. Close the app.
+3. When the alert *Ready to watch* comes, open Infuse or Jellyfin and play the film.
+4. Tap the alert.
+
+**Expected:** one alert with the film's name, usually within ten minutes of it showing as *Arrived*. The film plays. The tap opens *Library*. No second alert for it comes later.
+
+**To undo it:** if you don't want the film, delete it in Radarr with its files.
+
+**Receipt:** `ISSUE-0327: alert came yes/no, about ___ minutes after Arrived; film played yes/no; tap opened Library yes/no; a second alert yes/no`
+
+---
+
+## ISSUE-0326: Playing a title without Decypharr, not yet tried with TorBox or a player
+
+**What it is:** `homelab links play` plays one title of the library from TorBox by itself, for as long as it runs. No link, app or setting changes, and Decypharr goes on as it is. It is there to see how each player does before anything is switched to it. Tried with stand-ins only.
+
+**What the address gives away:** never the TorBox key, nor TorBox's own address. It is signed with a secret made for that run, so it opens nothing once the command ends. With `--on` it answers only on this computer's Tailscale address, never on the home network or the internet.
+
+**On the Mac**, with a film that plays now, once for each player: VLC on the Mac, and Infuse on the iPhone:
+
+1. In Terminal, with a part of the film's title:
+
+   ```sh
+   ./homelab links play "part of a title"
+   ```
+
+   For the iPhone, with Tailscale on both, and this Mac's Tailscale address in place of 100.x.y.z:
+
+   ```sh
+   ./homelab links play --on 100.x.y.z "part of a title"
+   ```
+
+2. Open the address it prints: VLC › File › Open Network; on the iPhone, Safari, then Share › Infuse.
+3. Play a minute, jump to the middle, then near the end, then back. Pause for two minutes, and go on.
+4. In Terminal, press Control-C.
+
+**Expect:** each jump plays within a few seconds, it goes on after the pause, and at the end Terminal says *Connections at once, at most:* and a number under 16. The address no longer opens.
+
+Paste back the line it prints at the end, and leave out the film's title and the address.
+
+**Receipt:** `ISSUE-0326: VLC jumps yes/no, after the pause yes/no, connections ___; Infuse jumps yes/no, after the pause yes/no, connections ___; anything else it said: ___`
+
+---
 
 ## ISSUE-0325: Requests › Missing episodes, not yet used on the real homelab
 

@@ -1,7 +1,7 @@
 // Library's smokes for Requests: asking, what was asked for, taking it back, and that a page opened again has it all.
 import { runningToo } from '../fixtures/home.mjs';
 import { best, bestMock } from '../fixtures/library-best.mjs';
-import { bestOff, gaps, hundreds, requestHits, requestTop, running, usual } from '../fixtures/library-requests.mjs';
+import { bestOff, gaps, hundreds, nameless, requestHits, requestTop, running, usual } from '../fixtures/library-requests.mjs';
 import { tidyTab } from '../fixtures/steps-library.mjs';
 
 const on = bestMock(best).status;
@@ -72,6 +72,19 @@ export const libraryRequestsSmokes = [
     await page.evaluate(() => { Object.defineProperty(document, 'hidden', { value: false, configurable: true }); document.dispatchEvent(new Event('visibilitychange')); });
     if (await reads() !== before + 1) throw new Error('not asked at once on coming back');
     if (!await page.evaluate(() => window.__MOCK.requestReads.at(-1))) throw new Error('everything is read again');
+  } },
+  { name: 'Requests: a name still looked up is a grey bar, never "A film", and nothing moves when it comes', screen: 'tidy', mock: { requests: nameless }, run: async (page) => {
+    await tidyTab(page, 'requests');
+    await page.waitForSelector('#requests [aria-label="Loading"]', { timeout: 5000 });
+    const text = await page.textContent('#requests');
+    if (/A film|A show(?!\w)|undefined/.test(text.replace('A New Show', ''))) throw new Error(text);
+    if (await page.locator('#requests :text-is("Unknown film")').count() !== 1) throw new Error('the one with no name isn’t called unknown');
+    const places = () => page.$$eval('#requests li', (ls) => ls.map((l) => { const b = l.getBoundingClientRect(); return [Math.round(b.top), Math.round(b.height)]; }));
+    const before = JSON.stringify(await places());
+    await page.evaluate((rows) => { window.__MOCK.requests = { rows }; }, usual.rows);
+    await page.waitForSelector('#requests li:has-text("The Truman Show")', { timeout: 6000 });
+    if (await page.locator('#requests .reqname, #requests :text-is("Unknown film")').count()) throw new Error('a bar is still there');
+    same(JSON.stringify(await places()), before, `rows moved from ${before} to`);
   } },
   { name: 'Requests: a row opens in place, Look now and Remove request', screen: 'tidy', mock: { requests: usual }, run: async (page) => {
     await tidyTab(page, 'requests');

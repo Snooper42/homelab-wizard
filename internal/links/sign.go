@@ -64,12 +64,14 @@ type Resign struct{ Path, Was, Now string }
 type SignedLibrary struct {
 	Links      int      // Decypharr's
 	Unsignable int      // of those, the ones that can't be signed
+	Others     int      // and those not rightly signed at an address that isn't the homelab's: they stay as they are
 	Old        []Resign // to be signed again
 	Some       []string // a few rightly signed addresses, to try; kept nowhere
 }
 
-// ParseSigned reads ReadLibraryScript's output against Decypharr's secret.
-func ParseSigned(out []byte, secret string) SignedLibrary {
+// ParseSigned reads ReadLibraryScript's output against Decypharr's secret. Only links at the homelab's own addresses are
+// to be signed: with this secret, somebody else's would no longer play.
+func ParseSigned(out []byte, secret string, ours func(base string) bool) SignedLibrary {
 	var l SignedLibrary
 	for _, line := range strings.Split(string(out), "\n") {
 		p, body, ok := strings.Cut(line, "\t")
@@ -77,9 +79,15 @@ func ParseSigned(out []byte, secret string) SignedLibrary {
 			continue
 		}
 		now, how := Sign(body, secret)
-		switch how {
-		case Elsewhere:
+		switch {
+		case how == Elsewhere:
 			continue
+		case how != Right && !ours(Base(body)):
+			l.Others++
+			l.Links++
+			continue
+		}
+		switch how {
 		case Unsignable:
 			l.Unsignable++
 		case Old:

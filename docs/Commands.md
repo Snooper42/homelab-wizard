@@ -58,6 +58,8 @@ Every command that takes apps (`install`, `plan`, `start`, `stop`, `restart`, `u
 ./homelab rollback <app>         # back to the image before its last update (kept a week), with its data from just before; holds its updates
 ./homelab rollback <app> --image-only  # the earlier image on today's data
 ./homelab rollback <app> --data  # after a rollback that kept today's data: put back the copy from before the update
+./homelab rollback <app> --undo  # after a rollback cut short halfway (the power, a crash): today's data goes back in, and the app starts
+./homelab start <app> --as-it-is  # after a rollback cut short, only if you want it on that mix of two days; what it held before stays in recovery-staging
 ./homelab remove <app>           # remove it and the helpers only it needs; data stays, and it stays removed
 ./homelab logs <app> -f
 ./homelab problems               # errors that keep coming back, in every app's log, and saved keys that no longer work
@@ -88,6 +90,8 @@ Every command that takes apps (`install`, `plan`, `start`, `stop`, `restart`, `u
 ./homelab links space                      # TV on the drive that could be TorBox links, by show
 ./homelab links space --start 12,40        # swap those shows' episodes, each once a link as good plays (--start all; --stop)
 ./homelab links space empty --apply        # delete what Sonarr's recycle bin holds, for good
+./homelab links play "part of a title"     # play one of the library's links without Decypharr, to try a player with
+                                           #   (--on this computer's Tailscale address, for a phone)
 ./homelab move out --to /Volumes/Drive/homelab.tar   # moving machines: back up, stop, pack it into one file
 ./homelab move in /Volumes/Drive/homelab.tar         # on the new machine: unpack, load the databases, start what ran
 ./homelab rebuild ~/ProtonDrive/Homelab\ Backups      # the machine is lost: restore .env and the data from Duplicati's backups, start what ran
@@ -227,6 +231,7 @@ The companion also serves Finances' calendar feed, `/finances.ics?key=…`: the 
 ./homelab watchdog                 # the checks the watchdog job runs every 15 minutes
 ./homelab watchdog --now           # the same checks now (Home's Check now): clears what passes again; no new alert, no restart
 ./homelab outside                  # the stacks and containers run outside the homelab that it watches, checked now (docs/Monitoring.md)
+./homelab outside watch "My router" 192.168.1.1   # alert when an address stops answering: a site, a port (nas.local:445) or a device
 ./homelab outside watch my-bot     # alert when that container stops; unwatch ends it
 ./homelab agent                    # the background agent itself, which runs the parts below (schedule install sets it up)
 ./homelab awake                    # hold off sleep while plugged in (the awake job runs it)
@@ -248,6 +253,8 @@ The companion also serves Finances' calendar feed, `/finances.ics?key=…`: the 
 ./homelab duplicati jobs           # each job's last and next run
 ./homelab kopia repository <folder>  # KOPIA_REPOSITORY: Kopia's second copy, never in Duplicati's folder; Kopia starts again there
 ./homelab backup-check             # Duplicati's own check of each backup (the agent runs it weekly, on Sundays)
+./homelab restore                  # the nights each off-site backup can go back to; a night when nothing changed has none of its own; on a new computer it knows only its own backups: `homelab rebuild` brings back an older one's
+./homelab restore check memos --night 2026-12-30   # can that app go back to that night? Its data, the copy of its database and its version are brought back to one side, checked, and removed; the app isn't touched
 ./homelab restore-test --auto      # Duplicati restores a sample of the job tested longest ago (--job "Homelab Photos" picks one); checked against the live files
 ./homelab restore-test --auto --engine kopia   # the same from Kopia's newest snapshot, when it is installed
 ./homelab restore-test recovery-staging/restore-test data/appdata

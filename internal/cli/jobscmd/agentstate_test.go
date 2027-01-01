@@ -62,12 +62,17 @@ func TestAgentStateIsReplacedWhole(t *testing.T) {
 }
 
 // Two processes rotating one job's log at once (two agents for a moment,
-// as one hands over to the next) each finish: neither trips on a temporary
-// file the other renamed away.
+// as one hands over to the next) each finish, and only the first of them
+// splits it: a second cut would write the older half over with half of the
+// newer one, and lose it.
 func TestJobLogSplitsAtOnceAllFinish(t *testing.T) {
 	dir := t.TempDir()
 	path, older := filepath.Join(dir, "watchdog.log"), filepath.Join(dir, "watchdog.1.log")
-	if err := os.WriteFile(path, []byte(strings.Repeat("watchdog: 47 checks passed\n", 4000)), 0o600); err != nil {
+	var all strings.Builder
+	for i := range 4000 {
+		fmt.Fprintf(&all, "watchdog: %d checks passed\n", i)
+	}
+	if err := os.WriteFile(path, []byte(all.String()), 0o600); err != nil {
 		t.Fatal(err)
 	}
 	var wg sync.WaitGroup
@@ -76,7 +81,7 @@ func TestJobLogSplitsAtOnceAllFinish(t *testing.T) {
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
-			errs <- cli.SplitLog(path, older)
+			errs <- cli.SplitLog(path, older, int64(all.Len()))
 		}()
 	}
 	wg.Wait()
@@ -85,5 +90,16 @@ func TestJobLogSplitsAtOnceAllFinish(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
+	}
+	first, err := os.ReadFile(older)
+	if err != nil {
+		t.Fatal(err)
+	}
+	second, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if string(first)+string(second) != all.String() {
+		t.Errorf("of %d bytes, %d and %d are left", all.Len(), len(first), len(second))
 	}
 }

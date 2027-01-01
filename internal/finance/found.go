@@ -34,7 +34,10 @@ var rhythms = []struct {
 	{Weekly, 7, 3, 1},
 	{Biweekly, 14, 3, 2},
 	{Monthly, 30.44, 3, 4},
+	{TwoMonths, 60.9, 3, 6},
 	{Quarterly, 91.3, 3, 8},
+	{FourMonths, 121.75, 3, 8},
+	{HalfYearly, 182.6, 3, 10},
 	{Yearly, 365.25, 2, 10},
 }
 

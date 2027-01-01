@@ -53,6 +53,13 @@ export function whyOff(a: finance.Account, diff: number, plan: finance.Plan, led
   const out: Why[] = [], add = (w: Why) => { if (!out.some((o) => o.key === w.key || o.about.some((t) => w.about.some((q) => q.id === t.id)))) out.push(w); };
   const edit = (t: finance.Transaction, change: Partial<finance.Transaction>) => (list: finance.Transaction[]) => list.map((q) => (q.id === t.id ? { ...q, ...change } : q));
 
+  // A card owes less, and checking (or savings) has a payment of just that, on nobody's account yet: it is the card's.
+  if (a.kind === 'card' && diff > 0) for (const t of [...all].sort((x, y) => y.date.localeCompare(x.date))) {
+    const from = plan.accounts?.find((q) => q.id === t.account);
+    if (t.to || t.payment || t.splits?.length || !from || !['checking', 'savings'].includes(from.kind) || (from.currency || '') !== (a.currency || '') || age(t) < 0 || age(t) > 31 || !near(-t.amount, diff)) continue;
+    add({ key: 'paid:' + t.id, says: `${called(t)} on ${from.name}, may have paid it`, amount: diff, about: [t], fix: 'It paid this card', ledger: edit(t, { to: a.id, category: undefined }) });
+    break;
+  }
   // In twice: the same payee and amount within three days, one of them not at the bank.
   for (const t of since) if (!t.payment && near(-onAccount(t, a.id), diff)) {
     const twin = mine.find((q) => q.id !== t.id && near(q.amount, t.amount) && (q.payee || '').toLowerCase() === (t.payee || '').toLowerCase() && Math.abs(daysBetween(q.date, t.date)) <= 3);
@@ -104,8 +111,17 @@ export function whyOff(a: finance.Account, diff: number, plan: finance.Plan, led
   return out.slice(0, 3);
 }
 
+/** What a card is paid from: its planned payment's account, else checking. */
+export const paidFrom = (card: finance.Account, plan: finance.Plan, checking: string): finance.Account | undefined => {
+  const id = plan.payments?.find((x) => x.card === card.id)?.from || checking, from = plan.accounts?.find((a) => a.id === id);
+  return from && (from.currency || '') === (card.currency || '') ? from : undefined;
+};
+
+/** A card paid off, as one transaction: out of the account that paid, into the card. */
+export const cardPayment = (card: finance.Account, from: finance.Account, amount: number, date: string): finance.Transaction => ({ id: '', date, account: from.id, to: card.id, amount: -round(Math.abs(amount)), payee: `${card.name} payment` });
+
 /** With nothing that explains it, the difference as a transaction of its own, so the months still add up. */
-export const correction = (a: finance.Account, diff: number, today: string): finance.Transaction => ({ id: '', date: today, account: a.id, amount: round(diff), payee: 'Balance correction', note: 'To match the bank' });
+export const correction = (a: finance.Account, diff: number, today: string, payee = 'Balance correction'): finance.Transaction => ({ id: '', date: today, account: a.id, amount: round(diff), payee, note: 'To match the bank' });
 
 /** The bank's figure less what was expected, as money held: a card that owes more is a minus. */
 export const offBy = (a: finance.Account, bank: number, expected: number) => round(owed(a.kind) ? expected - bank : bank - expected);

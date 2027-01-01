@@ -10,7 +10,7 @@ export interface AppPageActions {
   from?: { label: string; go: () => void } | null;
   /** Status' overview. */
   overview?: () => void;
-  /** start, stop, restart, or rollback. */
+  /** start, stop, restart, rollback, or undo (a roll back cut short). */
   act: (action: string) => void;
   /** The output of its last command, in a sheet (after a failure). */
   /** Stop for a while: it starts again by itself at until. */
@@ -31,6 +31,7 @@ export interface AppPageActions {
   /** AdGuard Home's page on a Mac, on this computer: the apps' names lead to the Mac's own Tailscale (homelab adguard names tailnet). */
   namesTailnet?: () => void;
   checkLinks?: () => Promise<void>;
+  playerOff?: () => Promise<void>;
   /** AdGuard Home's page: ad blocking paused for so many minutes, 0 turns it on now; none on a device that only looks. */
   pauseAds?: (minutes: number) => Promise<void>;
   /** AdGuard Home's page: ask again whether it blocks ads. */

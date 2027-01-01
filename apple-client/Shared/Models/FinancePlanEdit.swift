@@ -185,7 +185,8 @@ enum FinancePlanEdit {
     /// offers them. Twice a month and With each paycheck are the computer's for now.
     static let paymentEveries: [(id: String, title: String)] = [
         ("month", "Monthly"), ("2 weeks", "Every 2 weeks"), ("week", "Weekly"), ("twice a month", "Twice a month"),
-        ("3 months", "Every 3 months"), ("year", "Yearly"), ("once", "Once"),
+        ("2 months", "Every 2 months"), ("3 months", "Every 3 months"), ("4 months", "Every 4 months"), ("6 months", "Every 6 months"),
+        ("year", "Yearly"), ("2 years", "Every 2 years"), ("once", "Once"),
     ]
 
     /// The accounts money from someone outside the household can go into.

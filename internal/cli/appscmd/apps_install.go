@@ -154,6 +154,12 @@ func (h *Cmd) retire(ctx context.Context) {
 // still comes back by itself: Docker restarts it without its dependency.
 func (h *Cmd) baselineToStart() []string {
 	held := stopped.Load(stopped.Path(h.Root))
+	for _, id := range h.BaselineIDs() {
+		if stopped.CutShort(h.Root, id) {
+			h.UI.Warn("%v", &stopped.CutShortError{App: id})
+			held[id] = stopped.Stop{Why: stopped.HalfPutBack}
+		}
+	}
 	if len(held) == 0 {
 		return h.BaselineIDs()
 	}
@@ -177,6 +183,7 @@ func (h *Cmd) baselineToStart() []string {
 	var ids, left, with []string
 	for _, id := range h.BaselineIDs() {
 		switch {
+		case held[id].Why == stopped.HalfPutBack: // said above
 		case held.Has(id):
 			left = append(left, id)
 		case needsHeld(id, map[string]bool{}):

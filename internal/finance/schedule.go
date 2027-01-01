@@ -13,13 +13,23 @@ const (
 	Biweekly    = "2 weeks"
 	TwiceMonth  = "twice a month"
 	Monthly     = "month"
+	TwoMonths   = "2 months"
 	Quarterly   = "3 months"
+	FourMonths  = "4 months"
+	HalfYearly  = "6 months"
 	Yearly      = "year"
+	TwoYears    = "2 years"
 	Paycheck    = "paycheck" // with each of someone's paychecks (Schedule.Person), or with every one into checking (no Person)
 	maxSchedule = 4000       // dates a schedule makes at most, a guard against a runaway loop
 )
 
-var everies = map[string]bool{Once: true, Weekly: true, Biweekly: true, TwiceMonth: true, Monthly: true, Quarterly: true, Yearly: true, Paycheck: true}
+// monthsApart is how many months lie between the dates of a rhythm counted in months.
+var monthsApart = map[string]int{TwiceMonth: 1, Monthly: 1, TwoMonths: 2, Quarterly: 3, FourMonths: 4, HalfYearly: 6, Yearly: 12, TwoYears: 24}
+
+// known is whether it is a rhythm a schedule can have.
+func known(every string) bool {
+	return every == Once || every == Weekly || every == Biweekly || every == Paycheck || monthsApart[every] > 0
+}
 
 // Schedule is when something comes: from Start, every so often. A monthly
 // one comes on Start's day of the month (the last day in a shorter month),
@@ -44,7 +54,7 @@ func (s Schedule) until(loc *time.Location) (time.Time, bool) {
 }
 
 func (s Schedule) check(what string) error {
-	if !everies[s.Every] {
+	if !known(s.Every) {
 		return fmt.Errorf("%s: unknown schedule %q", what, s.Every)
 	}
 	if s.Every == Paycheck {
@@ -80,7 +90,7 @@ func (s Schedule) checkUntil(what string) error {
 
 // Back is the schedule as if it had run before its start, back past
 // from: the same days, from a start moved back by whole weeks (weekly,
-// every two weeks) or whole years (monthly and the rest), so a bill set
+// every two weeks) or whole years (monthly and the rest; an even number for every two years), so a bill set
 // up in November was due in October too. A row of a bank's file from
 // before the plan was made can then be matched to it (dueDays,
 // matchLedger). Once, and a start that is no day, are as they are.
@@ -97,11 +107,16 @@ func (s Schedule) Back(from time.Time) Schedule {
 		}
 		n := int(start.Sub(from).Hours()/24)/step + 1
 		start = start.AddDate(0, 0, -n*step)
-	case TwiceMonth, Monthly, Quarterly, Yearly:
-		years := start.Year() - from.Year() + 1
-		start = onDay(start.Year()-years, start.Month(), start.Day(), from.Location())
 	default:
-		return s
+		if monthsApart[s.Every] == 0 {
+			return s
+		}
+		years := start.Year() - from.Year() + 1
+		if s.Every == TwoYears {
+			// The years between are not its own.
+			years = (start.Year() - from.Year() + 2) / 2 * 2
+		}
+		start = onDay(start.Year()-years, start.Month(), start.Day(), from.Location())
 	}
 	s.Start = dateOf(start)
 	return s
@@ -143,7 +158,7 @@ func (s Schedule) Dates(from, to time.Time) []time.Time {
 			d = d.AddDate(0, 0, step)
 		}
 	default:
-		months := map[string]int{TwiceMonth: 1, Monthly: 1, Quarterly: 3, Yearly: 12}[s.Every]
+		months := max(monthsApart[s.Every], 1)
 		first := 0
 		if from.After(start) {
 			// Months from Start to from, less one so the first date is not skipped.

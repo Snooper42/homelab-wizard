@@ -189,14 +189,14 @@ export function share(p: FixProps): number {
 
 const stuckShown = 12;
 /** What it couldn't set right, each with why, and all of them copied with one press for whoever helps. */
-function Stuck({ rows, more }: { rows: library.FixStuck[]; more: library.FixDone[] }) {
+function Stuck({ rows, more, again }: { rows: library.FixStuck[]; more: library.FixDone[]; again?: ComponentChildren }) {
   const [all, setAll] = useState(false), [said, setSaid] = useState('Copy for help');
   if (!rows.length && !more.length) return null;
   const copy = async () => {
     const text = [...more.map((x) => `${words[x.id] || x.id}: ${x.why || 'left as they were'}`), ...rows.map((x) => `${words[x.part] || x.part}: ${x.name}: ${x.why}`)].join('\n');
     try { if (window.runtime?.ClipboardSetText) await window.runtime.ClipboardSetText(text); else await navigator.clipboard.writeText(text); setSaid('Copied'); } catch { setSaid('Not copied'); }
   };
-  return <section aria-labelledby="fixNot"><h3 id="fixNot" class="fixnot">Not fixed<button type="button" class="linkbtn" onClick={copy}>{said}</button></h3><ul class="fixlist">
+  return <section aria-labelledby="fixNot"><h3 id="fixNot" class="fixnot">Not fixed<span><button type="button" class="linkbtn" onClick={copy}>{said}</button>{again}</span></h3><ul class="fixlist">
     {more.map((x) => <Row key={x.id} kind={x.kind} name={words[x.id] || x.id} sub={x.why || 'Left as they were'} />)}
     {(all ? rows : rows.slice(0, stuckShown)).map((x) => <Row key={x.part + x.id} kind={x.kind} name={x.name || words[x.part]} sub={x.why.charAt(0).toUpperCase() + x.why.slice(1)} />)}
     {!all && rows.length > stuckShown && <li class="fixrow"><button type="button" class="linkbtn" onClick={() => setAll(true)}>{`Show ${(rows.length - stuckShown).toLocaleString()} more`}</button></li>}
@@ -210,7 +210,7 @@ function Body(p: FixProps) {
   // One whose things are listed below, each with its own why, isn't said twice.
   const not = (last?.parts || []).filter((x) => x.why || !x.done && x.failed && !stuck.some((k) => k.part === x.id));
   const looking = mine && (looks(p) || single(p));
-  const summary = going ? (looking ? '' : mine ? `${share(p)}%` : 'Under way') : f.count ? `${f.count.toLocaleString()} to fix` : last ? ago(last.at) : '';
+  const summary = going ? (looking ? '' : mine ? `${share(p)}%` : 'Under way') : f.count ? `${f.count.toLocaleString()} to fix` : last ? [fixed(last) ? `${fixed(last).toLocaleString()} fixed` : '', ago(last.at)].filter(Boolean).join(' · ') : '';
   return (
     <>
       <div class="fixhead"><h2 id="fixTitle">{going ? doing(p) : 'Tidy up'}</h2><span id="fixSummary" class="muted" aria-live="polite">{summary}</span></div>
@@ -221,9 +221,10 @@ function Body(p: FixProps) {
           <Tried {...p} />
           <Needs {...p} />
           {!!f.count && <section aria-labelledby="fixFound"><h3 id="fixFound">Found</h3><ul class="fixlist">{f.found.map((x) => <Part key={x.id} x={x} rows={p.rows} tryOne={change ? { run: () => p.run('try', x.id), busy: p.busy } : undefined} />)}</ul></section>}
-          <Stuck rows={stuck} more={not} />
-          {!!ended.length && <section aria-labelledby="fixDone"><h3 id="fixDone">{last!.stopped ? 'Fixed before it stopped' : 'Fixed'}</h3><ul class="fixlist">{ended.map((x) => (
-            <Row key={x.id} kind={x.kind} name={words[x.id] || x.id} sub={`${x.done.toLocaleString()} fixed${x.checked ? ', checked' : ''}`}>
+          <Stuck rows={stuck} more={not} again={!f.count && change && <button type="button" class="linkbtn" id="fixAgain" disabled={p.busy} onClick={() => p.run('all')}>Try again</button>} />
+          {!!ended.length && <section aria-labelledby="fixDone"><h3 id="fixDone" class="fixnot">{last!.stopped ? 'Fixed before it stopped' : 'Fixed'}{!f.count && change && ended.filter((x) => x.undo).length > 1 && <button type="button" class="linkbtn" id="fixUndoAll" disabled={p.busy} onClick={() => p.run('undo')}>Undo all</button>}</h3><ul class="fixlist">{ended.map((x) => (
+            <Row key={x.id} kind={x.kind} name={words[x.id] || x.id}>
+              <span>{x.done.toLocaleString()}{x.checked && <> <Tick label="Checked" /></>}</span>
               {x.undone ? 'Put back' : x.undo && change ? <button type="button" class="linkbtn" aria-label={`Undo ${words[x.id]}`} disabled={p.busy} onClick={() => p.run('undo', x.id)}>Undo</button> : null}
             </Row>))}</ul></section>}
           {!f.count && !ended.length && !f.tried?.length && !not.length && !f.needs.length && !stuck.length && <p class="muted">Nothing to fix.</p>}
@@ -239,8 +240,6 @@ function Body(p: FixProps) {
           <button type="button" class="btn" data-closes onClick={p.close}>Not now</button>
           <button type="button" class="primary small" id={first(p) ? 'fixCheck' : 'fixAll'} disabled={p.busy} onClick={() => p.run(first(p) ? 'look' : 'all')}>{first(p) ? 'Check' : 'Fix all'}</button>
         </> : <>
-          {change && ended.filter((x) => x.undo).length > 1 && <button type="button" class="btn" id="fixUndoAll" disabled={p.busy} onClick={() => p.run('undo')}>Undo all</button>}
-          {change && !!(stuck.length || not.length) && <button type="button" class="btn" id="fixAgain" disabled={p.busy} onClick={() => p.run('all')}>Try again</button>}
           <button type="button" class="primary small" data-closes onClick={p.close}>Done</button>
         </>}
       </div>

@@ -14,6 +14,8 @@ const usual = { rows: [
   film('The Incredibly Long and Winding Story of a Film Nobody Could Ever Quite Find Anywhere', 1971, 'again', { poster: undefined }),
   film('The Batman Part II', 2027, 'soon', { out: at(280 * day) }), show('A New Show', 2027, 'soon'),
 ] };
+/** Before their names are known, one of them never to be. */
+const nameless = { rows: usual.rows.map((r, i) => (i === 8 ? { ...r, title: '', year: 0, poster: undefined, unknown: true } : i % 2 ? r : { ...r, title: '', year: 0, poster: undefined })) };
 const hundreds = { rows: [...usual.rows, ...Array.from({ length: 400 }, (_, i) => film(`Film number ${i + 1}`, 1950 + (i % 70), 'looking', { why: 'none', next: at(day + i) }))] };
 const requestHits = [
   { kind: 'movies', id: 9001, title: 'Fargo', year: 1996, poster: '/f1.jpg', state: 'here' },
@@ -43,4 +45,4 @@ const gaps = { rows: usual.rows.slice(0, 4), missing };
 /** The page with Best versions off. */
 const bestOff = { ...bestMock({ ...best, on: false }), requests: { rows: usual.rows.slice(0, 4) } };
 
-export { bestOff, gaps, hundreds, requestHits, requestTop, running, usual };
+export { bestOff, gaps, hundreds, nameless, requestHits, requestTop, running, usual };

@@ -75,8 +75,15 @@ func TestTrayRegistersForReal(t *testing.T) {
 	if err := obj.Call("org.freedesktop.DBus.Properties.Get", 0, "org.kde.StatusNotifierItem", "Menu").Store(&menuPath); err != nil {
 		t.Fatalf("its menu's path: %v", err)
 	}
-	if err := obj.Call("org.freedesktop.DBus.Properties.Get", 0, "org.kde.StatusNotifierItem", "ToolTip").Store(&tooltip); err != nil || !strings.Contains(tooltip.String(), "Homelab") {
-		t.Fatalf("its tooltip: %v %v", tooltip, err)
+	// It registers just before it is given its name.
+	for end := time.Now().Add(20 * time.Second); ; time.Sleep(50 * time.Millisecond) {
+		err := obj.Call("org.freedesktop.DBus.Properties.Get", 0, "org.kde.StatusNotifierItem", "ToolTip").Store(&tooltip)
+		if err == nil && strings.Contains(tooltip.String(), "Homelab") {
+			break
+		}
+		if err != nil || time.Now().After(end) {
+			t.Fatalf("its tooltip: %v %v", tooltip, err)
+		}
 	}
 
 	menu := conn.Object(sender, menuPath.Value().(dbus.ObjectPath))

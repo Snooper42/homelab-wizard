@@ -35,6 +35,11 @@ const otherContainers = [
   { name: 'garden-bot', image: 'ghcr.io/example/garden-bot:1.4', state: 'running', since: new Date(Date.now() - 72 * 36e5).toISOString() },
   { name: 'portainer', image: 'portainer/portainer-ce:latest', state: 'running', since: new Date(Date.now() - 5 * 36e5).toISOString() },
 ];
+// Addresses the household watches: a router that answers, a site that doesn't.
+const ownAddresses = [
+  { name: 'My router', address: '192.168.1.1', state: 'running', watched: true, since: new Date(Date.now() - 72 * 36e5).toISOString(), checked: new Date().toISOString(), ms: 4 },
+  { name: 'Family blog', address: 'https://blog.example.com', state: 'silent', wrong: 'no answer in time', watched: true, since: new Date(Date.now() - 3 * 36e5).toISOString(), checked: new Date().toISOString() },
+];
 // What each app replaces at its price, as Status › Subscriptions reads it: docs/Savings.md's per-app tables.
 const savingsRows = readFileSync(join(root, 'docs', 'Savings.md'), 'utf8').split('\n').filter((l) => /^\| \[/.test(l)).flatMap((l) => {
   const c = l.split('|').slice(1, -1).map((x) => x.trim());
@@ -314,6 +319,10 @@ const linksBroken = linksOf({ broken: 3, refetching: 2, fetching: 1, words: '1 b
 const linksHeld = linksOf({ playing: 0, broken: 1104, held: 'TorBox listed nothing', words: 'Check held', warn: true });
 const linksDown = { installed: true, links: { reached: false, problem: "Decypharr isn't answering", playing: 0, broken: 0, refetching: 0, fetching: 0, failed: 0, checkOn: true, words: 'Not answering', warn: true } };
 const linksUnchecked = linksOf({ checkOn: false, checkedAt: undefined, nextCheck: undefined, words: 'Not checked', warn: true });
+const linksUnprotected = linksOf({ unprotected: "3 links open at an address the homelab doesn't know." });
+// The homelab's own player beside them: off, on with links of its own, on and not answering, on with some it can't play.
+const playerOf = (p) => ({ ...linksPlaying, player: { on: true, running: true, links: 0, lost: 0, able: true, ...p } });
+const playerOff = playerOf({ on: false, running: false }), playerOn = playerOf({ links: 1462 }), playerDown = playerOf({ links: 1, running: false }), playerLost = playerOf({ links: 1462, lost: 3 });
 const linksNone = linksOf({ playing: 0, checkedAt: undefined, words: 'Not checked yet' });
 const dnsReached = { lan: '192.168.1.10', lanAnswers: true, here: true };
 const dnsUnreached = { lan: '10.0.0.30', lanAnswers: false, here: true, engine: 'OrbStack', problem: 'AdGuard Home answers on this Mac itself, but nothing on your home network reaches it at 10.0.0.30' };
@@ -344,7 +353,7 @@ const firstSteps = [{ id: 'started', title: 'The homelab is started', do: 'Start
 const byHand = { jellyfin: 'runs natively on this Mac, so you install it yourself: see https://jellyfin.org/downloads/server' };
 /** The settings with the domain's end so many days off, as its registry said it (settings.Setting.ends). */
 export const domainEnds = (days) => settings.map((s) => (s.key === 'HOMELAB_DOMAIN' ? { ...s, set: true, value: 'example.com', ends: new Date(Date.now() + days * 86400000).toISOString() } : s));
-export { alertLogRich, byHand, firstSteps, freeSoftware, noEngineSteps, linksBroken, linksDown, linksHeld, linksNone, linksPlaying, linksUnchecked, notesAsked, notesNone, notesView, actionLog, alertLog, alerts, apps, backups, blocked, cliLog, cliPreview, cliSteps, crashed, dnsOnMac, dnsReached, dnsUnreached, done, dumped, duplicatiJobs, envFor, fillingDisks, health, help, history, host, installed, logs, longWeek, memoryHigh, ownStack, pageMock, pastedRead, people, phones, protection, qbit, redDot, runningToo, sampleIcon, savingsHistory, savingsRows, section, settings, setup, status, stoppedByItself, tests, tinyIcon, lastUpdate, update, upgrade, usage, usageSeries, watchdog, withOwnStack, withWallos , otherContainers };
+export { alertLogRich, byHand, firstSteps, freeSoftware, noEngineSteps, linksBroken, linksDown, linksHeld, linksNone, linksPlaying, linksUnchecked, linksUnprotected, playerDown, playerLost, playerOff, playerOn, notesAsked, notesNone, notesView, actionLog, alertLog, alerts, apps, backups, blocked, cliLog, cliPreview, cliSteps, crashed, dnsOnMac, dnsReached, dnsUnreached, done, dumped, duplicatiJobs, envFor, fillingDisks, health, help, history, host, installed, logs, longWeek, memoryHigh, ownStack, pageMock, pastedRead, people, phones, protection, qbit, redDot, runningToo, sampleIcon, savingsHistory, savingsRows, section, settings, setup, status, stoppedByItself, tests, tinyIcon, lastUpdate, update, upgrade, usage, usageSeries, watchdog, withOwnStack, withWallos , otherContainers, ownAddresses };
 /** What homelab problems says of a proxy whose certificate stopped renewing. */
 export const logTrouble = { app: 'vikunja', name: 'Vikunja', help: 'Vikunja: running, healthy\n\nWrong in the last day:\n- Cloudflare refused the token\n', problems: [
   { known: 'cloudflare-token', title: 'Cloudflare refused the token', text: 'Unknown X-Auth-Key or X-Auth-Email, Invalid access token (code 9109)', count: 24, first: hoursAgo(23), last: hoursAgo(0.4), repeating: true, fix: { label: 'Open Settings', go: 'setting:CLOUDFLARE_API_TOKEN' } },
